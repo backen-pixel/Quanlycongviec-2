@@ -1,0 +1,61 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import clsx from 'clsx';
+import { Eye, History, KeyRound, ShieldAlert, ShieldCheck, FilePen } from 'lucide-react';
+import api, { loiCua } from '../lib/api';
+import { moTaNhatKy, loaiNhatKy } from '../lib/nhatKy';
+import { BaoLoi, DauTrang } from '../components/HuyHieu';
+import PhanTrang from '../components/PhanTrang';
+
+const LOAI = [['', 'Tất cả'], ['dang_nhap', 'Đăng nhập'], ['dang_nhap_sai', 'Đăng nhập sai'], ['xem', 'Xem thông tin riêng'], ['thay_doi', 'Thay đổi dữ liệu']];
+const ICON = { dang_nhap: [KeyRound, 'bg-accent-50 text-accent-700'], rieng_tu: [Eye, 'bg-[#fffbeb] text-[#92400e]'],
+  quyen: [ShieldCheck, 'bg-violet-50 text-violet-700'], thay_doi: [FilePen, 'bg-slate-100 text-slate-600'], canh_bao: [ShieldAlert, 'bg-rose-50 text-rose-700'] };
+
+export default function NhatKy() {
+  const [loai, setLoai] = useState('');
+  const [trang, setTrang] = useState(1);
+  const [kq, setKq] = useState(null);
+  const [loi, setLoi] = useState('');
+  useEffect(() => { setTrang(1); }, [loai]);
+  useEffect(() => {
+    setKq(null);
+    api.get('/nhat-ky', { params: { loai: loai || undefined, trang } }).then((r) => setKq(r.data)).catch((e) => setLoi(loiCua(e)));
+  }, [loai, trang]);
+
+  return (
+    <div className="p-4 md:p-8">
+      <DauTrang duong={['Bảo mật & hệ thống', 'Nhật ký truy cập']} tieuDe="Nhật ký kiểm toán & truy cập"
+        moTa="Mọi thay đổi hồ sơ, phân quyền, mỗi lần đăng nhập và mỗi lần xem lương / CCCD. Không ai sửa hoặc xoá được nhật ký." />
+      <div className="mb-4 flex flex-wrap gap-1 rounded bg-white p-1 ring-1 ring-slate-200" role="tablist">
+        {LOAI.map(([k, t]) => (
+          <button key={k} role="tab" aria-selected={loai === k} onClick={() => setLoai(k)} className={clsx('rounded px-3 py-1.5 text-[13px] font-semibold', loai === k ? 'bg-accent-600 text-white' : 'text-slate-600')}>{t}</button>
+        ))}
+      </div>
+      <BaoLoi>{loi}</BaoLoi>
+      <div className="the overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-[13px]">
+            <thead className="border-b border-slate-200 bg-slate-50/80"><tr>{['Thời điểm', 'Hành động', 'Người thực hiện', 'Đối tượng', 'Lý do / chi tiết'].map((c) => <th key={c} className="nhan-nho px-4 py-3">{c}</th>)}</tr></thead>
+            <tbody className="divide-y divide-slate-200">
+              {!kq && <tr><td colSpan={5} className="p-4"><div className="h-40 animate-pulse rounded bg-slate-100" /></td></tr>}
+              {kq?.du_lieu.map((r) => {
+                const [Icon, mau] = ICON[loaiNhatKy(r)];
+                return (
+                  <tr key={r.id} className="hover:bg-slate-50">
+                    <td className="so whitespace-nowrap px-4 py-3 text-slate-500">{new Date(r.luc).toLocaleString('vi-VN')}</td>
+                    <td className="px-4 py-3"><span className="flex items-center gap-2"><span className={clsx('flex size-7 shrink-0 items-center justify-center rounded', mau)}><Icon className="size-3.5" aria-hidden /></span><span className="font-medium">{moTaNhatKy(r)}</span></span></td>
+                    <td className="px-4 py-3 font-semibold">{r.nguoi}</td>
+                    <td className="px-4 py-3">{r.nhan_vien_id && r.doi_tuong ? <Link to={`/nhan-vien/${r.nhan_vien_id}`} className="text-accent-600 hover:underline">{r.doi_tuong}</Link> : '—'}</td>
+                    <td className="px-4 py-3 text-slate-500">{r.ly_do || (/^DANG_NHAP/.test(r.hanh_dong) ? [r.sau?.ip, r.sau?.thiet_bi?.slice(0, 40)].filter(Boolean).join(' · ') : '') || '—'}</td>
+                  </tr>
+                );
+              })}
+              {kq && kq.du_lieu.length === 0 && <tr><td colSpan={5} className="px-4 py-12 text-center text-slate-500"><History className="mx-auto mb-2 size-6 text-slate-300" aria-hidden />Chưa có bản ghi</td></tr>}
+            </tbody>
+          </table>
+        </div>
+        {kq && kq.tong > 0 && <PhanTrang trang={trang} tong={kq.tong} soDong={kq.so_dong} doiTrang={setTrang} nhan="bản ghi" />}
+      </div>
+    </div>
+  );
+}

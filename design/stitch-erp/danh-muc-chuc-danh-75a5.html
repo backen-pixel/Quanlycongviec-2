@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+
+<html class="h-full bg-surface" lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>NexusERP - Danh mục chức danh</title>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Google Fonts: Inter -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS v3 -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-primary-container": "#7c839b",
+            "surface": "#f8f9ff",
+            "inverse-on-surface": "#eaf1ff",
+            "on-tertiary-container": "#009668",
+            "secondary": "#0051d5",
+            "on-tertiary": "#ffffff",
+            "on-primary-fixed": "#131b2e",
+            "secondary-container": "#316bf3",
+            "outline": "#76777d",
+            "tertiary-fixed": "#6ffbbe",
+            "secondary-fixed": "#dbe1ff",
+            "on-surface": "#0b1c30",
+            "tertiary": "#000000",
+            "surface-container-high": "#dce9ff",
+            "primary-fixed-dim": "#bec6e0",
+            "surface-container": "#e5eeff",
+            "primary-container": "#131b2e",
+            "surface-tint": "#565e74",
+            "surface-bright": "#f8f9ff",
+            "on-tertiary-fixed-variant": "#005236",
+            "surface-container-highest": "#d3e4fe",
+            "primary-fixed": "#dae2fd",
+            "tertiary-fixed-dim": "#4edea3",
+            "on-tertiary-fixed": "#002113",
+            "on-surface-variant": "#45464d",
+            "on-secondary-container": "#fefcff",
+            "background": "#f8f9ff",
+            "on-secondary-fixed-variant": "#003ea8",
+            "on-primary": "#ffffff",
+            "surface-dim": "#cbdbf5",
+            "error": "#ba1a1a",
+            "inverse-surface": "#213145",
+            "tertiary-container": "#002113",
+            "inverse-primary": "#bec6e0",
+            "on-secondary-fixed": "#00174b",
+            "surface-container-low": "#eff4ff",
+            "surface-variant": "#d3e4fe",
+            "primary": "#000000",
+            "on-secondary": "#ffffff",
+            "outline-variant": "#c6c6cd",
+            "on-primary-fixed-variant": "#3f465c",
+            "on-error-container": "#93000a",
+            "secondary-fixed-dim": "#b4c5ff",
+            "on-background": "#0b1c30"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "gutter-tablet": "1rem",
+            "gutter": "1.5rem",
+            "margin-tablet": "1.25rem",
+            "space-lg": "1.25rem",
+            "margin-mobile": "1rem",
+            "margin": "2rem",
+            "margin-desktop": "2rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "gutter-mobile": "0.75rem",
+            "space-md": "0.75rem",
+            "gutter-desktop": "1.5rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Inter"],
+            "headline-lg-mobile": ["Inter"],
+            "body-lg": ["Inter"],
+            "body-sm": ["Inter"],
+            "numeric-table": ["Inter"],
+            "display-lg": ["Inter"],
+            "body-md": ["Inter"],
+            "label-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-md": ["Inter"],
+            "headline-sm": ["Inter"],
+            "display-md": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-lg-mobile": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-lg": ["15px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "numeric-table": ["13px", { "lineHeight": "18px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+            "display-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.025em", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.025em", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "500" }],
+            "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "display-md": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 350, 'GRAD' 0, 'opsz' 20;
+      font-size: 18px;
+      line-height: 1;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .material-symbols-outlined.fill-icon {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+</head>
+<body class="h-full bg-surface text-on-surface antialiased overflow-hidden font-body-md text-body-md">
+<!-- ================= TOP NAV BAR ================= -->
+<header class="flex justify-between items-center w-full px-space-xl h-14 z-40 bg-surface-container-lowest border-b border-outline-variant shadow-sm fixed top-0 left-0 right-0">
+<div class="flex items-center gap-space-lg">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-[24px]">corporate_fare</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight">ERP Portal</span>
+</div>
+<!-- Top Search Bar -->
+<div class="relative w-64 ml-space-md">
+<span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-[16px]">search</span>
+<input class="w-full h-8 pl-8 pr-3 bg-surface-container-low border border-outline-variant rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all" placeholder="Tìm dữ liệu toàn hệ thống..." type="text"/>
+</div>
+<!-- Navigation Links -->
+<nav class="hidden md:flex items-center space-x-6 ml-space-md">
+<a class="text-on-surface-variant hover:text-on-surface pb-1 font-label-md text-label-md transition-colors" href="#">Tổng quan</a>
+<a class="border-b-2 border-secondary text-secondary font-semibold pb-1 font-label-md text-label-md" href="#">Nhân sự</a>
+<a class="text-on-surface-variant hover:text-on-surface pb-1 font-label-md text-label-md transition-colors" href="#">Tài chính</a>
+<a class="text-on-surface-variant hover:text-on-surface pb-1 font-label-md text-label-md transition-colors" href="#">Vận hành</a>
+<a class="text-on-surface-variant hover:text-on-surface pb-1 font-label-md text-label-md transition-colors" href="#">Báo cáo</a>
+</nav>
+</div>
+<!-- Actions & Profile -->
+<div class="flex items-center gap-space-md">
+<button class="flex items-center gap-1.5 h-8 px-space-md bg-primary text-on-primary rounded-lg font-label-md text-label-md font-semibold hover:bg-slate-800 transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[16px]">person_add</span>
+<span>+ Thêm nhân viên</span>
+</button>
+<div class="flex items-center border-l border-outline-variant pl-space-md gap-space-xs text-on-surface-variant">
+<button class="p-1.5 rounded-lg hover:bg-surface-container-low text-on-surface-variant transition-colors" title="Thông báo">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="p-1.5 rounded-lg hover:bg-surface-container-low text-on-surface-variant transition-colors" title="Trợ giúp">
+<span class="material-symbols-outlined">help</span>
+</button>
+<button class="p-1.5 rounded-lg hover:bg-surface-container-low text-on-surface-variant transition-colors" title="Ứng dụng">
+<span class="material-symbols-outlined">apps</span>
+</button>
+</div>
+<!-- User Avatar Profile -->
+<div class="flex items-center gap-2 pl-2 cursor-pointer">
+<img class="w-7 h-7 rounded-full border border-outline-variant object-cover" data-alt="A professional headshot of a corporate system administrator in a tailored dark navy suit against a clean modern enterprise office architectural background with subtle natural daylight." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAw3dyaC0A7zJtdC9g0pKMwwKPCY5JeAxfhZITXEVUSJO-v6ISkr_0g94yiRcUVUiSRrPKjR8DG3z0bHJodqXxwS7OgO4tbxvn4SJ2SdQ-dj1oRUorgdV85SZ4QFbfuEVGaPCQTpm6BWoo77B9M-iYLtaxEgJdFlfAck_uM4PfD3y1u88L6_qKFBiIqKaJ4M0y6T89nVI5pUQCNsvwKZqUi9EInIIMUTTFka0_wJIAYsstsWpd9aS7c1o74s0XbrCRxGqXqIezrgjnY"/>
+<div class="hidden lg:flex flex-col text-left">
+<span class="font-label-sm text-label-sm font-semibold text-on-surface leading-tight">Admin Portal</span>
+<span class="text-[10px] text-outline leading-tight">Quản trị cấp cao</span>
+</div>
+</div>
+</div>
+</header>
+<!-- ================= MAIN VIEWPORT WRAPPER ================= -->
+<div class="flex h-[calc(100vh-3.5rem)] mt-14 overflow-hidden">
+<!-- ================= PERSISTENT LEFT SIDEBAR ================= -->
+<aside class="w-64 bg-surface-container-lowest border-r border-outline-variant flex flex-col justify-between shrink-0 h-full py-space-md">
+<div>
+<!-- Sidebar Org Brand Header -->
+<div class="px-space-md pb-space-sm mb-space-xs border-b border-outline-variant/60 flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-secondary border border-outline-variant">
+<span class="material-symbols-outlined text-[20px]">domain</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm font-bold text-on-surface leading-snug">Tập đoàn ERP</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Quản trị hệ thống</div>
+</div>
+</div>
+<!-- Primary Nav Tabs -->
+<nav class="flex flex-col mt-2 space-y-0.5">
+<a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-surface-variant hover:bg-surface-container-low transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-outline">dashboard</span>
+<span>Bàn làm việc</span>
+</a>
+<a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-surface-variant hover:bg-surface-container-low transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-outline">badge</span>
+<span>Hồ sơ nhân sự</span>
+</a>
+<!-- Active Nav Item -->
+<a class="flex items-center gap-space-sm px-space-md py-space-sm bg-surface-container-low text-secondary border-l-2 border-secondary font-semibold rounded-none font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-secondary">account_tree</span>
+<span>Cơ cấu tổ chức</span>
+</a>
+<a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-surface-variant hover:bg-surface-container-low transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-outline">admin_panel_settings</span>
+<span>Phân quyền &amp; Vai trò</span>
+</a>
+<a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-surface-variant hover:bg-surface-container-low transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-outline">history</span>
+<span>Nhật ký kiểm toán</span>
+</a>
+<a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-surface-variant hover:bg-surface-container-low transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-outline">settings</span>
+<span>Cài đặt hệ thống</span>
+</a>
+</nav>
+</div>
+<!-- Footer Help & Logout -->
+<div class="pt-space-sm border-t border-outline-variant space-y-0.5">
+<a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-surface-variant hover:bg-surface-container-low transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-outline">contact_support</span>
+<span>Trợ giúp kỹ thuật</span>
+</a>
+<a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-surface-variant hover:bg-surface-container-low transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-outline">logout</span>
+<span>Đăng xuất</span>
+</a>
+</div>
+</aside>
+<!-- ================= MAIN CONTENT WORKSPACE ================= -->
+<main class="flex-1 flex flex-col h-full bg-surface overflow-y-auto px-margin-desktop py-space-lg">
+<!-- Top Section: Breadcrumb & Title CTA -->
+<div class="flex flex-col gap-2 mb-space-lg shrink-0">
+<!-- Breadcrumb -->
+<div class="flex items-center gap-1.5 font-label-sm text-label-sm text-on-surface-variant">
+<span class="hover:text-secondary cursor-pointer transition-colors">Quản trị</span>
+<span class="material-symbols-outlined text-[13px] text-outline">chevron_right</span>
+<span class="hover:text-secondary cursor-pointer transition-colors">Cơ cấu tổ chức</span>
+<span class="material-symbols-outlined text-[13px] text-outline">chevron_right</span>
+<span class="text-on-surface font-semibold">Danh mục chức danh</span>
+</div>
+<!-- Main Title & CTA Header -->
+<div class="flex flex-wrap items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight">
+              Danh mục chức danh
+            </h1>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-surface-container text-secondary text-[11px] font-semibold tracking-wide border border-outline-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+              MASTER CATALOG V3.2
+            </span>
+</div>
+<div class="flex items-center gap-2">
+<button class="h-9 px-3 bg-surface-container-lowest border border-outline-variant rounded-lg font-label-md text-label-md text-on-surface hover:bg-surface-container-low transition-colors flex items-center gap-1.5 shadow-sm">
+<span class="material-symbols-outlined text-[16px]">file_download</span>
+<span>Xuất Excel</span>
+</button>
+<button class="h-9 px-4 bg-primary text-on-primary rounded-lg font-label-md text-label-md font-semibold hover:bg-slate-800 transition-colors flex items-center gap-1.5 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>+ Thêm chức danh</span>
+</button>
+</div>
+</div>
+</div>
+<!-- ================= 4 KPI STAT CARDS ================= -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-space-lg shrink-0">
+<!-- Card 1: Đang dùng -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl border border-outline-variant shadow-sm flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium uppercase tracking-wider">Đang dùng</span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="font-display-md text-display-md font-bold text-on-surface">18</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">chức danh</span>
+</div>
+<div class="flex items-center gap-1 mt-1 text-[11px] text-[#065F46]">
+<span class="material-symbols-outlined text-[13px]">check_circle</span>
+<span class="font-medium">75% trên tổng hệ thống</span>
+</div>
+</div>
+<div class="w-10 h-10 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] flex items-center justify-center text-[#065F46]">
+<span class="material-symbols-outlined">verified</span>
+</div>
+</div>
+<!-- Card 2: Đã ngưng -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl border border-outline-variant shadow-sm flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium uppercase tracking-wider">Đã ngưng</span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="font-display-md text-display-md font-bold text-on-surface">6</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">chức danh</span>
+</div>
+<div class="flex items-center gap-1 mt-1 text-[11px] text-outline">
+<span class="material-symbols-outlined text-[13px]">block</span>
+<span class="font-medium">Không thể gán mới</span>
+</div>
+</div>
+<div class="w-10 h-10 rounded-lg bg-surface-container-low border border-outline-variant flex items-center justify-center text-outline">
+<span class="material-symbols-outlined">pause_circle</span>
+</div>
+</div>
+<!-- Card 3: Có người giữ -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl border border-outline-variant shadow-sm flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium uppercase tracking-wider">Có người giữ</span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="font-display-md text-display-md font-bold text-secondary">15</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">chức danh</span>
+</div>
+<div class="flex items-center gap-1 mt-1 text-[11px] text-secondary">
+<span class="material-symbols-outlined text-[13px]">group</span>
+<span class="font-medium">184 nhân sự đang nắm</span>
+</div>
+</div>
+<div class="w-10 h-10 rounded-lg bg-surface-container border border-outline-variant flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined">groups</span>
+</div>
+</div>
+<!-- Card 4: Chưa ai dùng -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl border border-outline-variant shadow-sm flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium uppercase tracking-wider">Chưa ai dùng</span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="font-display-md text-display-md font-bold text-on-surface">9</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">vị trí sẵn</span>
+</div>
+<div class="flex items-center gap-1 mt-1 text-[11px] text-[#92400E]">
+<span class="material-symbols-outlined text-[13px]">person_outline</span>
+<span class="font-medium">Khung định biên dự phòng</span>
+</div>
+</div>
+<div class="w-10 h-10 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] flex items-center justify-center text-[#92400E]">
+<span class="material-symbols-outlined">person_add_disabled</span>
+</div>
+</div>
+</div>
+<!-- ================= TOOLBAR & FILTER BAR ================= -->
+<div class="bg-surface-container-lowest p-3 rounded-t-xl border border-outline-variant border-b-0 flex flex-wrap items-center justify-between gap-3 shrink-0">
+<div class="flex flex-wrap items-center gap-3 flex-1">
+<!-- Search Input -->
+<div class="relative w-80">
+<span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-[16px]">search</span>
+<input class="w-full h-9 pl-8 pr-12 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all" placeholder="Tìm theo tên chức danh, mã chức vụ..." type="text" value=""/>
+<span class="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded text-[10px] bg-surface-container text-outline border border-outline-variant font-mono">⌘K</span>
+</div>
+<!-- Group Select Dropdown -->
+<div class="relative flex items-center">
+<label class="text-xs text-on-surface-variant mr-2 font-medium">Nhóm:</label>
+<select class="h-9 pl-3 pr-8 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-sm text-body-sm text-on-surface focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary appearance-none cursor-pointer">
+<option selected="">Tất cả nhóm (24)</option>
+<option>Quản lý (4)</option>
+<option>Kinh doanh (5)</option>
+<option>Kỹ thuật / Công nghệ (8)</option>
+<option>Vận hành (4)</option>
+<option>Hỗ trợ / C&amp;B (3)</option>
+</select>
+<span class="material-symbols-outlined absolute right-2 pointer-events-none text-outline text-[16px]">expand_more</span>
+</div>
+<!-- Quick Filter Status Tag -->
+<div class="hidden xl:flex items-center gap-1.5 pl-2 border-l border-outline-variant">
+<button class="px-2.5 py-1 rounded-lg text-xs font-medium bg-surface-container-low text-secondary border border-secondary/20">
+              Đang hoạt động (18)
+            </button>
+<button class="px-2.5 py-1 rounded-lg text-xs font-medium text-on-surface-variant hover:bg-surface-container-low transition-colors">
+              Đã ngưng (6)
+            </button>
+</div>
+</div>
+<!-- Filter Reset Action -->
+<div class="flex items-center gap-2">
+<button class="flex items-center gap-1 text-xs text-outline hover:text-on-surface font-medium px-2 py-1.5 rounded transition-colors">
+<span class="material-symbols-outlined text-[15px]">restart_alt</span>
+<span>Đặt lại bộ lọc</span>
+</button>
+<div class="text-xs text-on-surface-variant font-mono font-medium pl-2 border-l border-outline-variant">
+            Hiển thị 8 / 24 mục
+          </div>
+</div>
+</div>
+<!-- ================= SPLIT LAYOUT: TABLE (LEFT) + FORM (RIGHT) ================= -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-0 border border-outline-variant bg-surface-container-lowest rounded-b-xl shadow-sm overflow-hidden flex-1 mb-space-lg">
+<!-- ================= LEFT COLUMN: DATA TABLE (8 cols) ================= -->
+<div class="lg:col-span-8 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-outline-variant">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-[#F1F5F9] border-b border-[#CBD5E1] text-[11px] font-semibold text-[#64748B] uppercase tracking-wider select-none">
+<th class="py-2.5 px-4">Tên chức danh</th>
+<th class="py-2.5 px-3">Nhóm phân loại</th>
+<th class="py-2.5 px-3 text-right">Người giữ</th>
+<th class="py-2.5 px-3">Trạng thái</th>
+<th class="py-2.5 px-4 text-center w-24">Thao tác</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-[#E2E8F0] font-body-sm text-body-sm">
+<!-- Row 1: Active -->
+<tr class="hover:bg-[#F8FAFC] transition-colors group cursor-pointer">
+<td class="py-3 px-4">
+<div class="font-semibold text-on-surface group-hover:text-secondary transition-colors">Giám đốc Kỹ thuật (CTO)</div>
+<div class="text-[11px] text-outline font-mono">CODE: TITLE-ENG-001 • Bậc E-8</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]">
+                      Quản lý
+                    </span>
+</td>
+<td class="py-3 px-3 text-right font-numeric-table tabular-nums font-semibold text-on-surface">
+                    1 người
+                  </td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
+<span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+                      Đang dùng
+                    </span>
+</td>
+<td class="py-3 px-4 text-center">
+<div class="flex items-center justify-center gap-1 text-on-surface-variant">
+<button class="p-1 hover:text-secondary hover:bg-surface-container rounded transition-colors" title="Sửa chức danh">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+<button class="p-1 hover:text-error hover:bg-error-container/40 rounded transition-colors" title="Ngưng sử dụng">
+<span class="material-symbols-outlined text-[16px]">pause</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 2: Active -->
+<tr class="hover:bg-[#F8FAFC] transition-colors group cursor-pointer bg-surface-container-low/30">
+<td class="py-3 px-4">
+<div class="font-semibold text-on-surface group-hover:text-secondary transition-colors">Kiến trúc sư giải pháp phần mềm</div>
+<div class="text-[11px] text-outline font-mono">CODE: TITLE-ENG-004 • Bậc T-5</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#F5F3FF] text-[#6D28D9] border border-[#DDD6FE]">
+                      Kỹ thuật / Công nghệ
+                    </span>
+</td>
+<td class="py-3 px-3 text-right font-numeric-table tabular-nums font-semibold text-on-surface">
+                    4 người
+                  </td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
+<span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+                      Đang dùng
+                    </span>
+</td>
+<td class="py-3 px-4 text-center">
+<div class="flex items-center justify-center gap-1 text-on-surface-variant">
+<button class="p-1 hover:text-secondary hover:bg-surface-container rounded transition-colors" title="Sửa chức danh">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+<button class="p-1 hover:text-error hover:bg-error-container/40 rounded transition-colors" title="Ngưng sử dụng">
+<span class="material-symbols-outlined text-[16px]">pause</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 3: Active (Unassigned) -->
+<tr class="hover:bg-[#F8FAFC] transition-colors group cursor-pointer">
+<td class="py-3 px-4">
+<div class="font-semibold text-on-surface group-hover:text-secondary transition-colors">Trưởng phòng Phát triển Kinh doanh</div>
+<div class="text-[11px] text-outline font-mono">CODE: TITLE-SLS-002 • Bậc M-3</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FFF7ED] text-[#C2410C] border border-[#FFEDD5]">
+                      Kinh doanh
+                    </span>
+</td>
+<td class="py-3 px-3 text-right font-numeric-table tabular-nums text-outline italic">
+                    0 người
+                  </td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
+<span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+                      Đang dùng
+                    </span>
+</td>
+<td class="py-3 px-4 text-center">
+<div class="flex items-center justify-center gap-1 text-on-surface-variant">
+<button class="p-1 hover:text-secondary hover:bg-surface-container rounded transition-colors" title="Sửa chức danh">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+<button class="p-1 hover:text-error hover:bg-error-container/40 rounded transition-colors" title="Ngưng sử dụng">
+<span class="material-symbols-outlined text-[16px]">pause</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 4: Active -->
+<tr class="hover:bg-[#F8FAFC] transition-colors group cursor-pointer">
+<td class="py-3 px-4">
+<div class="font-semibold text-on-surface group-hover:text-secondary transition-colors">Kỹ sư Cầu nối Cao cấp (Senior BrSE)</div>
+<div class="text-[11px] text-outline font-mono">CODE: TITLE-ENG-012 • Bậc T-4</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#F5F3FF] text-[#6D28D9] border border-[#DDD6FE]">
+                      Kỹ thuật / Công nghệ
+                    </span>
+</td>
+<td class="py-3 px-3 text-right font-numeric-table tabular-nums font-semibold text-on-surface">
+                    12 người
+                  </td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
+<span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+                      Đang dùng
+                    </span>
+</td>
+<td class="py-3 px-4 text-center">
+<div class="flex items-center justify-center gap-1 text-on-surface-variant">
+<button class="p-1 hover:text-secondary hover:bg-surface-container rounded transition-colors" title="Sửa chức danh">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+<button class="p-1 hover:text-error hover:bg-error-container/40 rounded transition-colors" title="Ngưng sử dụng">
+<span class="material-symbols-outlined text-[16px]">pause</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 5: Active -->
+<tr class="hover:bg-[#F8FAFC] transition-colors group cursor-pointer">
+<td class="py-3 px-4">
+<div class="font-semibold text-on-surface group-hover:text-secondary transition-colors">Chuyên viên Nhân sự &amp; Đãi ngộ (C&amp;B)</div>
+<div class="text-[11px] text-outline font-mono">CODE: TITLE-HR-003 • Bậc P-2</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#F0FDF4] text-[#15803D] border border-[#BBF7D0]">
+                      Hỗ trợ / C&amp;B
+                    </span>
+</td>
+<td class="py-3 px-3 text-right font-numeric-table tabular-nums font-semibold text-on-surface">
+                    6 người
+                  </td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
+<span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+                      Đang dùng
+                    </span>
+</td>
+<td class="py-3 px-4 text-center">
+<div class="flex items-center justify-center gap-1 text-on-surface-variant">
+<button class="p-1 hover:text-secondary hover:bg-surface-container rounded transition-colors" title="Sửa chức danh">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+<button class="p-1 hover:text-error hover:bg-error-container/40 rounded transition-colors" title="Ngưng sử dụng">
+<span class="material-symbols-outlined text-[16px]">pause</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 6: ĐÃ NGƯNG (Muted, Opacity-60, visually distinct) -->
+<tr class="opacity-60 bg-slate-50/80 transition-colors group cursor-not-allowed">
+<td class="py-3 px-4">
+<div class="font-medium text-outline line-through">Trợ lý Kiểm toán Tài chính nội bộ</div>
+<div class="text-[11px] text-outline font-mono">CODE: TITLE-FIN-009 • Đã khóa sổ 2023</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-500 border border-slate-200">
+                      Vận hành
+                    </span>
+</td>
+<td class="py-3 px-3 text-right font-numeric-table tabular-nums text-outline">
+                    0 người
+                  </td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+                      Đã ngưng
+                    </span>
+</td>
+<td class="py-3 px-4 text-center">
+<div class="flex items-center justify-center gap-1 text-outline">
+<button class="p-1 hover:text-secondary rounded transition-colors" title="Xem lịch sử">
+<span class="material-symbols-outlined text-[16px]">history</span>
+</button>
+<button class="p-1 hover:text-on-surface rounded transition-colors" title="Mở lại sử dụng">
+<span class="material-symbols-outlined text-[16px]">replay</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 7: ĐÃ NGƯNG (Muted) -->
+<tr class="opacity-60 bg-slate-50/80 transition-colors group cursor-not-allowed">
+<td class="py-3 px-4">
+<div class="font-medium text-outline line-through">Điều phối viên Tổng đài CSKH 24/7</div>
+<div class="text-[11px] text-outline font-mono">CODE: TITLE-OPS-006 • Chuyển giao Vendor</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-500 border border-slate-200">
+                      Vận hành
+                    </span>
+</td>
+<td class="py-3 px-3 text-right font-numeric-table tabular-nums text-outline">
+                    0 người
+                  </td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+                      Đã ngưng
+                    </span>
+</td>
+<td class="py-3 px-4 text-center">
+<div class="flex items-center justify-center gap-1 text-outline">
+<button class="p-1 hover:text-secondary rounded transition-colors" title="Xem lịch sử">
+<span class="material-symbols-outlined text-[16px]">history</span>
+</button>
+<button class="p-1 hover:text-on-surface rounded transition-colors" title="Mở lại sử dụng">
+<span class="material-symbols-outlined text-[16px]">replay</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Bottom Warning / Policy Guard Note -->
+<div class="px-4 py-3 bg-[#F8FAFC] border-t border-outline-variant flex items-center justify-between text-xs text-on-surface-variant">
+<div class="flex items-center gap-2 text-slate-700">
+<span class="material-symbols-outlined text-outline text-[16px]">info</span>
+<span class="font-medium">
+                Quy tắc toàn vẹn dữ liệu: <strong class="text-on-surface">Không xoá được chức danh</strong> — chỉ cho phép chuyển sang trạng thái ngưng dùng để bảo vệ hồ sơ nhân sự và kiểm toán lịch sử.
+              </span>
+</div>
+<div class="flex items-center gap-1 text-outline font-mono">
+<span>Trang 1 / 3</span>
+</div>
+</div>
+</div>
+<!-- ================= RIGHT COLUMN: SIDE FORM PANEL (4 cols) ================= -->
+<div class="lg:col-span-4 bg-surface-container-lowest flex flex-col justify-between p-space-lg">
+<div>
+<!-- Form Header & Switch Mode -->
+<div class="flex items-center justify-between pb-space-sm mb-space-md border-b border-outline-variant">
+<div>
+<h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">Thêm chức danh mới</h2>
+<p class="text-xs text-outline mt-0.5">Khởi tạo chức danh và phân cấp vị trí chuẩn</p>
+</div>
+<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-surface-container text-secondary border border-secondary/20">
+                SOẠN THẢO
+              </span>
+</div>
+<!-- Form Body Fields -->
+<form class="space-y-4">
+<!-- Field 1: Tên chức danh -->
+<div>
+<label class="block font-label-md text-label-md font-semibold text-on-surface mb-1">
+                  Tên chức danh <span class="text-error">*</span>
+</label>
+<input class="w-full h-9 px-3 bg-surface-container-lowest border border-[#CBD5E1] rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all" placeholder="Ví dụ: Senior Enterprise Architect" type="text"/>
+<span class="text-[11px] text-outline mt-1 block">Tên chuẩn dùng trong Hợp đồng lao động &amp; Quyết định bổ nhiệm</span>
+</div>
+<!-- Field 2: Nhóm chức danh -->
+<div>
+<label class="block font-label-md text-label-md font-semibold text-on-surface mb-1">
+                  Nhóm chức danh <span class="text-error">*</span>
+</label>
+<div class="relative">
+<select class="w-full h-9 pl-3 pr-8 bg-surface-container-lowest border border-[#CBD5E1] rounded-lg font-body-sm text-body-sm text-on-surface focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary appearance-none cursor-pointer">
+<option disabled="" selected="" value="">-- Chọn nhóm phân loại --</option>
+<option value="mgmt">Quản lý cấp cao &amp; Điều hành</option>
+<option value="tech">Kỹ thuật / Công nghệ phần mềm</option>
+<option value="sales">Kinh doanh &amp; Phát triển thị trường</option>
+<option value="ops">Vận hành &amp; Hậu cần chuỗi cung ứng</option>
+<option value="hr">Nhân sự, C&amp;B &amp; Hỗ trợ chung</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-outline text-[18px]">expand_more</span>
+</div>
+</div>
+<!-- Field 3: Thứ tự hiển thị -->
+<div>
+<div class="flex items-center justify-between mb-1">
+<label class="font-label-md text-label-md font-semibold text-on-surface">
+                    Thứ tự hiển thị
+                  </label>
+<span class="text-[11px] text-outline">Độ ưu tiên hiển thị</span>
+</div>
+<input class="w-full h-9 px-3 bg-surface-container-lowest border border-[#CBD5E1] rounded-lg font-body-sm text-body-sm text-on-surface focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all" placeholder="10" type="number" value="10"/>
+<span class="text-[11px] text-outline mt-1 block">Số càng nhỏ, chức danh càng được ưu tiên xếp trên cây tổ chức</span>
+</div>
+<!-- Field 4: Lý do điều chỉnh / Tạo mới (Audit Log) -->
+<div>
+<label class="block font-label-md text-label-md font-semibold text-on-surface mb-1">
+                  Lý do điều chỉnh / tạo mới <span class="text-error">*</span>
+</label>
+<textarea class="w-full p-2.5 bg-surface-container-lowest border border-[#CBD5E1] rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all resize-none" placeholder="Ghi rõ căn cứ (Ví dụ: Quyết định số 142/QĐ-HĐQT về tái cơ cấu bộ phận Kiến trúc số)..." rows="3"></textarea>
+<div class="flex items-center gap-1 text-[11px] text-slate-500 mt-1">
+<span class="material-symbols-outlined text-[13px] text-secondary">verified_user</span>
+<span>Bắt buộc lưu vết vào Nhật ký kiểm toán (Audit Trail)</span>
+</div>
+</div>
+<!-- Extra Toggle: Trạng thái kích hoạt ngay -->
+<div class="pt-2 border-t border-outline-variant/60 flex items-center justify-between">
+<div>
+<span class="text-xs font-semibold text-on-surface">Kích hoạt sử dụng ngay</span>
+<p class="text-[11px] text-outline">Cho phép tuyển dụng và gán vào hợp đồng</p>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-9 h-5 bg-[#E2E8F0] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-secondary"></div>
+</label>
+</div>
+</form>
+</div>
+<!-- Form Actions Footer -->
+<div class="pt-space-md mt-space-md border-t border-outline-variant flex items-center justify-end gap-3">
+<button class="h-9 px-4 bg-surface-container-lowest border border-outline-variant rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors font-medium" type="button">
+              Huỷ
+            </button>
+<button class="h-9 px-5 bg-primary text-on-primary rounded-lg font-label-md text-label-md font-semibold hover:bg-slate-800 transition-colors flex items-center gap-1.5 shadow-sm" type="button">
+<span class="material-symbols-outlined text-[16px]">save</span>
+<span>Lưu chức danh</span>
+</button>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

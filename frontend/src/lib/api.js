@@ -1,0 +1,62 @@
+import axios from 'axios';
+
+const api = axios.create({ baseURL: '/api' });
+
+// "Ghi nhớ đăng nhập": có → localStorage (giữ qua lần mở trình duyệt sau); không → sessionStorage (đóng tab là hết).
+function doc(k) {
+  try { return localStorage.getItem(k) ?? sessionStorage.getItem(k); } catch { return null; }
+}
+
+api.interceptors.request.use((config) => {
+  const token = doc('token');
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+// Token Supabase sống 1 giờ: gặp 401 thì làm mới đúng một lần rồi gửi lại; vẫn hỏng thì về trang đăng nhập.
+let dangLamMoi = null;
+api.interceptors.response.use(undefined, async (error) => {
+  const goc = error.config;
+  const refresh = doc('refresh_token');
+  if (error.response?.status !== 401 || goc._daThu || !refresh || goc.url?.startsWith('/auth/')) throw error;
+  goc._daThu = true;
+  try {
+    dangLamMoi ||= axios.post('/api/auth/lam-moi', { refresh_token: refresh }).finally(() => { dangLamMoi = null; });
+    const { data } = await dangLamMoi;
+    luuPhien(data, !!localStorage.getItem('refresh_token'));
+    return api(goc);
+  } catch {
+    xoaPhien();
+    window.location.assign('/dang-nhap');
+    throw error;
+  }
+});
+
+export function luuPhien({ token, refresh_token }, ghiNho = true) {
+  xoaPhien();
+  const kho = ghiNho ? localStorage : sessionStorage;
+  kho.setItem('token', token);
+  kho.setItem('refresh_token', refresh_token);
+}
+
+export function xoaPhien() {
+  for (const kho of [localStorage, sessionStorage]) { kho.removeItem('token'); kho.removeItem('refresh_token'); }
+}
+
+export const coPhien = () => !!doc('token');
+
+/** Câu lỗi tiếng Việt từ backend, hoặc lỗi mạng. */
+export function loiCua(e) {
+  return e?.response?.data?.loi || 'Không kết nối được máy chủ';
+}
+
+/** Tải file (CSV) từ API có kèm token, rồi cho trình duyệt lưu. */
+export async function taiFile(duong, params, tenFile) {
+  const { data } = await api.get(duong, { params, responseType: 'blob' });
+  const url = URL.createObjectURL(data);
+  const a = Object.assign(document.createElement('a'), { href: url, download: tenFile });
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export default api;

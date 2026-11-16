@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+/* Nền: "Executive Precision" (Stitch 18388676327001986276) — làm mềm theo góp ý:
+   bo tròn hơn, có màu nhấn (xanh → chàm), bóng có màu, thanh bên navy đậm. */
+@theme {
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --color-navy-950: #0b1222;
+  --color-navy-900: #0f172a;
+  --color-navy-800: #1e293b;
+  --color-accent-50: #eef4ff;
+  --color-accent-100: #dbe7ff;
+  --color-accent-600: #2563eb;
+  --color-accent-700: #1d4ed8;
+  --color-cham-500: #6366f1;  /* điểm nhấn thứ hai cho gradient */
+  --color-cham-600: #4f46e5;
+
+  /* bo góc mềm cho toàn hệ thống: rounded = 10px, thẻ = 16px */
+  --radius: 0.625rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+}
+
+html, body, #root { height: 100%; margin: 0; }
+body {
+  font-family: var(--font-sans); color: #0f172a; font-size: 14px; line-height: 20px;
+  /* quầng màu rất nhẹ thay cho nền xám phẳng */
+  background:
+    radial-gradient(1200px 500px at 85% -10%, rgba(99, 102, 241, .08), transparent 60%),
+    radial-gradient(900px 400px at 10% 0%, rgba(37, 99, 235, .07), transparent 60%),
+    #f5f7fb;
+  background-attachment: fixed;
+}
+.so { font-variant-numeric: tabular-nums; }
+::selection { background: #c7d7fe; }
+
+@utility the {
+  background: #fff; border: 1px solid #e6eaf2; border-radius: 1rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -12px rgba(30, 58, 138, .12);
+}
+@utility the-noi { /* thẻ có thể bấm: nổi lên khi rê chuột */
+  transition: transform .15s, box-shadow .15s;
+  &:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(15, 23, 42, .05), 0 16px 32px -14px rgba(37, 99, 235, .28); }
+}
+@utility o-nhap {
+  height: 2.5rem; width: 100%; background: #f8fafc; border: 1px solid #dbe2ec; border-radius: 0.625rem; padding: 0 0.875rem;
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
+  &:hover { border-color: #c3cddc; }
+  &:focus { outline: none; background: #fff; border-color: #6366f1; box-shadow: 0 0 0 4px rgba(99, 102, 241, .15); }
+}
+@utility nhan-truong { display: block; margin-bottom: 0.375rem; font-size: 12.5px; font-weight: 600; color: #334155; }
+@utility nut {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: 2.5rem; padding: 0 1.1rem;
+  border-radius: 0.625rem; font-weight: 600; white-space: nowrap; transition: transform .1s, box-shadow .15s, background-color .15s, filter .15s;
+  &:active:not(:disabled) { transform: translateY(1px); }
+  &:disabled { opacity: .55; cursor: not-allowed; }
+  &:focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; }
+}
+@utility nut-chinh {
+  color: #fff; background: linear-gradient(135deg, #1e293b, #0f172a 60%);
+  box-shadow: 0 6px 16px -6px rgba(15, 23, 42, .55);
+  &:hover:not(:disabled) { filter: brightness(1.15); }
+}
+@utility nut-nhan {
+  color: #fff; background: linear-gradient(135deg, #2563eb, #4f46e5);
+  box-shadow: 0 8px 18px -8px rgba(79, 70, 229, .7);
+  &:hover:not(:disabled) { filter: brightness(1.08); box-shadow: 0 10px 22px -8px rgba(79, 70, 229, .8); }
+}
+@utility nut-phu {
+  background: #fff; color: #1e293b; border: 1px solid #dbe2ec; box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
+  &:hover:not(:disabled) { background: #f5f7ff; border-color: #c7d2fe; color: #3730a3; }
+}
+@utility nut-huy {
+  background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3;
+  &:hover:not(:disabled) { background: #ffe4e6; }
+}
+@utility nhan-nho { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #64748b; }
+@utility chu-nhan { /* chữ gradient cho điểm nhấn */
+  background: linear-gradient(90deg, #2563eb, #6366f1); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* Canvas quy trình (@xyflow/react): chấm nối to, dễ bấm như Dify */
+.react-flow__handle.cong { width: 12px; height: 12px; border: 2px solid #fff; background: #94a3b8; box-shadow: 0 0 0 1px #cbd5e1; }
+.react-flow__handle.cong.react-flow__handle-right { right: -14px; }
+.react-flow__handle.cong.react-flow__handle-left { left: -8px; }
+.react-flow__handle.cong:hover { scale: 1.35; }
+.react-flow__edge.selected .react-flow__edge-path { stroke-width: 3.5 !important; }
+.react-flow__controls { border-radius: 12px; overflow: hidden; box-shadow: 0 4px 14px -4px rgba(15,23,42,.18); }

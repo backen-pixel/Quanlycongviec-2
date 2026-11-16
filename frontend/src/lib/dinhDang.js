@@ -1,0 +1,58 @@
+// Màu huy hiệu theo DESIGN.md §Status Badges: nền nhạt + chữ đậm + viền
+const XANH = 'bg-[#ecfdf5] text-[#065f46] border-[#a7f3d0]';
+const VANG = 'bg-[#fffbeb] text-[#92400e] border-[#fde68a]';
+const DO = 'bg-[#fef2f2] text-[#991b1b] border-[#fecaca]';
+const XAM = 'bg-slate-100 text-slate-600 border-slate-200';
+
+export const TRANG_THAI = {
+  thu_viec: { nhan: 'Thử việc', mau: VANG },
+  chinh_thuc: { nhan: 'Chính thức', mau: XANH },
+  nghi_viec: { nhan: 'Nghỉ việc', mau: DO },
+};
+
+export const VAI_TRO = {
+  quan_tri: { nhan: 'Quản trị', moTa: 'Toàn quyền công ty', mau: 'bg-navy-900 text-white border-navy-900' },
+  nhan_su: { nhan: 'Nhân sự', moTa: 'Thêm, sửa nhân viên, xem thông tin riêng', mau: 'bg-accent-50 text-accent-700 border-blue-200' },
+  nhan_vien: { nhan: 'Nhân viên', moTa: 'Xem hồ sơ đồng nghiệp (theo phạm vi được cấp)', mau: XAM },
+};
+
+/** Phạm vi của một ô ma trận quyền (vai_tro_quyen.pham_vi), hẹp → rộng. "tham_gia" ở module nhân sự = người mình quản lý trực tiếp. */
+export const PHAM_VI = [
+  ['ca_nhan', 'Chỉ bản thân'],
+  ['tham_gia', 'Người mình quản lý'],
+  ['phong_ban', 'Cùng phòng ban'],
+  ['khu_vuc', 'Cùng khu vực'],
+  ['cong_ty', 'Toàn công ty'],
+];
+export const tenPhamVi = (ma) => PHAM_VI.find(([m]) => m === ma)?.[1] || ma;
+
+/** '2026-10-12' → '12/10/2026' */
+export function ngayVN(iso) {
+  if (!iso) return '—';
+  const [y, m, d] = String(iso).slice(0, 10).split('-');
+  return `${d}/${m}/${y}`;
+}
+
+export function homNay() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Thâm niên từ ngày vào đến ngày nghỉ (hoặc hôm nay): "3 năm 7 tháng" */
+export function thamNien(tu, den) {
+  if (!tu) return '';
+  const a = new Date(tu), b = den ? new Date(den) : new Date();
+  const thang = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() - (b.getDate() < a.getDate() ? 1 : 0);
+  if (thang < 1) return 'dưới 1 tháng';
+  const n = Math.floor(thang / 12), t = thang % 12;
+  return [n && `${n} năm`, t && `${t} tháng`].filter(Boolean).join(' ');
+}
+
+export function tienVN(so) {
+  return so == null ? '—' : `${Number(so).toLocaleString('vi-VN')} đ`;
+}
+
+export function chuCaiDau(ten) {
+  const t = String(ten || '').trim().split(/\s+/);
+  return ((t.length > 1 ? t[0][0] : '') + (t.at(-1)?.[0] || '')).toUpperCase();
+}

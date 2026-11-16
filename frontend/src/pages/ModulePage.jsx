@@ -1,0 +1,203 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Navigate, useParams, useSearchParams } from 'react-router-dom';
+import clsx from 'clsx';
+import { CalendarClock, Columns3, Eye, EyeOff, List, Loader2, Plus, Search, X } from 'lucide-react';
+import api, { loiCua } from '../lib/api';
+import { useAuth } from '../lib/auth';
+import { homNay, ngayVN } from '../lib/dinhDang';
+import { MAU, NHOM_HAN, nhomHan, tien, tienGon, UU_TIEN, useModules } from '../lib/module';
+import { BaoLoi, Nhan } from '../components/HuyHieu';
+import Kanban, { TheBanGhi } from '../components/module/Kanban';
+import ChiTietBanGhi from '../components/module/ChiTietBanGhi';
+
+const KIEU = [['kanban', 'Kanban', Columns3], ['ds', 'Danh sách', List], ['hoat_dong', 'Hoạt động', CalendarClock]];
+const LOC = [['tat_ca', 'Đang mở'], ['cua_toi', 'Của tôi'], ['qua_han', 'Quá hạn'], ['chua_giao', 'Chưa giao'], ['ket_thuc', 'Đã kết thúc']];
+const doc = (k, md) => { try { return localStorage.getItem(k) || md; } catch { return md; } };
+const ghi = (k, v) => { try { localStorage.setItem(k, v); } catch { /* chế độ riêng tư */ } };
+
+function TaoMoi({ module, congTyId, nguoiDs, toiId, coTien, dong, xong }) {
+  const [f, setF] = useState({ tieu_de: '', phu_trach_id: toiId, han_chot: '', uu_tien: 'thuong', gia_tri: '', mo_ta: '' });
+  const [loi, setLoi] = useState('');
+  const [dang, setDang] = useState(false);
+  const doi = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  async function gui(e) {
+    e.preventDefault(); setDang(true); setLoi('');
+    try {
+      const r = await api.post('/ban-ghi', { cong_ty_id: congTyId, module_id: module.id, tieu_de: f.tieu_de, uu_tien: f.uu_tien,
+        phu_trach_id: f.phu_trach_id || null, han_chot: f.han_chot || null, mo_ta: f.mo_ta.trim() || null,
+        ...(coTien && f.gia_tri !== '' && { gia_tri: Number(f.gia_tri) }) });
+      xong(r.data.id);
+    } catch (err) { setLoi(loiCua(err)); setDang(false); }
+  }
+  return (
+    <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto p-4 pt-[8vh]" role="dialog" aria-modal="true" aria-label={`Tạo mới ${module.ten}`}>
+      <div className="absolute inset-0 bg-navy-900/40 backdrop-blur-[2px]" onClick={dong} />
+      <form onSubmit={gui} className="the relative w-full max-w-lg space-y-4 p-6">
+        <div className="flex items-center"><h2 className="flex-1 text-lg font-bold">Tạo mới · {module.ten}</h2>
+          <button type="button" onClick={dong} className="rounded p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Đóng"><X className="size-5" /></button></div>
+        <label className="block"><span className="nhan-truong">Tiêu đề *</span><input autoFocus required maxLength={300} value={f.tieu_de} onChange={doi('tieu_de')} className="o-nhap" /></label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block sm:col-span-2"><span className="nhan-truong">Người phụ trách</span>
+            <select value={f.phu_trach_id} onChange={doi('phu_trach_id')} className="o-nhap"><option value="">— Chưa giao —</option>
+              {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}{n.id === toiId ? ' (tôi)' : ''}</option>)}</select></label>
+          <label className="block"><span className="nhan-truong">Hạn chót</span><input type="date" value={f.han_chot} onChange={doi('han_chot')} className="o-nhap" /></label>
+          <label className="block"><span className="nhan-truong">Ưu tiên</span>
+            <select value={f.uu_tien} onChange={doi('uu_tien')} className="o-nhap">{Object.entries(UU_TIEN).map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}</select></label>
+          {coTien && <label className="block sm:col-span-2"><span className="nhan-truong">Giá trị (đ)</span><input type="number" min="0" step="1000" value={f.gia_tri} onChange={doi('gia_tri')} className="o-nhap so" /></label>}
+        </div>
+        <label className="block"><span className="nhan-truong">Mô tả</span><textarea rows={3} maxLength={5000} value={f.mo_ta} onChange={doi('mo_ta')} className="o-nhap !h-auto py-2" /></label>
+        <BaoLoi>{loi}</BaoLoi>
+        <div className="flex justify-end gap-2"><button type="button" onClick={dong} className="nut nut-phu">Huỷ</button>
+          <button disabled={dang} className="nut nut-chinh">{dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Plus className="size-4" aria-hidden />}Tạo</button></div>
+      </form>
+    </div>
+  );
+}
+
+export default function ModulePage() {
+  const { ma } = useParams();
+  const [tham, setTham] = useSearchParams();
+  const { toi, congTy, coQuyen } = useAuth();
+  const toiId = toi.nhan_vien.id;
+  const dsModule = useModules(congTy?.id);
+  const module = dsModule?.find((m) => m.ma === ma);
+  const [ds, setDs] = useState(null);
+  const [nguoiDs, setNguoiDs] = useState([]);
+  const [loi, setLoi] = useState('');
+  const [che, setChe] = useState(() => doc(`module.che.${ma}`, 'kanban'));
+  const [loc, setLoc] = useState('tat_ca');
+  const [tim, setTim] = useState('');
+  const [tao, setTao] = useState(false);
+  const mo = tham.get('mo');
+  const moBg = useCallback((id) => setTham((t) => { const x = new URLSearchParams(t); if (id) x.set('mo', id); else x.delete('mo'); return x; }), [setTham]);
+
+  const tai = useCallback(() => {
+    if (!module || !congTy) return;
+    api.get('/ban-ghi', { params: { cong_ty_id: congTy.id, module_id: module.id } }).then((r) => setDs(r.data)).catch((e) => setLoi(loiCua(e)));
+  }, [module, congTy]);
+  useEffect(() => { setDs(null); setLoi(''); tai(); }, [tai]);
+  useEffect(() => { if (congTy) api.get('/ban-ghi/nguoi', { params: { cong_ty_id: congTy.id } }).then((r) => setNguoiDs(r.data)).catch(() => {}); }, [congTy]);
+  useEffect(() => { setChe(doc(`module.che.${ma}`, 'kanban')); setLoc('tat_ca'); setTim(''); }, [ma]);
+
+  const homnay = homNay();
+  const dem = useMemo(() => {
+    const x = ds || [];
+    const mo_ = x.filter((b) => !b.ket_thuc_luc);
+    return { tat_ca: mo_.length, cua_toi: mo_.filter((b) => b.phu_trach_id === toiId).length,
+      qua_han: mo_.filter((b) => b.han_chot && b.han_chot < homnay).length, chua_giao: mo_.filter((b) => !b.phu_trach_id).length,
+      ket_thuc: x.length - mo_.length };
+  }, [ds, toiId, homnay]);
+  const loc_ = useMemo(() => {
+    const t = tim.trim().toLowerCase().replace(/^#/, '');
+    return (ds || []).filter((b) => (loc === 'ket_thuc' ? b.ket_thuc_luc : !b.ket_thuc_luc)
+      && (loc !== 'cua_toi' || b.phu_trach_id === toiId) && (loc !== 'qua_han' || (b.han_chot && b.han_chot < homnay))
+      && (loc !== 'chua_giao' || !b.phu_trach_id)
+      && (!t || b.tieu_de.toLowerCase().includes(t) || String(b.so) === t || (b.phu_trach || '').toLowerCase().includes(t)));
+  }, [ds, loc, tim, toiId, homnay]);
+
+  if (dsModule && !module) return <Navigate to="/tong-quan" replace />;
+  if (!module) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
+  if (!coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem module {module.ten}. Liên hệ quản trị để được phân quyền.</BaoLoi></div>;
+
+  const mau = MAU[module.mau] || MAU.xanh;
+  const coTao = coQuyen(`${ma}.tao`);
+  const coTien = coQuyen(`${ma}.xem_nhay_cam`);
+  const tenBuoc = Object.fromEntries(module.buoc.map((b) => [b.id, b]));
+  const doiChe = (k) => { setChe(k); ghi(`module.che.${ma}`, k); };
+  async function chuyenNhanh(id, buocId) {
+    const b = ds.find((x) => x.id === id); const g = tenBuoc[buocId];
+    if (!b || b.buoc_id === buocId) return;
+    let ly;
+    if (g.loai === 'huy') { ly = window.prompt(`Lý do chuyển "${b.tieu_de}" sang "${g.ten}":`); if (!ly) return; }
+    setDs((x) => x.map((y) => (y.id === id ? { ...y, buoc_id: buocId } : y)));   // hiện ngay, lỗi thì tải lại
+    try { await api.post(`/ban-ghi/${id}/chuyen-buoc`, { buoc_id: buocId, ly_do: ly }); setLoi(''); } catch (e) { setLoi(loiCua(e)); }
+    tai();
+  }
+  async function taoNhanh(tieuDe, buocId) {
+    try { await api.post('/ban-ghi', { cong_ty_id: congTy.id, module_id: module.id, tieu_de: tieuDe, buoc_id: buocId }); tai(); return true; }
+    catch (e) { setLoi(loiCua(e)); return false; }
+  }
+
+  return (
+    <div className="flex min-h-full flex-col p-4 md:p-6">
+      {/* Thanh công cụ */}
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-[-0.02em]"><span className={clsx('size-3 rounded-full', mau.cham)} aria-hidden />{module.ten}</h1>
+        <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5" role="tablist" aria-label="Kiểu xem">
+          {KIEU.map(([k, t, Icon]) => (
+            <button key={k} role="tab" aria-selected={che === k} aria-label={t} onClick={() => doiChe(k)}
+              className={clsx('flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-semibold', che === k ? 'bg-accent-600 text-white' : 'text-slate-600 hover:bg-slate-50')}>
+              <Icon className="size-4" aria-hidden /><span className="hidden sm:inline">{t}</span></button>))}
+        </div>
+        <label className="relative order-last w-full sm:order-none sm:w-64">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
+          <input type="search" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm tiêu đề, #số, người phụ trách" aria-label="Tìm bản ghi" className="o-nhap !h-9 pl-9 text-[13px]" />
+        </label>
+        {coTao && <button onClick={() => setTao(true)} className="nut nut-chinh ml-auto"><Plus className="size-4" aria-hidden />Tạo mới</button>}
+      </div>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        {LOC.map(([k, t]) => (
+          <button key={k} onClick={() => setLoc(k)} aria-pressed={loc === k}
+            className={clsx('flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px] font-semibold',
+              loc === k ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300')}>
+            {t}<span className={clsx('so rounded-full px-1.5 text-[11px]', k === 'qua_han' && dem[k] ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-500')}>{dem[k]}</span></button>))}
+        {coTien && ds && <span className="so ml-auto text-[13px] text-slate-500">Tổng đang lọc: <b className="text-emerald-700">{tienGon(loc_.reduce((a, b) => a + Number(b.gia_tri || 0), 0))} đ</b></span>}
+      </div>
+      <BaoLoi>{loi}</BaoLoi>
+
+      {!ds ? <div className="h-72 animate-pulse rounded-xl bg-slate-100" /> : (
+        <div className="mt-2 min-w-0 flex-1">
+          {che === 'kanban' && <Kanban buoc={module.buoc} ds={loc_} hienKetThuc={loc === 'ket_thuc'} onMo={moBg} onChuyen={chuyenNhanh} onTao={taoNhanh} coTao={coTao && loc === 'tat_ca'} />}
+
+          {che === 'ds' && (
+            <div className="the overflow-x-auto">
+              <table className="w-full min-w-[760px] text-[13px]">
+                <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500">
+                  <tr><th className="px-4 py-2.5">#</th><th className="px-4 py-2.5">Tiêu đề</th><th className="px-4 py-2.5">Giai đoạn</th><th className="px-4 py-2.5">Phụ trách</th>
+                    <th className="px-4 py-2.5">Hạn chót</th>{coTien && <th className="px-4 py-2.5 text-right">Giá trị</th>}<th className="px-4 py-2.5">Cập nhật</th></tr></thead>
+                <tbody className="divide-y divide-slate-100">
+                  {loc_.map((b) => { const g = tenBuoc[b.buoc_id]; return (
+                    <tr key={b.id} onClick={() => moBg(b.id)} className="cursor-pointer hover:bg-accent-50/40">
+                      <td className="so px-4 py-2.5 text-slate-400">{b.so}</td>
+                      <td className="px-4 py-2.5 font-medium">{b.tieu_de}{b.uu_tien === 'cao' && <span className="ml-1.5 text-[11px] font-bold text-rose-600">Ưu tiên cao</span>}</td>
+                      <td className="px-4 py-2.5"><Nhan mau={g?.loai === 'thang' ? 'xanh' : g?.loai === 'huy' ? 'do' : 'lam'}>{g?.ten || '—'}</Nhan></td>
+                      <td className="px-4 py-2.5">{b.phu_trach || <span className="text-amber-700">Chưa giao</span>}</td>
+                      <td className={clsx('so px-4 py-2.5', !b.ket_thuc_luc && b.han_chot && b.han_chot < homnay && 'font-semibold text-rose-600')}>{b.han_chot ? ngayVN(b.han_chot) : '—'}</td>
+                      {coTien && <td className="so px-4 py-2.5 text-right">{tien(b.gia_tri)}</td>}
+                      <td className="px-4 py-2.5 text-slate-500">{new Date(b.cap_nhat_luc).toLocaleDateString('vi-VN')}</td>
+                    </tr>); })}
+                </tbody>
+              </table>
+              {!loc_.length && <p className="p-10 text-center text-[13px] text-slate-500">Không có bản ghi nào.</p>}
+            </div>
+          )}
+
+          {che === 'hoat_dong' && (
+            <div className="flex gap-3 overflow-x-auto pb-3">
+              {NHOM_HAN.map(([k, t, m]) => {
+                const x = loc_.filter((b) => !b.ket_thuc_luc && nhomHan(b.han_chot) === k);
+                return (
+                  <section key={k} className="flex w-72 shrink-0 flex-col rounded-xl bg-slate-100/70 p-2" aria-label={t}>
+                    <header className="mb-2 flex items-center rounded-lg bg-white px-3 py-2"><h3 className={clsx('flex-1 text-[13px] font-bold', m)}>{t}</h3>
+                      <span className="so rounded-full bg-slate-100 px-2 text-[11.5px] font-semibold text-slate-600">{x.length}</span></header>
+                    <div className="flex flex-col gap-2">{x.map((b) => (
+                      <div key={b.id}><div className="mb-0.5 px-1 text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">{tenBuoc[b.buoc_id]?.ten}</div><TheBanGhi b={b} onMo={moBg} /></div>))}
+                      {!x.length && <p className="py-6 text-center text-[12px] text-slate-400">Trống</p>}</div>
+                  </section>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {loc !== 'ket_thuc' && che === 'kanban' && dem.ket_thuc > 0 && (
+        <button onClick={() => setLoc('ket_thuc')} className="mt-2 flex items-center gap-1.5 self-start text-[12.5px] font-semibold text-slate-500 hover:text-accent-700"><Eye className="size-4" aria-hidden />Xem {dem.ket_thuc} bản ghi đã kết thúc</button>)}
+      {loc === 'ket_thuc' && <button onClick={() => setLoc('tat_ca')} className="mt-2 flex items-center gap-1.5 self-start text-[12.5px] font-semibold text-slate-500 hover:text-accent-700"><EyeOff className="size-4" aria-hidden />Ẩn bản ghi đã kết thúc</button>}
+
+      {tao && <TaoMoi module={module} congTyId={congTy.id} nguoiDs={nguoiDs} toiId={toiId} coTien={coTien} dong={() => setTao(false)}
+        xong={(id) => { setTao(false); tai(); moBg(id); }} />}
+      {mo && <ChiTietBanGhi id={mo} module={module} nguoiDs={nguoiDs} dong={() => moBg(null)} daDoi={tai} />}
+    </div>
+  );
+}

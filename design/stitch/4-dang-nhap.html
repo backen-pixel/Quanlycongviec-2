@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+
+<html class="h-full bg-surface-container-low" lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Đăng nhập - Nội Thất Việt</title>
+<!-- Google Fonts: Be Vietnam Pro -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS v3 -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Theme Configuration verbatim as specified -->
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary": "#5f5e62",
+            "surface-bright": "#fcf8f9",
+            "tertiary-fixed-dim": "#dbcff0",
+            "on-tertiary-fixed-variant": "#605773",
+            "surface-container-lowest": "#ffffff",
+            "outline-variant": "#b3b1b4",
+            "secondary-dim": "#535356",
+            "on-primary-fixed-variant": "#5a5b64",
+            "on-error": "#fff7f7",
+            "primary-dim": "#51525b",
+            "tertiary-container": "#e9ddff",
+            "surface-container": "#f0edef",
+            "tertiary": "#635b77",
+            "on-primary-container": "#50515a",
+            "on-primary-fixed": "#3e3f47",
+            "on-secondary-fixed": "#3f3f43",
+            "on-tertiary-fixed": "#433b55",
+            "surface-container-high": "#eae7ea",
+            "secondary-fixed": "#e4e1e6",
+            "primary-fixed": "#e2e1ec",
+            "primary": "#5d5e67",
+            "surface-variant": "#e4e1e5",
+            "on-secondary": "#fbf8fc",
+            "tertiary-fixed": "#e9ddff",
+            "on-error-container": "#782232",
+            "inverse-on-surface": "#9f9c9d",
+            "error": "#9e3f4e",
+            "primary-container": "#e2e1ec",
+            "surface": "#fcf8f9",
+            "on-surface": "#323235",
+            "secondary-container": "#e4e1e6",
+            "surface-dim": "#dcd9dd",
+            "on-secondary-fixed-variant": "#5c5b5f",
+            "surface-tint": "#5d5e67",
+            "background": "#fcf8f9",
+            "on-tertiary": "#fdf7ff",
+            "on-secondary-container": "#525155",
+            "secondary-fixed-dim": "#d6d3d8",
+            "inverse-surface": "#0e0e0f",
+            "inverse-primary": "#eeedf8",
+            "error-container": "#ff8b9a",
+            "primary-fixed-dim": "#d4d3de",
+            "surface-container-highest": "#e4e1e5",
+            "tertiary-dim": "#574f6a",
+            "on-primary": "#f8f7ff",
+            "outline": "#7b7a7d",
+            "on-surface-variant": "#5f5f61",
+            "on-background": "#323235",
+            "error-dim": "#4f0116",
+            "on-tertiary-container": "#564d69",
+            "surface-container-low": "#f6f3f4",
+            "brand-navy": "#1E40AF"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "fontFamily": {
+            "headline": ["Be Vietnam Pro"],
+            "display": ["Be Vietnam Pro"],
+            "body": ["Be Vietnam Pro"],
+            "label": ["Be Vietnam Pro"]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      font-size: 20px;
+      line-height: 1;
+      display: inline-block;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="h-full font-body text-sm text-on-surface antialiased bg-surface-container-low flex flex-col justify-between items-center p-4 sm:p-6 selection:bg-blue-100 selection:text-blue-900">
+<!-- Header spacer to center card aesthetically -->
+<div class="w-full max-w-sm pt-6 sm:pt-12"></div>
+<!-- Central Login Card -->
+<main class="w-full max-w-[400px] bg-surface-container-lowest border border-surface-container-highest rounded-lg p-7 sm:p-8">
+<!-- 1. Logo & Brand Title -->
+<div class="flex items-center gap-3 mb-6">
+<div class="w-10 h-10 rounded-lg bg-blue-800 text-white flex items-center justify-center font-headline font-bold text-base select-none shrink-0 tracking-tight">
+        NV
+      </div>
+<div class="flex flex-col">
+<span class="font-headline font-bold text-base text-on-surface tracking-tight leading-tight">Nội Thất Việt</span>
+<span class="font-body text-xs text-on-surface-variant leading-normal">Hệ thống quản trị nội bộ</span>
+</div>
+</div>
+<!-- 2. Screen Title -->
+<div class="mb-5">
+<h1 class="font-headline text-xl font-bold text-on-surface tracking-tight">Đăng nhập</h1>
+</div>
+<!-- 3. Error Alerts -->
+<div class="space-y-2.5 mb-5">
+<!-- Error Alert: Incorrect credentials -->
+<div class="flex items-start gap-2.5 p-3 rounded-lg bg-red-50 border border-red-200 text-error-dim" role="alert">
+<span aria-hidden="true" class="material-symbols-outlined text-red-600 mt-0.5 shrink-0">error</span>
+<div class="text-xs leading-relaxed text-red-900 font-medium">
+          Email hoặc mật khẩu không đúng
+        </div>
+</div>
+<!-- Secondary Warning Alert: Account not authorized -->
+<div class="flex items-start gap-2.5 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900" role="alert">
+<span aria-hidden="true" class="material-symbols-outlined text-amber-700 mt-0.5 shrink-0">warning</span>
+<div class="text-xs leading-relaxed text-amber-900 font-normal">
+          Tài khoản chưa được cấp quyền, liên hệ quản trị
+        </div>
+</div>
+</div>
+<!-- Login Form -->
+<form action="#" class="space-y-4" method="POST" novalidate="" onsubmit="event.preventDefault();">
+<!-- 4. Email Field -->
+<div>
+<label class="block font-label text-xs font-semibold text-on-surface mb-1.5" for="email">
+          Email
+        </label>
+<div class="relative">
+<input class="w-full h-10 px-3 text-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface placeholder:text-outline focus:outline-none focus:ring-1 focus:ring-blue-800 focus:border-blue-800 transition-colors" id="email" name="email" placeholder="email@noithatviet.vn" required="" type="email" value="ten.nv@noithatviet.vn"/>
+</div>
+</div>
+<!-- 5. Password Field -->
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<label class="font-label text-xs font-semibold text-on-surface" for="password">
+            Mật khẩu
+          </label>
+<!-- 6. Forgot Password Link -->
+<a class="text-xs font-medium text-blue-800 hover:text-blue-900 hover:underline transition-colors focus:outline-none focus:ring-1 focus:ring-blue-800 rounded" href="#">
+            Quên mật khẩu?
+          </a>
+</div>
+<div class="relative flex items-center">
+<input class="w-full h-10 pl-3 pr-10 text-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface placeholder:text-outline focus:outline-none focus:ring-1 focus:ring-blue-800 focus:border-blue-800 transition-colors" id="password" name="password" placeholder="Nhập mật khẩu" required="" type="password"/>
+<!-- Password Visibility Toggle with Tooltip -->
+<div class="absolute right-1 top-1/2 -translate-y-1/2 flex items-center group">
+<button aria-label="Hiện mật khẩu" class="w-8 h-8 flex items-center justify-center text-outline hover:text-on-surface hover:bg-surface-container rounded transition-colors focus:outline-none focus:ring-1 focus:ring-blue-800" id="toggle-password" title="Hiện mật khẩu" type="button">
+<span class="material-symbols-outlined text-[18px]" id="toggle-icon">visibility</span>
+</button>
+<div class="absolute right-0 bottom-full mb-1.5 hidden group-hover:block z-10 px-2 py-1 text-[11px] font-medium text-white bg-on-surface rounded shadow-sm whitespace-nowrap pointer-events-none" id="password-tooltip" role="tooltip">
+              Hiện mật khẩu
+            </div>
+</div>
+</div>
+</div>
+<!-- 7. Primary Action Button -->
+<div class="pt-2">
+<button class="w-full h-10 px-4 bg-blue-800 hover:bg-blue-900 active:bg-blue-950 text-white font-headline font-medium text-sm rounded-lg flex items-center justify-center transition-colors focus:outline-none focus:ring-2 focus:ring-blue-800 focus:ring-offset-1 select-none" type="submit">
+          Đăng nhập
+        </button>
+</div>
+</form>
+</main>
+<!-- 8. Footer Copyright -->
+<footer class="w-full max-w-sm py-6 text-center select-none">
+<p class="font-body text-xs text-on-surface-variant">
+      © 2024 Nội Thất Việt
+    </p>
+</footer>
+<!-- Vanilla JS: Toggle Password Visibility & Tooltip label update -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const toggleBtn = document.getElementById('toggle-password');
+      const passwordInput = document.getElementById('password');
+      const toggleIcon = document.getElementById('toggle-icon');
+      const tooltip = document.getElementById('password-tooltip');
+
+      if (toggleBtn && passwordInput && toggleIcon) {
+        toggleBtn.addEventListener('click', () => {
+          const isPassword = passwordInput.getAttribute('type') === 'password';
+          const newType = isPassword ? 'text' : 'password';
+          passwordInput.setAttribute('type', newType);
+          
+          const newLabel = isPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu';
+          toggleIcon.textContent = isPassword ? 'visibility_off' : 'visibility';
+          toggleBtn.setAttribute('aria-label', newLabel);
+          toggleBtn.setAttribute('title', newLabel);
+          
+          if (tooltip) {
+            tooltip.textContent = newLabel;
+          }
+        });
+      }
+    });
+  </script>
+</body></html>

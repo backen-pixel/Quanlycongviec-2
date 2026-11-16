@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+
+<html class="h-full bg-background" lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>NexusERP - Quản lý danh mục chức danh</title>
+<!-- Fonts & Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error-container": "#93000a",
+            "on-secondary": "#ffffff",
+            "inverse-primary": "#bec6e0",
+            "on-surface": "#0b1c30",
+            "error-container": "#ffdad6",
+            "on-primary": "#ffffff",
+            "surface-bright": "#f8f9ff",
+            "surface-container": "#e5eeff",
+            "primary-fixed-dim": "#bec6e0",
+            "secondary-fixed-dim": "#b4c5ff",
+            "tertiary-fixed-dim": "#4edea3",
+            "on-primary-fixed-variant": "#3f465c",
+            "on-tertiary": "#ffffff",
+            "surface-container-high": "#dce9ff",
+            "on-tertiary-container": "#009668",
+            "on-primary-fixed": "#131b2e",
+            "secondary-container": "#316bf3",
+            "background": "#f8f9ff",
+            "primary-container": "#131b2e",
+            "on-surface-variant": "#45464d",
+            "on-error": "#ffffff",
+            "on-secondary-fixed": "#00174b",
+            "on-primary-container": "#7c839b",
+            "outline-variant": "#c6c6cd",
+            "inverse-surface": "#213145",
+            "surface-container-low": "#eff4ff",
+            "surface": "#f8f9ff",
+            "on-tertiary-fixed": "#002113",
+            "surface-container-highest": "#d3e4fe",
+            "primary": "#000000",
+            "on-background": "#0b1c30",
+            "on-secondary-fixed-variant": "#003ea8",
+            "primary-fixed": "#dae2fd",
+            "on-secondary-container": "#fefcff",
+            "inverse-on-surface": "#eaf1ff",
+            "tertiary-fixed": "#6ffbbe",
+            "tertiary": "#000000",
+            "surface-variant": "#d3e4fe",
+            "surface-tint": "#565e74",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-container": "#002113",
+            "secondary": "#0051d5",
+            "outline": "#76777d",
+            "surface-dim": "#cbdbf5",
+            "error": "#ba1a1a",
+            "on-tertiary-fixed-variant": "#005236",
+            "secondary-fixed": "#dbe1ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.25rem",
+            "margin-tablet": "1.25rem",
+            "gutter-tablet": "1rem",
+            "gutter-desktop": "1.5rem",
+            "space-md": "0.75rem",
+            "margin": "2rem",
+            "margin-mobile": "1rem",
+            "margin-desktop": "2rem",
+            "space-xl": "2rem",
+            "gutter-mobile": "0.75rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "headline-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "display-md": ["Inter"],
+            "numeric-table": ["Inter"],
+            "headline-lg": ["Inter"],
+            "display-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-lg-mobile": ["Inter"]
+          },
+          "fontSize": {
+            "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+            "headline-sm": ["16px", {"lineHeight": "24px", "fontWeight": "600"}],
+            "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.025em", "fontWeight": "600"}],
+            "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+            "headline-md": ["18px", {"lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+            "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "500"}],
+            "display-md": ["30px", {"lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+            "numeric-table": ["13px", {"lineHeight": "18px", "letterSpacing": "-0.01em", "fontWeight": "500"}],
+            "headline-lg": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+            "display-lg": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.025em", "fontWeight": "700"}],
+            "body-lg": ["15px", {"lineHeight": "24px", "fontWeight": "400"}],
+            "headline-lg-mobile": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600"}]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20;
+      font-size: 18px;
+      line-height: 1;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="h-full bg-background font-body-md text-on-surface antialiased overflow-x-hidden flex flex-col">
+<!-- ================= TOP NAVIGATION BAR (Shared Anchor) ================= -->
+<header class="flex justify-between items-center w-full px-space-xl h-14 z-40 bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline shadow-sm dark:shadow-none fixed top-0 left-0">
+<!-- Brand & Global Search -->
+<div class="flex items-center gap-space-lg">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-lg bg-[#0F172A] flex items-center justify-center text-white font-bold text-sm tracking-tight shadow-sm">
+          NX
+        </div>
+<div class="font-headline-sm text-headline-sm font-bold text-on-surface dark:text-inverse-on-surface tracking-tight">
+          ERP Portal
+        </div>
+</div>
+<!-- Global Quick Search -->
+<div class="hidden lg:flex items-center relative w-72">
+<span class="material-symbols-outlined absolute left-2.5 text-on-surface-variant pointer-events-none text-[17px]">search</span>
+<input class="w-full h-8 pl-8 pr-3 text-[13px] bg-surface-container-low border border-slate-300 rounded focus:border-secondary focus:ring-1 focus:ring-secondary transition-all text-on-surface placeholder:text-on-surface-variant outline-none" placeholder="Tìm chức năng, mã hồ sơ..." type="text"/>
+<kbd class="absolute right-2 px-1.5 py-0.5 text-[10px] font-mono text-slate-500 bg-white border border-slate-200 rounded">⌘K</kbd>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav class="hidden md:flex items-center space-x-6 h-full pt-1">
+<a class="text-on-surface-variant dark:text-inverse-on-surface hover:text-on-surface dark:hover:text-inverse-on-surface pb-1 text-label-md font-label-md transition-colors duration-150" href="#">
+        Tổng quan
+      </a>
+<a class="border-b-2 border-secondary text-secondary dark:text-secondary-fixed font-semibold pb-1 text-label-md font-label-md" href="#">
+        Nhân sự
+      </a>
+<a class="text-on-surface-variant dark:text-inverse-on-surface hover:text-on-surface dark:hover:text-inverse-on-surface pb-1 text-label-md font-label-md transition-colors duration-150" href="#">
+        Tài chính
+      </a>
+<a class="text-on-surface-variant dark:text-inverse-on-surface hover:text-on-surface dark:hover:text-inverse-on-surface pb-1 text-label-md font-label-md transition-colors duration-150" href="#">
+        Vận hành
+      </a>
+<a class="text-on-surface-variant dark:text-inverse-on-surface hover:text-on-surface dark:hover:text-inverse-on-surface pb-1 text-label-md font-label-md transition-colors duration-150" href="#">
+        Báo cáo
+      </a>
+</nav>
+<!-- Trailing Actions & Profile -->
+<div class="flex items-center gap-3">
+<button class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0F172A] hover:bg-[#1E293B] text-white text-label-md font-label-md rounded shadow-sm transition-all">
+<span class="material-symbols-outlined text-[16px]">add</span>
+<span>+ Thêm nhân viên</span>
+</button>
+<div class="h-5 w-[1px] bg-slate-200 mx-1"></div>
+<!-- Trailing Action Icons -->
+<button class="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low rounded transition-colors relative" title="Thông báo">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-1 right-1 w-2 h-2 bg-error rounded-full ring-2 ring-white"></span>
+</button>
+<button class="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low rounded transition-colors" title="Trợ giúp">
+<span class="material-symbols-outlined">help</span>
+</button>
+<button class="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low rounded transition-colors" title="Ứng dụng mở rộng">
+<span class="material-symbols-outlined">apps</span>
+</button>
+<!-- Profile Avatar -->
+<div class="flex items-center gap-2 pl-2 cursor-pointer border-l border-slate-200">
+<img alt="Ảnh đại diện quản trị viên" class="w-7 h-7 rounded-full object-cover ring-1 ring-slate-300" data-alt="A refined close-up portrait of an executive female enterprise system administrator dressed in modern sharp navy formal attire, positioned in an elegant high-tech minimalist glass office environment with ambient soft white architectural illumination, portraying executive precision, calmness, confidence, and enterprise authority." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDVxiipV2WaX3gsifYf4V4VKgi3I3lKnA8xndVFrm7DKn-D3fYZcSPvMZ6Rr5a1jHz4zzekf1T-Tt0vqjF2w6slpqisHQfVVeiJgLy4El26cG-Kd-PmePn-NRhxA3oawIjPzKSm7tXfQd6wbV5DR-MWZbvRMKKhBYVHcZOkN_LxAf8IGbzd-0avvUxkV3DxHZya0LsvImHBHckotZ4csF4zc-4WwUsCcCDmR7pdLCKNvov_ZGmRi1pTnHllHddrJiqax8FD-qwgzl0L"/>
+<div class="hidden xl:flex flex-col text-left">
+<span class="text-[12px] font-semibold text-slate-800 leading-tight">Admin System</span>
+<span class="text-[10px] text-slate-500 leading-tight">Quản trị viên cấp cao</span>
+</div>
+</div>
+</div>
+</header>
+<!-- ================= MAIN LAYOUT WITH PERSISTENT SIDEBAR ================= -->
+<div class="flex pt-14 min-h-screen">
+<!-- Left Navigation Rail (Shared Anchor) -->
+<aside class="fixed top-14 left-0 h-[calc(100vh-3.5rem)] w-64 bg-surface-container-lowest dark:bg-inverse-surface border-r border-outline-variant dark:border-outline z-30 flex flex-col justify-between py-space-md">
+<!-- Organization Header inside Rail -->
+<div>
+<div class="px-space-md pb-3 border-b border-slate-200/80 mb-2">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded bg-surface-container flex items-center justify-center text-secondary font-bold text-xs border border-blue-200">
+              ERP
+            </div>
+<div>
+<div class="text-[13px] font-bold text-on-surface leading-tight tracking-tight">Tập đoàn ERP</div>
+<div class="text-[11px] text-on-surface-variant leading-tight">Quản trị hệ thống</div>
+</div>
+</div>
+</div>
+<!-- Rail Tabs -->
+<nav class="space-y-0.5 px-1">
+<!-- Bàn làm việc -->
+<a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-surface-variant dark:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-primary-container transition-colors duration-150 text-body-sm" href="#">
+<span class="material-symbols-outlined text-[19px]">dashboard</span>
+<span>Bàn làm việc</span>
+</a>
+<!-- Hồ sơ nhân sự -->
+<a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-surface-variant dark:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-primary-container transition-colors duration-150 text-body-sm" href="#">
+<span class="material-symbols-outlined text-[19px]">badge</span>
+<span>Hồ sơ nhân sự</span>
+</a>
+<!-- Cơ cấu tổ chức (ACTIVE - Mapping to Danh mục chức danh) -->
+<a class="flex items-center gap-space-sm px-space-md py-space-sm bg-surface-container-low dark:bg-primary-container text-secondary dark:text-secondary-fixed border-l-2 border-secondary font-semibold rounded-none text-body-sm" href="#">
+<span class="material-symbols-outlined text-[19px]">account_tree</span>
+<span>Cơ cấu tổ chức</span>
+</a>
+<!-- Phân quyền & Vai trò -->
+<a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-surface-variant dark:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-primary-container transition-colors duration-150 text-body-sm" href="#">
+<span class="material-symbols-outlined text-[19px]">admin_panel_settings</span>
+<span>Phân quyền &amp; Vai trò</span>
+</a>
+<!-- Nhật ký kiểm toán -->
+<a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-surface-variant dark:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-primary-container transition-colors duration-150 text-body-sm" href="#">
+<span class="material-symbols-outlined text-[19px]">history</span>
+<span>Nhật ký kiểm toán</span>
+</a>
+<!-- Cài đặt hệ thống -->
+<a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-surface-variant dark:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-primary-container transition-colors duration-150 text-body-sm" href="#">
+<span class="material-symbols-outlined text-[19px]">settings</span>
+<span>Cài đặt hệ thống</span>
+</a>
+</nav>
+</div>
+<!-- Rail Footer Tabs -->
+<div class="pt-2 border-t border-slate-200/80 px-1 space-y-0.5">
+<a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-surface-variant dark:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-primary-container transition-colors duration-150 text-body-sm" href="#">
+<span class="material-symbols-outlined text-[18px]">contact_support</span>
+<span>Trợ giúp kỹ thuật</span>
+</a>
+<a class="flex items-center gap-space-sm px-space-md py-space-sm text-error hover:bg-red-50 transition-colors duration-150 text-body-sm" href="#">
+<span class="material-symbols-outlined text-[18px] text-error">logout</span>
+<span>Đăng xuất</span>
+</a>
+</div>
+</aside>
+<!-- ================= MAIN CONTENT WORKSPACE ================= -->
+<main class="ml-64 flex-1 p-6 md:p-8 bg-background flex flex-col justify-between max-w-[1720px]">
+<div>
+<!-- Breadcrumb & Top Header Section -->
+<div class="flex flex-col md:flex-row md:items-center justify-between pb-5 border-b border-slate-200 gap-4">
+<div>
+<div class="flex items-center gap-1.5 text-[12px] font-label-md text-slate-500 mb-1">
+<span>Quản trị</span>
+<span class="material-symbols-outlined text-[14px]">chevron_right</span>
+<span class="text-secondary font-medium">Danh mục</span>
+</div>
+<div class="flex items-center gap-3">
+<h1 class="font-headline-lg text-headline-lg text-slate-900 tracking-tight">Danh mục chức danh</h1>
+<span class="px-2 py-0.5 text-[11px] font-semibold bg-blue-50 text-secondary border border-blue-200 rounded">
+                Hệ thống chuẩn hoá
+              </span>
+</div>
+<p class="font-body-sm text-body-sm text-slate-500 mt-0.5">
+              Dùng cho ô Chức danh ở hồ sơ nhân sự
+            </p>
+</div>
+<!-- Primary Top Button -->
+<div class="flex items-center gap-2.5">
+<button class="inline-flex items-center gap-1.5 px-4 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-semibold rounded shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-[#3B82F6] focus:ring-offset-2">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>+ Thêm chức danh</span>
+</button>
+</div>
+</div>
+<!-- Workspace Grid: Left Table (68%) & Right Side Form Drawer (32%) -->
+<div class="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<!-- LEFT DATA PANEL (Col 8/12 ~ 67-70%) -->
+<div class="lg:col-span-8 bg-white border border-slate-200 rounded shadow-[0px_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
+<!-- Toolbar & Filter Area -->
+<div class="p-4 border-b border-slate-200 bg-white space-y-3">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<!-- Search Box -->
+<div class="relative flex-1 max-w-md">
+<span class="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-[18px]">search</span>
+<input class="w-full h-9 pl-9 pr-3 text-[13px] border border-slate-300 rounded focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] placeholder:text-slate-400 text-slate-800 transition-colors" placeholder="Tìm theo tên chức danh..." type="text"/>
+</div>
+<!-- Live Counter Stats -->
+<div class="flex items-center gap-2 text-[12px] font-numeric-table text-slate-600 bg-slate-50 px-3 py-1.5 rounded border border-slate-200">
+<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+<span class="font-medium text-slate-800">Tổng cộng 24 chức danh</span>
+<span class="text-slate-400">•</span>
+<span class="text-slate-600">18 đang kích hoạt</span>
+</div>
+</div>
+<!-- Segmented Group Filter Badges with Counts -->
+<div class="flex flex-wrap items-center gap-1.5 pt-1">
+<span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mr-1">Nhóm:</span>
+<button class="px-2.5 py-1 text-[12px] font-semibold rounded bg-[#0F172A] text-white transition-colors">
+                  Tất cả nhóm <span class="ml-1 opacity-80 text-[11px] font-normal">(24)</span>
+</button>
+<button class="px-2.5 py-1 text-[12px] font-medium rounded bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">
+                  Quản lý <span class="ml-1 text-slate-500 text-[11px]">(5)</span>
+</button>
+<button class="px-2.5 py-1 text-[12px] font-medium rounded bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">
+                  Kinh doanh <span class="ml-1 text-slate-500 text-[11px]">(7)</span>
+</button>
+<button class="px-2.5 py-1 text-[12px] font-medium rounded bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">
+                  Sản xuất <span class="ml-1 text-slate-500 text-[11px]">(8)</span>
+</button>
+<button class="px-2.5 py-1 text-[12px] font-medium rounded bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">
+                  Hỗ trợ <span class="ml-1 text-slate-500 text-[11px]">(4)</span>
+</button>
+</div>
+</div>
+<!-- Precision Data Table -->
+<div class="overflow-x-auto custom-scrollbar">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-[#F1F5F9] border-b border-[#CBD5E1] text-[11px] font-label-sm text-[#64748B] uppercase tracking-wider select-none">
+<th class="py-2.5 px-4 font-semibold" scope="col">Tên chức danh</th>
+<th class="py-2.5 px-3 font-semibold" scope="col">Nhóm</th>
+<th class="py-2.5 px-3 font-semibold text-right" scope="col">Số người đang giữ</th>
+<th class="py-2.5 px-3 font-semibold text-center" scope="col">Trạng thái</th>
+<th class="py-2.5 px-4 font-semibold text-right" scope="col">Thao tác</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100 text-[13px]">
+<!-- Row 1: Quản lý (Có người giữ -> Disable Ngưng dùng) -->
+<tr class="hover:bg-[#F8FAFC] transition-colors group border-l-2 border-l-transparent hover:border-l-[#2563EB]">
+<td class="py-3 px-4 font-medium text-slate-900">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+<span>Senior Enterprise Architect</span>
+</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#EEF2FF] text-[#3730A3] border border-[#C7D2FE]">
+                        Quản lý
+                      </span>
+</td>
+<td class="py-3 px-3 text-right font-numeric-table tabular-nums text-slate-700 font-medium">
+                      12 người
+                    </td>
+<td class="py-3 px-3 text-center">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
+<span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+                        Đang dùng
+                      </span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="p-1 text-slate-500 hover:text-[#2563EB] hover:bg-slate-100 rounded transition-colors" title="Sửa tên chức danh">
+<span class="material-symbols-outlined text-[17px]">edit</span>
+</button>
+<!-- Disabled Button with note -->
+<div class="relative group/tooltip inline-block">
+<button class="p-1 text-slate-400 opacity-40 cursor-not-allowed rounded" disabled="" title="còn 12 người đang giữ">
+<span class="material-symbols-outlined text-[17px]">pause_circle</span>
+</button>
+<span class="hidden group-hover/tooltip:block absolute right-0 bottom-full mb-1 z-20 px-2 py-1 text-[10px] text-white bg-slate-800 rounded shadow-md whitespace-nowrap">
+                            còn 12 người đang giữ
+                          </span>
+</div>
+</div>
+<div class="text-[10px] text-slate-400 font-numeric-table">còn 12 người đang giữ</div>
+</td>
+</tr>
+<!-- Row 2: Sản xuất (Có người giữ -> Disable Ngưng dùng) -->
+<tr class="hover:bg-[#F8FAFC] transition-colors group border-l-2 border-l-transparent hover:border-l-[#2563EB]">
+<td class="py-3 px-4 font-medium text-slate-900">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+<span>Lead DevOps &amp; Cloud Ops</span>
+</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A]">
+                        Sản xuất
+                      </span>
+</td>
+<td class="py-3 px-3 text-right font-numeric-table tabular-nums text-slate-700 font-medium">
+                      45 người
+                    </td>
+<td class="py-3 px-3 text-center">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
+<span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+                        Đang dùng
+                      </span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="p-1 text-slate-500 hover:text-[#2563EB] hover:bg-slate-100 rounded transition-colors" title="Sửa tên chức danh">
+<span class="material-symbols-outlined text-[17px]">edit</span>
+</button>
+<div class="relative group/tooltip inline-block">
+<button class="p-1 text-slate-400 opacity-40 cursor-not-allowed rounded" disabled="" title="còn 45 người đang giữ">
+<span class="material-symbols-outlined text-[17px]">pause_circle</span>
+</button>
+<span class="hidden group-hover/tooltip:block absolute right-0 bottom-full mb-1 z-20 px-2 py-1 text-[10px] text-white bg-slate-800 rounded shadow-md whitespace-nowrap">
+                            còn 45 người đang giữ
+                          </span>
+</div>
+</div>
+<div class="text-[10px] text-slate-400 font-numeric-table">còn 45 người đang giữ</div>
+</td>
+</tr>
+<!-- Row 3: Kinh doanh (0 người giữ -> Active Ngưng dùng) -->
+<tr class="hover:bg-[#F8FAFC] transition-colors group border-l-2 border-l-transparent hover:border-l-[#2563EB] bg-slate-50/40">
+<td class="py-3 px-4 font-medium text-slate-900">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+<span>Giám đốc Kinh doanh Vùng</span>
+</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
+                        Kinh doanh
+                      </span>
+</td>
+<td class="py-3 px-3 text-right font-numeric-table tabular-nums text-slate-500">
+                      0 người
+                    </td>
+<td class="py-3 px-3 text-center">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
+<span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+                        Đang dùng
+                      </span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="p-1 text-slate-500 hover:text-[#2563EB] hover:bg-slate-100 rounded transition-colors" title="Sửa tên chức danh">
+<span class="material-symbols-outlined text-[17px]">edit</span>
+</button>
+<button class="p-1 text-amber-600 hover:text-amber-800 hover:bg-amber-50 rounded transition-colors" title="Ngưng dùng chức danh này">
+<span class="material-symbols-outlined text-[17px]">pause_circle</span>
+</button>
+</div>
+<div class="text-[10px] text-emerald-600 font-medium">Sẵn sàng ngưng dùng</div>
+</td>
+</tr>
+<!-- Row 4: Hỗ trợ (Có người giữ -> Disable Ngưng dùng) -->
+<tr class="hover:bg-[#F8FAFC] transition-colors group border-l-2 border-l-transparent hover:border-l-[#2563EB]">
+<td class="py-3 px-4 font-medium text-slate-900">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+<span>Chuyên viên C&amp;B</span>
+</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#F1F5F9] text-[#334155] border border-[#CBD5E1]">
+                        Hỗ trợ
+                      </span>
+</td>
+<td class="py-3 px-3 text-right font-numeric-table tabular-nums text-slate-700 font-medium">
+                      8 người
+                    </td>
+<td class="py-3 px-3 text-center">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
+<span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+                        Đang dùng
+                      </span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="p-1 text-slate-500 hover:text-[#2563EB] hover:bg-slate-100 rounded transition-colors" title="Sửa tên chức danh">
+<span class="material-symbols-outlined text-[17px]">edit</span>
+</button>
+<div class="relative group/tooltip inline-block">
+<button class="p-1 text-slate-400 opacity-40 cursor-not-allowed rounded" disabled="" title="còn 8 người đang giữ">
+<span class="material-symbols-outlined text-[17px]">pause_circle</span>
+</button>
+</div>
+</div>
+<div class="text-[10px] text-slate-400 font-numeric-table">còn 8 người đang giữ</div>
+</td>
+</tr>
+<!-- Row 5: Sản xuất (Có người giữ -> 156 người) -->
+<tr class="hover:bg-[#F8FAFC] transition-colors group border-l-2 border-l-transparent hover:border-l-[#2563EB]">
+<td class="py-3 px-4 font-medium text-slate-900">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+<span>Nhân viên Lắp ráp &amp; Kiểm thử</span>
+</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A]">
+                        Sản xuất
+                      </span>
+</td>
+<td class="py-3 px-3 text-right font-numeric-table tabular-nums text-slate-700 font-medium">
+                      156 người
+                    </td>
+<td class="py-3 px-3 text-center">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
+<span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+                        Đang dùng
+                      </span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="p-1 text-slate-500 hover:text-[#2563EB] hover:bg-slate-100 rounded transition-colors" title="Sửa tên chức danh">
+<span class="material-symbols-outlined text-[17px]">edit</span>
+</button>
+<div class="relative group/tooltip inline-block">
+<button class="p-1 text-slate-400 opacity-40 cursor-not-allowed rounded" disabled="" title="còn 156 người đang giữ">
+<span class="material-symbols-outlined text-[17px]">pause_circle</span>
+</button>
+</div>
+</div>
+<div class="text-[10px] text-slate-400 font-numeric-table">còn 156 người đang giữ</div>
+</td>
+</tr>
+<!-- Row 6: Sản xuất (BrSE - 0 người, ĐÃ NGƯNG DÙNG) -->
+<tr class="hover:bg-[#F8FAFC] transition-colors group border-l-2 border-l-transparent hover:border-l-slate-400 bg-slate-50/70 opacity-90">
+<td class="py-3 px-4 font-medium text-slate-600 line-through">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+<span>Kỹ sư Cầu nối BrSE</span>
+</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A] opacity-75">
+                        Sản xuất
+                      </span>
+</td>
+<td class="py-3 px-3 text-right font-numeric-table tabular-nums text-slate-400">
+                      0 người
+                    </td>
+<td class="py-3 px-3 text-center">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]">
+                        Ngưng dùng
+                      </span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="p-1 text-slate-500 hover:text-[#2563EB] hover:bg-slate-100 rounded transition-colors" title="Kích hoạt lại">
+<span class="material-symbols-outlined text-[17px]">play_circle</span>
+</button>
+<button class="p-1 text-slate-400 hover:text-slate-600 rounded transition-colors" title="Lịch sử kiểm toán">
+<span class="material-symbols-outlined text-[17px]">history</span>
+</button>
+</div>
+<div class="text-[10px] text-slate-400">Đã khóa lưu trữ</div>
+</td>
+</tr>
+<!-- Row 7: Quản lý (Trưởng phòng Kế toán - 2 người giữ) -->
+<tr class="hover:bg-[#F8FAFC] transition-colors group border-l-2 border-l-transparent hover:border-l-[#2563EB]">
+<td class="py-3 px-4 font-medium text-slate-900">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+<span>Trưởng phòng Kế toán</span>
+</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#EEF2FF] text-[#3730A3] border border-[#C7D2FE]">
+                        Quản lý
+                      </span>
+</td>
+<td class="py-3 px-3 text-right font-numeric-table tabular-nums text-slate-700 font-medium">
+                      2 người
+                    </td>
+<td class="py-3 px-3 text-center">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
+<span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+                        Đang dùng
+                      </span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="p-1 text-slate-500 hover:text-[#2563EB] hover:bg-slate-100 rounded transition-colors" title="Sửa tên chức danh">
+<span class="material-symbols-outlined text-[17px]">edit</span>
+</button>
+<div class="relative group/tooltip inline-block">
+<button class="p-1 text-slate-400 opacity-40 cursor-not-allowed rounded" disabled="" title="còn 2 người đang giữ">
+<span class="material-symbols-outlined text-[17px]">pause_circle</span>
+</button>
+</div>
+</div>
+<div class="text-[10px] text-slate-400 font-numeric-table">còn 2 người đang giữ</div>
+</td>
+</tr>
+<!-- Row 8: Hỗ trợ (Chuyên viên Hỗ trợ IT L1 - 5 người giữ) -->
+<tr class="hover:bg-[#F8FAFC] transition-colors group border-l-2 border-l-transparent hover:border-l-[#2563EB]">
+<td class="py-3 px-4 font-medium text-slate-900">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+<span>Chuyên viên Hỗ trợ IT L1</span>
+</div>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#F1F5F9] text-[#334155] border border-[#CBD5E1]">
+                        Hỗ trợ
+                      </span>
+</td>
+<td class="py-3 px-3 text-right font-numeric-table tabular-nums text-slate-700 font-medium">
+                      5 người
+                    </td>
+<td class="py-3 px-3 text-center">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
+<span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+                        Đang dùng
+                      </span>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-1.5">
+<button class="p-1 text-slate-500 hover:text-[#2563EB] hover:bg-slate-100 rounded transition-colors" title="Sửa tên chức danh">
+<span class="material-symbols-outlined text-[17px]">edit</span>
+</button>
+<div class="relative group/tooltip inline-block">
+<button class="p-1 text-slate-400 opacity-40 cursor-not-allowed rounded" disabled="" title="còn 5 người đang giữ">
+<span class="material-symbols-outlined text-[17px]">pause_circle</span>
+</button>
+</div>
+</div>
+<div class="text-[10px] text-slate-400 font-numeric-table">còn 5 người đang giữ</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Pagination Bar -->
+<div class="px-4 py-3 bg-[#F8FAFC] border-t border-slate-200 flex items-center justify-between text-[12px] text-slate-500">
+<span>Hiển thị <strong>1 - 8</strong> trong tổng số <strong>24</strong> chức danh</span>
+<div class="flex items-center gap-1">
+<button class="px-2 py-1 border border-slate-300 rounded bg-white text-slate-400 cursor-not-allowed" disabled="">
+<span class="material-symbols-outlined text-[15px]">chevron_left</span>
+</button>
+<button class="px-2.5 py-1 border border-slate-300 rounded bg-[#0F172A] text-white font-semibold">1</button>
+<button class="px-2.5 py-1 border border-slate-200 rounded bg-white hover:bg-slate-100 text-slate-700">2</button>
+<button class="px-2.5 py-1 border border-slate-200 rounded bg-white hover:bg-slate-100 text-slate-700">3</button>
+<button class="px-2 py-1 border border-slate-300 rounded bg-white hover:bg-slate-100 text-slate-700">
+<span class="material-symbols-outlined text-[15px]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+<!-- RIGHT DRAWER / SIDE PANEL FORM (Col 4/12 ~ 30-33%) -->
+<div class="lg:col-span-4 bg-white border border-slate-200 rounded shadow-[0px_1px_3px_rgba(15,23,42,0.04)] flex flex-col">
+<!-- Panel Header -->
+<div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded bg-blue-100 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">badge</span>
+</div>
+<div>
+<h2 class="text-[14px] font-semibold text-slate-900 leading-tight">Thêm chức danh mới</h2>
+<p class="text-[11px] text-slate-500 leading-tight">Biểu mẫu định nghĩa tiêu chuẩn dữ liệu</p>
+</div>
+</div>
+<span class="px-2 py-0.5 text-[10px] font-mono bg-slate-200 text-slate-700 rounded font-semibold">
+                MODE: CREATE
+              </span>
+</div>
+<!-- Form Content -->
+<form class="p-4 space-y-4 flex-1" onsubmit="event.preventDefault();">
+<!-- Field 1: Tên chức danh -->
+<div class="space-y-1">
+<label class="block text-[12px] font-semibold text-slate-800">
+                  Tên chức danh <span class="text-error">*</span>
+</label>
+<input class="w-full h-9 px-3 text-[13px] border border-slate-300 rounded bg-white focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] placeholder:text-slate-400 text-slate-900 transition-colors" placeholder="Ví dụ: Quản lý Dự án Cấp cao (Senior PM)" required="" type="text"/>
+<span class="text-[11px] text-slate-500">Tên hiển thị chính thức trên hợp đồng &amp; hồ sơ</span>
+</div>
+<!-- Field 2: Chọn Nhóm -->
+<div class="space-y-1">
+<label class="block text-[12px] font-semibold text-slate-800">
+                  Chọn Nhóm <span class="text-error">*</span>
+</label>
+<div class="relative">
+<select class="w-full h-9 px-3 pr-8 text-[13px] border border-slate-300 rounded bg-white focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] text-slate-900 appearance-none transition-colors" required="">
+<option disabled="" selected="" value="">-- Chọn nhóm chức danh --</option>
+<option value="quanly">Quản lý (Management / Leadership)</option>
+<option value="kinhdoanh">Kinh doanh (Sales / BD / Account)</option>
+<option value="sanxuat">Sản xuất (Engineering / Operations)</option>
+<option value="hotro">Hỗ trợ (HR / Finance / Admin / IT Support)</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 top-2.5 pointer-events-none text-slate-500 text-[18px]">
+                    arrow_drop_down
+                  </span>
+</div>
+</div>
+<!-- Field 3: Thứ tự hiển thị -->
+<div class="space-y-1">
+<label class="block text-[12px] font-semibold text-slate-800">
+                  Thứ tự hiển thị
+                </label>
+<div class="relative">
+<input class="w-full h-9 px-3 text-[13px] border border-slate-300 rounded bg-white focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] text-slate-900 font-numeric-table transition-colors" max="999" min="1" type="number" value="1"/>
+<span class="absolute right-3 top-2 text-[11px] text-slate-400">Ưu tiên sắp xếp</span>
+</div>
+<span class="text-[11px] text-slate-500">Số nhỏ hơn sẽ xếp trước trong danh sách chọn lọc</span>
+</div>
+<!-- Field 4: Lý do bắt buộc (Audit Trail) -->
+<div class="space-y-1">
+<div class="flex items-center justify-between">
+<label class="block text-[12px] font-semibold text-slate-800">
+                    Lý do điều chỉnh / tạo mới <span class="text-error">*</span>
+</label>
+<span class="text-[10px] text-amber-700 font-medium bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                    Sổ kiểm toán
+                  </span>
+</div>
+<textarea class="w-full p-2.5 text-[13px] border border-slate-300 rounded bg-white focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB] placeholder:text-slate-400 text-slate-900 transition-colors resize-none" placeholder="Nhập lý do tạo hoặc thay đổi chức danh này..." required="" rows="3"></textarea>
+<p class="text-[11px] text-slate-500 leading-normal flex items-start gap-1">
+<span class="material-symbols-outlined text-[13px] text-slate-400 mt-0.5">verified_user</span>
+<span>Bắt buộc điền để ghi sổ kiểm toán (Audit Trail) phục vụ rà soát ISO/Hành chính.</span>
+</p>
+</div>
+<!-- Informational Callout inside Panel -->
+<div class="p-3 bg-blue-50/60 border border-blue-100 rounded text-[12px] text-slate-600 flex items-start gap-2">
+<span class="material-symbols-outlined text-secondary text-[16px] mt-0.5 shrink-0">info</span>
+<span>Chức danh sau khi lưu sẽ lập tức có hiệu lực trong bộ chọn hồ sơ của toàn bộ khối văn phòng &amp; nhà máy.</span>
+</div>
+<!-- Action Footer Pinned at Base -->
+<div class="pt-4 border-t border-slate-200 flex items-center justify-end gap-2.5">
+<button class="px-3.5 py-2 text-[13px] font-medium text-slate-700 bg-white border border-slate-300 rounded hover:bg-slate-50 transition-colors" type="button">
+                  Huỷ
+                </button>
+<button class="px-4 py-2 text-[13px] font-semibold text-white bg-[#0F172A] hover:bg-[#1E293B] rounded shadow-sm transition-colors flex items-center gap-1.5" type="submit">
+<span class="material-symbols-outlined text-[16px]">save</span>
+<span>Lưu chức danh</span>
+</button>
+</div>
+</form>
+</div>
+</div>
+</div>
+<!-- ================= FOOTER NOTE & AUDIT BANNER ================= -->
+<footer class="mt-8 pt-4 border-t border-slate-200">
+<!-- Audit Integrity Note -->
+<div class="bg-[#F8FAFC] border border-[#CBD5E1] rounded px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+<div class="flex items-center gap-2 text-[12px] text-slate-700 font-medium">
+<span class="material-symbols-outlined text-slate-500 text-[18px]">history_edu</span>
+<span>Không xoá được chức danh — chỉ ngưng dùng. Mọi thay đổi đều ghi sổ.</span>
+</div>
+<div class="flex items-center gap-3 text-[11px] text-slate-500 font-numeric-table">
+<span>Tiêu chuẩn bảo mật dữ liệu cấp 4</span>
+<span class="w-1 h-1 rounded-full bg-slate-400"></span>
+<span>Phiên bản ERP 24.8.2-Enterprise</span>
+</div>
+</div>
+<!-- Corporate Copyright -->
+<div class="flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-400 pt-3 pb-2">
+<div>
+            © 2024 NexusERP Platform. Bản quyền thuộc Tập đoàn ERP. Mọi quyền được bảo lưu.
+          </div>
+<div class="flex items-center space-x-4 mt-1 sm:mt-0">
+<a class="hover:text-slate-600" href="#">Quy chuẩn dữ liệu</a>
+<a class="hover:text-slate-600" href="#">Nhật ký phiên bản</a>
+<a class="hover:text-slate-600" href="#">Hỗ trợ kỹ thuật: 1900-6868</a>
+</div>
+</div>
+</footer>
+</main>
+</div>
+</body></html>

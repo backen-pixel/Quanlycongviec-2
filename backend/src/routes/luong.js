@@ -1,0 +1,108 @@
+/** Quy trình (luồng) và danh mục module theo hệ sinh thái. Đọc: thành viên HST (RLS); ghi: quản trị HST (hàm SQL kiểm). */
+const express = require('express');
+const { z } = require('zod');
+const { traLoi } = require('../helpers/loiSupabase');
+
+const router = express.Router();
+const Uuid = z.string().uuid();
+const Mau = z.enum(['xanh', 'cam', 'luc', 'tim', 'hong', 'xam']);
+const Ten = z.string().trim().min(1, 'Nhập tên').max(120);
+// Đồ thị chỉ kiểm hình dạng ở đây; luật nối (cổng, module cùng HST…) do kiem_tra_luong() trong DB quyết.
+const DoThi = z.object({
+  nut: z.array(z.object({ id: z.string().max(60), loai: z.string().max(20), x: z.number(), y: z.number(),
+    module_id: Uuid.optional().nullable(), cau_hinh: z.record(z.any()).optional() })).max(200),
+  canh: z.array(z.object({ id: z.string().max(80), tu: z.string().max(60), tu_cong: z.string().max(60).nullable(),
+    den: z.string().max(60), cau_hinh: z.record(z.any()).optional() })).max(400),
+});
+const loiDau = (p) => p.error?.issues[0]?.message || 'Dữ liệu không hợp lệ';
+
+router.get('/module', async (req, res) => {
+  const hst = Uuid.safeParse(req.query.he_sinh_thai_id);
+  if (!hst.success) return res.status(400).json({ loi: 'Thiếu hệ sinh thái' });
+  const { data, error } = await req.db.from('module')
+    .select('id, ma, ten, mo_ta, mau, co_san, dang_hoat_dong, thu_tu, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong)')
+    .eq('he_sinh_thai_id', hst.data).order('thu_tu').order('ten');
+  if (error) return traLoi(res, error);
+  res.json(data.map((m) => ({ ...m, buoc: m.buoc.filter((b) => b.dang_hoat_dong).sort((a, b) => a.thu_tu - b.thu_tu) })));
+});
+
+const Module = z.object({
+  he_sinh_thai_id: Uuid, ten: Ten, mo_ta: z.string().trim().max(300).optional().nullable(), mau: Mau.optional(),
+  dang_hoat_dong: z.boolean().optional(),
+  buoc: z.array(z.object({ id: Uuid.optional(), ten: Ten, loai: z.enum(['bat_dau', 'thuong', 'thang', 'huy']) })).min(1).max(30),
+});
+async function luuModule(req, res, id) {
+  const p = Module.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const d = p.data;
+  const { data, error } = await req.db.rpc('luu_module', { p_hst: d.he_sinh_thai_id, p_id: id, p_ten: d.ten, p_mo_ta: d.mo_ta ?? null,
+    p_mau: d.mau ?? null, p_buoc: d.buoc, p_dang_hoat_dong: d.dang_hoat_dong ?? true });
+  if (error) return traLoi(res, error);
+  res.status(id ? 200 : 201).json({ id: data });
+}
+router.post('/module', (req, res) => luuModule(req, res, null));
+router.put('/module/:id', (req, res) => (Uuid.safeParse(req.params.id).success ? luuModule(req, res, req.params.id) : res.status(404).json({ loi: 'Không tìm thấy' })));
+
+router.get('/', async (req, res) => {
+  const hst = Uuid.safeParse(req.query.he_sinh_thai_id);
+  if (!hst.success) return res.status(400).json({ loi: 'Thiếu hệ sinh thái' });
+  const { data, error } = await req.db.from('luong')
+    .select('id, ten, mo_ta, sua_luc, ban_nhap, phien_ban:luong_phien_ban(so, phat_hanh_luc)')
+    .eq('he_sinh_thai_id', hst.data).eq('dang_hoat_dong', true).order('sua_luc', { ascending: false });
+  if (error) return traLoi(res, error);
+  res.json(data.map(({ ban_nhap, phien_ban, ...l }) => {
+    const moi = phien_ban.sort((a, b) => b.so - a.so)[0] || null;
+    const modules = ban_nhap.nut.filter((n) => n.loai === 'module').map((n) => n.module_id);
+    return { ...l, so_nut: ban_nhap.nut.length, module_ids: modules, phien_ban_moi: moi };
+  }));
+});
+
+router.get('/:id', async (req, res) => {
+  if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });
+  const { data, error } = await req.db.from('luong')
+    .select('id, he_sinh_thai_id, ten, mo_ta, ban_nhap, sua_luc, phien_ban:luong_phien_ban(so, phat_hanh_luc, do_thi)')
+    .eq('id', req.params.id).maybeSingle();
+  if (error) return traLoi(res, error);
+  if (!data) return res.status(404).json({ loi: 'Không tìm thấy' });
+  const ds = data.phien_ban.sort((a, b) => b.so - a.so);
+  // "có thay đổi chưa phát hành" so theo nội dung, không theo thời gian
+  const chuaPhatHanh = !ds[0] || JSON.stringify(ds[0].do_thi) !== JSON.stringify(data.ban_nhap);
+  res.json({ ...data, phien_ban: ds.map(({ do_thi, ...v }) => v), chua_phat_hanh: chuaPhatHanh });
+});
+
+router.post('/', async (req, res) => {
+  const p = z.object({ he_sinh_thai_id: Uuid, ten: Ten, mo_ta: z.string().trim().max(300).optional() }).safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('luu_luong', { p_hst: p.data.he_sinh_thai_id, p_id: null, p_ten: p.data.ten,
+    p_mo_ta: p.data.mo_ta ?? null, p_do_thi: null });
+  if (error) return traLoi(res, error);
+  res.status(201).json({ id: data });
+});
+
+router.put('/:id', async (req, res) => {
+  const p = z.object({ he_sinh_thai_id: Uuid, ten: Ten.optional(), mo_ta: z.string().trim().max(300).optional(), do_thi: DoThi.optional() })
+    .safeParse(req.body);
+  if (!p.success || !Uuid.safeParse(req.params.id).success) return res.status(400).json({ loi: loiDau(p) });
+  const d = p.data;
+  const { error } = await req.db.rpc('luu_luong', { p_hst: d.he_sinh_thai_id, p_id: req.params.id, p_ten: d.ten ?? null,
+    p_mo_ta: d.mo_ta ?? null, p_do_thi: d.do_thi ?? null });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true, sua_luc: new Date().toISOString() });
+});
+
+router.post('/:id/kiem-tra', async (req, res) => {
+  const p = z.object({ he_sinh_thai_id: Uuid, do_thi: DoThi }).safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('kiem_tra_luong', { p_hst: p.data.he_sinh_thai_id, p_do_thi: p.data.do_thi });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+router.post('/:id/phat-hanh', async (req, res) => {
+  if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });
+  const { data, error } = await req.db.rpc('phat_hanh_luong', { p_id: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json({ so: data });
+});
+
+module.exports = router;

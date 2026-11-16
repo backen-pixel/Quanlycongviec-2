@@ -1,0 +1,185 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import clsx from 'clsx';
+import { CheckCircle2, Copy, Lock, Pencil, Search, ShieldAlert, ShieldPlus, Trash2, Users, Info } from 'lucide-react';
+import api, { loiCua } from '../lib/api';
+import { useAuth } from '../lib/auth';
+import { BaoLoi, DauTrang, HopThoai } from '../components/HuyHieu';
+import { PHAM_VI } from '../lib/dinhDang';
+
+// Quyền trên bản ghi module: "cá nhân" = mình phụ trách, "tham gia" = mình có tên trên bản ghi.
+const PHAM_VI_BAN_GHI = { ca_nhan: 'Mình phụ trách', tham_gia: 'Mình phụ trách / tham gia' };
+
+const CHAM = ['bg-red-600', 'bg-accent-600', 'bg-emerald-600', 'bg-navy-900', 'bg-amber-500', 'bg-violet-600', 'bg-slate-400'];
+
+function CongTac({ bat, doi, khoa, nhan }) {
+  return (
+    <button type="button" role="switch" aria-checked={bat} aria-label={nhan} disabled={khoa} onClick={doi}
+      className={clsx('relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-60', bat ? 'bg-accent-600' : 'bg-slate-200')}>
+      <span className={clsx('absolute top-0.5 size-4 rounded-full shadow transition-all', bat ? 'left-[18px] bg-white' : 'left-0.5 bg-slate-400')} />
+    </button>
+  );
+}
+
+function TaoVaiTro({ hst, dsVaiTro, chepTu, dong, xong }) {
+  const [f, setF] = useState({ ma: '', ten: '', mo_ta: '', chep_tu: chepTu || '' });
+  const [loi, setLoi] = useState('');
+  const doi = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  async function luu() {
+    try { await api.post(`/phan-quyen/${hst}`, { ...f, chep_tu: f.chep_tu || undefined, mo_ta: f.mo_ta || undefined }); xong(f.ma); } catch (e) { setLoi(loiCua(e)); }
+  }
+  return (
+    <HopThoai tieuDe={chepTu ? 'Nhân bản quyền (Clone)' : 'Tạo nhóm vai trò mới'} moTa="Vai trò mới chỉ thuộc hệ sinh thái này." dong={dong}
+      chan={<><button onClick={dong} className="nut nut-phu">Huỷ</button><button onClick={luu} className="nut nut-chinh">Tạo vai trò</button></>}>
+      <div className="space-y-4">
+        <label className="block"><span className="nhan-truong">Tên vai trò *</span><input autoFocus value={f.ten} onChange={doi('ten')} placeholder="Kế toán trưởng" className="o-nhap" /></label>
+        <label className="block"><span className="nhan-truong">Mã (không dấu) *</span><input value={f.ma} onChange={(e) => setF({ ...f, ma: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_') })} placeholder="ke_toan_truong" className="o-nhap font-mono" /></label>
+        <label className="block"><span className="nhan-truong">Mô tả</span><input value={f.mo_ta} onChange={doi('mo_ta')} className="o-nhap" /></label>
+        <label className="block"><span className="nhan-truong">Chép quyền từ</span>
+          <select value={f.chep_tu} onChange={doi('chep_tu')} className="o-nhap"><option value="">— Không, bắt đầu trống —</option>{dsVaiTro.map((v) => <option key={v.ma} value={v.ma}>{v.ten}</option>)}</select></label>
+        <BaoLoi>{loi}</BaoLoi>
+      </div>
+    </HopThoai>
+  );
+}
+
+export default function PhanQuyen() {
+  const { congTy, laQuanTriHst, taiVaiTro } = useAuth();
+  const hst = congTy?.he_sinh_thai_id;
+  const [d, setD] = useState(null);
+  const [chon, setChon] = useState('nhan_su');
+  const [nhap, setNhap] = useState(null); // { mã quyền: phạm vi } đang sửa
+  const [q, setQ] = useState('');
+  const [loi, setLoi] = useState('');
+  const [tb, setTb] = useState('');
+  const [hop, setHop] = useState(null);
+  const sua = laQuanTriHst();
+
+  const tai = useCallback(() => api.get('/phan-quyen', { params: { he_sinh_thai_id: hst } }).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e))), [hst]);
+  useEffect(() => { if (hst) tai(); }, [tai, hst]);
+  const vt = d?.vai_tro.find((v) => v.ma === chon) || d?.vai_tro[0];
+  const gocCua = useCallback((v) => (v.ma === 'quan_tri' ? Object.fromEntries(d.quyen.map((x) => [x.ma, 'cong_ty'])) : v.quyen), [d]);
+  useEffect(() => { if (vt) setNhap({ ...gocCua(vt) }); }, [vt, gocCua]);
+
+  const nhom = useMemo(() => {
+    const m = {};
+    for (const x of d?.quyen || []) (m[x.nhom] ||= []).push(x);
+    return Object.entries(m);
+  }, [d]);
+  if (loi) return <div className="p-8"><BaoLoi>{loi}</BaoLoi></div>;
+  if (!d || !vt || !nhap) return <div className="m-8 h-96 animate-pulse rounded-lg bg-slate-100" />;
+
+  const goc = gocCua(vt);
+  const soDoi = [...new Set([...Object.keys(goc), ...Object.keys(nhap)])].filter((x) => goc[x] !== nhap[x]).length;
+  const khoa = !sua || vt.ma === 'quan_tri';
+  const tongNguoi = d.vai_tro.reduce((a, v) => a + v.so_nguoi, 0);
+  const dat = (m, pv) => { const s = { ...nhap }; if (pv) s[m] = pv; else delete s[m]; setNhap(s); };
+  async function luu() {
+    setTb(''); setLoi('');
+    try { await api.put(`/phan-quyen/${hst}/${vt.ma}/quyen`, { quyen: nhap }); setTb(`Đã lưu ma trận quyền của "${vt.ten}"`); await tai(); taiVaiTro(); } catch (e) { setTb(loiCua(e)); }
+  }
+  async function xoa(v) {
+    if (!window.confirm(`Xoá vai trò "${v.ten}"? Không hoàn tác được.`)) return;
+    try { await api.delete(`/phan-quyen/${hst}/${v.ma}`); setChon('nhan_su'); await tai(); taiVaiTro(); } catch (e) { setTb(loiCua(e)); }
+  }
+
+  return (
+    <div className="p-4 pb-28 md:p-8 md:pb-28">
+      <DauTrang duong={['Bảo mật & hệ thống', 'RBAC engine']} tieuDe="Quản lý Phân quyền & Vai trò người dùng (RBAC)"
+        moTa={`Ma trận quyền truy cập cho từng nhóm vai trò của hệ sinh thái "${congTy.he_sinh_thai.ten}". Không ảnh hưởng hệ sinh thái khác.`}>
+        {sua && <>
+          <button onClick={() => setHop({ chep: vt.ma })} className="nut nut-phu"><Copy className="size-4" aria-hidden />Nhân bản quyền (Clone)</button>
+          <button onClick={() => setHop({})} className="nut nut-phu"><ShieldPlus className="size-4" aria-hidden />Tạo nhóm vai trò mới</button>
+          <button onClick={luu} disabled={!soDoi} className="nut nut-nhan"><CheckCircle2 className="size-4" aria-hidden />Lưu ma trận phân quyền</button>
+        </>}
+      </DauTrang>
+      {!sua && <p className="mb-4 flex items-center gap-2 rounded border border-slate-200 bg-slate-50 px-4 py-2.5 text-[13px] text-slate-600"><Lock className="size-4" aria-hidden />Chỉ quản trị hệ sinh thái mới sửa được ma trận quyền — bạn đang xem ở chế độ chỉ đọc.</p>}
+      {tb && <p role="status" className="mb-4 rounded border border-blue-200 bg-accent-50 px-4 py-2.5 text-[13px] text-navy-800">{tb}</p>}
+
+      <div className="grid gap-6 xl:grid-cols-[360px_1fr]">
+        <aside className="space-y-3">
+          <div className="the flex items-center gap-3 p-4">
+            <span className="flex size-10 items-center justify-center rounded bg-accent-50 text-accent-700"><Users className="size-5" aria-hidden /></span>
+            <div><div className="font-semibold">{d.vai_tro.length} nhóm vai trò</div><div className="text-xs text-slate-500">{tongNguoi} người đang được gán</div></div>
+          </div>
+          <label className="relative block"><span className="sr-only">Tìm vai trò</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm nhóm vai trò hoặc mã quyền" className="o-nhap !h-10 pl-9" /></label>
+          {d.vai_tro.filter((v) => !q || `${v.ten} ${v.ma}`.toLowerCase().includes(q.toLowerCase())).map((v, i) => (
+            <button key={v.ma} onClick={() => setChon(v.ma)} className={clsx('the block w-full p-4 text-left', vt.ma === v.ma && '!border-2 !border-accent-600')}>
+              <div className="flex items-start gap-2.5">
+                <span className={clsx('mt-1.5 size-2.5 shrink-0 rounded-full', CHAM[i % CHAM.length])} aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <div className={clsx('font-semibold', vt.ma === v.ma && 'text-accent-700')}>{v.ten}</div>
+                  <div className="text-[13px] text-slate-500">{v.mo_ta || '—'}</div>
+                  <div className="mt-2 flex items-center justify-between text-xs">
+                    <span className="flex items-center gap-1 rounded bg-accent-50 px-2 py-0.5 font-semibold text-navy-800"><Users className="size-3" aria-hidden />{v.so_nguoi} thành viên</span>
+                    <span className="font-semibold uppercase text-slate-500">{v.ma === 'quan_tri' ? 'Toàn quyền' : v.he_thong ? 'Mặc định' : 'Tự tạo'}</span>
+                  </div>
+                </div>
+                {sua && !v.he_thong && <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); xoa(v); }} onKeyDown={(e) => e.key === 'Enter' && xoa(v)} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label={`Xoá ${v.ten}`}><Trash2 className="size-4" /></span>}
+              </div>
+            </button>
+          ))}
+          <p className="flex gap-2 rounded bg-accent-50 p-3 text-[13px] text-navy-800"><Info className="size-4 shrink-0" aria-hidden />Vai trò mặc định không xoá được; vai trò Quản trị luôn có toàn quyền để công ty không mất người quản trị.</p>
+        </aside>
+
+        <section className="min-w-0 space-y-4">
+          <div className="the flex flex-wrap items-start justify-between gap-4 p-5">
+            <div>
+              <div className="nhan-nho !text-accent-600">Cấu hình đối tượng · <span className="font-mono">Mã vai trò: {vt.ma}</span></div>
+              <h2 className="mt-1 text-xl font-bold tracking-[-0.02em]">Thiết lập quyền: {vt.ten}</h2>
+              <p className="text-[13px] text-slate-500">Điều chỉnh phạm vi đọc / ghi và tác vụ trên dữ liệu của hệ sinh thái.</p>
+            </div>
+            <p className="max-w-sm rounded bg-slate-50 p-3 text-xs text-slate-600"><b>Phạm vi dữ liệu</b> chọn theo từng quyền: chỉ bản thân, người mình quản lý trực tiếp,
+              cùng phòng ban, cùng khu vực hoặc toàn công ty — xét theo vị trí hiện tại của người được xem.</p>
+          </div>
+
+          <div className="the overflow-hidden">
+            <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-accent-50 px-5 py-3">
+              <span className="nhan-nho !text-navy-800">Ma trận phân quyền chi tiết</span>
+              <span className="so rounded bg-white px-2 py-0.5 text-xs">{Object.keys(nhap).length} quyền đã chọn / {d.quyen.length} khả dụng</span>
+              <span className="ml-auto flex items-center gap-3 text-xs text-slate-600"><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-accent-600" />Quyền được cấp</span><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-slate-300" />Bị hạn chế</span></span>
+            </div>
+            {nhom.map(([ten, ds]) => (
+              <div key={ten} className="border-b border-slate-200 p-5 last:border-b-0">
+                <div className="mb-3 flex items-center justify-between"><h3 className="font-semibold">Phân hệ: {ten}</h3>
+                  <span className="rounded bg-accent-50 px-2 py-0.5 text-xs font-semibold text-navy-800">{ds.filter((x) => nhap[x.ma]).length} / {ds.length} kích hoạt</span></div>
+                <div className="grid gap-3 2xl:grid-cols-2">
+                  {ds.map((x) => (
+                    <div key={x.ma} className="flex items-center justify-between gap-4 rounded bg-slate-50 p-4">
+                      <div><div className="flex items-center gap-2 font-semibold">{x.ten}{(x.ma === 'nhan_vien.xem_rieng_tu' || x.ma.endsWith('.xem_nhay_cam')) && <Lock className="size-3.5 text-red-500" aria-label="Dữ liệu nhạy cảm" />}</div>
+                        <div className="text-[13px] text-slate-500">{x.mo_ta}</div><div className="font-mono text-[11px] text-slate-400">{x.ma}</div></div>
+                      {x.ap_pham_vi
+                        ? <select value={nhap[x.ma] || ''} onChange={(e) => dat(x.ma, e.target.value)} disabled={khoa} aria-label={`Phạm vi: ${x.ten}`}
+                            className={clsx('o-nhap !h-9 !w-44 shrink-0 text-[13px]', nhap[x.ma] ? 'font-semibold text-accent-700' : 'text-slate-400')}>
+                            <option value="">Không cấp</option>{PHAM_VI.map(([m, t]) => <option key={m} value={m}>{(x.module && PHAM_VI_BAN_GHI[m]) || t}</option>)}
+                          </select>
+                        : <CongTac bat={!!nhap[x.ma]} doi={() => dat(x.ma, nhap[x.ma] ? null : 'cong_ty')} khoa={khoa} nhan={x.ten} />}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {nhap['nhan_vien.xem_rieng_tu'] && (
+            <div className="rounded-lg border border-[#fecaca] bg-[#fef2f2] p-5 text-[13px] text-[#991b1b]">
+              <div className="mb-1 flex items-center gap-2 font-semibold"><ShieldAlert className="size-5" aria-hidden />Cảnh báo An toàn thông tin & Dữ liệu cá nhân nhạy cảm</div>
+              Vai trò <b>{vt.ten}</b> đang có quyền <i>"Xem lương & thông tin riêng"</i> (lương, CCCD, số tài khoản). Theo Nghị định 13/2023/NĐ-CP, mỗi lần xem đều được ghi vào nhật ký kiểm toán và không sửa được.
+            </div>
+          )}
+        </section>
+      </div>
+
+      {sua && soDoi > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-4px_6px_-1px_rgba(15,23,42,.06)] lg:left-[260px]">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
+            <span className="flex items-center gap-2 text-[13px]"><span className="size-2 rounded-full bg-accent-600" />Đã phát hiện <b>{soDoi} thay đổi chưa lưu</b> đối với nhóm "{vt.ten}".</span>
+            <span className="flex gap-2"><button onClick={() => setNhap({ ...goc })} className="nut nut-phu">Huỷ thay đổi</button><button onClick={luu} className="nut nut-nhan"><Pencil className="size-4" aria-hidden />Lưu thiết lập quyền hạn</button></span>
+          </div>
+        </div>
+      )}
+      {hop && <TaoVaiTro hst={hst} dsVaiTro={d.vai_tro} chepTu={hop.chep} dong={() => setHop(null)} xong={async (ma) => { setHop(null); await tai(); taiVaiTro(); setChon(ma); }} />}
+    </div>
+  );
+}

@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      "colors": {
+        "on-tertiary": "#ffffff",
+        "secondary-fixed": "#dbe1ff",
+        "inverse-on-surface": "#eaf1ff",
+        "surface": "#f8f9ff",
+        "surface-container-lowest": "#ffffff",
+        "primary-fixed-dim": "#bec6e0",
+        "secondary": "#0051d5",
+        "surface-tint": "#565e74",
+        "on-secondary-fixed": "#00174b",
+        "tertiary-fixed-dim": "#4edea3",
+        "secondary-container": "#316bf3",
+        "surface-container-highest": "#d3e4fe",
+        "on-secondary": "#ffffff",
+        "on-tertiary-fixed": "#002113",
+        "inverse-primary": "#bec6e0",
+        "primary": "#000000",
+        "outline": "#76777d",
+        "surface-variant": "#d3e4fe",
+        "on-error": "#ffffff",
+        "primary-fixed": "#dae2fd",
+        "on-secondary-fixed-variant": "#003ea8",
+        "primary-container": "#131b2e",
+        "surface-dim": "#cbdbf5",
+        "on-primary-fixed": "#131b2e",
+        "secondary-fixed-dim": "#b4c5ff",
+        "tertiary-fixed": "#6ffbbe",
+        "surface-container": "#e5eeff",
+        "error-container": "#ffdad6",
+        "tertiary-container": "#002113",
+        "outline-variant": "#c6c6cd",
+        "surface-container-low": "#eff4ff",
+        "on-primary-fixed-variant": "#3f465c",
+        "error": "#ba1a1a",
+        "on-tertiary-fixed-variant": "#005236",
+        "surface-bright": "#f8f9ff",
+        "surface-container-high": "#dce9ff",
+        "on-tertiary-container": "#009668",
+        "on-surface": "#0b1c30",
+        "on-error-container": "#93000a",
+        "on-primary-container": "#7c839b",
+        "on-primary": "#ffffff",
+        "inverse-surface": "#213145",
+        "background": "#f8f9ff",
+        "on-background": "#0b1c30",
+        "tertiary": "#000000",
+        "on-secondary-container": "#fefcff",
+        "on-surface-variant": "#45464d"
+      },
+      "borderRadius": {
+        "DEFAULT": "0.125rem",
+        "lg": "0.25rem",
+        "xl": "0.5rem",
+        "full": "0.75rem"
+      },
+      "spacing": {
+        "margin-mobile": "1rem",
+        "margin": "2rem",
+        "gutter-tablet": "1rem",
+        "gutter-desktop": "1.5rem",
+        "space-sm": "0.5rem",
+        "space-xl": "2rem",
+        "space-xs": "0.25rem",
+        "space-md": "0.75rem",
+        "gutter": "1.5rem",
+        "space-lg": "1.25rem",
+        "gutter-mobile": "0.75rem",
+        "margin-tablet": "1.25rem",
+        "margin-desktop": "2rem"
+      },
+      "fontFamily": {
+        "body-sm": ["Inter"],
+        "body-md": ["Inter"],
+        "numeric-table": ["Inter"],
+        "headline-lg": ["Inter"],
+        "headline-lg-mobile": ["Inter"],
+        "label-sm": ["Inter"],
+        "headline-md": ["Inter"],
+        "display-lg": ["Inter"],
+        "display-md": ["Inter"],
+        "body-lg": ["Inter"],
+        "headline-sm": ["Inter"],
+        "label-md": ["Inter"]
+      },
+      "fontSize": {
+        "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+        "numeric-table": ["13px", { "lineHeight": "18px", "letterSpacing": "-0.01em", "fontWeight": "500" }],
+        "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+        "headline-lg-mobile": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "500" }],
+        "headline-md": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+        "display-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.025em", "fontWeight": "700" }],
+        "display-md": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+        "body-lg": ["15px", { "lineHeight": "24px", "fontWeight": "400" }],
+        "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+        "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.025em", "fontWeight": "600" }]
+      }
+    }
+  }
+};</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><header class="fixed top-0 left-0 right-0 h-16 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50"><div class="h-16 w-full px-gutter flex items-center justify-between gap-space-lg"><div class="flex items-center gap-space-md min-w-[260px]"><img alt="NexusERP Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrCBb5W8IdjE2WJ99TqAqHj5PY5s7i3M_AR4Qolv_5S759LX5wxFcxvyg2k68W8xl_C7tZIypy5Z9uiLuyekoKLFuYAUy5SrqtblRvlAqS47yI1GCv9VhVULBtNovb0xff3Ck7JOw05ZFZ0jfJCX3Uati_2g2UZ8VjNx_YPl-MN-i3PgLL_6Va5lqiQTwCFHn84uzD7K08TiS7yOnEoLhOcybsypV2UYTnoo10He1IKZlw"/><div class="flex flex-col"><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight leading-none">NexusERP</span><span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mt-0.5">Enterprise Core</span></div></div><div class="flex-1 max-w-2xl"><div class="relative flex items-center w-full"><span class="material-symbols-outlined absolute left-space-md text-on-surface-variant text-base pointer-events-none">search</span><input class="w-full pl-10 pr-space-md py-1.5 bg-surface-container-low text-on-surface placeholder:text-on-surface-variant font-body-sm text-body-sm rounded-lg border-0 focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-secondary transition-all" placeholder="Tìm kiếm modules, nhân viên, mã chứng từ, hóa đơn... (Ctrl + K)" type="text"/></div></div><div class="flex items-center gap-space-md"><div class="hidden xl:flex items-center gap-space-xs px-space-sm py-1 bg-surface-container rounded-lg"><span class="material-symbols-outlined text-on-surface-variant text-sm">apartment</span><span class="font-label-md text-label-md text-on-surface font-semibold">Tổng công ty - Trụ sở chính</span><span class="material-symbols-outlined text-on-surface-variant text-sm">expand_more</span></div><div class="hidden md:flex items-center gap-space-xs px-space-sm py-1 bg-surface-container-low rounded-lg"><span class="w-2 h-2 rounded-full bg-on-tertiary-container animate-pulse"></span><span class="font-label-sm text-label-sm text-on-tertiary-container font-semibold">Server Online</span></div><button class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-xl">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 bg-error rounded-full"></span></button><button class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-xl">help_outline</span></button><div class="h-6 w-px bg-surface-container-high"></div><div class="flex items-center gap-space-sm pl-space-xs"><img alt="Profile" class="w-8 h-8 rounded-full object-cover ring-1 ring-secondary/20" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBKI6fKwPAE_QIeokytCnOc2p5nihkUsN0MgNqRe_FblAOxxlCdtO_Ti76mmCgkyjgJo5JMYBs--dS7VPHixnaDBxQWRCsOh4cl0UEwlJxhMUM6JASl9V6tKQMPsMKBj-0M7QoMuStKLpE5z6q8nzMsqUqDGg81FhE-vk8ciGRxeiib-DYdtjdJPIXDu1U4ZU9f-C0icbv1A87me_F4y11fLFEO5nxiduspih0RyaUP"/><div class="hidden lg:flex flex-col text-left"><span class="font-label-md text-label-md text-on-surface leading-tight">Nguyễn Thu Hà</span><span class="font-label-sm text-label-sm text-on-surface-variant leading-tight">Quản trị viên cấp cao</span></div><span class="material-symbols-outlined text-on-surface-variant text-sm">arrow_drop_down</span></div></div></div></header><aside class="fixed left-0 top-16 bottom-0 w-64 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex flex-col justify-between overflow-y-auto"><div class="py-space-md"><div class="px-space-lg py-space-xs"><span class="font-label-sm text-label-sm text-on-surface-variant font-bold uppercase tracking-wider">Trung tâm điều hành</span></div><nav class="px-space-sm flex flex-col gap-1 mt-1 mb-space-md" data-active-classes="bg-secondary-container text-on-secondary-container font-bold rounded-lg shadow-sm"><a class="flex items-center gap-space-md px-space-md py-2 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors font-body-sm text-body-sm" data-path="app-hub-tong-quan" href="#"><span class="material-symbols-outlined text-lg">dashboard</span>App Hub &amp; Tổng quan</a></nav><div class="px-space-lg py-space-xs"><span class="font-label-sm text-label-sm text-on-surface-variant font-bold uppercase tracking-wider">Quản trị nhân lực</span></div><nav class="px-space-sm flex flex-col gap-1 mt-1 mb-space-md" data-active-classes="bg-secondary-container text-on-secondary-container font-bold rounded-lg shadow-sm"><a class="flex items-center gap-space-md px-space-md py-2 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors font-body-sm text-body-sm" data-path="danh-sach-nhan-vien" href="#"><span class="material-symbols-outlined text-lg">group</span>Danh sách nhân viên</a><a class="flex items-center gap-space-md px-space-md py-2 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors font-body-sm text-body-sm" data-path="cham-cong-va-luong" href="#"><span class="material-symbols-outlined text-lg">payments</span>Chấm công &amp; Lương</a><a class="flex items-center gap-space-md px-space-md py-2 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors font-body-sm text-body-sm" data-path="so-do-to-chuc" href="#"><span class="material-symbols-outlined text-lg">account_tree</span>Sơ đồ tổ chức</a></nav><div class="px-space-lg py-space-xs"><span class="font-label-sm text-label-sm text-on-surface-variant font-bold uppercase tracking-wider">Bảo mật &amp; Hệ thống</span></div><nav class="px-space-sm flex flex-col gap-1 mt-1 mb-space-md" data-active-classes="bg-secondary-container text-on-secondary-container font-bold rounded-lg shadow-sm"><a class="flex items-center gap-space-md px-space-md py-2 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors font-body-sm text-body-sm" data-path="phan-quyen-va-vai-tro" href="#"><span class="material-symbols-outlined text-lg">admin_panel_settings</span>Phân quyền &amp; Vai trò</a><a class="flex items-center gap-space-md px-space-md py-2 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors font-body-sm text-body-sm" data-path="nhat-ky-truy-cap" href="#"><span class="material-symbols-outlined text-lg">history</span>Nhật ký truy cập</a><a class="flex items-center gap-space-md px-space-md py-2 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors font-body-sm text-body-sm" data-path="cau-hinh-cong-ty" href="#"><span class="material-symbols-outlined text-lg">settings</span>Cấu hình công ty</a></nav><div class="px-space-lg py-space-xs"><span class="font-label-sm text-label-sm text-on-surface-variant font-bold uppercase tracking-wider">Xác thực &amp; Tài khoản</span></div><nav class="px-space-sm flex flex-col gap-1 mt-1" data-active-classes="bg-secondary-container text-on-secondary-container font-bold rounded-lg shadow-sm"><a class="flex items-center gap-space-md px-space-md py-2 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors font-body-sm text-body-sm" data-path="dang-nhap-he-thong" href="#"><span class="material-symbols-outlined text-lg">login</span>Đăng nhập hệ thống</a><a class="flex items-center gap-space-md px-space-md py-2 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors font-body-sm text-body-sm" data-path="dang-ky-workspace-moi" href="#"><span class="material-symbols-outlined text-lg">domain_add</span>Đăng ký Workspace mới</a></nav></div><div class="p-space-md bg-surface-container-low/60"><div class="flex items-center justify-between"><div class="flex items-center gap-space-xs"><span class="w-2 h-2 rounded-full bg-on-tertiary-container"></span><span class="font-label-sm text-label-sm text-on-surface font-semibold">v4.8.2 Enterprise</span></div><span class="font-label-sm text-label-sm text-on-surface-variant">SaaS B2B</span></div></div></aside><div class="pl-64"><main class="relative pt-16 bg-surface min-h-screen"><div class="flex flex-col w-full">
+<!-- Dynamic Ambient Decorative Backdrop -->
+<div class="relative w-full px-margin-desktop py-space-lg flex flex-col gap-space-lg">
+<!-- Top Action & Breadcrumb Header -->
+<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-space-md">
+<!-- Breadcrumb Navigation -->
+<nav aria-label="Breadcrumb" class="flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant flex-wrap">
+<span class="flex items-center gap-1 hover:text-secondary cursor-pointer transition-colors">
+<span class="material-symbols-outlined text-sm">corporate_fare</span>
+          HRM Hệ thống
+        </span>
+<span class="material-symbols-outlined text-sm text-outline-variant">chevron_right</span>
+<span class="hover:text-secondary cursor-pointer transition-colors">Quản trị nhân lực</span>
+<span class="material-symbols-outlined text-sm text-outline-variant">chevron_right</span>
+<span class="hover:text-secondary cursor-pointer transition-colors">Danh mục nhân sự</span>
+<span class="material-symbols-outlined text-sm text-outline-variant">chevron_right</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-secondary">badge</span>
+          Hồ sơ chi tiết #NV-2021-001
+        </span>
+</nav>
+<!-- Context Operational Badges -->
+<div class="flex items-center gap-space-sm flex-wrap">
+<span class="inline-flex items-center gap-1.5 px-space-sm py-1 bg-surface-container-lowest rounded-full shadow-sm text-on-surface font-label-sm text-label-sm">
+<span class="w-2 h-2 rounded-full bg-on-tertiary-container"></span>
+          Đồng bộ SAP/Oracle: <strong class="text-on-surface font-bold">14:02:18 Hôm nay</strong>
+</span>
+<span class="inline-flex items-center gap-1 px-space-sm py-1 bg-surface-container rounded-lg text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-xs">verified_user</span>
+          Mã hóa AES-256
+        </span>
+</div>
+</div>
+<!-- Master 360 Profile Hero Card -->
+<section class="relative w-full bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<!-- Top Decorative Structural Accent -->
+<div class="h-24 w-full bg-gradient-to-r from-primary-container via-secondary-container to-secondary opacity-95 relative overflow-hidden">
+<div class="absolute inset-0 opacity-15 mix-blend-overlay" style="background-image: radial-gradient(#fff 1px, transparent 1px); background-size: 16px 16px;"></div>
+<div class="absolute right-6 top-4 flex items-center gap-2">
+<span class="text-on-secondary font-label-sm text-label-sm uppercase tracking-widest opacity-80">NEXUS ENTERPRISE DIRECTORY</span>
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary-fixed"></span>
+</div>
+</div>
+<div class="px-space-xl pb-space-lg pt-0">
+<div class="flex flex-col xl:flex-row xl:items-end justify-between gap-space-lg -mt-12 relative z-10">
+<!-- Identity Summary -->
+<div class="flex flex-col sm:flex-row items-start sm:items-end gap-space-lg">
+<div class="relative group">
+<img class="w-28 h-28 sm:w-32 sm:h-32 rounded-xl object-cover shadow-md ring-4 ring-surface-container-lowest" data-alt="Chân dung phụ nữ Việt Nam chuyên gia công nghệ cao cấp, đeo kính thanh lịch, mặc vest công sở hiện đại màu xanh navy tối, hậu cảnh văn phòng cao ốc kính hiện đại với ánh sáng tự nhiên dịu nhẹ" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDGogmgtFh3_dnLaxSaKvWu7wJ4Zq6q7bY5JujQMEKlMj3TNFrGNoWJH66VlecKV9HQJHvOwt5xk9_VYpHkmEQ33PqBQpw6AklNzbkfZX6tH1iUBht4cRk89jdyraEDp2aCpY-n_Rz6ISrM5tkeVnl8x1AGxz8ovbGED5KIU0oRh5PNcKKmdMHYVsnbHas6Dz74rmk3sUmBf5u5HIQGkQRPThB9a_PLobIHUlli9MjP"/>
+<span class="absolute bottom-2 right-2 w-4 h-4 bg-tertiary-fixed-dim rounded-full ring-2 ring-surface-container-lowest" title="Tài khoản đang hoạt động"></span>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-space-sm flex-wrap">
+<h1 class="font-headline-lg text-headline-lg text-on-surface font-bold tracking-tight">Nguyễn Thu Hà</h1>
+<span class="px-2 py-0.5 bg-surface-container-high rounded text-on-surface font-label-md text-label-md font-bold tracking-wide">NV-2021-001</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-low text-on-tertiary-container font-label-sm text-label-sm font-semibold flex items-center gap-1 shadow-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-container"></span>
+                  Chính thức / Đang hoạt động
+                </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant font-medium">Senior Enterprise Architect &amp; Head of Cloud Architecture</p>
+<!-- Quick Meta Pill Row -->
+<div class="flex items-center gap-x-space-md gap-y-1 flex-wrap mt-1 text-on-surface-variant font-body-sm text-body-sm">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-sm text-secondary">domain</span>
+                  Khối Công nghệ (IT) / Kiến trúc Hệ thống
+                </span>
+<span class="hidden sm:inline text-outline-variant">•</span>
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-sm text-secondary">supervisor_account</span>
+                  Báo cáo trực tiếp: <strong class="text-on-surface">Bùi Khánh An</strong> (Phó TGĐ)
+                </span>
+<span class="hidden sm:inline text-outline-variant">•</span>
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-sm text-secondary">calendar_today</span>
+                  Gia nhập: 15/03/2021 (<span class="font-semibold text-secondary">3 năm 7 tháng</span>)
+                </span>
+<span class="hidden sm:inline text-outline-variant">•</span>
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-sm text-secondary">location_on</span>
+                  Trụ sở chính Hà Nội
+                </span>
+</div>
+</div>
+</div>
+<!-- Quick Action Buttons Array -->
+<div class="flex items-center gap-space-xs flex-wrap self-start xl:self-end">
+<button class="inline-flex items-center gap-1 px-space-md py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md font-semibold hover:bg-slate-800 transition-colors shadow-sm">
+<span class="material-symbols-outlined text-base">edit_note</span>
+              Chỉnh sửa hồ sơ
+            </button>
+<button class="inline-flex items-center gap-1 px-space-md py-2 bg-secondary text-on-secondary rounded-lg font-label-md text-label-md font-semibold hover:bg-blue-700 transition-colors shadow-sm">
+<span class="material-symbols-outlined text-base">lock_reset</span>
+              Cấp lại mật khẩu / 2FA
+            </button>
+<button class="inline-flex items-center gap-1 px-space-md py-2 bg-surface-container text-on-surface rounded-lg font-label-md text-label-md font-semibold hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-base">move_up</span>
+              Chuyển phòng ban
+            </button>
+<button class="inline-flex items-center gap-1 px-space-md py-2 bg-surface-container text-on-surface rounded-lg font-label-md text-label-md font-semibold hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-base">encrypted</span>
+              Xuất PDF mã hóa
+            </button>
+<button class="inline-flex items-center p-2 bg-error-container text-on-error-container rounded-lg font-label-md text-label-md font-semibold hover:bg-red-200 transition-colors" title="Tạm khóa / Thôi việc">
+<span class="material-symbols-outlined text-base">person_off</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Navigation Tabs 360° -->
+<div class="px-space-xl bg-surface-container-low flex items-center gap-space-sm overflow-x-auto">
+<button class="flex items-center gap-2 py-3 px- space-md border-b-2 border-secondary text-secondary font-label-md text-label-md font-bold whitespace-nowrap">
+<span class="material-symbols-outlined text-base">person</span>
+          1. Tổng quan &amp; Thông tin cá nhân
+        </button>
+<button class="flex items-center gap-2 py-3 px-space-md border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label-md text-label-md font-medium whitespace-nowrap transition-colors">
+<span class="material-symbols-outlined text-base">paid</span>
+          2. Hợp đồng, Lương &amp; Đãi ngộ (C&amp;B)
+        </button>
+<button class="flex items-center gap-2 py-3 px-space-md border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label-md text-label-md font-medium whitespace-nowrap transition-colors">
+<span class="material-symbols-outlined text-base">admin_panel_settings</span>
+          3. Phân quyền &amp; Quyền truy cập (RBAC)
+          <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+</button>
+<button class="flex items-center gap-2 py-3 px-space-md border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label-md text-label-md font-medium whitespace-nowrap transition-colors">
+<span class="material-symbols-outlined text-base">timeline</span>
+          4. Quá trình công tác (Timeline)
+        </button>
+<button class="flex items-center gap-2 py-3 px-space-md border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label-md text-label-md font-medium whitespace-nowrap transition-colors">
+<span class="material-symbols-outlined text-base">analytics</span>
+          5. Đánh giá KPI &amp; OKRs
+        </button>
+<button class="flex items-center gap-2 py-3 px-space-md border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label-md text-label-md font-medium whitespace-nowrap transition-colors">
+<span class="material-symbols-outlined text-base">devices</span>
+          6. Thiết bị &amp; Tài sản cấp phát
+        </button>
+</div>
+</section>
+<!-- Main Asymmetric 2-Column Core Layout -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-space-lg items-start">
+<!-- Left Column (Comprehensive Master Record - 8 Cols) -->
+<div class="xl:col-span-8 flex flex-col gap-space-lg min-w-0">
+<!-- Block 1: Personal & Contact Information -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="p-2 rounded-lg bg-surface-container text-secondary">
+<span class="material-symbols-outlined text-xl">contact_mail</span>
+</span>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">1. Thông tin nhân sự &amp; Liên hệ thường trực</h2>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Dữ liệu định danh pháp lý và kênh liên lạc khẩn cấp nội bộ</p>
+</div>
+</div>
+<button class="text-secondary font-label-sm text-label-sm font-semibold hover:underline flex items-center gap-1">
+<span class="material-symbols-outlined text-sm">history_edu</span> Xem lịch sử sửa đổi
+            </button>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md pt-space-xs">
+<div class="p-space-sm bg-surface-container-low rounded-lg flex flex-col gap-0.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Email Công Vụ (Chính thức)</span>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface font-semibold select-all">ha.nguyen@nexus-erp.vn</span>
+<span class="material-symbols-outlined text-sm text-on-tertiary-container" title="Email đã xác thực miền nội bộ">verified</span>
+</div>
+</div>
+<div class="p-space-sm bg-surface-container-low rounded-lg flex flex-col gap-0.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Email Cá nhân dự phòng</span>
+<span class="font-body-md text-body-md text-on-surface">thuha.techarch@gmail.com</span>
+</div>
+<div class="p-space-sm bg-surface-container-low rounded-lg flex flex-col gap-0.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Số Điện thoại cá nhân</span>
+<div class="flex items-center justify-between">
+<span class="font-numeric-table text-numeric-table text-on-surface font-bold">(+84) 0918 245 889</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 bg-surface-container-high rounded text-on-surface">Zalo / Telegram</span>
+</div>
+</div>
+<div class="p-space-sm bg-surface-container-low rounded-lg flex flex-col gap-0.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Số CCCD / Mã định danh cá nhân</span>
+<div class="flex items-center justify-between">
+<span class="font-numeric-table text-numeric-table text-on-surface font-semibold">001188009214</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Cấp ngày: 12/04/2021 (Cục CS QLHC)</span>
+</div>
+</div>
+<div class="p-space-sm bg-surface-container-low rounded-lg flex flex-col gap-0.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Ngày sinh &amp; Giới tính</span>
+<span class="font-body-md text-body-md text-on-surface">24/11/1988 (36 tuổi) • Nữ</span>
+</div>
+<div class="p-space-sm bg-surface-container-low rounded-lg flex flex-col gap-0.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Quốc tịch &amp; Dân tộc</span>
+<span class="font-body-md text-body-md text-on-surface">Việt Nam • Kinh</span>
+</div>
+<div class="md:col-span-2 p-space-sm bg-surface-container-low rounded-lg flex flex-col gap-0.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Địa chỉ thường trú &amp; Nơi ở hiện nay</span>
+<span class="font-body-md text-body-md text-on-surface">Căn 1804, Tòa R4A Royal City, 72A Nguyễn Trãi, Phường Thượng Đình, Quận Thanh Xuân, TP. Hà Nội</span>
+</div>
+<div class="md:col-span-2 p-space-sm bg-surface-container rounded-lg flex items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-error">emergency</span>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Người liên hệ khẩn cấp</span>
+<span class="font-body-md text-body-md text-on-surface font-semibold">Nguyễn Quốc Tuấn (Chồng) - (+84) 0904 887 612</span>
+</div>
+</div>
+<span class="font-label-sm text-label-sm px-2 py-1 bg-surface-container-lowest rounded text-on-surface font-medium">Quan hệ: Gia đình</span>
+</div>
+</div>
+</div>
+<!-- Block 2: Labor Contract & Insurance Details -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="p-2 rounded-lg bg-surface-container text-secondary">
+<span class="material-symbols-outlined text-xl">description</span>
+</span>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">2. Hợp đồng lao động, Bảo hiểm &amp; Thuế TNCN</h2>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Căn cứ pháp lý quan hệ lao động và chính sách an sinh doanh nghiệp</p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded bg-surface-container-high text-on-surface font-label-sm text-label-sm font-semibold">
+              Kỳ tái ký tiếp theo: Không áp dụng
+            </span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-md pt-space-xs">
+<div class="p-space-sm bg-surface-container-low rounded-lg flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Loại hợp đồng</span>
+<span class="font-body-md text-body-md text-on-surface font-bold">Không xác định thời hạn</span>
+<span class="font-numeric-table text-numeric-table text-secondary font-semibold">Số HĐ: #KXDTH-8829/HRM-NX</span>
+</div>
+<div class="p-space-sm bg-surface-container-low rounded-lg flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Mức đóng BHXH &amp; Y tế</span>
+<span class="font-body-md text-body-md text-on-surface font-bold">100% Khung lương trần</span>
+<span class="font-numeric-table text-numeric-table text-on-surface-variant">Số sổ BH: 7914829103 (Active)</span>
+</div>
+<div class="p-space-sm bg-surface-container-low rounded-lg flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Mã số thuế cá nhân</span>
+<span class="font-numeric-table text-numeric-table text-on-surface font-bold">8490192831</span>
+<span class="font-label-sm text-label-sm text-on-tertiary-container font-semibold">Cục Thuế TP. Hà Nội</span>
+</div>
+<div class="md:col-span-2 p-space-sm bg-surface-container-low rounded-lg flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Tài khoản thanh toán lương chỉ định</span>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface font-semibold">0011004829108 - NH TMCP Ngoại Thương Việt Nam (Vietcombank)</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 bg-surface-container-high rounded text-on-surface">CN Sở Giao Dịch</span>
+</div>
+</div>
+<div class="p-space-sm bg-surface-container-low rounded-lg flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Người phụ thuộc (NPT)</span>
+<span class="font-body-md text-body-md text-on-surface font-bold">02 người</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Giảm trừ gia cảnh hợp lệ</span>
+</div>
+</div>
+</div>
+<!-- Block 3: RBAC & System Access Matrix (Crucial Governance Integration) -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="p-2 rounded-lg bg-surface-container text-secondary">
+<span class="material-symbols-outlined text-xl">security</span>
+</span>
+<div>
+<div class="flex items-center gap-2">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">3. Phân quyền &amp; Quản trị bảo mật hệ thống (RBAC)</h2>
+<span class="px-2 py-0.5 rounded bg-primary-container text-on-primary-container font-label-sm text-label-sm font-bold">Zero Trust</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Liên kết tự động với module Phân quyền &amp; Vai trò hệ thống</p>
+</div>
+</div>
+<a class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-secondary-container text-on-secondary-container rounded-lg font-label-md text-label-md font-semibold hover:bg-blue-600 hover:text-white transition-colors self-start sm:self-auto" data-path="phan-quyen-va-vai-tro" href="#">
+<span class="material-symbols-outlined text-base">tune</span>
+              Cấu hình tại Module RBAC
+            </a>
+</div>
+<!-- Auth & Security Posture Status -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-sm">
+<div class="p-3 bg-surface-container rounded-lg flex items-center gap-3">
+<span class="material-symbols-outlined text-on-tertiary-container text-2xl">verified_user</span>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Xác thực 2FA</span>
+<span class="font-body-md text-body-md text-on-surface font-bold">YubiKey Hardware + OTP</span>
+</div>
+</div>
+<div class="p-3 bg-surface-container rounded-lg flex items-center gap-3">
+<span class="material-symbols-outlined text-secondary text-2xl">passkey</span>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Đăng nhập một lần (SSO)</span>
+<span class="font-body-md text-body-md text-on-surface font-bold">Microsoft Entra ID (Federated)</span>
+</div>
+</div>
+<div class="p-3 bg-surface-container rounded-lg flex items-center gap-3">
+<span class="material-symbols-outlined text-secondary text-2xl">lan</span>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Phạm vi dữ liệu (Data Scope)</span>
+<span class="font-body-md text-body-md text-on-surface font-bold">Toàn Tập đoàn (Global Scope)</span>
+</div>
+</div>
+</div>
+<!-- Roles Assigned -->
+<div class="flex items-center gap-2 flex-wrap">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-bold uppercase">Vai trò được kích hoạt:</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-secondary text-on-secondary font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-xs">shield_person</span>
+              HR Executive Manager
+            </span>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-primary text-on-primary font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-xs">memory</span>
+              Architect System Lead
+            </span>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-surface-container-high text-on-surface font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-xs">approval</span>
+              Expense Approver Level-2
+            </span>
+</div>
+<!-- Permission Granular Table -->
+<div class="overflow-x-auto rounded-lg bg-surface-container-low">
+<table class="w-full text-left font-body-sm text-body-sm">
+<thead class="bg-surface-container font-label-sm text-label-sm text-on-surface-variant uppercase">
+<tr>
+<th class="py-2.5 px-4 font-semibold">Chức năng &amp; Phân hệ ERP</th>
+<th class="py-2.5 px-4 font-semibold">Quyền Xem</th>
+<th class="py-2.5 px-4 font-semibold">Quyền Chỉnh sửa</th>
+<th class="py-2.5 px-4 font-semibold">Phê duyệt cấp 2</th>
+<th class="py-2.5 px-4 font-semibold">Xuất dữ liệu</th>
+<th class="py-2.5 px-4 font-semibold text-right">Cơ chế bảo vệ</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container">
+<tr class="hover:bg-surface-container-lowest transition-colors">
+<td class="py-3 px-4 font-medium text-on-surface">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-secondary">group</span>
+                      Hồ sơ nhân viên (HRM 360°)
+                    </div>
+</td>
+<td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-semibold">Toàn bộ</span></td>
+<td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-semibold">Toàn quyền</span></td>
+<td class="py-3 px-4"><span class="material-symbols-outlined text-sm text-on-tertiary-container font-bold">check_circle</span></td>
+<td class="py-3 px-4"><span class="material-symbols-outlined text-sm text-on-tertiary-container font-bold">check_circle</span></td>
+<td class="py-3 px-4 text-right"><span class="font-label-sm text-label-sm text-on-surface-variant">Audit Log</span></td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors">
+<td class="py-3 px-4 font-medium text-on-surface">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-secondary">payments</span>
+                      Bảng lương &amp; Phúc lợi tài chính
+                    </div>
+</td>
+<td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-semibold">Giới hạn khối</span></td>
+<td class="py-3 px-4"><span class="material-symbols-outlined text-sm text-outline font-bold">remove</span></td>
+<td class="py-3 px-4"><span class="material-symbols-outlined text-sm text-on-tertiary-container font-bold">check_circle</span></td>
+<td class="py-3 px-4"><span class="material-symbols-outlined text-sm text-error font-bold">cancel</span></td>
+<td class="py-3 px-4 text-right"><span class="font-label-sm text-label-sm text-secondary font-bold">OTP Ký số</span></td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors">
+<td class="py-3 px-4 font-medium text-on-surface">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-secondary">dns</span>
+                      Hạ tầng &amp; Cấu hình Cloud Core
+                    </div>
+</td>
+<td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-semibold">Root Admin</span></td>
+<td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-semibold">Full DevSecOps</span></td>
+<td class="py-3 px-4"><span class="material-symbols-outlined text-sm text-on-tertiary-container font-bold">check_circle</span></td>
+<td class="py-3 px-4"><span class="material-symbols-outlined text-sm text-on-tertiary-container font-bold">check_circle</span></td>
+<td class="py-3 px-4 text-right"><span class="font-label-sm text-label-sm text-error font-bold">MFA YubiKey</span></td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors">
+<td class="py-3 px-4 font-medium text-on-surface">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-secondary">event_available</span>
+                      Phê duyệt Nghỉ phép &amp; Công tác
+                    </div>
+</td>
+<td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-semibold">Khối IT (28 NV)</span></td>
+<td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-semibold">Phòng ban</span></td>
+<td class="py-3 px-4"><span class="material-symbols-outlined text-sm text-on-tertiary-container font-bold">check_circle</span></td>
+<td class="py-3 px-4"><span class="material-symbols-outlined text-sm text-on-tertiary-container font-bold">check_circle</span></td>
+<td class="py-3 px-4 text-right"><span class="font-label-sm text-label-sm text-on-surface-variant">Tự động báo Telegram</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- Right Column (KPIs, Career Timeline & Audit Log - 4 Cols) -->
+<div class="xl:col-span-4 flex flex-col gap-space-lg">
+<!-- Quick Performance & Governance Scorecards -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Chỉ số trọng yếu 2024</h3>
+<span class="font-label-sm text-label-sm text-secondary font-semibold">Q3 Hoàn tất</span>
+</div>
+<div class="grid grid-cols-2 gap-space-sm">
+<!-- KPI Score -->
+<div class="p-space-sm bg-surface-container-low rounded-lg flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">KPI Trung bình</span>
+<span class="material-symbols-outlined text-sm text-on-tertiary-container">trending_up</span>
+</div>
+<div class="my-2 flex items-baseline gap-1">
+<span class="font-display-md text-display-md text-on-surface font-bold">4.85</span>
+<span class="font-label-md text-label-md text-on-surface-variant">/ 5.0</span>
+</div>
+<span class="inline-block px-1.5 py-0.5 rounded bg-surface-container-high text-on-tertiary-container font-label-sm text-label-sm font-bold w-fit">
+                Xếp loại: Xuất sắc
+              </span>
+</div>
+<!-- Annual Leave -->
+<div class="p-space-sm bg-surface-container-low rounded-lg flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Phép năm còn lại</span>
+<span class="material-symbols-outlined text-sm text-secondary">beach_access</span>
+</div>
+<div class="my-2 flex items-baseline gap-1">
+<span class="font-display-md text-display-md text-secondary font-bold">9.5</span>
+<span class="font-label-md text-label-md text-on-surface-variant">/ 14 ngày</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Đã dùng: 4.5 ngày</span>
+</div>
+<!-- Active Key Projects -->
+<div class="p-space-sm bg-surface-container-low rounded-lg flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Dự án phụ trách</span>
+<span class="material-symbols-outlined text-sm text-on-surface">layers</span>
+</div>
+<div class="my-2 flex items-baseline gap-1">
+<span class="font-display-md text-display-md text-on-surface font-bold">04</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Enterprise</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary font-semibold">100% On-schedule</span>
+</div>
+<!-- Compliance Rate -->
+<div class="p-space-sm bg-surface-container-low rounded-lg flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Tuân thủ bảo mật</span>
+<span class="material-symbols-outlined text-sm text-on-tertiary-container">verified</span>
+</div>
+<div class="my-2 flex items-baseline gap-1">
+<span class="font-display-md text-display-md text-on-tertiary-container font-bold">100%</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">ISO 27001 pass</span>
+</div>
+</div>
+<!-- Inline Visual Metric Representation -->
+<div class="p-space-sm bg-surface-container-low rounded-lg flex flex-col gap-2">
+<div class="flex items-center justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Tiến độ mục tiêu OKRs Năm (Tech Roadmap)</span>
+<span class="font-bold text-on-surface">88%</span>
+</div>
+<div class="w-full bg-surface-container-high h-2 rounded-full overflow-hidden">
+<div class="bg-secondary h-full rounded-full transition-all duration-500" style="width: 88%"></div>
+</div>
+</div>
+</div>
+<!-- Career Timeline (Quá trình công tác) -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary">history</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Quá trình công tác &amp; Bổ nhiệm</h3>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">3 Dấu mốc</span>
+</div>
+<div class="relative pl-6 space-y-6 before:content-[''] before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-surface-container-high">
+<!-- Event 1 -->
+<div class="relative group">
+<span class="absolute -left-[23px] top-1.5 w-3 h-3 rounded-full bg-secondary ring-4 ring-surface-container-lowest"></span>
+<div class="flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm font-bold text-secondary">01/2024 - HIỆN TẠI</span>
+<span class="px-2 py-0.5 bg-surface-container-low rounded text-on-surface font-label-sm text-label-sm font-semibold">Quyết định #08/QĐ-TGĐ</span>
+</div>
+<h4 class="font-body-md text-body-md text-on-surface font-bold mt-0.5">Thăng chức Senior Enterprise Architect</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Chịu trách nhiệm kiến trúc microservices lõi toàn hệ thống NexusERP, chủ trì dự án nâng cấp Data Lakehouse.</p>
+</div>
+</div>
+<!-- Event 2 -->
+<div class="relative group">
+<span class="absolute -left-[23px] top-1.5 w-3 h-3 rounded-full bg-outline ring-4 ring-surface-container-lowest"></span>
+<div class="flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm font-bold text-on-surface-variant">06/2022 - 12/2023</span>
+<span class="px-2 py-0.5 bg-surface-container-low rounded text-on-surface-variant font-label-sm text-label-sm">Điều chuyển nội bộ</span>
+</div>
+<h4 class="font-body-md text-body-md text-on-surface font-semibold mt-0.5">Trưởng nhóm Cloud Migration (DevOps Lead)</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Chuyển dịch 140+ máy chủ vật lý lên môi trường Hybrid-Cloud Kubernetes an toàn, tối ưu 32% chi phí vận hành.</p>
+</div>
+</div>
+<!-- Event 3 -->
+<div class="relative group">
+<span class="absolute -left-[23px] top-1.5 w-3 h-3 rounded-full bg-outline-variant ring-4 ring-surface-container-lowest"></span>
+<div class="flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm font-bold text-on-surface-variant">15/03/2021</span>
+<span class="px-2 py-0.5 bg-surface-container-low rounded text-on-surface-variant font-label-sm text-label-sm">Tiếp nhận công việc</span>
+</div>
+<h4 class="font-body-md text-body-md text-on-surface font-semibold mt-0.5">Enterprise Solution Architect</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Gia nhập công ty theo diện thu hút nhân tài cấp cao từ tập đoàn FPT Software.</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Audit Trail & Recent Security Activities -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary">manage_search</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Nhật ký hoạt động gần nhất</h3>
+</div>
+<a class="font-label-sm text-label-sm text-secondary font-semibold hover:underline" data-path="nhat-ky-truy-cap" href="#">Chi tiết</a>
+</div>
+<div class="flex flex-col gap-3">
+<div class="p-2.5 bg-surface-container-low rounded-lg flex items-start gap-3">
+<span class="material-symbols-outlined text-base text-on-tertiary-container mt-0.5">login</span>
+<div class="flex flex-col flex-1 min-w-0">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Đăng nhập thành công</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">08:30:14</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">IP 118.69.12.45 • Chrome 124 on macOS Sonoma</span>
+</div>
+</div>
+<div class="p-2.5 bg-surface-container-low rounded-lg flex items-start gap-3">
+<span class="material-symbols-outlined text-base text-secondary mt-0.5">policy</span>
+<div class="flex flex-col flex-1 min-w-0">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface font-semibold truncate">Cập nhật quyền dự án Alpha</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">14:10 Hôm qua</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Gán vai trò TechLead cho kỹ sư Hoàng Nam</span>
+</div>
+</div>
+<div class="p-2.5 bg-surface-container-low rounded-lg flex items-start gap-3">
+<span class="material-symbols-outlined text-base text-secondary mt-0.5">assignment_turned_in</span>
+<div class="flex flex-col flex-1 min-w-0">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface font-semibold truncate">Ký số đánh giá năng lực Q3</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">10:15 - 12/10</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Phê duyệt kết quả cho 6 nhân sự Kiến trúc Cloud</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Assigned Enterprise Hardware Assets -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary">devices</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Thiết bị đang quản lý</h3>
+</div>
+<span class="font-label-sm text-label-sm px-2 py-0.5 bg-surface-container rounded text-on-surface font-semibold">03 Tài sản</span>
+</div>
+<div class="space-y-2">
+<div class="flex items-center justify-between p-2 rounded bg-surface-container-low">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-on-surface-variant">laptop_mac</span>
+<span class="font-body-sm text-body-sm text-on-surface font-medium">MacBook Pro 16" M3 Max 64GB</span>
+</div>
+<span class="font-numeric-table text-numeric-table text-on-surface-variant">#TS-8841</span>
+</div>
+<div class="flex items-center justify-between p-2 rounded bg-surface-container-low">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-on-surface-variant">key</span>
+<span class="font-body-sm text-body-sm text-on-surface font-medium">YubiKey 5C NFC Security Key</span>
+</div>
+<span class="font-numeric-table text-numeric-table text-on-surface-variant">#SEC-1092</span>
+</div>
+<div class="flex items-center justify-between p-2 rounded bg-surface-container-low">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-on-surface-variant">monitor</span>
+<span class="font-body-sm text-body-sm text-on-surface font-medium">Dell UltraSharp 32" 4K USB-C</span>
+</div>
+<span class="font-numeric-table text-numeric-table text-on-surface-variant">#TS-5542</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script>
+  (function() {
+    // Quick micro-interactions for profile tabs
+    const tabButtons = document.querySelectorAll('button[class*="whitespace-nowrap"]');
+    tabButtons.forEach(button => {
+      button.addEventListener('click', function(e) {
+        tabButtons.forEach(b => {
+          b.classList.remove('border-secondary', 'text-secondary', 'font-bold');
+          b.classList.add('border-transparent', 'text-on-surface-variant', 'font-medium');
+        });
+        this.classList.remove('border-transparent', 'text-on-surface-variant', 'font-medium');
+        this.classList.add('border-secondary', 'text-secondary', 'font-bold');
+      });
+    });
+  })();
+</script></main><footer class="w-full bg-surface-container-lowest py-space-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="w-full px-gutter flex flex-col sm:flex-row items-center justify-between gap-space-sm"><div class="flex items-center gap-space-md"><span class="font-label-sm text-label-sm text-on-surface-variant">© 2024 NexusERP Platform. Tiêu chuẩn ISO/IEC 27001 Certified.</span><span class="hidden sm:inline-block w-1 h-1 rounded-full bg-outline-variant"></span><span class="hidden sm:inline-block font-label-sm text-label-sm text-on-surface-variant">Máy chủ: cluster-ap-southeast-1</span></div><div class="flex items-center gap-space-sm"><span class="w-2 h-2 rounded-full bg-on-tertiary-container"></span><span class="font-label-sm text-label-sm text-on-surface font-semibold">Server Online - Phản hồi 14ms</span></div></div></footer></div></body></html>

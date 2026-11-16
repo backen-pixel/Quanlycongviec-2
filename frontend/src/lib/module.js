@@ -1,0 +1,48 @@
+import { useEffect, useState } from 'react';
+import api from './api';
+import { homNay } from './dinhDang';
+import { ymd } from './lich';
+
+/** Màu module (module.mau) → lớp Tailwind tĩnh. */
+export const MAU = {
+  xanh: { cham: 'bg-blue-500', nen: 'bg-blue-50', chu: 'text-blue-700', vien: 'border-blue-200' },
+  cam: { cham: 'bg-orange-500', nen: 'bg-orange-50', chu: 'text-orange-700', vien: 'border-orange-200' },
+  luc: { cham: 'bg-emerald-500', nen: 'bg-emerald-50', chu: 'text-emerald-700', vien: 'border-emerald-200' },
+  tim: { cham: 'bg-violet-500', nen: 'bg-violet-50', chu: 'text-violet-700', vien: 'border-violet-200' },
+  hong: { cham: 'bg-pink-500', nen: 'bg-pink-50', chu: 'text-pink-700', vien: 'border-pink-200' },
+  xam: { cham: 'bg-slate-500', nen: 'bg-slate-50', chu: 'text-slate-700', vien: 'border-slate-200' },
+};
+export const UU_TIEN = { cao: ['Cao', 'text-rose-600'], thuong: ['Thường', 'text-slate-500'], thap: ['Thấp', 'text-slate-400'] };
+export const ketThuc = (b) => b.loai === 'thang' || b.loai === 'huy';
+export const tien = (v) => (v == null ? '' : `${Number(v).toLocaleString('vi-VN')} đ`);
+export const tienGon = (v) => {
+  const n = Number(v || 0);
+  if (n >= 1e9) return `${(n / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tỷ`;
+  if (n >= 1e6) return `${(n / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tr`;
+  return n.toLocaleString('vi-VN');
+};
+
+/** Nhóm theo hạn chót cho kiểu xem "Hoạt động". */
+export function nhomHan(han) {
+  if (!han) return 'khong_han';
+  const h = homNay();
+  if (han < h) return 'qua_han';
+  if (han === h) return 'hom_nay';
+  const d = new Date(`${h}T00:00`); d.setDate(d.getDate() + 7);
+  return han <= ymd(d) ? 'tuan_nay' : 'sau';
+}
+export const NHOM_HAN = [['qua_han', 'Quá hạn', 'text-rose-600'], ['hom_nay', 'Hôm nay', 'text-amber-600'], ['tuan_nay', '7 ngày tới', 'text-accent-700'],
+  ['sau', 'Sau đó', 'text-slate-600'], ['khong_han', 'Chưa có hạn', 'text-slate-400']];
+
+// Danh sách module theo công ty — dùng chung cho menu và trang module (một lần tải mỗi công ty).
+const cache = {};
+export function useModules(congTyId) {
+  const [ds, setDs] = useState(() => cache[congTyId] || null);
+  useEffect(() => {
+    if (!congTyId) return;
+    if (cache[congTyId]) { setDs(cache[congTyId]); return; }
+    api.get('/ban-ghi/module', { params: { cong_ty_id: congTyId } })
+      .then((r) => { cache[congTyId] = r.data; setDs(r.data); }).catch(() => setDs([]));
+  }, [congTyId]);
+  return ds;
+}

@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+
+<html class="h-full bg-white" lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Quản lý Nhân viên - Nội Thất Việt</title>
+<!-- Font Family: Be Vietnam Pro -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "surface-variant": "#e4e1e5",
+            "on-tertiary-fixed-variant": "#605773",
+            "on-error": "#fff7f7",
+            "outline": "#7b7a7d",
+            "primary-container": "#e2e1ec",
+            "on-primary-fixed-variant": "#5a5b64",
+            "primary-fixed": "#e2e1ec",
+            "on-tertiary": "#fdf7ff",
+            "primary": "#1E40AF",
+            "primary-hover": "#1D3899",
+            "surface-container-low": "#f6f3f4",
+            "on-primary": "#f8f7ff",
+            "on-secondary-fixed": "#3f3f43",
+            "on-background": "#323235",
+            "surface-tint": "#5d5e67",
+            "outline-variant": "#b3b1b4",
+            "primary-fixed-dim": "#d4d3de",
+            "primary-dim": "#51525b",
+            "on-secondary": "#fbf8fc",
+            "secondary-fixed": "#e4e1e6",
+            "error": "#9e3f4e",
+            "tertiary-container": "#e9ddff",
+            "secondary-dim": "#535356",
+            "surface-bright": "#fcf8f9",
+            "error-dim": "#4f0116",
+            "inverse-primary": "#eeedf8",
+            "surface-container": "#f0edef",
+            "secondary-fixed-dim": "#d6d3d8",
+            "error-container": "#ff8b9a",
+            "inverse-surface": "#0e0e0f",
+            "tertiary-dim": "#574f6a",
+            "on-secondary-container": "#525155",
+            "surface-container-lowest": "#ffffff",
+            "surface-dim": "#dcd9dd",
+            "secondary": "#5f5e62",
+            "on-primary-fixed": "#3e3f47",
+            "surface-container-high": "#eae7ea",
+            "on-surface": "#323235",
+            "on-tertiary-fixed": "#433b55",
+            "on-tertiary-container": "#564d69",
+            "on-primary-container": "#50515a",
+            "on-error-container": "#782232",
+            "tertiary-fixed-dim": "#dbcff0",
+            "inverse-on-surface": "#9f9c9d",
+            "tertiary": "#635b77",
+            "surface": "#fcf8f9",
+            "on-surface-variant": "#5f5f61"
+          },
+          borderRadius: {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          fontFamily: {
+            "headline": ["Be Vietnam Pro", "sans-serif"],
+            "display": ["Be Vietnam Pro", "sans-serif"],
+            "body": ["Be Vietnam Pro", "sans-serif"],
+            "label": ["Be Vietnam Pro", "sans-serif"]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Be Vietnam Pro', sans-serif;
+      font-size: 14px;
+      color: #1e293b;
+      -webkit-font-smoothing: antialiased;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      font-size: 18px;
+      line-height: 1;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f8fafc;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="h-full overflow-hidden bg-neutral-50 flex">
+<!-- ==================== 1. SIDE NAVIGATION (Fixed Left) ==================== -->
+<aside class="fixed top-0 left-0 h-screen w-64 border-r border-neutral-200 bg-white z-20 flex flex-col justify-between p-3 select-none"><div>
+<!-- Dropdown Chọn công ty -->
+<div class="flex items-center justify-between px-3 py-2.5 mb-2 rounded-lg border border-neutral-200 bg-neutral-50/80 hover:bg-neutral-100 cursor-pointer transition-colors duration-150">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-7 h-7 rounded bg-blue-900 text-white flex items-center justify-center font-bold text-xs shrink-0">
+        NV
+      </div>
+<div class="min-w-0">
+<div class="font-headline text-xs font-semibold text-neutral-900 truncate leading-tight">Nội Thất Việt - Cổ phần</div>
+<div class="text-[10px] text-neutral-500 leading-tight truncate">Chi nhánh chính Hà Nội</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-neutral-400 text-base shrink-0">unfold_more</span>
+</div>
+<!-- Tìm kiếm nhanh Ctrl K -->
+<div class="px-1 mb-3">
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-400 text-xs">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">search</span>
+<span>Tìm nhanh...</span>
+</div>
+<kbd class="font-mono text-[10px] px-1.5 py-0.5 bg-white border border-neutral-200 rounded text-neutral-500">⌘K</kbd>
+</div>
+</div>
+<!-- 4 Mục điều hướng chính duy nhất -->
+<nav class="space-y-1">
+<!-- 1. Nhân viên (Đang chọn) -->
+<a class="flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg bg-neutral-100 text-blue-900 transition-colors duration-150" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-blue-900 text-[18px]" style="font-variation-settings: 'FILL' 1;">badge</span>
+<span>Nhân viên</span>
+</div>
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">42</span>
+</a>
+<!-- 2. Phòng ban -->
+<a class="flex items-center justify-between px-3 py-2 text-xs font-normal text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 rounded-lg transition-colors duration-150" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-neutral-400 text-[18px]">corporate_fare</span>
+<span>Phòng ban</span>
+</div>
+<span class="text-[11px] text-neutral-400">6</span>
+</a>
+<!-- 3. Chức danh -->
+<a class="flex items-center justify-between px-3 py-2 text-xs font-normal text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 rounded-lg transition-colors duration-150" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-neutral-400 text-[18px]">work_outline</span>
+<span>Chức danh</span>
+</div>
+<span class="text-[11px] text-neutral-400">14</span>
+</a>
+<!-- 4. Nhật ký -->
+<a class="flex items-center gap-2.5 px-3 py-2 text-xs font-normal text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 rounded-lg transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-neutral-400 text-[18px]">history</span>
+<span>Nhật ký</span>
+</a>
+</nav>
+</div>
+<!-- Bottom: Tài khoản Quản trị và Đăng xuất -->
+<div class="pt-3 border-t border-neutral-200">
+<div class="flex items-center justify-between px-2 py-1.5 mb-1">
+<div class="flex items-center gap-2 min-w-0">
+<div class="w-8 h-8 rounded-full bg-blue-100 text-blue-900 font-semibold text-xs flex items-center justify-center shrink-0 border border-blue-200">
+        AD
+      </div>
+<div class="min-w-0 text-left">
+<div class="text-xs font-medium text-neutral-900 truncate leading-none">Quản trị viên</div>
+<div class="text-[10px] text-neutral-400 truncate mt-1 leading-tight">admin@noithatviet.vn</div>
+</div>
+</div>
+<button class="p-1 text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 rounded transition-colors" title="Đăng xuất" type="button">
+<span class="material-symbols-outlined text-[18px]">logout</span>
+</button>
+</div>
+</div></aside>
+<!-- ==================== 2. MAIN APP CONTENT CANVAS (Backdrop & Underlying Screen) ==================== -->
+<div class="pl-64 flex-1 flex flex-col h-screen overflow-hidden">
+<!-- TopNavBar -->
+<header class="sticky top-0 w-full border-b border-neutral-200 bg-white flex items-center justify-between h-14 px-6 z-10 shrink-0">
+<div class="flex items-center gap-4 flex-1 max-w-xl">
+<div class="font-headline text-lg font-semibold text-black tracking-tight shrink-0">Nhân viên</div>
+<div class="relative w-full max-w-sm">
+<span class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-neutral-400">
+<span class="material-symbols-outlined text-[18px]">search</span>
+</span>
+<input class="w-full pl-8 pr-4 py-1.5 text-xs bg-neutral-100 border-none rounded-lg focus:ring-1 focus:ring-blue-900 focus:bg-white transition-all text-neutral-800 placeholder-neutral-400" placeholder="Tìm theo tên, email, mã NV..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="p-2 text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors" title="Thông báo" type="button">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="p-2 text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors" title="Trợ giúp" type="button">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+<div class="h-5 w-px bg-neutral-200 mx-1"></div>
+<button class="flex items-center gap-2 pl-2 pr-3 py-1.5 text-xs font-medium text-white bg-blue-900 hover:bg-blue-800 rounded-lg transition-colors shadow-sm" type="button">
+<span class="material-symbols-outlined text-base">add</span>
+<span>Thêm nhân viên</span>
+</button>
+<div class="flex items-center gap-2 ml-2 pl-2 border-l border-neutral-200">
+<div class="w-7 h-7 rounded-full bg-blue-100 text-blue-900 font-semibold text-xs flex items-center justify-center border border-blue-200">
+            AD
+          </div>
+<div class="text-left hidden sm:block">
+<div class="text-xs font-medium text-neutral-800 leading-none">Quản trị viên</div>
+<div class="text-[10px] text-neutral-400 leading-tight">admin@noithatviet.vn</div>
+</div>
+</div>
+</div>
+</header>
+<!-- Background Table Canvas (Linear/Notion Clean Data Dense View) -->
+<main class="flex-1 overflow-auto bg-neutral-50 p-6">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-2">
+<span class="text-xs font-semibold text-neutral-500 uppercase tracking-wide">Danh sách nhân sự</span>
+<span class="px-2 py-0.5 text-xs bg-neutral-200 rounded text-neutral-700 font-medium">42 nhân sự</span>
+</div>
+<div class="flex items-center gap-2 text-xs">
+<button class="flex items-center gap-1.5 px-2.5 py-1.5 bg-white border border-neutral-200 rounded-lg text-neutral-700 hover:bg-neutral-50" type="button">
+<span class="material-symbols-outlined text-[16px]">filter_list</span>
+<span>Bộ lọc phòng ban</span>
+</button>
+<button class="flex items-center gap-1.5 px-2.5 py-1.5 bg-white border border-neutral-200 rounded-lg text-neutral-700 hover:bg-neutral-50" type="button">
+<span class="material-symbols-outlined text-[16px]">file_download</span>
+<span>Xuất Excel</span>
+</button>
+</div>
+</div>
+<!-- Data Table Density: 44px rows -->
+<div class="border border-neutral-200 rounded-lg bg-white overflow-hidden shadow-sm">
+<table class="w-full text-left border-collapse text-xs">
+<thead>
+<tr class="h-10 bg-neutral-50 border-b border-neutral-200 text-neutral-500 font-medium select-none">
+<th class="pl-4 pr-2 w-10"><input class="rounded border-neutral-300 text-blue-900 focus:ring-0" type="checkbox"/></th>
+<th class="px-3">Mã NV</th>
+<th class="px-4">Họ và tên</th>
+<th class="px-4">Email</th>
+<th class="px-4">Phòng ban</th>
+<th class="px-4">Chức danh</th>
+<th class="px-4">Trạng thái</th>
+<th class="px-4">Ngày vào</th>
+<th class="px-3 text-right pr-4">Thao tác</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-neutral-100">
+<!-- Row 1 -->
+<tr class="h-[44px] hover:bg-neutral-50/80 transition-colors">
+<td class="pl-4 pr-2"><input class="rounded border-neutral-300 text-blue-900 focus:ring-0" type="checkbox"/></td>
+<td class="px-3 font-mono font-medium text-neutral-700">NV0041</td>
+<td class="px-4 font-medium text-neutral-900">Trần Đình Khang</td>
+<td class="px-4 text-neutral-500">khangtd@noithatviet.vn</td>
+<td class="px-4 text-neutral-700">Phòng Thiết kế 3D</td>
+<td class="px-4 text-neutral-700">Kiến trúc sư trưởng</td>
+<td class="px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Chính thức
+                </span>
+</td>
+<td class="px-4 text-neutral-500">12/03/2022</td>
+<td class="px-3 text-right pr-4 text-neutral-400">
+<button class="p-1 hover:text-neutral-700" title="Chỉnh sửa" type="button"><span class="material-symbols-outlined text-[16px]">edit</span></button>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="h-[44px] hover:bg-neutral-50/80 transition-colors">
+<td class="pl-4 pr-2"><input class="rounded border-neutral-300 text-blue-900 focus:ring-0" type="checkbox"/></td>
+<td class="px-3 font-mono font-medium text-neutral-700">NV0042</td>
+<td class="px-4 font-medium text-neutral-900">Lê Thuỳ Trang</td>
+<td class="px-4 text-neutral-500">tranglt@noithatviet.vn</td>
+<td class="px-4 text-neutral-700">Phòng Kinh doanh &amp; Dự án</td>
+<td class="px-4 text-neutral-700">Trưởng nhóm kinh doanh</td>
+<td class="px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                  Thử việc
+                </span>
+</td>
+<td class="px-4 text-neutral-500">01/10/2024</td>
+<td class="px-3 text-right pr-4 text-neutral-400">
+<button class="p-1 hover:text-neutral-700" title="Chỉnh sửa" type="button"><span class="material-symbols-outlined text-[16px]">edit</span></button>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="h-[44px] hover:bg-neutral-50/80 transition-colors">
+<td class="pl-4 pr-2"><input class="rounded border-neutral-300 text-blue-900 focus:ring-0" type="checkbox"/></td>
+<td class="px-3 font-mono font-medium text-neutral-700">NV0038</td>
+<td class="px-4 font-medium text-neutral-900">Phạm Văn Long</td>
+<td class="px-4 text-neutral-500">longpv@noithatviet.vn</td>
+<td class="px-4 text-neutral-700">Xưởng Mộc Thạch Thất</td>
+<td class="px-4 text-neutral-700">Kỹ thuật thi công</td>
+<td class="px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-red-50 text-red-700 border border-red-200">
+                  Nghỉ việc
+                </span>
+</td>
+<td class="px-4 text-neutral-500">15/06/2021</td>
+<td class="px-3 text-right pr-4 text-neutral-400">
+<button class="p-1 hover:text-neutral-700" title="Chỉnh sửa" type="button"><span class="material-symbols-outlined text-[16px]">edit</span></button>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="h-[44px] hover:bg-neutral-50/80 transition-colors">
+<td class="pl-4 pr-2"><input class="rounded border-neutral-300 text-blue-900 focus:ring-0" type="checkbox"/></td>
+<td class="px-3 font-mono font-medium text-neutral-700">NV0039</td>
+<td class="px-4 font-medium text-neutral-900">Hoàng Bích Ngân</td>
+<td class="px-4 text-neutral-500">nganhb@noithatviet.vn</td>
+<td class="px-4 text-neutral-700">Phòng Kế toán - Nhân sự</td>
+<td class="px-4 text-neutral-700">Kế toán thanh toán</td>
+<td class="px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Chính thức
+                </span>
+</td>
+<td class="px-4 text-neutral-500">05/01/2023</td>
+<td class="px-3 text-right pr-4 text-neutral-400">
+<button class="p-1 hover:text-neutral-700" title="Chỉnh sửa" type="button"><span class="material-symbols-outlined text-[16px]">edit</span></button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</main>
+</div>
+<!-- ==================== 3. BACKDROP OVERLAY ==================== -->
+<div class="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-40 transition-opacity duration-200"></div>
+<!-- ==================== 4. SLIDE-OVER DRAWER (480px) ==================== -->
+<aside aria-labelledby="drawer-title" aria-modal="true" class="fixed top-0 right-0 h-screen w-[480px] bg-white border-l border-neutral-200 shadow-2xl z-50 flex flex-col justify-between" role="dialog">
+<!-- 1. Header ngăn kéo -->
+<div class="px-6 py-4 border-b border-neutral-200 flex items-start justify-between bg-white shrink-0">
+<div>
+<h2 class="font-headline text-base font-bold text-neutral-900 leading-tight" id="drawer-title">
+          Thêm nhân viên mới
+        </h2>
+<p class="text-xs text-neutral-500 mt-1 leading-normal">
+          Nhập thông tin nhân sự và thiết lập quyền truy cập ban đầu
+        </p>
+</div>
+<button class="text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 p-1.5 rounded-lg transition-colors -mr-1.5" title="Đóng ngăn kéo" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- 2. Nội dung Form Cuộn (overflow-y-auto p-6 space-y-5) -->
+<div class="flex-1 overflow-y-auto p-6 space-y-5 custom-scroll"><!-- Thông tin Mã nhân viên -->
+<div class="p-3 bg-neutral-50 border border-neutral-200 rounded-lg flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-neutral-400">info</span>
+<span class="text-xs text-neutral-600 font-medium">Mã nhân viên:</span>
+</div>
+<span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-mono font-medium bg-neutral-200/80 text-neutral-700">
+    Tự sinh khi lưu
+  </span>
+</div>
+<!-- Trường: Họ và tên* (Kèm thông báo lỗi mẫu rõ ràng) -->
+<div>
+<label class="block text-xs font-medium text-neutral-800 mb-1.5" for="emp-name">
+    Họ và tên <span class="text-red-600">*</span>
+</label>
+<div class="relative">
+<input aria-describedby="emp-name-error" aria-invalid="true" class="w-full text-xs px-3 py-2 bg-white border border-red-500 rounded-lg focus:ring-1 focus:ring-red-500 focus:border-red-500 placeholder-neutral-400 text-neutral-900" id="emp-name" placeholder="Ví dụ: Nguyễn Văn An" type="text" value=""/>
+<span class="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none text-red-500">
+<span class="material-symbols-outlined text-[18px]">error</span>
+</span>
+</div>
+<p class="mt-1 text-[11px] font-medium text-red-600 flex items-center gap-1" id="emp-name-error">
+<span>Vui lòng nhập họ và tên nhân viên</span>
+</p>
+</div>
+<!-- Trường: Email -->
+<div>
+<label class="block text-xs font-medium text-neutral-800 mb-1.5" for="emp-email">
+    Email
+  </label>
+<div class="relative">
+<input class="w-full text-xs pl-8 pr-3 py-2 bg-white border border-neutral-300 rounded-lg focus:ring-1 focus:ring-blue-900 focus:border-blue-900 placeholder-neutral-400 text-neutral-900" id="emp-email" placeholder="ten.nv@noithatviet.vn" type="email"/>
+<span class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-neutral-400">
+<span class="material-symbols-outlined text-[16px]">mail</span>
+</span>
+</div>
+</div>
+<!-- Trường: Số điện thoại -->
+<div>
+<label class="block text-xs font-medium text-neutral-800 mb-1.5" for="emp-phone">
+    Số điện thoại
+  </label>
+<div class="relative">
+<input class="w-full text-xs pl-8 pr-3 py-2 bg-white border border-neutral-300 rounded-lg focus:ring-1 focus:ring-blue-900 focus:border-blue-900 placeholder-neutral-400 text-neutral-900" id="emp-phone" placeholder="0912 345 678" type="tel"/>
+<span class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-neutral-400">
+<span class="material-symbols-outlined text-[16px]">call</span>
+</span>
+</div>
+</div>
+<!-- Trường: Ngày vào làm* -->
+<div>
+<label class="block text-xs font-medium text-neutral-800 mb-1.5" for="emp-start-date">
+    Ngày vào làm <span class="text-red-600">*</span>
+</label>
+<div class="relative">
+<input class="w-full text-xs pl-8 pr-3 py-2 bg-white border border-neutral-300 rounded-lg focus:ring-1 focus:ring-blue-900 focus:border-blue-900 text-neutral-900 font-mono" id="emp-start-date" type="text" value="24/10/2024"/>
+<span class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-neutral-400">
+<span class="material-symbols-outlined text-[16px]">calendar_today</span>
+</span>
+</div>
+</div>
+<!-- 2 Cột: Phòng ban & Chức danh -->
+<div class="grid grid-cols-2 gap-3">
+<!-- Phòng ban -->
+<div>
+<label class="block text-xs font-medium text-neutral-800 mb-1.5" for="emp-department">
+      Phòng ban
+    </label>
+<div class="relative">
+<select class="w-full text-xs py-2 pl-3 pr-7 bg-white border border-neutral-300 rounded-lg focus:ring-1 focus:ring-blue-900 focus:border-blue-900 text-neutral-900 appearance-none cursor-pointer" id="emp-department">
+<option value="3d">Phòng Thiết kế 3D</option>
+<option value="kd">Phòng Kinh doanh &amp; Dự án</option>
+<option value="xuong">Xưởng Mộc Thạch Thất</option>
+<option value="kt">Phòng Kế toán - Nhân sự</option>
+</select>
+<span class="absolute inset-y-0 right-0 pr-2 flex items-center pointer-events-none text-neutral-400">
+<span class="material-symbols-outlined text-base">expand_more</span>
+</span>
+</div>
+</div>
+<!-- Chức danh -->
+<div>
+<label class="block text-xs font-medium text-neutral-800 mb-1.5" for="emp-role-title">
+      Chức danh
+    </label>
+<div class="relative">
+<select class="w-full text-xs py-2 pl-3 pr-7 bg-white border border-neutral-300 rounded-lg focus:ring-1 focus:ring-blue-900 focus:border-blue-900 text-neutral-900 appearance-none cursor-pointer" id="emp-role-title">
+<option value="kts">Kiến trúc sư trưởng</option>
+<option value="3d_max">Họa viên 3D Max</option>
+<option value="qd">Quản đốc xưởng</option>
+<option value="sales">Chuyên viên kinh doanh</option>
+</select>
+<span class="absolute inset-y-0 right-0 pr-2 flex items-center pointer-events-none text-neutral-400">
+<span class="material-symbols-outlined text-base">expand_more</span>
+</span>
+</div>
+</div>
+</div>
+<!-- Vai trò hệ thống (3 thẻ radio card) -->
+<div class="pt-2 border-t border-neutral-100">
+<label class="block text-xs font-medium text-neutral-800 mb-2">
+    Vai trò hệ thống
+  </label>
+<div class="space-y-2">
+<!-- Thẻ 1: Nhân viên -->
+<label class="flex items-start p-3 border border-neutral-200 rounded-lg cursor-pointer hover:bg-neutral-50 transition-colors">
+<input checked="" class="mt-0.5 text-blue-900 border-neutral-300 focus:ring-blue-900" name="system_role" type="radio" value="nhan_vien"/>
+<div class="ml-3">
+<div class="text-xs font-medium text-neutral-900">Nhân viên</div>
+<div class="text-[11px] text-neutral-500 mt-0.5">Xem hồ sơ đồng nghiệp cùng công ty</div>
+</div>
+</label>
+<!-- Thẻ 2: Nhân sự -->
+<label class="flex items-start p-3 border border-neutral-200 rounded-lg cursor-pointer hover:bg-neutral-50 transition-colors">
+<input class="mt-0.5 text-blue-900 border-neutral-300 focus:ring-blue-900" name="system_role" type="radio" value="nhan_su"/>
+<div class="ml-3">
+<div class="text-xs font-medium text-neutral-900">Nhân sự</div>
+<div class="text-[11px] text-neutral-500 mt-0.5">Thêm, sửa nhân viên, xem thông tin riêng</div>
+</div>
+</label>
+<!-- Thẻ 3: Quản trị -->
+<label class="flex items-start p-3 border border-neutral-200 rounded-lg cursor-pointer hover:bg-neutral-50 transition-colors">
+<input class="mt-0.5 text-blue-900 border-neutral-300 focus:ring-blue-900" name="system_role" type="radio" value="quan_tri"/>
+<div class="ml-3 flex-1">
+<div class="flex items-center gap-2">
+<span class="text-xs font-medium text-neutral-900">Quản trị</span>
+<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800">
+            Chỉ hiện với quản trị
+          </span>
+</div>
+<div class="text-[11px] text-neutral-500 mt-0.5">Toàn quyền công ty</div>
+</div>
+</label>
+</div>
+</div>
+<!-- Gợi ý hỗ trợ quản trị -->
+<div class="p-3 bg-blue-50/70 border border-blue-100 rounded-lg flex items-start gap-2.5">
+<span class="material-symbols-outlined text-blue-800 text-[18px] shrink-0 mt-0.5">admin_panel_settings</span>
+<div class="text-[11px] text-blue-900 leading-relaxed">
+    Bạn đang đăng nhập với tư cách <strong class="font-semibold">Quản trị viên (Admin)</strong> nên có thể chỉ định vai trò Quản trị cho nhân viên này.
+  </div>
+</div></div>
+<!-- 3. Footer ngăn kéo (Sticky Bottom Footer) -->
+<div class="p-4 border-t border-neutral-200 bg-neutral-50 flex items-center justify-between shrink-0">
+<div class="text-[11px] text-neutral-400">
+<span class="text-red-500">*</span> Thông tin bắt buộc
+      </div>
+<div class="flex items-center gap-3">
+<!-- Nút Hủy -->
+<button class="px-4 py-2 text-xs font-medium text-neutral-700 bg-white border border-neutral-300 rounded-lg hover:bg-neutral-100 transition-colors" type="button">
+          Hủy
+        </button>
+<!-- Nút Lưu Nhân Viên (Demo Trạng thái sẵn sàng và Loading) -->
+<button class="px-4 py-2 text-xs font-medium text-white bg-blue-900 hover:bg-blue-800 rounded-lg transition-colors flex items-center gap-2 shadow-sm" type="button">
+<span class="material-symbols-outlined text-base">check</span>
+<span>Lưu nhân viên</span>
+</button>
+</div>
+</div>
+</aside>
+</body></html>

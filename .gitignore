@@ -1,0 +1,17 @@
+# khoa bi mat - khong bao gio commit
+.env
+.env.*
+!.env.example
+*.local.*
+
+node_modules/
+dist/
+
+# ban sao luu DB co du lieu khach that
+backup/
+
+# ket qua tho tu Stitch (debug)
+design/stitch/_raw_*.json
+
+# build / phu thuoc
+frontend/dist/

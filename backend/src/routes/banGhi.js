@@ -1,0 +1,105 @@
+/** Bản ghi chung của mọi module (CRM, Sản xuất, LĐVC, module tự tạo). Quyền + phạm vi do hàm SQL quyết (015). */
+const express = require('express');
+const { z } = require('zod');
+const { traLoi } = require('../helpers/loiSupabase');
+
+const router = express.Router();
+const Uuid = z.string().uuid();
+const ngay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ');
+const loiDau = (p) => p.error?.issues[0]?.message || 'Dữ liệu không hợp lệ';
+const id404 = (req, res) => (Uuid.safeParse(req.params.id).success ? null : res.status(404).json({ loi: 'Không tìm thấy' }));
+
+// Module của hệ sinh thái công ty đang chọn (đang dùng, có quyền). Web lọc thêm theo quyền "<ma>.xem".
+router.get('/module', async (req, res) => {
+  const ct = Uuid.safeParse(req.query.cong_ty_id);
+  if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
+  const c = await req.db.from('cong_ty').select('he_sinh_thai_id').eq('id', ct.data).maybeSingle();
+  if (c.error) return traLoi(res, c.error);
+  if (!c.data) return res.status(404).json({ loi: 'Không tìm thấy công ty' });
+  const { data, error } = await req.db.from('module')
+    .select('id, ma, ten, mo_ta, mau, thu_tu, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong)')
+    .eq('he_sinh_thai_id', c.data.he_sinh_thai_id).eq('dang_hoat_dong', true).order('thu_tu').order('ten');
+  if (error) return traLoi(res, error);
+  res.json(data.map((m) => ({ ...m, buoc: m.buoc.filter((b) => b.dang_hoat_dong).sort((a, b) => a.thu_tu - b.thu_tu) })));
+});
+
+// Người chọn được làm phụ trách / tham gia: đồng nghiệp mình xem được (RLS nhan_vien.xem) còn làm việc ở công ty.
+router.get('/nguoi', async (req, res) => {
+  const ct = Uuid.safeParse(req.query.cong_ty_id);
+  if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
+  const { data, error } = await req.db.from('v_nhan_vien').select('id, ho_ten, ma_nv')
+    .eq('cong_ty_id', ct.data).neq('trang_thai', 'nghi_viec').order('ho_ten').limit(1000);
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+router.get('/', async (req, res) => {
+  const p = z.object({ cong_ty_id: Uuid, module_id: Uuid }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty hoặc module' });
+  const { data, error } = await req.db.rpc('ds_ban_ghi', { p_cong_ty: p.data.cong_ty_id, p_module: p.data.module_id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+const Truong = {
+  tieu_de: z.string().trim().min(1, 'Nhập tiêu đề').max(300),
+  mo_ta: z.string().trim().max(5000).nullable(),
+  phu_trach_id: Uuid.nullable(),
+  han_chot: ngay.nullable(),
+  uu_tien: z.enum(['thap', 'thuong', 'cao']),
+  gia_tri: z.number().int().min(0).max(1e15).nullable(),
+};
+router.post('/', async (req, res) => {
+  const p = z.object({ cong_ty_id: Uuid, module_id: Uuid, buoc_id: Uuid.optional(), ...Truong })
+    .partial({ mo_ta: true, phu_trach_id: true, han_chot: true, uu_tien: true, gia_tri: true }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { cong_ty_id, module_id, ...du } = p.data;
+  const { data, error } = await req.db.rpc('tao_ban_ghi', { p_cong_ty: cong_ty_id, p_module: module_id, p_du_lieu: du });
+  if (error) return traLoi(res, error);
+  res.status(201).json({ id: data });
+});
+
+router.get('/:id', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('chi_tiet_ban_ghi', { p_id: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+router.patch('/:id', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object(Truong).partial().strict().safeParse(req.body);
+  if (!p.success || !Object.keys(p.data).length) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('sua_ban_ghi', { p_id: req.params.id, p_du_lieu: p.data });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
+router.post('/:id/chuyen-buoc', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ buoc_id: Uuid, ly_do: z.string().trim().max(500).optional() }).safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('chuyen_buoc', { p_id: req.params.id, p_buoc: p.data.buoc_id, p_ly_do: p.data.ly_do ?? null });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
+router.post('/:id/binh-luan', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ noi_dung: z.string().trim().min(1, 'Nhập nội dung').max(5000) }).safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('binh_luan_ban_ghi', { p_id: req.params.id, p_noi_dung: p.data.noi_dung });
+  if (error) return traLoi(res, error);
+  res.status(201).json({ ok: true });
+});
+
+router.put('/:id/nguoi', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ nguoi: z.array(Uuid).max(50) }).safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('dat_nguoi_ban_ghi', { p_id: req.params.id, p_nguoi: p.data.nguoi });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
+module.exports = router;
