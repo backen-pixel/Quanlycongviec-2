@@ -14,11 +14,11 @@ export function O({ nhan, children, rong, nhanh }) {
   );
 }
 
-export function TieuDeThe({ icon: Icon, so, children, phu, phai, id }) {
+export function TieuDeThe({ icon: Icon, children, phu, phai, id }) {
   return (
     <div id={id} className="mb-5 flex scroll-mt-24 items-start gap-3">
       <span className="flex size-10 shrink-0 items-center justify-center rounded bg-accent-50 text-accent-700"><Icon className="size-5" aria-hidden /></span>
-      <div className="min-w-0 flex-1"><h2 className="text-lg font-semibold">{so && `${so}. `}{children}</h2>{phu && <p className="text-xs text-slate-500">{phu}</p>}</div>
+      <div className="min-w-0 flex-1"><h2 className="text-lg font-semibold">{children}</h2>{phu && <p className="text-xs text-slate-500">{phu}</p>}</div>
       {phai}
     </div>
   );
@@ -42,7 +42,7 @@ export function TheThongTin({ nv, suaDuoc, xong }) {
   const doi = (k) => (e) => setF({ ...f, [k]: e.target.value });
   return (
     <section className="the p-6">
-      <TieuDeThe id="thong-tin" icon={IdCard} so={1} phu="Dữ liệu định danh và kênh liên lạc"
+      <TieuDeThe id="thong-tin" icon={IdCard} phu="Dữ liệu định danh và kênh liên lạc"
         phai={suaDuoc && !sua && <button onClick={batDau} className="flex items-center gap-1 text-[13px] font-semibold text-accent-600"><Pencil className="size-3.5" aria-hidden />Sửa</button>}>
         Thông tin nhân sự & Liên hệ thường trực
       </TieuDeThe>
@@ -105,7 +105,7 @@ export function TheHopDong({ nv, xemDuoc, suaDuoc }) {
     try { await api.put(`/nhan-vien/${nv.id}/rieng-tu`, f); setSua(false); await xem(); } catch (err) { setLoi(loiCua(err)); }
   }
   const hien = (k) => {
-    if (!du) return '••••••••';
+    if (!du) return <span className="tracking-[0.2em] text-slate-300" aria-label="Đã ẩn">••••••</span>;
     const v = du[k];
     if (v == null || v === '') return null;
     if (k === 'luong' || k === 'muc_dong_bhxh') return tienVN(v);
@@ -115,7 +115,7 @@ export function TheHopDong({ nv, xemDuoc, suaDuoc }) {
   };
   return (
     <section className="the p-6">
-      <TieuDeThe id="hop-dong" icon={FileText} so={2} phu="Thông tin bảo mật — chỉ nhân sự có thẩm quyền xem; mỗi lần xem đều ghi nhật ký"
+      <TieuDeThe id="hop-dong" icon={FileText} phu="Thông tin bảo mật — chỉ nhân sự có thẩm quyền xem; mỗi lần xem đều ghi nhật ký"
         phai={<span className="rounded border border-[#fde68a] bg-[#fffbeb] px-2 py-0.5 text-[11px] font-semibold text-[#92400e]">Bảo mật</span>}>
         Hợp đồng lao động, Lương & Bảo hiểm
       </TieuDeThe>
@@ -137,7 +137,7 @@ export function TheHopDong({ nv, xemDuoc, suaDuoc }) {
             {TRUONG_RT.map(([k, nhan]) => <O key={k} nhan={nhan} rong={k === 'dia_chi'}>{hien(k)}</O>)}
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            {!du && xemDuoc && <button onClick={xem} disabled={dangTai} className="nut nut-phu">{dangTai ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Eye className="size-4" aria-hidden />} Xem thông tin nhạy cảm</button>}
+            {!du && xemDuoc && <button onClick={xem} disabled={dangTai} className="nut nut-nhan">{dangTai ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Eye className="size-4" aria-hidden />} Xem thông tin nhạy cảm</button>}
             {suaDuoc && <button onClick={batDauSua} className="nut nut-phu"><Pencil className="size-4" aria-hidden /> Cập nhật</button>}
             <span className="flex items-center gap-1.5 text-xs text-slate-500"><Siren className="size-3.5 text-[#92400e]" aria-hidden />Lần xem này được ghi nhật ký kiểm toán</span>
           </div>

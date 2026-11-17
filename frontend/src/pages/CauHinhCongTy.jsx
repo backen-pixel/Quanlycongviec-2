@@ -27,7 +27,7 @@ export default function CauHinhCongTy() {
 
   return (
     <div className="p-4 md:p-8">
-      <DauTrang duong={['Bảo mật & hệ thống', 'Cấu hình công ty']} tieuDe="Cấu hình công ty" moTa="Thông tin pháp lý và liên hệ của công ty đang chọn." />
+      <DauTrang duong={['Hệ thống', 'Cấu hình công ty']} tieuDe="Cấu hình công ty" moTa="Thông tin pháp lý và liên hệ của công ty đang chọn." />
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
         <form onSubmit={luu} className="the p-6">
           <h2 className="mb-5 flex items-center gap-2 text-lg font-semibold"><Building2 className="size-5 text-accent-600" aria-hidden />Thông tin công ty</h2>

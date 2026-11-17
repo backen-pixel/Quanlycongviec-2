@@ -52,18 +52,23 @@ Quyền  =  vai trò  ×  module.đối tượng  ×  hành động   →   ph�
 | `huy` | Huỷ / thua (không xoá) | Không có hành động "xoá cứng" |
 | `quan_tri` | Sửa cấu hình module: giai đoạn, trường, mẫu việc | |
 
-### 2.2 Phạm vi (6 mức, mức sau chứa mức trước)
+### 2.2 Phạm vi = cấp quản lý (6 mức, mức sau chứa mức trước — migration 020)
 
-| Mã | Thấy bản ghi nào | Lấy từ |
-|---|---|---|
-| `ca_nhan` | Mình là **người phụ trách** | `ban_ghi.phu_trach_id` |
-| `tham_gia` | Mình có tên trên bản ghi (phụ trách, tham gia, theo dõi, đội lắp…) | `ban_ghi_nguoi` |
-| `phong_ban` | Bản ghi thuộc phòng ban mình (và phòng con) | `thanh_vien.phong_ban_id` đang hiệu lực |
-| `khu_vuc` | Bản ghi thuộc khu vực mình | `thanh_vien.khu_vuc_id` đang hiệu lực |
-| `cong_ty` | Mọi bản ghi của công ty | |
-| `he_sinh_thai` | Mọi công ty trong HST | Chỉ quản trị HST (như hiện nay) |
+| Cấp | Mã | Thấy bản ghi / người nào | Lấy từ |
+|---|---|---|---|
+| Nhân viên | `ca_nhan` | Mình là **người phụ trách** | `ban_ghi.phu_trach_id` |
+| Quản lý nhóm | `tham_gia` | Mình có tên trên bản ghi, **hoặc** người phụ trách là người mình quản lý trực tiếp. Trên hồ sơ nhân sự: người mình quản lý trực tiếp | `ban_ghi_nguoi`, `thanh_vien.quan_ly_id` |
+| Quản lý khu vực | `khu_vuc` | Cùng khu vực **và cùng phòng ban** với mình (người quản lý khu vực không gắn phòng ban thì thấy cả khu vực) | `thanh_vien.khu_vuc_id`, `phong_ban_id` |
+| Quản lý phòng ban | `phong_ban` | Cả phòng ban mình (mọi khu vực trong phòng) | `thanh_vien.phong_ban_id` |
+| Quản lý công ty | `cong_ty` | Mọi bản ghi của công ty | |
+| Quản lý HST | — | Mọi công ty trong HST | Chỉ quản trị HST, qua `hst_toi_quan_tri()` |
 
-`phong_ban` và `khu_vuc` là **hai trục ngang hàng** (đúng cấu trúc đã chốt), không xếp hơn kém nhau.
+Từ 020, khu vực nằm **trong** phòng ban (trước đó là hai trục ngang hàng). Vai trò mẫu có sẵn một vai cho mỗi cấp:
+`quan_tri` (Quản lý công ty), `quan_ly_phong_ban`, `quan_ly_khu_vuc`, `quan_ly_nhom`, `nhan_vien`; thêm `nhan_su` là vai theo chức năng.
+Vai quản lý mặc định có mọi quyền module + duyệt nghỉ phép ở đúng cấp của mình, **không** có lương / CCCD, tài khoản, sửa hồ sơ.
+
+**Khối (QLCV1) = module.** Không có cấp "khối": công ty tham gia module nào ghi ở `cong_ty_module` (quản trị HST chọn ở màn
+Quy trình liên module). Công ty bỏ chọn không thấy module, không tạo được bản ghi mới; bản ghi cũ vẫn xem được.
 Mỗi ô (vai trò × quyền) giữ **một** phạm vi — đủ cho mọi ca đã gặp, màn quyền chỉ là một ô chọn. Bản thân luôn nằm trong phạm vi.
 `he_sinh_thai` không phải giá trị của ô: chỉ quản trị HST có, qua `hst_toi_quan_tri()`.
 

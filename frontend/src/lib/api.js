@@ -15,15 +15,24 @@ api.interceptors.request.use((config) => {
 
 // Token Supabase sống 1 giờ: gặp 401 thì làm mới đúng một lần rồi gửi lại; vẫn hỏng thì về trang đăng nhập.
 let dangLamMoi = null;
+/** Làm mới token (dùng chung một lượt khi nhiều nơi cùng gọi). Kênh realtime gọi trước khi token hết hạn. */
+export async function lamMoiPhien() {
+  const refresh = doc('refresh_token');
+  if (!refresh) throw new Error('Không có phiên');
+  dangLamMoi ||= axios.post('/api/auth/lam-moi', { refresh_token: refresh })
+    .then(({ data }) => { luuPhien(data, !!localStorage.getItem('refresh_token')); return data; })
+    .finally(() => { dangLamMoi = null; });
+  return dangLamMoi;
+}
+export const layToken = () => doc('token');
+
 api.interceptors.response.use(undefined, async (error) => {
   const goc = error.config;
   const refresh = doc('refresh_token');
   if (error.response?.status !== 401 || goc._daThu || !refresh || goc.url?.startsWith('/auth/')) throw error;
   goc._daThu = true;
   try {
-    dangLamMoi ||= axios.post('/api/auth/lam-moi', { refresh_token: refresh }).finally(() => { dangLamMoi = null; });
-    const { data } = await dangLamMoi;
-    luuPhien(data, !!localStorage.getItem('refresh_token'));
+    await lamMoiPhien();
     return api(goc);
   } catch {
     xoaPhien();
@@ -37,6 +46,7 @@ export function luuPhien({ token, refresh_token }, ghiNho = true) {
   const kho = ghiNho ? localStorage : sessionStorage;
   kho.setItem('token', token);
   kho.setItem('refresh_token', refresh_token);
+  window.dispatchEvent(new Event('phien-moi'));   // kênh realtime cập nhật token
 }
 
 export function xoaPhien() {

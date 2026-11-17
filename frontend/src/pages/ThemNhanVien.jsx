@@ -108,7 +108,7 @@ export default function ThemNhanVien() {
 
   return (
     <div id="dau-wizard" className="scroll-mt-4 p-4 md:p-8">
-      <DauTrang duong={['HRM Hệ thống', 'Quản trị nhân lực', 'Danh mục nhân sự', 'Thêm mới nhân sự (Wizard)']} tieuDe="Tiếp nhận & Tạo mới Hồ sơ Nhân sự"
+      <DauTrang duong={['Nhân sự', 'Quản trị nhân lực', 'Danh mục nhân sự', 'Thêm mới nhân sự (Wizard)']} tieuDe="Tiếp nhận & Tạo mới Hồ sơ Nhân sự"
         phu={<span className="rounded bg-accent-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-navy-800">Standard onboarding flow</span>}
         moTa="Thiết lập hồ sơ 360°, thông tin hợp đồng pháp lý, tài khoản hệ thống và vai trò ban đầu cho nhân viên mới.">
         <button onClick={() => { localStorage.removeItem(NHAP); dieuHuong('/nhan-vien'); }} className="nut !h-9 text-slate-600 hover:bg-slate-100"><X className="size-4" aria-hidden /> Huỷ bỏ</button>

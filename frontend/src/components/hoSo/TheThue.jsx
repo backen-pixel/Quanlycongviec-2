@@ -78,7 +78,7 @@ export default function TheThue({ nv, suaDuoc }) {
 
   return (
     <section className="the p-6">
-      <TieuDeThe id="thue" icon={Receipt} so={3} phu="Mã số thuế, người phụ thuộc giảm trừ gia cảnh, vùng lương tối thiểu — mỗi lần xem đều ghi nhật ký"
+      <TieuDeThe id="thue" icon={Receipt} phu="Mã số thuế, người phụ thuộc giảm trừ gia cảnh, vùng lương tối thiểu — mỗi lần xem đều ghi nhật ký"
         phai={<span className="rounded border border-[#fde68a] bg-[#fffbeb] px-2 py-0.5 text-[11px] font-semibold text-[#92400e]">Bảo mật</span>}>
         Thuế TNCN, Người phụ thuộc & Bảo hiểm
       </TieuDeThe>

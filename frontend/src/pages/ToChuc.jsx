@@ -67,7 +67,7 @@ export default function ToChuc() {
 
   return (
     <div className="p-4 md:p-8">
-      <DauTrang duong={['Quản trị nhân lực', 'Sơ đồ tổ chức']} tieuDe="Sơ đồ tổ chức"
+      <DauTrang duong={['Nhân sự', 'Sơ đồ tổ chức']} tieuDe="Sơ đồ tổ chức"
         phu={<span className="text-sm font-normal text-slate-500">Hệ sinh thái → Công ty → Phòng ban · Khu vực · Chức danh</span>} />
       <div className="space-y-8">
         {cay.he_sinh_thai.map((h) => {

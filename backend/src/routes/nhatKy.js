@@ -36,6 +36,14 @@ router.get('/nhat-ky', async (req, res) => {
   res.json({ du_lieu: await ganTen(req.db, data), tong: count, trang, so_dong: SO });
 });
 
+const demTheo = (ds, khoa) => Object.entries(ds.reduce((m, x) => { const k = khoa(x); m[k] = (m[k] || 0) + 1; return m; }, {})).map(([ten, so]) => ({ ten, so }));
+const ngayVn = (d) => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
+// đủ 14 ngày, kể cả ngày không ai đăng nhập (0)
+function dangNhap14(ds, homNay) {
+  const dem = demTheo(ds, (x) => ngayVn(x.luc)); const m = Object.fromEntries(dem.map((x) => [x.ten, x.so]));
+  return Array.from({ length: 14 }, (_, i) => { const n = ngayVn(homNay.getTime() - (13 - i) * 864e5); return { ngay: n, so: m[n] || 0 }; });
+}
+
 router.get('/tong-quan', async (req, res) => {
   const ct = Uuid.safeParse(req.query.cong_ty_id);
   if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
@@ -54,10 +62,13 @@ router.get('/tong-quan', async (req, res) => {
     dem('nhat_ky', (q) => q.eq('hanh_dong', 'DANG_NHAP_SAI').gte('luc', homNay.toISOString())),
     db.from('nhat_ky').select('id, luc, nguoi, bang, hanh_dong, truoc, sau, ly_do, nhan_vien_id').order('luc', { ascending: false }).limit(8),
     db.from('cong_ty').select('he_sinh_thai_id').eq('id', c).maybeSingle(),
+    db.from('v_nhan_vien').select('phong_ban').eq('cong_ty_id', c).neq('trang_thai', 'nghi_viec'),
+    // shortcut: đếm theo ngày ở Node (≤ vài nghìn dòng / 14 ngày với ~100 người); lớn hơn thì chuyển sang hàm SQL group by
+    db.from('nhat_ky').select('luc').eq('hanh_dong', 'DANG_NHAP').gte('luc', new Date(homNay.getTime() - 13 * 864e5).toISOString()).limit(5000),
   ]);
   const loi = r.find((x) => x.error)?.error;
   if (loi) return traLoi(res, loi);
-  const [dangLam, thuViec, nghi, coTk, pb, kv, cd, dangNhap, dangNhapSai, nk, ctRow] = r;
+  const [dangLam, thuViec, nghi, coTk, pb, kv, cd, dangNhap, dangNhapSai, nk, ctRow, nvPb, dn14] = r;
   const vt = ctRow.data ? await db.from('vai_tro').select('ma', { count: 'exact', head: true }).eq('he_sinh_thai_id', ctRow.data.he_sinh_thai_id) : { count: 0 };
   res.json({
     nhan_su: { dang_lam: dangLam.count, thu_viec: thuViec.count, nghi_viec: nghi.count, co_tai_khoan: coTk.count },
@@ -66,6 +77,8 @@ router.get('/tong-quan', async (req, res) => {
     dang_nhap_hom_nay: dangNhap.count,
     dang_nhap_sai_hom_nay: dangNhapSai.count,
     hoat_dong: await ganTen(db, nk.data),
+    theo_phong_ban: demTheo(nvPb.data, (x) => x.phong_ban || 'Chưa xếp phòng').sort((a, b) => b.so - a.so),
+    dang_nhap_14_ngay: dangNhap14(dn14.data, homNay),
   });
 });
 

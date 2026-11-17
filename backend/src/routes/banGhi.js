@@ -9,7 +9,7 @@ const ngay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ');
 const loiDau = (p) => p.error?.issues[0]?.message || 'Dữ liệu không hợp lệ';
 const id404 = (req, res) => (Uuid.safeParse(req.params.id).success ? null : res.status(404).json({ loi: 'Không tìm thấy' }));
 
-// Module của hệ sinh thái công ty đang chọn (đang dùng, có quyền). Web lọc thêm theo quyền "<ma>.xem".
+// Module công ty đang chọn tham gia (cong_ty_module — "khối" cũ), đang dùng. Web lọc thêm theo quyền "<ma>.xem".
 router.get('/module', async (req, res) => {
   const ct = Uuid.safeParse(req.query.cong_ty_id);
   if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
@@ -17,10 +17,11 @@ router.get('/module', async (req, res) => {
   if (c.error) return traLoi(res, c.error);
   if (!c.data) return res.status(404).json({ loi: 'Không tìm thấy công ty' });
   const { data, error } = await req.db.from('module')
-    .select('id, ma, ten, mo_ta, mau, thu_tu, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong)')
-    .eq('he_sinh_thai_id', c.data.he_sinh_thai_id).eq('dang_hoat_dong', true).order('thu_tu').order('ten');
+    .select('id, ma, ten, mo_ta, mau, thu_tu, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong), cong_ty_module!inner(cong_ty_id)')
+    .eq('he_sinh_thai_id', c.data.he_sinh_thai_id).eq('dang_hoat_dong', true).eq('cong_ty_module.cong_ty_id', ct.data)
+    .order('thu_tu').order('ten');
   if (error) return traLoi(res, error);
-  res.json(data.map((m) => ({ ...m, buoc: m.buoc.filter((b) => b.dang_hoat_dong).sort((a, b) => a.thu_tu - b.thu_tu) })));
+  res.json(data.map(({ cong_ty_module: _, ...m }) => ({ ...m, buoc: m.buoc.filter((b) => b.dang_hoat_dong).sort((a, b) => a.thu_tu - b.thu_tu) })));
 });
 
 // Người chọn được làm phụ trách / tham gia: đồng nghiệp mình xem được (RLS nhan_vien.xem) còn làm việc ở công ty.

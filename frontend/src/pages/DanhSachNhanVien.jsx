@@ -13,6 +13,7 @@ import { BaoLoi, ChuCai, DauTrang, HuyHieuTrangThai, HuyHieuVaiTro, TheSo } from
 import PhanTrang from '../components/PhanTrang';
 import XemNhanh from '../components/nhanVien/XemNhanh';
 import NhapCsv from '../components/nhanVien/NhapCsv';
+import HopLoc from '../components/HopLoc';
 
 const LOC_TRONG = { q: '', phong_ban_id: '', khu_vuc_id: '', chuc_danh_id: '', trang_thai: '', tai_khoan: '', hien_nghi: false };
 const NHAN_TT = { thu_viec: 'Thử việc', chinh_thuc: 'Chính thức', nghi_viec: 'Nghỉ việc' };
@@ -102,7 +103,6 @@ export default function DanhSachNhanVien() {
   if (!congTy) return <p className="p-8 text-slate-500">Tài khoản chưa thuộc công ty nào.</p>;
 
   const datLoc = (k, v) => setLoc({ ...loc, [k]: v });
-  const xoaLoc = () => { setLoc(LOC_TRONG); setTuKhoa(''); if (params.get('q')) setParams({}); };
   const ten = (ds, id) => ds.find((x) => x.id === id)?.ten;
   const chip = [['phong_ban_id', 'Phòng', ten(danhMuc.phongBan, loc.phong_ban_id)], ['khu_vuc_id', 'Khu vực', ten(danhMuc.khuVuc, loc.khu_vuc_id)],
     ['chuc_danh_id', 'Chức danh', ten(danhMuc.chucDanh, loc.chuc_danh_id)], ['trang_thai', 'Trạng thái', NHAN_TT[loc.trang_thai]],
@@ -117,7 +117,7 @@ export default function DanhSachNhanVien() {
 
   return (
     <div className="p-4 md:p-8">
-      <DauTrang duong={['HRM Hệ thống', 'Quản trị nhân lực', 'Danh mục nhân sự']} tieuDe="Quản lý Hồ sơ Nhân sự"
+      <DauTrang duong={['Nhân sự', 'Quản trị nhân lực', 'Danh mục nhân sự']} tieuDe="Quản lý Hồ sơ Nhân sự"
         phu={kq && <span className="so flex items-center gap-1.5 rounded-full bg-accent-50 px-3 py-1 text-sm font-semibold text-navy-800"><span className="size-1.5 rounded-full bg-accent-600" aria-hidden />{tk.dang_lam} nhân sự</span>}>
         <MenuHangLoat chon={chon} ds={ds} congTy={congTy} xong={() => setLanTai((x) => x + 1)} />
         {coQuyen('nhan_vien.them') && <button onClick={() => setMoNhap(true)} className="nut nut-phu !bg-accent-50 !text-navy-800 !border-blue-100"><FileSpreadsheet className="size-4" aria-hidden /> Nhập Excel/CSV</button>}
@@ -125,44 +125,39 @@ export default function DanhSachNhanVien() {
         {coQuyen('nhan_vien.them') && <Link to="/nhan-vien/them" className="nut nut-chinh"><UserPlus className="size-4" aria-hidden /> Thêm mới nhân sự</Link>}
       </DauTrang>
 
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div className="hien-dan mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <TheSo nhan="Hợp đồng chính thức" so={tk?.chinh_thuc} icon={ShieldCheck} phu={tk && `${tk.dang_lam} người đang làm việc`} phuMau="text-[#065f46]" />
         <TheSo nhan="Nhân sự thử việc" so={tk?.thu_viec} icon={Hourglass} tong="vang" phu="Cần xác nhận chính thức" phuMau="text-accent-600" />
         <TheSo nhan="Chưa có tài khoản" so={tk?.chua_tai_khoan} icon={KeyRound} tong="xam" phu={tk && (tk.bi_khoa ? `${tk.bi_khoa} tài khoản đang bị khoá` : 'Chưa đăng nhập được hệ thống')} />
         <TheSo nhan="Tỷ lệ biến động NV (năm nay)" so={bienDong != null ? `${bienDong}%` : null} icon={TrendingDown} tong="xanh" phu={tk && `${tk.nghi_nam_nay} người nghỉ trong năm`} />
       </div>
 
-      <div className="the mb-4 p-4">
-        <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
-          <label className="relative">
-            <span className="sr-only">Tìm nhân viên</span>
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
-            <input value={tuKhoa} onChange={(e) => setTuKhoa(e.target.value)} placeholder="Tìm theo Họ tên, MNV, Email, Số điện thoại…" className="o-nhap !h-10 !bg-slate-50 pl-9" />
-          </label>
-          {[['phong_ban_id', 'Phòng ban', danhMuc.phongBan], ['chuc_danh_id', 'Chức danh', danhMuc.chucDanh], ['khu_vuc_id', 'Chi nhánh', danhMuc.khuVuc]].map(([k, nhan, dm]) => (
-            <select key={k} value={loc[k]} onChange={(e) => datLoc(k, e.target.value)} className="o-nhap !h-10" aria-label={nhan}>
-              <option value="">{nhan}: Tất cả</option>
-              {dm.map((x) => <option key={x.id} value={x.id}>{x.ten}</option>)}
-            </select>
+      <div className="the mb-4 flex flex-wrap items-start gap-3 p-4">
+        <label className="relative min-w-[240px] flex-1">
+          <span className="sr-only">Tìm nhân viên</span>
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
+          <input value={tuKhoa} onChange={(e) => setTuKhoa(e.target.value)} placeholder="Tìm theo Họ tên, MNV, Email, Số điện thoại…" className="o-nhap !h-9 !bg-slate-50 pl-9" />
+        </label>
+        <HopLoc khoa="nhan-vien" tieuDe="Bộ lọc" onXoa={() => setLoc({ ...LOC_TRONG, q: loc.q })}
+          chip={[...chip.map(([k, nhan, v]) => ({ khoa: k, nhan: `${nhan}: ${v}`, bo: () => datLoc(k, '') })),
+            ...(loc.hien_nghi ? [{ khoa: 'hien_nghi', nhan: 'Gồm người đã nghỉ', bo: () => datLoc('hien_nghi', false) }] : [])]}>
+          {[['phong_ban_id', 'Phòng ban', danhMuc.phongBan], ['chuc_danh_id', 'Chức danh', danhMuc.chucDanh], ['khu_vuc_id', 'Chi nhánh / khu vực', danhMuc.khuVuc]].map(([k, nhan, dm]) => (
+            <label key={k} className="block"><span className="nhan-truong">{nhan}</span>
+              <select value={loc[k]} onChange={(e) => datLoc(k, e.target.value)} className="o-nhap !h-9">
+                <option value="">Tất cả</option>
+                {dm.map((x) => <option key={x.id} value={x.id}>{x.ten}</option>)}
+              </select></label>
           ))}
-          <select value={loc.trang_thai || loc.tai_khoan} onChange={(e) => { const v = e.target.value; setLoc({ ...loc, trang_thai: NHAN_TT[v] ? v : '', tai_khoan: NHAN_TK[v] ? v : '' }); }} className="o-nhap !h-10" aria-label="Trạng thái">
-            <option value="">Đang làm việc (CT + TV)</option>
-            {Object.entries(NHAN_TT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            {Object.entries(NHAN_TK).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
-          <label className="mr-2 flex items-center gap-2 text-slate-600">
+          <label className="block"><span className="nhan-truong">Trạng thái</span>
+            <select value={loc.trang_thai || loc.tai_khoan} onChange={(e) => { const v = e.target.value; setLoc({ ...loc, trang_thai: NHAN_TT[v] ? v : '', tai_khoan: NHAN_TK[v] ? v : '' }); }} className="o-nhap !h-9">
+              <option value="">Đang làm việc (CT + TV)</option>
+              {Object.entries(NHAN_TT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              {Object.entries(NHAN_TK).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select></label>
+          <label className="flex items-center gap-2 text-[13px] text-slate-700">
             <input type="checkbox" checked={loc.hien_nghi} onChange={(e) => datLoc('hien_nghi', e.target.checked)} className="size-4 accent-accent-600" /> Hiện cả người đã nghỉ việc
           </label>
-          {chip.length > 0 && <span className="text-slate-500">Bộ lọc đang áp dụng:</span>}
-          {chip.map(([k, nhan, v]) => (
-            <button key={k} onClick={() => datLoc(k, '')} className="flex items-center gap-1 rounded bg-accent-50 px-2 py-1 font-medium text-navy-800 hover:bg-blue-100" aria-label={`Bỏ lọc ${nhan}`}>
-              {nhan}: {v} <X className="size-3.5" aria-hidden />
-            </button>
-          ))}
-          {(chip.length > 0 || tuKhoa) && <button onClick={xoaLoc} className="flex items-center gap-1 font-semibold text-accent-600 hover:underline"><RotateCcw className="size-3.5" aria-hidden />Xoá tất cả bộ lọc</button>}
-        </div>
+        </HopLoc>
       </div>
 
       <BaoLoi>{loi}</BaoLoi>

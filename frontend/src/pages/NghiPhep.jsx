@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import clsx from 'clsx';
-import { CalendarDays, Check, List, Loader2, Send, X } from 'lucide-react';
+import { CalendarCheck, CalendarDays, CalendarRange, Check, Hourglass, List, Loader2, Send, Sun, X } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { homNay, ngayVN } from '../lib/dinhDang';
 import { LOAI_NGHI, TRANG_THAI_DON } from '../lib/thue';
 import { demCong, useLichCongTy } from '../lib/lich';
-import { BaoLoi, DauTrang, Nhan } from '../components/HuyHieu';
+import { BaoLoi, DauTrang, Nhan, TheSo } from '../components/HuyHieu';
 import ChonKhoangNgay from '../components/nghiPhep/ChonKhoangNgay';
 import LichNghi from '../components/nghiPhep/LichNghi';
 
@@ -80,15 +80,15 @@ export default function NghiPhep() {
 
   return (
     <div className="p-4 md:p-8">
-      <DauTrang duong={['Chấm công & Lương', 'Nghỉ phép']} tieuDe="Nghỉ phép" moTa="Nhân viên tự gửi đơn; người quản lý duyệt. Đơn đã duyệt tự vào bảng lương." />
+      <DauTrang duong={['Nhân sự', 'Nghỉ phép']} tieuDe="Nghỉ phép" moTa="Nhân viên tự gửi đơn; người quản lý duyệt. Đơn đã duyệt tự vào bảng lương." />
       <div className="mb-4 space-y-2"><BaoLoi>{loi}</BaoLoi>
         {tb && <p role="status" className="rounded border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-2 text-[13px] text-[#065f46]">{tb}</p>}</div>
 
       {soDu && (
-        <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-          {[['Phép năm ' + soDu.nam, soDu.quy], ['Đã nghỉ', soDu.da_dung], ['Đang chờ duyệt', soDu.cho_duyet], ['Còn lại', soDu.con]].map(([k, v], i) => (
-            <div key={k} className={clsx('the p-4', i === 3 && 'bg-accent-50/50')}><div className="text-[12px] text-slate-500">{k}</div>
-              <div className={clsx('so mt-1 text-2xl font-bold', i === 3 && 'text-accent-700')}>{Number(v)}<span className="ml-1 text-sm font-normal text-slate-500">ngày</span></div></div>
+        <div className="hien-dan mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+          {[['Phép năm ' + soDu.nam, soDu.quy, CalendarRange, 'lam'], ['Đã nghỉ', soDu.da_dung, CalendarCheck, 'tim'],
+            ['Đang chờ duyệt', soDu.cho_duyet, Hourglass, 'vang'], ['Còn lại', soDu.con, Sun, 'xanh']].map(([k, v, icon, tong]) => (
+            <TheSo key={k} nhan={k} so={Number(v)} donVi="ngày" icon={icon} tong={tong} />
           ))}
         </div>
       )}

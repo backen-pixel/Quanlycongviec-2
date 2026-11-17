@@ -36,6 +36,51 @@ body {
 .so { font-variant-numeric: tabular-nums; }
 ::selection { background: #c7d7fe; }
 
+/* Checklist ui-ux-pro-max: con trỏ tay cho mọi thứ bấm được (preflight Tailwind v4 để mặc định),
+   viền focus thấy được khi dùng bàn phím, tôn trọng "giảm chuyển động" của hệ điều hành. */
+@layer base {
+  button:not(:disabled), [role="button"], summary, select, label[for], input[type="checkbox"], input[type="radio"] { cursor: pointer; }
+  :focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; }
+  h1, h2, h3 { text-wrap: balance; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+/* trang mới hiện ra nhẹ nhàng thay vì bật cái rụp */
+@keyframes vao-trang { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.vao-trang { animation: vao-trang .22s ease-out both; }
+/* Hoạt họa dùng chung (CSS thuần, không thêm thư viện). Vào chậm hơn ra; đường cong "ease-out mạnh" cho cảm giác nhanh mà mượt.
+   Máy bật "giảm chuyển động" → quy tắc prefers-reduced-motion ở trên đưa mọi thứ về tức thì. */
+:root { --de-ra: cubic-bezier(.2, .8, .2, 1); }
+@keyframes mo-dan { from { opacity: 0; } }
+@keyframes hop-vao { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+@keyframes truot-phai { from { transform: translateX(100%); } }
+@keyframes truot-trai { from { transform: translateX(-100%); } }
+@keyframes noi-len { from { opacity: 0; transform: translateY(12px) scale(.96); } }
+@keyframes nay { 0% { transform: scale(.4); } 60% { transform: scale(1.15); } }
+@keyframes moc-ngang { from { transform: scaleX(0); } }
+@keyframes moc-dung { from { transform: scaleY(0); } }
+.hien-mo { animation: mo-dan .18s ease-out both; }
+.hop-vao { animation: hop-vao .22s var(--de-ra) both; }
+.truot-phai { animation: truot-phai .28s var(--de-ra) both; }
+.truot-trai { animation: truot-trai .26s var(--de-ra) both; }
+.noi-len { animation: noi-len .22s var(--de-ra) both; transform-origin: bottom right; }
+.nay { animation: nay .35s var(--de-ra) both; }
+.moc-ngang { animation: moc-ngang .6s var(--de-ra) both; transform-origin: left; }
+.moc-dung { animation: moc-dung .6s var(--de-ra) both; transform-origin: bottom; }
+/* thẻ trong lưới hiện lần lượt (so le 40ms), tối đa 12 thẻ rồi hiện cùng lúc */
+.hien-dan > * { animation: vao-trang .32s var(--de-ra) both; }
+.hien-dan > :nth-child(2) { animation-delay: 40ms; } .hien-dan > :nth-child(3) { animation-delay: 80ms; }
+.hien-dan > :nth-child(4) { animation-delay: 120ms; } .hien-dan > :nth-child(5) { animation-delay: 160ms; }
+.hien-dan > :nth-child(6) { animation-delay: 200ms; } .hien-dan > :nth-child(7) { animation-delay: 240ms; }
+.hien-dan > :nth-child(8) { animation-delay: 280ms; } .hien-dan > :nth-child(n+9) { animation-delay: 320ms; }
+/* khung chờ: lấp lánh chạy ngang thay cho nhấp nháy xám */
+.animate-pulse.bg-slate-100 {
+  animation: lap-lanh 1.3s linear infinite;
+  background: linear-gradient(90deg, #eef1f6 25%, #f7f9fc 45%, #eef1f6 65%) 0 0 / 300% 100%;
+}
+@keyframes lap-lanh { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
 @utility the {
   background: #fff; border: 1px solid #e6eaf2; border-radius: 1rem;
   box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -12px rgba(30, 58, 138, .12);

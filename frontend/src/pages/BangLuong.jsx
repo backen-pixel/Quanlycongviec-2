@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, Calculator, FileDown, Loader2, Lock, LockOpen } from 'lucide-react';
+import { AlertTriangle, Building2, Calculator, FileDown, Landmark, Loader2, Lock, LockOpen, ShieldPlus, Wallet } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { tienVN } from '../lib/dinhDang';
@@ -77,7 +77,7 @@ export default function BangLuong() {
 
   return (
     <div className="p-4 md:p-8">
-      <DauTrang duong={['Chấm công & Lương', 'Bảng lương']} tieuDe="Bảng lương"
+      <DauTrang duong={['Nhân sự', 'Bảng lương']} tieuDe="Bảng lương"
         moTa="Lương theo công (trừ nghỉ không lương đã duyệt) → bảo hiểm bắt buộc → thuế TNCN → thực lĩnh. Chốt kỳ để khoá và gửi phiếu cho nhân viên." />
       <div className="mb-4"><BaoLoi>{loi}</BaoLoi></div>
 
@@ -106,22 +106,28 @@ export default function BangLuong() {
             <p className="p-10 text-center text-[13px] text-slate-500">Chưa tính lương tháng {thangVN(`${thang}-01`)}. Bấm <b>Tính lương tháng này</b> — có thể tính lại nhiều lần trước khi chốt.</p>
           ) : <>
             <div className="grid grid-cols-2 gap-3 p-4 md:grid-cols-4">
-              {[['Tổng thực lĩnh', tong('thuc_linh')], ['Thuế TNCN khấu trừ', tong('thue_tncn')], ['BH người lao động', tong('bh_nld')], ['Chi phí doanh nghiệp', tong('chi_phi_dn')]].map(([k, v]) => (
-                <div key={k} className="rounded-lg bg-slate-50 p-3"><div className="text-[12px] text-slate-500">{k}</div><div className="so mt-1 text-lg font-bold">{tienVN(v)}</div></div>))}
+              {[['Tổng thực lĩnh', tong('thuc_linh'), Wallet, 'bg-accent-600'], ['Thuế TNCN khấu trừ', tong('thue_tncn'), Landmark, 'bg-violet-500'],
+                ['BH người lao động', tong('bh_nld'), ShieldPlus, 'bg-emerald-500'], ['Chi phí doanh nghiệp', tong('chi_phi_dn'), Building2, 'bg-amber-500']].map(([k, v, Icon, mau], i) => (
+                <div key={k} className={clsx('flex items-center gap-3 rounded-xl p-3 ring-1', i ? 'bg-slate-50/70 ring-slate-100' : 'bg-accent-50 ring-accent-100')}>
+                  <span className={clsx('flex size-10 shrink-0 items-center justify-center rounded-lg text-white', mau)}><Icon className="size-5" aria-hidden /></span>
+                  <div className="min-w-0"><div className="text-[12px] text-slate-500">{k}</div><div className={clsx('so truncate text-lg font-bold', !i && 'text-accent-700')}>{tienVN(v)}</div></div>
+                </div>))}
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1450px] text-[13px]">
                 <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500">
-                  <tr><th className="px-3 py-2">Nhân viên</th><th className="px-3 py-2 text-right">Lương TT</th><th className="px-3 py-2 text-right">Công</th>
+                  <tr><th className="sticky left-0 z-[1] bg-slate-50 px-3 py-2 shadow-[1px_0_0_#e2e8f0]">Nhân viên</th><th className="px-3 py-2 text-right">Lương TT</th><th className="px-3 py-2 text-right">Công</th>
                     <th className="px-3 py-2 text-right">Lương theo công</th>{NHAP.map(([k, t]) => <th key={k} className="px-3 py-2 text-right">{t}</th>)}
                     <th className="px-3 py-2 text-right">BH NLĐ</th><th className="px-3 py-2 text-right">Thuế TNCN</th>{TRU.map(([k, t]) => <th key={k} className="px-3 py-2 text-right">{t}</th>)}
-                    <th className="px-3 py-2 text-right">Thực lĩnh</th></tr>
+                    <th className="bg-accent-50 px-3 py-2 text-right text-accent-700">Thực lĩnh</th></tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {ds.map((p) => (
-                    <tr key={p.id} className="align-top">
-                      <td className="px-3 py-2"><div className="font-medium">{p.ho_ten}</div><div className="text-[11.5px] text-slate-500">{p.ma_nv}{p.so_npt > 0 && ` · ${p.so_npt} NPT`}</div>
-                        {p.canh_bao.map((c) => <div key={c} className="mt-0.5 flex items-center gap-1 text-[11.5px] text-[#92400e]"><AlertTriangle className="size-3" aria-hidden />{c}</div>)}</td>
+                    <tr key={p.id} className="group align-top hover:bg-slate-50/70">
+                      {/* cột tên dính bên trái: cuộn ngang 15 cột vẫn biết đang xem dòng của ai */}
+                      <td className="sticky left-0 z-[1] min-w-52 bg-white px-3 py-2 shadow-[1px_0_0_#e2e8f0] group-hover:bg-slate-50">
+                        <div className="whitespace-nowrap font-medium">{p.ho_ten}</div><div className="text-[11.5px] text-slate-500">{p.ma_nv}{p.so_npt > 0 && ` · ${p.so_npt} NPT`}</div>
+                        {p.canh_bao.map((c) => <div key={c} className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-[#92400e] ring-1 ring-amber-200"><AlertTriangle className="size-3" aria-hidden />{c}</div>)}</td>
                       <td className="so px-3 py-2 text-right">{so(p.luong_thoa_thuan)}</td>
                       <td className="so px-3 py-2 text-right" title={`Nghỉ có lương ${Number(p.nghi_co_luong)} · không lương ${Number(p.nghi_khong_luong)}`}>
                         {Number(p.cong_huong_luong)}{Number(p.nghi_khong_luong) > 0 && <div className="text-[11px] text-rose-600">−{Number(p.nghi_khong_luong)} KL</div>}</td>
@@ -130,7 +136,7 @@ export default function BangLuong() {
                       <td className="so px-3 py-2 text-right">{so(p.bh_nld)}{Number(p.doan_phi) > 0 && <div className="text-[11px] text-slate-400">+ {so(p.doan_phi)} đoàn phí</div>}</td>
                       <td className="so px-3 py-2 text-right">{so(p.thue_tncn)}</td>
                       {TRU.map(([k]) => <td key={k} className="px-3 py-1.5 text-right"><OTien p={p} k={k} khoa={khoa || dang} luu={luu} /></td>)}
-                      <td className={clsx('so px-3 py-2 text-right font-bold', Number(p.thuc_linh) < 0 && 'text-rose-600')}>{so(p.thuc_linh)}</td>
+                      <td className={clsx('so bg-accent-50/40 px-3 py-2 text-right font-bold', Number(p.thuc_linh) < 0 && 'text-rose-600')}>{so(p.thuc_linh)}</td>
                     </tr>
                   ))}
                 </tbody>

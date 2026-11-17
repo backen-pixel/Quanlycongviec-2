@@ -23,7 +23,12 @@ import ThietKeLuong from './pages/ThietKeLuong';
 
 function CanDangNhap({ children, choPhepDoiMk }) {
   const { toi, dangTai } = useAuth();
-  if (dangTai) return <div className="flex h-full items-center justify-center text-slate-500">Đang tải…</div>;
+  if (dangTai) return (
+    <div role="status" className="flex h-full flex-col items-center justify-center gap-4">
+      <span className="grid size-12 animate-pulse place-items-center rounded-2xl bg-gradient-to-br from-accent-600 to-cham-500 text-lg font-extrabold text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,.6)]">Q</span>
+      <span className="text-[13px] font-medium text-slate-500">Đang mở QLCV2…</span>
+    </div>
+  );
   if (!toi) return <Navigate to="/dang-nhap" replace />;
   // đang dùng mật khẩu tạm: DB đã chặn mọi dữ liệu → chỉ cho vào trang đổi mật khẩu
   if (toi.phai_doi_mat_khau && !choPhepDoiMk) return <Navigate to="/doi-mat-khau" replace />;

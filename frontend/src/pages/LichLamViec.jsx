@@ -47,7 +47,7 @@ export default function LichLamViec() {
 
   return (
     <div className="p-4 md:p-8">
-      <DauTrang duong={['Chấm công & Lương', 'Lịch làm việc & Ngày lễ']} tieuDe="Lịch làm việc & Ngày lễ"
+      <DauTrang duong={['Nhân sự', 'Lịch làm việc & Ngày lễ']} tieuDe="Lịch làm việc & Ngày lễ"
         moTa={`Áp dụng cho ${congTy.ten}. Dùng để đếm ngày nghỉ trong đơn và tính công chuẩn của bảng lương.`} />
       <div className="mb-4 space-y-2"><BaoLoi>{loi}</BaoLoi>
         {tb && <p role="status" className="rounded border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-2 text-[13px] text-[#065f46]">{tb}</p>}</div>

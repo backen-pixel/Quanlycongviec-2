@@ -30,6 +30,7 @@ app.use('/api/lich', canDangNhap, require('./routes/lich'));
 app.use('/api/nghi-phep', canDangNhap, require('./routes/nghiPhep'));
 app.use('/api/bang-luong', canDangNhap, require('./routes/bangLuong'));
 app.use('/api/ban-ghi', canDangNhap, require('./routes/banGhi'));
+app.use('/api/chat', canDangNhap, require('./routes/chat'));
 app.use('/api', canDangNhap, require('./routes/nhatKy'));
 
 app.use('/api', (req, res) => res.status(404).json({ loi: 'Không có API này' }));

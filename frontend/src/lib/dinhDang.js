@@ -16,12 +16,13 @@ export const VAI_TRO = {
   nhan_vien: { nhan: 'Nhân viên', moTa: 'Xem hồ sơ đồng nghiệp (theo phạm vi được cấp)', mau: XAM },
 };
 
-/** Phạm vi của một ô ma trận quyền (vai_tro_quyen.pham_vi), hẹp → rộng. "tham_gia" ở module nhân sự = người mình quản lý trực tiếp. */
+/** Phạm vi của một ô ma trận quyền (vai_tro_quyen.pham_vi), hẹp → rộng = cấp quản lý (020):
+ *  Nhân viên < Quản lý nhóm < Quản lý khu vực (trong phòng ban) < Quản lý phòng ban < Quản lý công ty. */
 export const PHAM_VI = [
   ['ca_nhan', 'Chỉ bản thân'],
-  ['tham_gia', 'Người mình quản lý'],
-  ['phong_ban', 'Cùng phòng ban'],
-  ['khu_vuc', 'Cùng khu vực'],
+  ['tham_gia', 'Nhóm mình quản lý'],
+  ['khu_vuc', 'Khu vực mình (trong phòng ban)'],
+  ['phong_ban', 'Cả phòng ban'],
   ['cong_ty', 'Toàn công ty'],
 ];
 export const tenPhamVi = (ma) => PHAM_VI.find(([m]) => m === ma)?.[1] || ma;

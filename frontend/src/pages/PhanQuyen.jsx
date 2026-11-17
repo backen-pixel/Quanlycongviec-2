@@ -7,8 +7,9 @@ import { BaoLoi, DauTrang, HopThoai } from '../components/HuyHieu';
 import { PHAM_VI } from '../lib/dinhDang';
 
 // Quyền trên bản ghi module: "cá nhân" = mình phụ trách, "tham gia" = mình có tên trên bản ghi.
-const PHAM_VI_BAN_GHI = { ca_nhan: 'Mình phụ trách', tham_gia: 'Mình phụ trách / tham gia' };
+const PHAM_VI_BAN_GHI = { ca_nhan: 'Mình phụ trách', tham_gia: 'Mình tham gia + nhóm mình quản lý' };
 
+const chuCai = (t) => t.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 const CHAM = ['bg-red-600', 'bg-accent-600', 'bg-emerald-600', 'bg-navy-900', 'bg-amber-500', 'bg-violet-600', 'bg-slate-400'];
 
 function CongTac({ bat, doi, khoa, nhan }) {
@@ -84,7 +85,7 @@ export default function PhanQuyen() {
 
   return (
     <div className="p-4 pb-28 md:p-8 md:pb-28">
-      <DauTrang duong={['Bảo mật & hệ thống', 'RBAC engine']} tieuDe="Quản lý Phân quyền & Vai trò người dùng (RBAC)"
+      <DauTrang duong={['Hệ thống', 'Phân quyền (RBAC)']} tieuDe="Phân quyền & Vai trò"
         moTa={`Ma trận quyền truy cập cho từng nhóm vai trò của hệ sinh thái "${congTy.he_sinh_thai.ten}". Không ảnh hưởng hệ sinh thái khác.`}>
         {sua && <>
           <button onClick={() => setHop({ chep: vt.ma })} className="nut nut-phu"><Copy className="size-4" aria-hidden />Nhân bản quyền (Clone)</button>
@@ -105,9 +106,10 @@ export default function PhanQuyen() {
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm nhóm vai trò hoặc mã quyền" className="o-nhap !h-10 pl-9" /></label>
           {d.vai_tro.filter((v) => !q || `${v.ten} ${v.ma}`.toLowerCase().includes(q.toLowerCase())).map((v, i) => (
-            <button key={v.ma} onClick={() => setChon(v.ma)} className={clsx('the block w-full p-4 text-left', vt.ma === v.ma && '!border-2 !border-accent-600')}>
-              <div className="flex items-start gap-2.5">
-                <span className={clsx('mt-1.5 size-2.5 shrink-0 rounded-full', CHAM[i % CHAM.length])} aria-hidden />
+            <button key={v.ma} onClick={() => setChon(v.ma)} aria-pressed={vt.ma === v.ma}
+              className={clsx('the block w-full p-4 text-left transition-shadow', vt.ma === v.ma ? '!border-accent-600 ring-2 ring-accent-600/20' : 'hover:!border-slate-300')}>
+              <div className="flex items-start gap-3">
+                <span className={clsx('flex size-9 shrink-0 items-center justify-center rounded-lg text-[13px] font-bold text-white', CHAM[i % CHAM.length])} aria-hidden>{chuCai(v.ten)}</span>
                 <div className="min-w-0 flex-1">
                   <div className={clsx('font-semibold', vt.ma === v.ma && 'text-accent-700')}>{v.ten}</div>
                   <div className="text-[13px] text-slate-500">{v.mo_ta || '—'}</div>
@@ -125,29 +127,38 @@ export default function PhanQuyen() {
 
         <section className="min-w-0 space-y-4">
           <div className="the flex flex-wrap items-start justify-between gap-4 p-5">
-            <div>
-              <div className="nhan-nho !text-accent-600">Cấu hình đối tượng · <span className="font-mono">Mã vai trò: {vt.ma}</span></div>
-              <h2 className="mt-1 text-xl font-bold tracking-[-0.02em]">Thiết lập quyền: {vt.ten}</h2>
-              <p className="text-[13px] text-slate-500">Điều chỉnh phạm vi đọc / ghi và tác vụ trên dữ liệu của hệ sinh thái.</p>
+            <div className="flex items-start gap-3">
+              <span className={clsx('flex size-12 shrink-0 items-center justify-center rounded-xl text-base font-bold text-white shadow-[0_8px_18px_-8px_rgba(15,23,42,.5)]', CHAM[d.vai_tro.indexOf(vt) % CHAM.length])} aria-hidden>{chuCai(vt.ten)}</span>
+              <div>
+                <div className="nhan-nho !text-accent-600">Cấu hình vai trò · <span className="font-mono normal-case">{vt.ma}</span></div>
+                <h2 className="mt-1 text-xl font-bold tracking-[-0.02em]">Thiết lập quyền: {vt.ten}</h2>
+                <p className="text-[13px] text-slate-500">Điều chỉnh phạm vi đọc / ghi và tác vụ trên dữ liệu của hệ sinh thái.</p>
+              </div>
             </div>
-            <p className="max-w-sm rounded bg-slate-50 p-3 text-xs text-slate-600"><b>Phạm vi dữ liệu</b> chọn theo từng quyền: chỉ bản thân, người mình quản lý trực tiếp,
-              cùng phòng ban, cùng khu vực hoặc toàn công ty — xét theo vị trí hiện tại của người được xem.</p>
+            <p className="max-w-sm rounded bg-slate-50 p-3 text-xs text-slate-600"><b>Phạm vi = cấp quản lý</b>, hẹp → rộng: bản thân (Nhân viên) ·
+              nhóm mình quản lý trực tiếp (Quản lý nhóm) · khu vực mình trong phòng ban (Quản lý khu vực) · cả phòng ban (Quản lý phòng ban) ·
+              toàn công ty (Quản lý công ty). Quản trị hệ sinh thái thấy mọi công ty. Xét theo vị trí hiện tại của người được xem.</p>
           </div>
 
-          <div className="the overflow-hidden">
+          <div className="the overflow-clip">
             <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-accent-50 px-5 py-3">
               <span className="nhan-nho !text-navy-800">Ma trận phân quyền chi tiết</span>
               <span className="so rounded bg-white px-2 py-0.5 text-xs">{Object.keys(nhap).length} quyền đã chọn / {d.quyen.length} khả dụng</span>
               <span className="ml-auto flex items-center gap-3 text-xs text-slate-600"><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-accent-600" />Quyền được cấp</span><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-slate-300" />Bị hạn chế</span></span>
             </div>
             {nhom.map(([ten, ds]) => (
-              <div key={ten} className="border-b border-slate-200 p-5 last:border-b-0">
-                <div className="mb-3 flex items-center justify-between"><h3 className="font-semibold">Phân hệ: {ten}</h3>
-                  <span className="rounded bg-accent-50 px-2 py-0.5 text-xs font-semibold text-navy-800">{ds.filter((x) => nhap[x.ma]).length} / {ds.length} kích hoạt</span></div>
-                <div className="grid gap-3 2xl:grid-cols-2">
+              <div key={ten} className="border-b border-slate-200 last:border-b-0">
+                {/* đầu nhóm dính khi cuộn: ma trận dài vẫn biết đang ở phân hệ nào */}
+                <div className="sticky top-0 z-[2] flex items-center gap-3 border-b border-slate-100 bg-white/90 px-5 py-3 backdrop-blur">
+                  <h3 className="min-w-0 flex-1 truncate font-semibold">Phân hệ: {ten}</h3>
+                  <span className="hidden h-1.5 w-20 overflow-hidden rounded-full bg-slate-100 sm:block" aria-hidden>
+                    <span className="block h-full rounded-full bg-accent-600 transition-[width]" style={{ width: `${(ds.filter((x) => nhap[x.ma]).length / ds.length) * 100}%` }} /></span>
+                  <span className="so shrink-0 text-xs font-semibold text-navy-800">{ds.filter((x) => nhap[x.ma]).length} / {ds.length} kích hoạt</span></div>
+                <div className="grid gap-3 p-5 2xl:grid-cols-2">
                   {ds.map((x) => (
-                    <div key={x.ma} className="flex items-center justify-between gap-4 rounded bg-slate-50 p-4">
-                      <div><div className="flex items-center gap-2 font-semibold">{x.ten}{(x.ma === 'nhan_vien.xem_rieng_tu' || x.ma.endsWith('.xem_nhay_cam')) && <Lock className="size-3.5 text-red-500" aria-label="Dữ liệu nhạy cảm" />}</div>
+                    <div key={x.ma} className={clsx('flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border-l-[3px] p-4 transition-colors sm:flex-nowrap',
+                      nhap[x.ma] ? 'border-accent-600 bg-white ring-1 ring-slate-200' : 'border-transparent bg-slate-50 [&_.ten-quyen]:text-slate-500')}>
+                      <div className="min-w-0"><div className="ten-quyen flex items-center gap-2 font-semibold">{x.ten}{(x.ma === 'nhan_vien.xem_rieng_tu' || x.ma.endsWith('.xem_nhay_cam')) && <Lock className="size-3.5 text-red-500" aria-label="Dữ liệu nhạy cảm" />}</div>
                         <div className="text-[13px] text-slate-500">{x.mo_ta}</div><div className="font-mono text-[11px] text-slate-400">{x.ma}</div></div>
                       {x.ap_pham_vi
                         ? <select value={nhap[x.ma] || ''} onChange={(e) => dat(x.ma, e.target.value)} disabled={khoa} aria-label={`Phạm vi: ${x.ten}`}

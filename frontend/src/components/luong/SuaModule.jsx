@@ -5,8 +5,10 @@ import api, { loiCua } from '../../lib/api';
 import { BaoLoi, HopThoai } from '../HuyHieu';
 import { LOAI_BUOC, MAU, TEN_MAU } from './mau';
 
-/** Tạo / sửa module và danh sách giai đoạn. Bỏ một giai đoạn = ngừng (DB giữ lại cho luồng cũ). */
-export default function SuaModule({ hst, module: m, dong, xong }) {
+/** Tạo / sửa module, giai đoạn và công ty dùng module (thay "khối" QLCV1). Bỏ một giai đoạn = ngừng (DB giữ lại cho luồng cũ). */
+export default function SuaModule({ hst, module: m, dsCongTy = [], dong, xong }) {
+  const [chon, setChon] = useState(() => new Set(m?.cong_ty_ids ?? dsCongTy.map((c) => c.id)));
+  const batTat = (id) => { const s = new Set(chon); if (s.has(id)) s.delete(id); else s.add(id); setChon(s); };
   const [f, setF] = useState({ ten: m?.ten || '', mo_ta: m?.mo_ta || '', mau: m?.mau || 'tim' });
   const [buoc, setBuoc] = useState(m?.buoc.map(({ id, ten, loai }) => ({ id, ten, loai }))
     || [{ ten: 'Tiếp nhận', loai: 'bat_dau' }, { ten: 'Đang xử lý', loai: 'thuong' }, { ten: 'Hoàn thành', loai: 'thang' }]);
@@ -19,7 +21,8 @@ export default function SuaModule({ hst, module: m, dong, xong }) {
     setDangGui(true); setLoi('');
     try {
       const body = { he_sinh_thai_id: hst, ...f, mo_ta: f.mo_ta || null, buoc };
-      if (m) await api.put(`/luong/module/${m.id}`, body); else await api.post('/luong/module', body);
+      const id = m ? (await api.put(`/luong/module/${m.id}`, body), m.id) : (await api.post('/luong/module', body)).data.id;
+      await api.put(`/luong/module/${id}/cong-ty`, { cong_ty_ids: [...chon] });
       xong();
     } catch (e) { setLoi(loiCua(e)); setDangGui(false); }
   }
@@ -54,6 +57,15 @@ export default function SuaModule({ hst, module: m, dong, xong }) {
       </ol>
       {buoc.length < 30 && <button onClick={() => setBuoc([...buoc, { ten: '', loai: 'thuong' }])} className="nut nut-phu mt-3"><Plus className="size-4" aria-hidden />Thêm giai đoạn</button>}
       <p className="mt-3 text-[12px] text-slate-500">Cần đúng một giai đoạn <b>Bắt đầu</b>. Giai đoạn bỏ đi không mất hẳn — luồng đã phát hành vẫn chạy được.</p>
+      {dsCongTy.length > 0 && (
+        <fieldset className="mt-5">
+          <legend className="nhan-truong">Công ty dùng module này</legend>
+          <p className="-mt-1 mb-2 text-[12px] text-slate-500">Công ty bỏ chọn sẽ không thấy module trên menu và không tạo được bản ghi mới; bản ghi cũ vẫn giữ.</p>
+          <div className="flex flex-wrap gap-2">{dsCongTy.map((c) => (
+            <label key={c.id} className={clsx('flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] ring-1', chon.has(c.id) ? 'bg-accent-50 font-semibold text-accent-700 ring-accent-600/40' : 'text-slate-600 ring-slate-200')}>
+              <input type="checkbox" checked={chon.has(c.id)} onChange={() => batTat(c.id)} className="size-4 accent-accent-600" />{c.ten}</label>))}</div>
+        </fieldset>
+      )}
       <div className="mt-3"><BaoLoi>{loi}</BaoLoi></div>
     </HopThoai>
   );

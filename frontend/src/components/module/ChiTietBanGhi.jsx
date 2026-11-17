@@ -92,8 +92,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end" role="dialog" aria-modal="true" aria-label="Chi tiết bản ghi">
-      <div className="absolute inset-0 bg-navy-900/40 backdrop-blur-[2px]" onClick={dong} />
-      <div className="relative flex h-full w-full max-w-5xl flex-col bg-slate-50 shadow-2xl">
+      <div className="hien-mo absolute inset-0 bg-navy-900/40 backdrop-blur-[2px]" onClick={dong} />
+      <div className="truot-phai relative flex h-full w-full max-w-5xl flex-col bg-slate-50 shadow-2xl">
         <header className="flex items-start gap-3 border-b border-slate-200 bg-white px-5 py-4">
           <div className="min-w-0 flex-1">
             <div className="text-[12px] font-semibold text-slate-500">{module.ten} · #{d?.so}</div>

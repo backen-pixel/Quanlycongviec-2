@@ -1,11 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
 import {
-  Bell, BookUser, Building2, CalendarDays, CalendarOff, KeyRound, ChevronDown, CircleHelp, ClipboardList, History, LayoutGrid, LogIn, LogOut, Menu, Network,
-  Ellipsis, Boxes, Factory, Handshake, Truck,
-  Receipt, Search, Settings, ShieldCheck, Store, UserPlus, Users, Wallet, X,
-  Workflow,
+  Bell, BookUser, Building2, Check, ChevronDown, ChevronsUpDown, CircleHelp, KeyRound, LayoutGrid, LogOut, Menu, Search, X,
 } from 'lucide-react';
 import api from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -13,38 +10,10 @@ import { useSucKhoe } from '../lib/useSucKhoe';
 import { ChuCai } from '../components/HuyHieu';
 import { chuCaiDau } from '../lib/dinhDang';
 import { moTaNhatKy } from '../lib/nhatKy';
-import { MAU, useModules } from '../lib/module';
-
-// Biểu tượng module có sẵn; module tự tạo dùng Boxes.
-const ICON_MODULE = { crm: Handshake, san_xuat: Factory, ldvc: Truck };
-
-// Nhóm menu theo bản Stitch. Mục chưa có màn → "Sắp có", không bấm được (không dẫn tới trang giả).
-const NHOM = [
-  { ten: 'Trung tâm điều hành', muc: [{ to: '/tong-quan', nhan: 'App Hub & Tổng quan', icon: LayoutGrid }] },
-  { ten: 'Quản trị nhân lực', muc: [
-    { to: '/nhan-vien', nhan: 'Danh sách nhân viên', icon: Users, end: true },
-    { to: '/nhan-vien/them', nhan: 'Thêm mới nhân sự', icon: UserPlus, quyen: 'nhan_vien.them' },
-    { to: '/chuc-danh', nhan: 'Danh mục chức danh', icon: ClipboardList },
-    { to: '/to-chuc', nhan: 'Sơ đồ tổ chức', icon: Network },
-    { to: '/thue', nhan: 'Thuế, BH & Lương vùng', icon: Receipt },
-  ] },
-  { ten: 'Chấm công & Lương', muc: [
-    { to: '/nghi-phep', nhan: 'Nghỉ phép', icon: CalendarOff },
-    { to: '/bang-luong', nhan: 'Bảng lương & phiếu lương', icon: Wallet },
-    { to: '/lich-lam-viec', nhan: 'Lịch làm việc & Ngày lễ', icon: CalendarDays },
-    { nhan: 'Chấm công', icon: ClipboardList, sapCo: true },
-  ] },
-  { ten: 'Vận hành', muc: [{ to: '/quy-trinh', nhan: 'Quy trình liên module', icon: Workflow }] },
-  { ten: 'Bảo mật & hệ thống', muc: [
-    { to: '/phan-quyen', nhan: 'Phân quyền & Vai trò', icon: ShieldCheck },
-    { to: '/nhat-ky', nhan: 'Nhật ký truy cập', icon: History, quyen: 'nhat_ky.xem' },
-    { to: '/cau-hinh', nhan: 'Cấu hình công ty', icon: Settings },
-  ] },
-  { ten: 'Xác thực & tài khoản', muc: [
-    { to: '/dang-ky', nhan: 'Đăng ký Workspace mới', icon: Store },
-    { nhan: 'Đổi tài khoản', icon: LogIn, dangXuat: true },
-  ] },
-];
+import { MAU } from '../lib/module';
+import { cheHienTai, SAP_CO, usePhanHe } from '../lib/phanHe';
+import { ChatProvider } from '../lib/chat';
+import BongBongChat from '../components/chat/BongBongChat';
 
 function useDong(mo, setMo) {
   const ref = useRef(null);
@@ -202,56 +171,93 @@ function Logo({ toi }) {
   );
 }
 
-// Nhóm menu đầy đủ: nhóm tĩnh + module nghiệp vụ mình có quyền xem (CRM, Sản xuất, LĐVC, module tự tạo).
-function useNhomMenu() {
-  const { coQuyen, congTy } = useAuth();
-  const dsModule = (useModules(congTy?.id) || []).filter((m) => coQuyen(`${m.ma}.xem`));
-  const nhom = dsModule.length ? [NHOM[0], { ten: 'Kinh doanh & vận hành', muc: dsModule.map((m) => ({ to: `/m/${m.ma}`, nhan: m.ten, icon: ICON_MODULE[m.ma] || Boxes, mau: m.mau || 'xanh' })) }, ...NHOM.slice(1)] : NHOM;
-  return nhom.map((n) => ({ ...n, muc: n.muc.filter((m) => !m.quyen || coQuyen(m.quyen)) }));
+// Mục menu đang chọn: mục "kiểu xem" của module so theo ?che=, còn lại theo đường dẫn.
+function useDangChon() {
+  const loc = useLocation();
+  return (m, isActive) => (m.che ? loc.pathname === m.to.split('?')[0] && cheHienTai(m.to.split('/')[2].split('?')[0], loc.search) === m.che : isActive);
+}
+
+/** Ô biểu tượng màu của một phân hệ. */
+function IconPhanHe({ ph, co = 'size-8' }) {
+  const Icon = ph?.icon || LayoutGrid;
+  return <span className={clsx('flex shrink-0 items-center justify-center rounded-lg text-white', co, ph ? (MAU[ph.mau] || MAU.xanh).cham : 'bg-gradient-to-br from-accent-600 to-cham-500')}><Icon className="size-[18px]" aria-hidden /></span>;
+}
+
+/** Nút chuyển phân hệ ở đầu thanh bên. */
+function ChuyenPhanHe({ ds, hienTai, dong }) {
+  const [mo, setMo] = useState(false);
+  const ref = useDong(mo, setMo);
+  const muc = 'flex items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] font-medium text-slate-300 hover:bg-white/5 hover:text-white';
+  return (
+    <div ref={ref} className="relative mx-3 mt-4">
+      <button onClick={() => setMo(!mo)} aria-expanded={mo} aria-haspopup="menu"
+        className="flex w-full items-center gap-3 rounded-xl bg-white/5 px-3 py-2.5 text-left ring-1 ring-white/10 transition hover:bg-white/10">
+        <IconPhanHe ph={hienTai} />
+        <span className="min-w-0 flex-1"><span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Phân hệ</span>
+          <span className="block truncate text-[14px] font-semibold text-white">{hienTai?.ten || 'Trang chủ'}</span></span>
+        <ChevronsUpDown className="size-4 text-slate-400" aria-hidden />
+      </button>
+      {mo && (
+        <div role="menu" className="absolute inset-x-0 top-full z-30 mt-1.5 space-y-0.5 rounded-xl bg-navy-950 p-1.5 shadow-2xl ring-1 ring-white/10">
+          <Link role="menuitem" to="/tong-quan" onClick={() => { setMo(false); dong?.(); }} className={muc}><IconPhanHe co="size-7" />Trang chủ · App Hub</Link>
+          {ds.map((ph) => (
+            <Link role="menuitem" key={ph.ma} to={ph.vao} onClick={() => { setMo(false); dong?.(); }} className={clsx(muc, ph.ma === hienTai?.ma && 'bg-white/10 text-white')}>
+              <IconPhanHe ph={ph} co="size-7" /><span className="min-w-0 flex-1 truncate">{ph.ten}</span>{ph.ma === hienTai?.ma && <Check className="size-4" aria-hidden />}
+            </Link>))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 function ThanhBen({ dong }) {
-  const { coQuyen, dangXuat, congTy, toi, chonCongTy } = useAuth();
+  const { dangXuat, congTy, toi, chonCongTy } = useAuth();
+  const { ds, hienTai } = usePhanHe();
+  const dangChon = useDangChon();
   const muc = 'flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] font-medium transition-colors';
-  const nhom = useNhomMenu();
+  const sang = 'bg-gradient-to-r from-accent-600 to-cham-500 text-white shadow-[0_8px_20px_-10px_rgba(99,102,241,.9)]';
+  const ve = (m) => {
+    const Icon = m.icon;
+    if (m.sapCo) return (
+      <span key={m.nhan} className={clsx(muc, 'cursor-not-allowed text-slate-500')} title="Chức năng chưa có">
+        <Icon className="size-[18px] shrink-0" aria-hidden /><span className="truncate">{m.nhan}</span><span className="ml-auto shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-slate-400">Sắp có</span>
+      </span>);
+    if (m.dangXuat) return (
+      <button key={m.nhan} onClick={dangXuat} className={clsx(muc, 'text-left hover:bg-white/5 hover:text-white')}><Icon className="size-[18px]" aria-hidden /> {m.nhan}</button>);
+    return (
+      <NavLink key={m.to} to={m.to} end={m.end} onClick={dong} className={({ isActive }) => clsx(muc, dangChon(m, isActive) ? sang : 'hover:bg-white/5 hover:text-white')}>
+        <Icon className="size-[18px]" aria-hidden /> {m.nhan}
+      </NavLink>);
+  };
   return (
     <nav className="flex h-full flex-col bg-gradient-to-b from-navy-900 to-navy-950 text-slate-300" aria-label="Menu chính">
-      <div className="px-5 pb-2 pt-5"><Logo toi /></div>
+      <div className="px-5 pb-1 pt-5"><Logo toi /></div>
       {dong && toi.cong_ty.length > 1 && (
         <label className="mx-3 mt-3 block lg:hidden"><span className="mb-1 block px-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500">Công ty đang làm việc</span>
           <select value={congTy?.id || ''} onChange={(e) => { chonCongTy(e.target.value); dong(); }}
             className="h-10 w-full rounded-lg border border-white/10 bg-white/5 px-3 text-[13px] font-semibold text-white">
             {toi.cong_ty.map((c) => <option key={c.id} value={c.id} className="text-slate-900">{c.ten}</option>)}</select></label>
       )}
+      <ChuyenPhanHe ds={ds} hienTai={hienTai} dong={dong} />
       <div className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
-        {nhom.map((n) => (
+        {hienTai ? hienTai.nhom.map((n) => (
           <div key={n.ten}>
             <div className="mb-2 px-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500">{n.ten}</div>
+            <div className="flex flex-col gap-1">{n.muc.map(ve)}</div>
+          </div>
+        )) : (
+          <div>
+            <div className="flex flex-col gap-1">{ve({ to: '/tong-quan', nhan: 'App Hub & Tổng quan', icon: LayoutGrid, end: true })}</div>
+            <div className="mb-2 mt-6 px-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500">Phân hệ</div>
             <div className="flex flex-col gap-1">
-              {n.muc.filter((m) => !m.quyen || coQuyen(m.quyen)).map((m) => {
-                const Icon = m.icon;
-                if (m.sapCo) return (
-                  <span key={m.nhan} className={clsx(muc, 'cursor-not-allowed text-slate-500')} title="Phân hệ chưa có">
-                    <Icon className="size-[18px] shrink-0" aria-hidden /><span className="truncate">{m.nhan}</span><span className="ml-auto shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-slate-400">Sắp có</span>
-                  </span>
-                );
-                if (m.dangXuat) return (
-                  <button key={m.nhan} onClick={dangXuat} className={clsx(muc, 'text-left hover:bg-white/5 hover:text-white')}>
-                    <Icon className="size-[18px]" aria-hidden /> {m.nhan}
-                  </button>
-                );
-                return (
-                  <NavLink key={m.to} to={m.to} end={m.end} onClick={dong}
-                    className={({ isActive }) => clsx(muc, isActive
-                      ? 'bg-gradient-to-r from-accent-600 to-cham-500 text-white shadow-[0_8px_20px_-10px_rgba(99,102,241,.9)]'
-                      : 'hover:bg-white/5 hover:text-white')}>
-                    <Icon className="size-[18px]" aria-hidden /> {m.nhan}
-                  </NavLink>
-                );
-              })}
+              {ds.map((ph) => (
+                <Link key={ph.ma} to={ph.vao} onClick={dong} className={clsx(muc, 'hover:bg-white/5 hover:text-white')}>
+                  <IconPhanHe ph={ph} co="size-6" /><span className="min-w-0 flex-1"><span className="block truncate">{ph.ten}</span><span className="block truncate text-[11px] text-slate-500">{ph.phu}</span></span>
+                </Link>))}
+              {SAP_CO.map((p) => ve({ nhan: p.ten, icon: p.icon, sapCo: true }))}
             </div>
           </div>
-        ))}
+        )}
       </div>
       <div className="m-3 rounded-xl bg-white/5 p-3 text-xs ring-1 ring-white/10">
         <div className="flex items-center gap-1.5 font-semibold text-white"><span className="size-2 rounded-full bg-emerald-400 shadow-[0_0_0_3px_rgba(52,211,153,.2)]" aria-hidden />QLCV2 v0.5</div>
@@ -262,13 +268,13 @@ function ThanhBen({ dong }) {
 }
 
 // Màu ô biểu tượng theo nhóm (bảng "Thêm" trên điện thoại)
-const TONG_NHOM = ['bg-indigo-50 text-indigo-600', 'bg-blue-50 text-blue-600', 'bg-sky-50 text-sky-600', 'bg-emerald-50 text-emerald-600',
-  'bg-violet-50 text-violet-600', 'bg-slate-100 text-slate-600', 'bg-amber-50 text-amber-600'];
+const TONG_NHOM = ['bg-blue-50 text-blue-600', 'bg-emerald-50 text-emerald-600', 'bg-amber-50 text-amber-600', 'bg-violet-50 text-violet-600', 'bg-sky-50 text-sky-600'];
 
-/** Điện thoại: bảng trượt từ dưới lên, lưới biểu tượng theo nhóm (thay menu trượt trái). Vuốt xuống ở phần đầu để đóng. */
+/** Điện thoại: bảng trượt từ dưới lên — chức năng của phân hệ đang mở + chuyển phân hệ. Vuốt xuống ở phần đầu để đóng. */
 function BangThem({ dong }) {
   const { toi, congTy, chonCongTy, dangXuat, laQuanTriHst, tenVaiTro } = useAuth();
-  const nhom = useNhomMenu();
+  const { ds: dsPh, hienTai } = usePhanHe();
+  const dangChon = useDangChon();
   const [hien, setHien] = useState(false);
   const [tim, setTim] = useState('');
   const [keo, setKeo] = useState(0);
@@ -277,8 +283,12 @@ function BangThem({ dong }) {
   const dongMuot = () => { setHien(false); setTimeout(dong, 200); };
   useEffect(() => { const f = (e) => e.key === 'Escape' && dong(); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [dong]);
   const t = tim.trim().toLowerCase();
-  const ds = nhom.map((n, i) => ({ ...n, tong: TONG_NHOM[i % TONG_NHOM.length], muc: n.muc.filter((m) => !m.dangXuat && (!t || m.nhan.toLowerCase().includes(t))) }))
-    .filter((n) => n.muc.length);
+  const khop = (s) => !t || s.toLowerCase().includes(t);
+  // đang tìm: tìm trong mọi phân hệ; không tìm: chỉ phân hệ đang mở
+  const nguon = t ? dsPh : hienTai ? [hienTai] : [];
+  const ds = nguon.flatMap((ph) => ph.nhom.map((n, i) => ({ ten: t ? `${ph.ten} · ${n.ten}` : n.ten, tong: TONG_NHOM[i % TONG_NHOM.length],
+    muc: n.muc.filter((m) => !m.dangXuat && khop(m.nhan)) }))).filter((n) => n.muc.length);
+  const phLoc = dsPh.filter((ph) => khop(ph.ten));
   const vaiTro = laQuanTriHst() ? 'Quản trị hệ sinh thái' : tenVaiTro(toi.vai_tro?.[congTy?.id]);
   const keoDau = {
     onTouchStart: (e) => { y0.current = e.touches[0].clientY; },
@@ -286,6 +296,7 @@ function BangThem({ dong }) {
     onTouchEnd: () => { if (keo > 110) dongMuot(); setKeo(0); y0.current = null; },
   };
   const o = 'flex flex-col items-center gap-1.5 rounded-xl p-1 text-center';
+  const oIcon = (Icon, cls) => <span className={clsx('relative flex size-12 items-center justify-center rounded-2xl', cls)}><Icon className="size-[22px]" aria-hidden /></span>;
   return (
     <div className="fixed inset-0 z-50 md:hidden">
       <div className={clsx('absolute inset-0 bg-navy-900/50 backdrop-blur-[2px] transition-opacity duration-200', hien ? 'opacity-100' : 'opacity-0')} onClick={dongMuot} />
@@ -295,12 +306,13 @@ function BangThem({ dong }) {
         <div {...keoDau} className="shrink-0 cursor-grab px-5 pb-3 pt-2.5">
           <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-300" aria-hidden />
           <div className="flex items-center gap-3">
-            <h2 className="flex-1 text-[17px] font-bold">Tất cả chức năng</h2>
+            {hienTai && <IconPhanHe ph={hienTai} />}
+            <h2 className="flex-1 text-[17px] font-bold">{hienTai ? hienTai.ten : 'Tất cả phân hệ'}</h2>
             <button onClick={dongMuot} className="rounded-full bg-slate-100 p-1.5 text-slate-600" aria-label="Đóng"><X className="size-4" /></button>
           </div>
           <label className="relative mt-3 block">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
-            <input type="search" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm chức năng…" aria-label="Tìm chức năng"
+            <input type="search" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm chức năng trong mọi phân hệ…" aria-label="Tìm chức năng"
               className="h-10 w-full rounded-xl bg-slate-100 pl-9 pr-3 text-[14px] focus:bg-white focus:outline-none focus:ring-2 focus:ring-accent-600/40" />
           </label>
           {toi.cong_ty.length > 1 && !t && (
@@ -320,26 +332,33 @@ function BangThem({ dong }) {
               <h3 className="mb-2 px-1 text-[11px] font-bold uppercase tracking-[0.1em] text-slate-400">{n.ten}</h3>
               <div className="grid grid-cols-4 gap-x-1 gap-y-3">
                 {n.muc.map((m) => {
-                  const Icon = m.icon;
-                  const oIcon = (cls) => (
-                    <span className={clsx('relative flex size-12 items-center justify-center rounded-2xl', cls)}>
-                      <Icon className="size-[22px]" aria-hidden />
-                    </span>);
                   if (m.sapCo) return (
-                    <span key={m.nhan} className={clsx(o, 'opacity-50')} title="Phân hệ chưa có">{oIcon('bg-slate-100 text-slate-400')}
+                    <span key={m.nhan} className={clsx(o, 'opacity-50')} title="Chức năng chưa có">{oIcon(m.icon, 'bg-slate-100 text-slate-400')}
                       <span className="text-[11px] font-medium leading-tight text-slate-500">{m.nhan}</span>
                       <span className="-mt-1 rounded-full bg-slate-100 px-1.5 text-[9.5px] font-semibold text-slate-500">Sắp có</span></span>);
                   return (
                     <NavLink key={m.to} to={m.to} end={m.end} onClick={dong} className={o}>
                       {({ isActive }) => <>
-                        {oIcon(clsx(m.mau ? [MAU[m.mau].nen, MAU[m.mau].chu] : n.tong, isActive && 'ring-2 ring-accent-600 ring-offset-2'))}
-                        <span className={clsx('line-clamp-2 text-[11px] font-medium leading-tight', isActive ? 'text-accent-700' : 'text-slate-700')}>{m.nhan}</span></>}
+                        {oIcon(m.icon, clsx(n.tong, dangChon(m, isActive) && 'ring-2 ring-accent-600 ring-offset-2'))}
+                        <span className={clsx('line-clamp-2 text-[11px] font-medium leading-tight', dangChon(m, isActive) ? 'text-accent-700' : 'text-slate-700')}>{m.nhan}</span></>}
                     </NavLink>);
                 })}
               </div>
             </section>
           ))}
-          {!ds.length && <p className="py-10 text-center text-[13px] text-slate-500">Không có chức năng phù hợp</p>}
+          {phLoc.length > 0 && (
+            <section>
+              <h3 className="mb-2 px-1 text-[11px] font-bold uppercase tracking-[0.1em] text-slate-400">{hienTai ? 'Chuyển phân hệ' : 'Phân hệ'}</h3>
+              <div className="grid grid-cols-4 gap-x-1 gap-y-3">
+                {!t && <Link to="/tong-quan" onClick={dong} className={o}>{oIcon(LayoutGrid, 'bg-gradient-to-br from-accent-600 to-cham-500 text-white')}<span className="text-[11px] font-medium leading-tight text-slate-700">Trang chủ</span></Link>}
+                {phLoc.map((ph) => (
+                  <Link key={ph.ma} to={ph.vao} onClick={dong} className={o}>
+                    {oIcon(ph.icon, clsx((MAU[ph.mau] || MAU.xanh).cham, 'text-white', ph.ma === hienTai?.ma && 'ring-2 ring-accent-600 ring-offset-2'))}
+                    <span className="line-clamp-2 text-[11px] font-medium leading-tight text-slate-700">{ph.ten}</span></Link>))}
+              </div>
+            </section>
+          )}
+          {!ds.length && !phLoc.length && <p className="py-10 text-center text-[13px] text-slate-500">Không có chức năng phù hợp</p>}
         </div>
 
         <div className="shrink-0 border-t border-slate-100 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3">
@@ -358,27 +377,37 @@ function BangThem({ dong }) {
   );
 }
 
-// Thanh nút dưới đáy cho điện thoại (< md): 4 mục hay dùng + "Thêm" mở menu đầy đủ.
-const DAY = [
-  { to: '/tong-quan', nhan: 'Tổng quan', icon: LayoutGrid },
-  { to: '/nhan-vien', nhan: 'Nhân viên', icon: Users },
-  { to: '/nghi-phep', nhan: 'Nghỉ phép', icon: CalendarOff },
-  { to: '/bang-luong', nhan: 'Lương', icon: Wallet },
-];
+/** Thanh nút dưới đáy (điện thoại): Trang chủ + tối đa 3 mục chính của phân hệ đang mở (ở App Hub: 3 phân hệ đầu) + "Thêm". */
 function ThanhDay({ moMenu }) {
+  const { ds, hienTai } = usePhanHe();
+  const dangChon = useDangChon();
+  const muc = hienTai
+    ? hienTai.nhom.flatMap((n) => n.muc).filter((m) => m.chinh && m.to).slice(0, 3)
+    : ds.slice(0, 3).map((ph) => ({ to: ph.vao, nhan: ph.ten, icon: ph.icon }));
   const o = 'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[10.5px] font-semibold';
-  return (
-    <nav aria-label="Menu nhanh" className="flex h-16 shrink-0 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md print:hidden md:hidden">
-      {DAY.map(({ to, nhan, icon: Icon }) => (
-        <NavLink key={to} to={to} className={({ isActive }) => clsx(o, isActive ? 'text-accent-600' : 'text-slate-500')}>
-          {({ isActive }) => <>
-            <span className={clsx('flex h-7 w-12 items-center justify-center rounded-full transition-colors', isActive && 'bg-accent-50')}><Icon className="size-5" aria-hidden /></span>
-            <span className="truncate">{nhan}</span></>}
-        </NavLink>
-      ))}
-      <button onClick={moMenu} className={clsx(o, 'text-slate-500')} aria-label="Tất cả chức năng" aria-haspopup="dialog">
-        <span className="flex h-7 w-12 items-center justify-center"><Ellipsis className="size-5" aria-hidden /></span><span>Thêm</span>
+  const nut = [{ to: '/tong-quan', nhan: 'Trang chủ', icon: LayoutGrid, end: true }, ...muc].map((m) => {
+    const Icon = m.icon;
+    return (
+      <NavLink key={m.to} to={m.to} end={m.end} className={({ isActive }) => clsx(o, dangChon(m, isActive) ? 'text-accent-600' : 'text-slate-500')}>
+        {({ isActive }) => <>
+          <span className={clsx('flex h-7 w-12 items-center justify-center rounded-full transition-colors', dangChon(m, isActive) && 'bg-accent-50')}><Icon className="size-5" aria-hidden /></span>
+          <span className="max-w-full truncate px-0.5">{m.nhanNgan || m.nhan}</span></>}
+      </NavLink>);
+  });
+  // "Thêm" là nút tròn nổi ở giữa: ngón cái chạm dễ nhất, mở bảng mọi chức năng
+  const giua = (
+    <div key="them" className="flex min-w-0 flex-1 justify-center">
+      <button onClick={moMenu} aria-label="Tất cả chức năng" aria-haspopup="dialog"
+        className="-mt-5 flex flex-col items-center gap-0.5 text-[10.5px] font-semibold text-slate-600">
+        <span className="flex size-[52px] items-center justify-center rounded-full bg-gradient-to-br from-accent-600 to-cham-500 text-white shadow-[0_10px_22px_-8px_rgba(79,70,229,.8)] ring-4 ring-white transition-transform active:scale-95">
+          <Menu className="size-6" aria-hidden /></span>
+        <span className="mt-[3px]">Thêm</span>
       </button>
+    </div>
+  );
+  return (
+    <nav aria-label="Menu nhanh" className="relative z-10 flex h-16 shrink-0 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-14px_rgba(15,23,42,.35)] backdrop-blur-md print:hidden md:hidden">
+      {[...nut.slice(0, 2), giua, ...nut.slice(2)]}
     </nav>
   );
 }
@@ -388,6 +417,7 @@ export default function AppLayout() {
   const [moThem, setMoThem] = useState(false);
   const { congTy } = useAuth();
   const { online, ms } = useSucKhoe();
+  const loc = useLocation();
   useEffect(() => {
     if (!moMenu) return undefined;
     const f = (e) => { if (e.key === 'Escape') setMoMenu(false); };
@@ -395,12 +425,13 @@ export default function AppLayout() {
     return () => window.removeEventListener('keydown', f);
   }, [moMenu]);
   return (
+    <ChatProvider>
     <div className="flex h-full">
       <aside className="hidden w-[264px] shrink-0 print:!hidden lg:block"><ThanhBen /></aside>
       {moMenu && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-navy-900/50 backdrop-blur-[4px]" onClick={() => setMoMenu(false)} />
-          <aside className="absolute inset-y-0 left-0 w-72 shadow-2xl">
+          <div className="hien-mo absolute inset-0 bg-navy-900/50 backdrop-blur-[4px]" onClick={() => setMoMenu(false)} />
+          <aside className="truot-trai absolute inset-y-0 left-0 w-72 shadow-2xl">
             <button onClick={() => setMoMenu(false)} className="absolute right-3 top-5 z-10 rounded-lg p-1.5 text-slate-400 hover:bg-white/10" aria-label="Đóng menu"><X className="size-5" /></button>
             <ThanhBen dong={() => setMoMenu(false)} />
           </aside>
@@ -419,7 +450,7 @@ export default function AppLayout() {
           </div>
         </header>
         <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
-          <main className="flex-1"><Outlet /></main>
+          <main key={loc.pathname} className="vao-trang flex-1"><Outlet /></main>
           <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 px-4 py-3 text-xs text-slate-500 print:hidden md:px-8">
             <span>© {new Date().getFullYear()} QLCV2 · {congTy?.he_sinh_thai?.ten}</span>
             {online !== null && (
@@ -432,6 +463,8 @@ export default function AppLayout() {
         <ThanhDay moMenu={() => setMoThem(true)} />
         {moThem && <BangThem dong={() => setMoThem(false)} />}
       </div>
+      <BongBongChat />
     </div>
+    </ChatProvider>
   );
 }

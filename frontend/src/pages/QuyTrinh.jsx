@@ -30,8 +30,10 @@ function TaoQuyTrinh({ hst, dong }) {
 }
 
 export default function QuyTrinh() {
-  const { congTy, laQuanTriHst } = useAuth();
+  const { toi, congTy, laQuanTriHst } = useAuth();
   const hst = congTy?.he_sinh_thai_id;
+  const dsCongTy = toi.cong_ty.filter((c) => c.he_sinh_thai_id === hst);
+  const tenCt = Object.fromEntries(dsCongTy.map((c) => [c.id, c.ten]));
   const sua = laQuanTriHst();
   const [ds, setDs] = useState(null);
   const [mods, setMods] = useState([]);
@@ -45,7 +47,7 @@ export default function QuyTrinh() {
   if (loi) return <div className="p-8"><BaoLoi>{loi}</BaoLoi></div>;
   return (
     <div className="p-4 md:p-8">
-      <DauTrang duong={['Vận hành', 'Quy trình liên module']} tieuDe="Quy trình liên module"
+      <DauTrang duong={['Hệ thống', 'Quy trình liên module']} tieuDe="Quy trình liên module"
         moTa="Nối các module (CRM, Sản xuất, Lắp đặt – Vận chuyển, module tự tạo) thành luồng bàn giao trên canvas kéo thả.">
         {sua && <button onClick={() => setHop('tao')} className="nut nut-chinh"><Plus className="size-4" aria-hidden />Tạo quy trình</button>}
       </DauTrang>
@@ -83,7 +85,7 @@ export default function QuyTrinh() {
       <section className="mt-10">
         <div className="mb-3 flex items-end justify-between gap-3">
           <div><h2 className="text-lg font-bold tracking-[-0.01em]">Danh mục module</h2>
-            <p className="text-[13px] text-slate-500">Các khối kéo vào canvas. Giai đoạn của module là cổng ra để bàn giao.</p></div>
+            <p className="text-[13px] text-slate-500">Kéo vào canvas để nối luồng. Mỗi module chọn được công ty nào dùng (thay cho "khối").</p></div>
           {sua && <button onClick={() => setHop({ module: null })} className="nut nut-phu"><Plus className="size-4" aria-hidden />Tạo module tự tạo</button>}
         </div>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -100,6 +102,10 @@ export default function QuyTrinh() {
                 <ol className="mt-4 flex flex-wrap gap-1.5">{m.buoc.map((b) => (
                   <li key={b.id} className={clsx('flex items-center gap-1.5 rounded-md px-2 py-1 text-[12px] text-slate-700', mau.nhat)}>
                     <span className={clsx('size-1.5 rounded-full', CHAM_BUOC[b.loai])} aria-hidden />{b.ten}</li>))}</ol>
+                <div className="mt-3 border-t border-slate-100 pt-3 text-[12px] text-slate-500">
+                  <span className="font-semibold text-slate-600">Công ty dùng: </span>
+                  {m.cong_ty_ids?.length ? m.cong_ty_ids.map((id) => tenCt[id]).filter(Boolean).join(', ') : <span className="text-amber-700">chưa công ty nào</span>}
+                </div>
               </div>
             );
           })}
@@ -107,7 +113,7 @@ export default function QuyTrinh() {
       </section>
 
       {hop === 'tao' && <TaoQuyTrinh hst={hst} dong={() => setHop(null)} />}
-      {hop && hop !== 'tao' && <SuaModule hst={hst} module={hop.module} dong={() => setHop(null)} xong={() => { setHop(null); tai(); }} />}
+      {hop && hop !== 'tao' && <SuaModule hst={hst} module={hop.module} dsCongTy={dsCongTy} dong={() => setHop(null)} xong={() => { setHop(null); tai(); }} />}
     </div>
   );
 }

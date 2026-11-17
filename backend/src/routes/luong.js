@@ -20,10 +20,11 @@ router.get('/module', async (req, res) => {
   const hst = Uuid.safeParse(req.query.he_sinh_thai_id);
   if (!hst.success) return res.status(400).json({ loi: 'Thiếu hệ sinh thái' });
   const { data, error } = await req.db.from('module')
-    .select('id, ma, ten, mo_ta, mau, co_san, dang_hoat_dong, thu_tu, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong)')
+    .select('id, ma, ten, mo_ta, mau, co_san, dang_hoat_dong, thu_tu, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong), cong_ty_module(cong_ty_id)')
     .eq('he_sinh_thai_id', hst.data).order('thu_tu').order('ten');
   if (error) return traLoi(res, error);
-  res.json(data.map((m) => ({ ...m, buoc: m.buoc.filter((b) => b.dang_hoat_dong).sort((a, b) => a.thu_tu - b.thu_tu) })));
+  res.json(data.map(({ cong_ty_module: ct, ...m }) => ({ ...m, cong_ty_ids: ct.map((x) => x.cong_ty_id),
+    buoc: m.buoc.filter((b) => b.dang_hoat_dong).sort((a, b) => a.thu_tu - b.thu_tu) })));
 });
 
 const Module = z.object({
@@ -42,6 +43,17 @@ async function luuModule(req, res, id) {
 }
 router.post('/module', (req, res) => luuModule(req, res, null));
 router.put('/module/:id', (req, res) => (Uuid.safeParse(req.params.id).success ? luuModule(req, res, req.params.id) : res.status(404).json({ loi: 'Không tìm thấy' })));
+
+// Công ty nào dùng module (thay "khối" của QLCV1). Thay cả danh sách; chỉ quản trị HST (dat_cong_ty_module kiểm).
+router.put('/module/:id/cong-ty', async (req, res) => {
+  const id = Uuid.safeParse(req.params.id);
+  const p = z.object({ cong_ty_ids: z.array(Uuid).max(500) }).safeParse(req.body);
+  if (!id.success) return res.status(404).json({ loi: 'Không tìm thấy' });
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('dat_cong_ty_module', { p_module: id.data, p_cong_ty: p.data.cong_ty_ids });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
 
 router.get('/', async (req, res) => {
   const hst = Uuid.safeParse(req.query.he_sinh_thai_id);

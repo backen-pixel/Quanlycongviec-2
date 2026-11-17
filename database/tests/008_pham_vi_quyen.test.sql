@@ -149,8 +149,9 @@ end $$;
 reset role;
 select pg_temp.la('00000000-0000-0000-0000-0000000008a3');
 do $$ begin
-  assert pg_temp.thay() = 2, 'TP theo khu vực HN: bản thân + NV2 (thấy ' || pg_temp.thay() || ')';
-  assert exists (select 1 from public.nhan_vien where id = '20000000-0000-0000-0000-0000000008a5'), 'thấy NV2 cùng khu vực';
+  -- 020: khu vực nằm trong phòng ban — TP (KD, HN) không thấy NV2 (TK, HN) dù cùng khu vực
+  assert pg_temp.thay() = 1, 'TP theo khu vực HN trong KD: chỉ bản thân (thấy ' || pg_temp.thay() || ')';
+  assert not exists (select 1 from public.nhan_vien where id = '20000000-0000-0000-0000-0000000008a5'), 'không thấy NV2 khác phòng';
 end $$;
 reset role;
 do $$ begin

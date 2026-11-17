@@ -11,7 +11,7 @@ export function TheBanGhi({ b, onMo, keo }) {
   return (
     <button type="button" draggable={!!keo} onDragStart={keo ? (e) => { e.dataTransfer.setData('text/plain', b.id); keo(b.id); } : undefined}
       onDragEnd={keo ? () => keo(null) : undefined} onClick={() => onMo(b.id)}
-      className="block w-full rounded-lg border border-slate-200 bg-white p-3 text-left shadow-[0_1px_2px_rgba(15,23,42,.06)] transition hover:border-accent-600/50 hover:shadow-md">
+      className="block w-full rounded-lg border border-slate-200 bg-white p-3 text-left shadow-[0_1px_2px_rgba(15,23,42,.06)] transition hover:-translate-y-px hover:border-accent-600/50 hover:shadow-md">
       <div className="mb-1 flex items-start gap-2">
         <span className="so shrink-0 text-[11px] font-semibold text-slate-400">#{b.so}</span>
         <span className="min-w-0 flex-1 text-[13px] font-semibold leading-snug">{b.tieu_de}</span>
@@ -50,7 +50,7 @@ export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, c
 
   return (
     <div className="relative">
-      <div className="flex gap-3 overflow-x-auto pb-3">
+      <div className="hien-dan flex gap-3 overflow-x-auto pb-3">
         {cot.map((g, i) => {
           const dsCot = ds.filter((b) => b.buoc_id === g.id);
           const tong = dsCot.reduce((a, b) => a + Number(b.gia_tri || 0), 0);
@@ -64,7 +64,7 @@ export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, c
               {i === 0 && coTao && !ketThuc(g) && <div className="mb-2"><TaoNhanh onTao={(t) => onTao(t, g.id)} /></div>}
               <div className="flex min-h-[80px] flex-1 flex-col gap-2">
                 {dsCot.map((b) => <TheBanGhi key={b.id} b={b} onMo={onMo} keo={setKeo} />)}
-                {!dsCot.length && <p className="py-6 text-center text-[12px] text-slate-400">Kéo thẻ vào đây</p>}
+                {!dsCot.length && <p className="rounded-lg border border-dashed border-slate-300 py-8 text-center text-[12px] text-slate-400">Kéo thẻ vào đây</p>}
               </div>
             </section>
           );

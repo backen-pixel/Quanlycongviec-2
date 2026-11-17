@@ -14,9 +14,10 @@ import { TheHopDong, TheThongTin, TieuDeThe } from '../components/hoSo/TheHoSo';
 import TheThue from '../components/hoSo/TheThue';
 import { AnDanhHoa, ChoNghiViec, ChuyenCongTac, MatKhauTam } from '../components/hoSo/HopThoaiHoSo';
 
-const TAB = [['thong-tin', '1. Tổng quan & Thông tin cá nhân', Users], ['hop-dong', '2. Hợp đồng, Lương & Đãi ngộ (C&B)', BadgeCheck],
-  ['thue', '3. Thuế TNCN & Người phụ thuộc', Receipt], ['phan-quyen', '4. Phân quyền & Quyền truy cập', ShieldCheck], ['qua-trinh', '5. Quá trình công tác', Workflow]];
-const MAU_NK = { dang_nhap: 'bg-accent-50 text-accent-700', rieng_tu: 'bg-[#fffbeb] text-[#92400e]', quyen: 'bg-violet-50 text-violet-700', thay_doi: 'bg-slate-100 text-slate-600', canh_bao: 'bg-rose-50 text-rose-700' };
+const TAB = [['thong-tin', 'Tổng quan', Users], ['hop-dong', 'Hợp đồng & Lương', BadgeCheck],
+  ['thue', 'Thuế & Người phụ thuộc', Receipt], ['phan-quyen', 'Quyền truy cập', ShieldCheck], ['qua-trinh', 'Quá trình công tác', Workflow]];
+// chấm màu trên dòng thời gian nhật ký (chữ mô tả đã nói loại việc, màu chỉ để quét nhanh)
+const CHAM_NK = { dang_nhap: 'bg-accent-600', rieng_tu: 'bg-amber-500', quyen: 'bg-violet-500', thay_doi: 'bg-slate-400', canh_bao: 'bg-rose-500' };
 
 export default function HoSoNhanVien() {
   const { id } = useParams();
@@ -47,20 +48,19 @@ export default function HoSoNhanVien() {
 
   return (
     <div className="p-4 md:p-8">
-      <DauTrang duong={['HRM Hệ thống', 'Quản trị nhân lực', 'Danh mục nhân sự', `Hồ sơ chi tiết #${nv.ma_nv}`]} />
+      <DauTrang duong={['Nhân sự', 'Danh sách nhân viên', nv.ma_nv]} />
       {thongBao && <p role="status" className="mb-4 rounded border border-blue-200 bg-accent-50 px-4 py-2.5 text-[13px] text-navy-800">{thongBao}</p>}
 
       <section className="the mb-6 overflow-hidden">
-        <div className="relative flex h-32 items-start justify-end overflow-hidden bg-gradient-to-r from-navy-900 via-[#1e3a8a] to-cham-600 px-6 py-4">
-          <span className="pointer-events-none absolute -right-10 -top-20 size-64 rounded-full bg-cham-500/40 blur-3xl" aria-hidden />
-          <span className="pointer-events-none absolute left-1/4 top-6 size-40 rounded-full bg-accent-600/30 blur-2xl" aria-hidden />
-          <span className="relative text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-100">QLCV2 · Hồ sơ nhân sự {nv.ma_nv}</span>
+        <div className="relative h-16 overflow-hidden bg-gradient-to-r from-navy-900 via-[#1e3a8a] to-cham-600 sm:h-20" aria-hidden>
+          <span className="pointer-events-none absolute -right-10 -top-24 size-64 rounded-full bg-cham-500/40 blur-3xl" />
         </div>
-        <div className="flex flex-wrap items-end gap-6 px-6 pb-6">
-          <div className="-mt-16"><ChuCai chu={chuCaiDau(nv.ho_ten)} co="lon" toi /></div>
-          <div className="min-w-0 flex-1 pt-4">
+        {/* điện thoại: ảnh nhỏ nằm trên tên, thông tin chạy hết ngang; từ sm trở lên ảnh bên trái */}
+        <div className="flex flex-col gap-4 px-4 pb-5 sm:flex-row sm:flex-wrap sm:items-end sm:gap-6 sm:px-6 sm:pb-6">
+          <div className="relative -mt-10 sm:-mt-14 [&>span]:size-20 [&>span]:text-2xl sm:[&>span]:size-28 sm:[&>span]:text-4xl"><ChuCai chu={chuCaiDau(nv.ho_ten)} co="lon" toi /></div>
+          <div className="min-w-0 flex-1 sm:pt-4">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-[26px] font-bold tracking-[-0.02em]">{nv.ho_ten}</h1>
+              <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] sm:text-[26px]">{nv.ho_ten}</h1>
               <span className="so rounded bg-accent-50 px-2 py-0.5 font-mono text-[13px] font-semibold text-navy-800">{nv.ma_nv}</span>
               <HuyHieuTrangThai trangThai={nv.trang_thai} ngayNghi={nv.ngay_nghi} />
               {tk.bi_khoa && <Nhan mau="do" tron>Tài khoản bị khoá</Nhan>}
@@ -81,8 +81,8 @@ export default function HoSoNhanVien() {
               ? <button onClick={() => taiKhoan('dat-lai-mat-khau')} className="nut nut-nhan"><KeyRound className="size-4" aria-hidden />Cấp lại mật khẩu</button>
               : <button onClick={() => taiKhoan('tai-khoan')} className="nut nut-nhan"><KeyRound className="size-4" aria-hidden />Cấp tài khoản đăng nhập</button>)}
             {coQ('nhan_vien.sua') && nv.trang_thai === 'thu_viec' && <button onClick={() => taiKhoan('chinh-thuc', null, 'Đã xác nhận chính thức')} className="nut nut-phu"><CheckCircle2 className="size-4" aria-hidden />Xác nhận chính thức</button>}
-            {hienTai && coQ('nhan_vien.sua', hienTai.cong_ty_id) && nv.trang_thai !== 'nghi_viec' && <button onClick={() => setHop('chuyen')} className="nut nut-phu"><ArrowRightLeft className="size-4" aria-hidden />Chuyển phòng ban</button>}
-            <button onClick={() => window.print()} className="nut nut-phu"><FileDown className="size-4" aria-hidden />Xuất PDF</button>
+            {hienTai && coQ('nhan_vien.sua', hienTai.cong_ty_id) && nv.trang_thai !== 'nghi_viec' && <button onClick={() => setHop('chuyen')} className="nut nut-phu"><ArrowRightLeft className="size-4" aria-hidden /><span className="max-sm:sr-only">Chuyển phòng ban</span></button>}
+            <button onClick={() => window.print()} className="nut nut-phu"><FileDown className="size-4" aria-hidden /><span className="max-sm:sr-only">Xuất PDF</span></button>
             {tk.quan_ly_duoc && tk.co && (tk.bi_khoa
               ? <button onClick={() => taiKhoan('khoa', { khoa: false }, 'Đã mở khoá tài khoản')} className="nut nut-phu" title="Mở khoá tài khoản"><LockOpen className="size-4" aria-hidden /></button>
               : <button onClick={() => taiKhoan('khoa', { khoa: true }, 'Đã khoá tài khoản')} className="nut nut-huy" title="Khoá tài khoản" aria-label="Khoá tài khoản"><Lock className="size-4" aria-hidden /></button>)}
@@ -90,7 +90,7 @@ export default function HoSoNhanVien() {
             {coQ('nhan_vien.sua') && nv.trang_thai !== 'nghi_viec' && !laToi && <button onClick={() => setHop('nghi')} className="nut nut-huy" aria-label="Cho nghỉ việc" title="Cho nghỉ việc"><UserMinus className="size-4" aria-hidden /></button>}
           </div>
         </div>
-        <nav className="flex gap-6 overflow-x-auto border-t border-slate-200 px-6 print:hidden" aria-label="Mục hồ sơ">
+        <nav className="flex gap-5 overflow-x-auto border-t border-slate-200 px-4 [scrollbar-width:none] max-sm:[mask-image:linear-gradient(to_right,#000_85%,transparent)] sm:px-6 print:hidden" aria-label="Mục hồ sơ">
           {TAB.map(([k, t, Icon]) => (
             <a key={k} href={`#${k}`} className={clsx('flex shrink-0 items-center gap-2 border-b-2 py-3.5 text-[13px] font-semibold', hash === `#${k}` ? 'border-accent-600 text-accent-700' : 'border-transparent text-slate-600 hover:text-navy-900')}>
               <Icon className="size-4" aria-hidden />{t}
@@ -106,7 +106,7 @@ export default function HoSoNhanVien() {
           {(laToi || coQ('nhan_vien.xem_rieng_tu')) && <TheThue nv={nv} suaDuoc={coQ('nhan_vien.xem_rieng_tu')} />}
 
           <section className="the p-6">
-            <TieuDeThe id="phan-quyen" icon={ShieldCheck} so={4} phu="Liên kết tự động với phân hệ Phân quyền & Vai trò">Phân quyền & Quản trị bảo mật hệ thống</TieuDeThe>
+            <TieuDeThe id="phan-quyen" icon={ShieldCheck} phu="Liên kết tự động với phân hệ Phân quyền & Vai trò">Phân quyền & Quản trị bảo mật hệ thống</TieuDeThe>
             <div className="mb-5 grid gap-3 sm:grid-cols-3">
               <div className="rounded bg-slate-50 p-4"><div className="nhan-nho !text-[10px]">Tài khoản đăng nhập</div>
                 <div className="mt-1 font-semibold">{tk.bi_khoa ? 'Bị khoá' : tk.co ? 'Đã cấp' : 'Chưa cấp'}</div></div>
@@ -133,13 +133,13 @@ export default function HoSoNhanVien() {
             <div className="grid grid-cols-2 gap-3">
               {[['Thâm niên', thamNien(nv.ngay_vao, nv.ngay_nghi)], ['Mốc công tác', nv.thanh_vien.length], ['Vai trò', tenVaiTro(hienTai?.vai_tro)],
                 ['Hoạt động ghi nhận', nv.nhat_ky.length]].map(([k, v]) => (
-                <div key={k} className="rounded border border-slate-200 p-3"><div className="text-xs text-slate-500">{k}</div><div className="so mt-1 text-lg font-bold">{v ?? '—'}</div></div>
+                <div key={k} className="rounded-lg border border-slate-200 p-3"><div className="text-xs text-slate-500">{k}</div><div className="so mt-1 text-base font-bold leading-snug">{v ?? '—'}</div></div>
               ))}
             </div>
           </section>
 
           <section className="the p-6">
-            <TieuDeThe id="qua-trinh" icon={Workflow} phai={<span className="text-xs text-slate-500">{nv.thanh_vien.length} dấu mốc</span>}>Quá trình công tác & Bổ nhiệm</TieuDeThe>
+            <TieuDeThe id="qua-trinh" icon={Workflow} phai={<span className="text-xs text-slate-500">{nv.thanh_vien.length} dấu mốc</span>}>Quá trình công tác</TieuDeThe>
             <ol className="relative space-y-5 border-l-2 border-slate-200 pl-5">
               {nv.thanh_vien.map((t) => (
                 <li key={t.id} className="relative">
@@ -157,12 +157,12 @@ export default function HoSoNhanVien() {
           <section className="the p-6">
             <TieuDeThe id="nhat-ky" icon={History}>Nhật ký hoạt động gần nhất</TieuDeThe>
             {nv.nhat_ky.length === 0 && <p className="text-[13px] text-slate-500">Chưa có hoặc bạn không có quyền xem nhật ký.</p>}
-            <ol className="space-y-2">
+            <ol className="relative space-y-4 border-l-2 border-slate-100 pl-5">
               {nv.nhat_ky.slice(0, 12).map((r) => (
-                <li key={r.id} className={clsx('rounded px-3 py-2.5 text-[13px]', MAU_NK[loaiNhatKy(r)])}>
-                  <div className="flex justify-between gap-3"><span className="font-semibold">{moTaNhatKy(r)}</span>
-                    <span className="so shrink-0 text-xs opacity-70">{new Date(r.luc).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</span></div>
-                  <div className="opacity-80">bởi {r.nguoi}{r.ly_do && ` · ${r.ly_do}`}</div>
+                <li key={r.id} className="relative text-[13px]">
+                  <span className={clsx('absolute -left-[26px] top-1.5 size-2.5 rounded-full ring-4 ring-white', CHAM_NK[loaiNhatKy(r)] || 'bg-slate-400')} aria-hidden />
+                  <div className="font-medium text-navy-900">{moTaNhatKy(r)}</div>
+                  <div className="text-xs text-slate-500">{r.nguoi} · <span className="so">{new Date(r.luc).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</span>{r.ly_do && ` · ${r.ly_do}`}</div>
                 </li>
               ))}
             </ol>

@@ -1,0 +1,88 @@
+import { useLocation } from 'react-router-dom';
+import {
+  Boxes, CalendarDays, CalendarOff, CalendarClock, ClipboardList, Columns3, Factory, Handshake, History, Landmark, List, LogIn, Network,
+  Receipt, Settings, ShieldCheck, Store, Truck, UserPlus, Users, Wallet, Workflow,
+} from 'lucide-react';
+import { useAuth } from './auth';
+import { useModules } from './module';
+
+/**
+ * Phân hệ = một "ứng dụng" riêng: có thanh bên, nút dưới đáy (điện thoại) của riêng nó.
+ * Phân hệ đang mở suy ra từ URL (mỗi phân hệ sở hữu một nhóm đường dẫn) — không nhớ trạng thái ở đâu khác.
+ * muc.chinh = hiện trên thanh nút dưới đáy điện thoại (tối đa 3).
+ */
+const NHAN_SU = {
+  ma: 'nhan_su', ten: 'Nhân sự', phu: 'Hồ sơ · nghỉ phép · lương', icon: Users, mau: 'xanh', vao: '/nhan-vien',
+  moTa: 'Hồ sơ 360°, cơ cấu tổ chức, nghỉ phép, lịch làm việc, bảng lương, thuế & bảo hiểm.',
+  duong: ['/nhan-vien', '/chuc-danh', '/to-chuc', '/nghi-phep', '/lich-lam-viec', '/bang-luong', '/thue'],
+  nhom: [
+    { ten: 'Hồ sơ nhân sự', muc: [
+      { to: '/nhan-vien', nhan: 'Danh sách nhân viên', icon: Users, end: true, chinh: true, nhanNgan: 'Nhân viên' },
+      { to: '/nhan-vien/them', nhan: 'Thêm mới nhân sự', icon: UserPlus, quyen: 'nhan_vien.them' },
+      { to: '/chuc-danh', nhan: 'Danh mục chức danh', icon: ClipboardList },
+      { to: '/to-chuc', nhan: 'Sơ đồ tổ chức', icon: Network },
+    ] },
+    { ten: 'Nghỉ phép & lịch', muc: [
+      { to: '/nghi-phep', nhan: 'Nghỉ phép', icon: CalendarOff, chinh: true },
+      { to: '/lich-lam-viec', nhan: 'Lịch làm việc & Ngày lễ', icon: CalendarDays },
+      { nhan: 'Chấm công', icon: ClipboardList, sapCo: true },
+    ] },
+    { ten: 'Lương & thuế', muc: [
+      { to: '/bang-luong', nhan: 'Bảng lương & phiếu lương', icon: Wallet, chinh: true, nhanNgan: 'Lương' },
+      { to: '/thue', nhan: 'Thuế, BH & Lương vùng', icon: Receipt },
+    ] },
+  ],
+};
+const HE_THONG = {
+  ma: 'he_thong', ten: 'Hệ thống', phu: 'Phân quyền · nhật ký · cấu hình', icon: ShieldCheck, mau: 'tim', vao: '/phan-quyen',
+  moTa: 'Vai trò & ma trận quyền, nhật ký truy cập, cấu hình công ty, quy trình liên module.',
+  duong: ['/phan-quyen', '/nhat-ky', '/cau-hinh', '/quy-trinh', '/dang-ky'],
+  nhom: [
+    { ten: 'Bảo mật', muc: [
+      { to: '/phan-quyen', nhan: 'Phân quyền & Vai trò', icon: ShieldCheck, chinh: true, nhanNgan: 'Phân quyền' },
+      { to: '/nhat-ky', nhan: 'Nhật ký truy cập', icon: History, quyen: 'nhat_ky.xem', chinh: true, nhanNgan: 'Nhật ký' },
+    ] },
+    { ten: 'Cấu hình', muc: [
+      { to: '/cau-hinh', nhan: 'Cấu hình công ty', icon: Settings, chinh: true, nhanNgan: 'Cấu hình' },
+      { to: '/quy-trinh', nhan: 'Quy trình liên module', icon: Workflow },
+    ] },
+    { ten: 'Tài khoản', muc: [
+      { to: '/dang-ky', nhan: 'Đăng ký Workspace mới', icon: Store },
+      { nhan: 'Đổi tài khoản', icon: LogIn, dangXuat: true },
+    ] },
+  ],
+};
+// Biểu tượng module nghiệp vụ có sẵn; module tự tạo dùng Boxes.
+export const ICON_MODULE = { crm: Handshake, san_xuat: Factory, ldvc: Truck };
+export const KIEU_XEM = [['kanban', 'Bảng Kanban', Columns3], ['ds', 'Danh sách', List], ['hoat_dong', 'Hoạt động', CalendarClock]];
+export const SAP_CO = [
+  { ten: 'Tài chính & Kế toán', phu: 'Dòng tiền · hoá đơn', icon: Landmark, moTa: 'Thu chi, công nợ, hoá đơn điện tử, quyết toán thuế.' },
+  { ten: 'Kho & Chuỗi cung ứng', phu: 'Xuất nhập tồn', icon: Boxes, moTa: 'Vật tư, xuất nhập tồn, mức tồn tối thiểu.' },
+];
+
+/** Kiểu xem của trang module: ?che= trên URL, không có thì lần chọn trước (localStorage), mặc định Kanban. */
+export function cheHienTai(ma, search) {
+  const p = new URLSearchParams(search).get('che');
+  if (KIEU_XEM.some(([k]) => k === p)) return p;
+  try { return localStorage.getItem(`module.che.${ma}`) || 'kanban'; } catch { return 'kanban'; }
+}
+
+const thuoc = (path, ph) => ph.duong.some((p) => path === p || path.startsWith(`${p}/`));
+
+/** Danh sách phân hệ mình dùng được + phân hệ đang mở (theo URL; null = App Hub). */
+export function usePhanHe() {
+  const { congTy, coQuyen } = useAuth();
+  const { pathname } = useLocation();
+  const dsModule = (useModules(congTy?.id) || []).filter((m) => coQuyen(`${m.ma}.xem`));
+  const loc = (ph) => ({ ...ph, nhom: ph.nhom.map((n) => ({ ...n, muc: n.muc.filter((m) => !m.quyen || coQuyen(m.quyen)) })).filter((n) => n.muc.length) });
+  const ds = [
+    loc(NHAN_SU),
+    ...dsModule.map((m) => ({
+      ma: `m:${m.ma}`, maModule: m.ma, ten: m.ten, phu: 'Kanban · danh sách · hoạt động', moTa: m.mo_ta, icon: ICON_MODULE[m.ma] || Boxes, mau: m.mau,
+      vao: `/m/${m.ma}`, duong: [`/m/${m.ma}`],
+      nhom: [{ ten: 'Kiểu xem', muc: KIEU_XEM.map(([k, t, icon]) => ({ to: `/m/${m.ma}?che=${k}`, che: k, nhan: t, icon, chinh: true, nhanNgan: t.replace('Bảng ', '') })) }],
+    })),
+    loc(HE_THONG),
+  ];
+  return { ds, hienTai: ds.find((ph) => thuoc(pathname, ph)) || null };
+}

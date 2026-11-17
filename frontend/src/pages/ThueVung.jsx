@@ -43,7 +43,7 @@ export default function ThueVung() {
   if (!ts || !cay) return <div className="p-8">{loi ? <BaoLoi>{loi}</BaoLoi> : <div className="h-64 animate-pulse rounded-lg bg-slate-100" />}</div>;
   return (
     <div className="p-4 md:p-8">
-      <DauTrang duong={['Quản trị nhân lực', 'Thuế, bảo hiểm & lương vùng']} tieuDe="Thuế, bảo hiểm & lương vùng"
+      <DauTrang duong={['Nhân sự', 'Thuế, bảo hiểm & lương vùng']} tieuDe="Thuế, bảo hiểm & lương vùng"
         moTa="Biểu thuế, giảm trừ gia cảnh, tỷ lệ bảo hiểm, công đoàn và lương tối thiểu vùng theo ngày hiệu lực; gán vùng cho từng nơi làm việc." />
       <div className="mb-4"><BaoLoi>{loi}</BaoLoi></div>
 

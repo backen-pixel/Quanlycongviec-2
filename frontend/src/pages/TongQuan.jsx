@@ -10,17 +10,15 @@ import { useAuth } from '../lib/auth';
 import { useSucKhoe } from '../lib/useSucKhoe';
 import { moTaNhatKy } from '../lib/nhatKy';
 import { BaoLoi, Nhan, TheSo } from '../components/HuyHieu';
+import { MAU } from '../lib/module';
+import { CotNgang, CotNgay } from '../components/BieuDoCot';
+import { SAP_CO, usePhanHe } from '../lib/phanHe';
 
-const PHAN_HE = [
-  { ten: 'Quản trị Nhân sự', phu: 'HRM & hồ sơ nhân viên', icon: Users, to: '/nhan-vien', moTa: 'Hồ sơ 360°, vòng đời nhân viên, chuyển công tác, nghỉ việc.', so: (d) => `${d.nhan_su.dang_lam} hồ sơ đang làm` },
-  { ten: 'Tiền lương & Chấm công', phu: 'Payroll & Time tracking', icon: Wallet, moTa: 'Tính lương, ca kíp, máy chấm công.' },
-  { ten: 'Phân quyền & RBAC', phu: 'Role & Access Control Matrix', icon: ShieldCheck, to: '/phan-quyen', moTa: 'Ma trận quyền theo vai trò, riêng từng hệ sinh thái.', so: (d) => `${d.to_chuc.vai_tro} vai trò` },
-  { ten: 'Tài chính & Kế toán', phu: 'Finance & Accounting', icon: Landmark, moTa: 'Dòng tiền, quyết toán thuế, hoá đơn điện tử.' },
-  { ten: 'Kho & Chuỗi cung ứng', phu: 'SCM & Inventory', icon: Boxes, moTa: 'Xuất nhập tồn, mức tồn tối thiểu.' },
-  { ten: 'Khách hàng & Bán hàng', phu: 'CRM & Lead pipeline', icon: Briefcase, moTa: 'Phễu bán hàng, quan hệ khách hàng.' },
-  { ten: 'Cơ cấu tổ chức', phu: 'Organization structure', icon: Network, to: '/to-chuc', moTa: 'Công ty, phòng ban, khu vực, chức danh.', so: (d) => `${d.to_chuc.phong_ban} phòng ban · ${d.to_chuc.khu_vuc} khu vực` },
-  { ten: 'Hệ thống & Nhật ký', phu: 'Audit log', icon: Settings, to: '/nhat-ky', moTa: 'Ai sửa gì, lúc nào; mọi lần xem lương được ghi lại.', so: (d) => `${d.dang_nhap_hom_nay} lượt đăng nhập hôm nay` },
-];
+// Số liệu nhỏ trên ô phân hệ (nếu có).
+const SO = {
+  nhan_su: (d) => `${d.nhan_su.dang_lam} hồ sơ đang làm`,
+  he_thong: (d) => `${d.to_chuc.vai_tro} vai trò`,
+};
 
 function loiChao() {
   const h = new Date().getHours();
@@ -33,6 +31,7 @@ export default function TongQuan() {
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
   const [loc, setLoc] = useState('tat_ca');
+  const { ds: dsPh } = usePhanHe();
 
   useEffect(() => {
     if (!congTy) return;
@@ -43,7 +42,8 @@ export default function TongQuan() {
   if (loi) return <div className="p-8"><BaoLoi>{loi}</BaoLoi></div>;
   const xemNk = coQuyen('nhat_ky.xem');
   const tlTk = d && d.nhan_su.dang_lam ? Math.round((d.nhan_su.co_tai_khoan / d.nhan_su.dang_lam) * 100) : 0;
-  const phanHe = PHAN_HE.filter((p) => loc === 'tat_ca' || (loc === 'chay' ? p.to : !p.to));
+  const tatCa = [...dsPh.map((ph) => ({ ...ph, to: ph.vao, so: SO[ph.ma] })), ...SAP_CO];
+  const phanHe = tatCa.filter((p) => loc === 'tat_ca' || (loc === 'chay' ? p.to : !p.to));
 
   return (
     <div className="space-y-6 p-4 md:p-8">
@@ -63,12 +63,62 @@ export default function TongQuan() {
         </div>
       </section>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <section>
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div><h2 className="text-xl font-semibold tracking-[-0.02em]">Phân hệ</h2><p className="text-[13px] text-slate-500">Mỗi phân hệ có menu riêng — chọn để vào làm việc</p></div>
+          <div className="flex rounded bg-white p-1 text-[13px] font-semibold ring-1 ring-slate-200" role="tablist">
+            {[['tat_ca', `Tất cả (${tatCa.length})`], ['chay', 'Đang hoạt động'], ['sap_co', 'Sắp có']].map(([k, t]) => (
+              <button key={k} role="tab" aria-selected={loc === k} onClick={() => setLoc(k)} className={clsx('rounded px-3 py-1.5', loc === k ? 'bg-accent-600 text-white' : 'text-slate-600')}>{t}</button>
+            ))}
+          </div>
+        </div>
+        <div key={loc} className="hien-dan grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {phanHe.map(({ ten, phu, icon: Icon, to, moTa, so, mau }) => (
+            <article key={ten} className={clsx('the flex flex-col p-5', to ? 'the-noi' : 'opacity-60 grayscale')}>
+              <div className="mb-4 flex items-start justify-between">
+                <span className={clsx('flex size-12 items-center justify-center rounded-xl text-white shadow-[0_8px_18px_-8px_rgba(15,23,42,.5)]', mau ? (MAU[mau] || MAU.xanh).cham : 'bg-slate-400')}><Icon className="size-6" aria-hidden /></span>
+                {to ? <Nhan mau="xanh" tron>Đang kích hoạt</Nhan> : <Nhan tron>Sắp có</Nhan>}
+              </div>
+              <h3 className="text-lg font-semibold">{ten}</h3>
+              <p className="text-xs text-slate-500">{phu}</p>
+              <p className="mt-3 flex-1 text-[13px] text-slate-600">{moTa}</p>
+              <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-xs">
+                <span className="so min-w-0 truncate text-slate-500">{to ? (d && so ? so(d) : 'Đang kích hoạt') : 'Chưa kích hoạt'}</span>
+                {to && <Link to={to} className="flex items-center gap-1 font-semibold text-accent-600">Vào phân hệ <ArrowRight className="size-3.5" aria-hidden /></Link>}
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <div className="hien-dan grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <TheSo nhan="Tổng nhân sự hiện hành" so={d?.nhan_su.dang_lam} donVi="nhân viên" icon={Users} phu={d && `Thử việc: ${d.nhan_su.thu_viec} · Đã nghỉ: ${d.nhan_su.nghi_viec}`} />
         <TheSo nhan="Nhóm vai trò quản trị" so={d?.to_chuc.vai_tro} donVi="nhóm quyền" icon={ShieldCheck} tong="tim" phu="Riêng cho hệ sinh thái này" />
         <TheSo nhan="Truy cập hệ thống hôm nay" so={xemNk ? d?.dang_nhap_hom_nay : '—'} donVi={xemNk ? 'lượt đăng nhập' : ''} icon={KeyRound} tong="xanh"
           phu={xemNk ? (d?.dang_nhap_sai_hom_nay ? `⚠ ${d.dang_nhap_sai_hom_nay} lần đăng nhập sai hôm nay` : 'Không có đăng nhập sai hôm nay') : 'Cần quyền xem nhật ký'} phuMau={d?.dang_nhap_sai_hom_nay ? 'text-rose-600' : undefined} />
         <TheSo nhan="Cơ cấu tổ chức" so={d?.to_chuc.phong_ban} donVi="phòng ban" icon={Building} tong="vang" phu={d && `${d.to_chuc.khu_vuc} khu vực · ${d.to_chuc.chuc_danh} chức danh`} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="the p-5">
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div><h2 className="font-semibold">Nhân sự theo phòng ban</h2><p className="text-xs text-slate-500">Đang làm việc, không tính người đã nghỉ</p></div>
+            <Network className="size-4 text-slate-400" aria-hidden />
+          </div>
+          {!d ? <div className="h-36 animate-pulse rounded bg-slate-100" /> : !d.theo_phong_ban.length
+            ? <p className="py-8 text-center text-[13px] text-slate-500">Chưa có nhân viên</p>
+            : <CotNgang ds={d.theo_phong_ban} donVi="người" tieuDe="Nhân sự theo phòng ban" />}
+        </section>
+        <section className="the p-5">
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div><h2 className="font-semibold">Lượt đăng nhập 14 ngày</h2>
+              <p className="text-xs text-slate-500">{xemNk && d ? `Tổng ${d.dang_nhap_14_ngay.reduce((t, x) => t + x.so, 0)} lượt · rê chuột vào cột để xem từng ngày` : 'Đếm từ nhật ký đăng nhập'}</p></div>
+            <KeyRound className="size-4 text-slate-400" aria-hidden />
+          </div>
+          {!xemNk ? <p className="py-8 text-center text-[13px] text-slate-500">Cần quyền xem nhật ký</p>
+            : !d ? <div className="h-36 animate-pulse rounded bg-slate-100" />
+            : <div className="pt-4"><CotNgay ds={d.dang_nhap_14_ngay} donVi="lượt" tieuDe="Lượt đăng nhập 14 ngày gần nhất" /></div>}
+        </section>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -92,33 +142,6 @@ export default function TongQuan() {
         </div>
       </div>
 
-      <section>
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <div><h2 className="text-xl font-semibold tracking-[-0.02em]">Phân hệ ứng dụng cốt lõi</h2><p className="text-[13px] text-slate-500">Truy cập nhanh các phân hệ của hệ thống</p></div>
-          <div className="flex rounded bg-white p-1 text-[13px] font-semibold ring-1 ring-slate-200" role="tablist">
-            {[['tat_ca', `Tất cả (${PHAN_HE.length})`], ['chay', 'Đang hoạt động'], ['sap_co', 'Sắp có']].map(([k, t]) => (
-              <button key={k} role="tab" aria-selected={loc === k} onClick={() => setLoc(k)} className={clsx('rounded px-3 py-1.5', loc === k ? 'bg-accent-600 text-white' : 'text-slate-600')}>{t}</button>
-            ))}
-          </div>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {phanHe.map(({ ten, phu, icon: Icon, to, moTa, so }) => (
-            <article key={ten} className={clsx('the flex flex-col p-5', to ? 'the-noi' : 'opacity-60 grayscale')}>
-              <div className="mb-4 flex items-start justify-between">
-                <span className="flex size-12 items-center justify-center rounded-xl bg-gradient-to-br from-accent-600 to-cham-500 text-white shadow-[0_8px_18px_-8px_rgba(99,102,241,.8)]"><Icon className="size-6" aria-hidden /></span>
-                {to ? <Nhan mau="xanh" tron>Đang kích hoạt</Nhan> : <Nhan tron>Sắp có</Nhan>}
-              </div>
-              <h3 className="text-lg font-semibold">{ten}</h3>
-              <p className="text-xs text-slate-500">{phu}</p>
-              <p className="mt-3 flex-1 text-[13px] text-slate-600">{moTa}</p>
-              <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-xs">
-                <span className="so text-slate-500">{to && d && so ? so(d) : 'Chưa kích hoạt'}</span>
-                {to && <Link to={to} className="flex items-center gap-1 font-semibold text-accent-600">Truy cập phân hệ <ArrowRight className="size-3.5" aria-hidden /></Link>}
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
 
       <div className="grid gap-6 xl:grid-cols-[1fr_420px]">
         <section className="the p-6">

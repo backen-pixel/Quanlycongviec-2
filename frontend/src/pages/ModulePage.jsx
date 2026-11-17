@@ -7,12 +7,13 @@ import { useAuth } from '../lib/auth';
 import { homNay, ngayVN } from '../lib/dinhDang';
 import { MAU, NHOM_HAN, nhomHan, tien, tienGon, UU_TIEN, useModules } from '../lib/module';
 import { BaoLoi, Nhan } from '../components/HuyHieu';
+import HopLoc from '../components/HopLoc';
+import { cheHienTai } from '../lib/phanHe';
 import Kanban, { TheBanGhi } from '../components/module/Kanban';
 import ChiTietBanGhi from '../components/module/ChiTietBanGhi';
 
 const KIEU = [['kanban', 'Kanban', Columns3], ['ds', 'Danh sách', List], ['hoat_dong', 'Hoạt động', CalendarClock]];
 const LOC = [['tat_ca', 'Đang mở'], ['cua_toi', 'Của tôi'], ['qua_han', 'Quá hạn'], ['chua_giao', 'Chưa giao'], ['ket_thuc', 'Đã kết thúc']];
-const doc = (k, md) => { try { return localStorage.getItem(k) || md; } catch { return md; } };
 const ghi = (k, v) => { try { localStorage.setItem(k, v); } catch { /* chế độ riêng tư */ } };
 
 function TaoMoi({ module, congTyId, nguoiDs, toiId, coTien, dong, xong }) {
@@ -31,8 +32,8 @@ function TaoMoi({ module, congTyId, nguoiDs, toiId, coTien, dong, xong }) {
   }
   return (
     <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto p-4 pt-[8vh]" role="dialog" aria-modal="true" aria-label={`Tạo mới ${module.ten}`}>
-      <div className="absolute inset-0 bg-navy-900/40 backdrop-blur-[2px]" onClick={dong} />
-      <form onSubmit={gui} className="the relative w-full max-w-lg space-y-4 p-6">
+      <div className="hien-mo absolute inset-0 bg-navy-900/40 backdrop-blur-[2px]" onClick={dong} />
+      <form onSubmit={gui} className="the hop-vao relative w-full max-w-lg space-y-4 p-6">
         <div className="flex items-center"><h2 className="flex-1 text-lg font-bold">Tạo mới · {module.ten}</h2>
           <button type="button" onClick={dong} className="rounded p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Đóng"><X className="size-5" /></button></div>
         <label className="block"><span className="nhan-truong">Tiêu đề *</span><input autoFocus required maxLength={300} value={f.tieu_de} onChange={doi('tieu_de')} className="o-nhap" /></label>
@@ -64,7 +65,7 @@ export default function ModulePage() {
   const [ds, setDs] = useState(null);
   const [nguoiDs, setNguoiDs] = useState([]);
   const [loi, setLoi] = useState('');
-  const [che, setChe] = useState(() => doc(`module.che.${ma}`, 'kanban'));
+  const che = cheHienTai(ma, tham.toString());
   const [loc, setLoc] = useState('tat_ca');
   const [tim, setTim] = useState('');
   const [tao, setTao] = useState(false);
@@ -77,7 +78,7 @@ export default function ModulePage() {
   }, [module, congTy]);
   useEffect(() => { setDs(null); setLoi(''); tai(); }, [tai]);
   useEffect(() => { if (congTy) api.get('/ban-ghi/nguoi', { params: { cong_ty_id: congTy.id } }).then((r) => setNguoiDs(r.data)).catch(() => {}); }, [congTy]);
-  useEffect(() => { setChe(doc(`module.che.${ma}`, 'kanban')); setLoc('tat_ca'); setTim(''); }, [ma]);
+  useEffect(() => { setLoc('tat_ca'); setTim(''); }, [ma]);
 
   const homnay = homNay();
   const dem = useMemo(() => {
@@ -103,7 +104,7 @@ export default function ModulePage() {
   const coTao = coQuyen(`${ma}.tao`);
   const coTien = coQuyen(`${ma}.xem_nhay_cam`);
   const tenBuoc = Object.fromEntries(module.buoc.map((b) => [b.id, b]));
-  const doiChe = (k) => { setChe(k); ghi(`module.che.${ma}`, k); };
+  const doiChe = (k) => { ghi(`module.che.${ma}`, k); setTham((t) => { const x = new URLSearchParams(t); x.set('che', k); return x; }, { replace: true }); };
   async function chuyenNhanh(id, buocId) {
     const b = ds.find((x) => x.id === id); const g = tenBuoc[buocId];
     if (!b || b.buoc_id === buocId) return;
@@ -136,11 +137,19 @@ export default function ModulePage() {
         {coTao && <button onClick={() => setTao(true)} className="nut nut-chinh ml-auto"><Plus className="size-4" aria-hidden />Tạo mới</button>}
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        {LOC.map(([k, t]) => (
-          <button key={k} onClick={() => setLoc(k)} aria-pressed={loc === k}
-            className={clsx('flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px] font-semibold',
-              loc === k ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300')}>
-            {t}<span className={clsx('so rounded-full px-1.5 text-[11px]', k === 'qua_han' && dem[k] ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-500')}>{dem[k]}</span></button>))}
+        <HopLoc khoa={`module.${ma}`} tieuDe="Bộ lọc" rong={300} onXoa={() => setLoc('tat_ca')}
+          chip={loc === 'tat_ca' ? [] : [{ khoa: loc, nhan: LOC.find(([k]) => k === loc)[1], bo: () => setLoc('tat_ca') }]}>
+          <div role="radiogroup" aria-label="Lọc bản ghi" className="space-y-1">
+            {LOC.map(([k, t]) => (
+              <button key={k} role="radio" aria-checked={loc === k} onClick={() => setLoc(k)}
+                className={clsx('flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-[13px] font-semibold',
+                  loc === k ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-slate-200 text-slate-700 hover:bg-slate-50')}>
+                <span className={clsx('size-3.5 rounded-full border-2', loc === k ? 'border-accent-600 bg-accent-600 ring-2 ring-inset ring-white' : 'border-slate-300')} aria-hidden />
+                <span className="flex-1">{t}</span>
+                <span className={clsx('so rounded-full px-1.5 text-[11px]', k === 'qua_han' && dem[k] ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-500')}>{dem[k]}</span></button>))}
+          </div>
+        </HopLoc>
+        {dem.qua_han > 0 && loc !== 'qua_han' && <span className="text-[12.5px] font-semibold text-rose-600">{dem.qua_han} quá hạn</span>}
         {coTien && ds && <span className="so ml-auto text-[13px] text-slate-500">Tổng đang lọc: <b className="text-emerald-700">{tienGon(loc_.reduce((a, b) => a + Number(b.gia_tri || 0), 0))} đ</b></span>}
       </div>
       <BaoLoi>{loi}</BaoLoi>

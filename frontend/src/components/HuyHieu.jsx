@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { useAuth } from '../lib/auth';
 import { TRANG_THAI, VAI_TRO, ngayVN } from '../lib/dinhDang';
@@ -50,7 +51,8 @@ export function ChuCai({ chu, co = 'nho', toi }) {
 export function DauTrang({ duong = [], tieuDe, phu, moTa, children }) {
   return (
     <div className="mb-6 flex flex-wrap items-end gap-4">
-      <div className="min-w-0 flex-1">
+      {/* basis: chỗ chật thì nút xuống dòng, tiêu đề không bị bóp từng chữ */}
+      <div className="min-w-0 flex-1 basis-[22rem]">
         {duong.length > 0 && (
           <nav aria-label="Vị trí" className="mb-2 flex flex-wrap items-center gap-1.5 text-[12.5px] text-slate-500">
             {duong.map((d, i) => (
@@ -78,16 +80,36 @@ const TONG = {
   xam: ['from-slate-500 to-slate-700', 'bg-slate-500/10', 'text-slate-600'],
 };
 
+// Số đếm từ 0 lên trong ~0,7 giây khi thẻ hiện / số đổi. Không phải số (—, chuỗi) hoặc máy bật giảm chuyển động → hiện ngay.
+function useDemLen(dich) {
+  const [v, setV] = useState(typeof dich === 'number' ? 0 : dich);
+  useEffect(() => {
+    if (typeof dich !== 'number' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setV(dich); return undefined; }
+    let raf; const t0 = performance.now();
+    const buoc = (t) => {
+      const p = Math.min(1, (t - t0) / 700);
+      setV(p < 1 ? Math.round(dich * (1 - (1 - p) ** 3)) : dich); // khung cuối gán đúng số thật (kể cả số lẻ 13,5)
+      if (p < 1) raf = requestAnimationFrame(buoc);
+    };
+    raf = requestAnimationFrame(buoc);
+    // tab bị ẩn thì requestAnimationFrame không chạy → hẹn giờ dự phòng luôn gán số thật
+    const het = setTimeout(() => { cancelAnimationFrame(raf); setV(dich); }, 750);
+    return () => { cancelAnimationFrame(raf); clearTimeout(het); };
+  }, [dich]);
+  return v;
+}
+
 /** Thẻ KPI: nhãn in hoa, số lớn, ô biểu tượng gradient theo tông + quầng màu ở góc. */
 export function TheSo({ nhan, so, donVi, icon: Icon, tong = 'lam', phu, phuMau }) {
   const [grad, quang, chu] = TONG[tong] || TONG.lam;
+  const demLen = useDemLen(so);
   return (
     <div className="the the-noi relative flex items-start justify-between gap-3 overflow-hidden p-4 sm:p-5">
       <span className={clsx('pointer-events-none absolute -right-8 -top-8 size-28 rounded-full blur-2xl', quang)} aria-hidden />
       <div className="relative min-w-0">
         <div className="nhan-nho">{nhan}</div>
         <div className="mt-2 flex items-baseline gap-1.5">
-          <span className="so text-[28px] font-bold leading-8 tracking-[-0.02em] sm:text-[32px]">{so ?? '—'}</span>
+          <span className="so text-[28px] font-bold leading-8 tracking-[-0.02em] sm:text-[32px]">{demLen ?? '—'}</span>
           {donVi && <span className="text-[13px] text-slate-500">{donVi}</span>}
         </div>
         {phu && <div className={clsx('mt-1.5 text-xs font-semibold', phuMau || chu)}>{phu}</div>}
@@ -101,8 +123,8 @@ export function TheSo({ nhan, so, donVi, icon: Icon, tong = 'lam', phu, phuMau }
 export function HopThoai({ tieuDe, moTa, dong, children, chan, rong = 'max-w-lg' }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={tieuDe}>
-      <div className="absolute inset-0 bg-navy-900/40 backdrop-blur-[4px]" onClick={dong} />
-      <div className={clsx('relative flex max-h-[90vh] w-full flex-col rounded-2xl bg-white shadow-[0_20px_25px_-5px_rgba(15,23,42,.1)]', rong)}>
+      <div className="hien-mo absolute inset-0 bg-navy-900/40 backdrop-blur-[4px]" onClick={dong} />
+      <div className={clsx('hop-vao relative flex max-h-[90vh] w-full flex-col rounded-2xl bg-white shadow-[0_20px_25px_-5px_rgba(15,23,42,.1)]', rong)}>
         <div className="border-b border-slate-200 px-6 py-4">
           <h2 className="text-lg font-semibold">{tieuDe}</h2>
           {moTa && <p className="mt-0.5 text-[13px] text-slate-500">{moTa}</p>}
