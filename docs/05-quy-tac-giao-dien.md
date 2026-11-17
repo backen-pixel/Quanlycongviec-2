@@ -132,6 +132,12 @@ Cần một thành phần mới dùng ở ≥ 2 trang → đặt vào `component
 - Nút ở chân form/hộp thoại, căn phải: `[Huỷ] [Hành động chính]`.
 - Ô số tiền / số: `so` + căn phải trong bảng.
 - Dữ liệu nhạy cảm (CCCD, lương, tài khoản ngân hàng, MST): **mặc định che** (`••••••` mờ), có nút `nut-nhan` "Xem…", ghi rõ "mỗi lần xem đều ghi nhật ký".
+- **Ngày luôn `dd/mm/yyyy`, giờ `HH:mm` (24h), tháng `mm/yyyy`** — ở mọi nơi: bảng, thẻ, chat, thông báo, tooltip, CSV xuất.
+  - Hiển thị: `ngayVN(iso)`, `ngayCuaLuc(thời_điểm)`, `gioNgayVN` (`HH:mm dd/mm/yyyy`), `gioCuaLuc`, `thuNgayVN` trong `lib/dinhDang.js`.
+    **Không** dùng `toLocaleDateString` / `toLocaleString` cho ngày (mỗi máy ra một kiểu, có máy ra năm 2 chữ số).
+  - Nhập: `components/ONgay.jsx` (`<ONgay thang>` cho tháng) — **không** dùng `<input type="date|month">` trần: trình duyệt hiện theo ngôn ngữ máy (hay ra mm/dd/yyyy).
+    Giá trị vào / ra vẫn ISO `yyyy-mm-dd` nên thay thế trực tiếp.
+  - Ngoại lệ duy nhất: nhãn trục biểu đồ được rút còn `dd/mm`; tooltip và bảng số vẫn đủ `dd/mm/yyyy`.
 
 ## 8. Bốn trạng thái của mọi vùng dữ liệu
 

@@ -1,0 +1,144 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import clsx from 'clsx';
+import { ArrowLeft, Loader2, RotateCcw, Send, Sparkles } from 'lucide-react';
+import api, { lamMoiPhien, layToken } from '../../lib/api';
+import { useAuth } from '../../lib/auth';
+
+const GOI_Y = ['Việc của tôi đang mở?', 'Tuần này ai nghỉ phép?', 'Tôi còn bao nhiêu ngày phép?', 'Ai quản lý các phòng ban?'];
+const khoaLuu = (ct) => `tro-ly-ai.${ct}`;
+
+// Hiển thị chữ của AI an toàn (không dùng HTML): **đậm**, [tên](/đường-dẫn-nội-bộ), dòng gạch đầu dòng.
+function DongChu({ dong }) {
+  const phan = [];
+  const re = /\*\*([^*]+)\*\*|\[([^\]]+)\]\((\/[^)\s]*)\)/g;
+  let i = 0; let m;
+  while ((m = re.exec(dong))) {
+    if (m.index > i) phan.push(dong.slice(i, m.index));
+    phan.push(m[1] ? <b key={m.index}>{m[1]}</b> : <Link key={m.index} to={m[3]} className="font-semibold text-accent-700 underline">{m[2]}</Link>);
+    i = re.lastIndex;
+  }
+  if (i < dong.length) phan.push(dong.slice(i));
+  return phan;
+}
+function NoiDung({ chu }) {
+  return chu.split('\n').map((d, k) => {
+    const g = /^\s*[-*•]\s+(.*)$/.exec(d);
+    if (g) return <div key={k} className="flex gap-1.5 pl-1"><span aria-hidden>•</span><span><DongChu dong={g[1]} /></span></div>;
+    return d.trim() ? <p key={k}><DongChu dong={d} /></p> : <div key={k} className="h-1.5" />;
+  });
+}
+
+// Đọc luồng SSE của POST /api/ai/tro-chuyen (fetch vì axios không đọc stream).
+async function hoi(body, onSuKien) {
+  const goi = () => fetch('/api/ai/tro-chuyen', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${layToken()}` }, body: JSON.stringify(body) });
+  let r = await goi();
+  if (r.status === 401) { await lamMoiPhien(); r = await goi(); }
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.loi || `Lỗi ${r.status}`); }
+  const doc = r.body.getReader(); const giai = new TextDecoder(); let dem = '';
+  for (;;) {
+    const { value, done } = await doc.read();
+    if (done) break;
+    dem += giai.decode(value, { stream: true });
+    let k;
+    while ((k = dem.indexOf('\n\n')) >= 0) {
+      const khoi = dem.slice(0, k); dem = dem.slice(k + 2);
+      const su = /^event: (.+)$/m.exec(khoi)?.[1]; const d = /^data: (.+)$/m.exec(khoi)?.[1];
+      if (su && d) onSuKien(su, JSON.parse(d));
+    }
+  }
+}
+
+/** Trợ lý AI trong bong bóng chat — chỉ đọc, chạy bằng quyền người dùng (backend kiểm, DB ghi sổ). */
+export default function TroLyAI({ quayLai }) {
+  const { congTy } = useAuth();
+  const [tt, setTt] = useState(null);
+  const [ds, setDs] = useState(() => { try { return JSON.parse(sessionStorage.getItem(khoaLuu(congTy?.id)) || '[]'); } catch { return []; } });
+  const [o, setO] = useState('');
+  const [dang, setDang] = useState(null); // { chu, cong_cu }
+  const cuoi = useRef(null);
+
+  useEffect(() => { api.get('/ai/tinh-trang', { params: { cong_ty_id: congTy.id } }).then((r) => setTt(r.data)).catch(() => setTt({ san_sang: false, ly_do: 'Không kiểm được trạng thái AI' })); }, [congTy.id]);
+  useEffect(() => { try { sessionStorage.setItem(khoaLuu(congTy.id), JSON.stringify(ds.slice(-30))); } catch { /* chế độ riêng tư */ } }, [ds, congTy.id]);
+  useEffect(() => { cuoi.current?.scrollIntoView({ block: 'end' }); }, [ds, dang]);
+
+  async function gui(cau) {
+    const q = (cau ?? o).trim();
+    if (!q || dang) return;
+    setO('');
+    const moi = [...ds, { vai: 'nguoi', noi_dung: q }];
+    setDs(moi);
+    setDang({ chu: '', cong_cu: null });
+    let chu = ''; let loi = null;
+    // chỉ gửi các cặp hỏi–đáp trọn vẹn (bỏ câu trả lời lỗi) để hội thoại xen kẽ
+    let lichSu = moi.filter((m, i, a) => !m.loi && !(m.vai === 'nguoi' && a[i + 1]?.vai === 'nguoi')).slice(-19);
+    if (lichSu[0]?.vai === 'ai') lichSu = lichSu.slice(1);
+    try {
+      await hoi({ cong_ty_id: congTy.id, tin_nhan: lichSu.map(({ vai, noi_dung }) => ({ vai, noi_dung })) }, (su, d) => {
+        if (su === 'chu') { chu += d.t; setDang({ chu, cong_cu: null }); }
+        if (su === 'cong_cu') setDang((x) => ({ ...x, cong_cu: d.nhan }));
+        if (su === 'loi') loi = d.loi;
+      });
+    } catch (e) { loi = e.message; }
+    setDs([...moi, chu.trim() ? { vai: 'ai', noi_dung: chu.trim(), ...(loi && { canh_bao: loi }) } : { vai: 'ai', noi_dung: loi || 'Không có câu trả lời', loi: true }]);
+    setDang(null);
+  }
+
+  const sanSang = tt?.san_sang;
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex items-center gap-2 border-b border-slate-100 px-2 py-2.5">
+        <button onClick={quayLai} className="rounded-full p-2 text-slate-500 hover:bg-slate-100" aria-label="Về danh sách"><ArrowLeft className="size-5" /></button>
+        <span className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-accent-600 to-cham-500 text-white"><Sparkles className="size-4" aria-hidden /></span>
+        <div className="min-w-0 flex-1"><div className="font-bold leading-tight">Trợ lý AI</div>
+          <div className="truncate text-[11.5px] text-slate-500">Chỉ đọc · thấy đúng những gì bạn được phép xem</div></div>
+        {ds.length > 0 && <button onClick={() => setDs([])} disabled={!!dang} className="rounded-full p-2 text-slate-400 hover:bg-slate-100" aria-label="Cuộc trò chuyện mới" title="Cuộc trò chuyện mới"><RotateCcw className="size-4" /></button>}
+      </div>
+
+      <div className="flex-1 space-y-3 overflow-y-auto px-3 py-3" aria-live="polite">
+        {tt && !sanSang && <p className="rounded-xl bg-amber-50 px-3 py-2.5 text-[13px] text-amber-800">{tt.ly_do}</p>}
+        {!ds.length && sanSang && (
+          <div className="px-1 pt-4 text-center">
+            <Sparkles className="mx-auto size-8 text-cham-500" aria-hidden />
+            <p className="mt-2 text-[13.5px] font-semibold">Hỏi về đồng nghiệp, việc, nghỉ phép, cơ cấu công ty</p>
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              {GOI_Y.map((g) => <button key={g} onClick={() => gui(g)} className="rounded-full bg-accent-50 px-3 py-1.5 text-[12.5px] font-medium text-accent-700 hover:bg-accent-100">{g}</button>)}
+            </div>
+          </div>
+        )}
+        {ds.map((m, i) => (
+          <div key={i} className={clsx('flex', m.vai === 'nguoi' && 'justify-end')}>
+            <div className={clsx('max-w-[88%] space-y-1 rounded-2xl px-3 py-2 text-[13.5px] leading-relaxed',
+              m.vai === 'nguoi' ? 'bg-accent-600 text-white' : m.loi ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-800')}>
+              {m.vai === 'ai' && !m.loi ? <NoiDung chu={m.noi_dung} /> : <p className="whitespace-pre-wrap">{m.noi_dung}</p>}
+              {m.canh_bao && <p className="text-[12px] text-amber-700">⚠ {m.canh_bao}</p>}
+            </div>
+          </div>
+        ))}
+        {dang && (
+          <div className="flex">
+            <div className="max-w-[88%] space-y-1 rounded-2xl bg-slate-100 px-3 py-2 text-[13.5px] leading-relaxed text-slate-800">
+              {dang.chu ? <NoiDung chu={dang.chu} /> : null}
+              {(dang.cong_cu || !dang.chu) && <p className="flex items-center gap-1.5 text-[12px] text-slate-500"><Loader2 className="size-3.5 animate-spin" aria-hidden />{dang.cong_cu ? `${dang.cong_cu}…` : 'Đang suy nghĩ…'}</p>}
+            </div>
+          </div>
+        )}
+        <div ref={cuoi} />
+      </div>
+
+      <form onSubmit={(e) => { e.preventDefault(); gui(); }} className="border-t border-slate-100 p-2.5">
+        <div className="flex items-end gap-2">
+          <textarea rows={1} value={o} onChange={(e) => setO(e.target.value)} maxLength={4000} disabled={!sanSang}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); gui(); } }}
+            placeholder={sanSang ? 'Hỏi trợ lý…' : 'Trợ lý AI chưa sẵn sàng'} aria-label="Câu hỏi cho trợ lý AI"
+            className="max-h-32 min-h-10 flex-1 resize-none rounded-2xl bg-slate-100 px-3.5 py-2.5 text-[13.5px] focus:bg-white focus:outline-none focus:ring-2 focus:ring-accent-600/30" />
+          <button disabled={!o.trim() || !!dang || !sanSang} className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-600 text-white disabled:opacity-40" aria-label="Gửi câu hỏi">
+            {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}</button>
+        </div>
+        <p className="mt-1.5 px-1 text-[10.5px] leading-snug text-slate-400">
+          Câu hỏi và dữ liệu tra cứu được gửi tới Claude (Anthropic) để xử lý. Đừng nhập lương, CCCD, số tài khoản. AI có thể sai — kiểm lại trước khi dùng.
+        </p>
+      </form>
+    </div>
+  );
+}

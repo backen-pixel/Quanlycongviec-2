@@ -228,7 +228,7 @@ hằng số / biến môi trường, lọc tiền ở response, 2 runtime luồn
 | Q4 | Sản xuất (lệnh SX, cổng QC) | Q2 |
 | Q5 | LĐVC (lệnh giao lắp, đội, SĐT/địa chỉ nhạy cảm) | Q2 |
 | Q6a ✅ | **Thiết kế** luồng: danh mục module + giai đoạn (`module`, `module_buoc`), canvas kéo thả, kiểm tra luật, phát hành phiên bản — **xong 16/11/2026, migration 009** (anh chọn làm canvas trước) | Q1 |
-| Q6b | **Chạy** luồng: `chuyen_buoc()` đọc phiên bản đã phát hành, tạo bản ghi ở module đích, chờ duyệt, gửi thông báo | Q2–Q5 |
+| Q6b ✅ | **Chạy** luồng — **xong 17/11/2026, migration 023**: trigger `luong_khi_vao_buoc` khi bản ghi vào giai đoạn → bàn giao sang module đích (giao theo người phụ trách nguồn / vai trò, ít việc mở nhất), nút Duyệt (`luong_cho_duyet`, chuông + chi tiết việc), Thông báo (`thong_bao`, realtime), Rẽ nhánh theo trường. Chưa có: "người bàn giao chọn công ty lúc chuyển" (tạm cùng công ty), gộp `cho_du_tat_ca` | Q2–Q5 |
 | Q7 | Module tự tạo: định nghĩa trường, giai đoạn, quyền tự sinh, xuất hiện trong hộp module của canvas | Q2, Q6 |
 
 ## 7. Cần anh quyết

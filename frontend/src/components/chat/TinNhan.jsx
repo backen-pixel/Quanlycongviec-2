@@ -1,12 +1,12 @@
 import { Fragment } from 'react';
 import clsx from 'clsx';
 import { Copy, CornerUpLeft, Download, FileText, Forward, Pin, PinOff, Undo2 } from 'lucide-react';
-import { chuCaiDau } from '../../lib/dinhDang';
+import { chuCaiDau, gioCuaLuc } from '../../lib/dinhDang';
 import { coTep, laAnh } from '../../lib/chatTep';
 import { ChuCai } from '../HuyHieu';
 
 export const CAM_XUC = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
-const gio = (s) => new Date(s).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+const gio = gioCuaLuc;
 const thoat = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Chữ trong tin: link bấm được, "@Tên" thành viên tô đậm (của mình tô vàng). */

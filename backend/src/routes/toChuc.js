@@ -13,7 +13,7 @@ router.get('/cay', async (req, res) => {
   const db = req.db;
   const [hst, ct, pb, kv, cd, nv, qt] = await Promise.all([
     db.from('he_sinh_thai').select('id, ma, ten, quy_mo, nganh_nghe, phan_he').order('ten'),
-    db.from('cong_ty').select('id, ma, ten, he_sinh_thai_id, dang_hoat_dong, ma_so_thue, dia_chi, so_dien_thoai, email, vung_luong, ty_le_tnld').order('ten'),
+    db.from('cong_ty').select('id, ma, ten, he_sinh_thai_id, dang_hoat_dong, ma_so_thue, dia_chi, so_dien_thoai, email, vung_luong, ty_le_tnld, ai_bat, ai_han_muc_thang').order('ten'),
     db.from('phong_ban').select('id, ten, cong_ty_id, dang_hoat_dong').order('ten'),
     db.from('khu_vuc').select('id, ma, ten, dia_chi, cong_ty_id, dang_hoat_dong, vung_luong').order('ten'),
     db.from('chuc_danh').select('id, ma, ten, nhom, thu_tu, cong_ty_id, dang_hoat_dong').order('thu_tu').order('ten'),
@@ -137,6 +137,8 @@ const SuaCongTy = z.object({
   email: z.preprocess(rong, z.string().trim().email('Email không hợp lệ').nullable().optional()),
   vung_luong: Vung.optional(),
   ty_le_tnld: z.union([z.literal(0), z.literal(0.3), z.literal(0.5)]).nullable().optional(),
+  ai_bat: z.boolean().optional(),
+  ai_han_muc_thang: z.number().int().min(0).max(1_000_000_000).optional(),
 }).strict();
 router.patch('/cong-ty/:id', async (req, res) => {
   const p = SuaCongTy.safeParse(req.body);

@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { chuCaiDau, ngayVN, tenPhamVi, thamNien } from '../lib/dinhDang';
+import { chuCaiDau, gioNgayVN, ngayCuaLuc, ngayVN, tenPhamVi, thamNien } from '../lib/dinhDang';
 import { moTaNhatKy, loaiNhatKy } from '../lib/nhatKy';
 import { BaoLoi, ChuCai, DauTrang, HopThoai, HuyHieuTrangThai, HuyHieuVaiTro, Nhan } from '../components/HuyHieu';
 import MaTranQuyen, { gonQuyenRieng, useDanhMucQuyen } from '../components/nhanVien/MaTranQuyen';
@@ -90,7 +90,7 @@ export default function HoSoNhanVien() {
               <HuyHieuTrangThai trangThai={nv.trang_thai} ngayNghi={nv.ngay_nghi} />
               {tk.bi_khoa && <Nhan mau="do" tron>Tài khoản bị khoá</Nhan>}
               {nv.phai_doi_mat_khau && !nv.da_an_danh_luc && <Nhan mau="vang" tron>Chưa đổi mật khẩu tạm</Nhan>}
-              {nv.da_an_danh_luc && <Nhan mau="xam" tron>Đã ẩn danh {new Date(nv.da_an_danh_luc).toLocaleDateString('vi-VN')}</Nhan>}
+              {nv.da_an_danh_luc && <Nhan mau="xam" tron>Đã ẩn danh {ngayCuaLuc(nv.da_an_danh_luc)}</Nhan>}
             </div>
             <p className="mt-1 text-[15px] text-slate-600">{hienTai?.chuc_danh?.ten || 'Chưa có chức danh'}</p>
             <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-slate-600">
@@ -136,7 +136,7 @@ export default function HoSoNhanVien() {
               <div className="rounded bg-slate-50 p-4"><div className="nhan-nho !text-[10px]">Tài khoản đăng nhập</div>
                 <div className="mt-1 font-semibold">{tk.bi_khoa ? 'Bị khoá' : tk.co ? 'Đã cấp' : 'Chưa cấp'}</div></div>
               <div className="rounded bg-slate-50 p-4"><div className="nhan-nho !text-[10px]">Đăng nhập gần nhất</div>
-                <div className="so mt-1 font-semibold">{tk.dang_nhap_gan_nhat ? new Date(tk.dang_nhap_gan_nhat).toLocaleString('vi-VN') : 'Chưa có / không có quyền xem'}</div></div>
+                <div className="so mt-1 font-semibold">{tk.dang_nhap_gan_nhat ? gioNgayVN(tk.dang_nhap_gan_nhat) : 'Chưa có / không có quyền xem'}</div></div>
               <div className="rounded bg-slate-50 p-4"><div className="nhan-nho !text-[10px]">Xác thực 2 lớp · SSO</div>
                 <div className="mt-1 font-semibold text-slate-400">Chưa bật</div></div>
             </div>
@@ -203,7 +203,7 @@ export default function HoSoNhanVien() {
                 <li key={r.id} className="relative text-[13px]">
                   <span className={clsx('absolute -left-[26px] top-1.5 size-2.5 rounded-full ring-4 ring-white', CHAM_NK[loaiNhatKy(r)] || 'bg-slate-400')} aria-hidden />
                   <div className="font-medium text-navy-900">{moTaNhatKy(r)}</div>
-                  <div className="text-xs text-slate-500">{r.nguoi} · <span className="so">{new Date(r.luc).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</span>{r.ly_do && ` · ${r.ly_do}`}</div>
+                  <div className="text-xs text-slate-500">{r.nguoi} · <span className="so">{gioNgayVN(r.luc)}</span>{r.ly_do && ` · ${r.ly_do}`}</div>
                 </li>
               ))}
             </ol>

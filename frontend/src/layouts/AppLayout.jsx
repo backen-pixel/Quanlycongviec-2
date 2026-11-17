@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import ChuongThongBao from '../components/ChuongThongBao';
 import clsx from 'clsx';
 import {
-  Bell, BookUser, Building2, Check, ChevronDown, ChevronsUpDown, CircleHelp, KeyRound, LayoutGrid, LogOut, Menu, Search, X,
+  BookUser, Building2, Check, ChevronDown, ChevronsUpDown, CircleHelp, KeyRound, LayoutGrid, LogOut, Menu, Search, X,
 } from 'lucide-react';
 import api from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useSucKhoe } from '../lib/useSucKhoe';
 import { ChuCai } from '../components/HuyHieu';
 import { chuCaiDau } from '../lib/dinhDang';
-import { moTaNhatKy } from '../lib/nhatKy';
 import { MAU } from '../lib/module';
 import { cheHienTai, SAP_CO, usePhanHe } from '../lib/phanHe';
 import { ChatProvider } from '../lib/chat';
@@ -52,39 +52,6 @@ function TrangThaiMay({ online, ms }) {
       online ? 'bg-[#ecfdf5] text-[#065f46]' : 'bg-[#fef2f2] text-[#991b1b]')}>
       <span className="size-1.5 rounded-full bg-current" aria-hidden />{online ? `Máy chủ hoạt động · ${ms}ms` : 'Mất kết nối máy chủ'}
     </span>
-  );
-}
-
-function Chuong() {
-  const { coQuyen } = useAuth();
-  const [mo, setMo] = useState(false);
-  const [ds, setDs] = useState(null);
-  const ref = useDong(mo, setMo);
-  const xem = coQuyen('nhat_ky.xem');
-  useEffect(() => {
-    if (mo && xem && !ds) api.get('/nhat-ky', { params: { trang: 1 } }).then((r) => setDs(r.data.du_lieu.slice(0, 6))).catch(() => setDs([]));
-  }, [mo, xem, ds]);
-  return (
-    <div ref={ref} className="relative">
-      <button onClick={() => setMo(!mo)} aria-label="Hoạt động gần đây" aria-expanded={mo} className="rounded p-2 text-slate-600 hover:bg-slate-100"><Bell className="size-5" /></button>
-      {mo && (
-        <div className="absolute right-0 top-full z-30 mt-1 w-80 rounded-lg border border-slate-300 bg-white shadow-[0_4px_6px_-1px_rgba(15,23,42,.08)]">
-          <div className="border-b border-slate-200 px-4 py-3 font-semibold">Hoạt động gần đây</div>
-          {!xem && <p className="px-4 py-6 text-center text-[13px] text-slate-500">Chưa có thông báo</p>}
-          {xem && !ds && <p className="px-4 py-6 text-center text-[13px] text-slate-500">Đang tải…</p>}
-          {xem && ds?.length === 0 && <p className="px-4 py-6 text-center text-[13px] text-slate-500">Chưa có hoạt động</p>}
-          <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
-            {ds?.map((r) => (
-              <li key={r.id} className="px-4 py-2.5 text-[13px]">
-                <div className="font-medium">{moTaNhatKy(r)}</div>
-                <div className="text-xs text-slate-500">{r.nguoi}{r.doi_tuong ? ` → ${r.doi_tuong}` : ''} · {new Date(r.luc).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</div>
-              </li>
-            ))}
-          </ul>
-          {xem && <Link to="/nhat-ky" onClick={() => setMo(false)} className="block border-t border-slate-200 px-4 py-2.5 text-center text-[13px] font-semibold text-accent-600">Xem toàn bộ nhật ký</Link>}
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -444,7 +411,7 @@ export default function AppLayout() {
           <OTim />
           <ChonCongTy />
           <div className="ml-auto flex items-center gap-1">
-            <TrangThaiMay online={online} ms={ms} /><Chuong /><TroGiup />
+            <TrangThaiMay online={online} ms={ms} /><ChuongThongBao /><TroGiup />
             <span className="mx-1 hidden h-8 w-px bg-slate-200 sm:block" aria-hidden />
             <TaiKhoan />
           </div>

@@ -5,6 +5,7 @@ import { useAuth } from '../../lib/auth';
 import { useCay, danhMucCua } from '../../lib/useCay';
 import { homNay } from '../../lib/dinhDang';
 import { BaoLoi, HopThoai } from '../HuyHieu';
+import ONgay from '../ONgay';
 
 export function ChoNghiViec({ nv, dong, xong }) {
   const [ngay, setNgay] = useState(homNay());
@@ -18,7 +19,7 @@ export function ChoNghiViec({ nv, dong, xong }) {
     <HopThoai tieuDe={`Cho ${nv.ho_ten} nghỉ việc?`} moTa="Hồ sơ và lịch sử vẫn giữ nguyên. Người này mất quyền vào hệ thống từ ngày nghỉ." dong={dong}
       chan={<><button onClick={dong} className="nut nut-phu">Huỷ</button><button onClick={xacNhan} disabled={dangGui} className="nut nut-huy">Xác nhận cho nghỉ việc</button></>}>
       <label className="block"><span className="nhan-truong">Ngày nghỉ</span>
-        <input type="date" value={ngay} min={nv.ngay_vao} onChange={(e) => setNgay(e.target.value)} className="o-nhap" /></label>
+        <ONgay value={ngay} min={nv.ngay_vao} onChange={(e) => setNgay(e.target.value)} className="o-nhap" /></label>
       <div className="mt-3"><BaoLoi>{loi}</BaoLoi></div>
     </HopThoai>
   );
@@ -51,7 +52,7 @@ export function ChuyenCongTac({ nv, hienTai, dong, xong }) {
     <HopThoai tieuDe="Chuyển phòng ban / vị trí" moTa={`${nv.ho_ten} · ${hienTai?.cong_ty?.ten || ''}. Vị trí cũ kết thúc hôm trước ngày hiệu lực.`} dong={dong} rong="max-w-2xl"
       chan={<><button onClick={dong} className="nut nut-phu">Huỷ</button><button onClick={luu} disabled={dangGui} className="nut nut-chinh">{dangGui && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu điều chuyển</button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block"><span className="nhan-truong">Ngày hiệu lực *</span><input type="date" value={f.ngay} onChange={doi('ngay')} className="o-nhap" /></label>
+        <label className="block"><span className="nhan-truong">Ngày hiệu lực *</span><ONgay value={f.ngay} onChange={doi('ngay')} className="o-nhap" /></label>
         {chon('chuc_danh_id', 'Chức danh', dm.chucDanh)}
         {chon('phong_ban_id', 'Phòng ban', dm.phongBan)}
         {chon('khu_vuc_id', 'Khu vực', dm.khuVuc)}

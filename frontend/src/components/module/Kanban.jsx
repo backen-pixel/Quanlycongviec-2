@@ -20,7 +20,7 @@ export function TheBanGhi({ b, onMo, keo }) {
       {b.gia_tri != null && <div className="so mb-1 text-[13px] font-semibold text-emerald-700">{Number(b.gia_tri).toLocaleString('vi-VN')} đ</div>}
       <div className="flex items-center gap-2 text-[11.5px] text-slate-500">
         {b.han_chot && <span className={clsx('flex items-center gap-1', !b.ket_thuc_luc && han === 'qua_han' && 'font-semibold text-rose-600', !b.ket_thuc_luc && han === 'hom_nay' && 'font-semibold text-amber-600')}>
-          <CalendarClock className="size-3.5" aria-hidden />{ngayVN(b.han_chot).slice(0, 5)}</span>}
+          <CalendarClock className="size-3.5" aria-hidden />{ngayVN(b.han_chot)}</span>}
         {b.so_binh_luan > 0 && <span className="flex items-center gap-0.5"><MessageSquare className="size-3.5" aria-hidden />{b.so_binh_luan}</span>}
         <span className="ml-auto">{b.phu_trach ? <span title={b.phu_trach}><ChuCai chu={chuCaiDau(b.phu_trach)} co="ti" /></span> : <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10.5px] font-semibold text-amber-700">Chưa giao</span>}</span>
       </div>

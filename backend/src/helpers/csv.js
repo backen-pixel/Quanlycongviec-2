@@ -2,6 +2,9 @@
 function o(v) {
   if (v == null) return '';
   let s = String(v);
+  // ngày ISO → dd/mm/yyyy (quy ước hiển thị chung; nhập CSV đã đọc được dạng này)
+  const n = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (n) s = `${n[3]}/${n[2]}/${n[1]}`;
   // ô bắt đầu bằng = + - @ sẽ bị Excel chạy như công thức → thêm ' phía trước
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;

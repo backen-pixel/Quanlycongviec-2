@@ -5,7 +5,7 @@ import api, { loiCua } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { layClient, useChat, xemTruoc } from '../../lib/chat';
 import { linkTep, taiLen, TOI_DA } from '../../lib/chatTep';
-import { chuCaiDau } from '../../lib/dinhDang';
+import { chuCaiDau, thuNgayVN } from '../../lib/dinhDang';
 import { ChuCai } from '../HuyHieu';
 import TinNhan from './TinNhan';
 import ThongTinHoiThoai from './ThongTinHoiThoai';
@@ -15,7 +15,7 @@ function nhanNgay(s) {
   const d = new Date(s); const h = new Date(); const hq = new Date(h); hq.setDate(h.getDate() - 1);
   if (d.toDateString() === h.toDateString()) return 'Hôm nay';
   if (d.toDateString() === hq.toDateString()) return 'Hôm qua';
-  return d.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: d.getFullYear() === h.getFullYear() ? undefined : 'numeric' });
+  return thuNgayVN(d);
 }
 const boDau = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
 

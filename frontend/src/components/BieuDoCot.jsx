@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import clsx from 'clsx';
+import { ngayVN } from '../lib/dinhDang';
 
 // Biểu đồ cột một chuỗi, một màu (accent-600 — đã kiểm tương phản ≥3:1 trên nền trắng).
 // Theo skill dataviz: cột ≤24px, đầu dữ liệu bo 4px, gốc vuông, lưới nhạt, tooltip khi rê/focus, có bảng số cho trình đọc màn hình.
@@ -25,7 +26,8 @@ export function CotNgang({ ds, donVi = '', tieuDe }) {
   );
 }
 
-const nhanNgay = (n) => { const [, m, d] = n.split('-'); return `${+d}/${+m}`; };
+// trục ngang chỉ dd/mm cho gọn; tooltip và bảng số đầy đủ dd/mm/yyyy
+const nhanNgay = (n) => { const [, m, d] = n.split('-'); return `${d}/${m}`; };
 
 /** Cột đứng theo ngày — chỉ ghi số ở cột hôm nay và cột cao nhất; số các ngày khác xem bằng rê chuột / phím Tab. */
 export function CotNgay({ ds, donVi = '', tieuDe, cao = 140 }) {
@@ -47,7 +49,7 @@ export function CotNgay({ ds, donVi = '', tieuDe, cao = 140 }) {
             const nhan = i === ds.length - 1 || (i === iMax && x.so > 0);
             return (
               <button key={x.ngay} type="button" onMouseEnter={() => setChon(i)} onFocus={() => setChon(i)} onBlur={() => setChon(null)}
-                aria-label={`${nhanNgay(x.ngay)}: ${x.so} ${donVi}`}
+                aria-label={`${ngayVN(x.ngay)}: ${x.so} ${donVi}`}
                 className="group relative flex h-full flex-1 cursor-default items-end justify-center focus-visible:outline-offset-0">
                 {/* vùng bấm cao hết khung, cột thật ≤24px */}
                 <span className={clsx('moc-dung w-full max-w-6 rounded-t-[4px] transition-[height,background-color] duration-500', chon === i ? 'bg-cham-600' : 'bg-accent-600', !x.so && 'bg-slate-200')}
@@ -60,14 +62,14 @@ export function CotNgay({ ds, donVi = '', tieuDe, cao = 140 }) {
         {chon !== null && (
           <div role="status" className="pointer-events-none absolute z-10 -translate-x-1/2 whitespace-nowrap rounded-lg bg-navy-900 px-2.5 py-1.5 text-[12px] text-white shadow-lg"
             style={{ left: `calc(2rem + (100% - 2rem) * ${(chon + 0.5) / ds.length})`, bottom: `calc(${(ds[chon].so / tron) * 100}% + 22px)` }}>
-            <b className="so">{ds[chon].so}</b> {donVi} <span className="text-slate-300">· {nhanNgay(ds[chon].ngay)}</span>
+            <b className="so">{ds[chon].so}</b> {donVi} <span className="text-slate-300">· {ngayVN(ds[chon].ngay)}</span>
           </div>
         )}
       </div>
       <div className="ml-8 mt-1.5 flex text-[10.5px] text-slate-400" aria-hidden>
         {ds.map((x, i) => <span key={x.ngay} className="so flex-1 text-center">{i % 3 === 1 || i === ds.length - 1 ? (i === ds.length - 1 ? 'Nay' : nhanNgay(x.ngay)) : ''}</span>)}
       </div>
-      <BangSo tieuDe={tieuDe} cot={['Ngày', donVi || 'Số']} dong={ds.map((x) => [nhanNgay(x.ngay), x.so])} />
+      <BangSo tieuDe={tieuDe} cot={['Ngày', donVi || 'Số']} dong={ds.map((x) => [ngayVN(x.ngay), x.so])} />
     </figure>
   );
 }

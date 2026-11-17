@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import clsx from 'clsx';
-import { ArrowRight, Check, CircleDollarSign, Loader2, MessageSquare, Pencil, Plus, Send, Sparkles, Users, X, XCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, Check, CircleDollarSign, Loader2, MessageSquare, Pencil, Plus, Send, ShieldCheck, Sparkles, Users, Workflow, X, XCircle } from 'lucide-react';
 import api, { loiCua } from '../../lib/api';
-import { chuCaiDau, ngayVN } from '../../lib/dinhDang';
+import { chuCaiDau, gioNgayVN, ngayVN } from '../../lib/dinhDang';
+import ONgay from '../ONgay';
 import { ketThuc, tien, UU_TIEN } from '../../lib/module';
 import { BaoLoi, ChuCai } from '../HuyHieu';
 
 const TEN_COT = { tieu_de: 'tiêu đề', mo_ta: 'mô tả', phu_trach_id: 'người phụ trách', han_chot: 'hạn chót', uu_tien: 'ưu tiên',
   phong_ban_id: 'phòng ban', khu_vuc_id: 'khu vực' };
-const luc = (s) => new Date(s).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+const luc = gioNgayVN;
 
 /** Thanh giai đoạn: bấm để chuyển. Giai đoạn đã qua tô đậm; thắng / huỷ ở cuối. */
 function ThanhGiaiDoan({ buoc, hienTai, duoc, chuyen }) {
@@ -63,6 +65,52 @@ function DongThoiGian({ ds }) {
         );
       })}
     </ol>
+  );
+}
+
+/** Quy trình liên module (023): yêu cầu duyệt của bản ghi này và các bản ghi đã bàn giao đi / nhận về (tóm tắt, không có tiền). */
+function QuyTrinh({ d, goi, dong }) {
+  if (!d.lien_ket?.length && !d.cho_duyet?.length) return null;
+  const duyet = (r, dongY) => {
+    const ly = dongY ? undefined : window.prompt('Lý do từ chối:');
+    if (!dongY && !ly) return;
+    goi(() => api.post(`/luong/cho-duyet/${r.id}`, { dong_y: dongY, ly_do: ly }));
+  };
+  return (
+    <div className="the p-4">
+      <h3 className="mb-2 flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-slate-500"><Workflow className="size-3.5" aria-hidden />Quy trình</h3>
+      <ul className="space-y-2">
+        {d.cho_duyet.map((r) => (
+          <li key={r.id} className={clsx('rounded-lg border px-3 py-2 text-[12.5px]', r.trang_thai === 'cho' ? 'border-violet-200 bg-violet-50' : r.trang_thai === 'dong_y' ? 'border-emerald-200 bg-emerald-50' : 'border-rose-200 bg-rose-50')}>
+            <div className="flex items-center gap-1.5 font-semibold"><ShieldCheck className="size-3.5" aria-hidden />
+              {r.trang_thai === 'cho' ? `Chờ ${r.vai_tro || 'người có thẩm quyền'} duyệt` : r.trang_thai === 'dong_y' ? `Đã duyệt — ${r.nguoi_duyet || ''}` : `Bị từ chối — ${r.nguoi_duyet || ''}`}</div>
+            {r.ly_do && <div className="text-slate-600">Lý do: {r.ly_do}</div>}
+            {r.duyet_duoc && (
+              <div className="mt-2 flex gap-2">
+                <button onClick={() => duyet(r, true)} className="nut nut-chinh !h-8 !px-3 text-[12.5px]"><Check className="size-4" aria-hidden />Đồng ý</button>
+                <button onClick={() => duyet(r, false)} className="nut nut-huy !h-8 !px-3 text-[12.5px]"><X className="size-4" aria-hidden />Từ chối</button>
+              </div>
+            )}
+          </li>
+        ))}
+        {d.lien_ket.map((x) => {
+          const noiDung = <>
+            <span className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+              {x.chieu === 'di' ? <><ArrowRight className="size-3" aria-hidden />Đã bàn giao sang</> : <><ArrowLeft className="size-3" aria-hidden />Nhận từ</>} {x.module}{x.cong_ty && ` · ${x.cong_ty}`}</span>
+            <span className="block truncate font-semibold text-navy-900">#{x.so} {x.tieu_de}</span>
+            <span className="text-slate-500">Đang ở: <b className={clsx(x.buoc_loai === 'thang' ? 'text-emerald-700' : x.buoc_loai === 'huy' ? 'text-rose-600' : 'text-slate-700')}>{x.buoc}</b>
+              {x.phu_trach && ` · ${x.phu_trach}`}{x.han_chot && ` · hẹn ${ngayVN(x.han_chot)}`}</span>
+          </>;
+          return (
+            <li key={`${x.chieu}-${x.id}`}>
+              {x.mo_duoc
+                ? <Link to={`/m/${x.module_ma}?mo=${x.id}`} onClick={dong} className="block rounded-lg border border-slate-200 px-3 py-2 text-[12.5px] hover:border-accent-600/50 hover:bg-accent-50/40">{noiDung}</Link>
+                : <div className="rounded-lg border border-dashed border-slate-200 px-3 py-2 text-[12.5px]">{noiDung}</div>}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
@@ -125,7 +173,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                         {!nguoiDs.some((n) => n.id === d.phu_trach_id) && d.phu_trach_id && <option value={d.phu_trach_id}>{d.phu_trach}</option>}
                         {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select></label>
                     <label className="block"><span className="nhan-truong">Hạn chót</span>
-                      <input type="date" defaultValue={d.han_chot || ''} key={d.han_chot} onBlur={(e) => (e.target.value || null) !== d.han_chot && sua({ han_chot: e.target.value || null })} className="o-nhap" /></label>
+                      <ONgay value={d.han_chot || ''} onChange={(e) => (e.target.value || null) !== d.han_chot && sua({ han_chot: e.target.value || null })} className="o-nhap" /></label>
                     <label className="block"><span className="nhan-truong">Ưu tiên</span>
                       <select value={d.uu_tien} onChange={(e) => sua({ uu_tien: e.target.value })} className="o-nhap">
                         {Object.entries(UU_TIEN).map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}</select></label>
@@ -160,6 +208,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                   )}
                   <p className="mt-3 text-[11.5px] text-slate-500">Tạo bởi {d.nguoi_tao_ten || '—'} · {luc(d.tao_luc)}{d.ket_thuc_luc && ` · Kết thúc ${ngayVN(d.ket_thuc_luc.slice(0, 10))}`}</p>
                 </div>
+                <QuyTrinh d={d} goi={goi} dong={dong} />
               </section>
 
               <section className="the flex min-h-[320px] flex-col p-4">

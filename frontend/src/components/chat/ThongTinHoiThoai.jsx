@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { ArrowLeft, Check, Crown, Loader2, LogOut, Pin, PinOff, Search, UserMinus, UserPlus } from 'lucide-react';
 import api, { loiCua } from '../../lib/api';
-import { chuCaiDau } from '../../lib/dinhDang';
+import { chuCaiDau, gioNgayVN } from '../../lib/dinhDang';
 import { xemTruoc } from '../../lib/chat';
 import { ChuCai } from '../HuyHieu';
 
-const ngayGio = (s) => new Date(s).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const ngayGio = gioNgayVN;
 
 /** Thông tin cuộc trò chuyện: tìm tin, tin đã ghim, thành viên (nhóm: thêm / mời ra / rời / đổi tên). */
 export default function ThongTinHoiThoai({ id, h, info, toiId, quayLai, cuonDen, daRoi }) {

@@ -55,6 +55,38 @@ router.put('/module/:id/cong-ty', async (req, res) => {
   res.json({ ok: true });
 });
 
+// ── Chạy luồng (023): việc chờ tôi duyệt, thông báo của tôi ──
+router.get('/cho-duyet', async (req, res) => {
+  const { data, error } = await req.db.rpc('ds_cho_duyet');
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+router.post('/cho-duyet/:id', async (req, res) => {
+  const id = Uuid.safeParse(req.params.id);
+  const p = z.object({ dong_y: z.boolean(), ly_do: z.string().trim().max(500).optional() }).safeParse(req.body);
+  if (!id.success) return res.status(404).json({ loi: 'Không tìm thấy' });
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('duyet_luong', { p_id: id.data, p_dong_y: p.data.dong_y, p_ly_do: p.data.ly_do ?? null });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+router.get('/thong-bao', async (req, res) => {
+  const [ds, chuaDoc] = await Promise.all([
+    req.db.from('thong_bao').select('id, noi_dung, ban_ghi_id, da_doc_luc, tao_luc, ban_ghi(module(ma))').order('tao_luc', { ascending: false }).limit(30),
+    req.db.from('thong_bao').select('id', { count: 'exact', head: true }).is('da_doc_luc', null),
+  ]);
+  const loi = ds.error || chuaDoc.error;
+  if (loi) return traLoi(res, loi);
+  res.json({ chua_doc: chuaDoc.count, du_lieu: ds.data.map(({ ban_ghi: bg, ...r }) => ({ ...r, module_ma: bg?.module?.ma || null })) });
+});
+router.post('/thong-bao/da-doc', async (req, res) => {
+  const id = req.body?.id ? Uuid.safeParse(req.body.id) : { success: true, data: null };
+  if (!id.success) return res.status(400).json({ loi: 'Thông báo không hợp lệ' });
+  const { error } = await req.db.rpc('danh_dau_thong_bao', { p_id: id.data });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
 router.get('/', async (req, res) => {
   const hst = Uuid.safeParse(req.query.he_sinh_thai_id);
   if (!hst.success) return res.status(400).json({ loi: 'Thiếu hệ sinh thái' });

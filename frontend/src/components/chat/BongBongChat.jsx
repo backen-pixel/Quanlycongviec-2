@@ -1,23 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
 import clsx from 'clsx';
-import { ArrowLeft, Bell, Check, Loader2, MessageCircle, PenSquare, Search, X } from 'lucide-react';
+import { ArrowLeft, Bell, Check, Loader2, MessageCircle, PenSquare, Search, Sparkles, X } from 'lucide-react';
 import api, { loiCua } from '../../lib/api';
 import { useChat } from '../../lib/chat';
-import { chuCaiDau } from '../../lib/dinhDang';
+import { chuCaiDau, gioCuaLuc, ngayCuaLuc } from '../../lib/dinhDang';
 import { ChuCai } from '../HuyHieu';
 import CuocTroChuyen, { AnhDaiDien } from './CuocTroChuyen';
+import TroLyAI from './TroLyAI';
 
-const gio = (s) => new Date(s).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+const gio = gioCuaLuc;
 function thoiGianNgan(s) {
   if (!s) return '';
   const d = new Date(s); const phut = (Date.now() - d) / 60000;
   if (phut < 1) return 'vừa xong';
   if (phut < 60) return `${Math.floor(phut)} phút`;
   if (d.toDateString() === new Date().toDateString()) return gio(s);
-  return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+  return ngayCuaLuc(d);
 }
 
-function DanhSach({ moHoiThoai, moTaoMoi }) {
+function DanhSach({ moHoiThoai, moTaoMoi, moTroLy }) {
   const { ds, online, setMo } = useChat();
   const [tim, setTim] = useState('');
   const [quyenTb, setQuyenTb] = useState(() => ('Notification' in window ? Notification.permission : 'denied'));
@@ -35,8 +36,13 @@ function DanhSach({ moHoiThoai, moTaoMoi }) {
         <input type="search" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm cuộc trò chuyện" aria-label="Tìm cuộc trò chuyện"
           className="h-9 w-full rounded-full bg-slate-100 pl-9 pr-3 text-[13px] focus:bg-white focus:outline-none focus:ring-2 focus:ring-accent-600/30" />
       </label>
+      <button onClick={moTroLy} className="mx-2 mb-1 flex items-center gap-3 rounded-xl bg-gradient-to-r from-accent-50 to-violet-50 px-3 py-2.5 text-left hover:from-accent-100 hover:to-violet-100">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent-600 to-cham-500 text-white"><Sparkles className="size-5" aria-hidden /></span>
+        <span className="min-w-0"><span className="block text-[13.5px] font-semibold">Trợ lý AI</span>
+          <span className="block truncate text-[12px] text-slate-500">Hỏi về đồng nghiệp, việc, nghỉ phép…</span></span>
+      </button>
       <ul className="flex-1 overflow-y-auto px-2 pb-2">
-        {!ds && <li className="p-6 text-center"><Loader2 className="mx-auto size-5 animate-spin text-slate-400" aria-hidden /></li>}
+        {!ds &&<li className="p-6 text-center"><Loader2 className="mx-auto size-5 animate-spin text-slate-400" aria-hidden /></li>}
         {ds && !loc.length && <li className="p-8 text-center text-[13px] text-slate-500">{tim ? 'Không tìm thấy' : 'Chưa có cuộc trò chuyện. Bấm ✎ để nhắn cho đồng nghiệp.'}</li>}
         {loc.map((h) => {
           const chua = h.chua_doc > 0;
@@ -136,7 +142,8 @@ export default function BongBongChat() {
         <div role="dialog" aria-label="Tin nhắn"
           className="noi-len fixed inset-0 z-50 flex flex-col bg-white md:inset-auto md:bottom-24 md:right-6 md:h-[min(620px,calc(100vh-8rem))] md:w-[380px] md:rounded-2xl md:border md:border-slate-200 md:shadow-2xl">
           <div className="flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)] md:overflow-hidden md:rounded-2xl">
-            {man === 'ds' && <DanhSach moHoiThoai={moHoiThoai} moTaoMoi={() => setMan('tao')} />}
+            {man === 'ds' && <DanhSach moHoiThoai={moHoiThoai} moTaoMoi={() => setMan('tao')} moTroLy={() => setMan('ai')} />}
+            {man === 'ai' && <TroLyAI quayLai={() => setMan('ds')} />}
             {man === 'tao' && <TaoMoi quayLai={(den) => setMan(den === 'hoi_thoai' ? 'hoi_thoai' : 'ds')} moHoiThoai={moHoiThoai} />}
             {man === 'hoi_thoai' && dangXem && <CuocTroChuyen id={dangXem} quayLai={veDs} />}
           </div>

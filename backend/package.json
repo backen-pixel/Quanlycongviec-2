@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "main": "src/server.js",
-  "engines": { "node": ">=18.0.0" },
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
@@ -11,6 +13,7 @@
     "test": "node --test"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.9.0",
     "@supabase/supabase-js": "^2.98.0",
     "compression": "^1.7.5",
     "cors": "^2.8.6",

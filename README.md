@@ -54,14 +54,14 @@ npm --prefix backend run dev    # API  http://localhost:4000
 npm --prefix frontend run dev   # Web  http://localhost:5173  (proxy /api → 4000)
 ```
 
-DB trống: chạy lần lượt `database/001…` → `022…` bằng psql, rồi `npm --prefix backend run seed:dev`
+DB trống: chạy lần lượt `database/001…` → `024…` bằng psql, rồi `npm --prefix backend run seed:dev`
 (tạo 2 hệ sinh thái thử; tài khoản ghi vào `TAI-KHOAN-THU.local.md`, không vào git).
 
 ## Kiểm
 
 ```bash
 npm --prefix backend test                                              # đổi lỗi DB → HTTP
-for t in database/tests/*.test.sql; do psql "<chuỗi kết nối>" -v ON_ERROR_STOP=1 -f $t; done   # 19 file, mỗi file tự ROLLBACK
+for t in database/tests/*.test.sql; do psql "<chuỗi kết nối>" -v ON_ERROR_STOP=1 -f $t; done   # 21 file, mỗi file tự ROLLBACK
 # máy không có IPv6: host=aws-0-ap-southeast-2.pooler.supabase.com user=postgres.<project-ref>
 ```
 
@@ -103,6 +103,12 @@ Quản trị không đọc được chat người khác. Lưu ý: client Realtim
 nút dưới đáy điện thoại và bảng "Thêm" riêng; phân hệ đang mở suy ra từ URL (mỗi phân hệ sở hữu một nhóm đường dẫn), không lưu trạng thái.
 Thêm trang mới: khai báo đường dẫn + mục menu trong `phanHe.js`.
 Mục chưa có phân hệ (Chấm công, SSO, 2FA, tài sản) hiện đúng chỗ như Stitch nhưng ghi "Sắp có" / "Chưa bật".
+· **Trợ lý AI — giai đoạn 1, chỉ đọc** (migration 024, `backend/src/ai/congCu.js`, `routes/ai.js`): mục "Trợ lý AI" trong bong bóng chat.
+Claude (mặc định `claude-opus-5-5`, đổi bằng `AI_MO_HINH`) gọi 7 công cụ đọc — tìm nhân viên, việc của tôi, tìm việc, lịch nghỉ,
+phép của tôi, việc chờ duyệt, cơ cấu tổ chức — **bằng token của người hỏi** (RLS + phân quyền áp như web; không lương / CCCD / SĐT).
+Bật / tắt và hạn mức token tháng theo công ty ở Cấu hình công ty; mỗi lượt ghi sổ `ai_su_dung`; mỗi người tối đa 20 lượt / phút.
+Cần `ANTHROPIC_API_KEY` trong `.env` máy chủ (trống = AI tắt). Kiểm chất lượng (tốn tiền thật):
+`node backend/scripts/ai-danh-gia.js <email thử> <mật khẩu> "<tên công ty>"` — bộ câu hỏi ở `backend/scripts/ai-cau-hoi.json`.
 
 **Cần cấu hình Supabase trước khi dùng thật:** SMTP riêng (thư xác nhận đăng ký, quên mật khẩu — SMTP mặc định chỉ gửi
 tới thành viên team) và thêm `http://localhost:5173/**` (hoặc tên miền thật) vào Auth → URL Configuration → Redirect URLs.

@@ -4,13 +4,14 @@ import clsx from 'clsx';
 import { CalendarClock, Columns3, Eye, EyeOff, List, Loader2, Plus, Search, X } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { homNay, ngayVN } from '../lib/dinhDang';
+import { homNay, ngayCuaLuc, ngayVN } from '../lib/dinhDang';
 import { MAU, NHOM_HAN, nhomHan, tien, tienGon, UU_TIEN, useModules } from '../lib/module';
 import { BaoLoi, Nhan } from '../components/HuyHieu';
 import HopLoc from '../components/HopLoc';
 import { cheHienTai } from '../lib/phanHe';
 import Kanban, { TheBanGhi } from '../components/module/Kanban';
 import ChiTietBanGhi from '../components/module/ChiTietBanGhi';
+import ONgay from '../components/ONgay';
 
 const KIEU = [['kanban', 'Kanban', Columns3], ['ds', 'Danh sách', List], ['hoat_dong', 'Hoạt động', CalendarClock]];
 const LOC = [['tat_ca', 'Đang mở'], ['cua_toi', 'Của tôi'], ['qua_han', 'Quá hạn'], ['chua_giao', 'Chưa giao'], ['ket_thuc', 'Đã kết thúc']];
@@ -41,7 +42,7 @@ function TaoMoi({ module, congTyId, nguoiDs, toiId, coTien, dong, xong }) {
           <label className="block sm:col-span-2"><span className="nhan-truong">Người phụ trách</span>
             <select value={f.phu_trach_id} onChange={doi('phu_trach_id')} className="o-nhap"><option value="">— Chưa giao —</option>
               {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}{n.id === toiId ? ' (tôi)' : ''}</option>)}</select></label>
-          <label className="block"><span className="nhan-truong">Hạn chót</span><input type="date" value={f.han_chot} onChange={doi('han_chot')} className="o-nhap" /></label>
+          <label className="block"><span className="nhan-truong">Hạn chót</span><ONgay value={f.han_chot} onChange={doi('han_chot')} className="o-nhap" /></label>
           <label className="block"><span className="nhan-truong">Ưu tiên</span>
             <select value={f.uu_tien} onChange={doi('uu_tien')} className="o-nhap">{Object.entries(UU_TIEN).map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}</select></label>
           {coTien && <label className="block sm:col-span-2"><span className="nhan-truong">Giá trị (đ)</span><input type="number" min="0" step="1000" value={f.gia_tri} onChange={doi('gia_tri')} className="o-nhap so" /></label>}
@@ -173,7 +174,7 @@ export default function ModulePage() {
                       <td className="px-4 py-2.5">{b.phu_trach || <span className="text-amber-700">Chưa giao</span>}</td>
                       <td className={clsx('so px-4 py-2.5', !b.ket_thuc_luc && b.han_chot && b.han_chot < homnay && 'font-semibold text-rose-600')}>{b.han_chot ? ngayVN(b.han_chot) : '—'}</td>
                       {coTien && <td className="so px-4 py-2.5 text-right">{tien(b.gia_tri)}</td>}
-                      <td className="px-4 py-2.5 text-slate-500">{new Date(b.cap_nhat_luc).toLocaleDateString('vi-VN')}</td>
+                      <td className="px-4 py-2.5 text-slate-500">{ngayCuaLuc(b.cap_nhat_luc)}</td>
                     </tr>); })}
                 </tbody>
               </table>

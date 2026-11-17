@@ -6,6 +6,7 @@ import api, { loiCua } from '../lib/api';
 import { moTaNhatKy, loaiNhatKy } from '../lib/nhatKy';
 import { BaoLoi, DauTrang } from '../components/HuyHieu';
 import PhanTrang from '../components/PhanTrang';
+import { gioNgayVN } from '../lib/dinhDang';
 
 const LOAI = [['', 'Tất cả'], ['dang_nhap', 'Đăng nhập'], ['dang_nhap_sai', 'Đăng nhập sai'], ['xem', 'Xem thông tin riêng'], ['thay_doi', 'Thay đổi dữ liệu']];
 const ICON = { dang_nhap: [KeyRound, 'bg-accent-50 text-accent-700'], rieng_tu: [Eye, 'bg-[#fffbeb] text-[#92400e]'],
@@ -42,7 +43,7 @@ export default function NhatKy() {
                 const [Icon, mau] = ICON[loaiNhatKy(r)];
                 return (
                   <tr key={r.id} className="hover:bg-slate-50">
-                    <td className="so whitespace-nowrap px-4 py-3 text-slate-500">{new Date(r.luc).toLocaleString('vi-VN')}</td>
+                    <td className="so whitespace-nowrap px-4 py-3 text-slate-500">{gioNgayVN(r.luc)}</td>
                     <td className="px-4 py-3"><span className="flex items-center gap-2"><span className={clsx('flex size-7 shrink-0 items-center justify-center rounded', mau)}><Icon className="size-3.5" aria-hidden /></span><span className="font-medium">{moTaNhatKy(r)}</span></span></td>
                     <td className="px-4 py-3 font-semibold">{r.nguoi}</td>
                     <td className="px-4 py-3">{r.nhan_vien_id && r.doi_tuong ? <Link to={`/nhan-vien/${r.nhan_vien_id}`} className="text-accent-600 hover:underline">{r.doi_tuong}</Link> : '—'}</td>

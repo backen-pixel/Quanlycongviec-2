@@ -34,6 +34,26 @@ export function ngayVN(iso) {
   return `${d}/${m}/${y}`;
 }
 
+// QUY ƯỚC: mọi ngày hiển thị dạng dd/mm/yyyy, giờ HH:mm (24h). Không dùng toLocaleString cho ngày — mỗi máy ra một kiểu.
+const hai = (n) => String(n).padStart(2, '0');
+/** Thời điểm (timestamp) → 'dd/mm/yyyy' theo giờ máy người dùng. */
+export function ngayCuaLuc(s) {
+  if (!s) return '—';
+  const d = s instanceof Date ? s : new Date(s);
+  return `${hai(d.getDate())}/${hai(d.getMonth() + 1)}/${d.getFullYear()}`;
+}
+/** Thời điểm → 'HH:mm' */
+export function gioCuaLuc(s) {
+  if (!s) return '';
+  const d = s instanceof Date ? s : new Date(s);
+  return `${hai(d.getHours())}:${hai(d.getMinutes())}`;
+}
+/** Thời điểm → 'HH:mm dd/mm/yyyy' */
+export const gioNgayVN = (s) => (s ? `${gioCuaLuc(s)} ${ngayCuaLuc(s)}` : '—');
+const THU = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+/** Thời điểm → 'Thứ Hai, dd/mm/yyyy' */
+export const thuNgayVN = (s) => { const d = new Date(s); return `${THU[d.getDay()]}, ${ngayCuaLuc(d)}`; };
+
 export function homNay() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
