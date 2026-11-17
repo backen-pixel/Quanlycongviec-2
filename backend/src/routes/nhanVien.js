@@ -121,7 +121,7 @@ router.post('/nhap', async (req, res) => {
 router.get('/:id', async (req, res) => {
   if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });
   const db = req.db; const id = req.params.id;
-  const [nv, tv, nk, quanLy, quyenTren] = await Promise.all([
+  const [nv, tv, nk, quanLy, quyenTren, qr] = await Promise.all([
     db.from('nhan_vien').select('id, ma_nv, ho_ten, email, so_dien_thoai, ngay_sinh, gioi_tinh, email_ca_nhan, quoc_tich, dan_toc, '
       + 'trang_thai, ngay_vao, ngay_nghi, he_sinh_thai_id, auth_user_id, tai_khoan_bi_khoa, phai_doi_mat_khau, da_an_danh_luc, phep_nam_co_ban').eq('id', id).maybeSingle(),
     db.from('thanh_vien')
@@ -132,8 +132,9 @@ router.get('/:id', async (req, res) => {
     db.from('nhat_ky').select('id, luc, nguoi, bang, hanh_dong, truoc, sau, ly_do').eq('nhan_vien_id', id).order('luc', { ascending: false }).limit(30),
     db.rpc('co_the_quan_ly_tai_khoan', { p_nv: id }),
     db.rpc('quyen_cua_toi_tren_nv', { p_nv: id }),
+    db.from('quyen_rieng').select('cong_ty_id, quyen, pham_vi').eq('nhan_vien_id', id),
   ]);
-  const loi = nv.error || tv.error || nk.error || quanLy.error || quyenTren.error;
+  const loi = nv.error || tv.error || nk.error || quanLy.error || quyenTren.error || qr.error;
   if (loi) return traLoi(res, loi);
   if (!nv.data) return res.status(404).json({ loi: 'Không tìm thấy' });
 
@@ -156,6 +157,7 @@ router.get('/:id', async (req, res) => {
     thanh_vien: tv.data,
     nhat_ky: nk.data.map(({ nguoi, ...r }) => ({ ...r, nguoi: nguoi ? ten[nguoi] || 'Người dùng khác' : 'Hệ thống' })),
     quyen_theo_vai_tro: Object.fromEntries(vaiTro.map((v) => [v, vq.data?.filter((x) => x.vai_tro === v).map(({ quyen, pham_vi }) => ({ quyen, pham_vi })) || []])),
+    quyen_rieng: qr.data, // thêm / bớt so với vai trò, theo công ty (pham_vi null = bớt)
     quyen_tren_nv: quyenTren.data, // quyền của người xem trên hồ sơ NÀY (đã tính phạm vi) — web dùng để ẩn / hiện nút
     ten_vai_tro: Object.fromEntries((vt.data || []).map((r) => [r.ma, r.ten])),
     tai_khoan: {
@@ -163,6 +165,18 @@ router.get('/:id', async (req, res) => {
       dang_nhap_gan_nhat: nk.data.find((r) => r.hanh_dong === 'DANG_NHAP')?.luc || null,
     },
   });
+});
+
+// Quyền riêng của một người ở một công ty — thay cả bộ; chỉ quản lý HST (dat_quyen_rieng kiểm, ghi nhật ký).
+const PHAM_VI = z.enum(['ca_nhan', 'tham_gia', 'phong_ban', 'khu_vuc', 'cong_ty']);
+router.put('/:id/quyen-rieng', async (req, res) => {
+  const id = Uuid.safeParse(req.params.id);
+  const p = z.object({ cong_ty_id: Uuid, quyen: z.record(z.string().max(80), PHAM_VI.nullable()) }).safeParse(req.body);
+  if (!id.success) return res.status(404).json({ loi: 'Không tìm thấy' });
+  if (!p.success || Object.keys(p.data.quyen).length > 300) return res.status(400).json({ loi: 'Dữ liệu quyền không hợp lệ' });
+  const { error } = await req.db.rpc('dat_quyen_rieng', { p_nv: id.data, p_cong_ty: p.data.cong_ty_id, p_quyen: p.data.quyen });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
 });
 
 const HoSo = {

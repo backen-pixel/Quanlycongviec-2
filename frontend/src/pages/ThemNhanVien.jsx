@@ -11,6 +11,7 @@ import { useCay, danhMucCua } from '../lib/useCay';
 import { chuCaiDau, homNay, ngayVN, tienVN } from '../lib/dinhDang';
 import { BaoLoi, ChuCai, DauTrang } from '../components/HuyHieu';
 import { MatKhauTam } from '../components/hoSo/HopThoaiHoSo';
+import MaTranQuyen, { gonQuyenRieng, useDanhMucQuyen } from '../components/nhanVien/MaTranQuyen';
 
 const BUOC = [['Thông tin cá nhân', 'CCCD, địa chỉ thường trú, liên hệ', IdCard], ['Hợp đồng & Chế độ', 'Vị trí, hợp đồng, lương, BHXH', Briefcase],
   ['Tài khoản & Phân quyền', 'Email công vụ, vai trò, đăng nhập', ShieldCheck], ['Cấp phát tài sản & Xác nhận', 'Thiết bị, rà soát lần cuối', Laptop]];
@@ -26,7 +27,7 @@ const TRONG = { ho_ten: '', gioi_tinh: '', ngay_sinh: '', quoc_tich: 'Việt Nam
   ngay_vao: homNay(), phong_ban_id: '', chuc_danh_id: '', khu_vuc_id: '', quan_ly_id: '',
   loai_hop_dong: 'thu_viec', so_hop_dong: soHdMoi(), ngay_ky_hop_dong: homNay(), ngay_het_han_hop_dong: '',
   luong: '', muc_dong_bhxh: '', ma_so_thue: '', ngan_hang: '', so_tai_khoan: '',
-  email: '', vai_tro: 'nhan_vien', cap_tai_khoan: false };
+  email: '', vai_tro: 'nhan_vien', cap_tai_khoan: false, quyen_rieng: {} };
 
 function Truong({ nhan, batBuoc, rong, children, phai }) {
   return (
@@ -52,7 +53,8 @@ function Khoi({ icon: Icon, tieuDe, moTa, children, phai }) {
 }
 
 export default function ThemNhanVien() {
-  const { congTy, coQuyen, dsVaiTro } = useAuth();
+  const { congTy, coQuyen, dsVaiTro, laQuanTriHst } = useAuth();
+  const dmQuyen = useDanhMucQuyen(congTy?.he_sinh_thai_id);
   const { cay } = useCay();
   const dieuHuong = useNavigate();
   const dm = useMemo(() => danhMucCua(cay, congTy?.id), [cay, congTy?.id]);
@@ -99,6 +101,11 @@ export default function ThemNhanVien() {
         rieng_tu: rieng,
       });
       localStorage.removeItem(NHAP);
+      // quyền riêng lưu sau khi có hồ sơ (chỉ quản lý HST; DB kiểm lại)
+      const rieng = gonQuyenRieng(f.quyen_rieng, dmQuyen.gocCua(f.vai_tro));
+      if (laQuanTriHst() && f.vai_tro !== 'quan_tri' && Object.keys(rieng).length) {
+        try { await api.put(`/nhan-vien/${data.id}/quyen-rieng`, { cong_ty_id: congTy.id, quyen: rieng }); } catch (e) { alert(`Đã lưu hồ sơ nhưng chưa lưu được quyền riêng: ${loiCua(e)}`); }
+      }
       if (f.cap_tai_khoan && f.email) {
         try { const r = await api.post(`/nhan-vien/${data.id}/tai-khoan`); setMk({ ...r.data, id: data.id }); setDangGui(false); return; } catch (e) { alert(`Đã lưu hồ sơ nhưng chưa cấp được tài khoản: ${loiCua(e)}`); }
       }
@@ -192,6 +199,10 @@ export default function ThemNhanVien() {
                     </label>
                   ))}
                 </div></fieldset>
+              <div className="sm:col-span-2">
+                <MaTranQuyen dm={dmQuyen} vaiTro={f.vai_tro} rieng={f.quyen_rieng} suaDuoc={laQuanTriHst()}
+                  onDoi={(q) => setF({ ...f, quyen_rieng: q })} />
+              </div>
               {coQuyen('nhan_vien.tai_khoan') && (
                 <label className={clsx('flex gap-3 rounded border p-4 sm:col-span-2', f.email ? 'border-slate-200' : 'opacity-50')}>
                   <input type="checkbox" disabled={!f.email} checked={f.cap_tai_khoan} onChange={doi('cap_tai_khoan')} className="mt-0.5 size-4 accent-accent-600" />
@@ -212,7 +223,9 @@ export default function ThemNhanVien() {
               <dl className="grid gap-x-8 gap-y-2 text-[13px] sm:grid-cols-2">
                 {[['Họ tên', f.ho_ten], ['Ngày vào', ngayVN(f.ngay_vao)], ['Chức danh', ten(dm.chucDanh, f.chuc_danh_id)], ['Phòng ban', ten(dm.phongBan, f.phong_ban_id)],
                   ['Khu vực', ten(dm.khuVuc, f.khu_vuc_id)], ['Quản lý trực tiếp', ten(dsQl, f.quan_ly_id, 'ho_ten')], ['Email công vụ', f.email],
-                  ['Vai trò', dsVaiTro.find((v) => v.ma === f.vai_tro)?.ten], ...(rt ? [['Loại hợp đồng', LOAI_HD[f.loai_hop_dong]], ['Lương', f.luong && tienVN(f.luong)]] : []),
+                  ['Vai trò', dsVaiTro.find((v) => v.ma === f.vai_tro)?.ten
+                    + (Object.keys(gonQuyenRieng(f.quyen_rieng, dmQuyen.gocCua(f.vai_tro))).length && f.vai_tro !== 'quan_tri'
+                      ? ` · ${Object.keys(gonQuyenRieng(f.quyen_rieng, dmQuyen.gocCua(f.vai_tro))).length} quyền riêng` : '')], ...(rt ? [['Loại hợp đồng', LOAI_HD[f.loai_hop_dong]], ['Lương', f.luong && tienVN(f.luong)]] : []),
                   ['Cấp tài khoản', f.cap_tai_khoan ? 'Có' : 'Không']].map(([k, v]) => (
                   <div key={k} className="flex justify-between border-b border-slate-100 py-1.5"><dt className="text-slate-500">{k}</dt><dd className="font-semibold">{v || '—'}</dd></div>
                 ))}

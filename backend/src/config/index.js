@@ -10,6 +10,8 @@ function batBuoc(ten) {
 
 module.exports = {
   port: Number(process.env.PORT) || 4000,
+  // dev chỉ nghe trên máy này (máy cùng Wi-Fi không gọi thẳng API được); production mở ra ngoài, hoặc đặt HOST
+  host: process.env.HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1'),
   supabaseUrl: batBuoc('SUPABASE_URL'),
   supabasePublishableKey: batBuoc('SUPABASE_PUBLISHABLE_KEY'),
   // chỉ script seed/vận hành dùng; route API KHÔNG dùng khoá này

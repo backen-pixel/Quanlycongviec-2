@@ -69,6 +69,10 @@ Vai quản lý mặc định có mọi quyền module + duyệt nghỉ phép ở
 
 **Khối (QLCV1) = module.** Không có cấp "khối": công ty tham gia module nào ghi ở `cong_ty_module` (quản trị HST chọn ở màn
 Quy trình liên module). Công ty bỏ chọn không thấy module, không tạo được bản ghi mới; bản ghi cũ vẫn xem được.
+
+**Quyền riêng từng người (022).** Ngoài vai trò, quản lý HST thêm / bớt từng quyền cho một người ở một công ty (`quyen_rieng`:
+phạm vi = thêm hoặc đổi phạm vi, null = bớt). Quyền riêng thắng vai trò, trừ vai Quản lý công ty (luôn toàn quyền).
+`co_quyen`, `trong_pham_vi`, `pham_vi_ban_ghi` cùng đọc qua `pham_vi_hieu_luc()` nên không có đường kiểm quyền nào bỏ sót.
 Mỗi ô (vai trò × quyền) giữ **một** phạm vi — đủ cho mọi ca đã gặp, màn quyền chỉ là một ô chọn. Bản thân luôn nằm trong phạm vi.
 `he_sinh_thai` không phải giá trị của ô: chỉ quản trị HST có, qua `hst_toi_quan_tri()`.
 

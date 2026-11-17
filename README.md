@@ -19,7 +19,9 @@ Nhân viên (nhan_vien) thuộc đúng 1 hệ sinh thái
   nhân viên / công ty / khu vực của hai hệ sinh thái khác nhau, kể cả khi chạy bằng quyền cao nhất.
 - **Quyền**: một hàm duy nhất `co_quyen(cong_ty, quyen)`; quyết định trên một người cụ thể đi qua `co_quyen_tren_nv()` → `trong_pham_vi()`.
   Mỗi ô ma trận có **phạm vi = cấp quản lý**: bản thân (Nhân viên) / nhóm mình quản lý / khu vực trong phòng ban / cả phòng ban / toàn công ty
-  (migration 008, 020); quản trị HST trên cùng. Công ty dùng module nào (thay "khối" của QLCV1) ghi ở `cong_ty_module` (020). Vai trò và ma trận quyền là dữ liệu **riêng cho từng hệ sinh
+  (migration 008, 020); quản trị HST trên cùng. Công ty dùng module nào (thay "khối" của QLCV1) ghi ở `cong_ty_module` (020).
+  **Quyền riêng từng người** (022, `quyen_rieng`): thêm / bớt quyền so với vai trò theo (nhân viên, công ty) — chỉ quản lý HST đặt,
+  ở bước 3 khi tạo nhân viên hoặc trong hồ sơ; vai Quản lý công ty không bị bớt. Mọi kiểm quyền đi qua `pham_vi_hieu_luc()`. Vai trò và ma trận quyền là dữ liệu **riêng cho từng hệ sinh
   thái** (`vai_tro`, `vai_tro_quyen`; HST mới tự chép bộ mẫu `vai_tro_mau`). **Quản trị hệ sinh thái** có toàn quyền mọi
   công ty trong hệ sinh thái của mình, là người duy nhất mở công ty mới và sửa ma trận quyền. Vai Quản trị không bị tước quyền.
 - **Tài khoản**: nhân sự chỉ cấp / đặt lại mật khẩu / khoá được tài khoản của người không cao quyền hơn mình
@@ -52,14 +54,14 @@ npm --prefix backend run dev    # API  http://localhost:4000
 npm --prefix frontend run dev   # Web  http://localhost:5173  (proxy /api → 4000)
 ```
 
-DB trống: chạy lần lượt `database/001…` → `020…` bằng psql, rồi `npm --prefix backend run seed:dev`
+DB trống: chạy lần lượt `database/001…` → `022…` bằng psql, rồi `npm --prefix backend run seed:dev`
 (tạo 2 hệ sinh thái thử; tài khoản ghi vào `TAI-KHOAN-THU.local.md`, không vào git).
 
 ## Kiểm
 
 ```bash
 npm --prefix backend test                                              # đổi lỗi DB → HTTP
-for t in database/tests/*.test.sql; do psql "<chuỗi kết nối>" -v ON_ERROR_STOP=1 -f $t; done   # 17 file, mỗi file tự ROLLBACK
+for t in database/tests/*.test.sql; do psql "<chuỗi kết nối>" -v ON_ERROR_STOP=1 -f $t; done   # 19 file, mỗi file tự ROLLBACK
 # máy không có IPv6: host=aws-0-ap-southeast-2.pooler.supabase.com user=postgres.<project-ref>
 ```
 

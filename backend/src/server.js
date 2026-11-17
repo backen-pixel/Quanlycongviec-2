@@ -41,7 +41,7 @@ app.use((err, req, res, _next) => {
 });
 
 if (require.main === module) {
-  app.listen(config.port, () => console.log(`API chạy ở http://localhost:${config.port}`));
+  app.listen(config.port, config.host, () => console.log(`API chạy ở http://${config.host}:${config.port}`));
 }
 
 module.exports = app;

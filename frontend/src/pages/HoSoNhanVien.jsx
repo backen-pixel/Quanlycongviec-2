@@ -3,13 +3,14 @@ import { useLocation, useParams } from 'react-router-dom';
 import clsx from 'clsx';
 import {
   ArrowRightLeft, BadgeCheck, EyeOff, CalendarDays, CheckCircle2, FileDown, History, KeyRound, Laptop, Lock, LockOpen, MapPin,
-  Pencil, Receipt, ShieldCheck, UserCheck, UserMinus, Users, Workflow,
+  Loader2, Pencil, Receipt, ShieldCheck, SlidersHorizontal, UserCheck, UserMinus, Users, Workflow,
 } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { chuCaiDau, ngayVN, tenPhamVi, thamNien } from '../lib/dinhDang';
 import { moTaNhatKy, loaiNhatKy } from '../lib/nhatKy';
-import { BaoLoi, ChuCai, DauTrang, HuyHieuTrangThai, HuyHieuVaiTro, Nhan } from '../components/HuyHieu';
+import { BaoLoi, ChuCai, DauTrang, HopThoai, HuyHieuTrangThai, HuyHieuVaiTro, Nhan } from '../components/HuyHieu';
+import MaTranQuyen, { gonQuyenRieng, useDanhMucQuyen } from '../components/nhanVien/MaTranQuyen';
 import { TheHopDong, TheThongTin, TieuDeThe } from '../components/hoSo/TheHoSo';
 import TheThue from '../components/hoSo/TheThue';
 import { AnDanhHoa, ChoNghiViec, ChuyenCongTac, MatKhauTam } from '../components/hoSo/HopThoaiHoSo';
@@ -19,10 +20,34 @@ const TAB = [['thong-tin', 'Tổng quan', Users], ['hop-dong', 'Hợp đồng & 
 // chấm màu trên dòng thời gian nhật ký (chữ mô tả đã nói loại việc, màu chỉ để quét nhanh)
 const CHAM_NK = { dang_nhap: 'bg-accent-600', rieng_tu: 'bg-amber-500', quyen: 'bg-violet-500', thay_doi: 'bg-slate-400', canh_bao: 'bg-rose-500' };
 
+/** Thêm / bớt quyền riêng của người này ở công ty hiện tại (chỉ quản lý HST; DB kiểm và ghi nhật ký). */
+function SuaQuyenRieng({ nv, hienTai, dong, xong }) {
+  const dm = useDanhMucQuyen(nv.he_sinh_thai_id);
+  const [rieng, setRieng] = useState(() => Object.fromEntries(nv.quyen_rieng.filter((r) => r.cong_ty_id === hienTai.cong_ty_id).map((r) => [r.quyen, r.pham_vi])));
+  const [loi, setLoi] = useState('');
+  const [dang, setDang] = useState(false);
+  async function luu() {
+    setDang(true); setLoi('');
+    try {
+      await api.put(`/nhan-vien/${nv.id}/quyen-rieng`, { cong_ty_id: hienTai.cong_ty_id, quyen: gonQuyenRieng(rieng, dm.gocCua(hienTai.vai_tro)) });
+      xong();
+    } catch (e) { setLoi(loiCua(e)); setDang(false); }
+  }
+  return (
+    <HopThoai tieuDe={`Quyền riêng — ${nv.ho_ten}`} rong="max-w-4xl" dong={dong}
+      moTa={`Tại ${hienTai.cong_ty?.ten || 'công ty hiện tại'}. Bật / tắt để thêm hoặc bớt so với vai trò; mỗi thay đổi đều ghi nhật ký.`}
+      chan={<><button onClick={dong} className="nut nut-phu">Huỷ</button>
+        <button onClick={luu} disabled={dang || !dm.d} className="nut nut-chinh">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu quyền riêng</button></>}>
+      <MaTranQuyen dm={dm} vaiTro={hienTai.vai_tro} rieng={rieng} onDoi={setRieng} suaDuoc />
+      <div className="mt-3"><BaoLoi>{loi}</BaoLoi></div>
+    </HopThoai>
+  );
+}
+
 export default function HoSoNhanVien() {
   const { id } = useParams();
   const { hash } = useLocation();
-  const { toi, tenVaiTro, tenQuyen } = useAuth();
+  const { toi, tenVaiTro, tenQuyen, laQuanTriHst } = useAuth();
   const [nv, setNv] = useState(null);
   const [loi, setLoi] = useState('');
   const [hop, setHop] = useState(null); // 'nghi' | 'chuyen' | {mat_khau_tam}
@@ -124,6 +149,22 @@ export default function HoSoNhanVien() {
               </div>
             ))}
             {!Object.keys(nv.quyen_theo_vai_tro).length && <p className="text-[13px] text-slate-500">Không còn vị trí đang hiệu lực.</p>}
+            {hienTai && !hienTai.den_ngay && hienTai.vai_tro !== 'quan_tri' && (nv.quyen_rieng.length > 0 || laQuanTriHst(nv.he_sinh_thai_id)) && (() => {
+              const ds = nv.quyen_rieng.filter((r) => r.cong_ty_id === hienTai.cong_ty_id);
+              return (
+                <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50/40 p-4">
+                  <div className="mb-2 flex flex-wrap items-center gap-2 text-[13px] font-semibold">Quyền riêng của người này
+                    <span className="font-normal text-slate-500">— thêm / bớt so với vai trò</span>
+                    {laQuanTriHst(nv.he_sinh_thai_id) && <button onClick={() => setHop('quyen')} className="nut nut-phu !h-8 !px-3 ml-auto">
+                      <SlidersHorizontal className="size-4" aria-hidden />Thêm / bớt quyền</button>}
+                  </div>
+                  {ds.length ? <div className="flex flex-wrap gap-2">{ds.map((r) => r.pham_vi
+                    ? <Nhan key={r.quyen} mau="xanh">+ {tenQuyen(r.quyen)}{r.pham_vi !== 'cong_ty' && ` · ${tenPhamVi(r.pham_vi)}`}</Nhan>
+                    : <Nhan key={r.quyen} mau="do">− {tenQuyen(r.quyen)}</Nhan>)}</div>
+                    : <p className="text-[13px] text-slate-500">Không có — đúng theo vai trò.</p>}
+                </div>
+              );
+            })()}
           </section>
         </div>
 
@@ -179,6 +220,7 @@ export default function HoSoNhanVien() {
       {hop === 'an_danh' && <AnDanhHoa nv={nv} dong={() => setHop(null)} xong={() => xong('Đã ẩn danh hoá hồ sơ')} />}
       {hop === 'chuyen' && <ChuyenCongTac nv={nv} hienTai={hienTai} dong={() => setHop(null)} xong={() => xong('Đã lưu điều chuyển')} />}
       {hop?.mat_khau_tam && <MatKhauTam kq={hop} dong={() => setHop(null)} />}
+      {hop === 'quyen' && <SuaQuyenRieng nv={nv} hienTai={hienTai} dong={() => setHop(null)} xong={() => xong('Đã lưu quyền riêng')} />}
     </div>
   );
 }
