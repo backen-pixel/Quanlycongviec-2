@@ -55,7 +55,7 @@ export default function ChuongThongBao() {
 
   return (
     <div ref={ref} className="relative">
-      <button onClick={() => { setMo(!mo); if (!mo) tai(); }} aria-expanded={mo}
+      <button data-huong-dan="chuong-thong-bao" onClick={() => { setMo(!mo); if (!mo) tai(); }} aria-expanded={mo}
         aria-label={so ? `Thông báo — ${so} mục mới` : 'Thông báo'} className="relative rounded p-2 text-slate-600 hover:bg-slate-100">
         <Bell className="size-5" />
         {so > 0 && <span className="so absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">{so > 99 ? '99+' : so}</span>}

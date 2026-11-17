@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, CircleDollarSign, Loader2, MessageSquare, Pencil, Plus, Send, ShieldCheck, Sparkles, Users, Workflow, X, XCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CircleDollarSign, Loader2, MessageSquare, Pencil, Plus, Send, ShieldCheck, Sparkles, Users, WandSparkles, Workflow, X, XCircle } from 'lucide-react';
+import { useAuth } from '../../lib/auth';
+import { useTinhTrangAi } from '../../lib/ai';
 import api, { loiCua } from '../../lib/api';
 import { chuCaiDau, gioNgayVN, ngayVN } from '../../lib/dinhDang';
 import ONgay from '../ONgay';
@@ -120,6 +122,18 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
   const [bl, setBl] = useState('');
   const [dang, setDang] = useState(false);
   const [suaTen, setSuaTen] = useState(false);
+  const { congTy } = useAuth();
+  const aiSan = useTinhTrangAi(congTy?.id)?.san_sang;
+  const [ai, setAi] = useState({}); // { dang: 'tom_tat' | 'binh_luan', tom_tat, loi }
+  // AI viết hộ: chỉ trả chữ — tóm tắt hiện trong khung, bình luận điền vào ô để người dùng sửa rồi tự bấm gửi
+  async function vietAi(kieu) {
+    setAi((x) => ({ ...x, dang: kieu, loi: '' }));
+    try {
+      const r = await api.post('/ai/viet', { ban_ghi_id: id, kieu, ...(kieu === 'binh_luan' && bl.trim() && { y: bl.trim().slice(0, 1000) }) });
+      if (kieu === 'binh_luan') setBl(r.data.chu); else setAi((x) => ({ ...x, tom_tat: r.data.chu }));
+      setAi((x) => ({ ...x, dang: null }));
+    } catch (e) { setAi((x) => ({ ...x, dang: null, loi: loiCua(e) })); }
+  }
 
   const tai = useCallback(() => api.get(`/ban-ghi/${id}`).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e))), [id]);
   useEffect(() => { setD(null); setLoi(''); tai(); }, [tai]);
@@ -212,12 +226,28 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
               </section>
 
               <section className="the flex min-h-[320px] flex-col p-4">
-                <h3 className="mb-3 text-[12px] font-bold uppercase tracking-wide text-slate-500">Dòng thời gian</h3>
+                <div className="mb-3 flex items-center gap-2">
+                  <h3 className="flex-1 text-[12px] font-bold uppercase tracking-wide text-slate-500">Dòng thời gian</h3>
+                  {aiSan && <button onClick={() => vietAi('tom_tat')} disabled={!!ai.dang}
+                    className="flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-[12px] font-semibold text-violet-700 hover:bg-violet-100 disabled:opacity-50">
+                    {ai.dang === 'tom_tat' ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Sparkles className="size-3.5" aria-hidden />}Tóm tắt</button>}
+                </div>
+                {ai.loi && <p className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-[12.5px] text-rose-700">{ai.loi}</p>}
+                {ai.tom_tat && (
+                  <div className="mb-4 rounded-xl border border-violet-200 bg-violet-50/60 p-3 text-[13px]">
+                    <div className="mb-1 flex items-center gap-1.5 text-[11.5px] font-semibold text-violet-700"><Sparkles className="size-3.5" aria-hidden />Tóm tắt bởi AI — có thể sai, kiểm lại
+                      <button onClick={() => setAi((x) => ({ ...x, tom_tat: null }))} className="ml-auto rounded p-0.5 hover:bg-violet-100" aria-label="Đóng tóm tắt"><X className="size-3.5" /></button></div>
+                    <p className="whitespace-pre-wrap leading-relaxed text-slate-700">{ai.tom_tat}</p>
+                  </div>
+                )}
                 <form onSubmit={async (e) => { e.preventDefault(); if (bl.trim() && await goi(() => api.post(`/ban-ghi/${id}/binh-luan`, { noi_dung: bl }))) setBl(''); }}
                   className="mb-4 flex items-end gap-2">
                   <textarea rows={2} value={bl} onChange={(e) => setBl(e.target.value)} maxLength={5000} placeholder="Viết bình luận…"
                     onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form.requestSubmit(); }}
                     className="o-nhap !h-auto flex-1 py-2" aria-label="Bình luận" />
+                  {aiSan && <button type="button" onClick={() => vietAi('binh_luan')} disabled={!!ai.dang} title={bl.trim() ? 'AI viết lại ý bạn đã gõ cho rõ ràng' : 'AI soạn nháp bình luận từ tình hình việc'}
+                    className="nut nut-phu !h-10 !px-3 text-violet-700" aria-label="Soạn bình luận bằng AI">
+                    {ai.dang === 'binh_luan' ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <WandSparkles className="size-4" aria-hidden />}</button>}
                   <button disabled={dang || !bl.trim()} className="nut nut-chinh !h-10" aria-label="Gửi bình luận"><Send className="size-4" aria-hidden /></button>
                 </form>
                 <DongThoiGian ds={d.dong_thoi_gian} />

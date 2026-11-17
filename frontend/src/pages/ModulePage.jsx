@@ -135,7 +135,7 @@ export default function ModulePage() {
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
           <input type="search" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm tiêu đề, #số, người phụ trách" aria-label="Tìm bản ghi" className="o-nhap !h-9 pl-9 text-[13px]" />
         </label>
-        {coTao && <button onClick={() => setTao(true)} className="nut nut-chinh ml-auto"><Plus className="size-4" aria-hidden />Tạo mới</button>}
+        {coTao && <button onClick={() => setTao(true)} data-huong-dan="tao-ban-ghi" className="nut nut-chinh ml-auto"><Plus className="size-4" aria-hidden />Tạo mới</button>}
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <HopLoc khoa={`module.${ma}`} tieuDe="Bộ lọc" rong={300} onXoa={() => setLoc('tat_ca')}

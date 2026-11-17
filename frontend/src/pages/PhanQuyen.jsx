@@ -89,7 +89,7 @@ export default function PhanQuyen() {
         moTa={`Ma trận quyền truy cập cho từng nhóm vai trò của hệ sinh thái "${congTy.he_sinh_thai.ten}". Không ảnh hưởng hệ sinh thái khác.`}>
         {sua && <>
           <button onClick={() => setHop({ chep: vt.ma })} className="nut nut-phu"><Copy className="size-4" aria-hidden />Nhân bản quyền (Clone)</button>
-          <button onClick={() => setHop({})} className="nut nut-phu"><ShieldPlus className="size-4" aria-hidden />Tạo nhóm vai trò mới</button>
+          <button onClick={() => setHop({})} data-huong-dan="tao-vai-tro" className="nut nut-phu"><ShieldPlus className="size-4" aria-hidden />Tạo nhóm vai trò mới</button>
           <button onClick={luu} disabled={!soDoi} className="nut nut-nhan"><CheckCircle2 className="size-4" aria-hidden />Lưu ma trận phân quyền</button>
         </>}
       </DauTrang>

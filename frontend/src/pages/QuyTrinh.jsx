@@ -50,7 +50,7 @@ export default function QuyTrinh() {
     <div className="p-4 md:p-8">
       <DauTrang duong={['Hệ thống', 'Quy trình liên module']} tieuDe="Quy trình liên module"
         moTa="Nối các module (CRM, Sản xuất, Lắp đặt – Vận chuyển, module tự tạo) thành luồng bàn giao trên canvas kéo thả.">
-        {sua && <button onClick={() => setHop('tao')} className="nut nut-chinh"><Plus className="size-4" aria-hidden />Tạo quy trình</button>}
+        {sua && <button onClick={() => setHop('tao')} data-huong-dan="tao-quy-trinh" className="nut nut-chinh"><Plus className="size-4" aria-hidden />Tạo quy trình</button>}
       </DauTrang>
 
       {!ds ? <div className="h-40 animate-pulse rounded-2xl bg-slate-100" /> : !ds.length ? (

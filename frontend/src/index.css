@@ -82,6 +82,9 @@ body {
   background: linear-gradient(90deg, #eef1f6 25%, #f7f9fc 45%, #eef1f6 65%) 0 0 / 300% 100%;
 }
 @keyframes lap-lanh { from { background-position: 100% 0; } to { background-position: 0 0; } }
+/* Trợ lý AI "Dẫn tôi tới": viền sáng quanh nút cần bấm (outline + bóng, không transform để không đổi khung chứa) */
+.chieu-sang { outline: 3px solid #8b5cf6; outline-offset: 3px; animation: chieu-sang 1.1s ease-in-out 4 backwards; }
+@keyframes chieu-sang { 50% { box-shadow: 0 0 0 10px rgba(139, 92, 246, .25); outline-offset: 6px; } }
 
 @utility the {
   background: #fff; border: 1px solid #e6eaf2; border-radius: 1rem;

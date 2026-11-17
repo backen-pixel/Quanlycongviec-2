@@ -29,7 +29,7 @@ function PhieuCuaToi() {
   if (!ds) return null;
   return (
     <section className="the p-6">
-      <h2 className="mb-4 text-lg font-semibold">Phiếu lương của tôi</h2>
+      <h2 data-huong-dan="phieu-luong-cua-toi" className="mb-4 text-lg font-semibold">Phiếu lương của tôi</h2>
       {!ds.length ? <p className="text-[13px] text-slate-500">Chưa có kỳ lương nào được chốt.</p> : (
         <div className="space-y-3">{ds.map((p) => (
           <details key={p.id} className="rounded-lg border border-slate-200">
@@ -89,7 +89,7 @@ export default function BangLuong() {
             {ky && (khoa ? <Nhan mau="xanh" tron>Đã chốt{ky.nguoi_chot_ten && ` bởi ${ky.nguoi_chot_ten}`}</Nhan> : <Nhan mau="vang" tron>Nháp — chưa chốt</Nhan>)}
             {ky && <span className="text-[13px] text-slate-500">Công chuẩn <b className="so">{Number(ky.cong_chuan)}</b></span>}
             <div className="ml-auto flex flex-wrap gap-2">
-              {!khoa && <button disabled={dang} onClick={() => goi(() => api.post('/bang-luong/tinh', { cong_ty_id: congTy.id, thang }))} className="nut nut-chinh">
+              {!khoa && <button data-huong-dan="tinh-luong" disabled={dang} onClick={() => goi(() => api.post('/bang-luong/tinh', { cong_ty_id: congTy.id, thang }))} className="nut nut-chinh">
                 {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Calculator className="size-4" aria-hidden />}{ky ? 'Tính lại' : 'Tính lương tháng này'}</button>}
               {ky && <a href={`/api/bang-luong/xuat?cong_ty_id=${congTy.id}&thang=${thang}`} onClick={async (e) => {
                 e.preventDefault();

@@ -1,6 +1,6 @@
 # 07 — Kế hoạch đưa AI vào QLCV2
 
-Lập 17/11/2026. Chỉ là kế hoạch — chưa làm gì ngoài giai đoạn 1 (đã có mã).
+Lập 17/11/2026. Giai đoạn 1 và giai đoạn 2 (trừ 2.6) đã có mã; phần còn lại là kế hoạch.
 Nguồn đã đối chiếu: trợ lý hướng dẫn CopilotKit của QLCV cũ (`Quanlycongviec/docs/guide-assistant-*.md`),
 khảo sát thư viện mới (assistant-ui, Tambo, MCP Apps, Driver.js, OpenReplay…).
 
@@ -34,7 +34,7 @@ sổ `ai_su_dung`, bộ kiểm `backend/scripts/ai-danh-gia.js` (9 câu).
 
 ---
 
-## 2. Giai đoạn 2 — Hướng dẫn & ngữ cảnh (vẫn chỉ đọc) · ước 4–5 ngày
+## 2. Giai đoạn 2 — Hướng dẫn & ngữ cảnh (vẫn chỉ đọc) ✅ trừ 2.6
 
 | # | Việc | Chi tiết | Kiểm |
 |---|---|---|---|
@@ -45,7 +45,23 @@ sổ `ai_su_dung`, bộ kiểm `backend/scripts/ai-danh-gia.js` (9 câu).
 | 2.5 | **Tóm tắt / soạn trong chi tiết việc** | Nút ✨ "Tóm tắt dòng thời gian", "Soạn bình luận / tin nhắn khách" — một lần gọi, **chỉ điền vào ô**, người bấm gửi | Không tự gửi |
 | 2.6 | **Tạo việc từ tin nhắn / ảnh** | Dán tin Zalo / ảnh bản vẽ → kết quả có cấu trúc (tiêu đề, khách, nhu cầu, hạn) → **điền sẵn** form tạo việc, không tự lưu | Ảnh có dữ liệu khách → cần anh quyết (§7) |
 
-Thư viện: **Driver.js** (nhẹ, không cần gói React). Không dùng React Joyride (báo hỏng trên React 19) hay Shepherd (AGPL).
+**Đã làm (17/11/2026):**
+- 2.1 — `backend/src/ai/kien-thuc/huong-dan.json` viết tay: `man_hinh` (mọi đường dẫn) + `viec` (20 việc, 2 việc mẫu nhân theo từng module).
+  Bỏ bước script sinh từ `phanHe.js` (file phía web, có icon React) — thay bằng test `backend/tests/aiHuongDan.test.js` đọc thẳng
+  `phanHe.js` + `App.jsx`: màn mới thiếu mô tả, hoặc `data-huong-dan` bị xoá / đổi tên → **test đỏ**.
+- 2.2 — công cụ `huong_dan` (`backend/src/ai/huongDan.js`): tra từ khoá không dấu, lọc quyền bằng `co_quyen` / `hst_toi_quan_tri`,
+  việc thiếu quyền trả trong `can_quyen`. Bộ kiểm thêm 10 câu "làm X ở đâu" (tổng 19).
+- 2.3 — sự kiện SSE `dan_duong` → thẻ "Dẫn tôi tới" trong `TroLyAI`; bấm → chuyển trang, `chieuSang()` (`frontend/src/lib/ai.js`) cuộn tới
+  và viền sáng nút `data-huong-dan`. **Không dùng Driver.js**: chỉ cần cuộn + viền sáng, ~20 dòng CSS / JS, không thêm thư viện.
+  Không thấy nút → báo nhẹ trong thẻ (chưa ghi sổ để vá kho).
+- 2.4 — web gửi `ngu_canh {duong_dan, ban_ghi_id}`; bối cảnh lời nhắc ghi tên màn; công cụ `viec_dang_mo` đọc `chi_tiet_ban_ghi()`
+  bằng token người hỏi, **bỏ giá trị tiền**, bỏ mã nội bộ, che SĐT / CCCD (`che()`).
+- 2.5 — `POST /api/ai/viet` (kieu `tom_tat` | `binh_luan`): nút ✨ Tóm tắt trên dòng thời gian, nút đũa phép cạnh ô bình luận
+  (có chữ thì viết lại ý đó, trống thì soạn nháp). Chỉ điền vào ô, người dùng tự bấm gửi. Ghi sổ `ai_su_dung` như trò chuyện.
+  Chưa có "tin nhắn khách" vì QLCV2 chưa có kênh nhắn khách.
+- 2.6 — **chưa làm**, chờ Q3 (gửi tin nhắn / ảnh có dữ liệu khách lên AI).
+
+Chưa kiểm bằng mô hình thật (chưa có `ANTHROPIC_API_KEY`): bộ kiểm 19 câu cần chạy khi có khoá.
 
 ---
 
@@ -119,8 +135,8 @@ CopilotKit (§0 N6), quét DOM (N7), công cụ đọc danh sách khách hàng k
 | Bước | Nội dung | Ước công | Phụ thuộc |
 |---|---|---|---|
 | 1 | Hoàn tất GĐ1 (khoá, bộ kiểm, đo chi phí, commit) | 0,5 ngày | Q1 |
-| 2 | GĐ2: 2.1 → 2.2 → 2.3 → 2.4 | 3 ngày | Bước 1 |
-| 3 | GĐ2: 2.5, 2.6 | 1,5 ngày | Q3 cho 2.6 |
+| 2 | GĐ2: 2.1 → 2.2 → 2.3 → 2.4 ✅ | 3 ngày | Bước 1 |
+| 3 | GĐ2: 2.5 ✅, 2.6 | 1,5 ngày | Q3 cho 2.6 |
 | 4 | GĐ3: 3.1 → 3.2 → 3.4 → 3.7 | 4 ngày | Q2 |
 | 5 | GĐ3: 3.5, 3.6 | 2–3 ngày | Bước 4 |
 | 6 | GĐ4 | 1–2 tuần | Q4, Q5 |

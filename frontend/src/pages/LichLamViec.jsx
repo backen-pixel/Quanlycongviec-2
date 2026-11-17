@@ -102,7 +102,7 @@ export default function LichLamViec() {
             ))}
           </ul>
           {sua && <>
-            <form onSubmit={(e) => { e.preventDefault(); goi(() => api.post('/lich/ngay-le', { cong_ty_id: congTy.id, ...moi }), 'Đã thêm ngày lễ').then((ok) => ok && setMoi({ ngay: '', ten: '' })); }}
+            <form data-huong-dan="them-ngay-le" onSubmit={(e) => { e.preventDefault(); goi(() => api.post('/lich/ngay-le', { cong_ty_id: congTy.id, ...moi }), 'Đã thêm ngày lễ').then((ok) => ok && setMoi({ ngay: '', ten: '' })); }}
               className="flex flex-wrap gap-2">
               <ONgay required value={moi.ngay} min={`${nam}-01-01`} max={`${nam}-12-31`} onChange={(e) => setMoi({ ...moi, ngay: e.target.value })} className="o-nhap !w-40" aria-label="Ngày" />
               <input required value={moi.ten} onChange={(e) => setMoi({ ...moi, ten: e.target.value })} placeholder="Tên (vd: Nghỉ bù Quốc khánh)" className="o-nhap min-w-0 flex-1" aria-label="Tên ngày lễ" />

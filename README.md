@@ -101,11 +101,14 @@ Quản trị không đọc được chat người khác. Lưu ý: client Realtim
   (tin hệ thống), tìm trong cuộc trò chuyện, thông báo trình duyệt + tiếng báo. Chưa có: gọi thoại / video, thông báo đẩy điện thoại.
 · **Phân hệ** (`frontend/src/lib/phanHe.js`): Nhân sự · CRM / Sản xuất / Lắp đặt (module nghiệp vụ) · Hệ thống — mỗi phân hệ có thanh bên,
 nút dưới đáy điện thoại và bảng "Thêm" riêng; phân hệ đang mở suy ra từ URL (mỗi phân hệ sở hữu một nhóm đường dẫn), không lưu trạng thái.
-Thêm trang mới: khai báo đường dẫn + mục menu trong `phanHe.js`.
+Thêm trang mới: khai báo đường dẫn + mục menu trong `phanHe.js`, và mô tả màn trong `backend/src/ai/kien-thuc/huong-dan.json`
+(thiếu thì `npm test` ở backend đỏ).
 Mục chưa có phân hệ (Chấm công, SSO, 2FA, tài sản) hiện đúng chỗ như Stitch nhưng ghi "Sắp có" / "Chưa bật".
-· **Trợ lý AI — giai đoạn 1, chỉ đọc** (migration 024, `backend/src/ai/congCu.js`, `routes/ai.js`): mục "Trợ lý AI" trong bong bóng chat.
-Claude (mặc định `claude-opus-5-5`, đổi bằng `AI_MO_HINH`) gọi 7 công cụ đọc — tìm nhân viên, việc của tôi, tìm việc, lịch nghỉ,
-phép của tôi, việc chờ duyệt, cơ cấu tổ chức — **bằng token của người hỏi** (RLS + phân quyền áp như web; không lương / CCCD / SĐT).
+· **Trợ lý AI — giai đoạn 1–2, chỉ đọc** (migration 024, `backend/src/ai/`, `routes/ai.js`): mục "Trợ lý AI" trong bong bóng chat.
+Claude (mặc định `claude-opus-5-5`, đổi bằng `AI_MO_HINH`) gọi 9 công cụ đọc — tìm nhân viên, việc của tôi, tìm việc, lịch nghỉ,
+phép của tôi, việc chờ duyệt, cơ cấu tổ chức, hướng dẫn "làm X ở đâu" (thẻ "Dẫn tôi tới" chiếu sáng nút `data-huong-dan`),
+việc đang mở — **bằng token của người hỏi** (RLS + phân quyền áp như web; không lương / tiền / CCCD / SĐT).
+Trong chi tiết việc: nút ✨ Tóm tắt và nút soạn bình luận (`POST /api/ai/viet`) — chỉ điền vào ô, người dùng tự gửi.
 Bật / tắt và hạn mức token tháng theo công ty ở Cấu hình công ty; mỗi lượt ghi sổ `ai_su_dung`; mỗi người tối đa 20 lượt / phút.
 Cần `ANTHROPIC_API_KEY` trong `.env` máy chủ (trống = AI tắt). Kiểm chất lượng (tốn tiền thật):
 `node backend/scripts/ai-danh-gia.js <email thử> <mật khẩu> "<tên công ty>"` — bộ câu hỏi ở `backend/scripts/ai-cau-hoi.json`.

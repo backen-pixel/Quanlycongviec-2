@@ -59,7 +59,7 @@ export default function DanhMucChucDanh() {
       <DauTrang duong={['Nhân sự', 'Cơ cấu tổ chức', 'Danh mục chức danh']} tieuDe="Danh mục chức danh"
         phu={<span className="flex items-center gap-1.5 rounded border border-blue-200 bg-accent-50 px-2.5 py-1 text-[13px] font-bold uppercase text-accent-700"><span className="size-1.5 rounded-full bg-current" aria-hidden />{congTy?.ten}</span>}>
         <button onClick={() => taiFile('/to-chuc/chuc-danh/xuat', { cong_ty_id: congTy.id }, 'chuc-danh.csv')} className="nut nut-phu"><Download className="size-4" aria-hidden />Xuất Excel</button>
-        {sua && <button onClick={moi} className="nut nut-chinh"><Plus className="size-4" aria-hidden />Thêm chức danh</button>}
+        {sua && <button onClick={moi} data-huong-dan="them-chuc-danh" className="nut nut-chinh"><Plus className="size-4" aria-hidden />Thêm chức danh</button>}
       </DauTrang>
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
