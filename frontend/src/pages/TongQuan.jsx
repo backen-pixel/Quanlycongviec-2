@@ -13,6 +13,7 @@ import { BaoLoi, Nhan, TheSo } from '../components/HuyHieu';
 import { MAU } from '../lib/module';
 import { CotNgang, CotNgay } from '../components/BieuDoCot';
 import { SAP_CO, usePhanHe } from '../lib/phanHe';
+import { gioNgayVN } from '../lib/dinhDang';
 
 // Số liệu nhỏ trên ô phân hệ (nếu có).
 const SO = {
@@ -158,7 +159,7 @@ export default function TongQuan() {
             {d?.hoat_dong.map((r) => (
               <li key={r.id} className="py-3">
                 <div className="flex justify-between gap-3"><span className="font-semibold">{moTaNhatKy(r)}</span>
-                  <span className="so shrink-0 text-xs text-slate-500">{new Date(r.luc).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</span></div>
+                  <span className="so shrink-0 text-xs text-slate-500">{gioNgayVN(r.luc)}</span></div>
                 <div className="mt-0.5 text-[13px] text-slate-500">Bởi <b className="text-slate-700">{r.nguoi}</b>{r.doi_tuong && <> · {r.doi_tuong}</>}{r.ly_do && <> · Lý do: {r.ly_do}</>}</div>
               </li>
             ))}

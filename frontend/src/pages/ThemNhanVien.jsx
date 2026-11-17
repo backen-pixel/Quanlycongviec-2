@@ -8,9 +8,11 @@ import {
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useCay, danhMucCua } from '../lib/useCay';
-import { chuCaiDau, homNay, ngayVN, tienVN } from '../lib/dinhDang';
+import { chuCaiDau, gioCuaLuc, homNay, ngayVN, tienVN } from '../lib/dinhDang';
 import { BaoLoi, ChuCai, DauTrang } from '../components/HuyHieu';
 import { MatKhauTam } from '../components/hoSo/HopThoaiHoSo';
+import MaTranQuyen, { gonQuyenRieng, useDanhMucQuyen } from '../components/nhanVien/MaTranQuyen';
+import ONgay from '../components/ONgay';
 
 const BUOC = [['Thông tin cá nhân', 'CCCD, địa chỉ thường trú, liên hệ', IdCard], ['Hợp đồng & Chế độ', 'Vị trí, hợp đồng, lương, BHXH', Briefcase],
   ['Tài khoản & Phân quyền', 'Email công vụ, vai trò, đăng nhập', ShieldCheck], ['Cấp phát tài sản & Xác nhận', 'Thiết bị, rà soát lần cuối', Laptop]];
@@ -26,7 +28,7 @@ const TRONG = { ho_ten: '', gioi_tinh: '', ngay_sinh: '', quoc_tich: 'Việt Nam
   ngay_vao: homNay(), phong_ban_id: '', chuc_danh_id: '', khu_vuc_id: '', quan_ly_id: '',
   loai_hop_dong: 'thu_viec', so_hop_dong: soHdMoi(), ngay_ky_hop_dong: homNay(), ngay_het_han_hop_dong: '',
   luong: '', muc_dong_bhxh: '', ma_so_thue: '', ngan_hang: '', so_tai_khoan: '',
-  email: '', vai_tro: 'nhan_vien', cap_tai_khoan: false };
+  email: '', vai_tro: 'nhan_vien', cap_tai_khoan: false, quyen_rieng: {}, cong_ty_id: '' };
 
 function Truong({ nhan, batBuoc, rong, children, phai }) {
   return (
@@ -52,11 +54,15 @@ function Khoi({ icon: Icon, tieuDe, moTa, children, phai }) {
 }
 
 export default function ThemNhanVien() {
-  const { congTy, coQuyen, dsVaiTro } = useAuth();
+  const { toi, congTy, coQuyen, dsVaiTro, laQuanTriHst } = useAuth();
+  const dmQuyen = useDanhMucQuyen(congTy?.he_sinh_thai_id);
   const { cay } = useCay();
   const dieuHuong = useNavigate();
-  const dm = useMemo(() => danhMucCua(cay, congTy?.id), [cay, congTy?.id]);
   const [f, setF] = useState(() => { try { return { ...TRONG, ...JSON.parse(localStorage.getItem(NHAP) || '{}') }; } catch { return TRONG; } });
+  // công ty nhận người: chỉ công ty cùng HST mà tôi có quyền "Thêm nhân viên"; mặc định công ty đang chọn
+  const dsCongTy = (toi?.cong_ty || []).filter((c) => c.he_sinh_thai_id === congTy?.he_sinh_thai_id && coQuyen('nhan_vien.them', c.id));
+  const ctId = dsCongTy.some((c) => c.id === f.cong_ty_id) ? f.cong_ty_id : congTy?.id;
+  const dm = useMemo(() => danhMucCua(cay, ctId), [cay, ctId]);
   const [buoc, setBuoc] = useState(0);
   const [dsQl, setDsQl] = useState([]);
   const [loi, setLoi] = useState('');
@@ -65,8 +71,8 @@ export default function ThemNhanVien() {
   const [mk, setMk] = useState(null);
 
   useEffect(() => {
-    if (congTy) api.get('/nhan-vien', { params: { cong_ty_id: congTy.id, so_dong: 100 } }).then((r) => setDsQl(r.data.du_lieu)).catch(() => {});
-  }, [congTy]);
+    if (ctId) api.get('/nhan-vien', { params: { cong_ty_id: ctId, so_dong: 100 } }).then((r) => setDsQl(r.data.du_lieu)).catch(() => {});
+  }, [ctId]);
   // tự lưu nháp mỗi khi đổi (không lưu cờ cấp tài khoản)
   useEffect(() => {
     const t = setTimeout(() => { try { localStorage.setItem(NHAP, JSON.stringify(f)); setLuuNhapLuc(new Date()); } catch { /* bỏ qua */ } }, 800);
@@ -76,11 +82,15 @@ export default function ThemNhanVien() {
   if (congTy && !coQuyen('nhan_vien.them')) return <Navigate to="/nhan-vien" replace />;
   if (!congTy) return null;
 
-  const rt = coQuyen('nhan_vien.xem_rieng_tu'); // được nhập lương / CCCD / ngân hàng
-  const doi = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+  const rt = coQuyen('nhan_vien.xem_rieng_tu', ctId); // được nhập lương / CCCD / ngân hàng ở công ty nhận người
+  const doi = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value,
+    ...(k === 'phong_ban_id' && !e.target.value && { khu_vuc_id: '' }) }); // bỏ phòng ban → bỏ luôn khu vực (chọn theo thứ tự)
+  // đổi công ty → bỏ phòng ban / khu vực / chức danh / quản lý của công ty cũ
+  const doiCongTy = (e) => setF({ ...f, cong_ty_id: e.target.value, phong_ban_id: '', khu_vuc_id: '', chuc_danh_id: '', quan_ly_id: '' });
   const ten = (ds, id, c = 'ten') => ds.find((x) => x.id === id)?.[c];
-  const chon = (k, ds, c = 'ten') => (
-    <select value={f[k]} onChange={doi(k)} className="o-nhap"><option value="">— Chưa chọn —</option>{ds.map((x) => <option key={x.id} value={x.id}>{x[c]}</option>)}</select>
+  const chon = (k, ds, c = 'ten', khoa = false, goiY = '— Chưa chọn —') => (
+    <select value={f[k]} onChange={doi(k)} disabled={khoa} className="o-nhap disabled:bg-slate-50 disabled:text-slate-400">
+      <option value="">{goiY}</option>{ds.map((x) => <option key={x.id} value={x.id}>{x[c]}</option>)}</select>
   );
   const dien = [f.ho_ten, f.ngay_vao, f.chuc_danh_id, f.phong_ban_id, f.email, rt ? f.luong : 1, rt ? f.cccd : 1].filter(Boolean).length;
   const tienDo = Math.round((dien / 7) * 100);
@@ -93,12 +103,17 @@ export default function ThemNhanVien() {
       'ngay_ky_hop_dong', 'ngay_het_han_hop_dong', 'luong', 'muc_dong_bhxh', 'ma_so_thue', 'ngan_hang', 'so_tai_khoan'].map((k) => [k, f[k]])) : undefined;
     try {
       const { data } = await api.post('/nhan-vien', {
-        cong_ty_id: congTy.id, ho_ten: f.ho_ten, email: f.email, so_dien_thoai: f.so_dien_thoai, ngay_vao: f.ngay_vao,
+        cong_ty_id: ctId, ho_ten: f.ho_ten, email: f.email, so_dien_thoai: f.so_dien_thoai, ngay_vao: f.ngay_vao,
         phong_ban_id: f.phong_ban_id, chuc_danh_id: f.chuc_danh_id, khu_vuc_id: f.khu_vuc_id, quan_ly_id: f.quan_ly_id, vai_tro: f.vai_tro,
         ho_so: { gioi_tinh: f.gioi_tinh, ngay_sinh: f.ngay_sinh, quoc_tich: f.quoc_tich, dan_toc: f.dan_toc, email_ca_nhan: f.email_ca_nhan },
         rieng_tu: rieng,
       });
       localStorage.removeItem(NHAP);
+      // quyền riêng lưu sau khi có hồ sơ (chỉ quản lý HST; DB kiểm lại)
+      const quyenRieng = gonQuyenRieng(f.quyen_rieng, dmQuyen.gocCua(f.vai_tro));
+      if (laQuanTriHst() && f.vai_tro !== 'quan_tri' && Object.keys(quyenRieng).length) {
+        try { await api.put(`/nhan-vien/${data.id}/quyen-rieng`, { cong_ty_id: ctId, quyen: quyenRieng }); } catch (e) { alert(`Đã lưu hồ sơ nhưng chưa lưu được quyền riêng: ${loiCua(e)}`); }
+      }
       if (f.cap_tai_khoan && f.email) {
         try { const r = await api.post(`/nhan-vien/${data.id}/tai-khoan`); setMk({ ...r.data, id: data.id }); setDangGui(false); return; } catch (e) { alert(`Đã lưu hồ sơ nhưng chưa cấp được tài khoản: ${loiCua(e)}`); }
       }
@@ -136,7 +151,7 @@ export default function ThemNhanVien() {
             <Khoi icon={IdCard} tieuDe="Thông tin định danh cá nhân" moTa="Mã nhân viên tự sinh khi lưu.">
               <Truong nhan="Họ và tên" batBuoc rong><input autoFocus value={f.ho_ten} onChange={doi('ho_ten')} placeholder="Ví dụ: Nguyễn Văn An" className="o-nhap" /></Truong>
               <Truong nhan="Giới tính"><select value={f.gioi_tinh} onChange={doi('gioi_tinh')} className="o-nhap"><option value="">—</option><option value="nam">Nam</option><option value="nu">Nữ</option><option value="khac">Khác</option></select></Truong>
-              <Truong nhan="Ngày sinh"><input type="date" value={f.ngay_sinh} onChange={doi('ngay_sinh')} className="o-nhap" /></Truong>
+              <Truong nhan="Ngày sinh"><ONgay value={f.ngay_sinh} onChange={doi('ngay_sinh')} className="o-nhap" /></Truong>
               <Truong nhan="Quốc tịch"><input value={f.quoc_tich} onChange={doi('quoc_tich')} className="o-nhap" /></Truong>
               <Truong nhan="Dân tộc"><input value={f.dan_toc} onChange={doi('dan_toc')} className="o-nhap" /></Truong>
               <Truong nhan="Số điện thoại cá nhân"><input value={f.so_dien_thoai} onChange={doi('so_dien_thoai')} className="o-nhap" /></Truong>
@@ -145,7 +160,7 @@ export default function ThemNhanVien() {
             {rt ? (
               <Khoi icon={FileText} tieuDe="Giấy tờ & liên hệ (bảo mật)" moTa="Lưu ở vùng riêng tư — chỉ người có quyền xem, mỗi lần xem ghi nhật ký.">
                 <Truong nhan="Số CCCD / mã định danh"><input value={f.cccd} onChange={doi('cccd')} className="o-nhap" /></Truong>
-                <Truong nhan="Ngày cấp"><input type="date" value={f.ngay_cap_cccd} onChange={doi('ngay_cap_cccd')} className="o-nhap" /></Truong>
+                <Truong nhan="Ngày cấp"><ONgay value={f.ngay_cap_cccd} onChange={doi('ngay_cap_cccd')} className="o-nhap" /></Truong>
                 <Truong nhan="Nơi cấp" rong><input value={f.noi_cap_cccd} onChange={doi('noi_cap_cccd')} className="o-nhap" /></Truong>
                 <Truong nhan="Địa chỉ thường trú & nơi ở hiện nay" rong><input value={f.dia_chi} onChange={doi('dia_chi')} className="o-nhap" /></Truong>
                 <Truong nhan="Người liên hệ khẩn cấp" rong><input value={f.lien_he_khan_cap} onChange={doi('lien_he_khan_cap')} placeholder="Họ tên (quan hệ) – số điện thoại" className="o-nhap" /></Truong>
@@ -158,12 +173,18 @@ export default function ThemNhanVien() {
               {rt && <Truong nhan="Loại hợp đồng lao động"><select value={f.loai_hop_dong} onChange={doi('loai_hop_dong')} className="o-nhap">{Object.entries(LOAI_HD).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Truong>}
               {rt && <Truong nhan="Số hiệu hợp đồng" phai={<button type="button" onClick={() => setF({ ...f, so_hop_dong: soHdMoi() })} className="flex items-center gap-1 text-xs font-semibold text-accent-600"><RefreshCw className="size-3" aria-hidden />Tạo lại</button>}>
                 <input value={f.so_hop_dong} onChange={doi('so_hop_dong')} className="o-nhap font-mono" /></Truong>}
-              <Truong nhan="Ngày bắt đầu làm việc" batBuoc><input type="date" value={f.ngay_vao} onChange={doi('ngay_vao')} className="o-nhap" /></Truong>
-              {rt && <Truong nhan="Ngày hết hạn hợp đồng"><input type="date" value={f.ngay_het_han_hop_dong} onChange={doi('ngay_het_han_hop_dong')} className="o-nhap" /></Truong>}
-              <Truong nhan="Phòng ban / Khối trực thuộc">{chon('phong_ban_id', dm.phongBan)}</Truong>
-              <Truong nhan="Chức danh công việc">{chon('chuc_danh_id', dm.chucDanh)}</Truong>
-              <Truong nhan="Quản lý trực tiếp">{chon('quan_ly_id', dsQl, 'ho_ten')}</Truong>
-              <Truong nhan="Địa điểm làm việc chính thức">{chon('khu_vuc_id', dm.khuVuc)}</Truong>
+              <Truong nhan="Ngày bắt đầu làm việc" batBuoc><ONgay value={f.ngay_vao} onChange={doi('ngay_vao')} className="o-nhap" /></Truong>
+              {rt && <Truong nhan="Ngày hết hạn hợp đồng"><ONgay value={f.ngay_het_han_hop_dong} onChange={doi('ngay_het_han_hop_dong')} className="o-nhap" /></Truong>}
+              <div className="sm:col-span-2 -mb-1 mt-1 border-t border-slate-100 pt-4 nhan-nho">Vị trí công tác — chọn lần lượt</div>
+              <Truong nhan="1. Công ty" batBuoc>
+                <select value={ctId || ''} onChange={doiCongTy} disabled={dsCongTy.length < 2} className="o-nhap disabled:bg-slate-50">
+                  {dsCongTy.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}
+                </select></Truong>
+              <Truong nhan="2. Phòng ban">{chon('phong_ban_id', dm.phongBan, 'ten', !ctId, dm.phongBan.length ? '— Chọn phòng ban —' : 'Công ty chưa có phòng ban')}</Truong>
+              <Truong nhan="3. Khu vực (địa điểm làm việc chính thức)">
+                {chon('khu_vuc_id', dm.khuVuc, 'ten', !f.phong_ban_id, !f.phong_ban_id ? 'Chọn phòng ban trước' : dm.khuVuc.length ? '— Chọn khu vực —' : 'Công ty chưa có khu vực')}</Truong>
+              <Truong nhan="4. Chức danh công việc">{chon('chuc_danh_id', dm.chucDanh, 'ten', !ctId)}</Truong>
+              <Truong nhan="Quản lý trực tiếp" rong>{chon('quan_ly_id', dsQl, 'ho_ten', !ctId, '— Không có —')}</Truong>
             </Khoi>
             {rt && (
               <Khoi icon={Wallet} tieuDe="Khối 2: Chế độ Lương, Bảo hiểm & Thuế TNCN" moTa="Thông số bảo mật tài chính, tài khoản thanh toán" phai={<span className="rounded bg-slate-100 px-2 py-1 text-xs text-slate-600">Dữ liệu bảo mật</span>}>
@@ -185,13 +206,17 @@ export default function ThemNhanVien() {
               <Truong nhan="Email công vụ (dùng để đăng nhập)" rong><input type="email" value={f.email} onChange={doi('email')} placeholder="ten.ho@congty.vn" className="o-nhap" /></Truong>
               <fieldset className="sm:col-span-2"><legend className="nhan-truong">Vai trò hệ thống</legend>
                 <div className="grid gap-3 md:grid-cols-3">
-                  {dsVaiTro.filter((v) => v.ma !== 'quan_tri' || coQuyen('to_chuc.sua')).map((v) => (
+                  {dsVaiTro.filter((v) => v.ma !== 'quan_tri' || coQuyen('to_chuc.sua', ctId)).map((v) => (
                     <label key={v.ma} className={clsx('flex cursor-pointer gap-3 rounded border p-4', f.vai_tro === v.ma ? 'border-accent-600 bg-accent-50' : 'border-slate-200 hover:bg-slate-50')}>
                       <input type="radio" name="vai_tro" value={v.ma} checked={f.vai_tro === v.ma} onChange={doi('vai_tro')} className="mt-0.5 size-4 accent-accent-600" />
                       <span><span className="block font-semibold">{v.ten}</span><span className="text-[13px] text-slate-500">{v.mo_ta}</span></span>
                     </label>
                   ))}
                 </div></fieldset>
+              <div className="sm:col-span-2">
+                <MaTranQuyen dm={dmQuyen} vaiTro={f.vai_tro} rieng={f.quyen_rieng} suaDuoc={laQuanTriHst()}
+                  onDoi={(q) => setF({ ...f, quyen_rieng: q })} />
+              </div>
               {coQuyen('nhan_vien.tai_khoan') && (
                 <label className={clsx('flex gap-3 rounded border p-4 sm:col-span-2', f.email ? 'border-slate-200' : 'opacity-50')}>
                   <input type="checkbox" disabled={!f.email} checked={f.cap_tai_khoan} onChange={doi('cap_tai_khoan')} className="mt-0.5 size-4 accent-accent-600" />
@@ -210,9 +235,11 @@ export default function ThemNhanVien() {
             <section className="the p-6">
               <h2 className="mb-4 flex items-center gap-2 font-semibold"><CheckCircle2 className="size-5 text-[#065f46]" aria-hidden />Rà soát lần cuối</h2>
               <dl className="grid gap-x-8 gap-y-2 text-[13px] sm:grid-cols-2">
-                {[['Họ tên', f.ho_ten], ['Ngày vào', ngayVN(f.ngay_vao)], ['Chức danh', ten(dm.chucDanh, f.chuc_danh_id)], ['Phòng ban', ten(dm.phongBan, f.phong_ban_id)],
-                  ['Khu vực', ten(dm.khuVuc, f.khu_vuc_id)], ['Quản lý trực tiếp', ten(dsQl, f.quan_ly_id, 'ho_ten')], ['Email công vụ', f.email],
-                  ['Vai trò', dsVaiTro.find((v) => v.ma === f.vai_tro)?.ten], ...(rt ? [['Loại hợp đồng', LOAI_HD[f.loai_hop_dong]], ['Lương', f.luong && tienVN(f.luong)]] : []),
+                {[['Họ tên', f.ho_ten], ['Ngày vào', ngayVN(f.ngay_vao)], ['Công ty', ten(dsCongTy, ctId)], ['Phòng ban', ten(dm.phongBan, f.phong_ban_id)],
+                  ['Khu vực', ten(dm.khuVuc, f.khu_vuc_id)], ['Chức danh', ten(dm.chucDanh, f.chuc_danh_id)], ['Quản lý trực tiếp', ten(dsQl, f.quan_ly_id, 'ho_ten')], ['Email công vụ', f.email],
+                  ['Vai trò', dsVaiTro.find((v) => v.ma === f.vai_tro)?.ten
+                    + (Object.keys(gonQuyenRieng(f.quyen_rieng, dmQuyen.gocCua(f.vai_tro))).length && f.vai_tro !== 'quan_tri'
+                      ? ` · ${Object.keys(gonQuyenRieng(f.quyen_rieng, dmQuyen.gocCua(f.vai_tro))).length} quyền riêng` : '')], ...(rt ? [['Loại hợp đồng', LOAI_HD[f.loai_hop_dong]], ['Lương', f.luong && tienVN(f.luong)]] : []),
                   ['Cấp tài khoản', f.cap_tai_khoan ? 'Có' : 'Không']].map(([k, v]) => (
                   <div key={k} className="flex justify-between border-b border-slate-100 py-1.5"><dt className="text-slate-500">{k}</dt><dd className="font-semibold">{v || '—'}</dd></div>
                 ))}
@@ -222,7 +249,7 @@ export default function ThemNhanVien() {
 
           <div className="the flex flex-wrap items-center justify-between gap-3 p-4">
             {buoc > 0 ? <button onClick={() => { setBuoc(buoc - 1); lenDau(); }} className="nut nut-phu !bg-accent-50 !text-navy-800"><ArrowLeft className="size-4" aria-hidden />Quay lại: Bước {buoc}</button> : <Link to="/nhan-vien" className="nut nut-phu">Huỷ</Link>}
-            {luuNhapLuc && <span className="text-[13px] text-slate-500">Tự động lưu bản nháp lúc {luuNhapLuc.toLocaleTimeString('vi-VN')}</span>}
+            {luuNhapLuc && <span className="text-[13px] text-slate-500">Tự động lưu bản nháp lúc {gioCuaLuc(luuNhapLuc)}</span>}
             {buoc < 3 ? <button onClick={tiep} className="nut nut-chinh">Tiếp tục: Bước {buoc + 2} ({BUOC[buoc + 1][0]})<ArrowRight className="size-4" aria-hidden /></button>
               : <button onClick={luu} disabled={dangGui} className="nut nut-chinh">{dangGui ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Check className="size-4" aria-hidden />}Lưu hồ sơ nhân sự</button>}
           </div>

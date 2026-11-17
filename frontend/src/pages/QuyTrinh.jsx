@@ -7,6 +7,7 @@ import { useAuth } from '../lib/auth';
 import { BaoLoi, DauTrang, HopThoai } from '../components/HuyHieu';
 import SuaModule from '../components/luong/SuaModule';
 import { CHAM_BUOC, MAU, iconModule } from '../components/luong/mau';
+import { gioNgayVN } from '../lib/dinhDang';
 
 function TaoQuyTrinh({ hst, dong }) {
   const nav = useNavigate();
@@ -76,7 +77,7 @@ export default function QuyTrinh() {
                 })}
                 {!l.module_ids.length && <span className="text-[12px] text-slate-400">Canvas trống</span>}
               </div>
-              <div className="mt-auto pt-4 text-[12px] text-slate-500">{l.so_nut} nút · sửa {new Date(l.sua_luc).toLocaleString('vi-VN')}</div>
+              <div className="mt-auto pt-4 text-[12px] text-slate-500">{l.so_nut} nút · sửa {gioNgayVN(l.sua_luc)}</div>
             </Link>
           ))}
         </div>

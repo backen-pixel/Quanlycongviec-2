@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth';
 import { tienVN } from '../lib/dinhDang';
 import { thangVN } from '../lib/thue';
 import { BaoLoi, DauTrang, Nhan } from '../components/HuyHieu';
+import ONgay from '../components/ONgay';
 
 const so = (v) => Number(v || 0).toLocaleString('vi-VN');
 const thangNay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
@@ -84,7 +85,7 @@ export default function BangLuong() {
       {tinhDuoc && (
         <section className="the mb-6 overflow-hidden">
           <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4">
-            <input type="month" value={thang} onChange={(e) => setThang(e.target.value)} className="o-nhap !h-9 !w-44" aria-label="Tháng lương" />
+            <ONgay thang value={thang} onChange={(e) => setThang(e.target.value)} className="o-nhap !h-9 !w-44" aria-label="Tháng lương" />
             {ky && (khoa ? <Nhan mau="xanh" tron>Đã chốt{ky.nguoi_chot_ten && ` bởi ${ky.nguoi_chot_ten}`}</Nhan> : <Nhan mau="vang" tron>Nháp — chưa chốt</Nhan>)}
             {ky && <span className="text-[13px] text-slate-500">Công chuẩn <b className="so">{Number(ky.cong_chuan)}</b></span>}
             <div className="ml-auto flex flex-wrap gap-2">

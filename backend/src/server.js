@@ -31,6 +31,8 @@ app.use('/api/nghi-phep', canDangNhap, require('./routes/nghiPhep'));
 app.use('/api/bang-luong', canDangNhap, require('./routes/bangLuong'));
 app.use('/api/ban-ghi', canDangNhap, require('./routes/banGhi'));
 app.use('/api/chat', canDangNhap, require('./routes/chat'));
+// AI: mỗi người tối đa 20 lượt hỏi / phút (chặn chạy vòng tốn token); hạn mức tháng kiểm trong DB
+app.use('/api/ai', canDangNhap, rateLimit({ windowMs: 60_000, limit: 20, keyGenerator: (req) => req.user.id, message: { loi: 'Hỏi quá nhanh, đợi một phút' } }), require('./routes/ai'));
 app.use('/api', canDangNhap, require('./routes/nhatKy'));
 
 app.use('/api', (req, res) => res.status(404).json({ loi: 'Không có API này' }));
@@ -41,7 +43,7 @@ app.use((err, req, res, _next) => {
 });
 
 if (require.main === module) {
-  app.listen(config.port, () => console.log(`API chạy ở http://localhost:${config.port}`));
+  app.listen(config.port, config.host, () => console.log(`API chạy ở http://${config.host}:${config.port}`));
 }
 
 module.exports = app;

@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth';
 import { ngayVN } from '../lib/dinhDang';
 import { THU } from '../lib/thue';
 import { BaoLoi, DauTrang } from '../components/HuyHieu';
+import ONgay from '../components/ONgay';
 
 const gioCua = (l) => { const [a, b] = [l.gio_vao, l.gio_ra].map((t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; }); return Math.max(0, (b - a - l.nghi_trua_phut) / 60); };
 
@@ -103,7 +104,7 @@ export default function LichLamViec() {
           {sua && <>
             <form onSubmit={(e) => { e.preventDefault(); goi(() => api.post('/lich/ngay-le', { cong_ty_id: congTy.id, ...moi }), 'Đã thêm ngày lễ').then((ok) => ok && setMoi({ ngay: '', ten: '' })); }}
               className="flex flex-wrap gap-2">
-              <input type="date" required value={moi.ngay} min={`${nam}-01-01`} max={`${nam}-12-31`} onChange={(e) => setMoi({ ...moi, ngay: e.target.value })} className="o-nhap !w-40" aria-label="Ngày" />
+              <ONgay required value={moi.ngay} min={`${nam}-01-01`} max={`${nam}-12-31`} onChange={(e) => setMoi({ ...moi, ngay: e.target.value })} className="o-nhap !w-40" aria-label="Ngày" />
               <input required value={moi.ten} onChange={(e) => setMoi({ ...moi, ten: e.target.value })} placeholder="Tên (vd: Nghỉ bù Quốc khánh)" className="o-nhap min-w-0 flex-1" aria-label="Tên ngày lễ" />
               <button className="nut nut-phu"><Plus className="size-4" aria-hidden />Thêm</button>
             </form>

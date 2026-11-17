@@ -15,3 +15,9 @@ test('docCsv đọc lại được thứ taoCsv viết ra, bỏ dòng trống, n
   assert.deepStrictEqual(docCsv(s), [['A', 'B'], ['x, y', 'dòng\nhai']]);
   assert.deepStrictEqual(docCsv('a;b\r\n\r\n1;2'), [['a', 'b'], ['1', '2']]);
 });
+
+test('xuất CSV: ngày ISO thành dd/mm/yyyy', () => {
+  const { taoCsv } = require('../src/helpers/csv');
+  const csv = taoCsv([['ngay_vao', 'Ngày vào'], ['ma', 'Mã']], [{ ngay_vao: '2026-03-05', ma: '2026-03-05x' }]);
+  assert.ok(csv.includes('05/03/2026,2026-03-05x'));
+});

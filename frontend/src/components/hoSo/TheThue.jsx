@@ -6,9 +6,10 @@ import { CACH_TINH, QUAN_HE, VUNG, thangVN } from '../../lib/thue';
 import { BaoLoi, HopThoai, Nhan } from '../HuyHieu';
 import TinhThuThue from '../thue/TinhThuThue';
 import { O, TieuDeThe } from './TheHoSo';
+import ONgay from '../ONgay';
 
 const NPT_TRONG = { ho_ten: '', quan_he: 'con', ngay_sinh: '', so_dinh_danh: '', giam_tru_tu: '', giam_tru_den: '', da_dang_ky: false, ghi_chu: '' };
-// <input type="month"> dùng 'YYYY-MM'; DB lưu ngày
+// ô tháng (ONgay thang) dùng 'YYYY-MM'; DB lưu ngày
 const thang = (d) => (d ? d.slice(0, 7) : '');
 const ngayDau = (m) => (m ? `${m}-01` : '');
 
@@ -36,13 +37,13 @@ function SuaNpt({ nvId, npt, dong, xong }) {
         <label className="block"><span className="nhan-truong">Quan hệ *</span>
           <select value={f.quan_he} onChange={doi('quan_he')} className="o-nhap">{Object.entries(QUAN_HE).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
         <label className="block"><span className="nhan-truong">Ngày sinh</span>
-          <input type="date" value={f.ngay_sinh} onChange={doi('ngay_sinh')} className="o-nhap" /></label>
+          <ONgay value={f.ngay_sinh} onChange={doi('ngay_sinh')} className="o-nhap" /></label>
         <label className="block sm:col-span-2"><span className="nhan-truong">Số CCCD / mã số thuế người phụ thuộc</span>
           <input inputMode="numeric" value={f.so_dinh_danh} onChange={doi('so_dinh_danh')} placeholder="12 số CCCD — từ 1/7/2025 cũng là MST" className="o-nhap so" /></label>
         <label className="block"><span className="nhan-truong">Giảm trừ từ tháng *</span>
-          <input type="month" required value={f.giam_tru_tu} onChange={doi('giam_tru_tu')} className="o-nhap" /></label>
+          <ONgay thang required value={f.giam_tru_tu} onChange={doi('giam_tru_tu')} className="o-nhap" /></label>
         <label className="block"><span className="nhan-truong">Đến tháng (bỏ trống = đang giảm trừ)</span>
-          <input type="month" value={f.giam_tru_den} onChange={doi('giam_tru_den')} className="o-nhap" /></label>
+          <ONgay thang value={f.giam_tru_den} onChange={doi('giam_tru_den')} className="o-nhap" /></label>
         <label className="flex items-center gap-2 text-[13px] sm:col-span-2">
           <input type="checkbox" checked={f.da_dang_ky} onChange={doi('da_dang_ky')} className="size-4" />Đã nộp đăng ký người phụ thuộc cho cơ quan thuế</label>
         <label className="block sm:col-span-2"><span className="nhan-truong">Ghi chú</span>

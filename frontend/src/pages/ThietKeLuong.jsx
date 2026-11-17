@@ -14,6 +14,7 @@ import { BaoLoi } from '../components/HuyHieu';
 import { LOAI_NUT, LuongCtx } from '../components/luong/NutLuong';
 import BangCauHinh from '../components/luong/BangCauHinh';
 import { CANH_MAC_DINH, MAU, NUT_LOGIC, cauHinhMoi, iconModule, ma } from '../components/luong/mau';
+import { gioCuaLuc } from '../lib/dinhDang';
 
 const KIEU_CANH = { type: 'smoothstep', markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18 }, style: { strokeWidth: 2 } };
 // Canh vừa khung, chừa chỗ cho hộp nút bên trái (240px) để nút đầu không bị che.
@@ -169,7 +170,7 @@ function BanVe() {
             {moiNhat ? <span className="rounded bg-emerald-50 px-1.5 font-semibold text-emerald-700">Đã phát hành v{moiNhat.so}</span> : <span className="rounded bg-slate-100 px-1.5 font-semibold">Bản nháp</span>}
             {moiNhat && luong.chua_phat_hanh && <span className="rounded bg-amber-50 px-1.5 font-semibold text-amber-700">Có thay đổi chưa phát hành</span>}
             {chiDoc ? <span className="flex items-center gap-1"><Lock className="size-3" aria-hidden />Chỉ xem — chỉ quản trị hệ sinh thái được sửa</span>
-              : <span>{luu.tt === 'dang' ? 'Đang lưu…' : luu.tt === 'loi' ? 'Lưu lỗi' : luu.luc ? `Đã lưu nháp ${new Date(luu.luc).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` : ''}</span>}
+              : <span>{luu.tt === 'dang' ? 'Đang lưu…' : luu.tt === 'loi' ? 'Lưu lỗi' : luu.luc ? `Đã lưu nháp ${gioCuaLuc(luu.luc)}` : ''}</span>}
           </div>
         </div>
         <div className="ml-auto flex gap-2">

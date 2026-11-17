@@ -46,9 +46,11 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
-/* trang mới hiện ra nhẹ nhàng thay vì bật cái rụp */
+/* trang mới hiện ra nhẹ nhàng thay vì bật cái rụp.
+   Dùng fill "backwards", KHÔNG "both": transform còn giữ lại sau hoạt họa (kể cả matrix đơn vị) biến phần tử thành khung chứa
+   của mọi position:fixed bên trong → hộp thoại bị định vị theo <main> thay vì màn hình (lệch, mờ). */
 @keyframes vao-trang { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.vao-trang { animation: vao-trang .22s ease-out both; }
+.vao-trang { animation: vao-trang .22s ease-out backwards; }
 /* Hoạt họa dùng chung (CSS thuần, không thêm thư viện). Vào chậm hơn ra; đường cong "ease-out mạnh" cho cảm giác nhanh mà mượt.
    Máy bật "giảm chuyển động" → quy tắc prefers-reduced-motion ở trên đưa mọi thứ về tức thì. */
 :root { --de-ra: cubic-bezier(.2, .8, .2, 1); }
@@ -60,16 +62,16 @@ body {
 @keyframes nay { 0% { transform: scale(.4); } 60% { transform: scale(1.15); } }
 @keyframes moc-ngang { from { transform: scaleX(0); } }
 @keyframes moc-dung { from { transform: scaleY(0); } }
-.hien-mo { animation: mo-dan .18s ease-out both; }
-.hop-vao { animation: hop-vao .22s var(--de-ra) both; }
-.truot-phai { animation: truot-phai .28s var(--de-ra) both; }
-.truot-trai { animation: truot-trai .26s var(--de-ra) both; }
-.noi-len { animation: noi-len .22s var(--de-ra) both; transform-origin: bottom right; }
-.nay { animation: nay .35s var(--de-ra) both; }
-.moc-ngang { animation: moc-ngang .6s var(--de-ra) both; transform-origin: left; }
-.moc-dung { animation: moc-dung .6s var(--de-ra) both; transform-origin: bottom; }
+.hien-mo { animation: mo-dan .18s ease-out backwards; }
+.hop-vao { animation: hop-vao .22s var(--de-ra) backwards; }
+.truot-phai { animation: truot-phai .28s var(--de-ra) backwards; }
+.truot-trai { animation: truot-trai .26s var(--de-ra) backwards; }
+.noi-len { animation: noi-len .22s var(--de-ra) backwards; transform-origin: bottom right; }
+.nay { animation: nay .35s var(--de-ra) backwards; }
+.moc-ngang { animation: moc-ngang .6s var(--de-ra) backwards; transform-origin: left; }
+.moc-dung { animation: moc-dung .6s var(--de-ra) backwards; transform-origin: bottom; }
 /* thẻ trong lưới hiện lần lượt (so le 40ms), tối đa 12 thẻ rồi hiện cùng lúc */
-.hien-dan > * { animation: vao-trang .32s var(--de-ra) both; }
+.hien-dan > * { animation: vao-trang .32s var(--de-ra) backwards; }
 .hien-dan > :nth-child(2) { animation-delay: 40ms; } .hien-dan > :nth-child(3) { animation-delay: 80ms; }
 .hien-dan > :nth-child(4) { animation-delay: 120ms; } .hien-dan > :nth-child(5) { animation-delay: 160ms; }
 .hien-dan > :nth-child(6) { animation-delay: 200ms; } .hien-dan > :nth-child(7) { animation-delay: 240ms; }

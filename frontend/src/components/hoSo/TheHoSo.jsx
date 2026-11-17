@@ -4,6 +4,7 @@ import { Eye, FileText, IdCard, Loader2, Pencil, Siren } from 'lucide-react';
 import api, { loiCua } from '../../lib/api';
 import { ngayVN, tienVN } from '../../lib/dinhDang';
 import { BaoLoi } from '../HuyHieu';
+import ONgay from '../ONgay';
 
 export function O({ nhan, children, rong, nhanh }) {
   return (
@@ -53,7 +54,9 @@ export function TheThongTin({ nv, suaDuoc, xong }) {
             ['email_ca_nhan', 'Email cá nhân dự phòng', 'email'], ['ngay_sinh', 'Ngày sinh', 'date'], ['ngay_vao', 'Ngày vào', 'date'],
             ['quoc_tich', 'Quốc tịch', 'text'], ['dan_toc', 'Dân tộc', 'text']].map(([k, nhan, kieu]) => (
             <label key={k} className="block"><span className="nhan-truong">{nhan}</span>
-              <input type={kieu} value={f[k]} onChange={doi(k)} required={k === 'ho_ten' || k === 'ngay_vao'} className="o-nhap" /></label>
+              {kieu === 'date'
+                ? <ONgay value={f[k]} onChange={doi(k)} required={k === 'ngay_vao'} className="o-nhap" />
+                : <input type={kieu} value={f[k]} onChange={doi(k)} required={k === 'ho_ten' || k === 'ngay_vao'} className="o-nhap" />}</label>
           ))}
           <label className="block"><span className="nhan-truong">Giới tính</span>
             <select value={f.gioi_tinh} onChange={doi('gioi_tinh')} className="o-nhap"><option value="">—</option>{Object.entries(GIOI_TINH).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
@@ -126,7 +129,8 @@ export function TheHopDong({ nv, xemDuoc, suaDuoc }) {
             <label key={k} className={clsx('block', k === 'dia_chi' && 'sm:col-span-2')}><span className="nhan-truong">{nhan}</span>
               {kieu === 'chon' ? (
                 <select value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} className="o-nhap"><option value="">—</option>{Object.entries(LOAI_HD).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select>
-              ) : <input type={kieu} min={kieu === 'number' ? 0 : undefined} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} className="o-nhap" />}
+              ) : kieu === 'date' ? <ONgay value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} className="o-nhap" />
+                : <input type={kieu} min={kieu === 'number' ? 0 : undefined} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} className="o-nhap" />}
             </label>
           ))}
           <div className="flex justify-end gap-2 sm:col-span-2 lg:col-span-3"><button type="button" onClick={() => setSua(false)} className="nut nut-phu">Huỷ</button><button className="nut nut-chinh">Lưu thông tin riêng</button></div>

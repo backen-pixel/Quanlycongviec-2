@@ -11,19 +11,42 @@ const rong = (v) => (v === '' ? null : v);
 
 router.get('/cay', async (req, res) => {
   const db = req.db;
-  const [hst, ct, pb, kv, cd, nv] = await Promise.all([
+  const [hst, ct, pb, kv, cd, nv, qt] = await Promise.all([
     db.from('he_sinh_thai').select('id, ma, ten, quy_mo, nganh_nghe, phan_he').order('ten'),
-    db.from('cong_ty').select('id, ma, ten, he_sinh_thai_id, dang_hoat_dong, ma_so_thue, dia_chi, so_dien_thoai, email, vung_luong, ty_le_tnld').order('ten'),
+    db.from('cong_ty').select('id, ma, ten, he_sinh_thai_id, dang_hoat_dong, ma_so_thue, dia_chi, so_dien_thoai, email, vung_luong, ty_le_tnld, ai_bat, ai_han_muc_thang').order('ten'),
     db.from('phong_ban').select('id, ten, cong_ty_id, dang_hoat_dong').order('ten'),
     db.from('khu_vuc').select('id, ma, ten, dia_chi, cong_ty_id, dang_hoat_dong, vung_luong').order('ten'),
     db.from('chuc_danh').select('id, ma, ten, nhom, thu_tu, cong_ty_id, dang_hoat_dong').order('thu_tu').order('ten'),
-    db.from('v_nhan_vien').select('cong_ty_id, phong_ban_id, khu_vuc_id, chuc_danh_id').eq('con_lam', true).neq('trang_thai', 'nghi_viec'),
+    // người đang làm mình xem được (RLS nhan_vien.xem) — dựng sơ đồ quản lý 6 cấp ở web
+    db.from('v_nhan_vien').select('id, ho_ten, cong_ty_id, phong_ban_id, khu_vuc_id, chuc_danh_id, vai_tro, quan_ly_id')
+      .eq('con_lam', true).neq('trang_thai', 'nghi_viec').limit(5000),
+    // quản lý HST: RLS chỉ cho quản trị HST (và chính người đó) thấy
+    db.from('quan_tri_he_sinh_thai').select('he_sinh_thai_id, nhan_vien_id, nv:nhan_vien(ho_ten)'),
   ]);
-  const loi = [hst, ct, pb, kv, cd, nv].find((r) => r.error)?.error;
+  const loi = [hst, ct, pb, kv, cd, nv, qt].find((r) => r.error)?.error;
   if (loi) return traLoi(res, loi);
   const dem = {}; // số người đang làm theo từng nút
   for (const r of nv.data) for (const k of [r.cong_ty_id, r.phong_ban_id, r.khu_vuc_id, r.chuc_danh_id]) if (k) dem[k] = (dem[k] || 0) + 1;
-  res.json({ he_sinh_thai: hst.data, cong_ty: ct.data, phong_ban: pb.data, khu_vuc: kv.data, chuc_danh: cd.data, so_nguoi: dem });
+  res.json({ he_sinh_thai: hst.data, cong_ty: ct.data, phong_ban: pb.data, khu_vuc: kv.data, chuc_danh: cd.data, so_nguoi: dem,
+    nguoi: nv.data.map(({ chuc_danh_id: _, ...r }) => r),
+    quan_tri_hst: qt.data.map((r) => ({ he_sinh_thai_id: r.he_sinh_thai_id, nhan_vien_id: r.nhan_vien_id, ho_ten: r.nv?.ho_ten })) });
+});
+
+// Quản lý HST: thêm / bỏ (hàm SQL kiểm quyền, giữ ít nhất một người, ghi nhật ký)
+const QtHst = z.object({ he_sinh_thai_id: Uuid, nhan_vien_id: Uuid });
+router.post('/quan-tri-hst', async (req, res) => {
+  const p = QtHst.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu hệ sinh thái hoặc nhân viên' });
+  const { error } = await req.db.rpc('them_quan_tri_hst', { p_hst: p.data.he_sinh_thai_id, p_nv: p.data.nhan_vien_id });
+  if (error) return traLoi(res, error);
+  res.status(201).json({ ok: true });
+});
+router.delete('/quan-tri-hst/:hst/:nv', async (req, res) => {
+  const p = QtHst.safeParse({ he_sinh_thai_id: req.params.hst, nhan_vien_id: req.params.nv });
+  if (!p.success) return res.status(404).json({ loi: 'Không tìm thấy' });
+  const { error } = await req.db.rpc('bo_quan_tri_hst', { p_hst: p.data.he_sinh_thai_id, p_nv: p.data.nhan_vien_id });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
 });
 
 // Chức danh: lưu qua hàm SQL (bắt buộc lý do → nhật ký; không ngừng khi còn người giữ)
@@ -114,6 +137,8 @@ const SuaCongTy = z.object({
   email: z.preprocess(rong, z.string().trim().email('Email không hợp lệ').nullable().optional()),
   vung_luong: Vung.optional(),
   ty_le_tnld: z.union([z.literal(0), z.literal(0.3), z.literal(0.5)]).nullable().optional(),
+  ai_bat: z.boolean().optional(),
+  ai_han_muc_thang: z.number().int().min(0).max(1_000_000_000).optional(),
 }).strict();
 router.patch('/cong-ty/:id', async (req, res) => {
   const p = SuaCongTy.safeParse(req.body);

@@ -96,6 +96,8 @@ export function ChatProvider({ children }) {
         .on('broadcast', { event: 'cap_nhat_tin' }, ({ payload }) => xuLyCapNhat(payload.tin))
         .on('broadcast', { event: 'hoi_thoai' }, ({ payload }) => xuLyHoiThoai(payload))
         .on('broadcast', { event: 'roi_nhom' }, ({ payload }) => xuLyRoiNhom(payload))
+        // thông báo quy trình (023) đi chung kênh riêng; chuông tự tải lại
+        .on('broadcast', { event: 'thong_bao' }, ({ payload }) => window.dispatchEvent(new CustomEvent('thong-bao-moi', { detail: payload })))
         .subscribe((s) => { if (s === 'SUBSCRIBED') taiDs(); });
       kenhHst = sb.channel(`hst:${hstId}`, { config: { private: true, presence: { key: toiId } } })
         .on('presence', { event: 'sync' }, () => setOnline(new Set(Object.keys(kenhHst.presenceState()))))

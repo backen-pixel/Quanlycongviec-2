@@ -73,7 +73,7 @@ function CauHinhCanh({ canh, nguon, dsVaiTro, dsCongTy, sua, chiDoc }) {
         <O nhan="Công ty nhận" goiY="Bàn giao sang công ty khác vẫn chỉ trong hệ sinh thái này.">
           <select value={c.cong_ty_dich || ''} disabled={chiDoc} onChange={doi('cong_ty_dich')} className="o-nhap">
             <option value="cung_cong_ty">Cùng công ty với bản ghi gốc</option>
-            <option value="chon_khi_ban_giao">Người bàn giao chọn lúc chuyển</option>
+            <option value="chon_khi_ban_giao">Người bàn giao chọn lúc chuyển (tạm thời: cùng công ty)</option>
             {dsCongTy.map((x) => <option key={x.id} value={x.id}>{x.ten}</option>)}
           </select>
         </O>
