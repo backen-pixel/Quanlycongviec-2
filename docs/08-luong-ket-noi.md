@@ -46,3 +46,6 @@ Khởi động theo lịch (vd 8:00 thứ Hai), nút Báo cáo (tổng hợp the
 `NODE_ENV=production`** (`LUONG_THO=bat` ép bật, `tat` ép tắt) để máy dev trỏ DB thật không nhận việc thật; chạy nhiều bản API
 cùng lúc vẫn an toàn (mỗi việc chỉ một bản nhặt). Email chỉ mang mã việc (`[CRM #12]`) và link, không tiêu đề — người nhận theo vai
 trò chưa chắc có quyền xem việc.
+
+**Rủi ro đã chấp nhận (18/11/2026):** luồng rẽ nhánh theo `gia_tri` thì người xem được việc (nhật ký "Khớp nhánh N", các bước chạy
+sau đó) đoán được khoảng giá trị dù không có quyền xem tiền. Không cấm rẽ nhánh theo tiền. Người thiết kế luồng cần biết điều này.
