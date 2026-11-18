@@ -45,7 +45,8 @@ const COT_VIEC = 'id, so, tieu_de, han_chot, uu_tien, cap_nhat_luc, ket_thuc_luc
  * dòng thời gian 30 mục mới nhất, che SĐT. Dùng chung cho công cụ viec_dang_mo và POST /api/ai/viet.
  */
 async function docViec(ctx, id) {
-  const ct = await ctx.db.rpc('chi_tiet_ban_ghi', { p_id: id });
+  // p_khong_tien: không đọc giá trị → không ghi nhật ký "đã xem giá trị tiền" cho lần AI đọc (026)
+  const ct = await ctx.db.rpc('chi_tiet_ban_ghi', { p_id: id, p_khong_tien: true });
   if (ct.error) loi(ct.error);
   const d = ct.data;
   const [v] = await dsViec(ctx.db, ctx.db.from('ban_ghi').select(COT_VIEC).eq('id', id), ctx);

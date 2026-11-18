@@ -1,8 +1,8 @@
 import { createContext, useContext } from 'react';
 import clsx from 'clsx';
 import { Handle, Position } from '@xyflow/react';
-import { AlertTriangle } from 'lucide-react';
-import { CHAM_BUOC, GIAY_NOTE, MAU, NUT_LOGIC, PHEP, iconModule } from './mau';
+import { AlertTriangle, Mail } from 'lucide-react';
+import { CHAM_BUOC, DON_VI_CHO, GIAY_NOTE, MAU, NUT_LOGIC, UU_TIEN_LUONG, iconModule, moTaDieuKien, nhanhMoi } from './mau';
 
 /** Canvas đưa xuống: danh mục module, lỗi theo nút, vai trò, hàm sửa cấu hình, chế độ chỉ đọc. */
 export const LuongCtx = createContext(null);
@@ -59,15 +59,17 @@ function NutModule({ id, data, selected }) {
 function NutReNhanh({ id, data, selected }) {
   const { loi } = useContext(LuongCtx);
   const k = NUT_LOGIC.re_nhanh;
-  const tenPhep = Object.fromEntries(PHEP);
   return (
-    <Vo chon={selected} loi={loi[id]} vien={k.vien} rong="w-60">
+    <Vo chon={selected} loi={loi[id]} vien={k.vien} rong="w-64">
       <CongVao />
       <Dau Icon={k.icon} mau={k.mau} ten={k.ten} phu="Logic" />
       <ul className="space-y-1 px-2 pb-2.5 text-[12px]">
-        {(data.cau_hinh?.nhanh || []).map((b, i) => (
+        {(data.cau_hinh?.nhanh || []).map(nhanhMoi).map((b, i) => (
           <li key={b.id} className="relative rounded-lg bg-amber-50 px-2.5 py-1.5 text-slate-700">
-            <b className="text-amber-700">{i ? 'Hoặc nếu' : 'Nếu'}</b> {b.truong || '…'} {tenPhep[b.phep] || b.phep} {b.gia_tri || '…'}
+            <b className="text-amber-700">{i ? 'Hoặc nếu' : 'Nếu'}</b>{' '}
+            {b.dieu_kien.map((d, j) => (
+              <span key={j}>{j > 0 && <b className="text-amber-700"> {b.ket_hop === 'hoac' ? 'hoặc' : 'và'} </b>}
+                {moTaDieuKien(d)}</span>))}
             <CongRa id={b.id} mau="#f59e0b" />
           </li>
         ))}
@@ -101,8 +103,46 @@ function NutThongBao({ id, data, selected }) {
     <Vo chon={selected} loi={loi[id]} vien={k.vien} rong="w-56">
       <CongVao />
       <Dau Icon={k.icon} mau={k.mau} ten={k.ten} phu={`Gửi: ${nguoiNhan}`} />
+      {data.cau_hinh?.kenh_email && <div className="mx-2 mb-1 flex items-center gap-1 text-[11px] font-semibold text-sky-700"><Mail className="size-3" aria-hidden />Kèm email</div>}
       <div className="relative mx-2 mb-2.5 line-clamp-2 rounded-lg bg-sky-50 px-2.5 py-1.5 text-[12px] text-slate-600">
         {data.cau_hinh?.noi_dung || 'Chưa có nội dung'}<CongRa id="ra" mau="#0ea5e9" />
+      </div>
+    </Vo>
+  );
+}
+
+function NutCho({ id, data, selected }) {
+  const { loi } = useContext(LuongCtx);
+  const k = NUT_LOGIC.cho;
+  const c = data.cau_hinh || {};
+  const donVi = Object.fromEntries(DON_VI_CHO)[c.don_vi] || 'ngày';
+  return (
+    <Vo chon={selected} loi={loi[id]} vien={k.vien} rong="w-56">
+      <CongVao />
+      <Dau Icon={k.icon} mau={k.mau} ten={k.ten} phu={c.bo_neu_ket_thuc === false ? 'Chạy cả khi việc đã kết thúc' : 'Bỏ nếu việc đã kết thúc'} />
+      <div className="relative mx-2 mb-2.5 rounded-lg bg-teal-50 px-2.5 py-1.5 text-[12px] font-semibold text-teal-800">
+        {c.kieu === 'truoc_han' ? `${c.so || '…'} ngày trước hạn chót (8:00)` : `Chờ ${c.so || '…'} ${donVi}`}<CongRa id="ra" mau="#14b8a6" />
+      </div>
+    </Vo>
+  );
+}
+
+function NutCapNhat({ id, data, selected }) {
+  const { loi, tenVaiTro } = useContext(LuongCtx);
+  const k = NUT_LOGIC.cap_nhat;
+  const c = data.cau_hinh || {};
+  const doi = [
+    c.uu_tien && `Ưu tiên → ${Object.fromEntries(UU_TIEN_LUONG)[c.uu_tien]}`,
+    c.han_chot_sau !== '' && c.han_chot_sau != null && `Hạn chót → hôm nay + ${c.han_chot_sau} ngày`,
+    c.giao_cho?.startsWith('vai_tro:') && `Giao cho ${tenVaiTro(c.giao_cho.slice(8))}`,
+  ].filter(Boolean);
+  return (
+    <Vo chon={selected} loi={loi[id]} vien={k.vien} rong="w-60">
+      <CongVao />
+      <Dau Icon={k.icon} mau={k.mau} ten={k.ten} phu="Thao tác" />
+      <div className="relative mx-2 mb-2.5 space-y-0.5 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-[12px] text-slate-700">
+        {doi.length ? doi.map((x) => <div key={x}>{x}</div>) : <div className="text-slate-400">Chưa chọn cần đổi gì</div>}
+        <CongRa id="ra" mau="#6366f1" />
       </div>
     </Vo>
   );
@@ -121,4 +161,4 @@ function NutGhiChu({ id, data, selected }) {
   );
 }
 
-export const LOAI_NUT = { module: NutModule, re_nhanh: NutReNhanh, duyet: NutDuyet, thong_bao: NutThongBao, ghi_chu: NutGhiChu };
+export const LOAI_NUT = { module: NutModule, re_nhanh: NutReNhanh, duyet: NutDuyet, thong_bao: NutThongBao, cho: NutCho, cap_nhat: NutCapNhat, ghi_chu: NutGhiChu };

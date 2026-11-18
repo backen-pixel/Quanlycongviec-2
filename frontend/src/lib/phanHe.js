@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router-dom';
 import {
-  Boxes, CalendarDays, CalendarOff, CalendarClock, ClipboardList, Columns3, Factory, Handshake, History, Landmark, List, LogIn, Network,
+  Boxes, CalendarCheck, CalendarDays, CalendarOff, CalendarClock, ClipboardList, Columns3, Factory, Handshake, History, Landmark, List, LogIn, Network,
   Receipt, Settings, ShieldCheck, Store, Truck, UserPlus, Users, Wallet, Workflow,
 } from 'lucide-react';
 import { useAuth } from './auth';
@@ -14,7 +14,7 @@ import { useModules } from './module';
 const NHAN_SU = {
   ma: 'nhan_su', ten: 'Nhân sự', phu: 'Hồ sơ · nghỉ phép · lương', icon: Users, mau: 'xanh', vao: '/nhan-vien',
   moTa: 'Hồ sơ 360°, cơ cấu tổ chức, nghỉ phép, lịch làm việc, bảng lương, thuế & bảo hiểm.',
-  duong: ['/nhan-vien', '/chuc-danh', '/to-chuc', '/nghi-phep', '/lich-lam-viec', '/bang-luong', '/thue'],
+  duong: ['/nhan-vien', '/chuc-danh', '/to-chuc', '/nghi-phep', '/lich-lam-viec', '/bao-cao-ngay', '/bang-luong', '/thue'],
   nhom: [
     { ten: 'Hồ sơ nhân sự', muc: [
       { to: '/nhan-vien', nhan: 'Danh sách nhân viên', icon: Users, end: true, chinh: true, nhanNgan: 'Nhân viên' },
@@ -25,6 +25,7 @@ const NHAN_SU = {
     { ten: 'Nghỉ phép & lịch', muc: [
       { to: '/nghi-phep', nhan: 'Nghỉ phép', icon: CalendarOff, chinh: true },
       { to: '/lich-lam-viec', nhan: 'Lịch làm việc & Ngày lễ', icon: CalendarDays },
+      { to: '/bao-cao-ngay', nhan: 'Báo cáo hằng ngày', icon: CalendarCheck },
       { nhan: 'Chấm công', icon: ClipboardList, sapCo: true },
     ] },
     { ten: 'Lương & thuế', muc: [

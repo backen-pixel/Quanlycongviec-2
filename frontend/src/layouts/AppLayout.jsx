@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import ChuongThongBao from '../components/ChuongThongBao';
 import clsx from 'clsx';
 import {
-  BookUser, Building2, Check, ChevronDown, ChevronsUpDown, CircleHelp, KeyRound, LayoutGrid, LogOut, Menu, Search, X,
+  BookUser, Building2, Check, ChevronDown, ChevronsUpDown, CircleHelp, KeyRound, LayoutGrid, LogOut, Menu, PlugZap, Search, X,
 } from 'lucide-react';
 import api from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -95,6 +95,9 @@ function TaiKhoan() {
           </Link>
           <Link to="/doi-mat-khau" onClick={() => setMo(false)} className="flex items-center gap-2 rounded px-3 py-2 hover:bg-slate-50">
             <KeyRound className="size-4" aria-hidden /> Đổi mật khẩu
+          </Link>
+          <Link to="/ket-noi" onClick={() => setMo(false)} className="flex items-center gap-2 rounded px-3 py-2 hover:bg-slate-50">
+            <PlugZap className="size-4" aria-hidden /> Kết nối Claude
           </Link>
           <button onClick={dangXuat} className="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-red-600 hover:bg-red-50">
             <LogOut className="size-4" aria-hidden /> Đăng xuất
@@ -333,9 +336,10 @@ function BangThem({ dong }) {
             <ChuCai chu={chuCaiDau(toi.nhan_vien.ho_ten)} />
             <div className="min-w-0 flex-1"><div className="truncate text-[13.5px] font-semibold">{toi.nhan_vien.ho_ten}</div><div className="truncate text-[11.5px] text-slate-500">{vaiTro} · {congTy?.ten}</div></div>
           </div>
-          <div className="mt-3 grid grid-cols-3 gap-2 text-[12px] font-semibold">
+          <div className="mt-3 grid grid-cols-4 gap-2 text-[12px] font-semibold">
             <Link to={`/nhan-vien/${toi.nhan_vien.id}`} onClick={dong} className="flex flex-col items-center gap-1 rounded-xl bg-slate-50 py-2 text-slate-700"><BookUser className="size-4" aria-hidden />Hồ sơ</Link>
             <Link to="/doi-mat-khau" onClick={dong} className="flex flex-col items-center gap-1 rounded-xl bg-slate-50 py-2 text-slate-700"><KeyRound className="size-4" aria-hidden />Mật khẩu</Link>
+            <Link to="/ket-noi" onClick={dong} className="flex flex-col items-center gap-1 rounded-xl bg-slate-50 py-2 text-slate-700"><PlugZap className="size-4" aria-hidden />Claude</Link>
             <button onClick={dangXuat} className="flex flex-col items-center gap-1 rounded-xl bg-rose-50 py-2 text-rose-600"><LogOut className="size-4" aria-hidden />Đăng xuất</button>
           </div>
         </div>

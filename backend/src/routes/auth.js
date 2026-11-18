@@ -2,7 +2,7 @@ const express = require('express');
 const { z } = require('zod');
 const config = require('../config');
 const { supabaseMoi, supabaseCua, supabaseQuanTri } = require('../config/supabase');
-const { canDangNhap } = require('../middleware/auth');
+const { canDangNhap, claims } = require('../middleware/auth');
 const { traLoi } = require('../helpers/loiSupabase');
 const { MatKhauManh } = require('../helpers/matKhau');
 
@@ -69,6 +69,8 @@ router.post('/quen-mat-khau', async (req, res) => {
 router.post('/dat-lai-mat-khau', async (req, res) => {
   const p = z.object({ token: z.string().min(10), password: MatKhauManh }).safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: p.error.issues[0].message });
+  // Token nằm trong body nên không qua canDangNhap: tự chặn token ứng dụng OAuth, kẻo ứng dụng được "Cho phép" đổi được mật khẩu.
+  if (claims(p.data.token).client_id) return res.status(403).json({ loi: 'Token của ứng dụng kết nối chỉ dùng cho cổng MCP' });
   if (!(await datMatKhau(p.data.token, p.data.password))) return res.status(400).json({ loi: 'Link đã hết hạn hoặc không hợp lệ — yêu cầu lại email khôi phục' });
   await supabaseCua(p.data.token).rpc('da_doi_mat_khau'); // tự đặt mật khẩu → hết "phải đổi"
   res.json({ ok: true });

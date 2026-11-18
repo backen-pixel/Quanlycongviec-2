@@ -1,0 +1,57 @@
+/**
+ * Thợ chạy nền của quy trình (migration 025). Mỗi ~15 giây gọi luong_chay_den_han():
+ *   • việc "chờ" tới hạn → DB tự chạy tiếp luồng ngay trong hàm đó
+ *   • việc "email" → trả về đây, gửi qua SMTP rồi báo lại luong_xong_email() (lỗi thì DB hẹn thử lại, quá 3 lần ghi lỗi)
+ * Không có người dùng đứng sau nên phải dùng khoá service — chỉ để gọi đúng 2 hàm trên, route API vẫn không dùng khoá này.
+ * Chạy nhiều máy chủ cùng lúc vẫn an toàn: DB nhặt việc bằng FOR UPDATE SKIP LOCKED.
+ */
+const nodemailer = require('nodemailer');
+
+/** Hàm gửi email từ SMTP_URL (vd smtps://user:pass@smtp.gmail.com:465); chưa cấu hình → null. */
+function taoGuiEmail(env = process.env) {
+  if (!env.SMTP_URL) return null;
+  const may = nodemailer.createTransport(env.SMTP_URL);
+  const tu = env.SMTP_FROM || 'QLCV2 <no-reply@localhost>';
+  // BCC: người nhận không thấy email của nhau
+  return (den, tieuDe, noiDung) => may.sendMail({ from: tu, to: tu, bcc: den, subject: tieuDe, text: noiDung });
+}
+
+/** Một lượt: nhặt việc đến hạn, gửi email, báo kết quả. Trả số việc email đã xử lý. */
+async function chayMotLuot({ db, guiEmail, appUrl }) {
+  // Báo cáo hằng ngày (027): tới giờ chốt của mẫu thì điền số tự động — lỗi ở đây không chặn phần quy trình
+  const bcn = await db.rpc('bcn_chot_den_han');
+  if (bcn.error) console.error('Thợ chạy nền: chốt báo cáo ngày lỗi:', bcn.error.message);
+  else if (bcn.data) console.log(`Thợ chạy nền: đã chốt ${bcn.data} phiếu báo cáo ngày`);
+
+  const { data, error } = await db.rpc('luong_chay_den_han', { p_toi_da: 50 });
+  if (error) throw new Error(error.message);
+  for (const v of data || []) {
+    let loi = null;
+    if (!guiEmail) loi = 'Máy chủ chưa cấu hình gửi email (SMTP_URL)';
+    else {
+      try {
+        await guiEmail(v.den.map((x) => x.email), `[QLCV2] ${String(v.noi_dung).slice(0, 120)}`,
+          `${v.noi_dung}\n\nMở việc: ${appUrl}${v.duong_dan}\n\n— Email tự động từ quy trình QLCV2, vui lòng không trả lời.`);
+      } catch (e) { loi = e.message || String(e); }
+    }
+    const r = await db.rpc('luong_xong_email', { p_id: v.id, p_loi: loi, p_so_gui: loi ? null : v.den.length });
+    if (r.error) console.error('Thợ luồng: báo kết quả email lỗi:', r.error.message);
+  }
+  return (data || []).length;
+}
+
+/** Chạy định kỳ; lượt trước chưa xong thì bỏ lượt này. Trả hàm dừng. */
+function batDau({ db, guiEmail, appUrl, moiMs = 15000 }) {
+  let dang = false;
+  const luot = async () => {
+    if (dang) return;
+    dang = true;
+    try { await chayMotLuot({ db, guiEmail, appUrl }); } catch (e) { console.error('Thợ luồng:', e.message); } finally { dang = false; }
+  };
+  const h = setInterval(luot, moiMs);
+  h.unref();
+  luot();
+  return () => clearInterval(h);
+}
+
+module.exports = { taoGuiEmail, chayMotLuot, batDau };

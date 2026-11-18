@@ -93,7 +93,7 @@ Thư viện: tự làm thẻ xác nhận (luồng SSE đã trong tay). Xem lại
 |---|---|---|
 | 4.1 | **Tóm tắt định kỳ** | Mỗi sáng thứ Hai: tóm tắt tuần cho từng quản lý **theo phạm vi của họ** → vào chuông. Chạy bằng Message Batches (rẻ ~50%) |
 | 4.2 | **Phát hiện bất thường** | Đăng nhập sai dồn dập, xem lương / CCCD nhiều bất thường → báo quản lý HST |
-| 4.3 | **Cổng MCP của QLCV2** | Sếp hỏi QLCV2 từ Claude: đăng nhập bằng tài khoản thật (OAuth), cùng bộ công cụ & quyền như trợ lý — **không có khoá "mọi công ty"** (bài học QLCV cũ) |
+| 4.3 | **Cổng MCP của QLCV2** ✅ | Sếp hỏi QLCV2 từ Claude: đăng nhập bằng tài khoản thật (OAuth), cùng bộ công cụ & quyền như trợ lý — **không có khoá "mọi công ty"** (bài học QLCV cũ). Đã có mã: `backend/src/mcp/congMcp.js`, trang `/oauth/consent`, `/ket-noi` — xem README |
 | 4.4 | **MCP Apps** | Câu trả lời trong Claude là thẻ tương tác: thẻ việc, nút duyệt (đi qua mẫu xác nhận §3) |
 
 ---

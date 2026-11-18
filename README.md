@@ -54,14 +54,14 @@ npm --prefix backend run dev    # API  http://localhost:4000
 npm --prefix frontend run dev   # Web  http://localhost:5173  (proxy /api → 4000)
 ```
 
-DB trống: chạy lần lượt `database/001…` → `024…` bằng psql, rồi `npm --prefix backend run seed:dev`
+DB trống: chạy lần lượt `database/001…` → `028…` bằng psql, rồi `npm --prefix backend run seed:dev`
 (tạo 2 hệ sinh thái thử; tài khoản ghi vào `TAI-KHOAN-THU.local.md`, không vào git).
 
 ## Kiểm
 
 ```bash
 npm --prefix backend test                                              # đổi lỗi DB → HTTP
-for t in database/tests/*.test.sql; do psql "<chuỗi kết nối>" -v ON_ERROR_STOP=1 -f $t; done   # 21 file, mỗi file tự ROLLBACK
+for t in database/tests/*.test.sql; do psql "<chuỗi kết nối>" -v ON_ERROR_STOP=1 -f $t; done   # 26 file, mỗi file tự ROLLBACK
 # máy không có IPv6: host=aws-0-ap-southeast-2.pooler.supabase.com user=postgres.<project-ref>
 ```
 
@@ -72,8 +72,11 @@ xem nhanh, nhập / xuất CSV, thao tác hàng loạt) · Hồ sơ 360° (thôn
 phân quyền, quá trình công tác, chuyển phòng ban, cấp / đặt lại / khoá tài khoản, xuất PDF) · Thêm mới nhân sự (wizard 4 bước)
 · Danh mục chức danh · Sơ đồ tổ chức · Phân quyền & Vai trò (ma trận) · Nhật ký truy cập · Cấu hình công ty.
 · **Quy trình liên module** (canvas kéo thả kiểu Dify, `@xyflow/react`): danh mục module theo HST (CRM, Sản xuất, LĐVC có sẵn + module tự tạo,
-mỗi module có giai đoạn), nối giai đoạn của module này sang module khác qua nút Rẽ nhánh / Duyệt / Thông báo / Ghi chú, tự lưu nháp,
-kiểm tra luật trong DB (`kiem_tra_luong`), phát hành thành phiên bản bất biến (migration 009). Bản ghi chạy theo luồng: làm ở bước Q2–Q5 (docs/04).
+mỗi module có giai đoạn), nối giai đoạn của module này sang module khác qua nút Điều kiện / Duyệt / Thông báo (kèm email) / Chờ – hẹn giờ /
+Cập nhật việc / Ghi chú, tự lưu nháp, kiểm tra luật trong DB (`kiem_tra_luong`), phát hành thành phiên bản bất biến (migration 009).
+Bản ghi chạy theo luồng (023); nút Chờ và email đi qua hàng đợi `luong_viec`, backend có **thợ chạy nền** (`backend/src/luong/thoChayNen.js`,
+~15 giây / lượt, cần `SUPABASE_SECRET_KEY`; email cần `SMTP_URL`). Mọi bước chạy ghi `luong_nhat_ky`: xem ở chi tiết việc
+("Nhật ký quy trình") và nút "Lần chạy" trên canvas (migration 025, kế hoạch các nút kết nối ở docs/08).
 · **Thuế TNCN & lương vùng** (migration 010): biểu thuế, giảm trừ gia cảnh, lương tối thiểu vùng là dữ liệu có ngày hiệu lực
 (2020: 7 bậc, 11tr/4,4tr · từ 2026: 5 bậc, 15,5tr/6,2tr · NĐ 74/2024 và NĐ 293/2025); gán vùng cho công ty / khu vực;
 hồ sơ thuế + người phụ thuộc trong hồ sơ nhân viên (quyền `nhan_vien.xem_rieng_tu`, chỉ qua hàm, mỗi lần xem ghi nhật ký,
@@ -104,11 +107,24 @@ nút dưới đáy điện thoại và bảng "Thêm" riêng; phân hệ đang m
 Thêm trang mới: khai báo đường dẫn + mục menu trong `phanHe.js`, và mô tả màn trong `backend/src/ai/kien-thuc/huong-dan.json`
 (thiếu thì `npm test` ở backend đỏ).
 Mục chưa có phân hệ (Chấm công, SSO, 2FA, tài sản) hiện đúng chỗ như Stitch nhưng ghi "Sắp có" / "Chưa bật".
+· **Báo cáo hằng ngày** (migration 027, `routes/baoCaoNgay.js`, trang `/bao-cao-ngay`, chuyển từ QLCV cũ): mỗi người mỗi ngày làm việc một phiếu theo
+mẫu của vai trò (mẫu đặt theo công ty, người có "Sửa cơ cấu tổ chức" soạn; gợi ý mục từ giai đoạn module). I–II Công việc: dòng gắn module do hệ thống
+đếm — kế hoạch = việc mình phụ trách chưa xong đã tới hạn, kết quả = việc mình chuyển vào giai đoạn / tạo mới / tương tác trong ngày — tạm tính khi
+xem, **chốt** theo giờ của mẫu (mặc định 08:00 / 16:45) bởi thợ chạy nền; dòng khác tự điền. III Mài dao, IV Đề xuất tự điền. Sửa được hôm nay và
+hôm qua. Bỏ qua ngày nghỉ tuần, ngày lễ, nghỉ phép cả ngày đã duyệt. Quản lý (quyền mới `bao_cao_ngay.xem`, theo phạm vi 6 cấp) xem cả nhóm,
+% đạt, nhận xét (báo qua chuông).
 · **Trợ lý AI — giai đoạn 1–2, chỉ đọc** (migration 024, `backend/src/ai/`, `routes/ai.js`): mục "Trợ lý AI" trong bong bóng chat.
 Claude (mặc định `claude-opus-5-5`, đổi bằng `AI_MO_HINH`) gọi 9 công cụ đọc — tìm nhân viên, việc của tôi, tìm việc, lịch nghỉ,
 phép của tôi, việc chờ duyệt, cơ cấu tổ chức, hướng dẫn "làm X ở đâu" (thẻ "Dẫn tôi tới" chiếu sáng nút `data-huong-dan`),
 việc đang mở — **bằng token của người hỏi** (RLS + phân quyền áp như web; không lương / tiền / CCCD / SĐT).
 Trong chi tiết việc: nút ✨ Tóm tắt và nút soạn bình luận (`POST /api/ai/viet`) — chỉ điền vào ô, người dùng tự gửi.
+· **Cổng MCP — hỏi QLCV2 từ Claude** (`backend/src/mcp/congMcp.js`): `POST /mcp` (Streamable HTTP, không giữ phiên), cùng bộ công cụ chỉ đọc
+của Trợ lý AI + `ds_cong_ty`, `chi_tiet_viec`; mỗi lượt gọi ghi `ai_su_dung` (mo_hinh `mcp`). Đăng nhập OAuth 2.1 với **Supabase Auth làm máy chủ
+uỷ quyền**: token là JWT của chính người dùng → RLS + phân quyền áp như web. Token OAuth (có `client_id`) bị chặn ở mọi `/api` (có ghi), và **ngay trong DB** (migration 026: hàm `kiem_token_ung_dung` chạy trước mọi request PostgREST, chỉ cho qua khi có khoá cổng MCP mà chỉ backend biết) — cầm token gọi thẳng Supabase cũng không đọc / ghi được; token đó cũng không vào được kênh realtime (028 — kênh `nv:` mang tin nhắn chat). AI / MCP đọc việc qua `chi_tiet_ban_ghi(id, p_khong_tien => true)`: không đọc tiền, không ghi nhật ký xem giá trị.
+Web: trang đồng ý `/oauth/consent`, trang `/ket-noi` (địa chỉ MCP, cách thêm vào Claude, thu hồi ứng dụng — menu tài khoản → Kết nối Claude).
+**Bật một lần trên Supabase** (Authentication → OAuth Server): bật OAuth 2.1 server, *Authorization Path* = `/oauth/consent`, bật dynamic client
+registration; *Site URL* (URL Configuration) = địa chỉ web. claude.ai cần địa chỉ HTTPS công khai (reverse proxy chuyển `/mcp`, `/.well-known/*`
+sang API như `vite.config.js`); Claude Code thử được ngay ở máy: `claude mcp add --transport http qlcv2 http://localhost:5173/mcp`.
 Bật / tắt và hạn mức token tháng theo công ty ở Cấu hình công ty; mỗi lượt ghi sổ `ai_su_dung`; mỗi người tối đa 20 lượt / phút.
 Cần `ANTHROPIC_API_KEY` trong `.env` máy chủ (trống = AI tắt). Kiểm chất lượng (tốn tiền thật):
 `node backend/scripts/ai-danh-gia.js <email thử> <mật khẩu> "<tên công ty>"` — bộ câu hỏi ở `backend/scripts/ai-cau-hoi.json`.

@@ -160,9 +160,6 @@ export default function TroLyAI({ quayLai, dong }) {
           <button disabled={!o.trim() || !!dang || !sanSang} className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-600 text-white disabled:opacity-40" aria-label="Gửi câu hỏi">
             {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}</button>
         </div>
-        <p className="mt-1.5 px-1 text-[10.5px] leading-snug text-slate-400">
-          Câu hỏi và dữ liệu tra cứu được gửi tới Claude (Anthropic) để xử lý. Đừng nhập lương, CCCD, số tài khoản. AI có thể sai — kiểm lại trước khi dùng.
-        </p>
       </form>
     </div>
   );

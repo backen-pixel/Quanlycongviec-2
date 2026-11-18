@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, CircleDollarSign, Loader2, MessageSquare, Pencil, Plus, Send, ShieldCheck, Sparkles, Users, WandSparkles, Workflow, X, XCircle } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { useTinhTrangAi } from '../../lib/ai';
+import { DongChay } from '../luong/LanChay';
 import api, { loiCua } from '../../lib/api';
 import { chuCaiDau, gioNgayVN, ngayVN } from '../../lib/dinhDang';
 import ONgay from '../ONgay';
@@ -116,6 +117,22 @@ function QuyTrinh({ d, goi, dong }) {
   );
 }
 
+/** Nhật ký quy trình của việc này (025): các bước luồng đã chạy — để biết vì sao chưa bàn giao / chưa nhắc. Ẩn khi trống. */
+function NhatKyQuyTrinh({ id, lanTai }) {
+  const [ds, setDs] = useState([]);
+  const [mo, setMo] = useState(false);
+  useEffect(() => { api.get('/luong/nhat-ky', { params: { ban_ghi_id: id } }).then((r) => setDs(r.data)).catch(() => setDs([])); }, [id, lanTai]);
+  if (!ds.length) return null;
+  const hien = mo ? ds : ds.slice(0, 3);
+  return (
+    <div className="the p-4">
+      <h3 className="mb-2 flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-slate-500"><Workflow className="size-3.5" aria-hidden />Nhật ký quy trình</h3>
+      <ul className="space-y-1.5">{hien.map((r) => <DongChay key={r.id} r={r} />)}</ul>
+      {ds.length > 3 && <button onClick={() => setMo(!mo)} className="mt-2 text-[12px] font-semibold text-accent-700 hover:underline">{mo ? 'Thu gọn' : `Xem cả ${ds.length} bước`}</button>}
+    </div>
+  );
+}
+
 export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
@@ -223,6 +240,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                   <p className="mt-3 text-[11.5px] text-slate-500">Tạo bởi {d.nguoi_tao_ten || '—'} · {luc(d.tao_luc)}{d.ket_thuc_luc && ` · Kết thúc ${ngayVN(d.ket_thuc_luc.slice(0, 10))}`}</p>
                 </div>
                 <QuyTrinh d={d} goi={goi} dong={dong} />
+                <NhatKyQuyTrinh id={id} lanTai={d.cap_nhat_luc} />
               </section>
 
               <section className="the flex min-h-[320px] flex-col p-4">

@@ -87,6 +87,17 @@ router.post('/thong-bao/da-doc', async (req, res) => {
   res.json({ ok: true });
 });
 
+// ── Nhật ký chạy (025): của một việc (ai xem được việc thì xem được) ──
+const COT_NHAT_KY = 'id, nut_id, loai_nut, ket_qua, chi_tiet, luc';
+router.get('/nhat-ky', async (req, res) => {
+  const bg = Uuid.safeParse(req.query.ban_ghi_id);
+  if (!bg.success) return res.status(400).json({ loi: 'Thiếu việc' });
+  const { data, error } = await req.db.from('luong_nhat_ky').select(COT_NHAT_KY).eq('ban_ghi_id', bg.data)
+    .order('luc', { ascending: false }).order('id', { ascending: false }).limit(100);
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
 router.get('/', async (req, res) => {
   const hst = Uuid.safeParse(req.query.he_sinh_thai_id);
   if (!hst.success) return res.status(400).json({ loi: 'Thiếu hệ sinh thái' });
@@ -112,6 +123,21 @@ router.get('/:id', async (req, res) => {
   // "có thay đổi chưa phát hành" so theo nội dung, không theo thời gian
   const chuaPhatHanh = !ds[0] || JSON.stringify(ds[0].do_thi) !== JSON.stringify(data.ban_nhap);
   res.json({ ...data, phien_ban: ds.map(({ do_thi, ...v }) => v), chua_phat_hanh: chuaPhatHanh });
+});
+
+// Lần chạy gần đây của mọi phiên bản một quy trình (canvas). RLS: quản lý HST thấy hết, người khác chỉ việc mình xem được.
+router.get('/:id/lan-chay', async (req, res) => {
+  if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });
+  const pb = await req.db.from('luong_phien_ban').select('id, so').eq('luong_id', req.params.id);
+  if (pb.error) return traLoi(res, pb.error);
+  if (!pb.data.length) return res.json([]);
+  const soPb = Object.fromEntries(pb.data.map((p) => [p.id, p.so]));
+  const { data, error } = await req.db.from('luong_nhat_ky')
+    .select(`${COT_NHAT_KY}, luong_phien_ban_id, ban_ghi(id, so, tieu_de, module(ma, ten))`)
+    .in('luong_phien_ban_id', Object.keys(soPb)).order('luc', { ascending: false }).order('id', { ascending: false }).limit(150);
+  if (error) return traLoi(res, error);
+  res.json(data.map(({ luong_phien_ban_id: p, ban_ghi: b, ...r }) => ({ ...r, phien_ban: soPb[p],
+    ban_ghi: b && { id: b.id, so: b.so, tieu_de: b.tieu_de, module: b.module?.ten, module_ma: b.module?.ma } })));
 });
 
 router.post('/', async (req, res) => {
