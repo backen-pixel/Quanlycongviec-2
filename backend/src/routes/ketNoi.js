@@ -76,7 +76,8 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
     res.json({
       facebook: { webhook: `${api}${DUONG_NGOAI.fbWebhook}`, callback: `${web}${DUONG_NGOAI.fbCallback}`, ten_mien: mien,
         bien: co('FB_APP_ID', 'FB_APP_SECRET', 'FB_VERIFY_TOKEN', 'FB_LOGIN_CONFIG_ID', 'KHOA_TOKEN_KENH') },
-      zalo: { webhook: `${api}${DUONG_NGOAI.zaloWebhook}`, callback: `${web}${DUONG_NGOAI.zaloCallback}`, ten_mien: mien,
+      // Zalo bắt webhook nằm trên tên miền đã xác thực → dùng tên miền web (Static Site chuyển /api/* sang API), chỉ phải xác thực một tên miền
+      zalo: { webhook: `${web}${DUONG_NGOAI.zaloWebhook}`, callback: `${web}${DUONG_NGOAI.zaloCallback}`, ten_mien: mien,
         bien: co('ZALO_APP_ID', 'ZALO_APP_SECRET', 'KHOA_TOKEN_KENH') },
     });
   });

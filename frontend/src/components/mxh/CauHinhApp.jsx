@@ -31,7 +31,9 @@ const BUOC = {
   ],
   zalo: (d) => [
     ['Tạo ứng dụng', <>Vào <b>developers.zalo.me</b>, tạo ứng dụng và liên kết với <b>Zalo Official Account</b> (OA phải đã xác thực).</>],
-    ['Xác thực tên miền', <>Mục <b>Domain verification</b>, xác thực tên miền:<Chep gt={d.ten_mien} /></>],
+    ['Xác thực tên miền', <>Mục <b>Domain verification</b>, nhập tên miền:<Chep gt={d.ten_mien} />
+      Chọn cách <b>thẻ meta</b>, chép nguyên thẻ <code>&lt;meta ...&gt;</code> Zalo cấp, dán vào biến <code>ZALO_META</code> của dịch vụ web <b>qlcv2</b> (Static Site, không phải qlcv2-api) › <b>Environment</b>,
+      bấm <b>Save, rebuild, and deploy</b>. Deploy xong, ô <code>ZALO_META</code> ở khung này chuyển xanh — quay lại Zalo bấm <b>Xác thực</b>.</>],
     ['Callback URL', <>Mục <b>Official Account › Callback URL</b> dán:<Chep gt={d.callback} /></>],
     ['Điền biến trên Render', <>Render › dịch vụ <b>qlcv2-api</b> › <b>Environment</b>: điền <code>ZALO_APP_ID</code>, <code>ZALO_APP_SECRET</code> (trang Thông tin ứng dụng) và <code>KHOA_TOKEN_KENH</code> nếu chưa có:<Chep gt={LENH_KHOA} />
       Bấm <b>Save, rebuild, and deploy</b>.</>],
@@ -86,10 +88,12 @@ const GHI_CHU = {
 };
 
 export default function CauHinhApp({ kenh }) {
-  const [d, setD] = useState(null);
+  const [goc, setGoc] = useState(null);
   const [moHd, setMoHd] = useState(false);
-  useEffect(() => { api.get('/ket-noi/cau-hinh').then((r) => setD(r.data[kenh])).catch(() => setD(false)); }, [kenh]);
-  if (!d) return null;
+  useEffect(() => { api.get('/ket-noi/cau-hinh').then((r) => setGoc(r.data[kenh])).catch(() => setGoc(false)); }, [kenh]);
+  if (!goc) return null;
+  // Zalo: thẻ xác thực tên miền do bản build web chèn (ZALO_META) — kiểm ngay trên trang đang mở
+  const d = kenh === 'zalo' ? { ...goc, bien: { ...goc.bien, ZALO_META: !!document.querySelector('meta[name*="zalo" i]') } } : goc;
   const thieu = Object.entries(d.bien).filter(([k, co]) => !co && k !== 'FB_LOGIN_CONFIG_ID');   // config ID tuỳ chọn
   return (
     <>

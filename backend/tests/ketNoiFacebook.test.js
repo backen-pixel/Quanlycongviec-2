@@ -94,6 +94,7 @@ test('cấu hình: URL webhook (địa chỉ API) + URL quay về (địa chỉ 
   assert.deepStrictEqual([d.facebook.webhook, d.facebook.callback, d.facebook.ten_mien],
     ['https://api.qlcv.test/api/webhooks/facebook', 'https://qlcv.test/api/connect/facebook/callback', 'qlcv.test']);
   assert.strictEqual(d.zalo.callback, 'https://qlcv.test/api/connect/zalo/callback');
+  assert.strictEqual(d.zalo.webhook, 'https://qlcv.test/api/webhooks/zalo', 'Zalo: webhook cùng tên miền web đã xác thực');
   assert.deepStrictEqual(d.facebook.bien, { FB_APP_ID: true, FB_APP_SECRET: true, FB_VERIFY_TOKEN: false, FB_LOGIN_CONFIG_ID: false, KHOA_TOKEN_KENH: true });
   assert.ok(!JSON.stringify(d).includes(ENV.FB_APP_SECRET) && !JSON.stringify(d).includes(ENV.KHOA_TOKEN_KENH), 'không trả giá trị bí mật');
 });
