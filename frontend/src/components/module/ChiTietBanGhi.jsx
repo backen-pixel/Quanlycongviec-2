@@ -108,7 +108,7 @@ function QuyTrinh({ d, goi, dong }) {
           return (
             <li key={`${x.chieu}-${x.id}`}>
               {x.mo_duoc
-                ? <Link to={`/m/${x.module_ma}?mo=${x.id}`} onClick={dong} className="block rounded-lg border border-slate-200 px-3 py-2 text-[12.5px] hover:border-accent-600/50 hover:bg-accent-50/40">{noiDung}</Link>
+                ? <Link to={`/modules/${x.module_ma}?record=${x.id}`} onClick={dong} className="block rounded-lg border border-slate-200 px-3 py-2 text-[12.5px] hover:border-accent-600/50 hover:bg-accent-50/40">{noiDung}</Link>
                 : <div className="rounded-lg border border-dashed border-slate-200 px-3 py-2 text-[12.5px]">{noiDung}</div>}
             </li>
           );

@@ -66,6 +66,8 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      - key: ZALO_META                   # thẻ <meta> xác thực tên miền do Zalo for Developers cấp (bỏ trống nếu chưa dùng Zalo)
+        sync: false
     headers:
       - path: /*
         name: X-Frame-Options

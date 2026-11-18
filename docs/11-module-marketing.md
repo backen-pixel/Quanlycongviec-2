@@ -61,7 +61,7 @@ Các khối tệp, checklist, nhãn của đợt A làm song song hoặc ngay sa
 - `029_khung_module_doi_tac.sql`: `chuc_nang`, khách, module Marketing.
 - `030_ket_noi_kenh_hoi_thoai.sql`: kết nối, `tin_vao`, hội thoại.
 - `routes/webhook.js`, `luong/tinVao.js`, `routes/ketNoi.js`.
-- Khối Khách và Hội thoại trong thẻ; trang **Marketing › Mạng xã hội** (`/m/marketing/mang-xa-hoi`, tab Facebook / Zalo, hội thoại gần đây).
+- Khối Khách và Hội thoại trong thẻ; trang **Marketing › Mạng xã hội** (`/modules/marketing/social`, tab Facebook / Zalo, hội thoại gần đây).
 
 **Đã kiểm:**
 - Test SQL 27/27 trên Postgres 17 ở máy (Supabase giả lập).
@@ -125,7 +125,7 @@ Giữ form dán tay hiện có làm đường dự phòng, cho trường hợp d
 **Đã làm (18/11/2026), chưa commit.** Chạy theo mặc định F1 và F3.
 
 Chỗ đặt và quyền:
-- Kết nối nằm **trong module Marketing**: trang **Mạng xã hội** (`/m/marketing/mang-xa-hoi`, tab Facebook / Zalo; có mục trong menu phân hệ Marketing). Trang Cấu hình công ty không còn phần này.
+- Kết nối nằm **trong module Marketing**: trang **Mạng xã hội** (`/modules/marketing/social`, tab Facebook / Zalo; có mục trong menu phân hệ Marketing). Trang Cấu hình công ty không còn phần này.
 - Quyền mới `ket_noi_kenh.quan_ly`, mặc định cấp cho Quản lý công ty. Quản trị HST luôn có quyền.
 
 Bảo vệ token:

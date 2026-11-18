@@ -90,8 +90,8 @@ export default function TroLyAI({ quayLai, dong }) {
     setDs(moi);
     setDang({ chu: '', cong_cu: null });
     let chu = ''; let loi = null; let dan = null;
-    // ngữ cảnh: màn đang xem + việc đang mở (?mo= trên trang module) — chỉ đường dẫn và mã, không gửi nội dung màn hình
-    const mo = pathname.startsWith('/m/') ? new URLSearchParams(search).get('mo') : null;
+    // ngữ cảnh: màn đang xem + việc đang mở (?record= trên trang module) — chỉ đường dẫn và mã, không gửi nội dung màn hình
+    const mo = pathname.startsWith('/modules/') ? new URLSearchParams(search).get('record') : null;
     const nguCanh = { duong_dan: pathname, ...(mo && /^[0-9a-f-]{36}$/i.test(mo) && { ban_ghi_id: mo }) };
     // chỉ gửi các cặp hỏi–đáp trọn vẹn (bỏ câu trả lời lỗi) để hội thoại xen kẽ
     let lichSu = moi.filter((m, i, a) => !m.loi && !(m.vai === 'nguoi' && a[i + 1]?.vai === 'nguoi')).slice(-19);

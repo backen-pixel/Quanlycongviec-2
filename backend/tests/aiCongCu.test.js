@@ -35,6 +35,6 @@ test('viec_dang_mo: bỏ giá trị tiền và mã nội bộ, che SĐT trong b�
   const ra = await THEO_TEN.viec_dang_mo.chay({ db, banGhiId: 'b1', congTyId: 'ct1' }, {});
   assert.ok(!ra.includes('150000000') && !ra.includes('gia_tri') && !ra.includes('xem_tien'), 'không lộ tiền');
   assert.ok(!ra.includes('0912345678') && !ra.includes('0987 654 321') && ra.includes('[SĐT]'));
-  assert.ok(ra.includes('"giai_doan":"Báo giá"') && ra.includes('"link":"/m/crm?mo=b1"'));
+  assert.ok(ra.includes('"giai_doan":"Báo giá"') && ra.includes('"link":"/modules/crm?record=b1"'));
   assert.match(await THEO_TEN.viec_dang_mo.chay({ db }, {}), /không mở việc nào/);
 });

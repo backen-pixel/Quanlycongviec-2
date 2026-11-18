@@ -57,7 +57,7 @@ function KhungChat({ id, quayLai, daDoi }) {
               {d.het_han_tra_loi && !het && <span className="ml-2 flex items-center gap-1"><Clock className="size-3" aria-hidden />trả lời trước {gioNgayVN(d.het_han_tra_loi)}</span>}</div>
           </div>
         )}
-        {d?.ban_ghi_id && <Link to={`/m/marketing?mo=${d.ban_ghi_id}`} className="nut nut-phu !h-9" aria-label="Mở thẻ lead"><ExternalLink className="size-4" aria-hidden /><span className="max-sm:sr-only">Thẻ lead</span></Link>}
+        {d?.ban_ghi_id && <Link to={`/modules/marketing?record=${d.ban_ghi_id}`} className="nut nut-phu !h-9" aria-label="Mở thẻ lead"><ExternalLink className="size-4" aria-hidden /><span className="max-sm:sr-only">Thẻ lead</span></Link>}
       </header>
       <ol className="flex-1 space-y-2 overflow-y-auto bg-slate-50 px-4 py-3">
         {d?.tin.map((t) => (

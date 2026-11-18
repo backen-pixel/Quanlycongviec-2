@@ -76,7 +76,7 @@ export default function DangKyWorkspace() {
       const { password2, ...gui_ } = f;
       const { data } = await api.post('/auth/dang-ky', gui_);
       if (data.can_xac_nhan) setCanXacNhan(true);
-      else { luuPhien(data); await taiToi(); dieuHuong('/tong-quan', { replace: true }); }
+      else { luuPhien(data); await taiToi(); dieuHuong('/dashboard', { replace: true }); }
     } catch (err) { setLoi(loiCua(err)); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     setDangGui(false);
   }
@@ -89,7 +89,7 @@ export default function DangKyWorkspace() {
           <span className="flex size-10 items-center justify-center rounded bg-navy-900 text-white"><LayoutGrid className="size-5" aria-hidden /></span>
           <span className="leading-5"><span className="block text-lg font-bold">QLCV2</span><span className="text-[11px] font-semibold uppercase tracking-[0.15em] text-slate-500">Enterprise platform</span></span>
         </span>
-        <span className="text-sm text-slate-600">Đã có tài khoản? <Link to="/dang-nhap" className="font-semibold text-accent-600">Đăng nhập ngay →</Link></span>
+        <span className="text-sm text-slate-600">Đã có tài khoản? <Link to="/login" className="font-semibold text-accent-600">Đăng nhập ngay →</Link></span>
       </header>
 
       <ol className="mx-auto mt-4 grid max-w-6xl grid-cols-2 gap-4 px-6 md:grid-cols-4">
@@ -109,7 +109,7 @@ export default function DangKyWorkspace() {
               <MailCheck className="mx-auto mb-4 size-12 text-emerald-600" aria-hidden />
               <h1 className="text-2xl font-bold">Workspace "{f.ten}" đã được tạo</h1>
               <p className="mx-auto mt-2 max-w-lg text-slate-600">Mở thư xác nhận gửi tới <b>{f.email}</b>, bấm liên kết trong thư rồi đăng nhập để bắt đầu.</p>
-              <Link to="/dang-nhap" className="nut nut-chinh mt-6">Tới trang đăng nhập</Link>
+              <Link to="/login" className="nut nut-chinh mt-6">Tới trang đăng nhập</Link>
             </div>
           ) : (
             <form onSubmit={gui} className="space-y-10 p-6 md:p-10">

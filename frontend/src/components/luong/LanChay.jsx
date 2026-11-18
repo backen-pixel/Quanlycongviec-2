@@ -48,7 +48,7 @@ export default function LanChay({ luongId, dong, chonNut }) {
         <ul className="space-y-1.5">
           {ds?.map((r) => (
             <DongChay key={r.id} r={r} chonNut={chonNut} viec={r.ban_ghi && (
-              <Link to={`/m/${r.ban_ghi.module_ma}?mo=${r.ban_ghi.id}`} className="mt-1 block truncate text-[12px] font-medium text-accent-700 hover:underline">
+              <Link to={`/modules/${r.ban_ghi.module_ma}?record=${r.ban_ghi.id}`} className="mt-1 block truncate text-[12px] font-medium text-accent-700 hover:underline">
                 {r.ban_ghi.module} #{r.ban_ghi.so} · {r.ban_ghi.tieu_de}</Link>)} />))}
         </ul>
       </div>

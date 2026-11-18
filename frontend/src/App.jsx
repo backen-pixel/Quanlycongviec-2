@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './lib/auth';
+import { doiDuongCu } from './lib/duong';
 import AppLayout from './layouts/AppLayout';
 import DangNhap from './pages/DangNhap';
 import DangKyWorkspace from './pages/DangKyWorkspace';
@@ -34,10 +35,17 @@ function CanDangNhap({ children, choPhepDoiMk }) {
     </div>
   );
   // đăng nhập xong quay lại đúng trang đang mở (vd trang cho phép kết nối Claude)
-  if (!toi) return <Navigate to={`/dang-nhap?tiep=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
+  if (!toi) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
   // đang dùng mật khẩu tạm: DB đã chặn mọi dữ liệu → chỉ cho vào trang đổi mật khẩu
-  if (toi.phai_doi_mat_khau && !choPhepDoiMk) return <Navigate to="/doi-mat-khau" replace />;
+  if (toi.phai_doi_mat_khau && !choPhepDoiMk) return <Navigate to="/change-password" replace />;
   return children;
+}
+
+/** Link cũ (tiếng Việt: /nhan-vien, /m/crm?mo=…) → đường mới, giữ cả #… (token Supabase); đường lạ → Tổng quan. */
+function ChuyenDuongCu() {
+  const { pathname, search, hash } = useLocation();
+  const moi = doiDuongCu(pathname, search);
+  return <Navigate to={moi ? `${moi}${hash}` : '/dashboard'} replace />;
 }
 
 export default function App() {
@@ -45,34 +53,35 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <Routes>
-          <Route path="/dang-nhap" element={<DangNhap />} />
-          <Route path="/dang-ky" element={<DangKyWorkspace />} />
-          <Route path="/quen-mat-khau" element={<QuenMatKhau />} />
-          <Route path="/dat-lai-mat-khau" element={<DatLaiMatKhau />} />
+          <Route path="/login" element={<DangNhap />} />
+          <Route path="/signup" element={<DangKyWorkspace />} />
+          <Route path="/forgot-password" element={<QuenMatKhau />} />
+          <Route path="/reset-password" element={<DatLaiMatKhau />} />
           <Route path="/oauth/consent" element={<CanDangNhap><ChoPhepKetNoi /></CanDangNhap>} />
-          <Route path="/doi-mat-khau" element={<CanDangNhap choPhepDoiMk><DoiMatKhau /></CanDangNhap>} />
+          <Route path="/change-password" element={<CanDangNhap choPhepDoiMk><DoiMatKhau /></CanDangNhap>} />
           <Route element={<CanDangNhap><AppLayout /></CanDangNhap>}>
-            <Route path="/tong-quan" element={<TongQuan />} />
-            <Route path="/nhan-vien" element={<DanhSachNhanVien />} />
-            <Route path="/nhan-vien/them" element={<ThemNhanVien />} />
-            <Route path="/nhan-vien/:id" element={<HoSoNhanVien />} />
-            <Route path="/chuc-danh" element={<DanhMucChucDanh />} />
-            <Route path="/to-chuc" element={<ToChuc />} />
-            <Route path="/phan-quyen" element={<PhanQuyen />} />
-            <Route path="/nhat-ky" element={<NhatKy />} />
-            <Route path="/cau-hinh" element={<CauHinhCongTy />} />
-            <Route path="/thue" element={<ThueVung />} />
-            <Route path="/nghi-phep" element={<NghiPhep />} />
-            <Route path="/bang-luong" element={<BangLuong />} />
-            <Route path="/lich-lam-viec" element={<LichLamViec />} />
-            <Route path="/quy-trinh" element={<QuyTrinh />} />
-            <Route path="/m/marketing/mang-xa-hoi" element={<MangXaHoi />} />
-            <Route path="/m/:ma" element={<ModulePage />} />
-            <Route path="/quy-trinh/:id" element={<ThietKeLuong />} />
-            <Route path="/ket-noi" element={<KetNoiClaude />} />
-            <Route path="/bao-cao-ngay" element={<BaoCaoNgay />} />
-            <Route path="*" element={<Navigate to="/tong-quan" replace />} />
+            <Route path="/dashboard" element={<TongQuan />} />
+            <Route path="/employees" element={<DanhSachNhanVien />} />
+            <Route path="/employees/new" element={<ThemNhanVien />} />
+            <Route path="/employees/:id" element={<HoSoNhanVien />} />
+            <Route path="/job-titles" element={<DanhMucChucDanh />} />
+            <Route path="/organization" element={<ToChuc />} />
+            <Route path="/roles" element={<PhanQuyen />} />
+            <Route path="/audit-log" element={<NhatKy />} />
+            <Route path="/settings" element={<CauHinhCongTy />} />
+            <Route path="/tax" element={<ThueVung />} />
+            <Route path="/leave" element={<NghiPhep />} />
+            <Route path="/payroll" element={<BangLuong />} />
+            <Route path="/calendar" element={<LichLamViec />} />
+            <Route path="/workflows" element={<QuyTrinh />} />
+            <Route path="/modules/marketing/social" element={<MangXaHoi />} />
+            <Route path="/modules/:ma" element={<ModulePage />} />
+            <Route path="/workflows/:id" element={<ThietKeLuong />} />
+            <Route path="/integrations/claude" element={<KetNoiClaude />} />
+            <Route path="/daily-reports" element={<BaoCaoNgay />} />
           </Route>
+          {/* ngoài lớp đăng nhập: link cũ trong email đặt lại mật khẩu mở khi chưa đăng nhập */}
+          <Route path="*" element={<ChuyenDuongCu />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

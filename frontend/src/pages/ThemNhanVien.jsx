@@ -79,7 +79,7 @@ export default function ThemNhanVien() {
     return () => clearTimeout(t);
   }, [f]);
 
-  if (congTy && !coQuyen('nhan_vien.them')) return <Navigate to="/nhan-vien" replace />;
+  if (congTy && !coQuyen('nhan_vien.them')) return <Navigate to="/employees" replace />;
   if (!congTy) return null;
 
   const rt = coQuyen('nhan_vien.xem_rieng_tu', ctId); // được nhập lương / CCCD / ngân hàng ở công ty nhận người
@@ -117,7 +117,7 @@ export default function ThemNhanVien() {
       if (f.cap_tai_khoan && f.email) {
         try { const r = await api.post(`/nhan-vien/${data.id}/tai-khoan`); setMk({ ...r.data, id: data.id }); setDangGui(false); return; } catch (e) { alert(`Đã lưu hồ sơ nhưng chưa cấp được tài khoản: ${loiCua(e)}`); }
       }
-      dieuHuong(`/nhan-vien/${data.id}`);
+      dieuHuong(`/employees/${data.id}`);
     } catch (e) { setLoi(loiCua(e)); setDangGui(false); lenDau(); }
   }
 
@@ -126,7 +126,7 @@ export default function ThemNhanVien() {
       <DauTrang duong={['Nhân sự', 'Quản trị nhân lực', 'Danh mục nhân sự', 'Thêm mới nhân sự (Wizard)']} tieuDe="Tiếp nhận & Tạo mới Hồ sơ Nhân sự"
         phu={<span className="rounded bg-accent-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-navy-800">Standard onboarding flow</span>}
         moTa="Thiết lập hồ sơ 360°, thông tin hợp đồng pháp lý, tài khoản hệ thống và vai trò ban đầu cho nhân viên mới.">
-        <button onClick={() => { localStorage.removeItem(NHAP); dieuHuong('/nhan-vien'); }} className="nut !h-9 text-slate-600 hover:bg-slate-100"><X className="size-4" aria-hidden /> Huỷ bỏ</button>
+        <button onClick={() => { localStorage.removeItem(NHAP); dieuHuong('/employees'); }} className="nut !h-9 text-slate-600 hover:bg-slate-100"><X className="size-4" aria-hidden /> Huỷ bỏ</button>
         <button onClick={() => { localStorage.setItem(NHAP, JSON.stringify(f)); setLuuNhapLuc(new Date()); }} className="nut nut-phu"><Save className="size-4" aria-hidden /> Lưu bản nháp</button>
       </DauTrang>
 
@@ -248,7 +248,7 @@ export default function ThemNhanVien() {
           </>}
 
           <div className="the flex flex-wrap items-center justify-between gap-3 p-4">
-            {buoc > 0 ? <button onClick={() => { setBuoc(buoc - 1); lenDau(); }} className="nut nut-phu !bg-accent-50 !text-navy-800"><ArrowLeft className="size-4" aria-hidden />Quay lại: Bước {buoc}</button> : <Link to="/nhan-vien" className="nut nut-phu">Huỷ</Link>}
+            {buoc > 0 ? <button onClick={() => { setBuoc(buoc - 1); lenDau(); }} className="nut nut-phu !bg-accent-50 !text-navy-800"><ArrowLeft className="size-4" aria-hidden />Quay lại: Bước {buoc}</button> : <Link to="/employees" className="nut nut-phu">Huỷ</Link>}
             {luuNhapLuc && <span className="text-[13px] text-slate-500">Tự động lưu bản nháp lúc {gioCuaLuc(luuNhapLuc)}</span>}
             {buoc < 3 ? <button onClick={tiep} className="nut nut-chinh">Tiếp tục: Bước {buoc + 2} ({BUOC[buoc + 1][0]})<ArrowRight className="size-4" aria-hidden /></button>
               : <button onClick={luu} disabled={dangGui} className="nut nut-chinh">{dangGui ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Check className="size-4" aria-hidden />}Lưu hồ sơ nhân sự</button>}
@@ -282,7 +282,7 @@ export default function ThemNhanVien() {
           </div>
         </aside>
       </div>
-      {mk && <MatKhauTam kq={mk} dong={() => dieuHuong(`/nhan-vien/${mk.id}`)} />}
+      {mk && <MatKhauTam kq={mk} dong={() => dieuHuong(`/employees/${mk.id}`)} />}
     </div>
   );
 }

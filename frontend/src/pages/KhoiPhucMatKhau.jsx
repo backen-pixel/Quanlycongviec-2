@@ -26,7 +26,7 @@ export function QuenMatKhau() {
   }
   return (
     <Khung>
-      <Link to="/dang-nhap" className="mb-6 inline-flex items-center gap-1.5 text-[13px] text-slate-500 hover:text-slate-800"><ArrowLeft className="size-4" aria-hidden /> Về trang đăng nhập</Link>
+      <Link to="/login" className="mb-6 inline-flex items-center gap-1.5 text-[13px] text-slate-500 hover:text-slate-800"><ArrowLeft className="size-4" aria-hidden /> Về trang đăng nhập</Link>
       {daGui ? (
         <div className="text-center">
           <MailCheck className="mx-auto mb-4 size-10 text-emerald-600" aria-hidden />
@@ -59,14 +59,14 @@ export function DatLaiMatKhau() {
     if (mk !== mk2) { setLoi('Hai mật khẩu không khớp'); return; }
     try { await api.post('/auth/dat-lai-mat-khau', { token, password: mk }); setXong(true); } catch (err) { setLoi(loiCua(err)); }
   }
-  if (!token) return <Khung><BaoLoi>Liên kết không hợp lệ hoặc đã hết hạn.</BaoLoi><Link to="/quen-mat-khau" className="mt-4 inline-block font-semibold text-accent-600">Gửi lại liên kết</Link></Khung>;
+  if (!token) return <Khung><BaoLoi>Liên kết không hợp lệ hoặc đã hết hạn.</BaoLoi><Link to="/forgot-password" className="mt-4 inline-block font-semibold text-accent-600">Gửi lại liên kết</Link></Khung>;
   return (
     <Khung>
       {xong ? (
         <div className="text-center">
           <KeyRound className="mx-auto mb-4 size-10 text-emerald-600" aria-hidden />
           <h1 className="mb-2 text-xl font-bold">Đã đổi mật khẩu</h1>
-          <Link to="/dang-nhap" className="nut nut-chinh mt-4">Đăng nhập</Link>
+          <Link to="/login" className="nut nut-chinh mt-4">Đăng nhập</Link>
         </div>
       ) : (
         <form onSubmit={gui} className="space-y-4">
@@ -100,14 +100,14 @@ export function DoiMatKhau() {
     setDangGui(true);
     try {
       await api.post('/auth/doi-mat-khau', { mat_khau_cu: f.mat_khau_cu, mat_khau_moi: f.mat_khau_moi });
-      if (batBuoc) { await taiToi(); dieuHuong('/tong-quan', { replace: true }); return; }
+      if (batBuoc) { await taiToi(); dieuHuong('/dashboard', { replace: true }); return; }
       setXong(true); setF({ mat_khau_cu: '', mat_khau_moi: '', nhap_lai: '' });
     } catch (err) { setLoi(loiCua(err)); }
     setDangGui(false);
   }
   return (
     <Khung>
-      {!batBuoc && <Link to="/tong-quan" className="mb-6 inline-flex items-center gap-1.5 text-[13px] text-slate-500 hover:text-slate-800"><ArrowLeft className="size-4" aria-hidden /> Về trang tổng quan</Link>}
+      {!batBuoc && <Link to="/dashboard" className="mb-6 inline-flex items-center gap-1.5 text-[13px] text-slate-500 hover:text-slate-800"><ArrowLeft className="size-4" aria-hidden /> Về trang tổng quan</Link>}
       {batBuoc && (
         <div className="mb-6 flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-[13px] text-amber-900">
           <ShieldAlert className="size-5 shrink-0" aria-hidden />
@@ -133,7 +133,7 @@ export function DoiMatKhau() {
           <label className="block"><span className="nhan-truong">Nhập lại mật khẩu mới</span>
             <input type="password" required autoComplete="new-password" value={f.nhap_lai} onChange={doi('nhap_lai')} className="o-nhap !h-11" /></label>
           <button disabled={dangGui} className="nut nut-nhan !h-11 w-full">{dangGui && <Loader2 className="size-4 animate-spin" aria-hidden />} Lưu mật khẩu mới</button>
-          {batBuoc && <button type="button" onClick={() => { dangXuat(); dieuHuong('/dang-nhap'); }} className="flex w-full items-center justify-center gap-1.5 text-[13px] text-slate-500 hover:text-slate-800"><LogOut className="size-4" aria-hidden />Đăng xuất</button>}
+          {batBuoc && <button type="button" onClick={() => { dangXuat(); dieuHuong('/login'); }} className="flex w-full items-center justify-center gap-1.5 text-[13px] text-slate-500 hover:text-slate-800"><LogOut className="size-4" aria-hidden />Đăng xuất</button>}
         </form>
       )}
     </Khung>

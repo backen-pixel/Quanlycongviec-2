@@ -60,7 +60,7 @@ export default function TongQuan() {
         </div>
         <div className="relative flex flex-wrap gap-2">
           <button onClick={() => taiFile('/nhan-vien/xuat', { cong_ty_id: congTy.id, hien_nghi: '1' }, 'bao-cao-nhan-su.csv')} className="nut relative bg-white/10 text-white ring-1 ring-white/25 backdrop-blur hover:bg-white/20"><Download className="size-4" aria-hidden /> Xuất báo cáo tổng hợp</button>
-          {coQuyen('nhan_vien.them') && <Link to="/nhan-vien/them" className="nut relative bg-white text-navy-900 shadow-lg hover:bg-blue-50"><UserPlus className="size-4" aria-hidden /> Thêm nhân viên mới</Link>}
+          {coQuyen('nhan_vien.them') && <Link to="/employees/new" className="nut relative bg-white text-navy-900 shadow-lg hover:bg-blue-50"><UserPlus className="size-4" aria-hidden /> Thêm nhân viên mới</Link>}
         </div>
       </section>
 
@@ -151,7 +151,7 @@ export default function TongQuan() {
               <span className="flex size-10 items-center justify-center rounded bg-accent-50 text-accent-700"><History className="size-5" aria-hidden /></span>
               <div><h2 className="font-semibold">Nhật ký hoạt động gần nhất</h2><p className="text-xs text-slate-500">Biến động hồ sơ, phân quyền & tài khoản</p></div>
             </div>
-            {xemNk && <Link to="/nhat-ky" className="text-[13px] font-semibold text-accent-600">Xem toàn bộ</Link>}
+            {xemNk && <Link to="/audit-log" className="text-[13px] font-semibold text-accent-600">Xem toàn bộ</Link>}
           </div>
           {!d && <div className="h-40 animate-pulse rounded bg-slate-100" />}
           {d && d.hoat_dong.length === 0 && <p className="py-8 text-center text-[13px] text-slate-500">{xemNk ? 'Chưa có hoạt động' : 'Bạn chưa có quyền xem nhật ký kiểm toán'}</p>}
@@ -168,8 +168,8 @@ export default function TongQuan() {
         <section className="the p-6">
           <h2 className="mb-4 flex items-center gap-2 font-semibold"><Zap className="size-5 text-accent-600" aria-hidden />Lối tắt quản trị nhanh</h2>
           <div className="grid grid-cols-2 gap-3">
-            {[['/nhan-vien/them', UserPlus, 'Thêm nhân viên', 'Tạo hồ sơ mới', 'nhan_vien.them'], ['/phan-quyen', ShieldCheck, 'Phân quyền', 'Ma trận vai trò'],
-              ['/chuc-danh', ClipboardList, 'Danh mục chức danh', 'Thêm / ngừng chức danh'], ['/cau-hinh', Settings, 'Cấu hình công ty', 'MST, địa chỉ, liên hệ']]
+            {[['/employees/new', UserPlus, 'Thêm nhân viên', 'Tạo hồ sơ mới', 'nhan_vien.them'], ['/roles', ShieldCheck, 'Phân quyền', 'Ma trận vai trò'],
+              ['/job-titles', ClipboardList, 'Danh mục chức danh', 'Thêm / ngừng chức danh'], ['/settings', Settings, 'Cấu hình công ty', 'MST, địa chỉ, liên hệ']]
               .filter(([, , , , q]) => !q || coQuyen(q)).map(([to, Icon, t, p]) => (
                 <Link key={to} to={to} className="rounded bg-slate-50 p-4 ring-1 ring-slate-200 hover:bg-accent-50">
                   <Icon className="mb-2 size-5 text-accent-600" aria-hidden /><div className="font-semibold">{t}</div><div className="text-xs text-slate-500">{p}</div>

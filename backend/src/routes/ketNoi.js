@@ -76,7 +76,8 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
     res.json({
       facebook: { webhook: `${api}${DUONG_NGOAI.fbWebhook}`, callback: `${web}${DUONG_NGOAI.fbCallback}`, ten_mien: mien,
         bien: co('FB_APP_ID', 'FB_APP_SECRET', 'FB_VERIFY_TOKEN', 'FB_LOGIN_CONFIG_ID', 'KHOA_TOKEN_KENH') },
-      zalo: { webhook: `${api}${DUONG_NGOAI.zaloWebhook}`, callback: `${web}${DUONG_NGOAI.zaloCallback}`, ten_mien: mien,
+      // Zalo bắt webhook nằm trên tên miền đã xác thực → dùng tên miền web (Static Site chuyển /api/* sang API), chỉ phải xác thực một tên miền
+      zalo: { webhook: `${web}${DUONG_NGOAI.zaloWebhook}`, callback: `${web}${DUONG_NGOAI.zaloCallback}`, ten_mien: mien,
         bien: co('ZALO_APP_ID', 'ZALO_APP_SECRET', 'KHOA_TOKEN_KENH') },
     });
   });
@@ -301,25 +302,25 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
 function taoGoiLai({ env = process.env, goiMang = fetch, quanTri = supabaseQuanTri } = {}) {
   const graph = taoGraph({ env, goiMang });
   const goc = () => (env.APP_URL || config.corsOrigins[0] || '').replace(/\/$/, '');
-  // fb_loi chỉ là MÃ (web tự dịch) — không đưa chữ tự do lên URL, kẻo ai cũng gửi được link chèn câu lừa vào ô lỗi chính thức
-  const ve = (res, q) => res.redirect(302, `${goc()}/m/marketing/mang-xa-hoi?${new URLSearchParams(q)}`);
+  // error chỉ là MÃ (web tự dịch) — không đưa chữ tự do lên URL, kẻo ai cũng gửi được link chèn câu lừa vào ô lỗi chính thức
+  const ve = (res, q) => res.redirect(302, `${goc()}/modules/marketing/social?${new URLSearchParams({ channel: 'facebook', ...q })}`);
   return async (req, res) => {
     res.clearCookie(COOKIE, { path: '/api/connect/facebook' });
     const s = docState(req.query.state, env);
-    if (!s || s.k) return ve(res, { fb_loi: 'phien' });    // state của Zalo (có k) không dùng được ở đây
+    if (!s || s.k) return ve(res, { error: 'phien' });    // state của Zalo (có k) không dùng được ở đây
     const c = docCookie(req, COOKIE);
-    if (!c || c.length !== s.n.length || !crypto.timingSafeEqual(Buffer.from(c), Buffer.from(s.n))) return ve(res, { fb_loi: 'trinh_duyet' });
-    if (req.query.error || !req.query.code) return ve(res, { fb_loi: 'huy' });
+    if (!c || c.length !== s.n.length || !crypto.timingSafeEqual(Buffer.from(c), Buffer.from(s.n))) return ve(res, { error: 'trinh_duyet' });
+    if (req.query.error || !req.query.code) return ve(res, { error: 'huy' });
     try {
       const tokenNguoi = await graph.doiCode(String(req.query.code), `${goc()}${DUONG_NGOAI.fbCallback}`);
       const trang = (await graph.dsTrang(tokenNguoi)).map((p) => ({ ...p, token: maHoa(p.token, env) }));
-      if (!trang.length) return ve(res, { fb_loi: 'khong_trang' });
+      if (!trang.length) return ve(res, { error: 'khong_trang' });
       const { data, error } = await quanTri().rpc('ket_noi_tam_ghi', { p_cong_ty: s.c, p_nguoi: s.u, p_kenh: 'facebook', p_trang: trang });
       if (error) throw new Error(error.message);
-      ve(res, { fb: data });
+      ve(res, { session: data });
     } catch (e) {
       console.error('Kết nối Facebook:', e.message);
-      ve(res, { fb_loi: 'facebook' });
+      ve(res, { error: 'facebook' });
     }
   };
 }
@@ -331,14 +332,14 @@ function taoGoiLai({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
 function taoGoiLaiZalo({ env = process.env, goiMang = fetch, quanTri = supabaseQuanTri } = {}) {
   const zalo = taoZalo({ env, goiMang });
   const goc = () => (env.APP_URL || config.corsOrigins[0] || '').replace(/\/$/, '');
-  const ve = (res, q) => res.redirect(302, `${goc()}/m/marketing/mang-xa-hoi?${new URLSearchParams({ kenh: 'zalo', ...q })}`);
+  const ve = (res, q) => res.redirect(302, `${goc()}/modules/marketing/social?${new URLSearchParams({ channel: 'zalo', ...q })}`);
   return async (req, res) => {
     res.clearCookie(COOKIE_ZL, { path: '/api/connect/zalo' });
     const s = docState(req.query.state, env);
-    if (!s || s.k !== 'zalo') return ve(res, { zl_loi: 'phien' });
+    if (!s || s.k !== 'zalo') return ve(res, { error: 'phien' });
     const [n, verifier] = String(docCookie(req, COOKIE_ZL) || '').split('.');
-    if (!n || !verifier || n.length !== s.n.length || !crypto.timingSafeEqual(Buffer.from(n), Buffer.from(s.n))) return ve(res, { zl_loi: 'trinh_duyet' });
-    if (req.query.error || !req.query.code) return ve(res, { zl_loi: 'huy' });
+    if (!n || !verifier || n.length !== s.n.length || !crypto.timingSafeEqual(Buffer.from(n), Buffer.from(s.n))) return ve(res, { error: 'trinh_duyet' });
+    if (req.query.error || !req.query.code) return ve(res, { error: 'huy' });
     try {
       const tk = await zalo.doiCode(String(req.query.code), verifier);
       const oa = await zalo.layOA(tk.a);
@@ -346,10 +347,10 @@ function taoGoiLaiZalo({ env = process.env, goiMang = fetch, quanTri = supabaseQ
       const trang = [{ id: oa.id, ten: oa.ten, tasks: [], token: ghiTokenZalo(tk, env) }];
       const { data, error } = await quanTri().rpc('ket_noi_tam_ghi', { p_cong_ty: s.c, p_nguoi: s.u, p_kenh: 'zalo', p_trang: trang });
       if (error) throw new Error(error.message);
-      ve(res, { zl: data });
+      ve(res, { session: data });
     } catch (e) {
       console.error('Kết nối Zalo:', e.message);
-      ve(res, { zl_loi: 'zalo' });
+      ve(res, { error: 'zalo' });
     }
   };
 }

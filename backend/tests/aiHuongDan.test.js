@@ -15,7 +15,7 @@ function tatCaJsx(thu = WEB) {
 
 test('mọi màn trong phanHe.js và App.jsx đều có mô tả trong kho', () => {
   const tuPhanHe = [...doc('lib/phanHe.js').matchAll(/(?:to|vao): '(\/[^'?`$]*)'/g)].map((m) => m[1]);
-  const CONG_KHAI = ['/dang-nhap', '/quen-mat-khau', '/dat-lai-mat-khau', '*'];
+  const CONG_KHAI = ['/login', '/forgot-password', '/reset-password', '*'];
   const tuApp = [...doc('App.jsx').matchAll(/<Route path="([^"]+)"/g)].map((m) => m[1]).filter((p) => !CONG_KHAI.includes(p));
   assert.ok(tuPhanHe.length > 10 && tuApp.length > 10, 'đọc được đường dẫn');
   for (const p of new Set([...tuPhanHe, ...tuApp])) assert.ok(KHO.man_hinh[p], `Thiếu mô tả màn ${p} trong kien-thuc/huong-dan.json`);
@@ -40,7 +40,7 @@ test('tra từ khoá: có dấu hay không dấu đều ra đúng việc, câu l
   assert.strictEqual(dau('xem phiếu lương tháng này').ma, 'phieu_luong');
   assert.strictEqual(dau('đổi mật khẩu thế nào').ma, 'doi_mat_khau');
   const crm = dau('tạo cơ hội CRM mới');
-  assert.strictEqual(crm.duong_dan, '/m/crm');
+  assert.strictEqual(crm.duong_dan, '/modules/crm');
   assert.strictEqual(crm.quyen, 'crm.tao');
   assert.deepStrictEqual(timHuongDan('thời tiết hôm nay', md), []);
 });
@@ -48,6 +48,6 @@ test('tra từ khoá: có dấu hay không dấu đều ra đúng việc, câu l
 test('che số điện thoại, CCCD; không đụng ngày, mã, tiền', () => {
   assert.strictEqual(che('Gọi chị Lan 0912 345 678 hoặc +84912345678'), 'Gọi chị Lan [SĐT] hoặc [SĐT]');
   assert.strictEqual(che('CCCD 012345678901'), 'CCCD [số giấy tờ]');
-  const giu = '{"han_chot":"2026-11-17","link":"/m/crm?mo=01234567-8901-4234-a567-426614174000","so":1024,"tien":"15.000.000"}';
+  const giu = '{"han_chot":"2026-11-17","link":"/modules/crm?record=01234567-8901-4234-a567-426614174000","so":1024,"tien":"15.000.000"}';
   assert.strictEqual(che(giu), giu);
 });

@@ -44,11 +44,11 @@ export default function XemNhanh({ nv }) {
         {!hien && <button onClick={() => setHien(true)} className="nut nut-phu mt-2 w-full !h-8"><Eye className="size-4" aria-hidden /> Xem email và điện thoại</button>}
       </div>
       <div className="space-y-2 px-5 pb-5">
-        <Link to={`/nhan-vien/${nv.id}`} className="nut nut-nhan w-full"><SquareArrowOutUpRight className="size-4" aria-hidden /> Mở toàn bộ hồ sơ 360°</Link>
+        <Link to={`/employees/${nv.id}`} className="nut nut-nhan w-full"><SquareArrowOutUpRight className="size-4" aria-hidden /> Mở toàn bộ hồ sơ 360°</Link>
         <div className="grid grid-cols-2 gap-2">
           {nv.email ? <a href={`mailto:${nv.email}`} className="nut nut-phu !h-9"><Mail className="size-4" aria-hidden /> Gửi email</a>
             : <span className="nut nut-phu !h-9 cursor-not-allowed opacity-50"><Mail className="size-4" aria-hidden /> Gửi email</span>}
-          <Link to={`/nhan-vien/${nv.id}#nhat-ky`} className="nut nut-phu !h-9"><History className="size-4" aria-hidden /> Nhật ký</Link>
+          <Link to={`/employees/${nv.id}#nhat-ky`} className="nut nut-phu !h-9"><History className="size-4" aria-hidden /> Nhật ký</Link>
         </div>
       </div>
     </aside>

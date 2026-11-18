@@ -13,7 +13,7 @@ import Kanban, { TheBanGhi } from '../components/module/Kanban';
 import ChiTietBanGhi from '../components/module/ChiTietBanGhi';
 import ONgay from '../components/ONgay';
 
-const KIEU = [['kanban', 'Kanban', Columns3], ['ds', 'Danh sách', List], ['hoat_dong', 'Hoạt động', CalendarClock]];
+const KIEU = [['kanban', 'Kanban', Columns3], ['list', 'Danh sách', List], ['activity', 'Hoạt động', CalendarClock]];
 const LOC = [['tat_ca', 'Đang mở'], ['cua_toi', 'Của tôi'], ['qua_han', 'Quá hạn'], ['chua_giao', 'Chưa giao'], ['ket_thuc', 'Đã kết thúc']];
 const ghi = (k, v) => { try { localStorage.setItem(k, v); } catch { /* chế độ riêng tư */ } };
 
@@ -70,8 +70,8 @@ export default function ModulePage() {
   const [loc, setLoc] = useState('tat_ca');
   const [tim, setTim] = useState('');
   const [tao, setTao] = useState(false);
-  const mo = tham.get('mo');
-  const moBg = useCallback((id) => setTham((t) => { const x = new URLSearchParams(t); if (id) x.set('mo', id); else x.delete('mo'); return x; }), [setTham]);
+  const mo = tham.get('record');
+  const moBg = useCallback((id) => setTham((t) => { const x = new URLSearchParams(t); if (id) x.set('record', id); else x.delete('record'); return x; }), [setTham]);
 
   const tai = useCallback(() => {
     if (!module || !congTy) return;
@@ -97,7 +97,7 @@ export default function ModulePage() {
       && (!t || b.tieu_de.toLowerCase().includes(t) || String(b.so) === t || (b.phu_trach || '').toLowerCase().includes(t)));
   }, [ds, loc, tim, toiId, homnay]);
 
-  if (dsModule && !module) return <Navigate to="/tong-quan" replace />;
+  if (dsModule && !module) return <Navigate to="/dashboard" replace />;
   if (!module) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
   if (!coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem module {module.ten}. Liên hệ quản trị để được phân quyền.</BaoLoi></div>;
 
@@ -105,7 +105,7 @@ export default function ModulePage() {
   const coTao = coQuyen(`${ma}.tao`);
   const coTien = coQuyen(`${ma}.xem_nhay_cam`);
   const tenBuoc = Object.fromEntries(module.buoc.map((b) => [b.id, b]));
-  const doiChe = (k) => { ghi(`module.che.${ma}`, k); setTham((t) => { const x = new URLSearchParams(t); x.set('che', k); return x; }, { replace: true }); };
+  const doiChe = (k) => { ghi(`module.che.${ma}`, k); setTham((t) => { const x = new URLSearchParams(t); x.set('view', k); return x; }, { replace: true }); };
   async function chuyenNhanh(id, buocId) {
     const b = ds.find((x) => x.id === id); const g = tenBuoc[buocId];
     if (!b || b.buoc_id === buocId) return;
@@ -136,7 +136,7 @@ export default function ModulePage() {
           <input type="search" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm tiêu đề, #số, người phụ trách" aria-label="Tìm bản ghi" className="o-nhap !h-9 pl-9 text-[13px]" />
         </label>
         <div className="ml-auto flex gap-2">
-          {ma === 'marketing' && <Link to="/m/marketing/mang-xa-hoi" className="nut nut-phu" aria-label="Mạng xã hội"><Share2 className="size-4" aria-hidden /><span className="max-sm:sr-only">Mạng xã hội</span></Link>}
+          {ma === 'marketing' && <Link to="/modules/marketing/social" className="nut nut-phu" aria-label="Mạng xã hội"><Share2 className="size-4" aria-hidden /><span className="max-sm:sr-only">Mạng xã hội</span></Link>}
           {coTao && <button onClick={() => setTao(true)} data-huong-dan="tao-ban-ghi" className="nut nut-chinh"><Plus className="size-4" aria-hidden />Tạo mới</button>}
         </div>
       </div>
@@ -162,7 +162,7 @@ export default function ModulePage() {
         <div className="mt-2 min-w-0 flex-1">
           {che === 'kanban' && <Kanban buoc={module.buoc} ds={loc_} hienKetThuc={loc === 'ket_thuc'} onMo={moBg} onChuyen={chuyenNhanh} onTao={taoNhanh} coTao={coTao && loc === 'tat_ca'} />}
 
-          {che === 'ds' && (
+          {che === 'list' && (
             <div className="the overflow-x-auto">
               <table className="w-full min-w-[760px] text-[13px]">
                 <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500">
@@ -185,7 +185,7 @@ export default function ModulePage() {
             </div>
           )}
 
-          {che === 'hoat_dong' && (
+          {che === 'activity' && (
             <div className="flex gap-3 overflow-x-auto pb-3">
               {NHOM_HAN.map(([k, t, m]) => {
                 const x = loc_.filter((b) => !b.ket_thuc_luc && nhomHan(b.han_chot) === k);

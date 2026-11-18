@@ -36,7 +36,7 @@ async function dsViec(db, q, ctx) {
   if (error) loi(error);
   const ten = await tenNguoi(db, data.map((r) => r.phu_trach_id));
   return data.map(({ phu_trach_id: p, module: m, buoc: b, ...r }) => ({ ...r, module: m?.ten, giai_doan: b?.ten, phu_trach: ten[p] || null,
-    link: m?.ma ? `/m/${m.ma}?mo=${r.id}` : null, cong_ty: ctx.congTy }));
+    link: m?.ma ? `/modules/${m.ma}?record=${r.id}` : null, cong_ty: ctx.congTy }));
 }
 const COT_VIEC = 'id, so, tieu_de, han_chot, uu_tien, cap_nhat_luc, ket_thuc_luc, phu_trach_id, module:module!inner(ten, ma), buoc:module_buoc(ten, loai)';
 
