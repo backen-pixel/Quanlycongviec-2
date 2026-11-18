@@ -18,7 +18,8 @@ const BUOC = {
   facebook: (d) => [
     ['Tạo app', <>Vào <b>developers.facebook.com › My Apps › Create App</b>, chọn loại <b>Business</b>, gắn với Business Portfolio của doanh nghiệp.</>],
     ['Lấy App ID, App Secret', <>Mở <b>App settings › Basic</b>: chép <b>App ID</b> và <b>App Secret</b> (bấm Show). Ô <b>App domains</b> dán:<Chep gt={d.ten_mien} />
-      Ô <b>Privacy Policy URL</b>:<Chep gt={d.chinh_sach} />Ô <b>User data deletion</b> chọn <b>Data deletion instructions URL</b>:<Chep gt={d.xoa_du_lieu} />
+      Ô <b>Privacy Policy URL</b>:<Chep gt={d.chinh_sach} />Ô <b>User data deletion</b> chọn <b>Data deletion callback URL</b> và dán:<Chep gt={d.xoa_callback} />
+      Meta gửi yêu cầu có chữ ký về đây; QLCV2 kiểm bằng <code>FB_APP_SECRET</code> rồi trả mã xác nhận và trang trạng thái. (Cách khác: chọn Data deletion instructions URL và dán <code>{d.xoa_du_lieu}</code>.)
       Hai trang này lấy tên đơn vị và email liên hệ từ biến <code>DON_VI_VAN_HANH</code>, <code>EMAIL_LIEN_HE</code> của dịch vụ web <b>qlcv2</b> trên Render — đặt trước khi gửi duyệt.</>],
     ['Facebook Login for Business', <>Thêm sản phẩm <b>Facebook Login for Business</b>. Ở <b>Settings › Valid OAuth Redirect URIs</b> dán:<Chep gt={d.callback} />
       Ở <b>Configurations › Create configuration</b>: chọn <b>User access token</b>, tick quyền <code>pages_show_list</code>, <code>pages_messaging</code>, <code>pages_manage_metadata</code>, <code>pages_read_engagement</code>, rồi chép <b>Configuration ID</b>.</>],
@@ -78,7 +79,8 @@ const O = {
     ['Facebook Login for Business › Valid OAuth Redirect URIs', 'Đăng nhập Facebook xong quay về đây', d.callback],
     ['App settings › Basic › App domains', '', d.ten_mien],
     ['App settings › Basic › Privacy Policy URL', 'Trang chính sách bảo mật công khai (Meta kiểm tra khi duyệt app)', d.chinh_sach],
-    ['App settings › Basic › User data deletion', 'Chọn "Data deletion instructions URL" rồi dán', d.xoa_du_lieu],
+    ['App settings › Basic › User data deletion › Data deletion callback URL', 'Meta gọi vào đây khi người dùng gỡ app và yêu cầu xoá dữ liệu (kiểm chữ ký bằng App Secret)', d.xoa_callback],
+    ['Data deletion instructions URL (cách khác)', 'Chỉ dùng nếu không chọn callback ở trên — trang hướng dẫn xoá dữ liệu', d.xoa_du_lieu],
   ],
   zalo: (d) => [
     ['Webhook › Webhook URL', 'Zalo gọi vào đây khi khách nhắn OA', d.webhook],
