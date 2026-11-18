@@ -48,8 +48,10 @@ app.use((err, req, res, _next) => {
 
 if (require.main === module) {
   app.listen(config.port, config.host, () => console.log(`API chạy ở http://${config.host}:${config.port}`));
-  // Thợ chạy nền quy trình (nút Chờ, email). Thiếu khoá service thì các việc đó nằm chờ trong hàng đợi; LUONG_THO=tat để tắt.
-  if (config.supabaseSecretKey && process.env.LUONG_THO !== 'tat') {
+  // Thợ chạy nền quy trình (nút Chờ, email). Mặc định chỉ bật ở production: máy dev trỏ DB thật mà thiếu SMTP sẽ đánh lỗi email thật.
+  // LUONG_THO=bat ép bật, LUONG_THO=tat ép tắt. Thiếu khoá service thì các việc đó nằm chờ trong hàng đợi.
+  const thoBat = process.env.LUONG_THO ? process.env.LUONG_THO === 'bat' : process.env.NODE_ENV === 'production';
+  if (config.supabaseSecretKey && thoBat) {
     const tho = require('./luong/thoChayNen');
     tho.batDau({ db: require('./config/supabase').supabaseQuanTri(), guiEmail: tho.taoGuiEmail(), appUrl: process.env.APP_URL || config.corsOrigins[0] });
     console.log(`Thợ chạy nền quy trình: bật${process.env.SMTP_URL ? '' : ' (chưa cấu hình SMTP_URL — email sẽ báo lỗi)'}`);

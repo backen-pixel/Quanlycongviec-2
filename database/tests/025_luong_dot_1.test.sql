@@ -139,6 +139,8 @@ do $$ declare r public.ban_ghi; j public.luong_viec; begin
   assert exists (select 1 from public.thong_bao where nhan_vien_id = r.phu_trach_id and noi_dung like 'Việc mới cho bạn%'), 'thông báo sau Cập nhật tới người mới';
   select * into j from public.luong_viec where ban_ghi_id = r.id and loai = 'email';
   assert j.trang_thai = 'cho' and j.du_lieu -> 'nguoi' = jsonb_build_array(r.phu_trach_id), 'email vào hàng đợi cho người phụ trách';
+  assert j.du_lieu ->> 'noi_dung' like 'Việc mới cho bạn — [% #' || r.so || ']' and j.du_lieu ->> 'noi_dung' not like '%' || r.tieu_de || '%',
+    'email chỉ mang mã việc, không tiêu đề';
   assert (select chi_tiet from public.luong_nhat_ky where ban_ghi_id = r.id and nut_id = 'cn') like 'Đổi ưu tiên cao, hạn %, giao 25-04', 'nhật ký Cập nhật';
   insert into t values ('mail_b', j.id);
 end $$;

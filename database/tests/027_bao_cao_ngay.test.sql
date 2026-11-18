@@ -7,11 +7,12 @@ create function pg_temp.la(p_uid uuid) returns void language sql as $$
          set_config('role', 'authenticated', true);
 $$;
 
--- QT = quản lý công ty · QL = quản lý phòng KD · N1 (KD), N2 (KD), N3 (phòng khác) = nhân viên
+-- QT = quản lý công ty · QL = quản lý phòng KD · N1 (KD), N2 (KD), N3 (phòng khác) = nhân viên · QB = quản lý công ty B (cùng HST)
 insert into auth.users (id, email) select ('00000000-0000-0000-0000-0000000270' || x)::uuid, 'u27' || x || '@t.local'
-from unnest(array['01','02','03','04','05']) x;
+from unnest(array['01','02','03','04','05','06']) x;
 insert into public.he_sinh_thai (id, ma, ten) values ('30000000-0000-0000-0000-000000027a01', 'h-027', 'H27');
-insert into public.cong_ty (id, he_sinh_thai_id, ma, ten) values ('10000000-0000-0000-0000-000000027a01', '30000000-0000-0000-0000-000000027a01', 'A27', 'A27');
+insert into public.cong_ty (id, he_sinh_thai_id, ma, ten) values ('10000000-0000-0000-0000-000000027a01', '30000000-0000-0000-0000-000000027a01', 'A27', 'A27'),
+  ('10000000-0000-0000-0000-000000027b01', '30000000-0000-0000-0000-000000027a01', 'B27', 'B27');
 delete from public.ngay_le where cong_ty_id = '10000000-0000-0000-0000-000000027a01'; -- test chạy ngày nào cũng được
 insert into public.lich_lam_viec (cong_ty_id, cong_ngay, gio_vao, gio_ra, nghi_trua_phut) values ('10000000-0000-0000-0000-000000027a01', '{1,1,1,1,1,1,1}', '08:00', '14:00', 0); -- 6 giờ × 7 ngày ≤ 48 giờ/tuần
 insert into public.phong_ban (id, cong_ty_id, ten) values
@@ -19,13 +20,14 @@ insert into public.phong_ban (id, cong_ty_id, ten) values
   ('40000000-0000-0000-0000-000000027a02', '10000000-0000-0000-0000-000000027a01', 'SX27');
 insert into public.nhan_vien (id, he_sinh_thai_id, auth_user_id, ho_ten, ngay_vao)
 select ('20000000-0000-0000-0000-0000000270' || x)::uuid, '30000000-0000-0000-0000-000000027a01', ('00000000-0000-0000-0000-0000000270' || x)::uuid, '27-' || x, '2024-01-01'
-from unnest(array['01','02','03','04','05']) x;
+from unnest(array['01','02','03','04','05','06']) x;
 insert into public.thanh_vien (nhan_vien_id, cong_ty_id, phong_ban_id, vai_tro, tu_ngay) values
   ('20000000-0000-0000-0000-000000027001', '10000000-0000-0000-0000-000000027a01', null, 'quan_tri', '2024-01-01'),
   ('20000000-0000-0000-0000-000000027002', '10000000-0000-0000-0000-000000027a01', '40000000-0000-0000-0000-000000027a01', 'quan_ly_phong_ban', '2024-01-01'),
   ('20000000-0000-0000-0000-000000027003', '10000000-0000-0000-0000-000000027a01', '40000000-0000-0000-0000-000000027a01', 'nhan_vien', '2024-01-01'),
   ('20000000-0000-0000-0000-000000027004', '10000000-0000-0000-0000-000000027a01', '40000000-0000-0000-0000-000000027a01', 'nhan_vien', '2024-01-01'),
-  ('20000000-0000-0000-0000-000000027005', '10000000-0000-0000-0000-000000027a01', '40000000-0000-0000-0000-000000027a02', 'nhan_vien', '2024-01-01');
+  ('20000000-0000-0000-0000-000000027005', '10000000-0000-0000-0000-000000027a01', '40000000-0000-0000-0000-000000027a02', 'nhan_vien', '2024-01-01'),
+  ('20000000-0000-0000-0000-000000027006', '10000000-0000-0000-0000-000000027b01', null, 'quan_tri', '2024-01-01');
 
 create temp table t (k text primary key, v uuid);
 grant all on t to authenticated;
@@ -102,6 +104,15 @@ select pg_temp.la('00000000-0000-0000-0000-000000027004');
 do $$ begin
   begin perform public.bcn_xem(pg_temp.v('p1')); raise exception 'LỖI: N2 xem phiếu N1'; exception when insufficient_privilege then null; end;
   begin perform 1 from public.bcn; raise exception 'LỖI: đọc thẳng bảng bcn'; exception when insufficient_privilege then null; end;
+end $$;
+-- ── QB (quản lý công ty B, cùng HST) không xem được phiếu / nhóm / mẫu của công ty A ──
+select pg_temp.la('00000000-0000-0000-0000-000000027006');
+do $$ begin
+  begin perform public.bcn_xem(pg_temp.v('p1')); raise exception 'LỖI: QB xem phiếu công ty A'; exception when insufficient_privilege then null; end;
+  assert jsonb_array_length(public.bcn_nhom('10000000-0000-0000-0000-000000027a01', pg_temp.hn())) = 0, 'QB không thấy ai của công ty A';
+  begin
+    assert coalesce(jsonb_array_length(public.bcn_ds_mau('10000000-0000-0000-0000-000000027a01')), 0) = 0, 'QB không thấy mẫu công ty A';
+  exception when insufficient_privilege then null; end;
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000027002');
 do $$ declare g jsonb; begin

@@ -42,5 +42,7 @@ Khởi động theo lịch (vd 8:00 thứ Hai), nút Báo cáo (tổng hợp the
 
 ## Cấu hình máy chủ
 
-`SMTP_URL`, `SMTP_FROM`, `APP_URL`, `LUONG_THO=tat` (tắt thợ) — xem `.env.example`. Thợ chạy trong tiến trình API; chạy nhiều bản API
-cùng lúc vẫn an toàn (mỗi việc chỉ một bản nhặt).
+`SMTP_URL`, `SMTP_FROM`, `APP_URL`, `LUONG_THO` — xem `.env.example`. Thợ chạy trong tiến trình API, **mặc định chỉ bật khi
+`NODE_ENV=production`** (`LUONG_THO=bat` ép bật, `tat` ép tắt) để máy dev trỏ DB thật không nhận việc thật; chạy nhiều bản API
+cùng lúc vẫn an toàn (mỗi việc chỉ một bản nhặt). Email chỉ mang mã việc (`[CRM #12]`) và link, không tiêu đề — người nhận theo vai
+trò chưa chắc có quyền xem việc.

@@ -35,7 +35,9 @@ async function main() {
     ['thong_bao', 'he_sinh_thai_id', H],
     ['ban_ghi_binh_luan', 'ban_ghi_id', BG], ['ban_ghi_nguoi', 'ban_ghi_id', BG], ['ban_ghi_nhay_cam', 'ban_ghi_id', BG],
     ['ban_ghi_lien_ket', 'nguon_id', BG], ['ban_ghi_lien_ket', 'dich_id', BG],
-    ['luong_cho_duyet', 'he_sinh_thai_id', H], ['ban_ghi', 'he_sinh_thai_id', H],
+    ['luong_cho_duyet', 'he_sinh_thai_id', H], ['luong_nhat_ky', 'he_sinh_thai_id', H], ['luong_viec', 'he_sinh_thai_id', H], // 025
+    ['ban_ghi', 'he_sinh_thai_id', H],
+    ['bcn', 'he_sinh_thai_id', H], ['bcn_mau', 'he_sinh_thai_id', H], // 027 — dòng / mục / chốt xoá theo cascade
     ['phieu_luong', 'nhan_vien_id', NV], ['nguoi_phu_thuoc', 'nhan_vien_id', NV], ['quyen_rieng', 'nhan_vien_id', NV],
     ['don_nghi', 'cong_ty_id', CT], ['ky_luong', 'cong_ty_id', CT], ['lich_lam_viec', 'cong_ty_id', CT], ['ngay_le', 'cong_ty_id', CT],
     ['ai_su_dung', 'he_sinh_thai_id', H], ['nhan_vien_rieng_tu', 'nhan_vien_id', NV],
