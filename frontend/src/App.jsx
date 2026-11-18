@@ -44,6 +44,8 @@ function CanDangNhap({ children, choPhepDoiMk }) {
 /** Link cũ (tiếng Việt: /nhan-vien, /m/crm?mo=…) → đường mới, giữ cả #… (token Supabase); đường lạ → Tổng quan. */
 function ChuyenDuongCu() {
   const { pathname, search, hash } = useLocation();
+  // trang chính sách là HTML tĩnh riêng; lỡ máy chủ chưa có luật chuyển thì tải hẳn trang đó
+  if (pathname === '/privacy' || pathname === '/data-deletion') { window.location.replace(`${pathname}.html`); return null; }
   const moi = doiDuongCu(pathname, search);
   return <Navigate to={moi ? `${moi}${hash}` : '/dashboard'} replace />;
 }
