@@ -232,6 +232,22 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
     res.json({ ok: true });
   });
 
+  // Kiểm một Trang Facebook: máy chủ giải mã token, hỏi Facebook, chỉ trả kết quả (không bao giờ trả token)
+  router.get('/:id/kiem', async (req, res) => {
+    if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });
+    const k = await req.db.from('ket_noi_kenh').select('kenh, tai_khoan').eq('id', req.params.id).maybeSingle(); // RLS: chỉ người quản lý thấy
+    if (k.error) return traLoi(res, k.error);
+    if (!k.data) return res.status(404).json({ loi: 'Không có kết nối này' });
+    if (k.data.kenh !== 'facebook') return res.status(400).json({ loi: 'Chỉ kiểm được Trang Facebook' });
+    if (!env.KHOA_TOKEN_KENH) return res.status(503).json({ loi: 'Máy chủ chưa đặt KHOA_TOKEN_KENH' });
+    const tk = await quanTri().rpc('lay_token_kenh', { p_kenh: k.data.kenh, p_tai_khoan: k.data.tai_khoan });
+    if (tk.error) return traLoi(res, tk.error);
+    if (!tk.data) return res.json({ tokenOk: false, loi: 'Chưa có token — cần nối lại' });
+    let token;
+    try { token = giaiMa(tk.data, env); } catch { return res.json({ tokenOk: false, loi: 'Không giải mã được token (KHOA_TOKEN_KENH đã đổi?) — cần nối lại' }); }
+    res.json(await graph.kiemTrang(k.data.tai_khoan, token));
+  });
+
   router.post('/:id/go', async (req, res) => {
     if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });
     const k = await req.db.from('ket_noi_kenh').select('kenh, tai_khoan').eq('id', req.params.id).maybeSingle(); // RLS: chỉ người quản lý thấy

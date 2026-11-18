@@ -77,6 +77,24 @@ function taoGraph({ env = process.env, goiMang = fetch } = {}) {
         idTrang: x.profile_id ? String(x.profile_id) : null,
       };
     },
+    /**
+     * Kiểm một Trang chỉ bằng token của Trang (không cần App Secret): token thuộc Trang nào, Trang đang gửi tin cho app nào.
+     * Tin chỉ về QLCV2 khi Trang đăng ký với đúng app QLCV2 (FB_APP_ID) và có trường messages.
+     */
+    async kiemTrang(idTrang, tokenTrang) {
+      let me;
+      try { me = await goi('/me', { thamSo: { fields: 'id,name', access_token: tokenTrang } }); } catch (e) { return { tokenOk: false, loi: e.message }; }
+      const kq = { tokenOk: true, ten: me.name || null, dungTrang: String(me.id) === String(idTrang), ungDung: [], loiApp: null };
+      try {
+        const d = await goi(`/${encodeURIComponent(idTrang)}/subscribed_apps`, { thamSo: { access_token: tokenTrang } });
+        kq.ungDung = (d.data || []).map((a) => ({ id: String(a.id), ten: a.name || null, truong: Array.isArray(a.subscribed_fields) ? a.subscribed_fields : [] }));
+      } catch (e) { kq.loiApp = e.message; }
+      const qlcv2 = env.FB_APP_ID ? kq.ungDung.find((a) => a.id === String(env.FB_APP_ID)) : null;
+      kq.appQlcv2 = env.FB_APP_ID || null;
+      kq.daDangKyQlcv2 = env.FB_APP_ID ? Boolean(qlcv2) : null;   // null = máy chủ chưa đặt FB_APP_ID nên chưa so được
+      kq.coTruongTin = qlcv2 ? qlcv2.truong.includes('messages') : null;
+      return kq;
+    },
   };
 }
 
