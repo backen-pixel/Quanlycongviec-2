@@ -59,7 +59,8 @@ end $$;
 -- ── Quản trị H1: thấy A và B, không thấy C; thêm được người vào B; không đụng được H2 ──
 select pg_temp.la('00000000-0000-0000-0000-0000000000a1');
 do $$ begin
-  assert (select count(*) from public.cong_ty) = 2, 'QT H1 thấy đúng 2 công ty của H1';
+  assert (select count(*) from public.cong_ty where loai = 'cong_ty') = 2, 'QT H1 thấy đúng 2 công ty của H1';
+  assert (select count(*) from public.cong_ty where loai = 'chung') = 1, 'cộng đơn vị Marketing chung của H1 (031)';
   assert (select count(*) from public.he_sinh_thai) = 1, 'QT H1 chỉ thấy H1';
   assert not exists (select 1 from public.nhan_vien where he_sinh_thai_id = '30000000-0000-0000-0000-000000000002'),
     'QT H1 không thấy nhân viên H2';

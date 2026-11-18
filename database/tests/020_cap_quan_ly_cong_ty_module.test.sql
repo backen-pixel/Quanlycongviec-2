@@ -48,7 +48,7 @@ do $$ begin
           and vai_tro = 'quan_ly_khu_vuc' and quyen = 'crm.xem') = 'khu_vuc', 'QL khu vực: crm.xem phạm vi khu vực';
   assert not exists (select 1 from public.vai_tro_quyen where he_sinh_thai_id = '30000000-0000-0000-0000-000000020a01'
           and vai_tro like 'quan_ly_%' and quyen in ('nhan_vien.xem_rieng_tu', 'nhan_vien.sua', 'nhan_vien.tai_khoan')), 'quản lý không mặc định xem lương / sửa hồ sơ';
-  assert (select count(*) from public.cong_ty_module where cong_ty_id = '10000000-0000-0000-0000-000000020a01') = 3, 'công ty mới dùng cả 3 module';
+  assert (select count(*) from public.cong_ty_module where cong_ty_id = '10000000-0000-0000-0000-000000020a01') = 3, 'công ty mới vào mọi khối chức năng: CRM, Sản xuất, LĐVC (031; Marketing ở khối chung)';
 end $$;
 
 -- ── Mỗi nhân viên tạo một cơ hội của mình (phòng ban / khu vực lấy theo vị trí) ──
@@ -86,18 +86,19 @@ do $$ begin
   assert (select count(*) from public.nhan_vien where he_sinh_thai_id = '30000000-0000-0000-0000-000000020a01') = 8, 'vẫn thấy hồ sơ đồng nghiệp';
 end $$;
 
--- ── Công ty ↔ module ──
+-- ── Công ty ↔ module, qua KHỐI (031): công ty rời Khối Kinh doanh thì mất CRM ──
+insert into t select 'kd', id from public.khoi where he_sinh_thai_id = '30000000-0000-0000-0000-000000020a01' and ma = 'kinh_doanh';
 select pg_temp.la('00000000-0000-0000-0000-000000020001');
 do $$ begin
-  begin perform public.dat_cong_ty_module((select v from t where k = 'crm'), '{}');
-    raise exception 'LỖI: QL phòng ban đổi module'; exception when insufficient_privilege then null; end;
+  begin perform public.dat_khoi((select v from t where k = 'kd'), null, '{}');
+    raise exception 'LỖI: QL phòng ban đổi khối'; exception when insufficient_privilege then null; end;
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000020008');
 do $$ begin
-  begin perform public.dat_cong_ty_module((select v from t where k = 'crm'), array['10000000-0000-0000-0000-000000020b01'::uuid]);
+  begin perform public.dat_khoi((select v from t where k = 'kd'), null, array['10000000-0000-0000-0000-000000020b01'::uuid]);
     raise exception 'LỖI: gắn công ty HST khác'; exception when raise_exception then if sqlerrm like 'LỖI%' then raise; end if; end;
-  perform public.dat_cong_ty_module((select v from t where k = 'crm'), '{}');
-  assert (select count(*) from public.cong_ty_module where cong_ty_id = '10000000-0000-0000-0000-000000020a01') = 2, 'bỏ CRM khỏi A20';
+  perform public.dat_khoi((select v from t where k = 'kd'), null, '{}');
+  assert (select count(*) from public.cong_ty_module where cong_ty_id = '10000000-0000-0000-0000-000000020a01') = 2, 'rời Khối Kinh doanh: còn Sản xuất, LĐVC';
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000020005');
 do $$ begin
@@ -106,10 +107,10 @@ do $$ begin
   assert pg_temp.thay() = 'N1 KD-HCM', 'bản ghi cũ vẫn xem được';
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000020008');
-select public.dat_cong_ty_module((select v from t where k = 'crm'), array['10000000-0000-0000-0000-000000020a01'::uuid]);
+select public.dat_khoi((select v from t where k = 'kd'), null, array['10000000-0000-0000-0000-000000020a01'::uuid]);
 reset role;
 do $$ begin
-  assert (select count(*) from public.cong_ty_module where cong_ty_id = '10000000-0000-0000-0000-000000020a01') = 3, 'mở lại CRM';
+  assert (select count(*) from public.cong_ty_module where cong_ty_id = '10000000-0000-0000-0000-000000020a01') = 3, 'vào lại Khối Kinh doanh: có lại CRM';
   assert (select count(*) from public.nhat_ky where bang = 'cong_ty_module' and cong_ty_id = '10000000-0000-0000-0000-000000020a01'
           and hanh_dong = 'DELETE') = 1, 'bỏ module có nhật ký';
 end $$;
