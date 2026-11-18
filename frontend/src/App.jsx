@@ -42,8 +42,8 @@ function CanDangNhap({ children, choPhepDoiMk }) {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
+    <BrowserRouter>
+      <AuthProvider>
         <Routes>
           <Route path="/dang-nhap" element={<DangNhap />} />
           <Route path="/dang-ky" element={<DangKyWorkspace />} />
@@ -74,7 +74,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/tong-quan" replace />} />
           </Route>
         </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }

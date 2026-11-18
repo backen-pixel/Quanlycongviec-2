@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import api, { coPhien, luuPhien, xoaPhien } from './api';
 import { VAI_TRO } from './dinhDang';
 
@@ -30,8 +31,20 @@ export function AuthProvider({ children }) {
 
   useEffect(() => { if (congTyId) localStorage.setItem('cong_ty_id', congTyId); }, [congTyId]);
 
-  const congTy = toi?.cong_ty.find((c) => c.id === congTyId) || null;
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const congTyChon = toi?.cong_ty.find((c) => c.id === congTyId) || null;   // công ty người dùng chọn (nhớ trong trình duyệt)
+  // Marketing là khối chung (031): trang /m/marketing… luôn làm việc trong đơn vị Marketing chung cùng HST, không đổi công ty đã chọn
+  const congTyChung = toi?.cong_ty.find((c) => c.loai === 'chung' && c.he_sinh_thai_id === congTyChon?.he_sinh_thai_id) || null;
+  const trongMkt = pathname === '/m/marketing' || pathname.startsWith('/m/marketing/');
+  const congTy = (trongMkt && congTyChung) || congTyChon;
+  const ctId = congTy?.id ?? null;
   const hstId = congTy?.he_sinh_thai_id;
+  // chọn công ty khác khi đang ở Marketing → về Tổng quan (Marketing chỉ chạy ở đơn vị chung)
+  const chonCongTy = useCallback((id) => {
+    setCongTyId(id);
+    if (trongMkt && congTyChung && id !== congTyChung.id) navigate('/tong-quan');
+  }, [trongMkt, congTyChung, navigate]);
   const taiVaiTro = useCallback(() => {
     if (!hstId) return Promise.resolve();
     return api.get('/phan-quyen', { params: { he_sinh_thai_id: hstId } }).then((r) => { setDsVaiTro(r.data.vai_tro); setDsQuyen(r.data.quyen); }).catch(() => setDsVaiTro([]));
@@ -58,13 +71,13 @@ export function AuthProvider({ children }) {
 
   const gt = useMemo(() => ({
     toi, dangTai, dangNhap, dangXuat, taiToi,
-    congTy, chonCongTy: setCongTyId, dsVaiTro, taiVaiTro,
-    /** Quyền ở công ty đang chọn (hoặc công ty chỉ định). Chỉ để ẩn/hiện — backend + DB vẫn chặn lại. */
-    coQuyen: (quyen, ctId = congTyId) => !!toi?.quyen?.[ctId]?.includes(quyen),
+    congTy, congTyChon, congTyChung, chonCongTy, dsVaiTro, taiVaiTro,
+    /** Quyền ở công ty đang làm việc (hoặc công ty chỉ định). Chỉ để ẩn/hiện — backend + DB vẫn chặn lại. */
+    coQuyen: (quyen, id = ctId) => !!toi?.quyen?.[id]?.includes(quyen),
     laQuanTriHst: (id = hstId) => !!toi?.quan_tri_he_sinh_thai?.includes(id),
     tenQuyen: (ma) => dsQuyen.find((q) => q.ma === ma)?.ten || ma,
     tenVaiTro: (ma) => dsVaiTro.find((v) => v.ma === ma)?.ten || VAI_TRO[ma]?.nhan || ma,
-  }), [toi, dangTai, dangNhap, dangXuat, taiToi, congTy, congTyId, dsVaiTro, dsQuyen, taiVaiTro, hstId]);
+  }), [toi, dangTai, dangNhap, dangXuat, taiToi, congTy, congTyChon, congTyChung, chonCongTy, ctId, dsVaiTro, dsQuyen, taiVaiTro, hstId]);
 
   return <AuthCtx.Provider value={gt}>{children}</AuthCtx.Provider>;
 }
