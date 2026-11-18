@@ -414,7 +414,7 @@ export default function AppLayout() {
             <TaiKhoan />
           </div>
         </header>
-        <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+        <div className="relative flex min-w-0 flex-1 flex-col overflow-y-auto">{/* relative: phần tử absolute (sr-only…) nằm trong khung cuộn, không kéo dài cả trang */}
           <main key={loc.pathname} className="vao-trang flex-1"><Outlet /></main>
           <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 px-4 py-3 text-xs text-slate-500 print:hidden md:px-8">
             <span>© {new Date().getFullYear()} QLCV2 · {congTy?.he_sinh_thai?.ten}</span>

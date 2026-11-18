@@ -55,7 +55,8 @@ export function ChiaLead({ id, xong }) {
   const [chon, setChon] = useState('');
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
-  useEffect(() => { api.get(`/ban-ghi/${id}/cong-ty-nhan-lead`).then((r) => setDs(r.data)).catch((e) => { setDs([]); setLoi(loiCua(e)); }); }, [id]);
+  // công ty sở hữu Trang mà lead đến từ đó (034) được chọn sẵn
+  useEffect(() => { api.get(`/ban-ghi/${id}/cong-ty-nhan-lead`).then((r) => { setDs(r.data); setChon(r.data.find((c) => c.so_huu)?.id || ''); }).catch((e) => { setDs([]); setLoi(loiCua(e)); }); }, [id]);
   async function chuyen() {
     setDang(true); setLoi('');
     try { await api.post(`/ban-ghi/${id}/chuyen-cong-ty`, { cong_ty_id: chon }); xong(); } catch (e) { setLoi(loiCua(e)); setDang(false); }
@@ -71,7 +72,7 @@ export function ChiaLead({ id, xong }) {
           <label className="min-w-0 flex-1"><span className="sr-only">Công ty nhận</span>
             <select value={chon} onChange={(e) => setChon(e.target.value)} className="o-nhap">
               <option value="">— Chọn công ty nhận —</option>
-              {ds.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>
+              {ds.map((c) => <option key={c.id} value={c.id}>{c.ten}{c.so_huu ? ' (sở hữu Trang)' : ''}</option>)}</select></label>
           <button onClick={chuyen} disabled={!chon || dang} className="nut nut-chinh">{dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}Chuyển cho công ty</button>
         </div>
       )}
