@@ -82,6 +82,45 @@ function ChonOA({ tamId, moduleId, xong }) {
   );
 }
 
+/** Cài đặt một Trang / OA (034): công ty sở hữu (chia lead chọn sẵn) + người phụ trách (lead mới giao ngay người này). */
+function CaiDatTrang({ k, xong }) {
+  const [lc, setLc] = useState(null);
+  const [f, setF] = useState({ cong_ty_so_huu_id: k.cong_ty_so_huu_id || '', phu_trach_id: k.phu_trach_id || '' });
+  const [loi, setLoi] = useState('');
+  const [tb, setTb] = useState('');
+  const [dang, setDang] = useState(false);
+  useEffect(() => { api.get(`/ket-noi/${k.id}/lua-chon`).then((r) => setLc(r.data)).catch((e) => { setLc(false); setLoi(loiCua(e)); }); }, [k.id]);
+  const doi = (x) => (e) => { setF({ ...f, [x]: e.target.value }); setTb(''); };
+  const daDoi = f.cong_ty_so_huu_id !== (k.cong_ty_so_huu_id || '') || f.phu_trach_id !== (k.phu_trach_id || '');
+  async function luu() {
+    setDang(true); setLoi(''); setTb('');
+    try {
+      await api.put(`/ket-noi/${k.id}/so-huu`, { cong_ty_so_huu_id: f.cong_ty_so_huu_id || null, phu_trach_id: f.phu_trach_id || null });
+      setTb('Đã lưu'); await xong();
+    } catch (e) { setLoi(loiCua(e)); }
+    setDang(false);
+  }
+  if (lc === null) return <div className="h-9 animate-pulse rounded-lg bg-slate-100" />;
+  return (
+    <div className="space-y-2 pt-1">
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="min-w-[12rem] flex-1"><span className="nhan-truong">Công ty sở hữu</span>
+          <select value={f.cong_ty_so_huu_id} onChange={doi('cong_ty_so_huu_id')} disabled={!lc} className="o-nhap !h-9 text-[13px]">
+            <option value="">— Chưa chọn —</option>
+            {lc && lc.cong_ty.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>
+        <label className="min-w-[12rem] flex-1"><span className="nhan-truong">Người phụ trách</span>
+          <select value={f.phu_trach_id} onChange={doi('phu_trach_id')} disabled={!lc} className="o-nhap !h-9 text-[13px]">
+            <option value="">— Tự giao —</option>
+            {lc && lc.nguoi.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select></label>
+        <button onClick={luu} disabled={dang || !daDoi} className="nut nut-chinh !h-9">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu</button>
+      </div>
+      {lc && !lc.nguoi.length && <p className="text-xs text-[#92400e]">Đơn vị nhận lead chưa có thành viên nào để chọn làm người phụ trách.</p>}
+      <BaoLoi>{loi}</BaoLoi>
+      {tb && <p role="status" className={thongBaoXanh}>{tb}</p>}
+    </div>
+  );
+}
+
 /** Danh sách Trang vừa lấy từ Facebook: tick để nối. Trang đã thuộc công ty khác thì khoá. */
 function ChonTrang({ tamId, moduleId, xong }) {
   const [d, setD] = useState(null);
@@ -203,6 +242,7 @@ export default function TheKetNoiKenh({ kenh = 'facebook', congTyId, moduleId, t
                     </p>
                   )}
                   {hoiGo === k.id && <p className="text-xs text-slate-600">Ngừng nhận tin từ {kc.donVi} này và xoá token. Khách, thẻ và hội thoại cũ vẫn giữ.</p>}
+                  {k.trang_thai !== 'da_go' && <CaiDatTrang k={k} xong={tai} />}
                 </li>
               );
             })}

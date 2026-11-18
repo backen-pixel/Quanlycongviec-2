@@ -223,3 +223,18 @@ test('giaiMa: không nhận tag bị cắt ngắn / chuỗi quá ngắn', () => 
   assert.throws(() => giaiMa(`v1:${Buffer.concat([b.subarray(0, 12), b.subarray(12, 16), b.subarray(28)]).toString('base64')}`, ENV));
   assert.throws(() => giaiMa('v1:AAAA', ENV), /định dạng/);
 });
+
+test('cài đặt Trang (034): PUT so-huu gửi đúng tham số; sai dạng → 400; id lạ → 404; GET lua-chon trả dữ liệu DB', async (t) => {
+  const db = dbGia({ ket_noi_lua_chon: { cong_ty: [{ id: CT, ten: 'Metalla' }], nguoi: [] }, dat_so_huu_ket_noi: null });
+  const url = await moMay(t, { db, quanTri: dbGia(), goiMang: mangGia([]) });
+  const KN = '40000000-0000-0000-0000-000000000004';
+  const NV = '50000000-0000-0000-0000-000000000005';
+  const put = (id, body) => fetch(`${url}/${id}/so-huu`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  assert.strictEqual((await put(KN, { cong_ty_so_huu_id: CT, phu_trach_id: NV })).status, 200);
+  assert.deepStrictEqual(db.goi.find(([x]) => x === 'dat_so_huu_ket_noi')[1], { p_id: KN, p_cong_ty: CT, p_phu_trach: NV });
+  assert.strictEqual((await put(KN, { cong_ty_so_huu_id: null, phu_trach_id: null })).status, 200, 'xoá cài đặt');
+  assert.strictEqual((await put(KN, { cong_ty_so_huu_id: 'khong-phai-uuid', phu_trach_id: null })).status, 400);
+  assert.strictEqual((await put(KN, { cong_ty_so_huu_id: CT, phu_trach_id: null, la: 1 })).status, 400, 'không nhận trường lạ');
+  assert.strictEqual((await put('xyz', { cong_ty_so_huu_id: null, phu_trach_id: null })).status, 404);
+  assert.deepStrictEqual(await (await fetch(`${url}/${KN}/lua-chon`)).json(), { cong_ty: [{ id: CT, ten: 'Metalla' }], nguoi: [] });
+});

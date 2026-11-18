@@ -74,6 +74,8 @@ Các khối tệp, checklist, nhãn của đợt A làm song song hoặc ngay sa
 - Zalo OA: đăng nhập OAuth v4 (PKCE) → nhập OA Secret Key (kiểm chữ ký webhook) → nối. Không có nhập tay token cho Zalo.
 - Kiểm: test SQL 29/29 (có test âm cho SĐT, danh bạ, gửi trùng, kết nối tắt), backend 56/56, build đạt; trang Zalo hiện đủ 4 mục trên trình duyệt (dữ liệu chờ 033).
 
+**Cài đặt từng Trang / OA (034):** ở Mạng xã hội › Cài đặt, mỗi Trang có **Công ty sở hữu** (công ty kinh doanh cùng HST; chia lead chọn sẵn công ty này, xếp đầu danh sách) và **Người phụ trách** (thành viên đang làm của đơn vị nhận lead; lead mới giao ngay người này, chưa đặt hoặc người đó đã nghỉ thì quay về tự giao người ít việc nhất). Phải chạy 034 **trước** khi deploy backend: danh sách kết nối đọc hai cột mới.
+
 **Thứ tự triển khai:** chạy 029, 030 **trước**, deploy backend **sau**. Nếu deploy backend trước, route danh sách module tự lùi về truy vấn cũ khi thiếu cột `chuc_nang`; thợ chạy nền ghi lỗi `tin_vao_nhat` nhưng vẫn chạy phần còn lại.
 
 **Còn lại / chấp nhận:**
