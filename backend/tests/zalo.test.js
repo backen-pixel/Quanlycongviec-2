@@ -53,9 +53,9 @@ test('tách sự kiện: chỉ tin nhắn; OA tự gửi (oa_send) lấy OA ở 
 test('webhook Zalo: OA chưa nối → bỏ (200); sai chữ ký 401; đúng → ghi hàng đợi', async (t) => {
   const tk = ghiTokenZalo({ a: 'acc', r: 'ref', h: new Date(Date.now() + 3600e3).toISOString(), s: 'oa-sec' }, ENV);
   const db = dbGia({ lay_token_kenh: tk, nhan_tin_vao: true });
-  const app = express(); app.use('/api/webhook', taoWebhook({ db: () => db, env: ENV }));
+  const app = express(); app.use('/api/webhooks', taoWebhook({ db: () => db, env: ENV }));
   const may = app.listen(0); t.after(() => may.close());
-  const url = `http://127.0.0.1:${may.address().port}/api/webhook/zalo`;
+  const url = `http://127.0.0.1:${may.address().port}/api/webhooks/zalo`;
   const raw = JSON.stringify(SU_KIEN);
   const gui = (ky) => fetch(url, { method: 'POST', headers: { 'X-ZEvent-Signature': ky }, body: raw });
   assert.strictEqual((await gui(kyZalo(raw, 'sai'))).status, 401);
@@ -64,9 +64,9 @@ test('webhook Zalo: OA chưa nối → bỏ (200); sai chữ ký 401; đúng →
   assert.deepStrictEqual(db.goi.find(([x]) => x === 'nhan_tin_vao')[1], { p_kenh: 'zalo', p_tai_khoan: '44332211', p_ma_su_kien: 'zmsg-1', p_du_lieu: SU_KIEN });
 
   const db2 = dbGia({ lay_token_kenh: null });
-  const app2 = express(); app2.use('/api/webhook', taoWebhook({ db: () => db2, env: ENV }));
+  const app2 = express(); app2.use('/api/webhooks', taoWebhook({ db: () => db2, env: ENV }));
   const may2 = app2.listen(0); t.after(() => may2.close());
-  assert.strictEqual((await fetch(`http://127.0.0.1:${may2.address().port}/api/webhook/zalo`, { method: 'POST', headers: { 'X-ZEvent-Signature': 'mac=x' }, body: raw })).status, 200);
+  assert.strictEqual((await fetch(`http://127.0.0.1:${may2.address().port}/api/webhooks/zalo`, { method: 'POST', headers: { 'X-ZEvent-Signature': 'mac=x' }, body: raw })).status, 200);
 });
 
 test('token: còn hạn dùng luôn; sắp hết → làm mới + ghi so-rồi-đổi; máy khác đã làm mới (refresh bị từ chối) → dùng token nó lưu', async () => {
@@ -112,7 +112,7 @@ test('gửi tin Zalo: message/cs với access_token header, user_id, text; báo 
 async function moMay(t, { db, quanTri, goiMang }) {
   const app = express();
   app.use(express.json());
-  app.get('/api/ket-noi/zalo/goi-lai', taoGoiLaiZalo({ env: ENV, goiMang, quanTri: () => quanTri }));
+  app.get('/api/connect/zalo/callback', taoGoiLaiZalo({ env: ENV, goiMang, quanTri: () => quanTri }));
   app.use((req, _r, next) => { req.user = { id: 'u1' }; req.db = db; next(); });
   app.use('/api/ket-noi', taoRouter({ env: ENV, goiMang, quanTri: () => quanTri }));
   const may = app.listen(0); t.after(() => may.close());
@@ -139,10 +139,10 @@ test('đăng nhập OA: bắt đầu cần quyền, đặt cookie nonce.verifier
 
   // state Facebook (không có k) bị từ chối ở cổng Zalo
   const stFb = kyState({ u: 'u1', c: CT, n: 'x', h: Date.now() + 60000 }, ENV);
-  let g = await fetch(`${url}/zalo/goi-lai?${new URLSearchParams({ code: 'c', state: stFb })}`, { redirect: 'manual', headers: { Cookie: cookie } });
+  let g = await fetch(`${url.replace('/api/ket-noi', '/api/connect')}/zalo/callback?${new URLSearchParams({ code: 'c', state: stFb })}`, { redirect: 'manual', headers: { Cookie: cookie } });
   assert.strictEqual(new URL(g.headers.get('location')).searchParams.get('zl_loi'), 'phien');
 
-  g = await fetch(`${url}/zalo/goi-lai?${new URLSearchParams({ code: 'c', state })}`, { redirect: 'manual', headers: { Cookie: cookie } });
+  g = await fetch(`${url.replace('/api/ket-noi', '/api/connect')}/zalo/callback?${new URLSearchParams({ code: 'c', state })}`, { redirect: 'manual', headers: { Cookie: cookie } });
   assert.strictEqual(g.headers.get('location'), `https://qlcv.test/m/marketing/mang-xa-hoi?kenh=zalo&zl=${TAM}`);
   const doi = mang.find((x) => x.u.includes('/access_token'));
   assert.strictEqual(doi.o.headers.secret_key, 'zsec');

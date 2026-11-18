@@ -1,20 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Check, Copy, Loader2, PlugZap, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react';
+import { Loader2, PlugZap, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { gioNgayVN } from '../lib/dinhDang';
 import { BaoLoi } from '../components/HuyHieu';
+import NutChep from '../components/NutChep';
 
 const DIA_CHI_MCP = `${window.location.origin}/mcp`;
-
-function NutChep({ chu }) {
-  const [da, setDa] = useState(false);
-  return (
-    <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(chu); setDa(true); setTimeout(() => setDa(false), 1500); } catch { /* trình duyệt chặn */ } }}
-      className="nut nut-phu !h-9 shrink-0" aria-label="Chép">{da ? <Check className="size-4 text-emerald-600" aria-hidden /> : <Copy className="size-4" aria-hidden />}{da ? 'Đã chép' : 'Chép'}</button>
-  );
-}
 
 /** Trang "Kết nối Claude": địa chỉ MCP, cách thêm vào Claude, ứng dụng đã được cho phép (thu hồi được). */
 export default function KetNoiClaude() {

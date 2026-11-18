@@ -1,7 +1,7 @@
 /**
  * Webhook kênh mạng xã hội (030, docs/11). Hiện có Facebook Messenger; Zalo OA thêm cùng chỗ.
- *   GET  /api/webhook/facebook  Meta xác minh khi đăng ký (hub.verify_token = FB_VERIFY_TOKEN)
- *   POST /api/webhook/facebook  kiểm chữ ký X-Hub-Signature-256 (HMAC-SHA256 bằng FB_APP_SECRET) → ghi thô vào tin_vao → 200 ngay.
+ *   GET  /api/webhooks/facebook  Meta xác minh khi đăng ký (hub.verify_token = FB_VERIFY_TOKEN)
+ *   POST /api/webhooks/facebook  kiểm chữ ký X-Hub-Signature-256 (HMAC-SHA256 bằng FB_APP_SECRET) → ghi thô vào tin_vao → 200 ngay.
  * Xử lý (ghép khách, tạo thẻ) do thợ chạy nền làm sau — Meta chỉ chờ vài giây và gửi lại nếu không nhận 200.
  * Phải gắn TRƯỚC express.json(): chữ ký tính trên body gốc.
  */

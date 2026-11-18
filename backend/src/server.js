@@ -22,7 +22,7 @@ app.use(helmet({ contentSecurityPolicy: { directives: {
 app.use(cors({ origin: config.corsOrigins }));
 app.use(compression());
 // Webhook mạng xã hội: trước express.json vì kiểm chữ ký cần body gốc; không qua đăng nhập (xác thực bằng chữ ký)
-app.use('/api/webhook', require('./routes/webhook').taoRouter());
+app.use('/api/webhooks', require('./routes/webhook').taoRouter());
 app.use(express.json({ limit: '2mb' })); // nhập CSV tối đa 500 dòng
 app.use(morgan('dev'));
 
@@ -44,8 +44,9 @@ app.use('/api/nghi-phep', canDangNhap, require('./routes/nghiPhep'));
 app.use('/api/bang-luong', canDangNhap, require('./routes/bangLuong'));
 app.use('/api/ban-ghi', canDangNhap, require('./routes/banGhi'));
 // Facebook chuyển về sau đăng nhập: không có phiên → gắn TRƯỚC canDangNhap; tự kiểm state ký + cookie
-app.get('/api/ket-noi/facebook/goi-lai', require('./routes/ketNoi').taoGoiLai());
-app.get('/api/ket-noi/zalo/goi-lai', require('./routes/ketNoi').taoGoiLaiZalo());
+const { DUONG_NGOAI } = require('./routes/ketNoi');
+app.get(DUONG_NGOAI.fbCallback, require('./routes/ketNoi').taoGoiLai());
+app.get(DUONG_NGOAI.zaloCallback, require('./routes/ketNoi').taoGoiLaiZalo());
 app.use('/api/ket-noi', canDangNhap, require('./routes/ketNoi').taoRouter());
 app.use('/api/hop-thu', canDangNhap, require('./routes/hopThu'));
 app.use('/api/chat', canDangNhap, require('./routes/chat'));

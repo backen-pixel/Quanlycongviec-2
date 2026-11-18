@@ -17,7 +17,7 @@ Khi thẻ Marketing đủ điều kiện, **luồng đã có** chuyển nó sang
 | # | Thành phần | Loại | Vai trò |
 |---|---|---|---|
 | 1 | `ket_noi_kenh` | Bảng mới | Mỗi công ty có các kết nối: loại (`fb_page`, `zalo_oa`), id trang hoặc OA, token. Token chỉ backend đọc được, không bao giờ trả về trình duyệt (docs/08 đợt 3) |
-| 2 | Cổng webhook `/api/webhook/facebook`, `/api/webhook/zalo` | Route mới | Kiểm chữ ký, ghi dữ liệu thô vào `tin_vao`, trả 200 ngay. Phải gắn **trước** `express.json`, vì kiểm chữ ký cần body gốc |
+| 2 | Cổng webhook `/api/webhooks/facebook`, `/api/webhooks/zalo` | Route mới | Kiểm chữ ký, ghi dữ liệu thô vào `tin_vao`, trả 200 ngay. Phải gắn **trước** `express.json`, vì kiểm chữ ký cần body gốc |
 | 3 | `tin_vao` | Bảng mới (hàng đợi vào) | Mỗi sự kiện một dòng, khoá theo id tin của nền tảng để không xử lý trùng. Lỗi thì thử lại, giống `luong_viec` |
 | 4 | Thợ xử lý | Thêm việc vào thợ chạy nền đã có | Ghép người gửi với `doi_tac` (theo id Facebook / Zalo, sau đó theo SĐT), ghi tin vào hội thoại, tạo hoặc cập nhật thẻ Marketing |
 | 5 | `doi_tac` | Khối của khung (đưa lên từ đợt B) | Khách, kèm các định danh kênh và kênh nguồn |
@@ -147,8 +147,8 @@ Kiểm tra:
 - Đã soát rủi ro cao vòng 2 và sửa 1 mục CHẶN: người dùng gọi thẳng hàm ghi token để nhận vơ Trang.
 
 **Cấu hình máy chủ (env):** `FB_APP_ID`, `FB_APP_SECRET`, `FB_VERIFY_TOKEN`, `KHOA_TOKEN_KENH`, `APP_URL`, tuỳ chọn `FB_LOGIN_CONFIG_ID`. Phải khai trong Meta app hai địa chỉ:
-- URL chuyển về: `<APP_URL>/api/ket-noi/facebook/goi-lai`.
-- Webhook: `<APP_URL>/api/webhook/facebook`.
+- URL chuyển về: `<APP_URL>/api/connect/facebook/callback`.
+- Webhook: `<địa chỉ API>/api/webhooks/facebook` (Render: `https://qlcv2-api.onrender.com/api/webhooks/facebook`). Trang Cài đặt hiện sẵn các URL này kèm nút chép.
 
 **Việc làm một lần ở phía Meta** (chủ nền tảng làm, không phải từng công ty):
 - Meta app loại Business, có Facebook Login for Business, Messenger, Webhooks.
