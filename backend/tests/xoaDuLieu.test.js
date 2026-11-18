@@ -16,7 +16,8 @@ const PAYLOAD = { algorithm: 'HMAC-SHA256', expires: 1291840400, issued_at: 1291
 async function moMay(t, env) {
   const app = express();
   app.use(express.json());   // như server.js: json toàn cục không được nuốt form của Meta
-  app.use('/api/data-deletion', taoRouter({ env }));
+  // DB giả: không gọi Supabase thật để đọc khoá HST
+  app.use('/api/data-deletion', taoRouter({ env, quanTri: () => ({ rpc: async () => ({ data: [] }) }) }));
   const may = app.listen(0);
   t.after(() => may.close());
   return `http://127.0.0.1:${may.address().port}/api/data-deletion`;

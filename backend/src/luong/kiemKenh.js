@@ -5,6 +5,7 @@
 const { giaiMa } = require('../helpers/maHoa');
 const { taoGraph } = require('../helpers/facebookGraph');
 const { taoZalo, docTokenZalo, tokenZaloHopLe } = require('../helpers/zaloApi');
+const { taoAppKenh } = require('../helpers/appKenh');
 
 /** Zalo: làm mới token nếu sắp hết hạn (giữ refresh token còn sống — ~3 tháng không dùng là chết) rồi hỏi thông tin OA. */
 async function kiemZalo({ db, zalo, env, k }) {
@@ -24,7 +25,13 @@ async function kiemZalo({ db, zalo, env, k }) {
 async function kiemTokenKenh({ db, env = process.env, goiMang = fetch }) {
   const graph = taoGraph({ env, goiMang });
   const zalo = taoZalo({ env, goiMang });
-  if ((!graph.coDu() && !zalo.coDu()) || !env.KHOA_TOKEN_KENH) return 0; // chưa cấu hình kênh nào: không có gì để kiểm
+  if (!env.KHOA_TOKEN_KENH) return 0;
+  const app = taoAppKenh({ env, quanTri: () => db });                       // khoá Facebook theo HST (036)
+  const dsHst = await app.ds();
+  // không đọc được khoá HST: dừng lượt — dùng nhầm khoá chung sẽ đánh "cần kết nối lại" hàng loạt Trang của HST
+  if (app.trangThai.loiDoc) { console.error('Kiểm token kênh: dừng lượt — chưa đọc được khoá app theo HST:', app.trangThai.loiDoc); return 0; }
+  if (!graph.coDu() && !zalo.coDu() && !dsHst.length) return 0;   // chưa cấu hình kênh nào: không có gì để kiểm
+  const hong = new Set();   // HST (hoặc khoá chung) đang lỗi phía mình trong lượt này: bỏ qua các Trang còn lại của nó
   const { data, error } = await db.rpc('ket_noi_can_kiem', { p_toi_da: 20 });
   if (error) throw new Error(error.message);
   for (const k of data || []) {
@@ -36,15 +43,22 @@ async function kiemTokenKenh({ db, env = process.env, goiMang = fetch }) {
       if (r.error) console.error('Kiểm token kênh:', r.error.message);
       continue;
     }
-    if (k.kenh !== 'facebook' || !graph.coDu()) continue;
+    if (k.kenh !== 'facebook') continue;
+    const hst = await app.hstTrang(k.tai_khoan);
+    const envH = await app.envHst(hst);
+    const nhom = envH === env ? 'chung' : hst;          // khoá đang dùng: của HST hay khoá chung
+    if (hong.has(nhom)) continue;
+    const g = taoGraph({ env: envH, goiMang });   // app của HST sở hữu Trang
+    if (!g.coDu()) continue;
     let kq;
     try {
-      kq = await graph.kiemToken(giaiMa(k.token, env));
+      kq = await g.kiemToken(giaiMa(k.token, env));
     } catch (e) {
       // Không giải mã được (khoá đổi), Graph lỗi (App Secret sai, mất mạng…): lỗi ở PHÍA MÌNH, không phải token của Trang →
-      // dừng cả lượt, không đánh "cần kết nối lại" hàng loạt và báo nhầm mọi người.
-      console.error('Kiểm token kênh: dừng lượt —', e.message);
-      break;
+      // không đánh "cần kết nối lại" hàng loạt; chỉ bỏ các Trang dùng cùng khoá này, HST khác vẫn được kiểm.
+      console.error(`Kiểm token kênh: bỏ Trang dùng khoá ${nhom === 'chung' ? 'chung' : `HST ${nhom}`} trong lượt này —`, e.message);
+      hong.add(nhom);
+      continue;
     }
     // chỉ đánh hỏng khi Facebook nói rõ token không dùng được / khác app / khác Trang
     if (kq.hopLe && kq.idTrang && kq.idTrang !== k.tai_khoan) kq = { ...kq, hopLe: false, loi: 'Token không còn là của Trang này' };

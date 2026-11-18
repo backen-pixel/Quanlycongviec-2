@@ -4,9 +4,9 @@
  * Chưa đặt đủ biến thì mở sẵn; đủ rồi thì thu gọn.
  */
 import { useEffect, useState } from 'react';
-import { BookOpen, CheckCircle2, CircleAlert, Wrench } from 'lucide-react';
-import api from '../../lib/api';
-import { HopThoai } from '../HuyHieu';
+import { BookOpen, CheckCircle2, CircleAlert, KeyRound, Loader2, Wrench } from 'lucide-react';
+import api, { loiCua } from '../../lib/api';
+import { BaoLoi, HopThoai } from '../HuyHieu';
 import NutChep from '../NutChep';
 
 const LENH_KHOA = `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`;
@@ -23,11 +23,11 @@ const BUOC = {
       Hai trang này lấy tên đơn vị và email liên hệ từ biến <code>DON_VI_VAN_HANH</code>, <code>EMAIL_LIEN_HE</code> của dịch vụ web <b>qlcv2</b> trên Render — đặt trước khi gửi duyệt.</>],
     ['Facebook Login for Business', <>Thêm sản phẩm <b>Facebook Login for Business</b>. Ở <b>Settings › Valid OAuth Redirect URIs</b> dán:<Chep gt={d.callback} />
       Ở <b>Configurations › Create configuration</b>: chọn <b>User access token</b>, tick quyền <code>pages_show_list</code>, <code>pages_messaging</code>, <code>pages_manage_metadata</code>, <code>pages_read_engagement</code>, rồi chép <b>Configuration ID</b>.</>],
-    ['Điền biến trên Render', <>Render › dịch vụ <b>qlcv2-api</b> › <b>Environment</b>: điền <code>FB_APP_ID</code>, <code>FB_APP_SECRET</code>, <code>FB_LOGIN_CONFIG_ID</code>,
-      <code>FB_VERIFY_TOKEN</code> (một chuỗi tự đặt, giữ lại cho bước 5) và <code>KHOA_TOKEN_KENH</code> (tạo bằng lệnh dưới, <b>giữ cố định</b> — đổi là mọi Trang phải nối lại):<Chep gt={LENH_KHOA} />
-      Bấm <b>Save, rebuild, and deploy</b>. Deploy xong, các ô biến ở khung này chuyển xanh.</>],
+    ['Nhập khoá app', <>Ở ô <b>Khoá app của hệ sinh thái</b> trong khung này (quản trị hệ sinh thái thấy), nhập <b>App ID</b>, <b>App Secret</b>, <b>Configuration ID</b> rồi bấm <b>Lưu khoá</b> —
+      QLCV2 hỏi Meta để kiểm khoá đúng rồi mới lưu (mã hoá), và tự sinh <b>Verify token</b> cho bước 5.
+      Máy chủ chỉ cần sẵn <code>KHOA_TOKEN_KENH</code> (Render › <b>qlcv2-api</b> › Environment, tạo bằng lệnh dưới, <b>giữ cố định</b>):<Chep gt={LENH_KHOA} /></>],
     ['Đăng ký webhook', <>Thêm sản phẩm <b>Messenger</b> › <b>Webhooks</b>. Ô <b>Callback URL</b> dán:<Chep gt={d.webhook} />
-      Ô <b>Verify token</b> dán đúng chuỗi <code>FB_VERIFY_TOKEN</code> ở bước 4. Gói Free của Render có thể đang ngủ: mở trước <a className="font-semibold text-accent-700 underline" href={d.webhook.replace(/\/api\/webhooks\/.*$/, '/api/suc-khoe')} target="_blank" rel="noreferrer">địa chỉ này</a> cho máy chủ thức rồi mới bấm <b>Verify and save</b>.
+      Ô <b>Verify token</b> dán chuỗi hiện dưới nút <b>Lưu khoá</b> ở bước 4. Gói Free của Render có thể đang ngủ: mở trước <a className="font-semibold text-accent-700 underline" href={d.webhook.replace(/\/api\/webhooks\/.*$/, '/api/suc-khoe')} target="_blank" rel="noreferrer">địa chỉ này</a> cho máy chủ thức rồi mới bấm <b>Verify and save</b>.
       Sau đó tick các trường <code>messages</code>, <code>messaging_postbacks</code>, <code>message_echoes</code>.</>],
     ['Nối Trang', <>Bấm <b>Kết nối bằng Facebook</b> bên dưới, đăng nhập tài khoản quản trị Trang, tick các Trang rồi bấm <b>Nối</b>. Hệ thống tự đăng ký Trang vào webhook.</>],
     ['Thử', <>Dùng tài khoản Facebook khác nhắn vào Trang: tin hiện ở <b>Nhắn tin</b> và thành thẻ lead trong Marketing.</>],
@@ -89,10 +89,73 @@ const O = {
   ],
 };
 
-export default function CauHinhApp({ kenh }) {
+/**
+ * Khoá app Facebook của hệ sinh thái (036): chỉ quản trị HST thấy (API trả 403 với người khác → ẩn).
+ * App Secret không bao giờ hiện lại: để trống = giữ khoá đã lưu. Lưu xong máy chủ dùng khoá này thay biến môi trường.
+ */
+function KhoaAppHst({ congTyId, xong }) {
+  const [d, setD] = useState(undefined);   // undefined = đang tải, null = chưa khai, false = không có quyền
+  const [f, setF] = useState({ app_id: '', app_secret: '', login_config_id: '' });
+  const [loi, setLoi] = useState('');
+  const [tb, setTb] = useState('');
+  const [dang, setDang] = useState(false);
+  const tai = () => api.get('/ket-noi/app', { params: { cong_ty_id: congTyId } }).then((r) => {
+    setD(r.data); setF({ app_id: r.data?.app_id || '', app_secret: '', login_config_id: r.data?.login_config_id || '' });
+  }).catch(() => setD(false));
+  useEffect(() => { tai(); }, [congTyId]); // eslint-disable-line react-hooks/exhaustive-deps
+  async function luu(e) {
+    e.preventDefault();
+    setDang(true); setLoi(''); setTb('');
+    try {
+      await api.put('/ket-noi/app', { cong_ty_id: congTyId, app_id: f.app_id.trim(), app_secret: f.app_secret.trim() || null, login_config_id: f.login_config_id.trim() || null });
+      setTb('Đã lưu khoá app'); await tai(); xong();
+    } catch (err) { setLoi(loiCua(err)); }
+    setDang(false);
+  }
+  async function xoa() {
+    if (!window.confirm('Xoá khoá app của hệ sinh thái? Máy chủ sẽ quay về dùng biến môi trường (nếu có).')) return;
+    setDang(true); setLoi('');
+    try { await api.delete('/ket-noi/app', { params: { cong_ty_id: congTyId } }); setTb('Đã xoá khoá app'); await tai(); xong(); } catch (err) { setLoi(loiCua(err)); }
+    setDang(false);
+  }
+  if (d === undefined || d === false) return null;
+  const doi = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  return (
+    <form onSubmit={luu} className="space-y-3 rounded-lg bg-white p-3 ring-1 ring-slate-200">
+      <div className="flex items-center gap-2 font-semibold text-navy-800"><KeyRound className="size-4 text-accent-600" aria-hidden />Khoá app của hệ sinh thái</div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="block"><span className="nhan-truong">App ID *</span>
+          <input required inputMode="numeric" pattern="[0-9]{5,30}" value={f.app_id} onChange={doi('app_id')} className="o-nhap so !h-9 text-[13px]" /></label>
+        <label className="block"><span className="nhan-truong">App Secret {d ? '' : '*'}</span>
+          <input type="password" autoComplete="off" required={!d} pattern="[0-9a-fA-F]{32}" value={f.app_secret} onChange={doi('app_secret')}
+            placeholder={d ? 'Đã lưu — để trống nếu không đổi' : ''} className="o-nhap !h-9 text-[13px]" /></label>
+        <label className="block"><span className="nhan-truong">Configuration ID</span>
+          <input inputMode="numeric" pattern="[0-9]{5,30}" value={f.login_config_id} onChange={doi('login_config_id')} className="o-nhap so !h-9 text-[13px]" /></label>
+      </div>
+      <BaoLoi>{loi}</BaoLoi>
+      {tb && <p role="status" className="rounded border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-2 text-[13px] text-[#065f46]">{tb}</p>}
+      <div className="flex justify-end gap-2">
+        {d && <button type="button" onClick={xoa} disabled={dang} className="nut nut-huy !h-9">Xoá khoá</button>}
+        <button disabled={dang} className="nut nut-chinh !h-9">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu khoá</button>
+      </div>
+      {d?.verify_token && (
+        <div>
+          <div className="font-semibold text-navy-800">Webhooks › Verify token</div>
+          <div className="mt-1 flex gap-2">
+            <code className="flex h-9 min-w-0 flex-1 items-center overflow-x-auto whitespace-nowrap rounded-lg bg-slate-50 px-3 text-[12.5px] ring-1 ring-slate-200">{d.verify_token}</code>
+            <NutChep chu={d.verify_token} />
+          </div>
+        </div>
+      )}
+    </form>
+  );
+}
+
+export default function CauHinhApp({ kenh, congTyId }) {
   const [goc, setGoc] = useState(null);
   const [moHd, setMoHd] = useState(false);
-  useEffect(() => { api.get('/ket-noi/cau-hinh').then((r) => setGoc(r.data[kenh])).catch(() => setGoc(false)); }, [kenh]);
+  const taiCauHinh = () => api.get('/ket-noi/cau-hinh', { params: { cong_ty_id: congTyId } }).then((r) => setGoc(r.data[kenh])).catch(() => setGoc(false));
+  useEffect(() => { taiCauHinh(); }, [kenh, congTyId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!goc) return null;
   // Zalo: thẻ xác thực tên miền do bản build web chèn (ZALO_META) — kiểm ngay trên trang đang mở
   const d = kenh === 'zalo' ? { ...goc, bien: { ...goc.bien, ZALO_META: !!document.querySelector('meta[name*="zalo" i]') } } : goc;
@@ -108,6 +171,7 @@ export default function CauHinhApp({ kenh }) {
           <BookOpen className="size-4" aria-hidden />Hướng dẫn</button>
       </summary>
       <div className="mt-3 space-y-3">
+        {kenh === 'facebook' && congTyId && <KhoaAppHst congTyId={congTyId} xong={taiCauHinh} />}
         {O[kenh](d).map(([ten, gt]) => (
           <div key={ten}>
             <div className="font-semibold text-navy-800">{ten}</div>
@@ -118,7 +182,7 @@ export default function CauHinhApp({ kenh }) {
           </div>
         ))}
         <div>
-          <div className="mb-1 font-semibold text-navy-800">Biến môi trường trên máy chủ</div>
+          <div className="mb-1 font-semibold text-navy-800">Trạng thái khoá (Cài đặt hoặc biến môi trường)</div>
           <ul className="flex flex-wrap gap-1.5">
             {Object.entries(d.bien).map(([k, co]) => (
               <li key={k} className={co ? 'flex items-center gap-1 rounded-full bg-[#ecfdf5] px-2.5 py-1 text-xs font-semibold text-[#065f46]' : 'flex items-center gap-1 rounded-full bg-[#fffbeb] px-2.5 py-1 text-xs font-semibold text-[#92400e]'}>

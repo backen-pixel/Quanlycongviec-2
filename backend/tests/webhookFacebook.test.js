@@ -58,11 +58,12 @@ test('HTTP POST: sai chữ ký 401, chưa cấu hình 503, đúng thì ghi từn
   const url = await moMay(t, { db: () => db, env: { FB_APP_SECRET: BI_MAT } });
   const s = JSON.stringify(BODY);
   const gui = (chuKy) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Hub-Signature-256': chuKy }, body: s });
+  const ghiTin = () => db.goi.filter(([ten]) => ten === 'nhan_tin_vao');   // bỏ lời đọc khoá HST (app_kenh_tat_ca)
   assert.strictEqual((await gui(ky('khac'))).status, 401);
-  assert.strictEqual(db.goi.length, 0);
+  assert.strictEqual(ghiTin().length, 0);
   const r = await gui(ky(s));
   assert.strictEqual(r.status, 200);
-  assert.deepStrictEqual(db.goi, [['nhan_tin_vao', { p_kenh: 'facebook', p_tai_khoan: '111', p_ma_su_kien: 'm.1', p_du_lieu: BODY.entry[0].messaging[0] }]]);
+  assert.deepStrictEqual(ghiTin(), [['nhan_tin_vao', { p_kenh: 'facebook', p_tai_khoan: '111', p_ma_su_kien: 'm.1', p_du_lieu: BODY.entry[0].messaging[0] }]]);
 
   const url2 = await moMay(t, { db: dbGia, env: {} });
   assert.strictEqual((await fetch(url2, { method: 'POST', body: s })).status, 503);

@@ -18,6 +18,7 @@ const { traLoi } = require('../helpers/loiSupabase');
 const { maHoa, giaiMa } = require('../helpers/maHoa');
 const { taoGraph } = require('../helpers/facebookGraph');
 const { taoZalo, docTokenZalo, ghiTokenZalo } = require('../helpers/zaloApi');
+const { taoAppKenh } = require('../helpers/appKenh');
 const { supabaseQuanTri } = require('../config/supabase');
 
 const Uuid = z.string().uuid();
@@ -61,17 +62,27 @@ const docCookie = (req, ten) => (req.headers.cookie || '').split(';').map((x) =>
 
 function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanTri } = {}) {
   const router = express.Router();
-  const graph = taoGraph({ env, goiMang });
+  const graph = taoGraph({ env, goiMang });            // việc chỉ cần token của Trang (đăng ký / huỷ webhook, kiểm App)
+  const app = taoAppKenh({ env, quanTri });
+  const graphHst = async (hst) => taoGraph({ env: await app.envHst(hst), goiMang });   // việc cần khoá app: theo HST (036)
+  // HST của công ty, đọc bằng quyền người dùng (RLS): công ty mình không thấy → null, không dò được HST khác
+  const hstThay = async (req, id) => {
+    if (!Uuid.safeParse(id).success) return null;
+    const { data } = await req.db.from('cong_ty').select('he_sinh_thai_id').eq('id', id).maybeSingle();
+    return data?.he_sinh_thai_id || null;
+  };
   const goc = () => (env.APP_URL || config.corsOrigins[0] || '').replace(/\/$/, '');
   const redirectUri = () => `${goc()}${DUONG_NGOAI.fbCallback}`;
-  const chuaCauHinh = () => (!graph.coDu() || !env.KHOA_TOKEN_KENH) && 'Máy chủ chưa cấu hình kết nối Facebook (FB_APP_ID, FB_APP_SECRET, KHOA_TOKEN_KENH)';
+  const chuaCauHinh = (g) => (!g.coDu() || !env.KHOA_TOKEN_KENH) && 'Chưa khai App ID / App Secret của Facebook (Cài đặt › Cấu hình app) hoặc máy chủ thiếu KHOA_TOKEN_KENH';
 
   // Thông tin để khai trong Meta / Zalo: URL webhook, URL quay về, tên miền; biến môi trường nào đã đặt (chỉ có / không, không lộ giá trị)
-  router.get('/cau-hinh', (req, res) => {
+  router.get('/cau-hinh', async (req, res) => {
+    const hst = await hstThay(req, req.query.cong_ty_id);
+    const envH = hst ? await app.envHst(hst) : env;   // khoá HST đã khai thì tính là có
     const web = goc();
     // địa chỉ công khai của API: tên miền riêng (API_URL_GOC, vd https://be.beppro.io.vn) > địa chỉ Render tự đặt > địa chỉ web
     const api = (env.API_URL_GOC || env.RENDER_EXTERNAL_URL || web).replace(/\/$/, '');
-    const co = (...ten) => Object.fromEntries(ten.map((t) => [t, Boolean(env[t])]));
+    const co = (...ten) => Object.fromEntries(ten.map((t) => [t, Boolean(envH[t])]));
     let mien = '';
     try { mien = new URL(web).hostname; } catch { /* APP_URL chưa đặt */ }
     res.json({
@@ -147,7 +158,8 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
   router.post('/facebook/bat-dau', async (req, res) => {
     const ct = Uuid.safeParse(req.body?.cong_ty_id);
     if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
-    const thieu = chuaCauHinh();
+    const g = await graphHst(await app.hstCongTy(ct.data));
+    const thieu = chuaCauHinh(g);
     if (thieu) return res.status(503).json({ loi: thieu });
     const q = await req.db.rpc('quan_ly_ket_noi', { p_cong_ty: ct.data });
     if (q.error) return traLoi(res, q.error);
@@ -156,7 +168,7 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
     const state = kyState({ u: req.user.id, c: ct.data, n, h: Date.now() + SONG_MS }, env);
     // cookie gắn với trình duyệt người bấm: ai nhận được link đăng nhập này cũng không nối Trang của mình vào công ty kẻ gửi
     res.cookie(COOKIE, n, { httpOnly: true, sameSite: 'lax', secure: goc().startsWith('https://'), maxAge: SONG_MS, path: '/api/connect/facebook' });
-    res.json({ url: graph.urlDangNhap(state, redirectUri()) });
+    res.json({ url: g.urlDangNhap(state, redirectUri()) });
   });
 
   router.get('/facebook/tam/:id', async (req, res) => {
@@ -174,13 +186,14 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
     const t = await db.rpc('ket_noi_tam_lay', { p_id: p.data.tam });
     if (t.error) return traLoi(res, t.error);
     if (!t.data || t.data.nguoi !== req.user.id) return res.status(410).json({ loi: 'Phiên kết nối đã hết hạn — bấm "Kết nối bằng Facebook" lại' });
+    const g = await graphHst(await app.hstCongTy(t.data.cong_ty_id));
     const ketQua = [];
     for (const id of p.data.trang) {
       const trang = t.data.trang.find((x) => x.id === id);
       if (!trang) { ketQua.push({ id, ok: false, loi: 'Trang không có trong danh sách vừa lấy' }); continue; }
       let token;
       try { token = giaiMa(trang.token, env); } catch (e) { ketQua.push({ id, ten: trang.ten, ok: false, loi: e.message }); continue; }
-      const kiem = await graph.kiemToken(token).catch(() => null);
+      const kiem = await g.kiemToken(token).catch(() => null);
       const luu = await db.rpc('luu_ket_noi_kenh', {      // service_role; DB kiểm quyền theo p_nguoi
         p_nguoi: req.user.id, p_cong_ty: t.data.cong_ty_id, p_id: null, p_kenh: 'facebook', p_tai_khoan: id, p_ten: trang.ten, p_module: p.data.module_id,
         p_dang_bat: true, p_token: trang.token, p_quyen: kiem?.quyen || [], p_het_han: kiem?.hetHan || null,
@@ -235,7 +248,7 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
   // Kiểm một Trang Facebook: máy chủ giải mã token, hỏi Facebook, chỉ trả kết quả (không bao giờ trả token)
   router.get('/:id/kiem', async (req, res) => {
     if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });
-    const k = await req.db.from('ket_noi_kenh').select('kenh, tai_khoan').eq('id', req.params.id).maybeSingle(); // RLS: chỉ người quản lý thấy
+    const k = await req.db.from('ket_noi_kenh').select('kenh, tai_khoan, he_sinh_thai_id').eq('id', req.params.id).maybeSingle(); // RLS: chỉ người quản lý thấy
     if (k.error) return traLoi(res, k.error);
     if (!k.data) return res.status(404).json({ loi: 'Không có kết nối này' });
     if (k.data.kenh !== 'facebook') return res.status(400).json({ loi: 'Chỉ kiểm được Trang Facebook' });
@@ -245,7 +258,7 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
     if (!tk.data) return res.json({ tokenOk: false, loi: 'Chưa có token — cần nối lại' });
     let token;
     try { token = giaiMa(tk.data, env); } catch { return res.json({ tokenOk: false, loi: 'Không giải mã được token (KHOA_TOKEN_KENH đã đổi?) — cần nối lại' }); }
-    res.json(await graph.kiemTrang(k.data.tai_khoan, token));
+    res.json(await (await graphHst(k.data.he_sinh_thai_id)).kiemTrang(k.data.tai_khoan, token));
   });
 
   router.post('/:id/go', async (req, res) => {
@@ -255,7 +268,7 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
     if (!k.data) return res.status(404).json({ loi: 'Không có kết nối này' });
     let canhBao = null;
     const tk = await quanTri().rpc('lay_token_kenh', { p_kenh: k.data.kenh, p_tai_khoan: k.data.tai_khoan });
-    if (tk.data && k.data.kenh === 'facebook' && graph.coDu()) {
+    if (tk.data && k.data.kenh === 'facebook') {
       try { await graph.huyWebhook(k.data.tai_khoan, giaiMa(tk.data, env)); } catch (e) { canhBao = `Đã gỡ ở QLCV2; Facebook chưa huỷ đăng ký: ${e.message}`; }
     }
     const { error } = await req.db.rpc('go_ket_noi_kenh', { p_id: req.params.id });
@@ -277,6 +290,55 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
     const cuoi = {};
     for (const x of t.data) cuoi[x.hoi_thoai_id] ||= x;   // đã sắp mới → cũ: dòng đầu là tin cuối
     res.json(h.data.map((x) => ({ ...x, tin_cuoi: cuoi[x.id] || null })));
+  });
+
+  // ── Khoá app Facebook của hệ sinh thái (036): chỉ quản trị HST; App Secret mã hoá rồi mới lưu, không bao giờ trả về ──
+  const hstCua = (req) => hstThay(req, req.query.cong_ty_id || req.body?.cong_ty_id);
+  router.get('/app', async (req, res) => {
+    const hst = await hstCua(req);
+    if (!hst) return res.status(400).json({ loi: 'Thiếu công ty' });
+    const { data, error } = await req.db.rpc('app_kenh_xem', { p_hst: hst, p_kenh: 'facebook' });   // DB kiểm quản trị HST
+    if (error) return traLoi(res, error);
+    res.json(data);
+  });
+  const AppFb = z.object({
+    cong_ty_id: Uuid,
+    app_id: z.string().trim().regex(/^[0-9]{5,30}$/, 'App ID là dãy số'),
+    app_secret: z.string().trim().regex(/^[0-9a-f]{32}$/i, 'App Secret là 32 ký tự (0-9, a-f)').nullable().default(null),   // null = giữ khoá cũ
+    login_config_id: z.string().trim().regex(/^([0-9]{5,30})?$/, 'Configuration ID là dãy số').nullable().default(null),
+  }).strict();
+  router.put('/app', async (req, res) => {
+    const p = AppFb.safeParse(req.body);
+    if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+    const hst = await hstThay(req, p.data.cong_ty_id);
+    if (!hst) return res.status(400).json({ loi: 'Không có công ty này' });
+    const quyen = await req.db.rpc('app_kenh_xem', { p_hst: hst, p_kenh: 'facebook' });   // kiểm quản trị HST TRƯỚC khi gọi Meta
+    if (quyen.error) return traLoi(res, quyen.error);
+    // không nhập App Secret mới mà đổi App ID → kiểm App ID mới với App Secret đã lưu
+    const cu = p.data.app_secret ? null : (await app.ds()).find((a) => a.hst === hst);
+    if (!p.data.app_secret && !quyen.data) return res.status(400).json({ loi: 'Nhập App Secret' });
+    const biMatKiem = p.data.app_secret || (cu && cu.FB_APP_ID !== p.data.app_id ? cu.FB_APP_SECRET : null);
+    if (biMatKiem) {
+      try { await graph.kiemApp(p.data.app_id, biMatKiem); } catch (e) { return res.status(400).json({ loi: `Meta không nhận App ID / App Secret này: ${e.message}` }); }
+    }
+    let biMat = null;
+    if (p.data.app_secret) {
+      try { biMat = maHoa(p.data.app_secret, env); } catch (e) { return res.status(503).json({ loi: e.message }); }
+    }
+    const { error } = await quanTri().rpc('app_kenh_luu', {   // service_role; DB kiểm quản trị HST theo p_nguoi
+      p_nguoi: req.user.id, p_hst: hst, p_kenh: 'facebook', p_app_id: p.data.app_id, p_bi_mat: biMat, p_login_config_id: p.data.login_config_id,
+    });
+    if (error) return traLoi(res, error);
+    app.xoaNho();
+    res.json({ ok: true });
+  });
+  router.delete('/app', async (req, res) => {
+    const hst = await hstCua(req);
+    if (!hst) return res.status(400).json({ loi: 'Thiếu công ty' });
+    const { error } = await req.db.rpc('app_kenh_xoa', { p_hst: hst, p_kenh: 'facebook' });
+    if (error) return traLoi(res, error);
+    app.xoaNho();
+    res.json({ ok: true });
   });
 
   // ── Kết nối Zalo OA: đăng nhập OA (PKCE) → chọn + nhập OA Secret Key (dùng kiểm chữ ký webhook) ──
@@ -336,7 +398,7 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
 
 /** Facebook chuyển về đây sau đăng nhập — công khai (không có phiên), tin state ký + cookie của đúng trình duyệt đã bấm. */
 function taoGoiLai({ env = process.env, goiMang = fetch, quanTri = supabaseQuanTri } = {}) {
-  const graph = taoGraph({ env, goiMang });
+  const app = taoAppKenh({ env, quanTri });
   const goc = () => (env.APP_URL || config.corsOrigins[0] || '').replace(/\/$/, '');
   // error chỉ là MÃ (web tự dịch) — không đưa chữ tự do lên URL, kẻo ai cũng gửi được link chèn câu lừa vào ô lỗi chính thức
   const ve = (res, q) => res.redirect(302, `${goc()}/modules/marketing/social?${new URLSearchParams({ channel: 'facebook', ...q })}`);
@@ -348,6 +410,7 @@ function taoGoiLai({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
     if (!c || c.length !== s.n.length || !crypto.timingSafeEqual(Buffer.from(c), Buffer.from(s.n))) return ve(res, { error: 'trinh_duyet' });
     if (req.query.error || !req.query.code) return ve(res, { error: 'huy' });
     try {
+      const graph = taoGraph({ env: await app.envHst(await app.hstCongTy(s.c)), goiMang });   // cùng app đã tạo link đăng nhập
       const tokenNguoi = await graph.doiCode(String(req.query.code), `${goc()}${DUONG_NGOAI.fbCallback}`);
       const trang = (await graph.dsTrang(tokenNguoi)).map((p) => ({ ...p, token: maHoa(p.token, env) }));
       if (!trang.length) return ve(res, { error: 'khong_trang' });
