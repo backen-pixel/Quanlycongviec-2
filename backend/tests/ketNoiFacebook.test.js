@@ -107,6 +107,7 @@ test('gọi lại: state giả / thiếu cookie đúng → về Marketing báo l
 
   r = await di({ state: st, code: 'c' }, 'qlcv_fb_ket_noi=non');
   assert.strictEqual(r.headers.get('location'), `https://qlcv.test/m/marketing/mang-xa-hoi?fb=${TAM}`);
+  assert.ok(m.goi.some((g) => g.url.includes('grant_type=fb_exchange_token') && g.url.includes('fb_exchange_token=user-tok')), 'đổi sang token dài hạn trước khi lấy Trang');
   const [ten, p] = qt.goi[0];
   assert.strictEqual(ten, 'ket_noi_tam_ghi');
   assert.strictEqual(p.p_nguoi, 'u1');

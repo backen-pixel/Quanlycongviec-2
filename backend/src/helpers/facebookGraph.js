@@ -37,7 +37,9 @@ function taoGraph({ env = process.env, goiMang = fetch } = {}) {
     /** code → token người dùng (chỉ ở máy chủ, dùng App Secret). */
     async doiCode(code, redirectUri) {
       const d = await goi('/oauth/access_token', { thamSo: { client_id: env.FB_APP_ID, client_secret: env.FB_APP_SECRET, redirect_uri: redirectUri, code } });
-      return d.access_token;
+      // đổi sang token dài hạn: token Trang lấy từ token người dùng dài hạn thì không hết hạn (từ token ngắn hạn chỉ ~1 giờ)
+      const dai = await goi('/oauth/access_token', { thamSo: { grant_type: 'fb_exchange_token', client_id: env.FB_APP_ID, client_secret: env.FB_APP_SECRET, fb_exchange_token: d.access_token } });
+      return dai.access_token;
     },
     /** Các Trang người dùng quản lý, kèm page token: [{ id, ten, tasks, token }] (tối đa 500). */
     async dsTrang(tokenNguoiDung) {
