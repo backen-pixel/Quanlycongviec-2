@@ -137,7 +137,8 @@ end $$;
 
 -- ── Công ty không dùng Sản xuất: duyệt báo lỗi rõ, không bàn giao ──
 select pg_temp.la('00000000-0000-0000-0000-000000023001');
-select public.dat_cong_ty_module(pg_temp.v('m_san_xuat'), '{}');
+-- 031: công ty rời Khối Sản xuất (thay dat_cong_ty_module cũ)
+select public.dat_khoi((select id from public.khoi where he_sinh_thai_id = '30000000-0000-0000-0000-000000023a01' and ma = 'san_xuat'), null, '{}');
 select pg_temp.la('00000000-0000-0000-0000-000000023003');
 do $$ declare v uuid; begin
   v := public.tao_ban_ghi('10000000-0000-0000-0000-000000023a01', pg_temp.v('m_crm'), '{"tieu_de": "Đơn 3"}');

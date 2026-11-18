@@ -17,10 +17,10 @@ function supabaseMoi() {
 }
 
 /** Client chạy bằng quyền của người dùng đang gọi API. */
-function supabaseCua(token) {
+function supabaseCua(token, themHeader = {}) {
   return createClient(config.supabaseUrl, config.supabasePublishableKey, {
     ...tuyChon,
-    global: { headers: { Authorization: `Bearer ${token}` } },
+    global: { headers: { ...themHeader, Authorization: `Bearer ${token}` } },
   });
 }
 

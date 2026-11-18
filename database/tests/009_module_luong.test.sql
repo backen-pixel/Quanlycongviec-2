@@ -29,8 +29,8 @@ insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro) values
 create temp table g (k text primary key, v text);
 grant all on g to authenticated;
 do $$ begin
-  assert (select count(*) from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-0000000009a1' and co_san) = 3,
-    'HST mới có sẵn CRM, Sản xuất, LĐVC';
+  assert (select count(*) from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-0000000009a1' and co_san) = 4,
+    'HST mới có sẵn Marketing (029), CRM, Sản xuất, LĐVC';
   assert (select count(*) from public.module_buoc b join public.module m on m.id = b.module_id
           where m.he_sinh_thai_id = '30000000-0000-0000-0000-0000000009a1' and m.ma = 'crm') = 5, 'CRM có 5 giai đoạn mẫu';
   insert into g select 'crm', id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-0000000009a1' and ma = 'crm';

@@ -20,3 +20,21 @@ test('đầu vào do mô hình sinh ra được kiểm trước khi chạy', () 
   assert.ok(!THEO_TEN.tim_nhan_vien.schema.safeParse({}).success);
   assert.ok(!THEO_TEN.phep_cua_toi.schema.safeParse({ nam: 'năm nay' }).success);
 });
+
+test('viec_dang_mo: bỏ giá trị tiền và mã nội bộ, che SĐT trong bình luận', async () => {
+  const chiTiet = {
+    cong_ty_id: 'ct1', so: 7, tieu_de: 'Tủ bếp chị Lan', mo_ta: 'Gọi 0912345678', gia_tri: 150000000, phu_trach: 'An', han_chot: '2026-12-01',
+    nguoi: [{ id: 'n1', ho_ten: 'Bình', vai: 'tham_gia' }], quyen: { sua: true, chuyen_buoc: false, xem_tien: true },
+    lien_ket: [{ id: 'x', module_ma: 'sx', mo_duoc: true, chieu: 'di', module: 'Sản xuất', buoc: 'Cắt' }],
+    cho_duyet: [{ id: 'y', trang_thai: 'cho' }], dong_thoi_gian: [{ loai: 'binh_luan', noi_dung: 'sđt khách 0987 654 321' }],
+  };
+  const chuoi = { select: () => chuoi, eq: () => chuoi, in: () => chuoi,
+    limit: async () => ({ data: [{ id: 'b1', so: 7, phu_trach_id: null, module: { ten: 'CRM', ma: 'crm' }, buoc: { ten: 'Báo giá' } }] }) };
+  chuoi.in = async () => ({ data: [] });
+  const db = { rpc: async () => ({ data: chiTiet }), from: () => chuoi };
+  const ra = await THEO_TEN.viec_dang_mo.chay({ db, banGhiId: 'b1', congTyId: 'ct1' }, {});
+  assert.ok(!ra.includes('150000000') && !ra.includes('gia_tri') && !ra.includes('xem_tien'), 'không lộ tiền');
+  assert.ok(!ra.includes('0912345678') && !ra.includes('0987 654 321') && ra.includes('[SĐT]'));
+  assert.ok(ra.includes('"giai_doan":"Báo giá"') && ra.includes('"link":"/m/crm?mo=b1"'));
+  assert.match(await THEO_TEN.viec_dang_mo.chay({ db }, {}), /không mở việc nào/);
+});

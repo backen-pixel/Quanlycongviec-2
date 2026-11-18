@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { CalendarClock, Columns3, Eye, EyeOff, List, Loader2, Plus, Search, X } from 'lucide-react';
+import { CalendarClock, Columns3, Eye, EyeOff, List, Loader2, Plus, Search, Share2, X } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { homNay, ngayCuaLuc, ngayVN } from '../lib/dinhDang';
@@ -135,7 +135,10 @@ export default function ModulePage() {
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
           <input type="search" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm tiêu đề, #số, người phụ trách" aria-label="Tìm bản ghi" className="o-nhap !h-9 pl-9 text-[13px]" />
         </label>
-        {coTao && <button onClick={() => setTao(true)} className="nut nut-chinh ml-auto"><Plus className="size-4" aria-hidden />Tạo mới</button>}
+        <div className="ml-auto flex gap-2">
+          {ma === 'marketing' && <Link to="/m/marketing/mang-xa-hoi" className="nut nut-phu" aria-label="Mạng xã hội"><Share2 className="size-4" aria-hidden /><span className="max-sm:sr-only">Mạng xã hội</span></Link>}
+          {coTao && <button onClick={() => setTao(true)} data-huong-dan="tao-ban-ghi" className="nut nut-chinh"><Plus className="size-4" aria-hidden />Tạo mới</button>}
+        </div>
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <HopLoc khoa={`module.${ma}`} tieuDe="Bộ lọc" rong={300} onXoa={() => setLoc('tat_ca')}

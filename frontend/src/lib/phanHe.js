@@ -1,7 +1,7 @@
 import { useLocation } from 'react-router-dom';
 import {
-  Boxes, CalendarDays, CalendarOff, CalendarClock, ClipboardList, Columns3, Factory, Handshake, History, Landmark, List, LogIn, Network,
-  Receipt, Settings, ShieldCheck, Store, Truck, UserPlus, Users, Wallet, Workflow,
+  Boxes, CalendarCheck, CalendarDays, CalendarOff, CalendarClock, ClipboardList, Columns3, Factory, Handshake, History, Landmark, List, LogIn, Megaphone, Network,
+  Receipt, Settings, Share2, ShieldCheck, Store, Truck, UserPlus, Users, Wallet, Workflow,
 } from 'lucide-react';
 import { useAuth } from './auth';
 import { useModules } from './module';
@@ -14,7 +14,7 @@ import { useModules } from './module';
 const NHAN_SU = {
   ma: 'nhan_su', ten: 'Nhân sự', phu: 'Hồ sơ · nghỉ phép · lương', icon: Users, mau: 'xanh', vao: '/nhan-vien',
   moTa: 'Hồ sơ 360°, cơ cấu tổ chức, nghỉ phép, lịch làm việc, bảng lương, thuế & bảo hiểm.',
-  duong: ['/nhan-vien', '/chuc-danh', '/to-chuc', '/nghi-phep', '/lich-lam-viec', '/bang-luong', '/thue'],
+  duong: ['/nhan-vien', '/chuc-danh', '/to-chuc', '/nghi-phep', '/lich-lam-viec', '/bao-cao-ngay', '/bang-luong', '/thue'],
   nhom: [
     { ten: 'Hồ sơ nhân sự', muc: [
       { to: '/nhan-vien', nhan: 'Danh sách nhân viên', icon: Users, end: true, chinh: true, nhanNgan: 'Nhân viên' },
@@ -25,6 +25,7 @@ const NHAN_SU = {
     { ten: 'Nghỉ phép & lịch', muc: [
       { to: '/nghi-phep', nhan: 'Nghỉ phép', icon: CalendarOff, chinh: true },
       { to: '/lich-lam-viec', nhan: 'Lịch làm việc & Ngày lễ', icon: CalendarDays },
+      { to: '/bao-cao-ngay', nhan: 'Báo cáo hằng ngày', icon: CalendarCheck },
       { nhan: 'Chấm công', icon: ClipboardList, sapCo: true },
     ] },
     { ten: 'Lương & thuế', muc: [
@@ -53,7 +54,7 @@ const HE_THONG = {
   ],
 };
 // Biểu tượng module nghiệp vụ có sẵn; module tự tạo dùng Boxes.
-export const ICON_MODULE = { crm: Handshake, san_xuat: Factory, ldvc: Truck };
+export const ICON_MODULE = { marketing: Megaphone, crm: Handshake, san_xuat: Factory, ldvc: Truck };
 export const KIEU_XEM = [['kanban', 'Bảng Kanban', Columns3], ['ds', 'Danh sách', List], ['hoat_dong', 'Hoạt động', CalendarClock]];
 export const SAP_CO = [
   { ten: 'Tài chính & Kế toán', phu: 'Dòng tiền · hoá đơn', icon: Landmark, moTa: 'Thu chi, công nợ, hoá đơn điện tử, quyết toán thuế.' },
@@ -80,7 +81,11 @@ export function usePhanHe() {
     ...dsModule.map((m) => ({
       ma: `m:${m.ma}`, maModule: m.ma, ten: m.ten, phu: 'Kanban · danh sách · hoạt động', moTa: m.mo_ta, icon: ICON_MODULE[m.ma] || Boxes, mau: m.mau,
       vao: `/m/${m.ma}`, duong: [`/m/${m.ma}`],
-      nhom: [{ ten: 'Kiểu xem', muc: KIEU_XEM.map(([k, t, icon]) => ({ to: `/m/${m.ma}?che=${k}`, che: k, nhan: t, icon, chinh: true, nhanNgan: t.replace('Bảng ', '') })) }],
+      nhom: [
+        { ten: 'Kiểu xem', muc: KIEU_XEM.map(([k, t, icon]) => ({ to: `/m/${m.ma}?che=${k}`, che: k, nhan: t, icon, chinh: true, nhanNgan: t.replace('Bảng ', '') })) },
+        // Marketing (khối chung): trang nối Facebook / Zalo lấy lead về
+        ...(m.ma === 'marketing' ? [{ ten: 'Kênh', muc: [{ to: '/m/marketing/mang-xa-hoi', nhan: 'Mạng xã hội', icon: Share2 }] }] : []),
+      ],
     })),
     loc(HE_THONG),
   ];

@@ -120,9 +120,9 @@ export default function DanhSachNhanVien() {
       <DauTrang duong={['Nhân sự', 'Quản trị nhân lực', 'Danh mục nhân sự']} tieuDe="Quản lý Hồ sơ Nhân sự"
         phu={kq && <span className="so flex items-center gap-1.5 rounded-full bg-accent-50 px-3 py-1 text-sm font-semibold text-navy-800"><span className="size-1.5 rounded-full bg-accent-600" aria-hidden />{tk.dang_lam} nhân sự</span>}>
         <MenuHangLoat chon={chon} ds={ds} congTy={congTy} xong={() => setLanTai((x) => x + 1)} />
-        {coQuyen('nhan_vien.them') && <button onClick={() => setMoNhap(true)} className="nut nut-phu !bg-accent-50 !text-navy-800 !border-blue-100"><FileSpreadsheet className="size-4" aria-hidden /> Nhập Excel/CSV</button>}
+        {coQuyen('nhan_vien.them') && <button onClick={() => setMoNhap(true)} data-huong-dan="nhap-csv-nhan-vien" className="nut nut-phu !bg-accent-50 !text-navy-800 !border-blue-100"><FileSpreadsheet className="size-4" aria-hidden /> Nhập Excel/CSV</button>}
         <button onClick={() => taiFile('/nhan-vien/xuat', thamSoXuat, 'bao-cao-nhan-su.csv')} className="nut nut-phu !bg-accent-50 !text-navy-800 !border-blue-100"><Download className="size-4" aria-hidden /> Xuất báo cáo</button>
-        {coQuyen('nhan_vien.them') && <Link to="/nhan-vien/them" className="nut nut-chinh"><UserPlus className="size-4" aria-hidden /> Thêm mới nhân sự</Link>}
+        {coQuyen('nhan_vien.them') && <Link to="/nhan-vien/them" data-huong-dan="them-nhan-vien" className="nut nut-chinh"><UserPlus className="size-4" aria-hidden /> Thêm mới nhân sự</Link>}
       </DauTrang>
 
       <div className="hien-dan mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">

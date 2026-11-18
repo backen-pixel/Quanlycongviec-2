@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
-import { ArrowLeft, Loader2, RotateCcw, Send, Sparkles } from 'lucide-react';
-import api, { lamMoiPhien, layToken } from '../../lib/api';
+import { ArrowLeft, Loader2, MapPin, RotateCcw, Send, Sparkles } from 'lucide-react';
+import { lamMoiPhien, layToken } from '../../lib/api';
+import { chieuSang, useTinhTrangAi } from '../../lib/ai';
 import { useAuth } from '../../lib/auth';
 
-const GOI_Y = ['Việc của tôi đang mở?', 'Tuần này ai nghỉ phép?', 'Tôi còn bao nhiêu ngày phép?', 'Ai quản lý các phòng ban?'];
+const GOI_Y = ['Việc của tôi đang mở?', 'Tuần này ai nghỉ phép?', 'Xin nghỉ phép ở đâu?', 'Ai quản lý các phòng ban?'];
 const khoaLuu = (ct) => `tro-ly-ai.${ct}`;
 
 // Hiển thị chữ của AI an toàn (không dùng HTML): **đậm**, [tên](/đường-dẫn-nội-bộ), dòng gạch đầu dòng.
@@ -50,15 +51,34 @@ async function hoi(body, onSuKien) {
 }
 
 /** Trợ lý AI trong bong bóng chat — chỉ đọc, chạy bằng quyền người dùng (backend kiểm, DB ghi sổ). */
-export default function TroLyAI({ quayLai }) {
+/** Thẻ "Dẫn tôi tới": chuyển trang rồi chiếu sáng nút cần bấm (điện thoại: đóng khung chat để thấy nút). */
+function TheDanDuong({ dan, dong }) {
+  const di = useNavigate();
+  const [baoLoi, setBaoLoi] = useState('');
+  async function diToi() {
+    setBaoLoi('');
+    di(dan.duong_dan);
+    if (window.matchMedia('(max-width: 767px)').matches) dong?.();
+    if (dan.nut && !(await chieuSang(dan.nut))) setBaoLoi('Đã mở màn hình nhưng không thấy nút cần bấm — có thể bạn chưa có quyền, hoặc cần cuộn / chọn thêm.');
+  }
+  return (
+    <div className="mt-1.5 rounded-xl border border-violet-200 bg-white p-2">
+      <button onClick={diToi} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[12.5px] font-semibold text-violet-700 hover:bg-violet-50">
+        <MapPin className="size-4 shrink-0" aria-hidden /><span className="min-w-0 flex-1">Dẫn tôi tới: {dan.viec}</span></button>
+      {baoLoi && <p className="px-2 pt-1 text-[11.5px] text-amber-700">{baoLoi}</p>}
+    </div>
+  );
+}
+
+export default function TroLyAI({ quayLai, dong }) {
   const { congTy } = useAuth();
-  const [tt, setTt] = useState(null);
+  const { pathname, search } = useLocation();
+  const tt = useTinhTrangAi(congTy?.id);
   const [ds, setDs] = useState(() => { try { return JSON.parse(sessionStorage.getItem(khoaLuu(congTy?.id)) || '[]'); } catch { return []; } });
   const [o, setO] = useState('');
   const [dang, setDang] = useState(null); // { chu, cong_cu }
   const cuoi = useRef(null);
 
-  useEffect(() => { api.get('/ai/tinh-trang', { params: { cong_ty_id: congTy.id } }).then((r) => setTt(r.data)).catch(() => setTt({ san_sang: false, ly_do: 'Không kiểm được trạng thái AI' })); }, [congTy.id]);
   useEffect(() => { try { sessionStorage.setItem(khoaLuu(congTy.id), JSON.stringify(ds.slice(-30))); } catch { /* chế độ riêng tư */ } }, [ds, congTy.id]);
   useEffect(() => { cuoi.current?.scrollIntoView({ block: 'end' }); }, [ds, dang]);
 
@@ -69,18 +89,22 @@ export default function TroLyAI({ quayLai }) {
     const moi = [...ds, { vai: 'nguoi', noi_dung: q }];
     setDs(moi);
     setDang({ chu: '', cong_cu: null });
-    let chu = ''; let loi = null;
+    let chu = ''; let loi = null; let dan = null;
+    // ngữ cảnh: màn đang xem + việc đang mở (?mo= trên trang module) — chỉ đường dẫn và mã, không gửi nội dung màn hình
+    const mo = pathname.startsWith('/m/') ? new URLSearchParams(search).get('mo') : null;
+    const nguCanh = { duong_dan: pathname, ...(mo && /^[0-9a-f-]{36}$/i.test(mo) && { ban_ghi_id: mo }) };
     // chỉ gửi các cặp hỏi–đáp trọn vẹn (bỏ câu trả lời lỗi) để hội thoại xen kẽ
     let lichSu = moi.filter((m, i, a) => !m.loi && !(m.vai === 'nguoi' && a[i + 1]?.vai === 'nguoi')).slice(-19);
     if (lichSu[0]?.vai === 'ai') lichSu = lichSu.slice(1);
     try {
-      await hoi({ cong_ty_id: congTy.id, tin_nhan: lichSu.map(({ vai, noi_dung }) => ({ vai, noi_dung })) }, (su, d) => {
+      await hoi({ cong_ty_id: congTy.id, tin_nhan: lichSu.map(({ vai, noi_dung }) => ({ vai, noi_dung })), ngu_canh: nguCanh }, (su, d) => {
         if (su === 'chu') { chu += d.t; setDang({ chu, cong_cu: null }); }
+        if (su === 'dan_duong') dan = d;
         if (su === 'cong_cu') setDang((x) => ({ ...x, cong_cu: d.nhan }));
         if (su === 'loi') loi = d.loi;
       });
     } catch (e) { loi = e.message; }
-    setDs([...moi, chu.trim() ? { vai: 'ai', noi_dung: chu.trim(), ...(loi && { canh_bao: loi }) } : { vai: 'ai', noi_dung: loi || 'Không có câu trả lời', loi: true }]);
+    setDs([...moi, chu.trim() ? { vai: 'ai', noi_dung: chu.trim(), ...(loi && { canh_bao: loi }), ...(dan && { dan }) } : { vai: 'ai', noi_dung: loi || 'Không có câu trả lời', loi: true }]);
     setDang(null);
   }
 
@@ -100,7 +124,7 @@ export default function TroLyAI({ quayLai }) {
         {!ds.length && sanSang && (
           <div className="px-1 pt-4 text-center">
             <Sparkles className="mx-auto size-8 text-cham-500" aria-hidden />
-            <p className="mt-2 text-[13.5px] font-semibold">Hỏi về đồng nghiệp, việc, nghỉ phép, cơ cấu công ty</p>
+            <p className="mt-2 text-[13.5px] font-semibold">Hỏi về đồng nghiệp, việc, nghỉ phép — hoặc "làm X ở đâu"</p>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               {GOI_Y.map((g) => <button key={g} onClick={() => gui(g)} className="rounded-full bg-accent-50 px-3 py-1.5 text-[12.5px] font-medium text-accent-700 hover:bg-accent-100">{g}</button>)}
             </div>
@@ -112,6 +136,7 @@ export default function TroLyAI({ quayLai }) {
               m.vai === 'nguoi' ? 'bg-accent-600 text-white' : m.loi ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-800')}>
               {m.vai === 'ai' && !m.loi ? <NoiDung chu={m.noi_dung} /> : <p className="whitespace-pre-wrap">{m.noi_dung}</p>}
               {m.canh_bao && <p className="text-[12px] text-amber-700">⚠ {m.canh_bao}</p>}
+              {m.dan && <TheDanDuong dan={m.dan} dong={dong} />}
             </div>
           </div>
         ))}
@@ -135,9 +160,6 @@ export default function TroLyAI({ quayLai }) {
           <button disabled={!o.trim() || !!dang || !sanSang} className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-600 text-white disabled:opacity-40" aria-label="Gửi câu hỏi">
             {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}</button>
         </div>
-        <p className="mt-1.5 px-1 text-[10.5px] leading-snug text-slate-400">
-          Câu hỏi và dữ liệu tra cứu được gửi tới Claude (Anthropic) để xử lý. Đừng nhập lương, CCCD, số tài khoản. AI có thể sai — kiểm lại trước khi dùng.
-        </p>
       </form>
     </div>
   );

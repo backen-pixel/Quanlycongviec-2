@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, CircleDollarSign, Loader2, MessageSquare, Pencil, Plus, Send, ShieldCheck, Sparkles, Users, Workflow, X, XCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CircleDollarSign, Loader2, MessageSquare, Pencil, Plus, Send, ShieldCheck, Sparkles, Users, WandSparkles, Workflow, X, XCircle } from 'lucide-react';
+import { useAuth } from '../../lib/auth';
+import { useTinhTrangAi } from '../../lib/ai';
+import { DongChay } from '../luong/LanChay';
 import api, { loiCua } from '../../lib/api';
 import { chuCaiDau, gioNgayVN, ngayVN } from '../../lib/dinhDang';
 import ONgay from '../ONgay';
 import { ketThuc, tien, UU_TIEN } from '../../lib/module';
 import { BaoLoi, ChuCai } from '../HuyHieu';
+import { ChiaLead, KhoiHoiThoai, KhoiKhach } from './KhoiKhach';
 
 const TEN_COT = { tieu_de: 'tiêu đề', mo_ta: 'mô tả', phu_trach_id: 'người phụ trách', han_chot: 'hạn chót', uu_tien: 'ưu tiên',
   phong_ban_id: 'phòng ban', khu_vuc_id: 'khu vực' };
@@ -114,12 +118,40 @@ function QuyTrinh({ d, goi, dong }) {
   );
 }
 
+/** Nhật ký quy trình của việc này (025): các bước luồng đã chạy — để biết vì sao chưa bàn giao / chưa nhắc. Ẩn khi trống. */
+function NhatKyQuyTrinh({ id, lanTai }) {
+  const [ds, setDs] = useState([]);
+  const [mo, setMo] = useState(false);
+  useEffect(() => { api.get('/luong/nhat-ky', { params: { ban_ghi_id: id } }).then((r) => setDs(r.data)).catch(() => setDs([])); }, [id, lanTai]);
+  if (!ds.length) return null;
+  const hien = mo ? ds : ds.slice(0, 3);
+  return (
+    <div className="the p-4">
+      <h3 className="mb-2 flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-slate-500"><Workflow className="size-3.5" aria-hidden />Nhật ký quy trình</h3>
+      <ul className="space-y-1.5">{hien.map((r) => <DongChay key={r.id} r={r} />)}</ul>
+      {ds.length > 3 && <button onClick={() => setMo(!mo)} className="mt-2 text-[12px] font-semibold text-accent-700 hover:underline">{mo ? 'Thu gọn' : `Xem cả ${ds.length} bước`}</button>}
+    </div>
+  );
+}
+
 export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
   const [bl, setBl] = useState('');
   const [dang, setDang] = useState(false);
   const [suaTen, setSuaTen] = useState(false);
+  const { congTy } = useAuth();
+  const aiSan = useTinhTrangAi(congTy?.id)?.san_sang;
+  const [ai, setAi] = useState({}); // { dang: 'tom_tat' | 'binh_luan', tom_tat, loi }
+  // AI viết hộ: chỉ trả chữ — tóm tắt hiện trong khung, bình luận điền vào ô để người dùng sửa rồi tự bấm gửi
+  async function vietAi(kieu) {
+    setAi((x) => ({ ...x, dang: kieu, loi: '' }));
+    try {
+      const r = await api.post('/ai/viet', { ban_ghi_id: id, kieu, ...(kieu === 'binh_luan' && bl.trim() && { y: bl.trim().slice(0, 1000) }) });
+      if (kieu === 'binh_luan') setBl(r.data.chu); else setAi((x) => ({ ...x, tom_tat: r.data.chu }));
+      setAi((x) => ({ ...x, dang: null }));
+    } catch (e) { setAi((x) => ({ ...x, dang: null, loi: loiCua(e) })); }
+  }
 
   const tai = useCallback(() => api.get(`/ban-ghi/${id}`).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e))), [id]);
   useEffect(() => { setD(null); setLoi(''); tai(); }, [tai]);
@@ -164,6 +196,9 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
           {d && (
             <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
               <section className="space-y-4">
+                {module.ma === 'marketing' && q.chot && !d.ket_thuc_luc && <ChiaLead id={id} xong={() => { tai(); daDoi(); }} />}
+                {module.chuc_nang?.hoi_thoai && <KhoiHoiThoai id={id} lanTai={d.cap_nhat_luc} />}
+                {module.chuc_nang?.doi_tac && <KhoiKhach id={id} duocSua={q.sua} lanTai={d.cap_nhat_luc} />}
                 <div className="the space-y-3 p-4">
                   <h3 className="text-[12px] font-bold uppercase tracking-wide text-slate-500">Thông tin</h3>
                   <fieldset disabled={!q.sua || dang} className="grid gap-3 sm:grid-cols-2">
@@ -209,15 +244,32 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                   <p className="mt-3 text-[11.5px] text-slate-500">Tạo bởi {d.nguoi_tao_ten || '—'} · {luc(d.tao_luc)}{d.ket_thuc_luc && ` · Kết thúc ${ngayVN(d.ket_thuc_luc.slice(0, 10))}`}</p>
                 </div>
                 <QuyTrinh d={d} goi={goi} dong={dong} />
+                <NhatKyQuyTrinh id={id} lanTai={d.cap_nhat_luc} />
               </section>
 
               <section className="the flex min-h-[320px] flex-col p-4">
-                <h3 className="mb-3 text-[12px] font-bold uppercase tracking-wide text-slate-500">Dòng thời gian</h3>
+                <div className="mb-3 flex items-center gap-2">
+                  <h3 className="flex-1 text-[12px] font-bold uppercase tracking-wide text-slate-500">Dòng thời gian</h3>
+                  {aiSan && <button onClick={() => vietAi('tom_tat')} disabled={!!ai.dang}
+                    className="flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-[12px] font-semibold text-violet-700 hover:bg-violet-100 disabled:opacity-50">
+                    {ai.dang === 'tom_tat' ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Sparkles className="size-3.5" aria-hidden />}Tóm tắt</button>}
+                </div>
+                {ai.loi && <p className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-[12.5px] text-rose-700">{ai.loi}</p>}
+                {ai.tom_tat && (
+                  <div className="mb-4 rounded-xl border border-violet-200 bg-violet-50/60 p-3 text-[13px]">
+                    <div className="mb-1 flex items-center gap-1.5 text-[11.5px] font-semibold text-violet-700"><Sparkles className="size-3.5" aria-hidden />Tóm tắt bởi AI — có thể sai, kiểm lại
+                      <button onClick={() => setAi((x) => ({ ...x, tom_tat: null }))} className="ml-auto rounded p-0.5 hover:bg-violet-100" aria-label="Đóng tóm tắt"><X className="size-3.5" /></button></div>
+                    <p className="whitespace-pre-wrap leading-relaxed text-slate-700">{ai.tom_tat}</p>
+                  </div>
+                )}
                 <form onSubmit={async (e) => { e.preventDefault(); if (bl.trim() && await goi(() => api.post(`/ban-ghi/${id}/binh-luan`, { noi_dung: bl }))) setBl(''); }}
                   className="mb-4 flex items-end gap-2">
                   <textarea rows={2} value={bl} onChange={(e) => setBl(e.target.value)} maxLength={5000} placeholder="Viết bình luận…"
                     onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form.requestSubmit(); }}
                     className="o-nhap !h-auto flex-1 py-2" aria-label="Bình luận" />
+                  {aiSan && <button type="button" onClick={() => vietAi('binh_luan')} disabled={!!ai.dang} title={bl.trim() ? 'AI viết lại ý bạn đã gõ cho rõ ràng' : 'AI soạn nháp bình luận từ tình hình việc'}
+                    className="nut nut-phu !h-10 !px-3 text-violet-700" aria-label="Soạn bình luận bằng AI">
+                    {ai.dang === 'binh_luan' ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <WandSparkles className="size-4" aria-hidden />}</button>}
                   <button disabled={dang || !bl.trim()} className="nut nut-chinh !h-10" aria-label="Gửi bình luận"><Send className="size-4" aria-hidden /></button>
                 </form>
                 <DongThoiGian ds={d.dong_thoi_gian} />

@@ -6,13 +6,14 @@ import {
   useEdgesState, useNodesState, useReactFlow,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { ArrowLeft, CheckCircle2, ListChecks, Loader2, Lock, Rocket } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, History, ListChecks, Loader2, Lock, Rocket } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useCay } from '../lib/useCay';
 import { BaoLoi } from '../components/HuyHieu';
 import { LOAI_NUT, LuongCtx } from '../components/luong/NutLuong';
 import BangCauHinh from '../components/luong/BangCauHinh';
+import LanChay from '../components/luong/LanChay';
 import { CANH_MAC_DINH, MAU, NUT_LOGIC, cauHinhMoi, iconModule, ma } from '../components/luong/mau';
 import { gioCuaLuc } from '../lib/dinhDang';
 
@@ -68,6 +69,7 @@ function BanVe() {
   const [dsLoi, setDsLoi] = useState(null); // kết quả kiểm tra
   const [luu, setLuu] = useState({ tt: 'xong', luc: null }); // tt: xong | dang | loi
   const [tb, setTb] = useState('');
+  const [moLanChay, setMoLanChay] = useState(false);
   const daLuu = useRef(null);
   const khung = useRef(null);
 
@@ -174,6 +176,8 @@ function BanVe() {
           </div>
         </div>
         <div className="ml-auto flex gap-2">
+          {moiNhat && <button onClick={() => { setChon(null); setMoLanChay((x) => !x); }} aria-pressed={moLanChay}
+            className={clsx('nut nut-phu', moLanChay && '!border-accent-600 !text-accent-700')}><History className="size-4" aria-hidden />Lần chạy</button>}
           <button onClick={kiemTra} className="nut nut-phu"><ListChecks className="size-4" aria-hidden />Kiểm tra</button>
           {!chiDoc && <button onClick={phatHanh} className="nut nut-chinh">{luu.tt === 'dang' ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Rocket className="size-4" aria-hidden />}Phát hành</button>}
         </div>
@@ -204,6 +208,8 @@ function BanVe() {
               <div className="mb-1 text-base font-semibold text-navy-900">Canvas trống</div>Kéo một module (CRM, Sản xuất…) từ hộp bên trái vào đây để bắt đầu.</div>
           </div>
         )}
+        {!muc && moLanChay && <LanChay luongId={id} dong={() => setMoLanChay(false)}
+          chonNut={(nid) => { if (nodes.some((n) => n.id === nid)) { setNodes((ds) => ds.map((n) => ({ ...n, selected: n.id === nid }))); fitView({ nodes: [{ id: nid }], maxZoom: 1, duration: 300 }); } }} />}
         {muc && <BangCauHinh chon={{ kieu: chon.kieu, muc }} nodes={nodes} dsModule={dsModule} dsVaiTro={dsVaiTro}
           dsCongTy={(cay?.cong_ty || []).filter((c) => c.he_sinh_thai_id === hst && c.dang_hoat_dong)} chiDoc={chiDoc}
           suaNut={suaNut} suaCanh={suaCanh} dong={() => setChon(null)}

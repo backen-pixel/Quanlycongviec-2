@@ -1,0 +1,69 @@
+/** Hộp thư mạng xã hội (033): danh sách hội thoại, đọc, trả lời khách. Quyền do hàm SQL kiểm (xem / sửa thẻ lead). */
+const express = require('express');
+const { z } = require('zod');
+const { traLoi } = require('../helpers/loiSupabase');
+
+const router = express.Router();
+const Uuid = z.string().uuid();
+const id404 = (req, res) => (Uuid.safeParse(req.params.id).success ? null : res.status(404).json({ loi: 'Không tìm thấy' }));
+
+router.get('/', async (req, res) => {
+  const p = z.object({ cong_ty_id: Uuid, tim: z.string().trim().max(100).optional(), chua_doc: z.enum(['1', '0']).optional(),
+    kenh: z.enum(['facebook', 'zalo']).optional() }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty' });
+  const { data, error } = await req.db.rpc('hop_thu', { p_cong_ty: p.data.cong_ty_id, p_tim: p.data.tim || null, p_chua_doc: p.data.chua_doc === '1', p_kenh: p.data.kenh ?? null });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+// Danh bạ: khách đã nhắn qua kênh mà mình xem được (50 / trang)
+router.get('/danh-ba', async (req, res) => {
+  const p = z.object({ cong_ty_id: Uuid, kenh: z.enum(['facebook', 'zalo']), tim: z.string().trim().max(100).optional(),
+    bo_qua: z.coerce.number().int().min(0).max(100000).optional() }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty hoặc kênh' });
+  const { data, error } = await req.db.rpc('danh_ba_kenh', { p_cong_ty: p.data.cong_ty_id, p_kenh: p.data.kenh, p_tim: p.data.tim || null, p_bo_qua: p.data.bo_qua ?? 0 });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+const KhachSua = z.object({
+  cong_ty_id: Uuid,
+  ten: z.string().trim().min(1, 'Nhập tên khách').max(200).optional(),
+  sdt: z.string().trim().max(30).nullable().optional(),
+  email: z.string().trim().email('Email không hợp lệ').max(200).nullable().or(z.literal('').transform(() => null)).optional(),
+  ghi_chu: z.string().trim().max(2000).nullable().optional(),
+}).strict();
+router.patch('/khach/:id', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = KhachSua.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: p.error.issues[0].message });
+  const { cong_ty_id: ct, ...duLieu } = p.data;
+  const { error } = await req.db.rpc('luu_doi_tac', { p_cong_ty: ct, p_id: req.params.id, p_du_lieu: duLieu });  // sua_duoc_doi_tac kiểm quyền
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
+router.get('/:id', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('hop_thu_chi_tiet', { p_id: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+router.post('/:id/da-doc', async (req, res) => {
+  if (id404(req, res)) return;
+  const { error } = await req.db.rpc('hop_thu_da_doc', { p_id: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
+router.post('/:id/gui', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ noi_dung: z.string().trim().min(1, 'Nhập tin nhắn').max(2000, 'Tin nhắn tối đa 2000 ký tự') }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: p.error.issues[0].message });
+  const { data, error } = await req.db.rpc('gui_tin_khach', { p_hoi_thoai: req.params.id, p_noi_dung: p.data.noi_dung });
+  if (error) return traLoi(res, error);
+  res.status(201).json({ id: data });
+});
+
+module.exports = router;

@@ -83,7 +83,8 @@ export default function HoSoNhanVien() {
         {/* điện thoại: ảnh nhỏ nằm trên tên, thông tin chạy hết ngang; từ sm trở lên ảnh bên trái */}
         <div className="flex flex-col gap-4 px-4 pb-5 sm:flex-row sm:flex-wrap sm:items-end sm:gap-6 sm:px-6 sm:pb-6">
           <div className="relative -mt-10 sm:-mt-14 [&>span]:size-20 [&>span]:text-2xl sm:[&>span]:size-28 sm:[&>span]:text-4xl"><ChuCai chu={chuCaiDau(nv.ho_ten)} co="lon" toi /></div>
-          <div className="min-w-0 flex-1 sm:pt-4">
+          {/* basis: chỗ chật thì hàng nút xuống dòng, tên + thông tin không bị bóp từng chữ */}
+          <div className="min-w-0 flex-1 sm:basis-[20rem] sm:pt-4">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] sm:text-[26px]">{nv.ho_ten}</h1>
               <span className="so rounded bg-accent-50 px-2 py-0.5 font-mono text-[13px] font-semibold text-navy-800">{nv.ma_nv}</span>

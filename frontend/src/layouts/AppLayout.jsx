@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import ChuongThongBao from '../components/ChuongThongBao';
 import clsx from 'clsx';
 import {
-  BookUser, Building2, Check, ChevronDown, ChevronsUpDown, CircleHelp, KeyRound, LayoutGrid, LogOut, Menu, Search, X,
+  BookUser, Building2, Check, ChevronDown, ChevronsUpDown, CircleHelp, KeyRound, LayoutGrid, LogOut, Menu, PlugZap, Search, X,
 } from 'lucide-react';
 import api from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -96,6 +96,9 @@ function TaiKhoan() {
           <Link to="/doi-mat-khau" onClick={() => setMo(false)} className="flex items-center gap-2 rounded px-3 py-2 hover:bg-slate-50">
             <KeyRound className="size-4" aria-hidden /> Đổi mật khẩu
           </Link>
+          <Link to="/ket-noi" onClick={() => setMo(false)} className="flex items-center gap-2 rounded px-3 py-2 hover:bg-slate-50">
+            <PlugZap className="size-4" aria-hidden /> Kết nối Claude
+          </Link>
           <button onClick={dangXuat} className="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-red-600 hover:bg-red-50">
             <LogOut className="size-4" aria-hidden /> Đăng xuất
           </button>
@@ -178,7 +181,7 @@ function ChuyenPhanHe({ ds, hienTai, dong }) {
 }
 
 function ThanhBen({ dong }) {
-  const { dangXuat, congTy, toi, chonCongTy } = useAuth();
+  const { dangXuat, congTy, toi } = useAuth();
   const { ds, hienTai } = usePhanHe();
   const dangChon = useDangChon();
   const muc = 'flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] font-medium transition-colors';
@@ -199,12 +202,6 @@ function ThanhBen({ dong }) {
   return (
     <nav className="flex h-full flex-col bg-gradient-to-b from-navy-900 to-navy-950 text-slate-300" aria-label="Menu chính">
       <div className="px-5 pb-1 pt-5"><Logo toi /></div>
-      {dong && toi.cong_ty.length > 1 && (
-        <label className="mx-3 mt-3 block lg:hidden"><span className="mb-1 block px-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500">Công ty đang làm việc</span>
-          <select value={congTy?.id || ''} onChange={(e) => { chonCongTy(e.target.value); dong(); }}
-            className="h-10 w-full rounded-lg border border-white/10 bg-white/5 px-3 text-[13px] font-semibold text-white">
-            {toi.cong_ty.map((c) => <option key={c.id} value={c.id} className="text-slate-900">{c.ten}</option>)}</select></label>
-      )}
       <ChuyenPhanHe ds={ds} hienTai={hienTai} dong={dong} />
       <div className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
         {hienTai ? hienTai.nhom.map((n) => (
@@ -333,9 +330,10 @@ function BangThem({ dong }) {
             <ChuCai chu={chuCaiDau(toi.nhan_vien.ho_ten)} />
             <div className="min-w-0 flex-1"><div className="truncate text-[13.5px] font-semibold">{toi.nhan_vien.ho_ten}</div><div className="truncate text-[11.5px] text-slate-500">{vaiTro} · {congTy?.ten}</div></div>
           </div>
-          <div className="mt-3 grid grid-cols-3 gap-2 text-[12px] font-semibold">
+          <div className="mt-3 grid grid-cols-4 gap-2 text-[12px] font-semibold">
             <Link to={`/nhan-vien/${toi.nhan_vien.id}`} onClick={dong} className="flex flex-col items-center gap-1 rounded-xl bg-slate-50 py-2 text-slate-700"><BookUser className="size-4" aria-hidden />Hồ sơ</Link>
             <Link to="/doi-mat-khau" onClick={dong} className="flex flex-col items-center gap-1 rounded-xl bg-slate-50 py-2 text-slate-700"><KeyRound className="size-4" aria-hidden />Mật khẩu</Link>
+            <Link to="/ket-noi" onClick={dong} className="flex flex-col items-center gap-1 rounded-xl bg-slate-50 py-2 text-slate-700"><PlugZap className="size-4" aria-hidden />Claude</Link>
             <button onClick={dangXuat} className="flex flex-col items-center gap-1 rounded-xl bg-rose-50 py-2 text-rose-600"><LogOut className="size-4" aria-hidden />Đăng xuất</button>
           </div>
         </div>

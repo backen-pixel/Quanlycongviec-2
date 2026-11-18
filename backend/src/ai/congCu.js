@@ -5,6 +5,15 @@
  * Thêm công cụ: khai báo ở đây (schema zod để kiểm đầu vào do mô hình sinh ra + input_schema gửi cho mô hình).
  */
 const { z } = require('zod');
+const { timHuongDan } = require('./huongDan');
+
+/**
+ * Che số điện thoại / số giấy tờ lọt trong chữ người dùng gõ (bình luận, mô tả) trước khi gửi mô hình — N4 docs/07.
+ * shortcut: chỉ bắt dạng số VN phổ biến (0xxx / +84, 12 số CCCD), chưa bắt email hay số tài khoản ngân hàng.
+ */
+const che = (s) => s
+  .replace(/(?<![\w-])(?:\+?84|0)(?:[\s.-]?\d){8,10}(?![\w-])/g, '[SĐT]')
+  .replace(/(?<![\w-])\d{12}(?![\w-])/g, '[số giấy tờ]');
 
 const NGAY = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
 // ký tự đặc biệt của bộ lọc PostgREST (or=…) — bỏ đi để từ khoá không phá cú pháp
@@ -30,6 +39,30 @@ async function dsViec(db, q, ctx) {
     link: m?.ma ? `/m/${m.ma}?mo=${r.id}` : null, cong_ty: ctx.congTy }));
 }
 const COT_VIEC = 'id, so, tieu_de, han_chot, uu_tien, cap_nhat_luc, ket_thuc_luc, phu_trach_id, module:module!inner(ten, ma), buoc:module_buoc(ten, loai)';
+
+/**
+ * Một việc cho AI đọc: chi_tiet_ban_ghi() bằng token người dùng (tự chặn khi không có quyền), bỏ tiền và mã nội bộ,
+ * dòng thời gian 30 mục mới nhất, che SĐT. Dùng chung cho công cụ viec_dang_mo và POST /api/ai/viet.
+ */
+async function docViec(ctx, id) {
+  // p_khong_tien: không đọc giá trị → không ghi nhật ký "đã xem giá trị tiền" cho lần AI đọc (026)
+  const ct = await ctx.db.rpc('chi_tiet_ban_ghi', { p_id: id, p_khong_tien: true });
+  if (ct.error) loi(ct.error);
+  const d = ct.data;
+  const [v] = await dsViec(ctx.db, ctx.db.from('ban_ghi').select(COT_VIEC).eq('id', id), ctx);
+  return {
+    cong_ty_id: d.cong_ty_id,
+    viec: {
+      so: d.so, tieu_de: d.tieu_de, mo_ta: d.mo_ta, module: v?.module, giai_doan: v?.giai_doan, phu_trach: d.phu_trach,
+      han_chot: d.han_chot, uu_tien: d.uu_tien, tao_luc: d.tao_luc, nguoi_tao: d.nguoi_tao_ten, ket_thuc_luc: d.ket_thuc_luc, link: v?.link,
+      nguoi_tham_gia: d.nguoi.filter((n) => n.vai === 'tham_gia').map((n) => n.ho_ten),
+      quyen_cua_nguoi_hoi: { sua: d.quyen.sua, chuyen_giai_doan: d.quyen.chuyen_buoc },
+      quy_trinh: d.lien_ket.map(({ id: _i, module_ma: _m, mo_duoc: _o, ...x }) => x),
+      cho_duyet: d.cho_duyet.map(({ id: _i, ...x }) => x),
+      dong_thoi_gian: d.dong_thoi_gian.slice(0, 30),
+    },
+  };
+}
 
 const CONG_CU = [
   {
@@ -117,7 +150,9 @@ const CONG_CU = [
     async chay(ctx) {
       const { data, error } = await ctx.db.rpc('ds_cho_duyet');
       if (error) loi(error);
-      return ra(data?.length ? data : 'Không có yêu cầu nào chờ bạn duyệt.');
+      // ds_cho_duyet trả mọi công ty người hỏi duyệt được — chỉ giữ công ty đã qua ai_bat_dau (công ty khác có thể tắt AI)
+      const ds = (data || []).filter((r) => r.cong_ty_id === ctx.congTyId);
+      return ra(ds.length ? ds : 'Không có yêu cầu nào chờ bạn duyệt.');
     },
   },
   {
@@ -146,10 +181,52 @@ const CONG_CU = [
       });
     },
   },
+  {
+    name: 'huong_dan',
+    nhan: 'Đang tra hướng dẫn',
+    description: 'Hướng dẫn dùng QLCV2: làm một việc ở màn hình nào, menu nào, các bước bấm. Dùng khi người hỏi "làm X ở đâu / thế nào" '
+      + '(xin nghỉ phép, thêm nhân viên, xem phiếu lương, tạo việc CRM, đổi mật khẩu…). Chỉ trả việc người hỏi có quyền làm; '
+      + 'việc thiếu quyền nằm trong "can_quyen". Hệ thống tự hiện nút "Dẫn tôi tới" cho kết quả đầu — không cần chép đường dẫn.',
+    input_schema: { type: 'object', properties: { cau_hoi: { type: 'string', description: 'Việc người dùng muốn làm, bằng lời của họ' } }, required: ['cau_hoi'], additionalProperties: false },
+    schema: z.object({ cau_hoi: z.string().min(1).max(300) }),
+    async chay(ctx, { cau_hoi: cauHoi }) {
+      const md = await ctx.db.from('module').select('ma, ten, cong_ty_module!inner(cong_ty_id)')
+        .eq('cong_ty_module.cong_ty_id', ctx.congTyId).eq('dang_hoat_dong', true);
+      if (md.error) loi(md.error);
+      const ung = timHuongDan(cauHoi, md.data).slice(0, 5);
+      if (!ung.length) return 'Không có hướng dẫn khớp. Hãy hỏi lại người dùng muốn làm việc gì, hoặc gợi ý họ mở App Hub.';
+      const laQtHst = ung.some((v) => v.quyen === 'quan_tri_hst') && ((await ctx.db.rpc('hst_toi_quan_tri')).data || []).length > 0;
+      const duoc = await Promise.all(ung.map(async (v) => {
+        if (!v.quyen) return true;
+        if (v.quyen === 'quan_tri_hst') return laQtHst;
+        const r = await ctx.db.rpc('co_quyen', { p_cong_ty: ctx.congTyId, p_quyen: v.quyen });
+        return r.data === true;
+      }));
+      const ketQua = ung.filter((_, i) => duoc[i]).slice(0, 3);
+      if (ketQua[0]) ctx.gui?.('dan_duong', { viec: ketQua[0].viec, duong_dan: ketQua[0].duong_dan, nut: ketQua[0].nut || null });
+      return ra({
+        ket_qua: ketQua.map((v) => ({ viec: v.viec, menu: v.menu, duong_dan: v.duong_dan, cac_buoc: v.buoc })),
+        can_quyen: ung.filter((_, i) => !duoc[i]).map((v) => v.viec),
+      });
+    },
+  },
+  {
+    name: 'viec_dang_mo',
+    nhan: 'Đang đọc việc bạn đang mở',
+    description: 'Chi tiết việc (thẻ CRM / sản xuất / lắp đặt…) mà người hỏi đang mở trên màn hình: giai đoạn, phụ trách, hạn, người tham gia, '
+      + 'quy trình liên module (đã bàn giao đi đâu, đang ở đâu), yêu cầu chờ duyệt, dòng thời gian (bình luận, chuyển giai đoạn). '
+      + 'Dùng cho câu hỏi "việc này…", "thẻ này…", "đang kẹt ở đâu". Không có giá trị tiền.',
+    input_schema: { type: 'object', properties: {}, additionalProperties: false },
+    schema: z.object({}),
+    async chay(ctx) {
+      if (!ctx.banGhiId) return 'Người hỏi không mở việc nào trên màn hình. Hãy dùng tim_viec hoặc hỏi họ việc nào.';
+      return che(ra((await docViec(ctx, ctx.banGhiId)).viec));
+    },
+  },
 ];
 
 const THEO_TEN = Object.fromEntries(CONG_CU.map((c) => [c.name, c]));
 // Định nghĩa gửi cho mô hình: thứ tự cố định (giữ prompt cache), không kèm hàm / schema zod.
 const DINH_NGHIA = CONG_CU.map(({ name, description, input_schema: s }) => ({ name, description, input_schema: s, eager_input_streaming: true }));
 
-module.exports = { THEO_TEN, DINH_NGHIA };
+module.exports = { THEO_TEN, DINH_NGHIA, docViec, che };

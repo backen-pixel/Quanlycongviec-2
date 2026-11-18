@@ -16,10 +16,13 @@ router.get('/module', async (req, res) => {
   const c = await req.db.from('cong_ty').select('he_sinh_thai_id').eq('id', ct.data).maybeSingle();
   if (c.error) return traLoi(res, c.error);
   if (!c.data) return res.status(404).json({ loi: 'Không tìm thấy công ty' });
-  const { data, error } = await req.db.from('module')
-    .select('id, ma, ten, mo_ta, mau, thu_tu, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong), cong_ty_module!inner(cong_ty_id)')
+  const hoi = (cot) => req.db.from('module')
+    .select(`id, ma, ten, mo_ta, mau, thu_tu${cot}, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong), cong_ty_module!inner(cong_ty_id)`)
     .eq('he_sinh_thai_id', c.data.he_sinh_thai_id).eq('dang_hoat_dong', true).eq('cong_ty_module.cong_ty_id', ct.data)
     .order('thu_tu').order('ten');
+  let { data, error } = await hoi(', chuc_nang');
+  // shortcut: DB chưa áp 029 (thiếu cột chuc_nang) thì trả như cũ — bỏ khi mọi DB đã qua 029
+  if (error?.code === '42703') ({ data, error } = await hoi(''));
   if (error) return traLoi(res, error);
   res.json(data.map(({ cong_ty_module: _, ...m }) => ({ ...m, buoc: m.buoc.filter((b) => b.dang_hoat_dong).sort((a, b) => a.thu_tu - b.thu_tu) })));
 });
@@ -101,6 +104,65 @@ router.put('/:id/nguoi', async (req, res) => {
   const { error } = await req.db.rpc('dat_nguoi_ban_ghi', { p_id: req.params.id, p_nguoi: p.data.nguoi });
   if (error) return traLoi(res, error);
   res.json({ ok: true });
+});
+
+// ── Khối Khách + Hội thoại (029, 030) ──
+// Khách của thẻ (RLS doi_tac: xem được thẻ gắn khách thì xem được khách) + định danh kênh.
+router.get('/:id/khach', async (req, res) => {
+  if (id404(req, res)) return;
+  const b = await req.db.from('ban_ghi').select('doi_tac_id').eq('id', req.params.id).maybeSingle();
+  if (b.error) return traLoi(res, b.error);
+  if (!b.data) return res.status(404).json({ loi: 'Không tìm thấy' });
+  if (!b.data.doi_tac_id) return res.json(null);
+  const { data, error } = await req.db.from('doi_tac')
+    .select('id, cong_ty_id, loai, ten, sdt, email, dia_chi, ghi_chu, nguon, tao_luc, kenh:doi_tac_kenh(kenh, ten_hien_thi)')
+    .eq('id', b.data.doi_tac_id).maybeSingle();
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+const KhachSua = z.object({
+  ten: z.string().trim().min(1, 'Nhập tên khách').max(200),
+  sdt: z.string().trim().max(30).nullable(),
+  email: z.string().trim().email('Email không hợp lệ').max(200).nullable().or(z.literal('').transform(() => null)),
+  dia_chi: z.string().trim().max(500).nullable(),
+  ghi_chu: z.string().trim().max(2000).nullable(),
+}).partial().strict();
+
+router.patch('/:id/khach', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = KhachSua.safeParse(req.body);
+  if (!p.success || !Object.keys(p.data).length) return res.status(400).json({ loi: loiDau(p) });
+  const b = await req.db.from('ban_ghi').select('cong_ty_id, doi_tac_id').eq('id', req.params.id).maybeSingle();
+  if (b.error) return traLoi(res, b.error);
+  if (!b.data?.doi_tac_id) return res.status(404).json({ loi: 'Thẻ chưa gắn khách' });
+  const { error } = await req.db.rpc('luu_doi_tac', { p_cong_ty: b.data.cong_ty_id, p_id: b.data.doi_tac_id, p_du_lieu: p.data });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
+// ── Chuyển lead Marketing chung → CRM của công ty (031) ──
+router.get('/:id/cong-ty-nhan-lead', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('cong_ty_nhan_lead', { p_ban_ghi: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+router.post('/:id/chuyen-cong-ty', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ cong_ty_id: Uuid }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: 'Chọn công ty nhận' });
+  const { data, error } = await req.db.rpc('chuyen_lead_cong_ty', { p_ban_ghi: req.params.id, p_cong_ty: p.data.cong_ty_id });
+  if (error) return traLoi(res, error);
+  res.status(201).json({ id: data });
+});
+
+// Tin nhắn với khách mà người hỏi xem được (theo thẻ của từng tin), cũ → mới.
+router.get('/:id/hoi-thoai', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('hoi_thoai_cua_the', { p_ban_ghi: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
 });
 
 module.exports = router;

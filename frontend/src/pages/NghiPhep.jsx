@@ -27,7 +27,7 @@ function GuiDon({ congTyId, xong, khoang, setKhoang, lich }) {
     setDang(false);
   }
   return (
-    <form onSubmit={gui} className="the space-y-4 p-5">
+    <form onSubmit={gui} data-huong-dan="gui-don-nghi" className="the space-y-4 p-5">
       <h2 className="font-semibold">Gửi đơn xin nghỉ</h2>
       <label className="block"><span className="nhan-truong">Loại nghỉ</span>
         <select value={f.loai} onChange={doi('loai')} className="o-nhap">{Object.entries(LOAI_NGHI).map(([k, l]) => <option key={k} value={k}>{l.ten}</option>)}</select>
@@ -95,7 +95,7 @@ export default function NghiPhep() {
 
       <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
         <div className="min-w-0 space-y-3">
-        <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5" role="tablist" aria-label="Cách xem">
+        <div data-huong-dan="cach-xem-don-nghi" className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5" role="tablist" aria-label="Cách xem">
           {[['lich', 'Lịch tháng', CalendarDays], ['danh_sach', 'Danh sách đơn', List]].map(([k, t, Icon]) => (
             <button key={k} role="tab" aria-selected={che === k} onClick={() => setChe(k)}
               className={clsx('flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-semibold', che === k ? 'bg-accent-600 text-white' : 'text-slate-600 hover:bg-slate-50')}>

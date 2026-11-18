@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Eye, EyeOff, GitBranch, History, IdCard, LayoutGrid, Loader2, Lock, ShieldCheck, Smartphone } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { loiCua } from '../lib/api';
@@ -25,6 +25,9 @@ function SSO({ ten, logo }) {
 export default function DangNhap() {
   const { toi, dangNhap } = useAuth();
   const dieuHuong = useNavigate();
+  // chỉ nhận đường dẫn nội bộ (/…, không //…) để không thành chỗ chuyển hướng ra ngoài
+  const t = useSearchParams()[0].get('tiep');
+  const tiep = t && /^\/(?![/\\])/.test(t) ? t : '/tong-quan';
   const { online, ms } = useSucKhoe();
   const [email, setEmail] = useState('');
   const [matKhau, setMatKhau] = useState('');
@@ -33,14 +36,14 @@ export default function DangNhap() {
   const [dangGui, setDangGui] = useState(false);
   const [loi, setLoi] = useState('');
 
-  if (toi) return <Navigate to="/tong-quan" replace />;
+  if (toi) return <Navigate to={tiep} replace />;
 
   async function gui(e) {
     e.preventDefault();
     setLoi(''); setDangGui(true);
     try {
       await dangNhap(email, matKhau, ghiNho);
-      dieuHuong('/tong-quan', { replace: true });
+      dieuHuong(tiep, { replace: true });
     } catch (err) {
       setLoi(loiCua(err));
     } finally {

@@ -29,7 +29,7 @@ function TheAI({ ct, sua, taiLai }) {
   const tl = sd && ct.ai_han_muc_thang ? Math.min(100, Math.round((sd.tong_token / ct.ai_han_muc_thang) * 100)) : 0;
   return (
     <section className="the p-6">
-      <h2 className="mb-1 flex items-center gap-2 font-semibold"><Sparkles className="size-5 text-cham-500" aria-hidden />Trợ lý AI</h2>
+      <h2 data-huong-dan="cau-hinh-ai" className="mb-1 flex items-center gap-2 font-semibold"><Sparkles className="size-5 text-cham-500" aria-hidden />Trợ lý AI</h2>
       <p className="mb-4 text-[12.5px] text-slate-500">Chỉ đọc, chạy bằng quyền của người hỏi. Câu hỏi và dữ liệu tra cứu được gửi tới Claude (Anthropic).</p>
       {tt && !tt.san_sang && <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-[12.5px] text-amber-800">{tt.ly_do}</p>}
       <label className="mb-3 flex items-center justify-between gap-3 text-[13px] font-semibold">Cho nhân viên dùng trợ lý AI
@@ -78,7 +78,7 @@ export default function CauHinhCongTy() {
     <div className="p-4 md:p-8">
       <DauTrang duong={['Hệ thống', 'Cấu hình công ty']} tieuDe="Cấu hình công ty" moTa="Thông tin pháp lý và liên hệ của công ty đang chọn." />
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
-        <form onSubmit={luu} className="the p-6">
+        <form onSubmit={luu} data-huong-dan="thong-tin-cong-ty" className="the p-6">
           <h2 className="mb-5 flex items-center gap-2 text-lg font-semibold"><Building2 className="size-5 text-accent-600" aria-hidden />Thông tin công ty</h2>
           {!sua && <p className="mb-4 flex items-center gap-2 rounded bg-slate-50 px-3 py-2 text-[13px] text-slate-600"><Lock className="size-4" aria-hidden />Cần quyền "Sửa cơ cấu tổ chức" để chỉnh — đang xem ở chế độ chỉ đọc.</p>}
           <fieldset disabled={!sua} className="grid gap-4 sm:grid-cols-2">
