@@ -46,12 +46,13 @@ async function main() {
   const kvs = await them('khu_vuc', CONG_TY.flatMap((c, i) =>
     c.khu_vuc.map((k) => ({ cong_ty_id: cts[i].id, ma: k.ma, ten: k.ten, dia_chi: k.dia_chi ?? null }))));
 
-  const { data: mds, error: loiMd } = await db.from('module').select('id, ma').eq('he_sinh_thai_id', hst.id);
-  if (loiMd) throw new Error(`module: ${loiMd.message}`);
+  // 031: module đi theo KHỐI (cong_ty_module tự tính) — công ty rời các khối chức năng không có module nào nó dùng
+  const { data: khois, error: loiK } = await db.from('khoi').select('id, loai, khoi_module(module:module_id(ma))').eq('he_sinh_thai_id', hst.id);
+  if (loiK) throw new Error(`khoi: ${loiK.message}`);
   for (const [i, c] of CONG_TY.entries()) {
-    const bo = mds.filter((m) => !c.module.includes(m.ma)).map((m) => m.id);
-    const { error } = await db.from('cong_ty_module').delete().eq('cong_ty_id', cts[i].id).in('module_id', bo);
-    if (error) throw new Error(`cong_ty_module ${c.ma}: ${error.message}`);
+    const bo = khois.filter((k) => k.loai === 'chuc_nang' && !k.khoi_module.some((x) => c.module.includes(x.module?.ma))).map((k) => k.id);
+    const { error } = await db.from('cong_ty_khoi').delete().eq('cong_ty_id', cts[i].id).in('khoi_id', bo);
+    if (error) throw new Error(`cong_ty_khoi ${c.ma}: ${error.message}`);
   }
 
   // HST không có quản trị thì RLS chặn hết, không ai vào được — gắn sẵn tài khoản chủ.

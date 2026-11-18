@@ -6,6 +6,9 @@
  * Chạy nhiều máy chủ cùng lúc vẫn an toàn: DB nhặt việc bằng FOR UPDATE SKIP LOCKED.
  */
 const nodemailer = require('nodemailer');
+const { xuLyTinVao } = require('./tinVao');
+const { kiemTokenKenh } = require('./kiemKenh');
+const { guiTinRa } = require('./tinRa');
 
 /** Hàm gửi email từ SMTP_URL (vd smtps://user:pass@smtp.gmail.com:465); chưa cấu hình → null. */
 function taoGuiEmail(env = process.env) {
@@ -22,6 +25,11 @@ async function chayMotLuot({ db, guiEmail, appUrl }) {
   const bcn = await db.rpc('bcn_chot_den_han');
   if (bcn.error) console.error('Thợ chạy nền: chốt báo cáo ngày lỗi:', bcn.error.message);
   else if (bcn.data) console.log(`Thợ chạy nền: đã chốt ${bcn.data} phiếu báo cáo ngày`);
+
+  // Tin từ Facebook / Zalo (030) — lỗi ở đây cũng không chặn phần quy trình
+  try { await xuLyTinVao({ db }); } catch (e) { console.error('Thợ chạy nền: tin vào lỗi:', e.message); }
+  try { await guiTinRa({ db }); } catch (e) { console.error('Thợ chạy nền: gửi tin khách lỗi:', e.message); }
+  try { await kiemTokenKenh({ db }); } catch (e) { console.error('Thợ chạy nền: kiểm token kênh lỗi:', e.message); }
 
   const { data, error } = await db.rpc('luong_chay_den_han', { p_toi_da: 50 });
   if (error) throw new Error(error.message);

@@ -42,6 +42,7 @@ async function main() {
     ['don_nghi', 'cong_ty_id', CT], ['ky_luong', 'cong_ty_id', CT], ['lich_lam_viec', 'cong_ty_id', CT], ['ngay_le', 'cong_ty_id', CT],
     ['ai_su_dung', 'he_sinh_thai_id', H], ['nhan_vien_rieng_tu', 'nhan_vien_id', NV],
     ['quan_tri_he_sinh_thai', 'he_sinh_thai_id', H], ['thanh_vien', 'cong_ty_id', CT], ['nhan_vien', 'he_sinh_thai_id', H],
+    ['cong_ty_khoi', 'he_sinh_thai_id', H], ['khoi_module', 'he_sinh_thai_id', H], ['khoi', 'he_sinh_thai_id', H], // 031
     ['cong_ty_module', 'he_sinh_thai_id', H], ['module_buoc', 'he_sinh_thai_id', H], ['module', 'he_sinh_thai_id', H],
     ['luong_phien_ban', 'he_sinh_thai_id', H], ['luong', 'he_sinh_thai_id', H],
     ['vai_tro_quyen', 'he_sinh_thai_id', H], ['vai_tro', 'he_sinh_thai_id', H],
