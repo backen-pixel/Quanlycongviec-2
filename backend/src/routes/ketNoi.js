@@ -69,7 +69,8 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
   // Thông tin để khai trong Meta / Zalo: URL webhook, URL quay về, tên miền; biến môi trường nào đã đặt (chỉ có / không, không lộ giá trị)
   router.get('/cau-hinh', (req, res) => {
     const web = goc();
-    const api = (env.RENDER_EXTERNAL_URL || web).replace(/\/$/, '');   // Render tự đặt RENDER_EXTERNAL_URL = địa chỉ dịch vụ API
+    // địa chỉ công khai của API: tên miền riêng (API_URL_GOC, vd https://be.beppro.io.vn) > địa chỉ Render tự đặt > địa chỉ web
+    const api = (env.API_URL_GOC || env.RENDER_EXTERNAL_URL || web).replace(/\/$/, '');
     const co = (...ten) => Object.fromEntries(ten.map((t) => [t, Boolean(env[t])]));
     let mien = '';
     try { mien = new URL(web).hostname; } catch { /* APP_URL chưa đặt */ }
