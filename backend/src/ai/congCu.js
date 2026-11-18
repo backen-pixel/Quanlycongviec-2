@@ -150,7 +150,9 @@ const CONG_CU = [
     async chay(ctx) {
       const { data, error } = await ctx.db.rpc('ds_cho_duyet');
       if (error) loi(error);
-      return ra(data?.length ? data : 'Không có yêu cầu nào chờ bạn duyệt.');
+      // ds_cho_duyet trả mọi công ty người hỏi duyệt được — chỉ giữ công ty đã qua ai_bat_dau (công ty khác có thể tắt AI)
+      const ds = (data || []).filter((r) => r.cong_ty_id === ctx.congTyId);
+      return ra(ds.length ? ds : 'Không có yêu cầu nào chờ bạn duyệt.');
     },
   },
   {

@@ -70,7 +70,7 @@ const CONG_CU = [
       + 'bàn giao giữa các module, yêu cầu chờ duyệt, dòng thời gian (bình luận, chuyển giai đoạn). Không có giá trị tiền.',
     input_schema: { type: 'object', properties: { id: { type: 'string', description: 'id của việc (uuid)' } }, required: ['id'], additionalProperties: false },
     schema: z.object({ id: z.string().uuid('id việc không hợp lệ') }), congTyTheoViec: true,
-    async chay(ctx, _vao, viec) { return che(ra(viec.viec)); },
+    async chay(ctx, _vao, viec) { return ra(viec.viec); },
   },
   ...DINH_NGHIA.filter((d) => !KHONG_DUNG.has(d.name)).map((d) => ({
     name: d.name, description: d.description,
@@ -117,7 +117,7 @@ async function goiCongCu(req, ten, thamSo) {
     else congTyId = (await chonCongTy(db, tenCongTy)).id;
     const bd = await db.rpc('ai_bat_dau', { p_cong_ty: congTyId });
     if (bd.error) return { loi: bd.error.message };
-    text = await cc.chay({ db, congTyId, toi: bd.data.nhan_vien_id, congTy: bd.data.cong_ty }, p.data, viec);
+    text = che(await cc.chay({ db, congTyId, toi: bd.data.nhan_vien_id, congTy: bd.data.cong_ty }, p.data, viec)); // che SĐT mọi công cụ
   } catch (e) { loi = e.message || String(e); }
   if (congTyId) {
     const g = await db.rpc('ai_ghi_su_dung', {

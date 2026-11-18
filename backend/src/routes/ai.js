@@ -104,7 +104,7 @@ router.post('/tro-chuyen', async (req, res) => {
         const vao = cc.schema.safeParse(b.input);
         if (!vao.success) return { type: 'tool_result', tool_use_id: b.id, is_error: true, content: `Đầu vào không hợp lệ: ${vao.error.issues[0]?.message}` };
         try {
-          return { type: 'tool_result', tool_use_id: b.id, content: await cc.chay(ctx, vao.data) };
+          return { type: 'tool_result', tool_use_id: b.id, content: che(await cc.chay(ctx, vao.data)) };
         } catch (e) {
           return { type: 'tool_result', tool_use_id: b.id, is_error: true, content: `Lỗi khi tra cứu: ${e.message}` };
         }

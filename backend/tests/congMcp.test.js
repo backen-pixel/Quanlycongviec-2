@@ -15,6 +15,10 @@ function dbGia({ congTy, aiBatDauLoi } = {}) {
       goi.push([ten, p]);
       if (ten === 'ai_bat_dau') return aiBatDauLoi ? { error: { message: aiBatDauLoi } } : { data: { nhan_vien_id: 'nv1', cong_ty: 'Phúc Đạt' } };
       if (ten === 'so_du_phep') return { data: { con_lai: 7 } };
+      if (ten === 'ds_cho_duyet') return { data: [
+        { id: 'r1', cong_ty_id: 'c1', tieu_de: 'Gọi lại anh Nam 0903 123 456' },
+        { id: 'r2', cong_ty_id: 'c2', tieu_de: 'Việc của công ty khác' },
+      ] };
       return { data: null };
     },
   };
@@ -47,6 +51,14 @@ test('thuộc nhiều công ty mà không nêu → báo chọn; nêu tên không
   assert.strictEqual(so.p_mo_hinh, 'mcp:abcdef12');
   assert.deepStrictEqual(so.p_cong_cu, ['phep_cua_toi']);
   assert.strictEqual(so.p_vao + so.p_ra, 0);
+});
+
+test('việc chờ duyệt: chỉ công ty đã chọn (công ty kia có thể tắt AI), SĐT trong tiêu đề bị che', async () => {
+  const k = await goiCongCu({ db: dbGia({ congTy: HAI_CONG_TY }) }, 'viec_cho_toi_duyet', { cong_ty: 'phuc dat' });
+  assert.match(k.text, /"r1"/);
+  assert.doesNotMatch(k.text, /"r2"|công ty khác/);
+  assert.match(k.text, /\[SĐT\]/);
+  assert.doesNotMatch(k.text, /0903/);
 });
 
 test('công ty tắt AI / hết hạn mức → trả lỗi của DB, không chạy công cụ; tham số sai bị chặn', async () => {
