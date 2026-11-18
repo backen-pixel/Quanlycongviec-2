@@ -4,9 +4,69 @@
  * Chưa đặt đủ biến thì mở sẵn; đủ rồi thì thu gọn.
  */
 import { useEffect, useState } from 'react';
-import { CheckCircle2, CircleAlert, Wrench } from 'lucide-react';
+import { BookOpen, CheckCircle2, CircleAlert, Wrench } from 'lucide-react';
 import api from '../../lib/api';
+import { HopThoai } from '../HuyHieu';
 import NutChep from '../NutChep';
+
+const LENH_KHOA = `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`;
+const Chep = ({ gt }) => (
+  <span className="mt-1 flex gap-2"><code className="flex h-9 min-w-0 flex-1 items-center overflow-x-auto whitespace-nowrap rounded-lg bg-slate-100 px-3 text-[12px]">{gt}</code><NutChep chu={gt} /></span>
+);
+// Từng bước làm trong Meta / Zalo + Render; giá trị cần dán lấy từ máy chủ (d) để khỏi gõ sai
+const BUOC = {
+  facebook: (d) => [
+    ['Tạo app', <>Vào <b>developers.facebook.com › My Apps › Create App</b>, chọn loại <b>Business</b>, gắn với Business Portfolio của doanh nghiệp.</>],
+    ['Lấy App ID, App Secret', <>Mở <b>App settings › Basic</b>: chép <b>App ID</b> và <b>App Secret</b> (bấm Show). Ô <b>App domains</b> dán:<Chep gt={d.ten_mien} /></>],
+    ['Facebook Login for Business', <>Thêm sản phẩm <b>Facebook Login for Business</b>. Ở <b>Settings › Valid OAuth Redirect URIs</b> dán:<Chep gt={d.callback} />
+      Ở <b>Configurations › Create configuration</b>: chọn <b>User access token</b>, tick quyền <code>pages_show_list</code>, <code>pages_messaging</code>, <code>pages_manage_metadata</code>, <code>pages_read_engagement</code>, rồi chép <b>Configuration ID</b>.</>],
+    ['Điền biến trên Render', <>Render › dịch vụ <b>qlcv2-api</b> › <b>Environment</b>: điền <code>FB_APP_ID</code>, <code>FB_APP_SECRET</code>, <code>FB_LOGIN_CONFIG_ID</code>,
+      <code>FB_VERIFY_TOKEN</code> (một chuỗi tự đặt, giữ lại cho bước 5) và <code>KHOA_TOKEN_KENH</code> (tạo bằng lệnh dưới, <b>giữ cố định</b> — đổi là mọi Trang phải nối lại):<Chep gt={LENH_KHOA} />
+      Bấm <b>Save, rebuild, and deploy</b>. Deploy xong, các ô biến ở khung này chuyển xanh.</>],
+    ['Đăng ký webhook', <>Thêm sản phẩm <b>Messenger</b> › <b>Webhooks</b>. Ô <b>Callback URL</b> dán:<Chep gt={d.webhook} />
+      Ô <b>Verify token</b> dán đúng chuỗi <code>FB_VERIFY_TOKEN</code> ở bước 4. Gói Free của Render có thể đang ngủ: mở trước <a className="font-semibold text-accent-700 underline" href={d.webhook.replace(/\/api\/webhooks\/.*$/, '/api/suc-khoe')} target="_blank" rel="noreferrer">địa chỉ này</a> cho máy chủ thức rồi mới bấm <b>Verify and save</b>.
+      Sau đó tick các trường <code>messages</code>, <code>messaging_postbacks</code>, <code>message_echoes</code>.</>],
+    ['Nối Trang', <>Bấm <b>Kết nối bằng Facebook</b> bên dưới, đăng nhập tài khoản quản trị Trang, tick các Trang rồi bấm <b>Nối</b>. Hệ thống tự đăng ký Trang vào webhook.</>],
+    ['Thử', <>Dùng tài khoản Facebook khác nhắn vào Trang: tin hiện ở <b>Nhắn tin</b> và thành thẻ lead trong Marketing.</>],
+  ],
+  zalo: (d) => [
+    ['Tạo ứng dụng', <>Vào <b>developers.zalo.me</b>, tạo ứng dụng và liên kết với <b>Zalo Official Account</b> (OA phải đã xác thực).</>],
+    ['Xác thực tên miền', <>Mục <b>Domain verification</b>, xác thực tên miền:<Chep gt={d.ten_mien} /></>],
+    ['Callback URL', <>Mục <b>Official Account › Callback URL</b> dán:<Chep gt={d.callback} /></>],
+    ['Điền biến trên Render', <>Render › dịch vụ <b>qlcv2-api</b> › <b>Environment</b>: điền <code>ZALO_APP_ID</code>, <code>ZALO_APP_SECRET</code> (trang Thông tin ứng dụng) và <code>KHOA_TOKEN_KENH</code> nếu chưa có:<Chep gt={LENH_KHOA} />
+      Bấm <b>Save, rebuild, and deploy</b>.</>],
+    ['Đăng ký webhook', <>Mục <b>Webhook › Webhook URL</b> dán:<Chep gt={d.webhook} />Bật các sự kiện tin nhắn <code>user_send_*</code> (khách gửi) và <code>oa_send_*</code> (OA gửi). Chép <b>OA Secret Key</b> ở cùng trang cho bước sau.</>],
+    ['Nối OA', <>Bấm <b>Kết nối Zalo OA</b> bên dưới, cho phép ứng dụng, rồi dán <b>OA Secret Key</b> và bấm <b>Nối OA</b>.</>],
+    ['Thử', <>Nhắn vào OA từ một tài khoản Zalo khác: tin hiện ở <b>Nhắn tin</b>. Zalo chỉ cho trả lời trong 7 ngày kể từ tin cuối của khách.</>],
+  ],
+};
+const LUU_Y = {
+  facebook: 'App chưa duyệt (Development): chỉ người có vai trò trong app (Admin, Developer, Tester) nối Trang và nhắn thử được. Để khách thật nhắn vào và công ty khác tự nối: chuyển app sang Live, qua Business Verification và App Review (Advanced Access cho 4 quyền ở bước 3) — thường 2–4 tuần.',
+  zalo: 'Nhắn chủ động cho khách ngoài 7 ngày phải dùng ZNS (mẫu được Zalo duyệt, trả phí từng tin) — chưa có trong QLCV2.',
+};
+
+function HuongDan({ kenh, d, dong }) {
+  useEffect(() => {
+    const esc = (e) => e.key === 'Escape' && dong();
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [dong]);
+  return (
+    <HopThoai tieuDe={kenh === 'zalo' ? 'Hướng dẫn kết nối Zalo OA' : 'Hướng dẫn kết nối Facebook'} rong="max-w-2xl" dong={dong}
+      moTa="Làm một lần cho cả hệ thống (quản trị kỹ thuật). Sau đó mỗi công ty chỉ cần bấm nút kết nối."
+      chan={<button type="button" onClick={dong} className="nut nut-chinh">Đã hiểu</button>}>
+      <ol className="space-y-4 text-[13px]">
+        {BUOC[kenh](d).map(([ten, nd], i) => (
+          <li key={ten} className="flex gap-3">
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-600 text-xs font-bold text-white">{i + 1}</span>
+            <div className="min-w-0 flex-1"><div className="font-semibold text-navy-800">{ten}</div><div className="mt-0.5 leading-relaxed text-slate-600">{nd}</div></div>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-5 rounded-lg bg-[#fffbeb] px-3 py-2 text-xs text-[#92400e]">{LUU_Y[kenh]}</p>
+    </HopThoai>
+  );
+}
 
 const O = {
   facebook: (d) => [
@@ -27,14 +87,19 @@ const GHI_CHU = {
 
 export default function CauHinhApp({ kenh }) {
   const [d, setD] = useState(null);
+  const [moHd, setMoHd] = useState(false);
   useEffect(() => { api.get('/ket-noi/cau-hinh').then((r) => setD(r.data[kenh])).catch(() => setD(false)); }, [kenh]);
   if (!d) return null;
   const thieu = Object.entries(d.bien).filter(([k, co]) => !co && k !== 'FB_LOGIN_CONFIG_ID');   // config ID tuỳ chọn
   return (
+    <>
+    {moHd && <HuongDan kenh={kenh} d={d} dong={() => setMoHd(false)} />}{/* ngoài <details>: khung thu gọn thì nội dung bên trong bị ẩn */}
     <details open={thieu.length > 0} className="rounded-lg border border-slate-200 bg-slate-50/60 p-4 text-[13px]">
       <summary className="flex cursor-pointer items-center gap-2 font-semibold">
         <Wrench className="size-4 text-accent-600" aria-hidden />Cấu hình app {kenh === 'zalo' ? 'Zalo' : 'Meta'}
         {thieu.length ? <span className="text-[#92400e]">— máy chủ còn thiếu {thieu.length} biến</span> : <span className="font-normal text-slate-500">— đã đủ biến</span>}
+        <button type="button" onClick={(e) => { e.preventDefault(); setMoHd(true); }} className="nut nut-phu ml-auto !h-8 text-[12.5px]">
+          <BookOpen className="size-4" aria-hidden />Hướng dẫn</button>
       </summary>
       <div className="mt-3 space-y-3">
         {O[kenh](d).map(([ten, moTa, gt]) => (
@@ -60,5 +125,6 @@ export default function CauHinhApp({ kenh }) {
         </div>
       </div>
     </details>
+    </>
   );
 }
