@@ -9,7 +9,7 @@ const PV_BAN_GHI = { ca_nhan: 'Mình phụ trách', tham_gia: 'Mình tham gia + 
 // biểu tượng + màu cho từng nhóm quyền (nhóm module lấy biểu tượng module)
 const NHOM = [[/hồ sơ/i, IdCard, 'bg-accent-600'], [/tài khoản/i, KeyRound, 'bg-violet-500'], [/cơ cấu/i, Network, 'bg-teal-500'],
   [/nghỉ|lương/i, CalendarDays, 'bg-amber-500']];
-const MAU_MODULE = { crm: 'bg-sky-500', san_xuat: 'bg-orange-500', ldvc: 'bg-emerald-500' };
+const MAU_MODULE = { marketing: 'bg-pink-500', crm: 'bg-sky-500', san_xuat: 'bg-orange-500', ldvc: 'bg-emerald-500' };
 function bieuTuongNhom(ten, ds) {
   const m = ds.find((q) => q.module)?.module;
   if (m) return [ICON_MODULE[m] || ShieldCheck, MAU_MODULE[m] || 'bg-slate-500'];

@@ -181,7 +181,7 @@ function ChuyenPhanHe({ ds, hienTai, dong }) {
 }
 
 function ThanhBen({ dong }) {
-  const { dangXuat, congTy, toi, chonCongTy } = useAuth();
+  const { dangXuat, congTy, toi } = useAuth();
   const { ds, hienTai } = usePhanHe();
   const dangChon = useDangChon();
   const muc = 'flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] font-medium transition-colors';
@@ -202,12 +202,6 @@ function ThanhBen({ dong }) {
   return (
     <nav className="flex h-full flex-col bg-gradient-to-b from-navy-900 to-navy-950 text-slate-300" aria-label="Menu chính">
       <div className="px-5 pb-1 pt-5"><Logo toi /></div>
-      {dong && toi.cong_ty.length > 1 && (
-        <label className="mx-3 mt-3 block lg:hidden"><span className="mb-1 block px-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500">Công ty đang làm việc</span>
-          <select value={congTy?.id || ''} onChange={(e) => { chonCongTy(e.target.value); dong(); }}
-            className="h-10 w-full rounded-lg border border-white/10 bg-white/5 px-3 text-[13px] font-semibold text-white">
-            {toi.cong_ty.map((c) => <option key={c.id} value={c.id} className="text-slate-900">{c.ten}</option>)}</select></label>
-      )}
       <ChuyenPhanHe ds={ds} hienTai={hienTai} dong={dong} />
       <div className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
         {hienTai ? hienTai.nhom.map((n) => (

@@ -1,4 +1,4 @@
-import { Bell, Boxes, Factory, GitBranch, Handshake, Hourglass, PencilLine, ShieldCheck, StickyNote, Truck } from 'lucide-react';
+import { Bell, Boxes, Factory, GitBranch, Handshake, Hourglass, Megaphone, PencilLine, ShieldCheck, StickyNote, Truck } from 'lucide-react';
 
 /** Màu module (module.mau) → lớp Tailwind. Viết đủ tên lớp để Tailwind quét được. */
 export const MAU = {
@@ -11,7 +11,7 @@ export const MAU = {
 };
 export const TEN_MAU = { xanh: 'Xanh dương', cam: 'Cam', luc: 'Xanh lá', tim: 'Tím', hong: 'Hồng', xam: 'Xám' };
 
-export const ICON_MODULE = { crm: Handshake, san_xuat: Factory, ldvc: Truck };
+export const ICON_MODULE = { marketing: Megaphone, crm: Handshake, san_xuat: Factory, ldvc: Truck };
 export const iconModule = (m) => ICON_MODULE[m?.ma] || Boxes;
 
 /** Nút logic (không phải module). */

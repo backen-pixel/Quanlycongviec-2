@@ -6,6 +6,7 @@ import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { BaoLoi, DauTrang, HopThoai } from '../components/HuyHieu';
 import SuaModule from '../components/luong/SuaModule';
+import QuanLyKhoi from '../components/luong/QuanLyKhoi';
 import { CHAM_BUOC, MAU, iconModule } from '../components/luong/mau';
 import { gioNgayVN } from '../lib/dinhDang';
 
@@ -83,10 +84,12 @@ export default function QuyTrinh() {
         </div>
       )}
 
+      <QuanLyKhoi hst={hst} mods={mods} sua={sua} daDoi={tai} />
+
       <section className="mt-10">
         <div className="mb-3 flex items-end justify-between gap-3">
           <div><h2 className="text-lg font-bold tracking-[-0.01em]">Danh mục module</h2>
-            <p className="text-[13px] text-slate-500">Kéo vào canvas để nối luồng. Mỗi module chọn được công ty nào dùng (thay cho "khối").</p></div>
+            <p className="text-[13px] text-slate-500">Kéo vào canvas để nối luồng. Công ty dùng module nào là do khối của công ty (mục Khối ở trên).</p></div>
           {sua && <button onClick={() => setHop({ module: null })} className="nut nut-phu"><Plus className="size-4" aria-hidden />Tạo module tự tạo</button>}
         </div>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -114,7 +117,7 @@ export default function QuyTrinh() {
       </section>
 
       {hop === 'tao' && <TaoQuyTrinh hst={hst} dong={() => setHop(null)} />}
-      {hop && hop !== 'tao' && <SuaModule hst={hst} module={hop.module} dsCongTy={dsCongTy} dong={() => setHop(null)} xong={() => { setHop(null); tai(); }} />}
+      {hop && hop !== 'tao' && <SuaModule hst={hst} module={hop.module} dong={() => setHop(null)} xong={() => { setHop(null); tai(); }} />}
     </div>
   );
 }

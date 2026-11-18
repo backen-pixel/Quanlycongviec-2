@@ -19,6 +19,7 @@ import NghiPhep from './pages/NghiPhep';
 import BangLuong from './pages/BangLuong';
 import LichLamViec from './pages/LichLamViec';
 import ModulePage from './pages/ModulePage';
+import MangXaHoi from './pages/MangXaHoi';
 import ThietKeLuong from './pages/ThietKeLuong';
 import KetNoiClaude, { ChoPhepKetNoi } from './pages/KetNoiClaude';
 import BaoCaoNgay from './pages/BaoCaoNgay';
@@ -65,6 +66,7 @@ export default function App() {
             <Route path="/bang-luong" element={<BangLuong />} />
             <Route path="/lich-lam-viec" element={<LichLamViec />} />
             <Route path="/quy-trinh" element={<QuyTrinh />} />
+            <Route path="/m/marketing/mang-xa-hoi" element={<MangXaHoi />} />
             <Route path="/m/:ma" element={<ModulePage />} />
             <Route path="/quy-trinh/:id" element={<ThietKeLuong />} />
             <Route path="/ket-noi" element={<KetNoiClaude />} />

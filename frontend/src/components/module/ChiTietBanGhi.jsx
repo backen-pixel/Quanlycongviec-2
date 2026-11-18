@@ -10,6 +10,7 @@ import { chuCaiDau, gioNgayVN, ngayVN } from '../../lib/dinhDang';
 import ONgay from '../ONgay';
 import { ketThuc, tien, UU_TIEN } from '../../lib/module';
 import { BaoLoi, ChuCai } from '../HuyHieu';
+import { ChiaLead, KhoiHoiThoai, KhoiKhach } from './KhoiKhach';
 
 const TEN_COT = { tieu_de: 'tiêu đề', mo_ta: 'mô tả', phu_trach_id: 'người phụ trách', han_chot: 'hạn chót', uu_tien: 'ưu tiên',
   phong_ban_id: 'phòng ban', khu_vuc_id: 'khu vực' };
@@ -195,6 +196,9 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
           {d && (
             <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
               <section className="space-y-4">
+                {module.ma === 'marketing' && q.chot && !d.ket_thuc_luc && <ChiaLead id={id} xong={() => { tai(); daDoi(); }} />}
+                {module.chuc_nang?.hoi_thoai && <KhoiHoiThoai id={id} lanTai={d.cap_nhat_luc} />}
+                {module.chuc_nang?.doi_tac && <KhoiKhach id={id} duocSua={q.sua} lanTai={d.cap_nhat_luc} />}
                 <div className="the space-y-3 p-4">
                   <h3 className="text-[12px] font-bold uppercase tracking-wide text-slate-500">Thông tin</h3>
                   <fieldset disabled={!q.sua || dang} className="grid gap-3 sm:grid-cols-2">
