@@ -100,7 +100,7 @@ export default function CauHinhApp({ kenh }) {
   return (
     <>
     {moHd && <HuongDan kenh={kenh} d={d} dong={() => setMoHd(false)} />}{/* ngoài <details>: khung thu gọn thì nội dung bên trong bị ẩn */}
-    <details open={thieu.length > 0} className="rounded-lg border border-slate-200 bg-slate-50/60 p-4 text-[13px]">
+    <details className="rounded-lg border border-slate-200 bg-slate-50/60 p-4 text-[13px]">
       <summary className="flex cursor-pointer items-center gap-2 font-semibold">
         <Wrench className="size-4 text-accent-600" aria-hidden />Cấu hình app {kenh === 'zalo' ? 'Zalo' : 'Meta'}
         {thieu.length ? <span className="text-[#92400e]">— máy chủ còn thiếu {thieu.length} biến</span> : <span className="font-normal text-slate-500">— đã đủ biến</span>}

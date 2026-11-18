@@ -234,12 +234,8 @@ export default function TheKetNoiKenh({ kenh = 'facebook', congTyId, moduleId, t
                     ) : <button onClick={() => setHoiGo(k.id)} className="nut nut-phu !h-9" aria-label={`Gỡ ${k.ten}`}><Unplug className="size-4" aria-hidden /><span className="max-sm:sr-only">Gỡ</span></button>)}
                   </div>
                   {k.trang_thai === 'can_ket_noi_lai' && <p className="text-[13px] text-[#92400e]">{k.loi_token || 'Token không còn dùng được'} — bấm "{kc.nut}" để làm mới.</p>}
-                  {k.trang_thai !== 'da_go' && (
-                    <p className="text-xs text-slate-500">
-                      Token: {kenh === 'zalo' ? 'tự làm mới' : k.het_han ? `hết hạn ${gioNgayVN(k.het_han)}` : 'không hết hạn'}
-                      {k.quyen?.length > 0 && <> · Quyền: {k.quyen.join(', ')}</>}
-                      {k.quyen?.length > 0 && !k.quyen.includes('pages_messaging') && <span className="text-[#92400e]"> · thiếu quyền nhắn tin (pages_messaging)</span>}
-                    </p>
+                  {k.trang_thai !== 'da_go' && k.quyen?.length > 0 && !k.quyen.includes('pages_messaging') && (
+                    <p className="text-xs text-[#92400e]">Thiếu quyền nhắn tin (pages_messaging)</p>
                   )}
                   {hoiGo === k.id && <p className="text-xs text-slate-600">Ngừng nhận tin từ {kc.donVi} này và xoá token. Khách, thẻ và hội thoại cũ vẫn giữ.</p>}
                   {k.trang_thai !== 'da_go' && <CaiDatTrang k={k} xong={tai} />}
