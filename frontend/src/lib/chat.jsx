@@ -101,6 +101,8 @@ export function ChatProvider({ children }) {
         .subscribe((s) => { if (s === 'SUBSCRIBED') taiDs(); });
       kenhHst = sb.channel(`hst:${hstId}`, { config: { private: true, presence: { key: toiId } } })
         .on('presence', { event: 'sync' }, () => setOnline(new Set(Object.keys(kenhHst.presenceState()))))
+        // Hộp thư mạng xã hội (035): DB chỉ phát mã hội thoại vừa có tin / đổi trạng thái → màn Nhắn tin tự tải lại qua API
+        .on('broadcast', { event: 'hop_thu' }, ({ payload }) => window.dispatchEvent(new CustomEvent('hop-thu-doi', { detail: payload })))
         .subscribe(async (s) => { if (s === 'SUBSCRIBED') await kenhHst.track({ tu: Date.now() }); });
       // token sống 1 giờ: làm mới trước khi hết hạn để kênh không bị ngắt
       const kiem = async () => { if (hetHanSau(layToken()) < 300000) await lamMoiPhien().catch(() => {}); hen = setTimeout(kiem, 60000); };

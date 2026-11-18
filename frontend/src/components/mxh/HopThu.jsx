@@ -1,6 +1,6 @@
 /**
  * Hộp thư mạng xã hội (033): danh sách hội thoại (tìm, lọc chưa đọc) + khung chat, trả lời khách ngay trong QLCV2.
- * Tin gửi đi nằm "đang gửi" tới khi thợ chạy nền gửi xong qua Facebook / Zalo. Tự tải lại mỗi 15 giây.
+ * Realtime (035): DB phát mã hội thoại vừa có tin qua kênh hst → sự kiện "hop-thu-doi" → tải lại ngay. Tải lại mỗi 60 giây làm dự phòng.
  * Ô trả lời khoá khi: không có quyền sửa thẻ, kết nối Trang hỏng, hoặc quá khung trả lời từ tin cuối của khách (Facebook 24 giờ, Zalo 7 ngày).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -13,13 +13,16 @@ import { BaoLoi, Nhan } from '../HuyHieu';
 import HopLoc from '../HopLoc';
 import { kenhCua } from './kenh';
 
-const MOI_MS = 15000;
+const MOI_MS = 60000;   // dự phòng khi mất kênh realtime
 
-function useTaiDinhKy(fn, deps) {
+/** Tải ngay, định kỳ (dự phòng), và gọi khiDoi khi có tín hiệu realtime khớp nghe(detail). */
+function useTaiDinhKy(fn, deps, nghe = () => true, khiDoi = fn) {
   useEffect(() => {
     fn();
     const h = setInterval(() => { if (!document.hidden) fn(); }, MOI_MS);
-    return () => clearInterval(h);
+    const xuLy = (e) => { if (nghe(e.detail || {})) khiDoi(); };
+    window.addEventListener('hop-thu-doi', xuLy);
+    return () => { clearInterval(h); window.removeEventListener('hop-thu-doi', xuLy); };
   }, deps); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
@@ -30,7 +33,9 @@ function KhungChat({ id, quayLai, daDoi }) {
   const [dang, setDang] = useState(false);
   const cuoi = useRef(null);
   const tai = useCallback(() => api.get(`/hop-thu/${id}`).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e))), [id]);
-  useTaiDinhKy(tai, [tai]);
+  // tin mới của chính hội thoại đang mở: tải lại và đánh dấu đã đọc luôn (đang xem thì không tính là chưa đọc)
+  const taiVaDoc = useCallback(() => tai().then(() => api.post(`/hop-thu/${id}/da-doc`)).then(daDoi).catch(() => {}), [tai, id, daDoi]);
+  useTaiDinhKy(tai, [tai, taiVaDoc], (x) => x.hoi_thoai_id === id, taiVaDoc);
   useEffect(() => { api.post(`/hop-thu/${id}/da-doc`).then(daDoi).catch(() => {}); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { cuoi.current?.scrollIntoView({ block: 'end' }); }, [d?.tin?.length]);
 

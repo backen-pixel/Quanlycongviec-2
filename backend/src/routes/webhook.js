@@ -35,7 +35,8 @@ function tachSuKienZalo(body) {
   return { taiKhoan: oaId, maSuKien: String(body.message?.msg_id || `${ev}:${body.timestamp}:${body.sender?.id}`), duLieu: body };
 }
 
-function taoRouter({ db = () => supabaseQuanTri(), env = process.env } = {}) {
+// kich: xử lý tin ngay sau khi trả lời Meta / Zalo (không chờ lượt 15 giây của thợ chạy nền)
+function taoRouter({ db = () => supabaseQuanTri(), env = process.env, kich = () => require('../luong/thoChayNen').kichTinNhan() } = {}) {
   const router = express.Router();
 
   router.get('/facebook', (req, res) => {
@@ -66,6 +67,7 @@ function taoRouter({ db = () => supabaseQuanTri(), env = process.env } = {}) {
       return res.sendStatus(500); // Meta gửi lại; tin trùng bị DB bỏ theo id
     }
     res.send('EVENT_RECEIVED');
+    kich();
   });
 
   // Zalo OA: chữ ký dùng OA Secret Key của TỪNG OA (lưu mã hoá cùng token) → đọc khoá theo oa_id rồi mới kiểm
@@ -93,6 +95,7 @@ function taoRouter({ db = () => supabaseQuanTri(), env = process.env } = {}) {
       return res.sendStatus(500);
     }
     res.send('ok');
+    kich();
   });
 
   return router;

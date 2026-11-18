@@ -51,8 +51,32 @@ async function chayMotLuot({ db, guiEmail, appUrl }) {
   return (data || []).length;
 }
 
+/**
+ * Tin nhắn chạy ngay, không chờ lượt 15 giây: webhook vừa nhận tin / người dùng vừa bấm Gửi thì "kích".
+ * Đang chạy mà có kích mới thì chạy thêm đúng một vòng sau đó (không chồng lượt). Thợ chưa bật (máy dev) thì bỏ qua —
+ * lượt định kỳ vẫn là đường dự phòng. Chạy song song với lượt định kỳ an toàn: DB nhặt tin bằng FOR UPDATE SKIP LOCKED.
+ */
+let dbTinNhan = null;
+let dangTinNhan = false;
+let kichLai = false;
+function kichTinNhan() {
+  if (!dbTinNhan) return false;
+  if (dangTinNhan) { kichLai = true; return true; }
+  dangTinNhan = true;
+  (async () => {
+    do {
+      kichLai = false;
+      try { await xuLyTinVao({ db: dbTinNhan }); } catch (e) { console.error('Tin nhắn ngay: tin vào lỗi:', e.message); }
+      try { await guiTinRa({ db: dbTinNhan }); } catch (e) { console.error('Tin nhắn ngay: gửi tin lỗi:', e.message); }
+    } while (kichLai);
+    dangTinNhan = false;
+  })();
+  return true;
+}
+
 /** Chạy định kỳ; lượt trước chưa xong thì bỏ lượt này. Trả hàm dừng. */
 function batDau({ db, guiEmail, appUrl, moiMs = 15000 }) {
+  dbTinNhan = db;
   let dang = false;
   const luot = async () => {
     if (dang) return;
@@ -65,4 +89,4 @@ function batDau({ db, guiEmail, appUrl, moiMs = 15000 }) {
   return () => clearInterval(h);
 }
 
-module.exports = { taoGuiEmail, chayMotLuot, batDau };
+module.exports = { taoGuiEmail, chayMotLuot, batDau, kichTinNhan };

@@ -127,3 +127,13 @@ test('xuLyTinVao: ghi tin rồi báo xong; kênh lạ / ghi lỗi thì báo lỗ
   assert.deepStrictEqual(xong, [[1, null], [2, 'Chưa hỗ trợ kênh tiktok'], [3, 'Chưa kết nối']]);
   await assert.rejects(xuLyTinVao({ db: { rpc: async () => ({ error: { message: 'mất kết nối' } }) } }), /mất kết nối/);
 });
+
+test('HTTP POST: nhận tin xong thì kích xử lý ngay (sau khi đã trả lời Meta); chữ ký sai thì không kích', async (t) => {
+  let n = 0;
+  const url = await moMay(t, { db: dbGia, env: { FB_APP_SECRET: BI_MAT }, kich: () => { n++; } });
+  const s = JSON.stringify(BODY);
+  assert.strictEqual((await fetch(url, { method: 'POST', headers: { 'X-Hub-Signature-256': ky('khac') }, body: s })).status, 401);
+  assert.strictEqual(n, 0);
+  assert.strictEqual((await fetch(url, { method: 'POST', headers: { 'X-Hub-Signature-256': ky(s) }, body: s })).status, 200);
+  assert.strictEqual(n, 1);
+});

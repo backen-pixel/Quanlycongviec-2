@@ -76,6 +76,8 @@ Các khối tệp, checklist, nhãn của đợt A làm song song hoặc ngay sa
 
 **Cài đặt từng Trang / OA (034):** ở Mạng xã hội › Cài đặt, mỗi Trang có **Công ty sở hữu** (công ty kinh doanh cùng HST; chia lead chọn sẵn công ty này, xếp đầu danh sách) và **Người phụ trách** (thành viên đang làm của đơn vị nhận lead; lead mới giao ngay người này, chưa đặt hoặc người đó đã nghỉ thì quay về tự giao người ít việc nhất). Phải chạy 034 **trước** khi deploy backend: danh sách kết nối đọc hai cột mới.
 
+**Realtime (035):** webhook nhận tin xong và người dùng bấm Gửi đều "kích" thợ xử lý tin ngay (`kichTinNhan`), không chờ lượt 15 giây. Có tin mới hoặc tin gửi đổi trạng thái thì DB phát `hop_thu` (chỉ mã hội thoại) vào kênh riêng `hst:<HST>`; màn Nhắn tin nghe rồi tải lại qua API. Tải lại 60 giây một lần chỉ còn là dự phòng. Chạy 035 **trước** khi deploy, nếu không màn Nhắn tin chỉ còn tải lại 60 giây một lần.
+
 **Thứ tự triển khai:** chạy 029, 030 **trước**, deploy backend **sau**. Nếu deploy backend trước, route danh sách module tự lùi về truy vấn cũ khi thiếu cột `chuc_nang`; thợ chạy nền ghi lỗi `tin_vao_nhat` nhưng vẫn chạy phần còn lại.
 
 **Còn lại / chấp nhận:**

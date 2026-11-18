@@ -2,6 +2,7 @@
 const express = require('express');
 const { z } = require('zod');
 const { traLoi } = require('../helpers/loiSupabase');
+const { kichTinNhan } = require('../luong/thoChayNen');
 
 const router = express.Router();
 const Uuid = z.string().uuid();
@@ -64,6 +65,7 @@ router.post('/:id/gui', async (req, res) => {
   const { data, error } = await req.db.rpc('gui_tin_khach', { p_hoi_thoai: req.params.id, p_noi_dung: p.data.noi_dung });
   if (error) return traLoi(res, error);
   res.status(201).json({ id: data });
+  kichTinNhan();   // gửi ngay qua Facebook / Zalo, không chờ lượt 15 giây
 });
 
 module.exports = router;
