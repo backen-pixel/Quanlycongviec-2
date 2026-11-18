@@ -1,15 +1,20 @@
-# Render Blueprint: một Web Service chạy cả web (frontend/dist) + API + MCP + thợ chạy nền, cùng một địa chỉ.
+# Render Blueprint: HAI dịch vụ.
+#   qlcv2-api : Web Service (Node) — API + MCP + webhook + thợ chạy nền.
+#   qlcv2     : Static Site — web React (frontend/dist). /api, /mcp, /.well-known được Render chuyển (rewrite) sang qlcv2-api,
+#               nên trình duyệt chỉ thấy MỘT địa chỉ: frontend không cần đổi mã, cookie đăng nhập Facebook/Zalo vẫn chạy.
 # Tạo: Render Dashboard › New › Blueprint › chọn repo này. Biến "sync: false" Render hỏi giá trị lúc tạo (không lưu trong repo).
+# SAU KHI TẠO: nếu địa chỉ Render cấp khác hai địa chỉ dưới đây thì sửa ĐỊA CHỈ API trong "routes" + APP_URL/CORS_ORIGINS/MCP_URL_GOC.
 # DB là Supabase có sẵn; migration chạy tay theo docs (không chạy khi deploy).
 services:
   - type: web
-    name: qlcv2
+    name: qlcv2-api
     runtime: node
     region: singapore          # gần Việt Nam nhất; Supabase ở Sydney
-    plan: free                 # free ngủ sau 15 phút không ai vào: webhook Facebook / Zalo về trễ lúc thức dậy, thợ chạy nền dừng khi ngủ. Chạy thật: starter
+    plan: free                 # free ngủ sau 15 phút không ai vào: webhook về trễ lúc thức dậy, thợ chạy nền dừng khi ngủ. Chạy thật: starter
     branch: main
-    buildCommand: cd frontend && npm ci && npm run build && cd ../backend && npm ci --omit=dev
-    startCommand: node backend/src/server.js
+    rootDir: backend
+    buildCommand: npm ci --omit=dev
+    startCommand: node src/server.js
     healthCheckPath: /api/suc-khoe
     envVars:
       - key: NODE_ENV
@@ -23,10 +28,12 @@ services:
         sync: false
       - key: SUPABASE_SECRET_KEY        # thợ chạy nền, webhook, lưu kết nối kênh
         sync: false
-      # Địa chỉ web công khai, vd https://qlcv2.onrender.com (hoặc tên miền riêng). CORS_ORIGINS đặt giống APP_URL.
+      # Địa chỉ WEB (Static Site), vd https://qlcv2.onrender.com — link trong email, OAuth Facebook/Zalo quay về đây
       - key: APP_URL
         sync: false
-      - key: CORS_ORIGINS
+      - key: CORS_ORIGINS                # giống APP_URL
+        sync: false
+      - key: MCP_URL_GOC                 # giống APP_URL (địa chỉ MCP mà Claude thấy)
         sync: false
       # Kênh mạng xã hội (docs/11). KHOA_TOKEN_KENH: 32 byte base64, giữ cố định — mất khoá thì mọi kết nối phải nối lại
       - key: KHOA_TOKEN_KENH
@@ -46,3 +53,41 @@ services:
         sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
+
+  - type: web
+    name: qlcv2
+    runtime: static
+    branch: main
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+    # Thứ tự quan trọng: chuyển sang API trước, cuối cùng mọi đường dẫn khác về index.html (React Router)
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://qlcv2-api.onrender.com/api/*
+      - type: rewrite
+        source: /mcp
+        destination: https://qlcv2-api.onrender.com/mcp
+      - type: rewrite
+        source: /mcp/*
+        destination: https://qlcv2-api.onrender.com/mcp/*
+      - type: rewrite
+        source: /.well-known/*
+        destination: https://qlcv2-api.onrender.com/.well-known/*
+      - type: rewrite
+        source: /*
+        destination: /index.html

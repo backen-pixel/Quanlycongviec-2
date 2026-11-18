@@ -27,10 +27,12 @@ app.use(express.json({ limit: '2mb' })); // nhập CSV tối đa 500 dòng
 app.use(morgan('dev'));
 
 app.get('/api/suc-khoe', (req, res) => res.json({ ok: true, luc: Date.now() }));
-const gioiHan = (phut, lan) => rateLimit({ windowMs: phut * 60_000, limit: lan, message: { loi: `Thử quá nhiều lần, đợi ${phut} phút` } });
-app.use('/api/auth/dang-nhap', gioiHan(15, 20));   // chặn dò mật khẩu
-app.use('/api/auth/dang-ky', gioiHan(60, 5));      // chặn tạo workspace hàng loạt
-app.use('/api/auth/quen-mat-khau', gioiHan(15, 5));
+// theoEmail: đếm theo IP + email — sau proxy (Render Static Site chuyển /api) nhiều người có thể chung một IP, không để cả công ty bị khoá vì một người
+const gioiHan = (phut, lan, theoEmail) => rateLimit({ windowMs: phut * 60_000, limit: lan, message: { loi: `Thử quá nhiều lần, đợi ${phut} phút` },
+  ...(theoEmail && { keyGenerator: (req) => `${req.ip}|${String(req.body?.email || '').trim().toLowerCase()}` }) });
+app.use('/api/auth/dang-nhap', gioiHan(15, 20, true));   // chặn dò mật khẩu từng tài khoản
+app.use('/api/auth/dang-ky', gioiHan(60, 5));            // chặn tạo workspace hàng loạt
+app.use('/api/auth/quen-mat-khau', gioiHan(15, 5, true));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/to-chuc', canDangNhap, require('./routes/toChuc'));
 app.use('/api/nhan-vien', canDangNhap, require('./routes/nhanVien'));
