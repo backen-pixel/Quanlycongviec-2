@@ -34,7 +34,7 @@ function dbGia(tra = {}) {
 async function moMay(t, { db, quanTri, goiMang, env = ENV }) {
   const app = express();
   app.use(express.json());
-  app.get('/api/ket-noi/facebook/goi-lai', taoGoiLai({ env, goiMang, quanTri: () => quanTri }));
+  app.get('/api/connect/facebook/callback', taoGoiLai({ env, goiMang, quanTri: () => quanTri }));
   app.use((req, _res, next) => { req.user = { id: 'u1' }; req.db = db; next(); });
   app.use('/api/ket-noi', taoRouter({ env, goiMang, quanTri: () => quanTri }));
   const may = app.listen(0);
@@ -82,10 +82,20 @@ test('bắt đầu: không có quyền 403; có quyền → URL Facebook + cooki
   assert.strictEqual(r.status, 200);
   const { url: dn } = await r.json();
   assert.match(dn, /^https:\/\/www\.facebook\.com\/dialog\/oauth\?/);
-  assert.match(dn, /redirect_uri=https%3A%2F%2Fqlcv\.test%2Fapi%2Fket-noi%2Ffacebook%2Fgoi-lai/);
-  assert.match(r.headers.get('set-cookie'), /qlcv_fb_ket_noi=.*HttpOnly.*SameSite=Lax/i);
+  assert.match(dn, /redirect_uri=https%3A%2F%2Fqlcv\.test%2Fapi%2Fconnect%2Ffacebook%2Fcallback/);
+  assert.match(r.headers.get('set-cookie'), /qlcv_fb_ket_noi=.*Path=\/api\/connect\/facebook.*HttpOnly.*SameSite=Lax/i);   // cookie phải tới được URL quay về
   const url3 = await moMay(t, { db: dbGia({ quan_ly_ket_noi: true }), quanTri: dbGia(), goiMang: mangGia([]), env: { APP_URL: 'https://qlcv.test' } });
   assert.strictEqual((await fetch(`${url3}/facebook/bat-dau`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cong_ty_id: CT }) })).status, 503);
+});
+
+test('cấu hình: URL webhook (địa chỉ API) + URL quay về (địa chỉ web) + biến nào đã đặt — không lộ giá trị', async (t) => {
+  const url = await moMay(t, { db: dbGia(), quanTri: dbGia(), goiMang: mangGia([]), env: { ...ENV, RENDER_EXTERNAL_URL: 'https://api.qlcv.test/' } });
+  const d = await (await fetch(`${url}/cau-hinh`)).json();
+  assert.deepStrictEqual([d.facebook.webhook, d.facebook.callback, d.facebook.ten_mien],
+    ['https://api.qlcv.test/api/webhooks/facebook', 'https://qlcv.test/api/connect/facebook/callback', 'qlcv.test']);
+  assert.strictEqual(d.zalo.callback, 'https://qlcv.test/api/connect/zalo/callback');
+  assert.deepStrictEqual(d.facebook.bien, { FB_APP_ID: true, FB_APP_SECRET: true, FB_VERIFY_TOKEN: false, FB_LOGIN_CONFIG_ID: false, KHOA_TOKEN_KENH: true });
+  assert.ok(!JSON.stringify(d).includes(ENV.FB_APP_SECRET) && !JSON.stringify(d).includes(ENV.KHOA_TOKEN_KENH), 'không trả giá trị bí mật');
 });
 
 test('gọi lại: state giả / thiếu cookie đúng → về Marketing báo lỗi; đúng → đổi code, lưu Trang (token mã hoá), về ?fb=', async (t) => {
@@ -93,7 +103,7 @@ test('gọi lại: state giả / thiếu cookie đúng → về Marketing báo l
   const qt = dbGia({ ket_noi_tam_ghi: TAM });
   const url = await moMay(t, { db: dbGia(), quanTri: qt, goiMang: m });
   const st = kyState({ u: 'u1', c: CT, n: 'non', h: Date.now() + 60000 }, ENV);
-  const di = (q, cookie) => fetch(`${url}/facebook/goi-lai?${new URLSearchParams(q)}`, { redirect: 'manual', headers: cookie ? { Cookie: cookie } : {} });
+  const di = (q, cookie) => fetch(`${url.replace('/api/ket-noi', '/api/connect')}/facebook/callback?${new URLSearchParams(q)}`, { redirect: 'manual', headers: cookie ? { Cookie: cookie } : {} });
 
   const maLoi = (r) => new URL(r.headers.get('location')).searchParams.get('fb_loi');
   let r = await di({ state: 'gia.mao', code: 'c' }, 'qlcv_fb_ket_noi=non');
@@ -107,6 +117,7 @@ test('gọi lại: state giả / thiếu cookie đúng → về Marketing báo l
 
   r = await di({ state: st, code: 'c' }, 'qlcv_fb_ket_noi=non');
   assert.strictEqual(r.headers.get('location'), `https://qlcv.test/m/marketing/mang-xa-hoi?fb=${TAM}`);
+  assert.ok(m.goi.some((g) => g.url.includes('grant_type=fb_exchange_token') && g.url.includes('fb_exchange_token=user-tok')), 'đổi sang token dài hạn trước khi lấy Trang');
   const [ten, p] = qt.goi[0];
   assert.strictEqual(ten, 'ket_noi_tam_ghi');
   assert.strictEqual(p.p_nguoi, 'u1');

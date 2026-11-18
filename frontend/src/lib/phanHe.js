@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router-dom';
 import {
-  Boxes, CalendarCheck, CalendarDays, CalendarOff, CalendarClock, ClipboardList, Columns3, Factory, Handshake, History, Landmark, List, LogIn, Megaphone, Network,
+  Boxes, CalendarCheck, CalendarDays, CalendarOff, ClipboardList, Factory, Handshake, History, Landmark, LogIn, Megaphone, Network,
   Receipt, Settings, Share2, ShieldCheck, Store, Truck, UserPlus, Users, Wallet, Workflow,
 } from 'lucide-react';
 import { useAuth } from './auth';
@@ -55,7 +55,7 @@ const HE_THONG = {
 };
 // Biểu tượng module nghiệp vụ có sẵn; module tự tạo dùng Boxes.
 export const ICON_MODULE = { marketing: Megaphone, crm: Handshake, san_xuat: Factory, ldvc: Truck };
-export const KIEU_XEM = [['kanban', 'Bảng Kanban', Columns3], ['ds', 'Danh sách', List], ['hoat_dong', 'Hoạt động', CalendarClock]];
+const KIEU_XEM = ['kanban', 'ds', 'hoat_dong'];
 export const SAP_CO = [
   { ten: 'Tài chính & Kế toán', phu: 'Dòng tiền · hoá đơn', icon: Landmark, moTa: 'Thu chi, công nợ, hoá đơn điện tử, quyết toán thuế.' },
   { ten: 'Kho & Chuỗi cung ứng', phu: 'Xuất nhập tồn', icon: Boxes, moTa: 'Vật tư, xuất nhập tồn, mức tồn tối thiểu.' },
@@ -64,7 +64,7 @@ export const SAP_CO = [
 /** Kiểu xem của trang module: ?che= trên URL, không có thì lần chọn trước (localStorage), mặc định Kanban. */
 export function cheHienTai(ma, search) {
   const p = new URLSearchParams(search).get('che');
-  if (KIEU_XEM.some(([k]) => k === p)) return p;
+  if (KIEU_XEM.includes(p)) return p;
   try { return localStorage.getItem(`module.che.${ma}`) || 'kanban'; } catch { return 'kanban'; }
 }
 
@@ -85,7 +85,8 @@ export function usePhanHe() {
       ma: `m:${m.ma}`, maModule: m.ma, ten: m.ten, phu: 'Kanban · danh sách · hoạt động', moTa: m.mo_ta, icon: ICON_MODULE[m.ma] || Boxes, mau: m.mau,
       vao: `/m/${m.ma}`, duong: [`/m/${m.ma}`],
       nhom: [
-        { ten: 'Kiểu xem', muc: KIEU_XEM.map(([k, t, icon]) => ({ to: `/m/${m.ma}?che=${k}`, che: k, nhan: t, icon, chinh: true, nhanNgan: t.replace('Bảng ', '') })) },
+        // kiểu xem (Kanban / danh sách / hoạt động) đổi ngay trên trang module, không đặt ở menu
+        { ten: 'Công việc', muc: [{ to: `/m/${m.ma}`, nhan: m.ten, icon: ICON_MODULE[m.ma] || Boxes, end: true, chinh: true }] },
         // Marketing (khối chung): trang nối Facebook / Zalo lấy lead về
         ...(m.ma === 'marketing' ? [{ ten: 'Kênh', muc: [{ to: '/m/marketing/mang-xa-hoi', nhan: 'Mạng xã hội', icon: Share2 }] }] : []),
       ],

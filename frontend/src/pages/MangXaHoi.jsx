@@ -13,6 +13,7 @@ import TheKetNoiKenh from '../components/TheKetNoiKenh';
 import HopThu from '../components/mxh/HopThu';
 import DanhBa from '../components/mxh/DanhBa';
 import TuDong from '../components/mxh/TuDong';
+import CauHinhApp from '../components/mxh/CauHinhApp';
 import { KENH as KC } from '../components/mxh/kenh';
 
 const KENH = Object.entries(KC).map(([k, c]) => [k, c.ten, c.Icon]);
@@ -55,7 +56,7 @@ export default function MangXaHoi() {
         <p className="mb-4 text-[13px] text-slate-600">Tin nhắn khách gửi tới {kc.donVi} đã nối thành thẻ lead trong Marketing, kèm hồ sơ khách và hội thoại.
           {kenh === 'zalo' && ' Chỉ trả lời được trong 7 ngày kể từ tin cuối của khách.'}</p>
         {coKenh
-          ? <TheKetNoiKenh key={kenh} kenh={kenh} congTyId={congTy?.id} moduleId={mkt?.id} tamId={tham.get(qTam)} maLoi={tham.get(qLoi)} xongTam={boThamFb} />
+          ? <div className="space-y-4"><CauHinhApp kenh={kenh} /><TheKetNoiKenh key={kenh} kenh={kenh} congTyId={congTy?.id} moduleId={mkt?.id} tamId={tham.get(qTam)} maLoi={tham.get(qLoi)} xongTam={boThamFb} /></div>
           : <p className="rounded bg-slate-50 px-3 py-2 text-[13px] text-slate-600">Cần quyền "Quản lý kết nối kênh" để nối hoặc gỡ {kc.donVi}.</p>}
       </section>
     );

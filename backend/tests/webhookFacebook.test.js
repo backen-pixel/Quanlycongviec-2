@@ -24,10 +24,10 @@ function dbGia() {
 
 async function moMay(t, opts) {
   const app = express();
-  app.use('/api/webhook', taoRouter(opts));
+  app.use('/api/webhooks', taoRouter(opts));
   const may = app.listen(0);
   t.after(() => may.close());
-  return `http://127.0.0.1:${may.address().port}/api/webhook/facebook`;
+  return `http://127.0.0.1:${may.address().port}/api/webhooks/facebook`;
 }
 
 test('dungChuKy: đúng / sai / thiếu / thiếu bí mật', () => {
