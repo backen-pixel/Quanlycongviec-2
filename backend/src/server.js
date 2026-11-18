@@ -83,6 +83,8 @@ if (require.main === module) {
     tho.batDau({ db: require('./config/supabase').supabaseQuanTri(), guiEmail: tho.taoGuiEmail(), appUrl: process.env.APP_URL || config.corsOrigins[0] });
     console.log(`Thợ chạy nền quy trình: bật${process.env.SMTP_URL ? '' : ' (chưa cấu hình SMTP_URL — email sẽ báo lỗi)'}`);
   }
+  // Render Free: tự gọi địa chỉ công khai mỗi 10 phút để không ngủ (GIU_THUC_PHUT=0 để tắt)
+  require('./giuThuc').batGiuThuc();
 }
 
 module.exports = app;

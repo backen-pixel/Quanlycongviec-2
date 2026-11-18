@@ -37,6 +37,8 @@ services:
         sync: false
       - key: API_URL_GOC                 # tên miền riêng của API, vd https://be.beppro.io.vn — webhook / callback khai với Meta dùng địa chỉ này
         sync: false
+      - key: GIU_THUC_PHUT               # gói Free: tự gọi /api/suc-khoe qua APP_URL + API_URL_GOC mỗi n phút để không ngủ; 0 = tắt (gói trả phí)
+        value: "10"
       # Kênh mạng xã hội (docs/11). KHOA_TOKEN_KENH: 32 byte base64, giữ cố định — mất khoá thì mọi kết nối phải nối lại
       - key: KHOA_TOKEN_KENH
         sync: false
