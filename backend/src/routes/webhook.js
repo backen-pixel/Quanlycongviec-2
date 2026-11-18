@@ -1,7 +1,9 @@
 /**
  * Webhook kênh mạng xã hội (030, docs/11). Hiện có Facebook Messenger; Zalo OA thêm cùng chỗ.
- *   GET  /api/webhooks/facebook  Meta xác minh khi đăng ký (hub.verify_token = FB_VERIFY_TOKEN)
- *   POST /api/webhooks/facebook  kiểm chữ ký X-Hub-Signature-256 (HMAC-SHA256 bằng FB_APP_SECRET) → ghi thô vào tin_vao → 200 ngay.
+ *   GET  /api/webhooks/facebook  Meta xác minh khi đăng ký (hub.verify_token = FB_VERIFY_TOKEN hoặc verify token của một HST, 036)
+ *   POST /api/webhooks/facebook  kiểm chữ ký X-Hub-Signature-256 (HMAC-SHA256 bằng App Secret) → ghi thô vào tin_vao → 200 ngay.
+ *     Khoá chung (FB_APP_SECRET, chủ máy chủ) nhận tin mọi Trang; khoá của một HST (036) CHỈ nhận tin Trang thuộc HST đó —
+ *     quản trị HST A biết khoá của A cũng không giả được tin cho Trang của HST B.
  * Xử lý (ghép khách, tạo thẻ) do thợ chạy nền làm sau — Meta chỉ chờ vài giây và gửi lại nếu không nhận 200.
  * Phải gắn TRƯỚC express.json(): chữ ký tính trên body gốc.
  */
@@ -9,6 +11,7 @@ const express = require('express');
 const crypto = require('crypto');
 const { supabaseQuanTri } = require('../config/supabase');
 const { dungChuKyZalo, docTokenZalo } = require('../helpers/zaloApi');
+const { taoAppKenh } = require('../helpers/appKenh');
 
 function dungChuKy(raw, chuKy, biMat) {
   if (!biMat || typeof chuKy !== 'string' || !chuKy.startsWith('sha256=')) return false;
@@ -35,26 +38,40 @@ function tachSuKienZalo(body) {
   return { taiKhoan: oaId, maSuKien: String(body.message?.msg_id || `${ev}:${body.timestamp}:${body.sender?.id}`), duLieu: body };
 }
 
-function taoRouter({ db = () => supabaseQuanTri(), env = process.env } = {}) {
+// kich: xử lý tin ngay sau khi trả lời Meta / Zalo (không chờ lượt 15 giây của thợ chạy nền)
+function taoRouter({ db = () => supabaseQuanTri(), env = process.env, kich = () => require('../luong/thoChayNen').kichTinNhan() } = {}) {
   const router = express.Router();
+  const app = taoAppKenh({ env, quanTri: db });
 
-  router.get('/facebook', (req, res) => {
+  router.get('/facebook', async (req, res) => {
     const q = req.query;
-    if (env.FB_VERIFY_TOKEN && q['hub.mode'] === 'subscribe' && q['hub.verify_token'] === env.FB_VERIFY_TOKEN) {
-      return res.type('text/plain').send(String(q['hub.challenge'] ?? ''));
-    }
+    const tk = q['hub.verify_token'];
+    const dung = q['hub.mode'] === 'subscribe' && typeof tk === 'string' && tk !== ''
+      && ((env.FB_VERIFY_TOKEN && tk === env.FB_VERIFY_TOKEN) || (await app.ds()).some((a) => a.FB_VERIFY_TOKEN === tk));
+    if (dung) return res.type('text/plain').send(String(q['hub.challenge'] ?? ''));
     res.sendStatus(403);
   });
 
   router.post('/facebook', express.raw({ type: '*/*', limit: '1mb' }), async (req, res) => {
-    if (!env.FB_APP_SECRET) return res.sendStatus(503);
     const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
-    if (!dungChuKy(raw, req.get('x-hub-signature-256'), env.FB_APP_SECRET)) return res.sendStatus(401);
+    const chuKy = req.get('x-hub-signature-256');
+    const chung = Boolean(env.FB_APP_SECRET) && dungChuKy(raw, chuKy, env.FB_APP_SECRET);
+    let hstKhop = null;                                   // khớp khoá HST nào (khi không khớp khoá chung)
+    if (!chung) {
+      const ds = await app.ds();
+      if (!env.FB_APP_SECRET && !ds.length) return res.sendStatus(503);   // chưa khai khoá nào
+      hstKhop = new Set(ds.filter((a) => dungChuKy(raw, chuKy, a.FB_APP_SECRET)).map((a) => a.hst));
+      if (!hstKhop.size) return res.sendStatus(401);
+    }
     let body;
     try { body = JSON.parse(raw.toString('utf8')); } catch { return res.sendStatus(400); }
     try {
       const may = db();
       for (const s of tachSuKienFacebook(body)) {
+        if (!chung && !hstKhop.has(await app.hstTrang(s.taiKhoan))) {
+          console.error(`Webhook Facebook: bỏ sự kiện ${s.maSuKien} — chữ ký không phải app của HST sở hữu Trang ${s.taiKhoan}`);
+          continue;
+        }
         const { error } = await may.rpc('nhan_tin_vao', { p_kenh: 'facebook', p_tai_khoan: s.taiKhoan, p_ma_su_kien: s.maSuKien, p_du_lieu: s.duLieu });
         // Lỗi dữ liệu của RIÊNG sự kiện này (có mã SQLSTATE, vd quá 64 KB): ghi log, bỏ qua — trả 500 thì Meta gửi lại mãi
         // và có thể tắt webhook của mọi Trang. Lỗi không có mã (mất kết nối DB…) mới trả 500 để Meta gửi lại.
@@ -66,6 +83,7 @@ function taoRouter({ db = () => supabaseQuanTri(), env = process.env } = {}) {
       return res.sendStatus(500); // Meta gửi lại; tin trùng bị DB bỏ theo id
     }
     res.send('EVENT_RECEIVED');
+    kich();
   });
 
   // Zalo OA: chữ ký dùng OA Secret Key của TỪNG OA (lưu mã hoá cùng token) → đọc khoá theo oa_id rồi mới kiểm
@@ -93,6 +111,7 @@ function taoRouter({ db = () => supabaseQuanTri(), env = process.env } = {}) {
       return res.sendStatus(500);
     }
     res.send('ok');
+    kich();
   });
 
   return router;

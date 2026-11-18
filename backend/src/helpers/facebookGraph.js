@@ -77,6 +77,12 @@ function taoGraph({ env = process.env, goiMang = fetch } = {}) {
         idTrang: x.profile_id ? String(x.profile_id) : null,
       };
     },
+    /** App ID + App Secret có khớp nhau không (Graph trả lỗi nếu sai). Trả tên app. */
+    async kiemApp(appId, appSecret) {
+      const d = await goi(`/${encodeURIComponent(appId)}`, { thamSo: { fields: 'id,name', access_token: `${appId}|${appSecret}` } });
+      if (String(d.id) !== String(appId)) throw new Error('App ID không khớp');
+      return d.name || null;
+    },
     /**
      * Kiểm một Trang chỉ bằng token của Trang (không cần App Secret): token thuộc Trang nào, Trang đang gửi tin cho app nào.
      * Tin chỉ về QLCV2 khi Trang đăng ký với đúng app QLCV2 (FB_APP_ID) và có trường messages.

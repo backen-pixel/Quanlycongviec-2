@@ -10,6 +10,7 @@
 const crypto = require('crypto');
 const express = require('express');
 const config = require('../config');
+const { taoAppKenh } = require('../helpers/appKenh');
 
 /** signed_request → payload nếu chữ ký đúng (HMAC-SHA256 trên phần payload còn mã hoá, khoá App Secret), không thì null. */
 function docSignedRequest(sr, biMat) {
@@ -48,14 +49,18 @@ function trangTrangThai(ma) {
 <p class="phu"><a href="/privacy">Chính sách bảo mật / Privacy Policy</a></p></div></main></body></html>`;
 }
 
-function taoRouter({ env = process.env } = {}) {
+function taoRouter({ env = process.env, quanTri } = {}) {
   const router = express.Router();
   const web = () => (env.APP_URL || config.corsOrigins[0] || '').replace(/\/$/, '');
-  router.post('/', express.urlencoded({ extended: false, limit: '20kb' }), (req, res) => {
-    if (!env.FB_APP_SECRET) return res.status(503).json({ error: 'not_configured' });
-    const d = docSignedRequest(req.body?.signed_request, env.FB_APP_SECRET);
+  const app = taoAppKenh({ env, ...(quanTri && { quanTri }) });
+  router.post('/', express.urlencoded({ extended: false, limit: '20kb' }), async (req, res) => {
+    // khoá chung trên máy chủ + khoá của từng HST (036): khoá nào ký đúng thì dùng khoá đó
+    const khoa = [env.FB_APP_SECRET, ...(await app.ds()).map((a) => a.FB_APP_SECRET)].filter(Boolean);
+    if (!khoa.length) return res.status(503).json({ error: 'not_configured' });
+    let d = null; let biMat = null;
+    for (const k of khoa) { d = docSignedRequest(req.body?.signed_request, k); if (d) { biMat = k; break; } }
     if (!d) return res.status(400).json({ error: 'invalid_signed_request' });
-    const ma = maXacNhan(String(d.user_id), env.FB_APP_SECRET);
+    const ma = maXacNhan(String(d.user_id), biMat);
     console.log(`[xoa-du-lieu] Meta yêu cầu xoá dữ liệu, mã ${ma}`);   // không ghi user_id
     res.json({ url: `${web()}/api/data-deletion/status?code=${ma}`, confirmation_code: ma });
   });

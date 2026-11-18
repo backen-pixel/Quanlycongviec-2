@@ -52,3 +52,26 @@ test('DB lỗi thì ném ra (thợ ghi log, lượt sau thử lại)', async () 
   const db = { rpc: async () => ({ error: { message: 'mất kết nối' } }) };
   await assert.rejects(chayMotLuot({ db, guiEmail: null, appUrl: '' }), /mất kết nối/);
 });
+
+test('kichTinNhan: thợ chưa bật → bỏ qua; đã bật → xử lý tin vào + gửi tin ngay; kích dồn lúc đang chạy → chạy thêm đúng 1 vòng', async () => {
+  delete require.cache[require.resolve('../src/luong/thoChayNen')];   // trạng thái module mới, chưa bật thợ
+  const tho = require('../src/luong/thoChayNen');
+  assert.strictEqual(tho.kichTinNhan(), false, 'chưa bật thợ (máy dev) thì không làm gì');
+  const goi = [];
+  let mo;
+  const cho = new Promise((r) => { mo = r; });
+  const db = { rpc: async (ten) => {
+    goi.push(ten);
+    if (ten === 'tin_vao_nhat' && goi.filter((x) => x === 'tin_vao_nhat').length === 1) await cho;   // vòng đầu chậm
+    return { data: [] };
+  } };
+  const dung = tho.batDau({ db, guiEmail: null, appUrl: 'https://x', moiMs: 3_600_000 });
+  await new Promise((r) => setImmediate(r));
+  goi.length = 0;                                   // bỏ lượt định kỳ đầu tiên
+  assert.strictEqual(tho.kichTinNhan(), true);
+  tho.kichTinNhan(); tho.kichTinNhan();             // dồn lúc đang chạy
+  mo();
+  await new Promise((r) => setTimeout(r, 50));
+  dung();
+  assert.strictEqual(goi.filter((x) => x === 'tin_vao_nhat').length, 2, 'vòng đầu + đúng 1 vòng bù cho các lần kích dồn');
+});

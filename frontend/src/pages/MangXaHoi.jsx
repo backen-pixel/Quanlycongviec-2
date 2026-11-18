@@ -54,7 +54,7 @@ export default function MangXaHoi() {
       <section className="the max-w-3xl p-6">
         <h2 className="mb-1 flex items-center gap-2 font-semibold"><kc.Icon className="size-5 text-accent-600" aria-hidden />{kenh === 'zalo' ? 'Zalo Official Account' : 'Trang Facebook'}</h2>
         {coKenh
-          ? <div className="space-y-4"><CauHinhApp kenh={kenh} /><TheKetNoiKenh key={kenh} kenh={kenh} congTyId={congTy?.id} moduleId={mkt?.id} tamId={tham.get(qTam)} maLoi={tham.get(qLoi)} xongTam={boThamFb} /></div>
+          ? <div className="space-y-4"><CauHinhApp kenh={kenh} congTyId={congTy?.id} /><TheKetNoiKenh key={kenh} kenh={kenh} congTyId={congTy?.id} moduleId={mkt?.id} tamId={tham.get(qTam)} maLoi={tham.get(qLoi)} xongTam={boThamFb} /></div>
           : <p className="rounded bg-slate-50 px-3 py-2 text-[13px] text-slate-600">Cần quyền "Quản lý kết nối kênh" để nối hoặc gỡ {kc.donVi}.</p>}
       </section>
     );
