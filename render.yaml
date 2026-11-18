@@ -1,0 +1,48 @@
+# Render Blueprint: một Web Service chạy cả web (frontend/dist) + API + MCP + thợ chạy nền, cùng một địa chỉ.
+# Tạo: Render Dashboard › New › Blueprint › chọn repo này. Biến "sync: false" Render hỏi giá trị lúc tạo (không lưu trong repo).
+# DB là Supabase có sẵn; migration chạy tay theo docs (không chạy khi deploy).
+services:
+  - type: web
+    name: qlcv2
+    runtime: node
+    region: singapore          # gần Việt Nam nhất; Supabase ở Sydney
+    plan: free                 # free ngủ sau 15 phút không ai vào: webhook Facebook / Zalo về trễ lúc thức dậy, thợ chạy nền dừng khi ngủ. Chạy thật: starter
+    branch: main
+    buildCommand: cd frontend && npm ci && npm run build && cd ../backend && npm ci --omit=dev
+    startCommand: node backend/src/server.js
+    healthCheckPath: /api/suc-khoe
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      # Supabase
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY        # thợ chạy nền, webhook, lưu kết nối kênh
+        sync: false
+      # Địa chỉ web công khai, vd https://qlcv2.onrender.com (hoặc tên miền riêng). CORS_ORIGINS đặt giống APP_URL.
+      - key: APP_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      # Kênh mạng xã hội (docs/11). KHOA_TOKEN_KENH: 32 byte base64, giữ cố định — mất khoá thì mọi kết nối phải nối lại
+      - key: KHOA_TOKEN_KENH
+        sync: false
+      - key: FB_APP_ID
+        sync: false
+      - key: FB_APP_SECRET
+        sync: false
+      - key: FB_VERIFY_TOKEN
+        sync: false
+      - key: ZALO_APP_ID
+        sync: false
+      - key: ZALO_APP_SECRET
+        sync: false
+      # Email quy trình, trợ lý AI (bỏ trống được)
+      - key: SMTP_URL
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
