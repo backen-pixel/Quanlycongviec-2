@@ -38,7 +38,7 @@ function HopNut({ dsModule, them }) {
     <button draggable onDragStart={(e) => keo(e, mau)} onClick={() => them(mau)} title="Kéo vào canvas hoặc bấm để thêm"
       className="flex w-full cursor-grab items-center gap-2.5 rounded-xl border border-transparent p-2 text-left hover:border-slate-200 hover:bg-slate-50 active:cursor-grabbing">
       <span className={clsx('flex size-8 shrink-0 items-center justify-center rounded-lg text-white', nen)}><Icon className="size-4" aria-hidden /></span>
-      <span className="min-w-0"><span className="block truncate text-[13px] font-semibold">{ten}</span><span className="block truncate text-[11.5px] text-slate-500">{moTa}</span></span>
+      <span className="min-w-0"><span className="block truncate text-[13px] font-semibold">{ten}</span>{moTa && <span className="block truncate text-[11.5px] text-slate-500">{moTa}</span>}</span>
     </button>
   );
   return (
@@ -47,8 +47,7 @@ function HopNut({ dsModule, them }) {
       {dsModule.filter((m) => m.dang_hoat_dong).map((m) => (
         <Muc key={m.id} mau={{ loai: 'module', module_id: m.id }} Icon={iconModule(m)} nen={(MAU[m.mau] || MAU.xam).dam} ten={m.ten} moTa={`${m.buoc.length} giai đoạn`} />))}
       <div className="nhan-nho mb-1 mt-4 px-2">Logic & ghi chú</div>
-      {Object.entries(NUT_LOGIC).map(([loai, k]) => <Muc key={loai} mau={{ loai }} Icon={k.icon} nen={k.mau} ten={k.ten} moTa={k.moTa} />)}
-      <p className="mt-auto px-2 pt-4 text-[11.5px] leading-relaxed text-slate-500">Kéo dây từ <b>chấm tròn</b> bên phải một giai đoạn sang nút khác để bàn giao. Chọn nút / dây rồi bấm <kbd className="rounded bg-slate-100 px-1">Delete</kbd> để xoá.</p>
+      {Object.entries(NUT_LOGIC).map(([loai, k]) => <Muc key={loai} mau={{ loai }} Icon={k.icon} nen={k.mau} ten={k.ten} />)}
     </aside>
   );
 }

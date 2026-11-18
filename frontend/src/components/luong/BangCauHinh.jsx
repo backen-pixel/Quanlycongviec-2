@@ -28,7 +28,6 @@ function CauHinhModule({ nut, dsModule, sua, chiDoc }) {
             <span className="text-[11px] font-semibold uppercase text-slate-500">{LOAI_BUOC[b.loai]}</span>
           </li>))}
         </ol>
-        <p className="mt-2 text-[12px] text-slate-500">Sửa giai đoạn ở mục <b>Danh mục module</b> của trang Quy trình.</p>
       </div>}
     </div>
   );
@@ -84,7 +83,6 @@ function CauHinhReNhanh({ c, sua, chiDoc }) {
   const doiDk = (i, k, patch) => doiNhanh(i, { dieu_kien: ds[i].dieu_kien.map((d, j) => (j === k ? { ...d, ...patch } : d)) });
   return (
     <div className="space-y-3">
-      <p className="text-[12.5px] text-slate-600">Xét từ trên xuống, gặp nhánh đúng đầu tiên thì đi theo nhánh đó; không khớp nhánh nào thì đi <b>Còn lại</b>.</p>
       {ds.map((b, i) => (
         <div key={b.id} className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
           <div className="flex items-center gap-2 text-[12px] font-semibold text-amber-800">
@@ -128,7 +126,6 @@ function CauHinhCho({ c, sua, chiDoc }) {
       <label className="flex items-start gap-2 text-[13px]">
         <input type="checkbox" checked={c.bo_neu_ket_thuc !== false} disabled={chiDoc} onChange={(e) => doi({ bo_neu_ket_thuc: e.target.checked })} className="mt-0.5 size-4 accent-teal-600" />
         <span>Bỏ nếu việc đã kết thúc (chốt / huỷ) trong lúc chờ</span></label>
-      <p className="text-[12px] text-slate-500">Kéo thẻ qua lại không hẹn trùng. Tới giờ, hệ thống chạy tiếp trong khoảng 15 giây.</p>
     </div>
   );
 }
@@ -137,7 +134,6 @@ function CauHinhCapNhat({ c, sua, dsVaiTro, chiDoc }) {
   const doi = (patch) => sua({ ...c, ...patch });
   return (
     <div className="space-y-4">
-      <p className="text-[12.5px] text-slate-600">Để trống mục nào thì giữ nguyên mục đó. Thay đổi hiện trong dòng thời gian của việc như một lần sửa của "Hệ thống".</p>
       <O nhan="Ưu tiên">
         <select value={c.uu_tien || ''} disabled={chiDoc} onChange={(e) => doi({ uu_tien: e.target.value })} className="o-nhap">
           <option value="">Giữ nguyên</option>{UU_TIEN_LUONG.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
@@ -226,7 +222,7 @@ export default function BangCauHinh({ chon, nodes, dsModule, dsVaiTro, dsCongTy,
             <O nhan="Nội dung"><textarea rows={4} value={c.noi_dung || ''} disabled={chiDoc} onChange={(e) => suaCH({ ...c, noi_dung: e.target.value })} placeholder="Ví dụ: Đơn đã chốt, chuẩn bị bóc tách kỹ thuật" className="o-nhap !h-auto py-2" /></O>
             <label className="flex items-start gap-2 text-[13px]">
               <input type="checkbox" checked={!!c.kenh_email} disabled={chiDoc} onChange={(e) => suaCH({ ...c, kenh_email: e.target.checked })} className="mt-0.5 size-4 accent-sky-600" />
-              <span>Gửi kèm email<span className="block text-[11.5px] text-slate-500">Tới email công việc trong hồ sơ; người chưa có email thì chỉ nhận trong app. Máy chủ cần cấu hình SMTP.</span></span></label>
+              <span>Gửi kèm email</span></label>
           </div>)}
         {nut?.type === 'ghi_chu' && (
           <O nhan="Màu giấy">

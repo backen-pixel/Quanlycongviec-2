@@ -28,7 +28,7 @@ export function KhoiKhach({ id, duocSua, lanTai }) {
       <h3 className={tieuDe}><UserRound className="size-3.5" aria-hidden />Khách hàng</h3>
       <BaoLoi>{loi}</BaoLoi>
       {k === undefined ? <div className="h-24 animate-pulse rounded-lg bg-slate-100" /> : !k ? (
-        <p className="py-4 text-center text-[13px] text-slate-500">Thẻ này chưa gắn khách. Thẻ tạo từ tin nhắn Facebook tự có khách.</p>
+        <p className="py-4 text-center text-[13px] text-slate-500">Thẻ này chưa gắn khách.</p>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -63,7 +63,6 @@ export function ChiaLead({ id, xong }) {
   return (
     <div className="the space-y-3 p-4">
       <h3 className={tieuDe}><Send className="size-3.5" aria-hidden />Chia lead cho công ty</h3>
-      <p className="text-[13px] text-slate-600">Tạo thẻ ở CRM của công ty nhận, kèm khách và hội thoại; thẻ này chuyển sang giai đoạn hoàn thành.</p>
       <BaoLoi>{loi}</BaoLoi>
       {ds === null ? <div className="h-10 animate-pulse rounded-lg bg-slate-100" /> : !ds.length ? (
         <p className="text-[13px] text-slate-500">Chưa có công ty nào thuộc khối có CRM để nhận lead.</p>
@@ -94,7 +93,7 @@ export function KhoiHoiThoai({ id, lanTai }) {
       <h3 className={clsx(tieuDe, 'mb-3')}><MessagesSquare className="size-3.5" aria-hidden />Hội thoại với khách{ds?.length > 0 && ` (${ds.length})`}</h3>
       <BaoLoi>{loi}</BaoLoi>
       {ds === null ? <div className="h-32 animate-pulse rounded-lg bg-slate-100" /> : !ds.length ? (
-        <p className="py-6 text-center text-[13px] text-slate-500">Chưa có tin nhắn. Tin khách gửi tới Trang Facebook đã kết nối sẽ hiện ở đây.</p>
+        <p className="py-6 text-center text-[13px] text-slate-500">Chưa có tin nhắn.</p>
       ) : (
         <ol className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
           {ds.map((t) => (
@@ -114,7 +113,6 @@ export function KhoiHoiThoai({ id, lanTai }) {
           ))}
         </ol>
       )}
-      <p className="mt-3 text-xs text-slate-500">Hiện trả lời khách trên Facebook (Meta Business Suite); tin Trang gửi đi cũng hiện ở đây. Trả lời ngay trong QLCV2 sẽ có ở bước sau.</p>
     </div>
   );
 }

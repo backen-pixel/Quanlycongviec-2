@@ -112,7 +112,6 @@ export default function LichNghi({ congTyId, ds, toiId, le, congNgay, napNam, on
               <span className="so text-slate-500">{ngayVN(d.tu_ngay)}{d.den_ngay !== d.tu_ngay && ` → ${ngayVN(d.den_ngay)}`}{d.nua_ngay && ` (${NUA[d.nua_ngay]})`}</span>
             </li>))}</ul>
         )}
-        <p className="mt-3 text-[11.5px] text-slate-500">Bấm một ngày để xem ai nghỉ; bấm đúp hoặc "Xin nghỉ ngày này" để điền vào đơn xin nghỉ.</p>
       </div>
     </section>
   );

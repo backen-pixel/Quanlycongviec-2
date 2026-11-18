@@ -25,8 +25,7 @@ export default function NhatKy() {
 
   return (
     <div className="p-4 md:p-8">
-      <DauTrang duong={['Hệ thống', 'Nhật ký truy cập']} tieuDe="Nhật ký kiểm toán & truy cập"
-        moTa="Mọi thay đổi hồ sơ, phân quyền, mỗi lần đăng nhập và mỗi lần xem lương / CCCD. Không ai sửa hoặc xoá được nhật ký." />
+      <DauTrang duong={['Hệ thống', 'Nhật ký truy cập']} tieuDe="Nhật ký kiểm toán & truy cập" />
       <div className="mb-4 flex flex-wrap gap-1 rounded bg-white p-1 ring-1 ring-slate-200" role="tablist">
         {LOAI.map(([k, t]) => (
           <button key={k} role="tab" aria-selected={loai === k} onClick={() => setLoai(k)} className={clsx('rounded px-3 py-1.5 text-[13px] font-semibold', loai === k ? 'bg-accent-600 text-white' : 'text-slate-600')}>{t}</button>

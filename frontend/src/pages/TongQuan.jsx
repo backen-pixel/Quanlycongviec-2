@@ -56,7 +56,6 @@ export default function TongQuan() {
           <span className="relative mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white ring-1 ring-white/20">
             <span className="size-1.5 rounded-full bg-current" aria-hidden />{congTy?.he_sinh_thai.ten}
           </span>
-          <p className="relative mt-3 text-[15px] text-blue-100">Trung tâm điều hành {congTy?.ten}. Số liệu dưới đây đếm trực tiếp từ cơ sở dữ liệu trong phạm vi quyền của bạn.</p>
         </div>
         <div className="relative flex flex-wrap gap-2">
           <button onClick={() => taiFile('/nhan-vien/xuat', { cong_ty_id: congTy.id, hien_nghi: '1' }, 'bao-cao-nhan-su.csv')} className="nut relative bg-white/10 text-white ring-1 ring-white/25 backdrop-blur hover:bg-white/20"><Download className="size-4" aria-hidden /> Xuất báo cáo tổng hợp</button>
@@ -66,7 +65,7 @@ export default function TongQuan() {
 
       <section>
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <div><h2 className="text-xl font-semibold tracking-[-0.02em]">Phân hệ</h2><p className="text-[13px] text-slate-500">Mỗi phân hệ có menu riêng — chọn để vào làm việc</p></div>
+          <h2 className="text-xl font-semibold tracking-[-0.02em]">Phân hệ</h2>
           <div className="flex rounded bg-white p-1 text-[13px] font-semibold ring-1 ring-slate-200" role="tablist">
             {[['tat_ca', `Tất cả (${tatCa.length})`], ['chay', 'Đang hoạt động'], ['sap_co', 'Sắp có']].map(([k, t]) => (
               <button key={k} role="tab" aria-selected={loc === k} onClick={() => setLoc(k)} className={clsx('rounded px-3 py-1.5', loc === k ? 'bg-accent-600 text-white' : 'text-slate-600')}>{t}</button>
@@ -74,15 +73,14 @@ export default function TongQuan() {
           </div>
         </div>
         <div key={loc} className="hien-dan grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {phanHe.map(({ ten, phu, icon: Icon, to, moTa, so, mau }) => (
+          {phanHe.map(({ ten, icon: Icon, to, so, mau }) => (
             <article key={ten} className={clsx('the flex flex-col p-5', to ? 'the-noi' : 'opacity-60 grayscale')}>
               <div className="mb-4 flex items-start justify-between">
                 <span className={clsx('flex size-12 items-center justify-center rounded-xl text-white shadow-[0_8px_18px_-8px_rgba(15,23,42,.5)]', mau ? (MAU[mau] || MAU.xanh).cham : 'bg-slate-400')}><Icon className="size-6" aria-hidden /></span>
                 {to ? <Nhan mau="xanh" tron>Đang kích hoạt</Nhan> : <Nhan tron>Sắp có</Nhan>}
               </div>
               <h3 className="text-lg font-semibold">{ten}</h3>
-              <p className="text-xs text-slate-500">{phu}</p>
-              <p className="mt-3 flex-1 text-[13px] text-slate-600">{moTa}</p>
+              <div className="flex-1" />
               <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-xs">
                 <span className="so min-w-0 truncate text-slate-500">{to ? (d && so ? so(d) : 'Đang kích hoạt') : 'Chưa kích hoạt'}</span>
                 {to && <Link to={to} className="flex items-center gap-1 font-semibold text-accent-600">Vào phân hệ <ArrowRight className="size-3.5" aria-hidden /></Link>}
@@ -94,7 +92,7 @@ export default function TongQuan() {
 
       <div className="hien-dan grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <TheSo nhan="Tổng nhân sự hiện hành" so={d?.nhan_su.dang_lam} donVi="nhân viên" icon={Users} phu={d && `Thử việc: ${d.nhan_su.thu_viec} · Đã nghỉ: ${d.nhan_su.nghi_viec}`} />
-        <TheSo nhan="Nhóm vai trò quản trị" so={d?.to_chuc.vai_tro} donVi="nhóm quyền" icon={ShieldCheck} tong="tim" phu="Riêng cho hệ sinh thái này" />
+        <TheSo nhan="Nhóm vai trò quản trị" so={d?.to_chuc.vai_tro} donVi="nhóm quyền" icon={ShieldCheck} tong="tim" />
         <TheSo nhan="Truy cập hệ thống hôm nay" so={xemNk ? d?.dang_nhap_hom_nay : '—'} donVi={xemNk ? 'lượt đăng nhập' : ''} icon={KeyRound} tong="xanh"
           phu={xemNk ? (d?.dang_nhap_sai_hom_nay ? `⚠ ${d.dang_nhap_sai_hom_nay} lần đăng nhập sai hôm nay` : 'Không có đăng nhập sai hôm nay') : 'Cần quyền xem nhật ký'} phuMau={d?.dang_nhap_sai_hom_nay ? 'text-rose-600' : undefined} />
         <TheSo nhan="Cơ cấu tổ chức" so={d?.to_chuc.phong_ban} donVi="phòng ban" icon={Building} tong="vang" phu={d && `${d.to_chuc.khu_vuc} khu vực · ${d.to_chuc.chuc_danh} chức danh`} />
@@ -139,7 +137,6 @@ export default function TongQuan() {
         <div className="the p-5">
           <div className="mb-3 flex items-center justify-between"><span className="nhan-nho">Cách ly dữ liệu</span><BadgeCheck className="size-4 text-slate-400" aria-hidden /></div>
           <div className="text-lg font-semibold">{toi.cong_ty.filter((c) => c.he_sinh_thai_id === congTy?.he_sinh_thai_id).length} công ty trong hệ sinh thái</div>
-          <p className="mt-2 text-[13px] text-slate-500">Dữ liệu hệ sinh thái khác không truy cập được, kể cả bằng API.</p>
         </div>
       </div>
 
@@ -149,7 +146,7 @@ export default function TongQuan() {
           <div className="mb-4 flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
               <span className="flex size-10 items-center justify-center rounded bg-accent-50 text-accent-700"><History className="size-5" aria-hidden /></span>
-              <div><h2 className="font-semibold">Nhật ký hoạt động gần nhất</h2><p className="text-xs text-slate-500">Biến động hồ sơ, phân quyền & tài khoản</p></div>
+              <h2 className="font-semibold">Nhật ký hoạt động gần nhất</h2>
             </div>
             {xemNk && <Link to="/audit-log" className="text-[13px] font-semibold text-accent-600">Xem toàn bộ</Link>}
           </div>

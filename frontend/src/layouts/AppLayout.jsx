@@ -216,7 +216,7 @@ function ThanhBen({ dong }) {
             <div className="flex flex-col gap-1">
               {ds.map((ph) => (
                 <Link key={ph.ma} to={ph.vao} onClick={dong} className={clsx(muc, 'hover:bg-white/5 hover:text-white')}>
-                  <IconPhanHe ph={ph} co="size-6" /><span className="min-w-0 flex-1"><span className="block truncate">{ph.ten}</span><span className="block truncate text-[11px] text-slate-500">{ph.phu}</span></span>
+                  <IconPhanHe ph={ph} co="size-6" /><span className="min-w-0 flex-1 truncate">{ph.ten}</span>
                 </Link>))}
               {SAP_CO.map((p) => ve({ nhan: p.ten, icon: p.icon, sapCo: true }))}
             </div>

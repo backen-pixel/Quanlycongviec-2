@@ -37,14 +37,14 @@ export default function LanChay({ luongId, dong, chonNut }) {
       <div className="flex items-center gap-2.5 border-b border-slate-100 px-4 py-3">
         <span className="flex size-8 items-center justify-center rounded-lg bg-slate-700 text-white"><History className="size-4" aria-hidden /></span>
         <div className="min-w-0 flex-1"><div className="font-semibold">Lần chạy gần đây</div>
-          <div className="text-[11px] uppercase tracking-wide text-slate-400">150 bước mới nhất</div></div>
+          </div>
         <button onClick={tai} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100" aria-label="Tải lại"><RotateCw className="size-4" /></button>
         <button onClick={dong} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100" aria-label="Đóng lần chạy"><X className="size-4" /></button>
       </div>
       <div className="flex-1 overflow-y-auto p-3">
         {loi && <p className="rounded-lg bg-rose-50 p-3 text-[12.5px] text-rose-700">{loi}</p>}
         {!ds && !loi && <Loader2 className="mx-auto mt-8 size-5 animate-spin text-slate-400" aria-hidden />}
-        {ds && !ds.length && <p className="p-6 text-center text-[13px] text-slate-500">Chưa có lần chạy nào. Khi một việc vào giai đoạn có đường nối, các bước sẽ hiện ở đây.</p>}
+        {ds && !ds.length && <p className="p-6 text-center text-[13px] text-slate-500">Chưa có lần chạy nào.</p>}
         <ul className="space-y-1.5">
           {ds?.map((r) => (
             <DongChay key={r.id} r={r} chonNut={chonNut} viec={r.ban_ghi && (

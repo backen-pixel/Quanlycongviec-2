@@ -48,7 +48,6 @@ export default function ChonKhoangNgay({ tu, den, onChange, le, congNgay, napNam
           );
         })}
       </div>
-      <p className="mt-2 text-[11px] text-slate-500">Bấm ngày đầu rồi ngày cuối. Ngày xám là ngày nghỉ theo lịch, chấm cam là ngày lễ — không trừ phép.</p>
     </div>
   );
 }

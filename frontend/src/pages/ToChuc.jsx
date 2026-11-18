@@ -162,8 +162,7 @@ export default function ToChuc() {
 
   return (
     <div className="p-4 md:p-8">
-      <DauTrang duong={['Nhân sự', 'Sơ đồ tổ chức']} tieuDe="Sơ đồ tổ chức"
-        moTa="Quản lý hệ sinh thái → công ty → phòng ban → khu vực trong phòng ban → nhóm → nhân viên. Người quản lý lấy theo vai trò và vị trí hiện tại; gán ở hồ sơ (Chuyển phòng ban)." />
+      <DauTrang duong={['Nhân sự', 'Sơ đồ tổ chức']} tieuDe="Sơ đồ tổ chức" />
       <div className="space-y-8">
         {cay.he_sinh_thai.map((h) => {
           const dsCongTy = cay.cong_ty.filter((c) => c.he_sinh_thai_id === h.id);

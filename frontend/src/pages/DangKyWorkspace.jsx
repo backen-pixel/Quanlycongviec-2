@@ -117,7 +117,6 @@ export default function DangKyWorkspace() {
                 <div>
                   <span className="nhan-nho flex items-center gap-1.5 !text-accent-600"><CheckCircle2 className="size-4" aria-hidden />Khởi tạo workspace đa công ty</span>
                   <h1 className="mt-2 text-[32px] font-bold leading-10 tracking-[-0.02em]">Khởi tạo Workspace Doanh nghiệp của bạn</h1>
-                  <p className="mt-2 max-w-2xl text-[15px] text-slate-600">Mỗi workspace là một hệ sinh thái riêng: dữ liệu cách ly hoàn toàn với doanh nghiệp khác, bạn là quản trị cao nhất.</p>
                 </div>
               </div>
               <BaoLoi>{loi}</BaoLoi>
@@ -166,14 +165,12 @@ export default function DangKyWorkspace() {
 
               <section className="border-t border-slate-200 pt-10">
                 <h2 className="mb-1 flex items-center gap-3 text-lg font-semibold"><span className="flex size-8 items-center justify-center rounded-full bg-accent-50 text-sm text-accent-700">03</span>Lựa chọn phân hệ ưu tiên kích hoạt trước</h2>
-                <p className="mb-5 ml-11 text-slate-500">Phân hệ "Sắp có" sẽ tự bật khi được phát hành.</p>
                 <div className="grid gap-3 md:grid-cols-3">
-                  {PHAN_HE.map(({ ma, icon: Icon, ten, moTa, sapCo }) => (
+                  {PHAN_HE.map(({ ma, icon: Icon, ten, sapCo }) => (
                     <label key={ma} className={clsx('flex gap-3 rounded p-4', sapCo ? 'cursor-not-allowed bg-slate-50 text-slate-400' : 'cursor-pointer bg-slate-100')}>
                       <input type="checkbox" disabled={sapCo} checked={f.phan_he.includes(ma)} className="mt-1 size-4 accent-accent-600"
                         onChange={(e) => setF({ ...f, phan_he: e.target.checked ? [...f.phan_he, ma] : f.phan_he.filter((x) => x !== ma) })} />
-                      <span><span className="flex items-center gap-2 font-semibold"><Icon className="size-4" aria-hidden />{ten}{sapCo && <span className="rounded bg-white px-1.5 text-[10px] uppercase">Sắp có</span>}</span>
-                        <span className="text-[13px]">{moTa}</span></span>
+                      <span><span className="flex items-center gap-2 font-semibold"><Icon className="size-4" aria-hidden />{ten}{sapCo && <span className="rounded bg-white px-1.5 text-[10px] uppercase">Sắp có</span>}</span></span>
                     </label>
                   ))}
                 </div>
@@ -191,7 +188,6 @@ export default function DangKyWorkspace() {
             </form>
           )}
           <div className="flex flex-wrap justify-between gap-2 bg-slate-50 px-6 py-3 text-xs text-slate-500 md:px-10">
-            <span>Dữ liệu mỗi workspace cách ly bằng khoá ngoại trong cơ sở dữ liệu</span><span>Mỗi lần xem lương / CCCD đều được ghi nhật ký</span>
           </div>
         </div>
       </div>

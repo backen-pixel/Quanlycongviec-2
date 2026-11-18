@@ -43,8 +43,7 @@ export default function ThueVung() {
   if (!ts || !cay) return <div className="p-8">{loi ? <BaoLoi>{loi}</BaoLoi> : <div className="h-64 animate-pulse rounded-lg bg-slate-100" />}</div>;
   return (
     <div className="p-4 md:p-8">
-      <DauTrang duong={['Nhân sự', 'Thuế, bảo hiểm & lương vùng']} tieuDe="Thuế, bảo hiểm & lương vùng"
-        moTa="Biểu thuế, giảm trừ gia cảnh, tỷ lệ bảo hiểm, công đoàn và lương tối thiểu vùng theo ngày hiệu lực; gán vùng cho từng nơi làm việc." />
+      <DauTrang duong={['Nhân sự', 'Thuế, bảo hiểm & lương vùng']} tieuDe="Thuế, bảo hiểm & lương vùng" />
       <div className="mb-4"><BaoLoi>{loi}</BaoLoi></div>
 
       <div className="grid gap-6 xl:grid-cols-[1fr_400px]">
@@ -95,7 +94,6 @@ export default function ThueVung() {
 
           <section className="the p-6">
             <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold"><ShieldCheck className="size-5 text-accent-600" aria-hidden />Bảo hiểm bắt buộc & công đoàn</h2>
-            <p className="mb-4 text-[13px] text-slate-500">% trên tiền lương tháng đóng BHXH. Trần BHXH, BHYT: 20 × lương cơ sở; BHTN: 20 × lương tối thiểu vùng. Lao động nước ngoài không đóng BHTN; đoàn phí chỉ trừ của đoàn viên.</p>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-[13px]">
                 <thead className="text-left text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="py-2">Áp dụng từ</th><th className="py-2 text-right">Lương cơ sở</th>
@@ -152,7 +150,6 @@ export default function ThueVung() {
                 </div>
               ))}
             </div>
-            <p className="mt-3 text-[12px] text-slate-500">Các mức này là dữ liệu có ngày hiệu lực, cập nhật khi luật thay đổi — không sửa tay trên giao diện.</p>
           </section>
         </div>
 

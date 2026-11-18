@@ -39,13 +39,13 @@ function Truong({ nhan, batBuoc, rong, children, phai }) {
   );
 }
 
-function Khoi({ icon: Icon, tieuDe, moTa, children, phai }) {
+function Khoi({ icon: Icon, tieuDe, children, phai }) {
   return (
     <section className="the p-6">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center rounded bg-accent-50 text-accent-700"><Icon className="size-5" aria-hidden /></span>
-          <div><h2 className="text-base font-semibold">{tieuDe}</h2><p className="text-[13px] text-slate-500">{moTa}</p></div>
+          <h2 className="text-base font-semibold">{tieuDe}</h2>
         </div>{phai}
       </div>
       <div className="grid gap-4 sm:grid-cols-2">{children}</div>
@@ -123,9 +123,7 @@ export default function ThemNhanVien() {
 
   return (
     <div id="dau-wizard" className="scroll-mt-4 p-4 md:p-8">
-      <DauTrang duong={['Nhân sự', 'Quản trị nhân lực', 'Danh mục nhân sự', 'Thêm mới nhân sự (Wizard)']} tieuDe="Tiếp nhận & Tạo mới Hồ sơ Nhân sự"
-        phu={<span className="rounded bg-accent-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-navy-800">Standard onboarding flow</span>}
-        moTa="Thiết lập hồ sơ 360°, thông tin hợp đồng pháp lý, tài khoản hệ thống và vai trò ban đầu cho nhân viên mới.">
+      <DauTrang duong={['Nhân sự', 'Quản trị nhân lực', 'Danh mục nhân sự', 'Thêm mới nhân sự (Wizard)']} tieuDe="Tiếp nhận & Tạo mới Hồ sơ Nhân sự">
         <button onClick={() => { localStorage.removeItem(NHAP); dieuHuong('/employees'); }} className="nut !h-9 text-slate-600 hover:bg-slate-100"><X className="size-4" aria-hidden /> Huỷ bỏ</button>
         <button onClick={() => { localStorage.setItem(NHAP, JSON.stringify(f)); setLuuNhapLuc(new Date()); }} className="nut nut-phu"><Save className="size-4" aria-hidden /> Lưu bản nháp</button>
       </DauTrang>
@@ -148,7 +146,7 @@ export default function ThemNhanVien() {
         <div className="min-w-0 space-y-6">
           <BaoLoi>{loi}</BaoLoi>
           {buoc === 0 && <>
-            <Khoi icon={IdCard} tieuDe="Thông tin định danh cá nhân" moTa="Mã nhân viên tự sinh khi lưu.">
+            <Khoi icon={IdCard} tieuDe="Thông tin định danh cá nhân">
               <Truong nhan="Họ và tên" batBuoc rong><input autoFocus value={f.ho_ten} onChange={doi('ho_ten')} placeholder="Ví dụ: Nguyễn Văn An" className="o-nhap" /></Truong>
               <Truong nhan="Giới tính"><select value={f.gioi_tinh} onChange={doi('gioi_tinh')} className="o-nhap"><option value="">—</option><option value="nam">Nam</option><option value="nu">Nữ</option><option value="khac">Khác</option></select></Truong>
               <Truong nhan="Ngày sinh"><ONgay value={f.ngay_sinh} onChange={doi('ngay_sinh')} className="o-nhap" /></Truong>
@@ -158,18 +156,18 @@ export default function ThemNhanVien() {
               <Truong nhan="Email cá nhân dự phòng"><input type="email" value={f.email_ca_nhan} onChange={doi('email_ca_nhan')} className="o-nhap" /></Truong>
             </Khoi>
             {rt ? (
-              <Khoi icon={FileText} tieuDe="Giấy tờ & liên hệ (bảo mật)" moTa="Lưu ở vùng riêng tư — chỉ người có quyền xem, mỗi lần xem ghi nhật ký.">
+              <Khoi icon={FileText} tieuDe="Giấy tờ & liên hệ (bảo mật)">
                 <Truong nhan="Số CCCD / mã định danh"><input value={f.cccd} onChange={doi('cccd')} className="o-nhap" /></Truong>
                 <Truong nhan="Ngày cấp"><ONgay value={f.ngay_cap_cccd} onChange={doi('ngay_cap_cccd')} className="o-nhap" /></Truong>
                 <Truong nhan="Nơi cấp" rong><input value={f.noi_cap_cccd} onChange={doi('noi_cap_cccd')} className="o-nhap" /></Truong>
                 <Truong nhan="Địa chỉ thường trú & nơi ở hiện nay" rong><input value={f.dia_chi} onChange={doi('dia_chi')} className="o-nhap" /></Truong>
                 <Truong nhan="Người liên hệ khẩn cấp" rong><input value={f.lien_he_khan_cap} onChange={doi('lien_he_khan_cap')} placeholder="Họ tên (quan hệ) – số điện thoại" className="o-nhap" /></Truong>
               </Khoi>
-            ) : <p className="rounded bg-slate-100 px-4 py-3 text-[13px] text-slate-600">CCCD, địa chỉ, lương… do người có quyền "Xem lương & thông tin riêng" nhập sau trong hồ sơ.</p>}
+            ) : null}
           </>}
 
           {buoc === 1 && <>
-            <Khoi icon={Briefcase} tieuDe="Khối 1: Hợp đồng & Vị trí công tác" moTa="Phân bổ tổ chức, chức vụ quản lý và quan hệ hợp đồng chính thức" phai={<span className="text-xs text-slate-500">Trường bắt buộc (*)</span>}>
+            <Khoi icon={Briefcase} tieuDe="Khối 1: Hợp đồng & Vị trí công tác">
               {rt && <Truong nhan="Loại hợp đồng lao động"><select value={f.loai_hop_dong} onChange={doi('loai_hop_dong')} className="o-nhap">{Object.entries(LOAI_HD).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Truong>}
               {rt && <Truong nhan="Số hiệu hợp đồng" phai={<button type="button" onClick={() => setF({ ...f, so_hop_dong: soHdMoi() })} className="flex items-center gap-1 text-xs font-semibold text-accent-600"><RefreshCw className="size-3" aria-hidden />Tạo lại</button>}>
                 <input value={f.so_hop_dong} onChange={doi('so_hop_dong')} className="o-nhap font-mono" /></Truong>}
@@ -187,14 +185,14 @@ export default function ThemNhanVien() {
               <Truong nhan="Quản lý trực tiếp" rong>{chon('quan_ly_id', dsQl, 'ho_ten', !ctId, '— Không có —')}</Truong>
             </Khoi>
             {rt && (
-              <Khoi icon={Wallet} tieuDe="Khối 2: Chế độ Lương, Bảo hiểm & Thuế TNCN" moTa="Thông số bảo mật tài chính, tài khoản thanh toán" phai={<span className="rounded bg-slate-100 px-2 py-1 text-xs text-slate-600">Dữ liệu bảo mật</span>}>
+              <Khoi icon={Wallet} tieuDe="Khối 2: Chế độ Lương, Bảo hiểm & Thuế TNCN">
                 <Truong nhan="Lương thoả thuận thực tế (VNĐ / tháng)"><input type="number" min="0" step="100000" value={f.luong} onChange={doi('luong')} className="o-nhap so text-right text-base font-semibold" /></Truong>
                 <div className="rounded bg-accent-50 p-3 text-[13px]"><div className="text-slate-600">Ước tính chi phí doanh nghiệp / tháng</div>
                   <div className="so font-semibold text-accent-700">{f.luong ? `~ ${tienVN(Math.round(Number(f.luong) + Number(f.muc_dong_bhxh || f.luong) * TY_LE_BH_DN))}` : '—'}</div>
-                  <div className="text-xs text-slate-500">Gồm 21,5% bảo hiểm bắt buộc phía doanh nghiệp (ước tính)</div></div>
+                  </div>
                 <Truong nhan="Mức lương cơ bản đóng BHXH"><input type="number" min="0" value={f.muc_dong_bhxh} onChange={doi('muc_dong_bhxh')} className="o-nhap so text-right" /></Truong>
                 <Truong nhan="Mã số thuế thu nhập cá nhân (MST)"><input value={f.ma_so_thue} onChange={doi('ma_so_thue')} placeholder="Từ 1/7/2025 = số CCCD" className="o-nhap" />
-                  <span className="mt-1 block text-[11.5px] text-slate-500">Người phụ thuộc khai trong hồ sơ sau khi tạo (mục Thuế TNCN).</span></Truong>
+                  </Truong>
                 <Truong nhan="Ngân hàng nhận lương"><input value={f.ngan_hang} onChange={doi('ngan_hang')} placeholder="Vietcombank" className="o-nhap" /></Truong>
                 <Truong nhan="Số tài khoản ngân hàng"><input value={f.so_tai_khoan} onChange={doi('so_tai_khoan')} className="o-nhap so" /></Truong>
               </Khoi>
@@ -202,7 +200,7 @@ export default function ThemNhanVien() {
           </>}
 
           {buoc === 2 && (
-            <Khoi icon={ShieldCheck} tieuDe="Tài khoản hệ thống & Vai trò" moTa="Quyết định người này đăng nhập bằng gì và được làm gì trong công ty.">
+            <Khoi icon={ShieldCheck} tieuDe="Tài khoản hệ thống & Vai trò">
               <Truong nhan="Email công vụ (dùng để đăng nhập)" rong><input type="email" value={f.email} onChange={doi('email')} placeholder="ten.ho@congty.vn" className="o-nhap" /></Truong>
               <fieldset className="sm:col-span-2"><legend className="nhan-truong">Vai trò hệ thống</legend>
                 <div className="grid gap-3 md:grid-cols-3">
@@ -221,7 +219,7 @@ export default function ThemNhanVien() {
                 <label className={clsx('flex gap-3 rounded border p-4 sm:col-span-2', f.email ? 'border-slate-200' : 'opacity-50')}>
                   <input type="checkbox" disabled={!f.email} checked={f.cap_tai_khoan} onChange={doi('cap_tai_khoan')} className="mt-0.5 size-4 accent-accent-600" />
                   <span><span className="flex items-center gap-2 font-semibold"><KeyRound className="size-4" aria-hidden />Cấp tài khoản đăng nhập ngay sau khi lưu</span>
-                    <span className="text-[13px] text-slate-500">Hệ thống sinh mật khẩu tạm, hiện một lần để bạn chuyển cho nhân viên.{!f.email && ' Cần email công vụ.'}</span></span>
+                    <span className="text-[13px] text-slate-500">{!f.email && 'Cần email công vụ.'}</span></span>
                 </label>
               )}
             </Khoi>
@@ -230,7 +228,7 @@ export default function ThemNhanVien() {
           {buoc === 3 && <>
             <section className="the p-6">
               <h2 className="mb-2 flex items-center gap-2 font-semibold"><Laptop className="size-5 text-accent-600" aria-hidden />Cấp phát tài sản</h2>
-              <p className="text-[13px] text-slate-500">Phân hệ tài sản chưa có — bước này bỏ qua. Thiết bị sẽ cấp phát ở đây khi phân hệ được bật.</p>
+              <p className="text-[13px] text-slate-500">Phân hệ tài sản chưa có.</p>
             </section>
             <section className="the p-6">
               <h2 className="mb-4 flex items-center gap-2 font-semibold"><CheckCircle2 className="size-5 text-[#065f46]" aria-hidden />Rà soát lần cuối</h2>
@@ -262,7 +260,6 @@ export default function ThemNhanVien() {
               <ChuCai chu={chuCaiDau(f.ho_ten) || '?'} co="vua" toi />
               <div className="mt-3 text-lg font-semibold">{f.ho_ten || 'Chưa nhập tên'}</div>
               <div className="text-[13px] text-accent-600">{f.email || '—'}</div>
-              <div className="text-xs text-slate-500">Mã NV dự kiến: tự sinh khi lưu</div>
             </div>
             <div className="px-5 py-4">
               <div className="mb-1 flex justify-between text-[11px] font-bold uppercase"><span className="text-slate-500">Tiến độ tiếp nhận</span><span className="text-accent-600">{tienDo}% hoàn tất</span></div>

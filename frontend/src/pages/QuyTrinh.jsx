@@ -49,8 +49,7 @@ export default function QuyTrinh() {
   if (loi) return <div className="p-8"><BaoLoi>{loi}</BaoLoi></div>;
   return (
     <div className="p-4 md:p-8">
-      <DauTrang duong={['Hệ thống', 'Quy trình liên module']} tieuDe="Quy trình liên module"
-        moTa="Nối các module (CRM, Sản xuất, Lắp đặt – Vận chuyển, module tự tạo) thành luồng bàn giao trên canvas kéo thả.">
+      <DauTrang duong={['Hệ thống', 'Quy trình liên module']} tieuDe="Quy trình liên module">
         {sua && <button onClick={() => setHop('tao')} data-huong-dan="tao-quy-trinh" className="nut nut-chinh"><Plus className="size-4" aria-hidden />Tạo quy trình</button>}
       </DauTrang>
 
@@ -58,7 +57,6 @@ export default function QuyTrinh() {
         <div className="the flex flex-col items-center gap-3 p-10 text-center">
           <span className="flex size-12 items-center justify-center rounded-2xl bg-accent-50 text-accent-700"><Workflow className="size-6" aria-hidden /></span>
           <div className="font-semibold">Chưa có quy trình nào</div>
-          <p className="max-w-md text-[13px] text-slate-500">Ví dụ: khi deal CRM <b>Chốt hợp đồng</b> → tự tạo lệnh ở Sản xuất → xong thì giao sang Lắp đặt – Vận chuyển.</p>
           {sua && <button onClick={() => setHop('tao')} className="nut nut-chinh"><Plus className="size-4" aria-hidden />Tạo quy trình đầu tiên</button>}
         </div>
       ) : (
@@ -89,7 +87,7 @@ export default function QuyTrinh() {
       <section className="mt-10">
         <div className="mb-3 flex items-end justify-between gap-3">
           <div><h2 className="text-lg font-bold tracking-[-0.01em]">Danh mục module</h2>
-            <p className="text-[13px] text-slate-500">Kéo vào canvas để nối luồng. Công ty dùng module nào là do khối của công ty (mục Khối ở trên).</p></div>
+            </div>
           {sua && <button onClick={() => setHop({ module: null })} className="nut nut-phu"><Plus className="size-4" aria-hidden />Tạo module tự tạo</button>}
         </div>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

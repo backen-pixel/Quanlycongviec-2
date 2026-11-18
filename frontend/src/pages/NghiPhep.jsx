@@ -31,7 +31,7 @@ function GuiDon({ congTyId, xong, khoang, setKhoang, lich }) {
       <h2 className="font-semibold">Gửi đơn xin nghỉ</h2>
       <label className="block"><span className="nhan-truong">Loại nghỉ</span>
         <select value={f.loai} onChange={doi('loai')} className="o-nhap">{Object.entries(LOAI_NGHI).map(([k, l]) => <option key={k} value={k}>{l.ten}</option>)}</select>
-        <span className="mt-1 block text-[11.5px] text-slate-500">{LOAI_NGHI[f.loai].moTa}</span></label>
+        </label>
       <ChonKhoangNgay tu={tu} den={den} onChange={setKhoang} le={lich.le} congNgay={lich.congNgay} napNam={lich.napNam} />
       <label className="block"><span className="nhan-truong">Thời lượng</span>
         <select value={motNgay ? f.nua_ngay : ''} onChange={doi('nua_ngay')} disabled={!motNgay} className="o-nhap disabled:bg-slate-50">
@@ -40,7 +40,7 @@ function GuiDon({ congTyId, xong, khoang, setKhoang, lich }) {
         <textarea rows={3} value={f.ly_do} onChange={doi('ly_do')} maxLength={1000} className="o-nhap !h-auto py-2" placeholder="Không bắt buộc" /></label>
       <BaoLoi>{loi}</BaoLoi>
       <p className="rounded bg-slate-50 px-3 py-2 text-[13px]">Dự kiến trừ <b className="so">{soCong.toLocaleString('vi-VN')}</b> ngày công
-        <span className="block text-[11.5px] text-slate-500">Đã bỏ ngày nghỉ tuần và ngày lễ; hệ thống đếm lại khi gửi.</span></p>
+        </p>
       <button disabled={dang || !soCong} className="nut nut-chinh w-full">{dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}Gửi đơn</button>
     </form>
   );
@@ -80,7 +80,7 @@ export default function NghiPhep() {
 
   return (
     <div className="p-4 md:p-8">
-      <DauTrang duong={['Nhân sự', 'Nghỉ phép']} tieuDe="Nghỉ phép" moTa="Nhân viên tự gửi đơn; người quản lý duyệt. Đơn đã duyệt tự vào bảng lương." />
+      <DauTrang duong={['Nhân sự', 'Nghỉ phép']} tieuDe="Nghỉ phép" />
       <div className="mb-4 space-y-2"><BaoLoi>{loi}</BaoLoi>
         {tb && <p role="status" className="rounded border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-2 text-[13px] text-[#065f46]">{tb}</p>}</div>
 

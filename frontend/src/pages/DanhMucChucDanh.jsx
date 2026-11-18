@@ -122,14 +122,14 @@ export default function DanhMucChucDanh() {
         <form onSubmit={luu} className="border-t border-slate-200 p-6 xl:border-l xl:border-t-0">
           <div className="mb-5 flex items-start justify-between gap-3 border-b border-slate-200 pb-4">
             <div className="flex gap-3"><span className="flex size-10 items-center justify-center rounded bg-accent-50 text-accent-700"><FilePen className="size-5" aria-hidden /></span>
-              <div><h2 className="font-semibold">{f.id ? 'Sửa chức danh' : 'Thêm chức danh mới'}</h2><p className="text-xs text-slate-500">Khởi tạo chức danh và phân cấp vị trí chuẩn</p></div></div>
+              <div><h2 className="font-semibold">{f.id ? 'Sửa chức danh' : 'Thêm chức danh mới'}</h2></div></div>
             <span className="rounded bg-slate-100 px-2 py-1 font-mono text-[11px] font-bold">MODE: {f.id ? 'EDIT' : 'CREATE'}</span>
           </div>
           {!sua ? <p className="text-[13px] text-slate-500"><ShieldCheck className="mb-1 inline size-4" aria-hidden /> Cần quyền "Sửa cơ cấu tổ chức" để thêm / sửa chức danh.</p> : (
             <div className="space-y-4">
               <label className="block"><span className="nhan-truong">Tên chức danh <span className="text-red-600">*</span></span>
                 <input ref={oTen} required value={f.ten} onChange={doi('ten')} placeholder="Ví dụ: Kiến trúc sư trưởng" className="o-nhap" />
-                <span className="mt-1 block text-xs text-slate-500">Tên chuẩn dùng trong hợp đồng lao động & quyết định bổ nhiệm</span></label>
+                </label>
               <label className="block"><span className="nhan-truong">Nhóm chức danh</span>
                 <input list="ds-nhom" value={f.nhom} onChange={doi('nhom')} placeholder="Quản lý, Kinh doanh, Sản xuất…" className="o-nhap" />
                 <datalist id="ds-nhom">{dsNhom.map((n) => <option key={n} value={n} />)}</datalist></label>
@@ -137,11 +137,10 @@ export default function DanhMucChucDanh() {
                 <label className="block"><span className="nhan-truong">Mã chức danh</span><input value={f.ma} onChange={doi('ma')} placeholder="TITLE-ENG-001" className="o-nhap font-mono" /></label>
                 <label className="block"><span className="nhan-truong">Thứ tự hiển thị</span><input type="number" min="0" value={f.thu_tu} onChange={doi('thu_tu')} className="o-nhap so" /></label>
               </div>
-              <p className="-mt-2 text-xs text-slate-500">Số càng nhỏ càng xếp trên trong danh sách chọn.</p>
               <label className="block"><span className="mb-1 flex justify-between"><span className="nhan-truong !mb-0">Lý do điều chỉnh / tạo mới <span className="text-red-600">*</span></span>
                 <span className="rounded border border-[#fde68a] bg-[#fffbeb] px-1.5 text-[11px] font-semibold text-[#92400e]">Sổ kiểm toán</span></span>
                 <textarea rows={3} value={f.ly_do} onChange={doi('ly_do')} placeholder="Ghi rõ căn cứ (ví dụ: Quyết định số 142/QĐ-HĐQT…)" className="o-nhap !h-auto py-2" />
-                <span className="mt-1 block text-xs text-slate-500">Bắt buộc — lưu vào nhật ký kiểm toán.</span></label>
+                </label>
               <label className="flex items-center justify-between rounded bg-slate-50 px-3 py-2.5 text-[13px] font-semibold">Kích hoạt sử dụng ngay
                 <input type="checkbox" checked={f.dang_hoat_dong} onChange={doi('dang_hoat_dong')} className="size-4 accent-accent-600" /></label>
               <BaoLoi>{loi}</BaoLoi>

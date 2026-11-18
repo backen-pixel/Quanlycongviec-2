@@ -53,8 +53,6 @@ export default function SuaModule({ hst, module: m, dong, xong }) {
         ))}
       </ol>
       {buoc.length < 30 && <button onClick={() => setBuoc([...buoc, { ten: '', loai: 'thuong' }])} className="nut nut-phu mt-3"><Plus className="size-4" aria-hidden />Thêm giai đoạn</button>}
-      <p className="mt-3 text-[12px] text-slate-500">Cần đúng một giai đoạn <b>Bắt đầu</b>. Giai đoạn bỏ đi không mất hẳn — luồng đã phát hành vẫn chạy được.</p>
-      <p className="mt-5 rounded bg-slate-50 px-3 py-2 text-[12px] text-slate-600">Công ty dùng module này là công ty thuộc khối có module — gán ở mục <b>Khối</b> của trang Quy trình.</p>
       <div className="mt-3"><BaoLoi>{loi}</BaoLoi></div>
     </HopThoai>
   );

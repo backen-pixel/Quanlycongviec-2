@@ -40,17 +40,15 @@ function MotKetNoi({ k, duocSua, dsVaiTro, xong }) {
       <fieldset disabled={!duocSua || dang} className="space-y-2">
         <label className={dong}><input type="checkbox" checked={f.tra_loi} onChange={bat('tra_loi')} className="mt-0.5 size-4" />
           <span className="min-w-0 flex-1"><b className="font-semibold">Tự trả lời tin đầu</b>
-            <span className="block text-xs text-slate-500">Gửi ngay khi khách nhắn {kc.donVi} lần đầu (tin còn trong khung trả lời).</span>
             {f.tra_loi && <textarea rows={2} value={f.noi_dung} onChange={(e) => setF({ ...f, noi_dung: e.target.value })} maxLength={1000} aria-label="Nội dung trả lời tự động" className="o-nhap mt-2 !h-auto py-2" />}</span></label>
         <label className={dong}><input type="checkbox" checked={f.giao} onChange={bat('giao')} className="mt-0.5 size-4" />
           <span className="min-w-0 flex-1"><b className="font-semibold">Tự giao người phụ trách</b>
-            <span className="block text-xs text-slate-500">Lead mới giao cho người đang ít thẻ mở nhất trong vai trò.</span>
             {f.giao && <select value={f.vai_tro} onChange={(e) => setF({ ...f, vai_tro: e.target.value })} aria-label="Vai trò nhận lead" className="o-nhap mt-2 !h-9 text-[13px]">
               {dsVaiTro.map((v) => <option key={v.ma} value={v.ma}>{v.ten}</option>)}</select>}</span></label>
         <label className={dong}><input type="checkbox" checked={f.bao} onChange={bat('bao')} className="mt-0.5 size-4" />
-          <span><b className="font-semibold">Báo lead mới</b><span className="block text-xs text-slate-500">Báo người được giao; chưa giao ai thì báo quản lý đơn vị.</span></span></label>
+          <span><b className="font-semibold">Báo lead mới</b></span></label>
         <label className={dong}><input type="checkbox" checked={f.sdt} onChange={bat('sdt')} className="mt-0.5 size-4" />
-          <span><b className="font-semibold">Tìm SĐT trong tin nhắn</b><span className="block text-xs text-slate-500">Khách gõ số điện thoại thì tự điền vào hồ sơ khách (nếu chưa có).</span></span></label>
+          <span><b className="font-semibold">Tìm SĐT trong tin nhắn</b></span></label>
       </fieldset>
       <div className="mt-3 space-y-2"><BaoLoi>{loi}</BaoLoi>{tb && <p role="status" className="rounded border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-2 text-[13px] text-[#065f46]">{tb}</p>}</div>
       {duocSua && <div className="mt-3 flex justify-end"><button onClick={luu} disabled={dang} className="nut nut-chinh">{dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Save className="size-4" aria-hidden />}Lưu tự động</button></div>}
