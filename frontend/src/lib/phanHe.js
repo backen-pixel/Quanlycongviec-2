@@ -72,9 +72,12 @@ const thuoc = (path, ph) => ph.duong.some((p) => path === p || path.startsWith(`
 
 /** Danh sách phân hệ mình dùng được + phân hệ đang mở (theo URL; null = App Hub). */
 export function usePhanHe() {
-  const { congTy, coQuyen } = useAuth();
+  const { congTyChon, congTyChung, coQuyen } = useAuth();
   const { pathname } = useLocation();
-  const dsModule = (useModules(congTy?.id) || []).filter((m) => coQuyen(`${m.ma}.xem`));
+  // Marketing (khối chung) luôn đứng đầu nếu xem được đơn vị Marketing chung; sau đó là module của công ty đã chọn
+  const chung = congTyChung && congTyChung.id !== congTyChon?.id ? congTyChung : null;
+  const mkt = (useModules(chung?.id) || []).filter((m) => m.ma === 'marketing' && coQuyen('marketing.xem', chung.id));
+  const dsModule = [...mkt, ...(useModules(congTyChon?.id) || []).filter((m) => !mkt.some((x) => x.ma === m.ma) && coQuyen(`${m.ma}.xem`, congTyChon?.id))];
   const loc = (ph) => ({ ...ph, nhom: ph.nhom.map((n) => ({ ...n, muc: n.muc.filter((m) => !m.quyen || coQuyen(m.quyen)) })).filter((n) => n.muc.length) });
   const ds = [
     loc(NHAN_SU),

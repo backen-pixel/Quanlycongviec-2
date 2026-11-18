@@ -148,7 +148,7 @@ router.get('/toi', canDangNhap, async (req, res) => {
   const [nv, ct, quyen, qtHst] = await Promise.all([
     db.from('nhan_vien').select('id, ma_nv, ho_ten, email, trang_thai, he_sinh_thai_id')
       .eq('auth_user_id', req.user.id).neq('trang_thai', 'nghi_viec').eq('tai_khoan_bi_khoa', false).maybeSingle(),
-    db.from('cong_ty').select('id, ma, ten, he_sinh_thai_id, he_sinh_thai:he_sinh_thai_id(id, ma, ten, phan_he)')
+    db.from('cong_ty').select('id, ma, ten, loai, he_sinh_thai_id, he_sinh_thai:he_sinh_thai_id(id, ma, ten, phan_he)')
       .eq('dang_hoat_dong', true).order('ten'),
     db.rpc('quyen_cua_toi'),
     db.rpc('hst_toi_quan_tri'),
