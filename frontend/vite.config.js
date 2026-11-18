@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -14,8 +15,27 @@ const theMetaZalo = () => ({
   },
 })
 
+// Trang công khai cho Meta / Zalo kiểm tra (HTML tĩnh, không cần JS, không cần đăng nhập): /privacy, /data-deletion.
+// Tên đơn vị vận hành + email liên hệ lấy từ biến DON_VI_VAN_HANH, EMAIL_LIEN_HE (Render › Static Site) — thông tin pháp lý, không ghi cứng.
+const TRANG_CONG_KHAI = { '/privacy': '/privacy.html', '/data-deletion': '/data-deletion.html' }   // Render: rewrite trong render.yaml
+const escHtml = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const trangCongKhai = () => ({
+  name: 'trang-cong-khai',
+  transformIndexHtml(html) {
+    const email = (process.env.EMAIL_LIEN_HE || '').trim()
+    if (email && !/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(email)) throw new Error('EMAIL_LIEN_HE không phải email hợp lệ')
+    return html.replaceAll('__DON_VI__', escHtml((process.env.DON_VI_VAN_HANH || '').trim() || '[chưa khai báo đơn vị vận hành]'))
+      .replaceAll('__EMAIL__', escHtml(email || '[chưa khai báo email liên hệ]'))
+  },
+  configureServer(server) {   // máy dev: /privacy → privacy.html như trên Render
+    server.middlewares.use((req, _res, next) => { const p = req.url.split('?')[0]; if (TRANG_CONG_KHAI[p]) req.url = TRANG_CONG_KHAI[p]; next() })
+  },
+})
+const tep = (f) => fileURLToPath(new URL(f, import.meta.url))
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), theMetaZalo()],
+  plugins: [react(), tailwindcss(), theMetaZalo(), trangCongKhai()],
+  build: { rollupOptions: { input: { main: tep('./index.html'), privacy: tep('./privacy.html'), xoa: tep('./data-deletion.html') } } },
   // dev: chuyển /api sang backend Express để khỏi lo CORS
   // API_URL: khi backend phải chạy cổng khác (vd. 4000 đang bận)
   // /mcp + /.well-known: cổng MCP cho Claude — địa chỉ MCP = địa chỉ web + /mcp (production: reverse proxy làm tương tự)

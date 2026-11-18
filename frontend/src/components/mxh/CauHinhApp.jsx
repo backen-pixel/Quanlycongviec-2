@@ -17,7 +17,9 @@ const Chep = ({ gt }) => (
 const BUOC = {
   facebook: (d) => [
     ['Tạo app', <>Vào <b>developers.facebook.com › My Apps › Create App</b>, chọn loại <b>Business</b>, gắn với Business Portfolio của doanh nghiệp.</>],
-    ['Lấy App ID, App Secret', <>Mở <b>App settings › Basic</b>: chép <b>App ID</b> và <b>App Secret</b> (bấm Show). Ô <b>App domains</b> dán:<Chep gt={d.ten_mien} /></>],
+    ['Lấy App ID, App Secret', <>Mở <b>App settings › Basic</b>: chép <b>App ID</b> và <b>App Secret</b> (bấm Show). Ô <b>App domains</b> dán:<Chep gt={d.ten_mien} />
+      Ô <b>Privacy Policy URL</b>:<Chep gt={d.chinh_sach} />Ô <b>User data deletion</b> chọn <b>Data deletion instructions URL</b>:<Chep gt={d.xoa_du_lieu} />
+      Hai trang này lấy tên đơn vị và email liên hệ từ biến <code>DON_VI_VAN_HANH</code>, <code>EMAIL_LIEN_HE</code> của dịch vụ web <b>qlcv2</b> trên Render — đặt trước khi gửi duyệt.</>],
     ['Facebook Login for Business', <>Thêm sản phẩm <b>Facebook Login for Business</b>. Ở <b>Settings › Valid OAuth Redirect URIs</b> dán:<Chep gt={d.callback} />
       Ở <b>Configurations › Create configuration</b>: chọn <b>User access token</b>, tick quyền <code>pages_show_list</code>, <code>pages_messaging</code>, <code>pages_manage_metadata</code>, <code>pages_read_engagement</code>, rồi chép <b>Configuration ID</b>.</>],
     ['Điền biến trên Render', <>Render › dịch vụ <b>qlcv2-api</b> › <b>Environment</b>: điền <code>FB_APP_ID</code>, <code>FB_APP_SECRET</code>, <code>FB_LOGIN_CONFIG_ID</code>,
@@ -75,6 +77,8 @@ const O = {
     ['Webhooks › Callback URL', 'Messenger › Webhooks: Meta gọi vào đây khi khách nhắn Trang', d.webhook],
     ['Facebook Login for Business › Valid OAuth Redirect URIs', 'Đăng nhập Facebook xong quay về đây', d.callback],
     ['App settings › Basic › App domains', '', d.ten_mien],
+    ['App settings › Basic › Privacy Policy URL', 'Trang chính sách bảo mật công khai (Meta kiểm tra khi duyệt app)', d.chinh_sach],
+    ['App settings › Basic › User data deletion', 'Chọn "Data deletion instructions URL" rồi dán', d.xoa_du_lieu],
   ],
   zalo: (d) => [
     ['Webhook › Webhook URL', 'Zalo gọi vào đây khi khách nhắn OA', d.webhook],

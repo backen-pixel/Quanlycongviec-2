@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chính sách bảo mật — QLCV2 / Privacy Policy</title>
+    <meta name="description" content="Chính sách bảo mật của QLCV2: dữ liệu thu từ Facebook Messenger và Zalo OA, mục đích sử dụng, lưu trữ, bảo vệ và cách yêu cầu xoá." />
+    <style>
+      :root { --chu: #0f172a; --phu: #475569; --vien: #e2e8f0; --nhan: #4f46e5; --nen: #f8fafc; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--nen); color: var(--chu); font: 15px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+      main { max-width: 820px; margin: 0 auto; padding: 32px 16px 64px; }
+      .the { background: #fff; border: 1px solid var(--vien); border-radius: 16px; padding: 28px; }
+      h1 { font-size: 26px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 28px 0 8px; } h3 { font-size: 15px; margin: 18px 0 6px; }
+      .phu { color: var(--phu); font-size: 13px; } a { color: var(--nhan); }
+      ul { padding-left: 20px; } li { margin: 4px 0; }
+      hr { border: 0; border-top: 1px solid var(--vien); margin: 36px 0; }
+      nav { margin-bottom: 16px; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <nav><a href="/">QLCV2</a> · <a href="#en">English</a> · <a href="/data-deletion">Xoá dữ liệu / Data deletion</a></nav>
+      <div class="the">
+        <h1>Chính sách bảo mật</h1>
+        <p class="phu">Áp dụng cho QLCV2 (https://qlcv2.onrender.com) · Hiệu lực từ 18/11/2026</p>
+
+        <h2>1. Chúng tôi là ai</h2>
+        <p>QLCV2 là phần mềm quản trị nội bộ (nhân sự, công việc, khách hàng) do <b>__DON_VI__</b> vận hành. QLCV2 cho phép doanh nghiệp nối Trang Facebook và Zalo Official Account (OA) của chính họ để nhận và trả lời tin nhắn của khách hàng. Liên hệ về dữ liệu cá nhân: <a href="mailto:__EMAIL__">__EMAIL__</a>.</p>
+
+        <h2>2. Dữ liệu chúng tôi thu</h2>
+        <h3>Từ người quản trị Trang / OA khi nối kênh</h3>
+        <ul>
+          <li>ID và tên Trang Facebook hoặc Zalo OA được chọn để nối.</li>
+          <li>Mã truy cập của Trang (Page access token) và của OA — <b>được mã hoá AES-256-GCM</b> trước khi lưu, không bao giờ hiển thị lại trên giao diện.</li>
+          <li>Mã truy cập của tài khoản Facebook cá nhân chỉ dùng <b>một lần</b> để lấy danh sách Trang người đó quản lý, <b>không được lưu</b>. Danh sách Trang tạm thời tự xoá sau 15 phút.</li>
+        </ul>
+        <h3>Từ người nhắn tin tới Trang / OA</h3>
+        <ul>
+          <li>ID người nhắn theo Trang/OA (do Facebook/Zalo cấp, không phải số điện thoại hay email).</li>
+          <li>Nội dung tin nhắn, loại và đường dẫn tệp đính kèm, thời gian gửi; tin nhắn mà Trang/OA gửi lại cho khách.</li>
+          <li>Số điện thoại, chỉ khi khách tự gõ trong tin nhắn và doanh nghiệp bật tính năng tự nhận số điện thoại.</li>
+        </ul>
+        <p>Chúng tôi <b>không</b> lấy ảnh đại diện, danh sách bạn bè, bài đăng hay bất kỳ dữ liệu nào ngoài cuộc hội thoại với Trang/OA.</p>
+
+        <h2>3. Mục đích sử dụng</h2>
+        <ul>
+          <li>Hiển thị và trả lời tin nhắn của khách hàng ngay trong QLCV2.</li>
+          <li>Tạo và theo dõi thẻ khách hàng tiềm năng (lead) để nhân viên của doanh nghiệp chăm sóc.</li>
+          <li>Gửi trả lời tự động do doanh nghiệp cấu hình (ví dụ lời chào cho tin nhắn đầu tiên).</li>
+        </ul>
+        <p>Chúng tôi <b>không bán</b>, không cho thuê dữ liệu, không dùng dữ liệu để quảng cáo và không chia sẻ cho bên thứ ba ngoài các nhà cung cấp hạ tầng nêu ở mục 4.</p>
+
+        <h2>4. Lưu trữ và bên xử lý</h2>
+        <ul>
+          <li>Cơ sở dữ liệu: Supabase (PostgreSQL). Máy chủ ứng dụng: Render. Hai nhà cung cấp này chỉ lưu trữ và vận hành hạ tầng, không dùng dữ liệu cho mục đích riêng.</li>
+          <li>Dữ liệu được truyền qua HTTPS. Mỗi doanh nghiệp chỉ xem được dữ liệu của mình; trong doanh nghiệp, nhân viên chỉ xem được khách hàng theo quyền được giao (kiểm tra ở cơ sở dữ liệu).</li>
+        </ul>
+
+        <h2>5. Thời gian lưu</h2>
+        <ul>
+          <li>Mã truy cập của Trang/OA bị xoá ngay khi doanh nghiệp gỡ kết nối trong QLCV2.</li>
+          <li>Hội thoại và thông tin khách hàng được giữ trong thời gian doanh nghiệp sử dụng QLCV2, để phục vụ chăm sóc khách hàng, cho tới khi có yêu cầu xoá.</li>
+        </ul>
+
+        <h2>6. Quyền của bạn và cách xoá dữ liệu</h2>
+        <p>Bạn có quyền yêu cầu xem, sửa hoặc xoá dữ liệu của mình theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân. Cách làm xem tại <a href="/data-deletion">trang hướng dẫn xoá dữ liệu</a>, hoặc gửi email tới <a href="mailto:__EMAIL__">__EMAIL__</a>. Chúng tôi xử lý trong vòng 30 ngày.</p>
+
+        <h2>7. Thay đổi chính sách</h2>
+        <p>Khi chính sách thay đổi, ngày hiệu lực ở đầu trang sẽ được cập nhật.</p>
+
+        <hr id="en" />
+
+        <h1>Privacy Policy</h1>
+        <p class="phu">Applies to QLCV2 (https://qlcv2.onrender.com) · Effective 18 November 2026</p>
+
+        <h2>1. Who we are</h2>
+        <p>QLCV2 is internal business management software (HR, tasks, customers) operated by <b>__DON_VI__</b>. It lets a business connect its own Facebook Pages and Zalo Official Accounts (OA) to receive and reply to customer messages. Privacy contact: <a href="mailto:__EMAIL__">__EMAIL__</a>.</p>
+
+        <h2>2. Data we collect</h2>
+        <h3>From the Page / OA administrator when connecting</h3>
+        <ul>
+          <li>ID and name of the selected Facebook Page or Zalo OA.</li>
+          <li>Page / OA access tokens — <b>encrypted with AES-256-GCM</b> before storage and never shown again in the interface.</li>
+          <li>The administrator's personal Facebook user token is used <b>once</b> to list the Pages they manage and is <b>not stored</b>. The temporary Page list is deleted automatically after 15 minutes.</li>
+        </ul>
+        <h3>From people who message the Page / OA</h3>
+        <ul>
+          <li>Page-scoped / OA-scoped sender ID (issued by Facebook/Zalo; not a phone number or email).</li>
+          <li>Message text, attachment type and URL, timestamps; messages the Page/OA sends back.</li>
+          <li>A phone number, only if the person types it in a message and the business enables automatic phone detection.</li>
+        </ul>
+        <p>We do <b>not</b> collect profile pictures, friend lists, posts or any data outside the conversation with the Page/OA.</p>
+
+        <h2>3. How we use it</h2>
+        <ul>
+          <li>Display and reply to customer messages inside QLCV2.</li>
+          <li>Create and track sales leads so the business's staff can follow up.</li>
+          <li>Send automatic replies configured by the business (e.g. a greeting for the first message).</li>
+        </ul>
+        <p>We do <b>not</b> sell or rent data, do not use it for advertising, and do not share it with third parties other than the infrastructure providers in section 4.</p>
+
+        <h2>4. Storage and processors</h2>
+        <ul>
+          <li>Database: Supabase (PostgreSQL). Application hosting: Render. They only store and run the infrastructure and do not use the data for their own purposes.</li>
+          <li>Data is transmitted over HTTPS. Each business can only access its own data; within a business, staff only see customers they are permitted to see (enforced in the database).</li>
+        </ul>
+
+        <h2>5. Retention</h2>
+        <ul>
+          <li>Page/OA access tokens are deleted as soon as the business disconnects the channel in QLCV2.</li>
+          <li>Conversations and customer records are kept while the business uses QLCV2, for customer care, until a deletion request is received.</li>
+        </ul>
+
+        <h2>6. Your rights and data deletion</h2>
+        <p>You may request access to, correction or deletion of your data (Vietnam Decree 13/2023/ND-CP on personal data protection). See the <a href="/data-deletion">data deletion instructions</a> or email <a href="mailto:__EMAIL__">__EMAIL__</a>. Requests are handled within 30 days.</p>
+
+        <h2>7. Changes</h2>
+        <p>When this policy changes, the effective date at the top will be updated.</p>
+      </div>
+    </main>
+  </body>
+</html>

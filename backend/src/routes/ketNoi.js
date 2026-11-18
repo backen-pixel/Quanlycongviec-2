@@ -75,6 +75,7 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
     try { mien = new URL(web).hostname; } catch { /* APP_URL chưa đặt */ }
     res.json({
       facebook: { webhook: `${api}${DUONG_NGOAI.fbWebhook}`, callback: `${web}${DUONG_NGOAI.fbCallback}`, ten_mien: mien,
+        chinh_sach: `${web}/privacy`, xoa_du_lieu: `${web}/data-deletion`,   // trang tĩnh của web (frontend/privacy.html…)
         bien: co('FB_APP_ID', 'FB_APP_SECRET', 'FB_VERIFY_TOKEN', 'FB_LOGIN_CONFIG_ID', 'KHOA_TOKEN_KENH') },
       // Zalo bắt webhook nằm trên tên miền đã xác thực → dùng tên miền web (Static Site chuyển /api/* sang API), chỉ phải xác thực một tên miền
       zalo: { webhook: `${web}${DUONG_NGOAI.zaloWebhook}`, callback: `${web}${DUONG_NGOAI.zaloCallback}`, ten_mien: mien,

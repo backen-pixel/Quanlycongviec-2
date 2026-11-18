@@ -133,6 +133,10 @@ export default function DangNhap() {
             <p className="mt-6 text-center text-[15px] text-slate-600">
               Doanh nghiệp chưa có tài khoản? <Link to="/signup" className="font-semibold text-accent-600 hover:underline">Đăng ký Workspace mới tại đây</Link>
             </p>
+            {/* trang tĩnh ngoài React: tải hẳn trang, không dùng Link */}
+            <p className="mt-3 text-center text-[13px] text-slate-500">
+              <a href="/privacy" className="hover:underline">Chính sách bảo mật</a> · <a href="/data-deletion" className="hover:underline">Xoá dữ liệu</a>
+            </p>
           </form>
         </section>
       </div>

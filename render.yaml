@@ -68,6 +68,10 @@ services:
         value: "22"
       - key: ZALO_META                   # thẻ <meta> xác thực tên miền do Zalo for Developers cấp (bỏ trống nếu chưa dùng Zalo)
         sync: false
+      - key: DON_VI_VAN_HANH             # tên pháp lý đơn vị vận hành QLCV2 — hiện ở /privacy, /data-deletion (Meta kiểm tra)
+        sync: false
+      - key: EMAIL_LIEN_HE               # email nhận yêu cầu về dữ liệu cá nhân / xoá dữ liệu
+        sync: false
     headers:
       - path: /*
         name: X-Frame-Options
@@ -92,6 +96,13 @@ services:
       - type: rewrite
         source: /.well-known/*
         destination: https://qlcv2-api.onrender.com/.well-known/*
+      # trang công khai cho Meta / Zalo (HTML tĩnh, không cần JS)
+      - type: rewrite
+        source: /privacy
+        destination: /privacy.html
+      - type: rewrite
+        source: /data-deletion
+        destination: /data-deletion.html
       - type: rewrite
         source: /*
         destination: /index.html
