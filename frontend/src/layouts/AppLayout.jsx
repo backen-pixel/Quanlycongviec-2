@@ -90,13 +90,13 @@ function TaiKhoan() {
       {mo && (
         <div className="absolute right-0 top-full z-30 mt-1 w-60 rounded-lg border border-slate-300 bg-white p-1 shadow-[0_4px_6px_-1px_rgba(15,23,42,.08)]">
           <div className="truncate px-3 py-2 text-xs text-slate-500">{toi.nhan_vien.email}</div>
-          <Link to={`/nhan-vien/${toi.nhan_vien.id}`} onClick={() => setMo(false)} className="flex items-center gap-2 rounded px-3 py-2 hover:bg-slate-50">
+          <Link to={`/employees/${toi.nhan_vien.id}`} onClick={() => setMo(false)} className="flex items-center gap-2 rounded px-3 py-2 hover:bg-slate-50">
             <BookUser className="size-4" aria-hidden /> Hồ sơ của tôi
           </Link>
-          <Link to="/doi-mat-khau" onClick={() => setMo(false)} className="flex items-center gap-2 rounded px-3 py-2 hover:bg-slate-50">
+          <Link to="/change-password" onClick={() => setMo(false)} className="flex items-center gap-2 rounded px-3 py-2 hover:bg-slate-50">
             <KeyRound className="size-4" aria-hidden /> Đổi mật khẩu
           </Link>
-          <Link to="/ket-noi" onClick={() => setMo(false)} className="flex items-center gap-2 rounded px-3 py-2 hover:bg-slate-50">
+          <Link to="/integrations/claude" onClick={() => setMo(false)} className="flex items-center gap-2 rounded px-3 py-2 hover:bg-slate-50">
             <PlugZap className="size-4" aria-hidden /> Kết nối Claude
           </Link>
           <button onClick={dangXuat} className="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-red-600 hover:bg-red-50">
@@ -119,7 +119,7 @@ function OTim() {
     return () => window.removeEventListener('keydown', f);
   }, []);
   return (
-    <form role="search" onSubmit={(e) => { e.preventDefault(); dieuHuong(`/nhan-vien?q=${encodeURIComponent(ref.current.value.trim())}`); }}
+    <form role="search" onSubmit={(e) => { e.preventDefault(); dieuHuong(`/employees?q=${encodeURIComponent(ref.current.value.trim())}`); }}
       className="relative hidden min-w-0 max-w-md flex-1 md:block">
       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
       <input ref={ref} type="search" placeholder="Tìm nhân viên theo tên, mã NV, email…" aria-label="Tìm nhân viên"
@@ -131,7 +131,7 @@ function OTim() {
 
 function Logo({ toi }) {
   return (
-    <Link to="/tong-quan" className="flex items-center gap-3">
+    <Link to="/dashboard" className="flex items-center gap-3">
       <span className="flex size-10 items-center justify-center rounded-xl bg-gradient-to-br from-accent-600 to-cham-500 text-white shadow-[0_8px_18px_-8px_rgba(99,102,241,.9)]"><LayoutGrid className="size-5" aria-hidden /></span>
       <span className="leading-4">
         <span className={clsx('block text-[17px] font-bold tracking-[-0.02em]', toi && 'text-white')}>QLCV2</span>
@@ -141,7 +141,7 @@ function Logo({ toi }) {
   );
 }
 
-// Mục menu đang chọn: mục "kiểu xem" của module so theo ?che=, còn lại theo đường dẫn.
+// Mục menu đang chọn: mục "kiểu xem" của module so theo ?view=, còn lại theo đường dẫn.
 function useDangChon() {
   const loc = useLocation();
   return (m, isActive) => (m.che ? loc.pathname === m.to.split('?')[0] && cheHienTai(m.to.split('/')[2].split('?')[0], loc.search) === m.che : isActive);
@@ -169,7 +169,7 @@ function ChuyenPhanHe({ ds, hienTai, dong }) {
       </button>
       {mo && (
         <div role="menu" className="absolute inset-x-0 top-full z-30 mt-1.5 space-y-0.5 rounded-xl bg-navy-950 p-1.5 shadow-2xl ring-1 ring-white/10">
-          <Link role="menuitem" to="/tong-quan" onClick={() => { setMo(false); dong?.(); }} className={muc}><IconPhanHe co="size-7" />Trang chủ · App Hub</Link>
+          <Link role="menuitem" to="/dashboard" onClick={() => { setMo(false); dong?.(); }} className={muc}><IconPhanHe co="size-7" />Trang chủ · App Hub</Link>
           {ds.map((ph) => (
             <Link role="menuitem" key={ph.ma} to={ph.vao} onClick={() => { setMo(false); dong?.(); }} className={clsx(muc, ph.ma === hienTai?.ma && 'bg-white/10 text-white')}>
               <IconPhanHe ph={ph} co="size-7" /><span className="min-w-0 flex-1 truncate">{ph.ten}</span>{ph.ma === hienTai?.ma && <Check className="size-4" aria-hidden />}
@@ -211,7 +211,7 @@ function ThanhBen({ dong }) {
           </div>
         )) : (
           <div>
-            <div className="flex flex-col gap-1">{ve({ to: '/tong-quan', nhan: 'App Hub & Tổng quan', icon: LayoutGrid, end: true })}</div>
+            <div className="flex flex-col gap-1">{ve({ to: '/dashboard', nhan: 'App Hub & Tổng quan', icon: LayoutGrid, end: true })}</div>
             <div className="mb-2 mt-6 px-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500">Phân hệ</div>
             <div className="flex flex-col gap-1">
               {ds.map((ph) => (
@@ -314,7 +314,7 @@ function BangThem({ dong }) {
             <section>
               <h3 className="mb-2 px-1 text-[11px] font-bold uppercase tracking-[0.1em] text-slate-400">{hienTai ? 'Chuyển phân hệ' : 'Phân hệ'}</h3>
               <div className="grid grid-cols-4 gap-x-1 gap-y-3">
-                {!t && <Link to="/tong-quan" onClick={dong} className={o}>{oIcon(LayoutGrid, 'bg-gradient-to-br from-accent-600 to-cham-500 text-white')}<span className="text-[11px] font-medium leading-tight text-slate-700">Trang chủ</span></Link>}
+                {!t && <Link to="/dashboard" onClick={dong} className={o}>{oIcon(LayoutGrid, 'bg-gradient-to-br from-accent-600 to-cham-500 text-white')}<span className="text-[11px] font-medium leading-tight text-slate-700">Trang chủ</span></Link>}
                 {phLoc.map((ph) => (
                   <Link key={ph.ma} to={ph.vao} onClick={dong} className={o}>
                     {oIcon(ph.icon, clsx((MAU[ph.mau] || MAU.xanh).cham, 'text-white', ph.ma === hienTai?.ma && 'ring-2 ring-accent-600 ring-offset-2'))}
@@ -331,9 +331,9 @@ function BangThem({ dong }) {
             <div className="min-w-0 flex-1"><div className="truncate text-[13.5px] font-semibold">{toi.nhan_vien.ho_ten}</div><div className="truncate text-[11.5px] text-slate-500">{vaiTro} · {congTy?.ten}</div></div>
           </div>
           <div className="mt-3 grid grid-cols-4 gap-2 text-[12px] font-semibold">
-            <Link to={`/nhan-vien/${toi.nhan_vien.id}`} onClick={dong} className="flex flex-col items-center gap-1 rounded-xl bg-slate-50 py-2 text-slate-700"><BookUser className="size-4" aria-hidden />Hồ sơ</Link>
-            <Link to="/doi-mat-khau" onClick={dong} className="flex flex-col items-center gap-1 rounded-xl bg-slate-50 py-2 text-slate-700"><KeyRound className="size-4" aria-hidden />Mật khẩu</Link>
-            <Link to="/ket-noi" onClick={dong} className="flex flex-col items-center gap-1 rounded-xl bg-slate-50 py-2 text-slate-700"><PlugZap className="size-4" aria-hidden />Claude</Link>
+            <Link to={`/employees/${toi.nhan_vien.id}`} onClick={dong} className="flex flex-col items-center gap-1 rounded-xl bg-slate-50 py-2 text-slate-700"><BookUser className="size-4" aria-hidden />Hồ sơ</Link>
+            <Link to="/change-password" onClick={dong} className="flex flex-col items-center gap-1 rounded-xl bg-slate-50 py-2 text-slate-700"><KeyRound className="size-4" aria-hidden />Mật khẩu</Link>
+            <Link to="/integrations/claude" onClick={dong} className="flex flex-col items-center gap-1 rounded-xl bg-slate-50 py-2 text-slate-700"><PlugZap className="size-4" aria-hidden />Claude</Link>
             <button onClick={dangXuat} className="flex flex-col items-center gap-1 rounded-xl bg-rose-50 py-2 text-rose-600"><LogOut className="size-4" aria-hidden />Đăng xuất</button>
           </div>
         </div>
@@ -350,7 +350,7 @@ function ThanhDay({ moMenu }) {
     ? hienTai.nhom.flatMap((n) => n.muc).filter((m) => m.chinh && m.to).slice(0, 3)
     : ds.slice(0, 3).map((ph) => ({ to: ph.vao, nhan: ph.ten, icon: ph.icon }));
   const o = 'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[10.5px] font-semibold';
-  const nut = [{ to: '/tong-quan', nhan: 'Trang chủ', icon: LayoutGrid, end: true }, ...muc].map((m) => {
+  const nut = [{ to: '/dashboard', nhan: 'Trang chủ', icon: LayoutGrid, end: true }, ...muc].map((m) => {
     const Icon = m.icon;
     return (
       <NavLink key={m.to} to={m.to} end={m.end} className={({ isActive }) => clsx(o, dangChon(m, isActive) ? 'text-accent-600' : 'text-slate-500')}>

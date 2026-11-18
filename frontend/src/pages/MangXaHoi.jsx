@@ -1,7 +1,7 @@
 /**
  * Marketing › Mạng xã hội (docs/11, 12): KÊNH (Facebook / Zalo) × MỤC (Nhắn tin, Danh bạ, Tự động, Cài đặt) — như QLCV1.
  * Lead từ kênh về đơn vị Marketing chung. Nối / gỡ kênh: quyền "Quản lý kết nối kênh" hoặc quản trị HST; đọc / trả lời tin: theo thẻ lead.
- * URL: ?kenh=facebook|zalo&muc=nhan_tin|danh_ba|tu_dong|cai_dat (đăng nhập xong quay về kèm ?fb= / ?fb_loi= hoặc ?kenh=zalo&zl= / ?zl_loi= → mở Cài đặt).
+ * URL: ?channel=facebook|zalo&tab=inbox|contacts|automation|settings (đăng nhập kênh xong máy chủ trả về kèm ?session= / ?error= → mở Cài đặt).
  */
 import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
@@ -17,7 +17,7 @@ import CauHinhApp from '../components/mxh/CauHinhApp';
 import { KENH as KC } from '../components/mxh/kenh';
 
 const KENH = Object.entries(KC).map(([k, c]) => [k, c.ten, c.Icon]);
-const MUC = [['nhan_tin', 'Nhắn tin', MessagesSquare], ['danh_ba', 'Danh bạ', BookUser], ['tu_dong', 'Tự động', Zap], ['cai_dat', 'Cài đặt', Settings]];
+const MUC = [['inbox', 'Nhắn tin', MessagesSquare], ['contacts', 'Danh bạ', BookUser], ['automation', 'Tự động', Zap], ['settings', 'Cài đặt', Settings]];
 
 function Tab({ ds, chon, doi, nhan }) {
   return (
@@ -33,22 +33,22 @@ function Tab({ ds, chon, doi, nhan }) {
 export default function MangXaHoi() {
   const { congTy, coQuyen, laQuanTriHst } = useAuth();
   const [tham, setTham] = useSearchParams();
-  const kenh = tham.get('kenh') === 'zalo' ? 'zalo' : 'facebook';
-  const [qTam, qLoi] = kenh === 'zalo' ? ['zl', 'zl_loi'] : ['fb', 'fb_loi'];   // tham số máy chủ đặt khi đăng nhập kênh xong
+  const kenh = tham.get('channel') === 'zalo' ? 'zalo' : 'facebook';
+  const [qTam, qLoi] = ['session', 'error'];   // tham số máy chủ đặt khi đăng nhập kênh xong
   const tuFb = tham.has(qTam) || tham.has(qLoi);
-  const muc = tuFb ? 'cai_dat' : (MUC.some(([k]) => k === tham.get('muc')) ? tham.get('muc') : 'nhan_tin');
+  const muc = tuFb ? 'settings' : (MUC.some(([k]) => k === tham.get('tab')) ? tham.get('tab') : 'inbox');
   const mods = useModules(congTy?.id);
   const mkt = mods?.find((m) => m.ma === 'marketing');
   const coKenh = laQuanTriHst(congTy?.he_sinh_thai_id) || coQuyen('ket_noi_kenh.quan_ly');
   const dat = (k, v) => setTham((t) => { const x = new URLSearchParams(t); x.set(k, v); return x; }, { replace: true });
-  const moHoiThoai = (id) => setTham((t) => { const x = new URLSearchParams(t); x.set('muc', 'nhan_tin'); x.set('ht', id); return x; }, { replace: true });
-  const boThamFb = () => setTham((t) => { const x = new URLSearchParams(t); x.delete(qTam); x.delete(qLoi); x.set('muc', 'cai_dat'); return x; }, { replace: true });
+  const moHoiThoai = (id) => setTham((t) => { const x = new URLSearchParams(t); x.set('tab', 'inbox'); x.set('conversation', id); return x; }, { replace: true });
+  const boThamFb = () => setTham((t) => { const x = new URLSearchParams(t); x.delete(qTam); x.delete(qLoi); x.set('tab', 'settings'); return x; }, { replace: true });
 
   let noiDung;
   const kc = KC[kenh];
-  if (muc === 'nhan_tin') noiDung = <HopThu key={kenh} congTyId={congTy?.id} kenh={kenh} moBanDau={tham.get('ht')} />;
-  else if (muc === 'danh_ba') noiDung = <DanhBa congTyId={congTy?.id} kenh={kenh} moHoiThoai={moHoiThoai} />;
-  else if (muc === 'tu_dong') noiDung = <TuDong congTyId={congTy?.id} kenh={kenh} duocSua={coKenh} />;
+  if (muc === 'inbox') noiDung = <HopThu key={kenh} congTyId={congTy?.id} kenh={kenh} moBanDau={tham.get('conversation')} />;
+  else if (muc === 'contacts') noiDung = <DanhBa congTyId={congTy?.id} kenh={kenh} moHoiThoai={moHoiThoai} />;
+  else if (muc === 'automation') noiDung = <TuDong congTyId={congTy?.id} kenh={kenh} duocSua={coKenh} />;
   else {
     noiDung = (
       <section className="the max-w-3xl p-6">
@@ -71,8 +71,8 @@ export default function MangXaHoi() {
       ) : (
         <>
           <div className="mb-5 flex flex-wrap items-center gap-3">
-            <Tab ds={KENH} chon={kenh} doi={(k) => dat('kenh', k)} nhan="Kênh" />
-            <Tab ds={MUC} chon={muc} doi={(k) => dat('muc', k)} nhan="Mục" />
+            <Tab ds={KENH} chon={kenh} doi={(k) => dat('channel', k)} nhan="Kênh" />
+            <Tab ds={MUC} chon={muc} doi={(k) => dat('tab', k)} nhan="Mục" />
           </div>
           {noiDung}
         </>

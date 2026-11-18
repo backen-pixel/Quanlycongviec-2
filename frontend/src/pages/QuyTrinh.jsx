@@ -15,7 +15,7 @@ function TaoQuyTrinh({ hst, dong }) {
   const [f, setF] = useState({ ten: '', mo_ta: '' });
   const [loi, setLoi] = useState('');
   async function tao() {
-    try { const r = await api.post('/luong', { he_sinh_thai_id: hst, ten: f.ten, mo_ta: f.mo_ta || undefined }); nav(`/quy-trinh/${r.data.id}`); } catch (e) { setLoi(loiCua(e)); }
+    try { const r = await api.post('/luong', { he_sinh_thai_id: hst, ten: f.ten, mo_ta: f.mo_ta || undefined }); nav(`/workflows/${r.data.id}`); } catch (e) { setLoi(loiCua(e)); }
   }
   return (
     <HopThoai tieuDe="Tạo quy trình mới" moTa="Sau khi tạo, kéo các module vào canvas và nối chúng thành luồng." dong={dong}
@@ -64,7 +64,7 @@ export default function QuyTrinh() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {ds.map((l) => (
-            <Link key={l.id} to={`/quy-trinh/${l.id}`} className="the the-noi group flex flex-col p-5">
+            <Link key={l.id} to={`/workflows/${l.id}`} className="the the-noi group flex flex-col p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0"><div className="truncate font-semibold">{l.ten}</div><div className="truncate text-[13px] text-slate-500">{l.mo_ta || '—'}</div></div>
                 {l.phien_ban_moi ? <span className="shrink-0 rounded bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">v{l.phien_ban_moi.so}</span>

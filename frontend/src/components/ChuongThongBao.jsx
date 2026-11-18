@@ -50,7 +50,7 @@ export default function ChuongThongBao() {
   async function moTb(x) {
     if (!x.da_doc_luc) api.post('/luong/thong-bao/da-doc', { id: x.id }).then(tai).catch(() => {});
     setMo(false);
-    if (x.ban_ghi_id && x.module_ma) di(`/m/${x.module_ma}?mo=${x.ban_ghi_id}`);
+    if (x.ban_ghi_id && x.module_ma) di(`/modules/${x.module_ma}?record=${x.ban_ghi_id}`);
   }
 
   return (
@@ -69,7 +69,7 @@ export default function ChuongThongBao() {
               <ul className="max-h-60 divide-y divide-slate-100 overflow-y-auto">
                 {cho.map((r) => (
                   <li key={r.id} className="px-4 py-2.5 text-[13px]">
-                    <Link to={`/m/${r.module_ma}?mo=${r.ban_ghi_id}`} onClick={() => setMo(false)} className="block hover:text-accent-700">
+                    <Link to={`/modules/${r.module_ma}?record=${r.ban_ghi_id}`} onClick={() => setMo(false)} className="block hover:text-accent-700">
                       <span className="block truncate font-semibold">{r.module} #{r.so} · {r.tieu_de}</span>
                       <span className="block text-xs text-slate-500">{r.cong_ty} · {r.phu_trach || 'chưa giao'} · {luc(r.tao_luc)}</span>
                     </Link>
@@ -100,7 +100,7 @@ export default function ChuongThongBao() {
               </li>
             ))}
           </ul>
-          {coQuyen('nhat_ky.xem') && <Link to="/nhat-ky" onClick={() => setMo(false)} className="block border-t border-slate-200 px-4 py-2.5 text-center text-[13px] font-semibold text-accent-600">Xem nhật ký hoạt động</Link>}
+          {coQuyen('nhat_ky.xem') && <Link to="/audit-log" onClick={() => setMo(false)} className="block border-t border-slate-200 px-4 py-2.5 text-center text-[13px] font-semibold text-accent-600">Xem nhật ký hoạt động</Link>}
         </div>
       )}
     </div>

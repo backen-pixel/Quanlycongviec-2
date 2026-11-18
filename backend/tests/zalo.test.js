@@ -140,10 +140,10 @@ test('đăng nhập OA: bắt đầu cần quyền, đặt cookie nonce.verifier
   // state Facebook (không có k) bị từ chối ở cổng Zalo
   const stFb = kyState({ u: 'u1', c: CT, n: 'x', h: Date.now() + 60000 }, ENV);
   let g = await fetch(`${url.replace('/api/ket-noi', '/api/connect')}/zalo/callback?${new URLSearchParams({ code: 'c', state: stFb })}`, { redirect: 'manual', headers: { Cookie: cookie } });
-  assert.strictEqual(new URL(g.headers.get('location')).searchParams.get('zl_loi'), 'phien');
+  assert.strictEqual(new URL(g.headers.get('location')).searchParams.get('error'), 'phien');
 
   g = await fetch(`${url.replace('/api/ket-noi', '/api/connect')}/zalo/callback?${new URLSearchParams({ code: 'c', state })}`, { redirect: 'manual', headers: { Cookie: cookie } });
-  assert.strictEqual(g.headers.get('location'), `https://qlcv.test/m/marketing/mang-xa-hoi?kenh=zalo&zl=${TAM}`);
+  assert.strictEqual(g.headers.get('location'), `https://qlcv.test/modules/marketing/social?channel=zalo&session=${TAM}`);
   const doi = mang.find((x) => x.u.includes('/access_token'));
   assert.strictEqual(doi.o.headers.secret_key, 'zsec');
   assert.strictEqual(new URLSearchParams(String(doi.o.body)).get('code_verifier'), verifier);

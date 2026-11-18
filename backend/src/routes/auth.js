@@ -58,7 +58,7 @@ router.post('/quen-mat-khau', async (req, res) => {
   const email = z.string().trim().email().safeParse(req.body?.email);
   if (email.success) {
     const { error } = await supabaseMoi().auth.resetPasswordForEmail(email.data, {
-      redirectTo: `${config.corsOrigins[0]}/dat-lai-mat-khau`,
+      redirectTo: `${config.corsOrigins[0]}/reset-password`,
     });
     if (error) console.error('[quen-mat-khau]', error.message);
   }
@@ -109,7 +109,7 @@ router.post('/dang-ky', async (req, res) => {
 
   // Đăng ký theo cấu hình project (đang bật xác nhận email) — không dùng khoá admin để bỏ qua xác nhận
   const { data: su, error: e1 } = await supabaseMoi().auth.signUp({
-    email: d.email, password: d.password, options: { emailRedirectTo: `${config.corsOrigins[0]}/dang-nhap` },
+    email: d.email, password: d.password, options: { emailRedirectTo: `${config.corsOrigins[0]}/login` },
   });
   if (e1) console.error('[dang-ky]', e1.code, e1.message);
   const LOI_EMAIL = {

@@ -46,7 +46,7 @@ Hệ sinh thái
 
 - **Quy trình → Khối:** xem và sửa khối (module, công ty), tạo và xoá khối. Form Sửa module không còn ô "công ty dùng".
 - **Marketing → thẻ → "Chia lead cho công ty":** chọn công ty kinh doanh thuộc khối có CRM. Cần quyền chốt thẻ.
-- **Marketing › Mạng xã hội** (`/m/marketing/mang-xa-hoi`): tab Facebook (nối Trang, hội thoại gần đây), tab Zalo (chưa có). Dùng ở đơn vị Marketing chung.
+- **Marketing › Mạng xã hội** (`/modules/marketing/social`): tab Facebook (nối Trang, hội thoại gần đây), tab Zalo (chưa có). Dùng ở đơn vị Marketing chung.
 
 ## Chưa làm
 

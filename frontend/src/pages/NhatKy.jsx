@@ -46,7 +46,7 @@ export default function NhatKy() {
                     <td className="so whitespace-nowrap px-4 py-3 text-slate-500">{gioNgayVN(r.luc)}</td>
                     <td className="px-4 py-3"><span className="flex items-center gap-2"><span className={clsx('flex size-7 shrink-0 items-center justify-center rounded', mau)}><Icon className="size-3.5" aria-hidden /></span><span className="font-medium">{moTaNhatKy(r)}</span></span></td>
                     <td className="px-4 py-3 font-semibold">{r.nguoi}</td>
-                    <td className="px-4 py-3">{r.nhan_vien_id && r.doi_tuong ? <Link to={`/nhan-vien/${r.nhan_vien_id}`} className="text-accent-600 hover:underline">{r.doi_tuong}</Link> : '—'}</td>
+                    <td className="px-4 py-3">{r.nhan_vien_id && r.doi_tuong ? <Link to={`/employees/${r.nhan_vien_id}`} className="text-accent-600 hover:underline">{r.doi_tuong}</Link> : '—'}</td>
                     <td className="px-4 py-3 text-slate-500">{r.ly_do || (/^DANG_NHAP/.test(r.hanh_dong) ? [r.sau?.ip, r.sau?.thiet_bi?.slice(0, 40)].filter(Boolean).join(' · ') : '') || '—'}</td>
                   </tr>
                 );

@@ -63,7 +63,7 @@ export default function DanhBa({ congTyId, kenh, moHoiThoai }) {
                   <div className="truncate font-semibold">{k.ten}{k.ten_hien_thi && k.ten_hien_thi !== k.ten && <span className="ml-1 font-normal text-slate-500">({k.ten_hien_thi})</span>}</div>
                   <div className="text-xs text-slate-500">{k.sdt || 'Chưa có SĐT'} · {k.trang}{k.tin_cuoi_khach && ` · nhắn ${gioNgayVN(k.tin_cuoi_khach)}`}</div>
                 </div>
-                {k.the_id && <Link to={`/m/marketing?mo=${k.the_id}`} className="flex items-center gap-1 text-[12px] font-semibold text-accent-700 hover:underline">
+                {k.the_id && <Link to={`/modules/marketing?record=${k.the_id}`} className="flex items-center gap-1 text-[12px] font-semibold text-accent-700 hover:underline">
                   #{k.the_so}<ExternalLink className="size-3" aria-hidden /></Link>}
                 {k.the_ket_thuc && <Nhan mau="xam">Đã chia / kết thúc</Nhan>}
                 <div className="flex gap-1.5">

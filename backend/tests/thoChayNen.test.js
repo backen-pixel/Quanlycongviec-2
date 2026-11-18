@@ -28,7 +28,7 @@ test('gửi từng việc, kèm đường dẫn mở việc, báo số người 
   assert.strictEqual(await chayMotLuot({ db, guiEmail, appUrl: 'https://qlcv.vn' }), 2);
   assert.deepStrictEqual(daGui[0].den, ['a@x.vn', 'b@x.vn']);
   assert.match(daGui[0].tieuDe, /^\[QLCV2\] Đơn đã chốt/);
-  assert.match(daGui[0].noiDung, /Mở việc: https:\/\/qlcv\.vn\/m\/crm\?mo=b3/);
+  assert.match(daGui[0].noiDung, /Mở việc: https:\/\/qlcv\.vn\/modules\/crm\?record=b3/);   // link DB kiểu cũ đổi sang đường tiếng Anh
   const bao = db.goi.filter(([t]) => t === 'luong_xong_email').map(([, p]) => p);
   assert.deepStrictEqual(bao, [{ p_id: 'v1', p_loi: null, p_so_gui: 2 }, { p_id: 'v2', p_loi: 'SMTP 550', p_so_gui: null }]);
 });

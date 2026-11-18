@@ -99,16 +99,16 @@ test('cấu hình: URL webhook (địa chỉ API) + URL quay về (địa chỉ 
   assert.ok(!JSON.stringify(d).includes(ENV.FB_APP_SECRET) && !JSON.stringify(d).includes(ENV.KHOA_TOKEN_KENH), 'không trả giá trị bí mật');
 });
 
-test('gọi lại: state giả / thiếu cookie đúng → về Marketing báo lỗi; đúng → đổi code, lưu Trang (token mã hoá), về ?fb=', async (t) => {
+test('gọi lại: state giả / thiếu cookie đúng → về Marketing báo lỗi; đúng → đổi code, lưu Trang (token mã hoá), về ?session=', async (t) => {
   const m = mangGia([['/oauth/access_token', { access_token: 'user-tok' }], ['/me/accounts', { data: [{ id: '1111111', name: 'A', access_token: 'page-tok', tasks: [] }] }]]);
   const qt = dbGia({ ket_noi_tam_ghi: TAM });
   const url = await moMay(t, { db: dbGia(), quanTri: qt, goiMang: m });
   const st = kyState({ u: 'u1', c: CT, n: 'non', h: Date.now() + 60000 }, ENV);
   const di = (q, cookie) => fetch(`${url.replace('/api/ket-noi', '/api/connect')}/facebook/callback?${new URLSearchParams(q)}`, { redirect: 'manual', headers: cookie ? { Cookie: cookie } : {} });
 
-  const maLoi = (r) => new URL(r.headers.get('location')).searchParams.get('fb_loi');
+  const maLoi = (r) => new URL(r.headers.get('location')).searchParams.get('error');
   let r = await di({ state: 'gia.mao', code: 'c' }, 'qlcv_fb_ket_noi=non');
-  assert.match(r.headers.get('location'), /^https:\/\/qlcv\.test\/m\/marketing\/mang-xa-hoi\?fb_loi=/);
+  assert.match(r.headers.get('location'), /^https:\/\/qlcv\.test\/modules\/marketing\/social\?channel=facebook&error=/);
   assert.strictEqual(maLoi(r), 'phien');
   r = await di({ state: st, code: 'c' }, 'qlcv_fb_ket_noi=khac');
   assert.strictEqual(maLoi(r), 'trinh_duyet', 'chỉ trả mã, không chữ tự do');
@@ -117,7 +117,7 @@ test('gọi lại: state giả / thiếu cookie đúng → về Marketing báo l
   assert.strictEqual(qt.goi.length, 0);
 
   r = await di({ state: st, code: 'c' }, 'qlcv_fb_ket_noi=non');
-  assert.strictEqual(r.headers.get('location'), `https://qlcv.test/m/marketing/mang-xa-hoi?fb=${TAM}`);
+  assert.strictEqual(r.headers.get('location'), `https://qlcv.test/modules/marketing/social?channel=facebook&session=${TAM}`);
   assert.ok(m.goi.some((g) => g.url.includes('grant_type=fb_exchange_token') && g.url.includes('fb_exchange_token=user-tok')), 'đổi sang token dài hạn trước khi lấy Trang');
   const [ten, p] = qt.goi[0];
   assert.strictEqual(ten, 'ket_noi_tam_ghi');

@@ -12,60 +12,61 @@ import { useModules } from './module';
  * muc.chinh = hiện trên thanh nút dưới đáy điện thoại (tối đa 3).
  */
 const NHAN_SU = {
-  ma: 'nhan_su', ten: 'Nhân sự', phu: 'Hồ sơ · nghỉ phép · lương', icon: Users, mau: 'xanh', vao: '/nhan-vien',
+  ma: 'nhan_su', ten: 'Nhân sự', phu: 'Hồ sơ · nghỉ phép · lương', icon: Users, mau: 'xanh', vao: '/employees',
   moTa: 'Hồ sơ 360°, cơ cấu tổ chức, nghỉ phép, lịch làm việc, bảng lương, thuế & bảo hiểm.',
-  duong: ['/nhan-vien', '/chuc-danh', '/to-chuc', '/nghi-phep', '/lich-lam-viec', '/bao-cao-ngay', '/bang-luong', '/thue'],
+  duong: ['/employees', '/job-titles', '/organization', '/leave', '/calendar', '/daily-reports', '/payroll', '/tax'],
   nhom: [
     { ten: 'Hồ sơ nhân sự', muc: [
-      { to: '/nhan-vien', nhan: 'Danh sách nhân viên', icon: Users, end: true, chinh: true, nhanNgan: 'Nhân viên' },
-      { to: '/nhan-vien/them', nhan: 'Thêm mới nhân sự', icon: UserPlus, quyen: 'nhan_vien.them' },
-      { to: '/chuc-danh', nhan: 'Danh mục chức danh', icon: ClipboardList },
-      { to: '/to-chuc', nhan: 'Sơ đồ tổ chức', icon: Network },
+      { to: '/employees', nhan: 'Danh sách nhân viên', icon: Users, end: true, chinh: true, nhanNgan: 'Nhân viên' },
+      { to: '/employees/new', nhan: 'Thêm mới nhân sự', icon: UserPlus, quyen: 'nhan_vien.them' },
+      { to: '/job-titles', nhan: 'Danh mục chức danh', icon: ClipboardList },
+      { to: '/organization', nhan: 'Sơ đồ tổ chức', icon: Network },
     ] },
     { ten: 'Nghỉ phép & lịch', muc: [
-      { to: '/nghi-phep', nhan: 'Nghỉ phép', icon: CalendarOff, chinh: true },
-      { to: '/lich-lam-viec', nhan: 'Lịch làm việc & Ngày lễ', icon: CalendarDays },
-      { to: '/bao-cao-ngay', nhan: 'Báo cáo hằng ngày', icon: CalendarCheck },
+      { to: '/leave', nhan: 'Nghỉ phép', icon: CalendarOff, chinh: true },
+      { to: '/calendar', nhan: 'Lịch làm việc & Ngày lễ', icon: CalendarDays },
+      { to: '/daily-reports', nhan: 'Báo cáo hằng ngày', icon: CalendarCheck },
       { nhan: 'Chấm công', icon: ClipboardList, sapCo: true },
     ] },
     { ten: 'Lương & thuế', muc: [
-      { to: '/bang-luong', nhan: 'Bảng lương & phiếu lương', icon: Wallet, chinh: true, nhanNgan: 'Lương' },
-      { to: '/thue', nhan: 'Thuế, BH & Lương vùng', icon: Receipt },
+      { to: '/payroll', nhan: 'Bảng lương & phiếu lương', icon: Wallet, chinh: true, nhanNgan: 'Lương' },
+      { to: '/tax', nhan: 'Thuế, BH & Lương vùng', icon: Receipt },
     ] },
   ],
 };
 const HE_THONG = {
-  ma: 'he_thong', ten: 'Hệ thống', phu: 'Phân quyền · nhật ký · cấu hình', icon: ShieldCheck, mau: 'tim', vao: '/phan-quyen',
+  ma: 'he_thong', ten: 'Hệ thống', phu: 'Phân quyền · nhật ký · cấu hình', icon: ShieldCheck, mau: 'tim', vao: '/roles',
   moTa: 'Vai trò & ma trận quyền, nhật ký truy cập, cấu hình công ty, quy trình liên module.',
-  duong: ['/phan-quyen', '/nhat-ky', '/cau-hinh', '/quy-trinh', '/dang-ky'],
+  duong: ['/roles', '/audit-log', '/settings', '/workflows', '/signup'],
   nhom: [
     { ten: 'Bảo mật', muc: [
-      { to: '/phan-quyen', nhan: 'Phân quyền & Vai trò', icon: ShieldCheck, chinh: true, nhanNgan: 'Phân quyền' },
-      { to: '/nhat-ky', nhan: 'Nhật ký truy cập', icon: History, quyen: 'nhat_ky.xem', chinh: true, nhanNgan: 'Nhật ký' },
+      { to: '/roles', nhan: 'Phân quyền & Vai trò', icon: ShieldCheck, chinh: true, nhanNgan: 'Phân quyền' },
+      { to: '/audit-log', nhan: 'Nhật ký truy cập', icon: History, quyen: 'nhat_ky.xem', chinh: true, nhanNgan: 'Nhật ký' },
     ] },
     { ten: 'Cấu hình', muc: [
-      { to: '/cau-hinh', nhan: 'Cấu hình công ty', icon: Settings, chinh: true, nhanNgan: 'Cấu hình' },
-      { to: '/quy-trinh', nhan: 'Quy trình liên module', icon: Workflow },
+      { to: '/settings', nhan: 'Cấu hình công ty', icon: Settings, chinh: true, nhanNgan: 'Cấu hình' },
+      { to: '/workflows', nhan: 'Quy trình liên module', icon: Workflow },
     ] },
     { ten: 'Tài khoản', muc: [
-      { to: '/dang-ky', nhan: 'Đăng ký Workspace mới', icon: Store },
+      { to: '/signup', nhan: 'Đăng ký Workspace mới', icon: Store },
       { nhan: 'Đổi tài khoản', icon: LogIn, dangXuat: true },
     ] },
   ],
 };
 // Biểu tượng module nghiệp vụ có sẵn; module tự tạo dùng Boxes.
 export const ICON_MODULE = { marketing: Megaphone, crm: Handshake, san_xuat: Factory, ldvc: Truck };
-const KIEU_XEM = ['kanban', 'ds', 'hoat_dong'];
+const KIEU_XEM = ['kanban', 'list', 'activity'];
+const KIEU_CU = { ds: 'list', hoat_dong: 'activity' };   // giá trị đã lưu trong trình duyệt từ trước
 export const SAP_CO = [
   { ten: 'Tài chính & Kế toán', phu: 'Dòng tiền · hoá đơn', icon: Landmark, moTa: 'Thu chi, công nợ, hoá đơn điện tử, quyết toán thuế.' },
   { ten: 'Kho & Chuỗi cung ứng', phu: 'Xuất nhập tồn', icon: Boxes, moTa: 'Vật tư, xuất nhập tồn, mức tồn tối thiểu.' },
 ];
 
-/** Kiểu xem của trang module: ?che= trên URL, không có thì lần chọn trước (localStorage), mặc định Kanban. */
+/** Kiểu xem của trang module: ?view= trên URL, không có thì lần chọn trước (localStorage), mặc định Kanban. */
 export function cheHienTai(ma, search) {
-  const p = new URLSearchParams(search).get('che');
+  const p = new URLSearchParams(search).get('view');
   if (KIEU_XEM.includes(p)) return p;
-  try { return localStorage.getItem(`module.che.${ma}`) || 'kanban'; } catch { return 'kanban'; }
+  try { const v = localStorage.getItem(`module.che.${ma}`); return KIEU_CU[v] || (KIEU_XEM.includes(v) ? v : 'kanban'); } catch { return 'kanban'; }
 }
 
 const thuoc = (path, ph) => ph.duong.some((p) => path === p || path.startsWith(`${p}/`));
@@ -83,12 +84,12 @@ export function usePhanHe() {
     loc(NHAN_SU),
     ...dsModule.map((m) => ({
       ma: `m:${m.ma}`, maModule: m.ma, ten: m.ten, phu: 'Kanban · danh sách · hoạt động', moTa: m.mo_ta, icon: ICON_MODULE[m.ma] || Boxes, mau: m.mau,
-      vao: `/m/${m.ma}`, duong: [`/m/${m.ma}`],
+      vao: `/modules/${m.ma}`, duong: [`/modules/${m.ma}`],
       nhom: [
         // kiểu xem (Kanban / danh sách / hoạt động) đổi ngay trên trang module, không đặt ở menu
-        { ten: 'Công việc', muc: [{ to: `/m/${m.ma}`, nhan: m.ten, icon: ICON_MODULE[m.ma] || Boxes, end: true, chinh: true }] },
+        { ten: 'Công việc', muc: [{ to: `/modules/${m.ma}`, nhan: m.ten, icon: ICON_MODULE[m.ma] || Boxes, end: true, chinh: true }] },
         // Marketing (khối chung): trang nối Facebook / Zalo lấy lead về
-        ...(m.ma === 'marketing' ? [{ ten: 'Kênh', muc: [{ to: '/m/marketing/mang-xa-hoi', nhan: 'Mạng xã hội', icon: Share2 }] }] : []),
+        ...(m.ma === 'marketing' ? [{ ten: 'Kênh', muc: [{ to: '/modules/marketing/social', nhan: 'Mạng xã hội', icon: Share2 }] }] : []),
       ],
     })),
     loc(HE_THONG),

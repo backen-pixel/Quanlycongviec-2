@@ -20,6 +20,9 @@ function taoGuiEmail(env = process.env) {
 }
 
 /** Một lượt: nhặt việc đến hạn, gửi email, báo kết quả. Trả số việc email đã xử lý. */
+// DB (025) còn tạo link kiểu cũ /m/<module>?mo=<id> → đổi sang đường tiếng Anh trước khi gửi email
+const duongMoi = (d) => String(d || '').replace(/^\/m\/([^?]*)\?mo=/, '/modules/$1?record=').replace(/^\/m\//, '/modules/');
+
 async function chayMotLuot({ db, guiEmail, appUrl }) {
   // Báo cáo hằng ngày (027): tới giờ chốt của mẫu thì điền số tự động — lỗi ở đây không chặn phần quy trình
   const bcn = await db.rpc('bcn_chot_den_han');
@@ -39,7 +42,7 @@ async function chayMotLuot({ db, guiEmail, appUrl }) {
     else {
       try {
         await guiEmail(v.den.map((x) => x.email), `[QLCV2] ${String(v.noi_dung).slice(0, 120)}`,
-          `${v.noi_dung}\n\nMở việc: ${appUrl}${v.duong_dan}\n\n— Email tự động từ quy trình QLCV2, vui lòng không trả lời.`);
+          `${v.noi_dung}\n\nMở việc: ${appUrl}${duongMoi(v.duong_dan)}\n\n— Email tự động từ quy trình QLCV2, vui lòng không trả lời.`);
       } catch (e) { loi = e.message || String(e); }
     }
     const r = await db.rpc('luong_xong_email', { p_id: v.id, p_loi: loi, p_so_gui: loi ? null : v.den.length });

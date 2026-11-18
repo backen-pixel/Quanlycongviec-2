@@ -36,14 +36,14 @@ export function AuthProvider({ children }) {
   const congTyChon = toi?.cong_ty.find((c) => c.id === congTyId) || null;   // công ty người dùng chọn (nhớ trong trình duyệt)
   // Marketing là khối chung (031): trang /m/marketing… luôn làm việc trong đơn vị Marketing chung cùng HST, không đổi công ty đã chọn
   const congTyChung = toi?.cong_ty.find((c) => c.loai === 'chung' && c.he_sinh_thai_id === congTyChon?.he_sinh_thai_id) || null;
-  const trongMkt = pathname === '/m/marketing' || pathname.startsWith('/m/marketing/');
+  const trongMkt = pathname === '/modules/marketing' || pathname.startsWith('/modules/marketing/');
   const congTy = (trongMkt && congTyChung) || congTyChon;
   const ctId = congTy?.id ?? null;
   const hstId = congTy?.he_sinh_thai_id;
   // chọn công ty khác khi đang ở Marketing → về Tổng quan (Marketing chỉ chạy ở đơn vị chung)
   const chonCongTy = useCallback((id) => {
     setCongTyId(id);
-    if (trongMkt && congTyChung && id !== congTyChung.id) navigate('/tong-quan');
+    if (trongMkt && congTyChung && id !== congTyChung.id) navigate('/dashboard');
   }, [trongMkt, congTyChung, navigate]);
   const taiVaiTro = useCallback(() => {
     if (!hstId) return Promise.resolve();

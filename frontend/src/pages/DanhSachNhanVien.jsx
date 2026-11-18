@@ -112,7 +112,7 @@ export default function DanhSachNhanVien() {
   const ds = kq?.du_lieu || [];
   const chonHet = ds.length > 0 && ds.every((n) => chon.has(n.id));
   const doiSx = (k) => setSx((s) => ({ k, chieu: s.k === k && s.chieu === 'tang' ? 'giam' : 'tang' }));
-  const bamDong = (n) => (window.matchMedia('(min-width: 1536px)').matches ? setDangXem(n) : dieuHuong(`/nhan-vien/${n.id}`));
+  const bamDong = (n) => (window.matchMedia('(min-width: 1536px)').matches ? setDangXem(n) : dieuHuong(`/employees/${n.id}`));
   const thamSoXuat = { cong_ty_id: congTy.id, hien_nghi: loc.hien_nghi ? '1' : '0', ...Object.fromEntries(Object.entries(loc).filter(([k, v]) => v && k !== 'hien_nghi')) };
 
   return (
@@ -122,7 +122,7 @@ export default function DanhSachNhanVien() {
         <MenuHangLoat chon={chon} ds={ds} congTy={congTy} xong={() => setLanTai((x) => x + 1)} />
         {coQuyen('nhan_vien.them') && <button onClick={() => setMoNhap(true)} data-huong-dan="nhap-csv-nhan-vien" className="nut nut-phu !bg-accent-50 !text-navy-800 !border-blue-100"><FileSpreadsheet className="size-4" aria-hidden /> Nhập Excel/CSV</button>}
         <button onClick={() => taiFile('/nhan-vien/xuat', thamSoXuat, 'bao-cao-nhan-su.csv')} className="nut nut-phu !bg-accent-50 !text-navy-800 !border-blue-100"><Download className="size-4" aria-hidden /> Xuất báo cáo</button>
-        {coQuyen('nhan_vien.them') && <Link to="/nhan-vien/them" data-huong-dan="them-nhan-vien" className="nut nut-chinh"><UserPlus className="size-4" aria-hidden /> Thêm mới nhân sự</Link>}
+        {coQuyen('nhan_vien.them') && <Link to="/employees/new" data-huong-dan="them-nhan-vien" className="nut nut-chinh"><UserPlus className="size-4" aria-hidden /> Thêm mới nhân sự</Link>}
       </DauTrang>
 
       <div className="hien-dan mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
@@ -180,7 +180,7 @@ export default function DanhSachNhanVien() {
                 <tbody className="divide-y divide-slate-200">
                   {!kq && [...Array(8)].map((_, i) => <tr key={i}><td colSpan={7} className="px-4 py-4"><div className="h-6 animate-pulse rounded bg-slate-100" /></td></tr>)}
                   {ds.map((n) => (
-                    <tr key={n.id} onClick={() => bamDong(n)} onDoubleClick={() => dieuHuong(`/nhan-vien/${n.id}`)}
+                    <tr key={n.id} onClick={() => bamDong(n)} onDoubleClick={() => dieuHuong(`/employees/${n.id}`)}
                       className={clsx('h-16 cursor-pointer border-l-2 hover:border-l-accent-600 hover:bg-slate-50',
                         dangXem?.id === n.id ? 'border-l-accent-600 bg-accent-50/50' : 'border-l-transparent', n.trang_thai === 'nghi_viec' && 'text-slate-400')}>
                       <td className="px-4" onClick={(e) => e.stopPropagation()}>
@@ -192,7 +192,7 @@ export default function DanhSachNhanVien() {
                         <span className="flex items-center gap-3">
                           <ChuCai chu={chuCaiDau(n.ho_ten)} />
                           <span className="min-w-0">
-                            <Link to={`/nhan-vien/${n.id}`} onClick={(e) => e.stopPropagation()} className="block font-semibold hover:text-accent-600">{n.ho_ten}</Link>
+                            <Link to={`/employees/${n.id}`} onClick={(e) => e.stopPropagation()} className="block font-semibold hover:text-accent-600">{n.ho_ten}</Link>
                             <span className="block truncate text-xs text-slate-500">{n.email || n.so_dien_thoai || '—'}</span>
                           </span>
                         </span>
@@ -210,7 +210,7 @@ export default function DanhSachNhanVien() {
               {!kq && <li className="p-4"><div className="h-10 animate-pulse rounded bg-slate-100" /></li>}
               {ds.map((n) => (
                 <li key={n.id}>
-                  <Link to={`/nhan-vien/${n.id}`} className="flex items-center gap-3 p-4">
+                  <Link to={`/employees/${n.id}`} className="flex items-center gap-3 p-4">
                     <ChuCai chu={chuCaiDau(n.ho_ten)} />
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold">{n.ho_ten} <span className="font-mono text-xs text-slate-400">{n.ma_nv}</span></span>
@@ -225,7 +225,7 @@ export default function DanhSachNhanVien() {
               <div className="flex flex-col items-center gap-3 px-4 py-14 text-center">
                 <UserX className="size-8 text-slate-300" aria-hidden />
                 <p className="font-semibold">{chip.length || tuKhoa ? 'Không có nhân viên khớp bộ lọc' : 'Chưa có nhân viên trong công ty này'}</p>
-                {!chip.length && !tuKhoa && coQuyen('nhan_vien.them') && <Link to="/nhan-vien/them" className="nut nut-chinh">+ Thêm nhân viên đầu tiên</Link>}
+                {!chip.length && !tuKhoa && coQuyen('nhan_vien.them') && <Link to="/employees/new" className="nut nut-chinh">+ Thêm nhân viên đầu tiên</Link>}
               </div>
             )}
             {kq && kq.tong > 0 && <PhanTrang trang={trang} tong={kq.tong} soDong={soDong} doiTrang={setTrang} doiSoDong={setSoDong} nhan="nhân sự" />}

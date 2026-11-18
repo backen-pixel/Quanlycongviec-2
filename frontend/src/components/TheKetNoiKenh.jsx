@@ -1,7 +1,7 @@
 /**
  * Kênh kết nối của module Marketing (030, docs/11): mỗi công ty tự nối Trang Facebook ("Kết nối bằng Facebook") hoặc Zalo OA ("Kết nối Zalo OA").
  * Người dùng: Quản lý công ty (quyền ket_noi_kenh.quan_ly) hoặc quản trị HST. Token không bao giờ hiện trên web.
- * tamId: id danh sách Trang / OA vừa lấy sau đăng nhập (?fb= / ?zl=), maLoi: mã lỗi máy chủ đặt (?fb_loi= / ?zl_loi=).
+ * tamId: id danh sách Trang / OA vừa lấy sau đăng nhập (?session=), maLoi: mã lỗi máy chủ đặt (?error=).
  */
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
@@ -12,7 +12,7 @@ import { BaoLoi, Nhan } from './HuyHieu';
 import { kenhCua } from './mxh/kenh';
 
 const TRANG_THAI = { tot: ['xanh', 'Đang nhận tin'], can_ket_noi_lai: ['vang', 'Cần kết nối lại'], da_go: ['xam', 'Đã gỡ'] };
-// ?fb_loi= chỉ là mã do máy chủ đặt; chữ hiển thị nằm ở đây (không hiện chữ lạ từ URL)
+// ?error= chỉ là mã do máy chủ đặt; chữ hiển thị nằm ở đây (không hiện chữ lạ từ URL)
 const LOI_FB = {
   phien: 'Phiên kết nối không hợp lệ hoặc đã hết hạn — bấm "Kết nối bằng Facebook" lại.',
   trinh_duyet: 'Kết nối phải bắt đầu và kết thúc trên cùng trình duyệt — bấm "Kết nối bằng Facebook" lại.',

@@ -55,7 +55,7 @@ function Nhanh({ icon: Icon, tieuDe, ds, soNguoi, coSua, them }) {
 function Nguoi({ ds, trong = 'Chưa có' }) {
   if (!ds.length) return <span className="text-amber-700">{trong}</span>;
   return ds.map((n, i) => (
-    <span key={n.id}>{i > 0 && ', '}<Link to={`/nhan-vien/${n.id}`} className="font-semibold text-navy-900 hover:text-accent-700 hover:underline">{n.ho_ten}</Link></span>
+    <span key={n.id}>{i > 0 && ', '}<Link to={`/employees/${n.id}`} className="font-semibold text-navy-900 hover:text-accent-700 hover:underline">{n.ho_ten}</Link></span>
   ));
 }
 

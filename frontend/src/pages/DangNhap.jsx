@@ -26,8 +26,8 @@ export default function DangNhap() {
   const { toi, dangNhap } = useAuth();
   const dieuHuong = useNavigate();
   // chỉ nhận đường dẫn nội bộ (/…, không //…) để không thành chỗ chuyển hướng ra ngoài
-  const t = useSearchParams()[0].get('tiep');
-  const tiep = t && /^\/(?![/\\])/.test(t) ? t : '/tong-quan';
+  const t = useSearchParams()[0].get('next');
+  const tiep = t && /^\/(?![/\\])/.test(t) ? t : '/dashboard';
   const { online, ms } = useSucKhoe();
   const [email, setEmail] = useState('');
   const [matKhau, setMatKhau] = useState('');
@@ -108,7 +108,7 @@ export default function DangNhap() {
             <label className="mb-5 block">
               <span className="mb-1 flex items-center justify-between">
                 <span className="nhan-truong !mb-0 !text-[13px]">Mật khẩu</span>
-                <Link to="/quen-mat-khau" className="text-[13px] font-semibold text-accent-600 hover:underline">Quên mật khẩu?</Link>
+                <Link to="/forgot-password" className="text-[13px] font-semibold text-accent-600 hover:underline">Quên mật khẩu?</Link>
               </span>
               <span className="relative block">
                 <Lock className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
@@ -131,7 +131,7 @@ export default function DangNhap() {
               {dangGui && <Loader2 className="size-4 animate-spin" aria-hidden />} Đăng nhập vào Workspace <ArrowRight className="size-5" aria-hidden />
             </button>
             <p className="mt-6 text-center text-[15px] text-slate-600">
-              Doanh nghiệp chưa có tài khoản? <Link to="/dang-ky" className="font-semibold text-accent-600 hover:underline">Đăng ký Workspace mới tại đây</Link>
+              Doanh nghiệp chưa có tài khoản? <Link to="/signup" className="font-semibold text-accent-600 hover:underline">Đăng ký Workspace mới tại đây</Link>
             </p>
           </form>
         </section>

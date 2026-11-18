@@ -165,7 +165,7 @@ function BanVe() {
   return (
     <div className="flex h-[calc(100dvh-4rem-41px)] min-h-[480px] flex-col">{/* trừ header 4rem + chân trang 41px của AppLayout */}
       <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-4 py-2.5">
-        <Link to="/quy-trinh" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Về danh sách quy trình"><ArrowLeft className="size-4" /></Link>
+        <Link to="/workflows" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Về danh sách quy trình"><ArrowLeft className="size-4" /></Link>
         <div className="min-w-0">
           <div className="truncate font-semibold">{luong.ten}</div>
           <div className="flex items-center gap-2 text-[12px] text-slate-500">

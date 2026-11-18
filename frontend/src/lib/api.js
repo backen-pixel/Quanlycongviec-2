@@ -36,7 +36,7 @@ api.interceptors.response.use(undefined, async (error) => {
     return api(goc);
   } catch {
     xoaPhien();
-    window.location.assign('/dang-nhap');
+    window.location.assign('/login');
     throw error;
   }
 });
