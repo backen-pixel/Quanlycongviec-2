@@ -85,8 +85,7 @@ export default function PhanQuyen() {
 
   return (
     <div className="p-4 pb-28 md:p-8 md:pb-28">
-      <DauTrang duong={['Hệ thống', 'Phân quyền (RBAC)']} tieuDe="Phân quyền & Vai trò"
-        moTa={`Ma trận quyền truy cập cho từng nhóm vai trò của hệ sinh thái "${congTy.he_sinh_thai.ten}". Không ảnh hưởng hệ sinh thái khác.`}>
+      <DauTrang duong={['Hệ thống', 'Phân quyền (RBAC)']} tieuDe="Phân quyền & Vai trò">
         {sua && <>
           <button onClick={() => setHop({ chep: vt.ma })} className="nut nut-phu"><Copy className="size-4" aria-hidden />Nhân bản quyền (Clone)</button>
           <button onClick={() => setHop({})} data-huong-dan="tao-vai-tro" className="nut nut-phu"><ShieldPlus className="size-4" aria-hidden />Tạo nhóm vai trò mới</button>
@@ -132,7 +131,6 @@ export default function PhanQuyen() {
               <div>
                 <div className="nhan-nho !text-accent-600">Cấu hình vai trò · <span className="font-mono normal-case">{vt.ma}</span></div>
                 <h2 className="mt-1 text-xl font-bold tracking-[-0.02em]">Thiết lập quyền: {vt.ten}</h2>
-                <p className="text-[13px] text-slate-500">Điều chỉnh phạm vi đọc / ghi và tác vụ trên dữ liệu của hệ sinh thái.</p>
               </div>
             </div>
             <p className="max-w-sm rounded bg-slate-50 p-3 text-xs text-slate-600"><b>Phạm vi = cấp quản lý</b>, hẹp → rộng: bản thân (Nhân viên) ·

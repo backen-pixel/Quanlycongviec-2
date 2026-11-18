@@ -68,7 +68,7 @@ export default function ThongTinHoiThoai({ id, h, info, toiId, quayLai, cuonDen,
 
         <section>
           <h3 className="mb-2 flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-slate-500"><Pin className="size-3.5" aria-hidden />Tin đã ghim ({info?.ghim.length || 0}/5)</h3>
-          {!info?.ghim.length && <p className="text-[12.5px] text-slate-400">Chưa ghim tin nào. Rê chuột (hoặc bấm) vào một tin → 📌.</p>}
+          {!info?.ghim.length && <p className="text-[12.5px] text-slate-400">Chưa ghim tin nào.</p>}
           <ul className="space-y-1">
             {info?.ghim.map((t) => (
               <li key={t.id} className="flex items-start gap-2 rounded-lg bg-amber-50/60 px-2.5 py-2">
@@ -114,7 +114,6 @@ export default function ThongTinHoiThoai({ id, h, info, toiId, quayLai, cuonDen,
                     className="rounded p-1 text-slate-400 hover:text-rose-600" aria-label={`Mời ${m.ho_ten} ra khỏi nhóm`}><UserMinus className="size-4" /></button>)}
               </li>))}
           </ul>
-          {info?.loai === 'phong_ban' && <p className="mt-2 text-[11.5px] text-slate-500">Thành viên tự theo phòng ban: chuyển phòng là không còn trong nhóm này.</p>}
         </section>
 
         {nhom && (

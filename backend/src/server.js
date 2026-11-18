@@ -23,6 +23,8 @@ app.use(cors({ origin: config.corsOrigins }));
 app.use(compression());
 // Webhook mạng xã hội: trước express.json vì kiểm chữ ký cần body gốc; không qua đăng nhập (xác thực bằng chữ ký)
 app.use('/api/webhooks', require('./routes/webhook').taoRouter());
+// Meta: Data Deletion Callback (công khai, xác thực bằng signed_request ký App Secret)
+app.use('/api/data-deletion', require('./routes/xoaDuLieu').taoRouter());
 app.use(express.json({ limit: '2mb' })); // nhập CSV tối đa 500 dòng
 app.use(morgan('dev'));
 

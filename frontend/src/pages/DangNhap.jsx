@@ -61,13 +61,12 @@ export default function DangNhap() {
           </div>
           <div>
             <h2 className="max-w-xl text-4xl font-bold leading-tight tracking-[-0.02em]">Nền tảng quản trị nhân sự cho nhiều công ty, một nơi.</h2>
-            <p className="mt-4 max-w-xl text-lg text-slate-300">Hồ sơ nhân viên, cơ cấu tổ chức, phân quyền và nhật ký kiểm toán cho cả hệ sinh thái doanh nghiệp.</p>
           </div>
           <ul className="max-w-2xl space-y-3">
-            {DIEM.map(({ icon: Icon, tieuDe, moTa }) => (
+            {DIEM.map(({ icon: Icon, tieuDe }) => (
               <li key={tieuDe} className="flex gap-4 rounded-lg bg-white/5 p-5 ring-1 ring-white/10">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/10"><Icon className="size-5" aria-hidden /></span>
-                <span><span className="block text-lg font-semibold">{tieuDe}</span><span className="text-slate-300">{moTa}</span></span>
+                <span className="self-center text-lg font-semibold">{tieuDe}</span>
               </li>
             ))}
           </ul>
@@ -88,7 +87,6 @@ export default function DangNhap() {
               <ShieldCheck className="size-3.5" aria-hidden /> Cổng đăng nhập bảo mật
             </span>
             <h1 className="mb-2 text-[32px] font-bold leading-10 tracking-[-0.02em]">Đăng nhập vào hệ thống</h1>
-            <p className="mb-8 text-[15px] text-slate-500">Chào mừng trở lại! Vui lòng nhập thông tin xác thực doanh nghiệp của bạn.</p>
 
             <div className="space-y-3">
               <SSO ten="Đăng nhập bằng Microsoft Entra ID / 365" logo={<span className="grid size-4 grid-cols-2 gap-px" aria-hidden><i className="bg-[#f25022]" /><i className="bg-[#7fba00]" /><i className="bg-[#00a4ef]" /><i className="bg-[#ffb900]" /></span>} />

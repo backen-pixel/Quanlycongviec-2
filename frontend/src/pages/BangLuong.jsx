@@ -78,8 +78,7 @@ export default function BangLuong() {
 
   return (
     <div className="p-4 md:p-8">
-      <DauTrang duong={['Nhân sự', 'Bảng lương']} tieuDe="Bảng lương"
-        moTa="Lương theo công (trừ nghỉ không lương đã duyệt) → bảo hiểm bắt buộc → thuế TNCN → thực lĩnh. Chốt kỳ để khoá và gửi phiếu cho nhân viên." />
+      <DauTrang duong={['Nhân sự', 'Bảng lương']} tieuDe="Bảng lương" />
       <div className="mb-4"><BaoLoi>{loi}</BaoLoi></div>
 
       {tinhDuoc && (
@@ -104,7 +103,7 @@ export default function BangLuong() {
           </div>
 
           {!du ? <div className="m-4 h-40 animate-pulse rounded bg-slate-100" /> : !ky ? (
-            <p className="p-10 text-center text-[13px] text-slate-500">Chưa tính lương tháng {thangVN(`${thang}-01`)}. Bấm <b>Tính lương tháng này</b> — có thể tính lại nhiều lần trước khi chốt.</p>
+            <p className="p-10 text-center text-[13px] text-slate-500">Chưa tính lương tháng {thangVN(`${thang}-01`)}.</p>
           ) : <>
             <div className="grid grid-cols-2 gap-3 p-4 md:grid-cols-4">
               {[['Tổng thực lĩnh', tong('thuc_linh'), Wallet, 'bg-accent-600'], ['Thuế TNCN khấu trừ', tong('thue_tncn'), Landmark, 'bg-violet-500'],

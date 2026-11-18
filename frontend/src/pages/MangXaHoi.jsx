@@ -53,8 +53,6 @@ export default function MangXaHoi() {
     noiDung = (
       <section className="the max-w-3xl p-6">
         <h2 className="mb-1 flex items-center gap-2 font-semibold"><kc.Icon className="size-5 text-accent-600" aria-hidden />{kenh === 'zalo' ? 'Zalo Official Account' : 'Trang Facebook'}</h2>
-        <p className="mb-4 text-[13px] text-slate-600">Tin nhắn khách gửi tới {kc.donVi} đã nối thành thẻ lead trong Marketing, kèm hồ sơ khách và hội thoại.
-          {kenh === 'zalo' && ' Chỉ trả lời được trong 7 ngày kể từ tin cuối của khách.'}</p>
         {coKenh
           ? <div className="space-y-4"><CauHinhApp kenh={kenh} /><TheKetNoiKenh key={kenh} kenh={kenh} congTyId={congTy?.id} moduleId={mkt?.id} tamId={tham.get(qTam)} maLoi={tham.get(qLoi)} xongTam={boThamFb} /></div>
           : <p className="rounded bg-slate-50 px-3 py-2 text-[13px] text-slate-600">Cần quyền "Quản lý kết nối kênh" để nối hoặc gỡ {kc.donVi}.</p>}
@@ -64,8 +62,7 @@ export default function MangXaHoi() {
 
   return (
     <div className="p-4 md:p-8">
-      <DauTrang duong={['Marketing', 'Mạng xã hội']} tieuDe="Mạng xã hội"
-        moTa="Nối Trang Facebook, Zalo OA để lấy lead về Marketing chung, trả lời khách, rồi chia lead cho công ty." />
+      <DauTrang duong={['Marketing', 'Mạng xã hội']} tieuDe="Mạng xã hội" />
       {mods === null ? <div className="h-40 animate-pulse rounded-2xl bg-slate-100" /> : !mkt ? (
         <BaoLoi>Đơn vị đang chọn không dùng Marketing. Chọn "Marketing chung" ở ô công ty để dùng mạng xã hội.</BaoLoi>
       ) : (

@@ -24,7 +24,6 @@ export default function KetNoiClaude() {
     <div className="mx-auto max-w-3xl space-y-5 p-4 md:p-8">
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-bold tracking-[-0.02em]"><PlugZap className="size-6 text-cham-500" aria-hidden />Kết nối Claude</h1>
-        <p className="mt-1 text-[13.5px] text-slate-600">Hỏi QLCV2 ngay trong Claude (claude.ai, Claude Desktop, Claude Code) bằng chính tài khoản của bạn.</p>
       </div>
       <section className="the space-y-4 p-5">
         <div>
@@ -36,7 +35,6 @@ export default function KetNoiClaude() {
           <li><b>Claude Code:</b> chạy lệnh dưới, rồi gõ <code className="rounded bg-slate-100 px-1">/mcp</code> để đăng nhập.</li>
         </ol>
         <div className="flex gap-2"><code className="flex h-9 min-w-0 flex-1 items-center truncate rounded-lg bg-slate-100 px-3 text-[12.5px]">{lenh}</code><NutChep chu={lenh} /></div>
-        <p className="text-[12.5px] text-slate-600">Claude sẽ mở trang đăng nhập QLCV2 và hỏi bạn có cho phép không. claude.ai chỉ kết nối được khi QLCV2 có địa chỉ HTTPS công khai.</p>
         <ul className="space-y-1 rounded-xl bg-accent-50 p-3 text-[12.5px] text-navy-800">
           <li className="flex gap-2"><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />Chỉ đọc, và chỉ thấy đúng những gì bạn được phép xem trên web.</li>
           <li className="flex gap-2"><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />Không có lương, giá trị tiền, CCCD, số điện thoại. Công ty phải bật Trợ lý AI.</li>

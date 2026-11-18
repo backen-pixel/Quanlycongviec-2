@@ -48,8 +48,7 @@ export default function LichLamViec() {
 
   return (
     <div className="p-4 md:p-8">
-      <DauTrang duong={['Nhân sự', 'Lịch làm việc & Ngày lễ']} tieuDe="Lịch làm việc & Ngày lễ"
-        moTa={`Áp dụng cho ${congTy.ten}. Dùng để đếm ngày nghỉ trong đơn và tính công chuẩn của bảng lương.`} />
+      <DauTrang duong={['Nhân sự', 'Lịch làm việc & Ngày lễ']} tieuDe="Lịch làm việc & Ngày lễ" />
       <div className="mb-4 space-y-2"><BaoLoi>{loi}</BaoLoi>
         {tb && <p role="status" className="rounded border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-2 text-[13px] text-[#065f46]">{tb}</p>}</div>
       {!sua && <p className="mb-4 flex items-center gap-2 rounded bg-slate-50 px-3 py-2 text-[13px] text-slate-600"><Lock className="size-4" aria-hidden />Cần quyền "Sửa cơ cấu tổ chức" để thay đổi — đang xem.</p>}
@@ -81,7 +80,6 @@ export default function LichLamViec() {
           <h3 className="mb-2 mt-6 font-semibold">Công chuẩn năm {nam}</h3>
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">{cc.map((c, t) => (
             <div key={t} className="rounded border border-slate-200 p-2 text-center"><div className="text-[11px] text-slate-500">Th {t + 1}</div><div className="so font-semibold">{c}</div></div>))}</div>
-          <p className="mt-2 text-[11.5px] text-slate-500">Lương theo công = lương thoả thuận × công hưởng lương ÷ công chuẩn của tháng.</p>
         </section>
 
         <section className="the p-6">
@@ -111,8 +109,6 @@ export default function LichLamViec() {
             {du.co_mau && <button onClick={() => goi(() => api.post('/lich/ngay-le/nap-mau', { cong_ty_id: congTy.id, nam }), `Đã nạp ngày lễ mẫu năm ${nam}`)} className="nut nut-phu mt-3">
               <Download className="size-4" aria-hidden />Nạp ngày lễ quốc gia {nam}</button>}
           </>}
-          <p className="mt-4 text-[11.5px] text-slate-500">Điều 112 BLLĐ: Tết Dương lịch 1, Tết Âm lịch 5 (công ty chọn ngày), Giỗ Tổ 1, 30/4 và 1/5, Quốc khánh 2 ngày;
-            từ 1/7/2026 thêm 24/11 (Ngày Văn hóa Việt Nam). Lễ trùng ngày nghỉ hằng tuần → thêm ngày nghỉ bù.</p>
         </section>
       </div>
     </div>

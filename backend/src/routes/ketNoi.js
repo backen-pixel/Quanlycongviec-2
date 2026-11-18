@@ -69,13 +69,15 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
   // Thông tin để khai trong Meta / Zalo: URL webhook, URL quay về, tên miền; biến môi trường nào đã đặt (chỉ có / không, không lộ giá trị)
   router.get('/cau-hinh', (req, res) => {
     const web = goc();
-    const api = (env.RENDER_EXTERNAL_URL || web).replace(/\/$/, '');   // Render tự đặt RENDER_EXTERNAL_URL = địa chỉ dịch vụ API
+    // địa chỉ công khai của API: tên miền riêng (API_URL_GOC, vd https://be.beppro.io.vn) > địa chỉ Render tự đặt > địa chỉ web
+    const api = (env.API_URL_GOC || env.RENDER_EXTERNAL_URL || web).replace(/\/$/, '');
     const co = (...ten) => Object.fromEntries(ten.map((t) => [t, Boolean(env[t])]));
     let mien = '';
     try { mien = new URL(web).hostname; } catch { /* APP_URL chưa đặt */ }
     res.json({
       facebook: { webhook: `${api}${DUONG_NGOAI.fbWebhook}`, callback: `${web}${DUONG_NGOAI.fbCallback}`, ten_mien: mien,
         chinh_sach: `${web}/privacy`, xoa_du_lieu: `${web}/data-deletion`,   // trang tĩnh của web (frontend/privacy.html…)
+        xoa_callback: `${api}/api/data-deletion`,   // Data deletion callback URL (routes/xoaDuLieu.js)
         bien: co('FB_APP_ID', 'FB_APP_SECRET', 'FB_VERIFY_TOKEN', 'FB_LOGIN_CONFIG_ID', 'KHOA_TOKEN_KENH') },
       // Zalo bắt webhook nằm trên tên miền đã xác thực → dùng tên miền web (Static Site chuyển /api/* sang API), chỉ phải xác thực một tên miền
       zalo: { webhook: `${web}${DUONG_NGOAI.zaloWebhook}`, callback: `${web}${DUONG_NGOAI.zaloCallback}`, ten_mien: mien,

@@ -56,7 +56,6 @@ function SuaKhoi({ hst, khoi, mods, dsCongTy, dong, xong }) {
             <input type="checkbox" checked={chonM.has(m.id)} onChange={() => bat(chonM, setChonM, m.id)} className="size-4 accent-accent-600" />{m.ten}</label>))}</div>
       </fieldset>
       <fieldset className="mt-5"><legend className="nhan-truong">{chung ? 'Đơn vị dùng khối chung' : 'Công ty trong khối'}</legend>
-        {chung && <p className="-mt-1 mb-2 text-[12px] text-slate-500">Công ty kinh doanh không vào khối chung — họ nhận lead bằng "Chuyển cho công ty" trên thẻ Marketing.</p>}
         <div className="flex flex-wrap gap-2">{congTyChon.map((c) => (
           <label key={c.id} className={chip(chonC.has(c.id))}>
             <input type="checkbox" checked={chonC.has(c.id)} onChange={() => bat(chonC, setChonC, c.id)} className="size-4 accent-accent-600" />{c.ten}</label>))}
@@ -80,7 +79,7 @@ export default function QuanLyKhoi({ hst, mods, sua, daDoi }) {
     <section className="mt-10">
       <div className="mb-3 flex items-end justify-between gap-3">
         <div><h2 className="text-lg font-bold tracking-[-0.01em]">Khối</h2>
-          <p className="text-[13px] text-slate-500">Công ty thuộc khối nào thì làm việc ở module của khối đó. Marketing là khối chung: nơi dữ liệu đầu vào về rồi chia cho công ty.</p></div>
+          </div>
         {sua && d && <button onClick={() => setHop({ khoi: null })} className="nut nut-phu"><Plus className="size-4" aria-hidden />Tạo khối</button>}
       </div>
       <BaoLoi>{loi}</BaoLoi>

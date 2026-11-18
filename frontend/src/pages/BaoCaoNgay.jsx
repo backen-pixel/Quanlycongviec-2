@@ -200,7 +200,6 @@ function Nhom({ congTyId, ngay }) {
           </tbody>
         </table>
       </div>
-      <p className="text-[11.5px] text-slate-500">Tổng kế hoạch / kết quả chỉ tính phần I–II đã chốt hoặc tự điền; "Đạt" = kết quả ÷ kế hoạch.</p>
       {mo && <XemPhieu id={mo.bcn_id} dong={() => setMo(null)} daNhanXet={tai} />}
     </div>
   );
@@ -273,7 +272,7 @@ function SuaMau({ mau, congTyId, modules, dong, xong }) {
             return <button key={v.ma} type="button" aria-pressed={co} onClick={() => setF({ ...f, vai_tro: co ? f.vai_tro.filter((x) => x !== v.ma) : [...f.vai_tro, v.ma] })}
               className={clsx('rounded-full border px-3 py-1 text-[12.5px] font-semibold', co ? 'border-accent-600 bg-accent-600 text-white' : 'border-slate-200 text-slate-600 hover:border-accent-600/50')}>{v.ten}</button>;
           })}</div>
-          <p className="mt-1 text-[11.5px] text-slate-500">Mỗi người dùng mẫu đầu tiên khớp vai trò của họ ở công ty này.</p></div>
+          </div>
         <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={f.dang_dung} onChange={(e) => setF({ ...f, dang_dung: e.target.checked })} className="size-4" />Đang dùng</label>
         {modules.length > 0 && <div className="flex flex-wrap items-center gap-2 rounded-xl bg-accent-50 p-3 text-[12.5px]">
           <Sparkles className="size-4 text-accent-700" aria-hidden /><span className="text-navy-800">Gợi ý mục từ giai đoạn của module (thay danh sách hiện tại):</span>
@@ -299,8 +298,6 @@ function SuaMau({ mau, congTyId, modules, dong, xong }) {
                 </li>))}
             </ul>
           </div>))}
-        <p className="text-[12px] text-slate-500">Mục công việc gắn module: <b>kế hoạch</b> = số việc người đó phụ trách, chưa xong, hạn chót đã tới (ở giai đoạn đã chọn);
-          <b> kết quả</b> theo cách tính đã chọn, đếm thao tác của chính người đó trong ngày, tới giờ chốt kết quả.</p>
       </div>
     </HopThoai>
   );
@@ -325,7 +322,7 @@ function Mau({ congTyId, hst }) {
       <BaoLoi>{loi}</BaoLoi>
       <div className="flex justify-end"><button onClick={() => setSua({})} className="nut nut-chinh"><Plus className="size-4" aria-hidden />Mẫu mới</button></div>
       {!ds ? <div className="h-40 animate-pulse rounded-2xl bg-slate-100" /> : !ds.length ? (
-        <div className="the p-8 text-center text-[13.5px] text-slate-500">Chưa có mẫu. Tạo mẫu cho từng nhóm vai trò (vd Kinh doanh, Admin kinh doanh), có thể gợi ý mục từ giai đoạn CRM.</div>
+        <div className="the p-8 text-center text-[13.5px] text-slate-500">Chưa có mẫu.</div>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">{ds.map((m) => (
           <li key={m.id} className={clsx('the p-4', !m.dang_dung && 'opacity-60')}>
@@ -348,8 +345,7 @@ export default function BaoCaoNgay() {
   if (!congTy) return null;
   return (
     <div className="mx-auto max-w-6xl p-4 md:p-8">
-      <DauTrang duong={['Nhân sự', 'Báo cáo hằng ngày']} tieuDe="Báo cáo hằng ngày"
-        moTa="Kế hoạch và kết quả công việc mỗi ngày. Số liệu gắn module do hệ thống tự đếm và chốt theo giờ của mẫu; phần mài dao, đề xuất tự điền.">
+      <DauTrang duong={['Nhân sự', 'Báo cáo hằng ngày']} tieuDe="Báo cáo hằng ngày">
         {tab !== 'mau' && <div className="flex items-center gap-1">
           <button onClick={() => setNgay((d) => cong(d, -1))} className="nut nut-phu !px-2" aria-label="Ngày trước"><ChevronLeft className="size-4" /></button>
           <ONgay value={ngay} max={homNay()} onChange={(e) => e.target.value && setNgay(e.target.value)} className="o-nhap !w-36" aria-label="Ngày báo cáo" />

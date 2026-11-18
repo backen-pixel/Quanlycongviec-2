@@ -39,7 +39,7 @@ function DanhSach({ moHoiThoai, moTaoMoi, moTroLy }) {
       <button onClick={moTroLy} className="mx-2 mb-1 flex items-center gap-3 rounded-xl bg-gradient-to-r from-accent-50 to-violet-50 px-3 py-2.5 text-left hover:from-accent-100 hover:to-violet-100">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent-600 to-cham-500 text-white"><Sparkles className="size-5" aria-hidden /></span>
         <span className="min-w-0"><span className="block text-[13.5px] font-semibold">Trợ lý AI</span>
-          <span className="block truncate text-[12px] text-slate-500">Hỏi về đồng nghiệp, việc, nghỉ phép…</span></span>
+          </span>
       </button>
       <ul className="flex-1 overflow-y-auto px-2 pb-2">
         {!ds &&<li className="p-6 text-center"><Loader2 className="mx-auto size-5 animate-spin text-slate-400" aria-hidden /></li>}

@@ -171,7 +171,7 @@ export default function HoSoNhanVien() {
 
         <div className="space-y-6">
           <section className="the p-6">
-            <h2 className="mb-4 flex items-center justify-between font-semibold">Chỉ số hồ sơ<span className="text-xs font-normal text-slate-500">cập nhật trực tiếp</span></h2>
+            <h2 className="mb-4 flex items-center justify-between font-semibold">Chỉ số hồ sơ</h2>
             <div className="grid grid-cols-2 gap-3">
               {[['Thâm niên', thamNien(nv.ngay_vao, nv.ngay_nghi)], ['Mốc công tác', nv.thanh_vien.length], ['Vai trò', tenVaiTro(hienTai?.vai_tro)],
                 ['Hoạt động ghi nhận', nv.nhat_ky.length]].map(([k, v]) => (
@@ -212,7 +212,7 @@ export default function HoSoNhanVien() {
 
           <section className="the p-6 print:hidden">
             <h2 className="mb-3 flex items-center gap-2 font-semibold"><Laptop className="size-5 text-accent-600" aria-hidden />Thiết bị đang quản lý</h2>
-            <p className="text-[13px] text-slate-500">Phân hệ tài sản chưa có — sẽ hiện thiết bị cấp phát khi phân hệ được bật.</p>
+            <p className="text-[13px] text-slate-500">Phân hệ tài sản chưa có.</p>
           </section>
         </div>
       </div>

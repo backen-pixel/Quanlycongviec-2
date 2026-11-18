@@ -12,8 +12,7 @@ import { useModules } from './module';
  * muc.chinh = hiện trên thanh nút dưới đáy điện thoại (tối đa 3).
  */
 const NHAN_SU = {
-  ma: 'nhan_su', ten: 'Nhân sự', phu: 'Hồ sơ · nghỉ phép · lương', icon: Users, mau: 'xanh', vao: '/employees',
-  moTa: 'Hồ sơ 360°, cơ cấu tổ chức, nghỉ phép, lịch làm việc, bảng lương, thuế & bảo hiểm.',
+  ma: 'nhan_su', ten: 'Nhân sự', icon: Users, mau: 'xanh', vao: '/employees',
   duong: ['/employees', '/job-titles', '/organization', '/leave', '/calendar', '/daily-reports', '/payroll', '/tax'],
   nhom: [
     { ten: 'Hồ sơ nhân sự', muc: [
@@ -35,8 +34,7 @@ const NHAN_SU = {
   ],
 };
 const HE_THONG = {
-  ma: 'he_thong', ten: 'Hệ thống', phu: 'Phân quyền · nhật ký · cấu hình', icon: ShieldCheck, mau: 'tim', vao: '/roles',
-  moTa: 'Vai trò & ma trận quyền, nhật ký truy cập, cấu hình công ty, quy trình liên module.',
+  ma: 'he_thong', ten: 'Hệ thống', icon: ShieldCheck, mau: 'tim', vao: '/roles',
   duong: ['/roles', '/audit-log', '/settings', '/workflows', '/signup'],
   nhom: [
     { ten: 'Bảo mật', muc: [
@@ -58,8 +56,8 @@ export const ICON_MODULE = { marketing: Megaphone, crm: Handshake, san_xuat: Fac
 const KIEU_XEM = ['kanban', 'list', 'activity'];
 const KIEU_CU = { ds: 'list', hoat_dong: 'activity' };   // giá trị đã lưu trong trình duyệt từ trước
 export const SAP_CO = [
-  { ten: 'Tài chính & Kế toán', phu: 'Dòng tiền · hoá đơn', icon: Landmark, moTa: 'Thu chi, công nợ, hoá đơn điện tử, quyết toán thuế.' },
-  { ten: 'Kho & Chuỗi cung ứng', phu: 'Xuất nhập tồn', icon: Boxes, moTa: 'Vật tư, xuất nhập tồn, mức tồn tối thiểu.' },
+  { ten: 'Tài chính & Kế toán', icon: Landmark },
+  { ten: 'Kho & Chuỗi cung ứng', icon: Boxes },
 ];
 
 /** Kiểu xem của trang module: ?view= trên URL, không có thì lần chọn trước (localStorage), mặc định Kanban. */
@@ -83,7 +81,7 @@ export function usePhanHe() {
   const ds = [
     loc(NHAN_SU),
     ...dsModule.map((m) => ({
-      ma: `m:${m.ma}`, maModule: m.ma, ten: m.ten, phu: 'Kanban · danh sách · hoạt động', moTa: m.mo_ta, icon: ICON_MODULE[m.ma] || Boxes, mau: m.mau,
+      ma: `m:${m.ma}`, maModule: m.ma, ten: m.ten, icon: ICON_MODULE[m.ma] || Boxes, mau: m.mau,
       vao: `/modules/${m.ma}`, duong: [`/modules/${m.ma}`],
       nhom: [
         // kiểu xem (Kanban / danh sách / hoạt động) đổi ngay trên trang module, không đặt ở menu

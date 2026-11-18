@@ -71,7 +71,7 @@ function ChonOA({ tamId, moduleId, xong }) {
             {oa.da_noi === 'cong_ty_khac' && <Nhan mau="vang">Đang nối với công ty khác</Nhan>}</p>
           <label className="block"><span className="nhan-truong">OA Secret Key *</span>
             <input required type="password" autoComplete="off" minLength={8} maxLength={200} value={khoa} onChange={(e) => setKhoa(e.target.value)} className="o-nhap" />
-            <span className="mt-1 block text-xs text-slate-500">Lấy ở Zalo for Developers › ứng dụng › Webhook › OA Secret Key. Dùng để kiểm tin đúng là Zalo gửi; mã hoá rồi lưu, không hiện lại.</span></label>
+            </label>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={xong} className="nut nut-phu">Huỷ</button>
             <button disabled={dang || oa.da_noi === 'cong_ty_khac'} className="nut nut-chinh">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Nối OA</button>
@@ -226,7 +226,6 @@ export default function TheKetNoiKenh({ kenh = 'facebook', congTyId, moduleId, t
 
           {tay && kenh === 'facebook' && (
             <form onSubmit={luuTay} className="space-y-3 rounded-lg border border-slate-200 p-4">
-              <p className="text-xs text-slate-500">Dự phòng khi dùng token của System User (Business Manager). Token được kiểm đúng Trang, mã hoá rồi lưu ở máy chủ, không hiện lại.</p>
               <label className="block"><span className="nhan-truong">Tên Trang *</span>
                 <input required maxLength={200} value={f.ten} onChange={(e) => setF({ ...f, ten: e.target.value })} className="o-nhap" /></label>
               <label className="block"><span className="nhan-truong">ID Trang *</span>

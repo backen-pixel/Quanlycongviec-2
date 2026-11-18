@@ -115,7 +115,7 @@ export default function TroLyAI({ quayLai, dong }) {
         <button onClick={quayLai} className="rounded-full p-2 text-slate-500 hover:bg-slate-100" aria-label="Về danh sách"><ArrowLeft className="size-5" /></button>
         <span className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-accent-600 to-cham-500 text-white"><Sparkles className="size-4" aria-hidden /></span>
         <div className="min-w-0 flex-1"><div className="font-bold leading-tight">Trợ lý AI</div>
-          <div className="truncate text-[11.5px] text-slate-500">Chỉ đọc · thấy đúng những gì bạn được phép xem</div></div>
+          </div>
         {ds.length > 0 && <button onClick={() => setDs([])} disabled={!!dang} className="rounded-full p-2 text-slate-400 hover:bg-slate-100" aria-label="Cuộc trò chuyện mới" title="Cuộc trò chuyện mới"><RotateCcw className="size-4" /></button>}
       </div>
 

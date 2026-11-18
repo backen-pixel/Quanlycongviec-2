@@ -95,6 +95,12 @@ test('cấu hình: URL webhook (địa chỉ API) + URL quay về (địa chỉ 
     ['https://api.qlcv.test/api/webhooks/facebook', 'https://qlcv.test/api/connect/facebook/callback', 'qlcv.test']);
   assert.strictEqual(d.zalo.callback, 'https://qlcv.test/api/connect/zalo/callback');
   assert.deepStrictEqual([d.facebook.chinh_sach, d.facebook.xoa_du_lieu], ['https://qlcv.test/privacy', 'https://qlcv.test/data-deletion']);
+  assert.strictEqual(d.facebook.xoa_callback, 'https://api.qlcv.test/api/data-deletion', 'callback xoá dữ liệu ở địa chỉ API');
+  // tên miền riêng của API (API_URL_GOC) thắng địa chỉ Render; URL quay về đăng nhập vẫn theo web (cookie đặt ở tên miền web)
+  const url2 = await moMay(t, { db: dbGia(), quanTri: dbGia(), goiMang: mangGia([]), env: { ...ENV, RENDER_EXTERNAL_URL: 'https://api.qlcv.test', API_URL_GOC: 'https://be.beppro.io.vn/' } });
+  const d2 = await (await fetch(`${url2}/cau-hinh`)).json();
+  assert.deepStrictEqual([d2.facebook.webhook, d2.facebook.xoa_callback, d2.facebook.callback],
+    ['https://be.beppro.io.vn/api/webhooks/facebook', 'https://be.beppro.io.vn/api/data-deletion', 'https://qlcv.test/api/connect/facebook/callback']);
   assert.strictEqual(d.zalo.webhook, 'https://qlcv.test/api/webhooks/zalo', 'Zalo: webhook cùng tên miền web đã xác thực');
   assert.deepStrictEqual(d.facebook.bien, { FB_APP_ID: true, FB_APP_SECRET: true, FB_VERIFY_TOKEN: false, FB_LOGIN_CONFIG_ID: false, KHOA_TOKEN_KENH: true });
   assert.ok(!JSON.stringify(d).includes(ENV.FB_APP_SECRET) && !JSON.stringify(d).includes(ENV.KHOA_TOKEN_KENH), 'không trả giá trị bí mật');

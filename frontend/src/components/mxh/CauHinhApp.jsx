@@ -18,7 +18,8 @@ const BUOC = {
   facebook: (d) => [
     ['Tạo app', <>Vào <b>developers.facebook.com › My Apps › Create App</b>, chọn loại <b>Business</b>, gắn với Business Portfolio của doanh nghiệp.</>],
     ['Lấy App ID, App Secret', <>Mở <b>App settings › Basic</b>: chép <b>App ID</b> và <b>App Secret</b> (bấm Show). Ô <b>App domains</b> dán:<Chep gt={d.ten_mien} />
-      Ô <b>Privacy Policy URL</b>:<Chep gt={d.chinh_sach} />Ô <b>User data deletion</b> chọn <b>Data deletion instructions URL</b>:<Chep gt={d.xoa_du_lieu} />
+      Ô <b>Privacy Policy URL</b>:<Chep gt={d.chinh_sach} />Ô <b>User data deletion</b> chọn <b>Data deletion callback URL</b> và dán:<Chep gt={d.xoa_callback} />
+      Meta gửi yêu cầu có chữ ký về đây; QLCV2 kiểm bằng <code>FB_APP_SECRET</code> rồi trả mã xác nhận và trang trạng thái. (Cách khác: chọn Data deletion instructions URL và dán <code>{d.xoa_du_lieu}</code>.)
       Hai trang này lấy tên đơn vị và email liên hệ từ biến <code>DON_VI_VAN_HANH</code>, <code>EMAIL_LIEN_HE</code> của dịch vụ web <b>qlcv2</b> trên Render — đặt trước khi gửi duyệt.</>],
     ['Facebook Login for Business', <>Thêm sản phẩm <b>Facebook Login for Business</b>. Ở <b>Settings › Valid OAuth Redirect URIs</b> dán:<Chep gt={d.callback} />
       Ở <b>Configurations › Create configuration</b>: chọn <b>User access token</b>, tick quyền <code>pages_show_list</code>, <code>pages_messaging</code>, <code>pages_manage_metadata</code>, <code>pages_read_engagement</code>, rồi chép <b>Configuration ID</b>.</>],
@@ -74,21 +75,18 @@ function HuongDan({ kenh, d, dong }) {
 
 const O = {
   facebook: (d) => [
-    ['Webhooks › Callback URL', 'Messenger › Webhooks: Meta gọi vào đây khi khách nhắn Trang', d.webhook],
-    ['Facebook Login for Business › Valid OAuth Redirect URIs', 'Đăng nhập Facebook xong quay về đây', d.callback],
-    ['App settings › Basic › App domains', '', d.ten_mien],
-    ['App settings › Basic › Privacy Policy URL', 'Trang chính sách bảo mật công khai (Meta kiểm tra khi duyệt app)', d.chinh_sach],
-    ['App settings › Basic › User data deletion', 'Chọn "Data deletion instructions URL" rồi dán', d.xoa_du_lieu],
+    ['Webhooks › Callback URL', d.webhook],
+    ['Facebook Login for Business › Valid OAuth Redirect URIs', d.callback],
+    ['App settings › Basic › App domains', d.ten_mien],
+    ['App settings › Basic › Privacy Policy URL', d.chinh_sach],
+    ['App settings › Basic › User data deletion › Data deletion callback URL', d.xoa_callback],
+    ['Data deletion instructions URL (cách khác)', d.xoa_du_lieu],
   ],
   zalo: (d) => [
-    ['Webhook › Webhook URL', 'Zalo gọi vào đây khi khách nhắn OA', d.webhook],
-    ['Official Account › Callback URL', 'Chủ OA cho phép xong quay về đây', d.callback],
-    ['Domain verification › Domain', 'Xác thực tên miền trên Zalo for Developers', d.ten_mien],
+    ['Webhook › Webhook URL', d.webhook],
+    ['Official Account › Callback URL', d.callback],
+    ['Domain verification › Domain', d.ten_mien],
   ],
-};
-const GHI_CHU = {
-  facebook: 'Webhooks › Verify token: chuỗi tự đặt, giống hệt biến FB_VERIFY_TOKEN. Tick các trường messages, messaging_postbacks, message_echoes.',
-  zalo: 'OA Secret Key nhập ở bước nối OA bên dưới (mỗi OA một khoá), không đặt trong biến môi trường.',
 };
 
 export default function CauHinhApp({ kenh }) {
@@ -110,17 +108,15 @@ export default function CauHinhApp({ kenh }) {
           <BookOpen className="size-4" aria-hidden />Hướng dẫn</button>
       </summary>
       <div className="mt-3 space-y-3">
-        {O[kenh](d).map(([ten, moTa, gt]) => (
+        {O[kenh](d).map(([ten, gt]) => (
           <div key={ten}>
             <div className="font-semibold text-navy-800">{ten}</div>
-            {moTa && <div className="text-xs text-slate-500">{moTa}</div>}
             <div className="mt-1 flex gap-2">
               <code className="flex h-9 min-w-0 flex-1 items-center overflow-x-auto whitespace-nowrap rounded-lg bg-white px-3 text-[12.5px] ring-1 ring-slate-200">{gt || '(chưa đặt APP_URL)'}</code>
               {gt && <NutChep chu={gt} />}
             </div>
           </div>
         ))}
-        <p className="text-xs text-slate-500">{GHI_CHU[kenh]}</p>
         <div>
           <div className="mb-1 font-semibold text-navy-800">Biến môi trường trên máy chủ</div>
           <ul className="flex flex-wrap gap-1.5">
