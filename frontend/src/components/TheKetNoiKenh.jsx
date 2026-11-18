@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
-import { KeyRound, Loader2, RotateCcw, Unplug } from 'lucide-react';
+import { CheckCircle2, CircleAlert, KeyRound, Loader2, RotateCcw, Stethoscope, Unplug } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { gioNgayVN } from '../lib/dinhDang';
 import { BaoLoi, Nhan } from './HuyHieu';
@@ -79,6 +79,45 @@ function ChonOA({ tamId, moduleId, xong }) {
         </>
       )}
     </form>
+  );
+}
+
+/** Kiểm một Trang Facebook: token còn dùng được, đúng Trang, Trang đang gửi tin cho app nào (máy chủ hỏi Facebook). */
+function KiemTrang({ k }) {
+  const [kq, setKq] = useState(null);
+  const [loi, setLoi] = useState('');
+  const [dang, setDang] = useState(false);
+  async function kiem() {
+    setDang(true); setLoi(''); setKq(null);
+    try { setKq((await api.get(`/ket-noi/${k.id}/kiem`)).data); } catch (e) { setLoi(loiCua(e)); }
+    setDang(false);
+  }
+  const Dong = ({ ok, children }) => (
+    <li className={clsx('flex items-start gap-1.5', ok === false ? 'text-[#991b1b]' : ok ? 'text-[#065f46]' : 'text-[#92400e]')}>
+      {ok ? <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" aria-hidden /> : <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />}<span>{children}</span></li>
+  );
+  return (
+    <div className="space-y-2">
+      <button onClick={kiem} disabled={dang} className="nut nut-phu !h-8 text-[12.5px]">
+        {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Stethoscope className="size-4" aria-hidden />}Kiểm tra kết nối</button>
+      <BaoLoi>{loi}</BaoLoi>
+      {kq && (
+        <ul className="space-y-1 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+          {!kq.tokenOk ? <Dong ok={false}>Token không dùng được: {kq.loi}</Dong> : <>
+            <Dong ok={kq.dungTrang}>{kq.dungTrang ? `Token đúng Trang "${kq.ten}"` : `Token thuộc Trang khác ("${kq.ten}")`}</Dong>
+            {kq.loiApp ? <Dong ok={false}>Không đọc được danh sách app: {kq.loiApp}</Dong>
+              : !kq.ungDung.length ? <Dong ok={false}>Trang chưa đăng ký gửi tin cho app nào</Dong>
+              : kq.ungDung.map((a) => (
+                <Dong key={a.id} ok={kq.appQlcv2 ? a.id === String(kq.appQlcv2) : undefined}>
+                  Gửi tin cho app "{a.ten || a.id}" (ID {a.id}){a.id === String(kq.appQlcv2) && ' — app QLCV2'}{a.truong.length > 0 && ` · ${a.truong.join(', ')}`}</Dong>))}
+            {kq.daDangKyQlcv2 === null ? <Dong>Máy chủ chưa đặt FB_APP_ID nên chưa so được app nào là QLCV2</Dong>
+              : !kq.daDangKyQlcv2 ? <Dong ok={false}>Trang chưa gửi tin về app QLCV2 — bấm "Kết nối bằng Facebook" để nối lại qua app QLCV2</Dong>
+              : !kq.coTruongTin ? <Dong ok={false}>Đã đăng ký app QLCV2 nhưng thiếu trường messages</Dong>
+              : <Dong ok>Kết nối đúng: tin của Trang gửi về QLCV2</Dong>}
+          </>}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -238,6 +277,7 @@ export default function TheKetNoiKenh({ kenh = 'facebook', congTyId, moduleId, t
                     <p className="text-xs text-[#92400e]">Thiếu quyền nhắn tin (pages_messaging)</p>
                   )}
                   {hoiGo === k.id && <p className="text-xs text-slate-600">Ngừng nhận tin từ {kc.donVi} này và xoá token. Khách, thẻ và hội thoại cũ vẫn giữ.</p>}
+                  {k.trang_thai !== 'da_go' && kenh === 'facebook' && <KiemTrang k={k} />}
                   {k.trang_thai !== 'da_go' && <CaiDatTrang k={k} xong={tai} />}
                 </li>
               );

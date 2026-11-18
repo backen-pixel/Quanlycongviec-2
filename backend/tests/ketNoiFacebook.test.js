@@ -238,3 +238,36 @@ test('cài đặt Trang (034): PUT so-huu gửi đúng tham số; sai dạng →
   assert.strictEqual((await put('xyz', { cong_ty_so_huu_id: null, phu_trach_id: null })).status, 404);
   assert.deepStrictEqual(await (await fetch(`${url}/${KN}/lua-chon`)).json(), { cong_ty: [{ id: CT, ten: 'Metalla' }], nguoi: [] });
 });
+
+test('kiemTrang: token đúng Trang + đăng ký app QLCV2 có messages; app khác / chưa đặt FB_APP_ID / token hỏng', async () => {
+  const bang = (apps) => mangGia([
+    ['/subscribed_apps', { data: apps }],
+    ['/me?', { id: '111', name: 'Trang A' }],
+  ]);
+  const g = (env, apps) => taoGraph({ env, goiMang: bang(apps) });
+  let kq = await g(ENV, [{ id: '42', name: 'QLCV2', subscribed_fields: ['messages', 'message_echoes'] }, { id: '99', name: 'App QLCV1' }]).kiemTrang('111', 'tok');
+  assert.deepStrictEqual([kq.tokenOk, kq.ten, kq.dungTrang, kq.daDangKyQlcv2, kq.coTruongTin], [true, 'Trang A', true, true, true]);
+  assert.deepStrictEqual(kq.ungDung.map((a) => a.ten), ['QLCV2', 'App QLCV1']);
+  kq = await g(ENV, [{ id: '99', name: 'App QLCV1', subscribed_fields: ['messages'] }]).kiemTrang('111', 'tok');
+  assert.deepStrictEqual([kq.daDangKyQlcv2, kq.coTruongTin], [false, null], 'chỉ đăng ký app khác → tin không về QLCV2');
+  kq = await g({ ...ENV, FB_APP_ID: undefined }, []).kiemTrang('222', 'tok');
+  assert.deepStrictEqual([kq.dungTrang, kq.daDangKyQlcv2, kq.appQlcv2], [false, null, null], 'chưa đặt FB_APP_ID: chưa so được; token của Trang khác');
+  kq = await taoGraph({ env: ENV, goiMang: mangGia([['/me?', { error: { message: 'Invalid OAuth access token' } }, false]]) }).kiemTrang('111', 'tok');
+  assert.deepStrictEqual([kq.tokenOk, kq.loi], [false, 'Invalid OAuth access token']);
+});
+
+test('GET /:id/kiem: giải mã token ở máy chủ, trả kết quả, KHÔNG trả token; kênh khác → 400; không thấy → 404', async (t) => {
+  const KN = '40000000-0000-0000-0000-000000000004';
+  const m = mangGia([['/subscribed_apps', { data: [{ id: '42', name: 'QLCV2', subscribed_fields: ['messages'] }] }], ['/me?', { id: '111', name: 'Trang A' }]]);
+  const url = await moMay(t, { db: dbGia({ 'from:ket_noi_kenh': { kenh: 'facebook', tai_khoan: '111' } }), quanTri: dbGia({ lay_token_kenh: maHoa('page-tok-bi-mat', ENV) }), goiMang: m });
+  const r = await fetch(`${url}/${KN}/kiem`);
+  const ra = await r.text();
+  assert.strictEqual(r.status, 200);
+  assert.ok(!ra.includes('page-tok-bi-mat'), 'không lộ token');
+  assert.strictEqual(JSON.parse(ra).daDangKyQlcv2, true);
+  assert.ok(m.goi.every((x) => x.url.includes('access_token=page-tok-bi-mat')), 'gọi Facebook bằng token đã giải mã');
+  const url2 = await moMay(t, { db: dbGia({ 'from:ket_noi_kenh': { kenh: 'zalo', tai_khoan: '1' } }), quanTri: dbGia(), goiMang: mangGia([]) });
+  assert.strictEqual((await fetch(`${url2}/${KN}/kiem`)).status, 400);
+  const url3 = await moMay(t, { db: dbGia(), quanTri: dbGia(), goiMang: mangGia([]) });
+  assert.strictEqual((await fetch(`${url3}/${KN}/kiem`)).status, 404);
+});
