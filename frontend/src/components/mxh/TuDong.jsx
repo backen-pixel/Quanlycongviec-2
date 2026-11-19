@@ -14,8 +14,8 @@ import HopLoc from '../HopLoc';
 import { gioNgayVN } from '../../lib/dinhDang';
 import { kenhCua } from './kenh';
 
-const MUC = [['tra_loi_tin_dau', 'Trả lời tin đầu'], ['giao_nguoi', 'Tự giao người'], ['bao_lead_moi', 'Báo lead mới'], ['tim_sdt', 'Tìm SĐT']];
-const mucBat = (td, m) => (td[m] && typeof td[m] === 'object' ? Boolean(td[m].bat) : Boolean(td[m]));
+const MUC = [['tao_the', 'Lead khi có tên + SĐT'], ['tra_loi_tin_dau', 'Trả lời tin đầu'], ['giao_nguoi', 'Tự giao người'], ['bao_lead_moi', 'Báo lead mới'], ['tim_sdt', 'Tìm SĐT']];
+const mucBat = (td, m) => (m === 'tao_the' ? td.tao_the === 'du_ten_sdt' : td[m] && typeof td[m] === 'object' ? Boolean(td[m].bat) : Boolean(td[m]));
 const dangChay = (k) => k.tu_dong?.chay !== false;   // chưa có khoá "chay" = đang chạy
 
 function CongTac({ bat, doi, khoa, nhan, ban }) {
@@ -73,7 +73,7 @@ function ChayTuDong({ ds, xong }) {
   );
 }
 
-const VIEC = { chay: 'Chạy tự động', chuyen_lead: 'Chuyển lead', giao_nguoi: 'Tự giao người', tra_loi_tin_dau: 'Trả lời tin đầu',
+const VIEC = { chay: 'Chạy tự động', tao_lead: 'Tạo lead', chuyen_lead: 'Chuyển lead', giao_nguoi: 'Tự giao người', tra_loi_tin_dau: 'Trả lời tin đầu',
   bao_lead: 'Báo lead mới', tim_sdt: 'Tìm SĐT', lay_ten: 'Lấy tên khách' };
 const KET_QUA = { xong: ['Xong', 'bg-[#ecfdf5] text-[#065f46]'], bo_qua: ['Bỏ qua', 'bg-slate-100 text-slate-600'], loi: ['Lỗi', 'bg-[#fef2f2] text-[#991b1b]'] };
 
@@ -139,7 +139,7 @@ function MotKetNoi({ k, duocSua, dsVaiTro, xong }) {
   const [f, setF] = useState({
     tra_loi: Boolean(td.tra_loi_tin_dau?.bat), noi_dung: td.tra_loi_tin_dau?.noi_dung || 'Cảm ơn anh/chị đã nhắn tin. Nhân viên sẽ phản hồi trong ít phút ạ.',
     giao: Boolean(td.giao_nguoi?.bat), vai_tro: td.giao_nguoi?.vai_tro || 'nhan_vien',
-    bao: Boolean(td.bao_lead_moi), sdt: Boolean(td.tim_sdt), sdt_trang: (td.sdt_trang || []).join(', '),
+    bao: Boolean(td.bao_lead_moi), sdt: Boolean(td.tim_sdt), sdt_trang: (td.sdt_trang || []).join(', '), du: td.tao_the === 'du_ten_sdt',
   });
   const [loi, setLoi] = useState('');
   const [tb, setTb] = useState('');
@@ -151,7 +151,7 @@ function MotKetNoi({ k, duocSua, dsVaiTro, xong }) {
     try {
       await api.put(`/ket-noi/${k.id}/tu-dong`, { tu_dong: {
         tra_loi_tin_dau: { bat: f.tra_loi, noi_dung: f.noi_dung.trim() }, giao_nguoi: { bat: f.giao, vai_tro: f.vai_tro },
-        bao_lead_moi: f.bao, tim_sdt: f.sdt, // đã tắt tìm SĐT: ô ẩn → giữ danh sách đã lưu, không gửi chữ đang ẩn
+        bao_lead_moi: f.bao, tim_sdt: f.sdt, tao_the: f.du ? 'du_ten_sdt' : 'luon', // đã tắt tìm SĐT: ô ẩn → giữ danh sách đã lưu, không gửi chữ đang ẩn
         sdt_trang: f.sdt ? f.sdt_trang.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean) : (td.sdt_trang || []) } });
       setTb('Đã lưu tự động'); xong();
     } catch (e) { setLoi(loiCua(e)); }
@@ -165,6 +165,8 @@ function MotKetNoi({ k, duocSua, dsVaiTro, xong }) {
       <h3 className="mb-3 flex items-center gap-2 font-semibold"><kc.Icon className="size-4 text-accent-600" aria-hidden />{k.ten}
         {!dangChay(k) && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-500">Đã tắt</span>}</h3>
       <fieldset disabled={!duocSua || dang} className="space-y-2">
+        <label className={dong}><input type="checkbox" checked={f.du} onChange={bat('du')} className="mt-0.5 size-4" />
+          <span><b className="font-semibold">Chỉ tạo lead khi có tên + SĐT</b></span></label>
         <label className={dong}><input type="checkbox" checked={f.tra_loi} onChange={bat('tra_loi')} className="mt-0.5 size-4" />
           <span className="min-w-0 flex-1"><b className="font-semibold">Tự trả lời tin đầu</b>
             {f.tra_loi && <textarea rows={2} value={f.noi_dung} onChange={(e) => setF({ ...f, noi_dung: e.target.value })} maxLength={1000} aria-label="Nội dung trả lời tự động" className="o-nhap mt-2 !h-auto py-2" />}</span></label>

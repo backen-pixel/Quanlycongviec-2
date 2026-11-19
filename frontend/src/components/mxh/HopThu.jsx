@@ -6,10 +6,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
-import { AlertTriangle, ArrowLeft, Clock, ExternalLink, Loader2, Paperclip, Search, Send } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Clock, ExternalLink, Hourglass, Loader2, MessagesSquare, Paperclip, Phone, Search, Send, Target } from 'lucide-react';
 import api, { loiCua } from '../../lib/api';
 import { gioNgayVN } from '../../lib/dinhDang';
-import { BaoLoi, Nhan } from '../HuyHieu';
+import { BaoLoi, Nhan, TheSo } from '../HuyHieu';
 import HopLoc from '../HopLoc';
 import { kenhCua } from './kenh';
 
@@ -26,7 +26,7 @@ function useTaiDinhKy(fn, deps, nghe = () => true, khiDoi = fn) {
   }, deps); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-function KhungChat({ id, quayLai, daDoi }) {
+function KhungChat({ id, quayLai, daDoi, moduleMa }) {
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
   const [chu, setChu] = useState('');
@@ -62,7 +62,7 @@ function KhungChat({ id, quayLai, daDoi }) {
               {d.het_han_tra_loi && !het && <span className="ml-2 flex items-center gap-1"><Clock className="size-3" aria-hidden />trả lời trước {gioNgayVN(d.het_han_tra_loi)}</span>}</div>
           </div>
         )}
-        {d?.ban_ghi_id && <Link to={`/modules/marketing?record=${d.ban_ghi_id}`} className="nut nut-phu !h-9" aria-label="Mở thẻ lead"><ExternalLink className="size-4" aria-hidden /><span className="max-sm:sr-only">Thẻ lead</span></Link>}
+        {d?.ban_ghi_id && <Link to={`/modules/${moduleMa || 'marketing'}?record=${d.ban_ghi_id}`} className="nut nut-phu !h-9" aria-label="Mở thẻ lead"><ExternalLink className="size-4" aria-hidden /><span className="max-sm:sr-only">Thẻ lead</span></Link>}
       </header>
       <ol className="flex-1 space-y-2 overflow-y-auto bg-slate-50 px-4 py-3">
         {d?.tin.map((t) => (
@@ -99,19 +99,85 @@ function KhungChat({ id, quayLai, daDoi }) {
   );
 }
 
+const LEAD = { co: 'Đã có lead', chua: 'Chưa có lead' };
+
+/** Thông số hộp thư (044): ô số liệu + bảng theo Trang / công ty nhận lead (lọc qua nút Lọc hội thoại). */
+function ThongSo({ ts, kenh }) {
+  if (!ts) return <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">{[1, 2, 3, 4].map((i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-slate-100" />)}</div>;
+  const dv = kenhCua(kenh).donVi;
+  const bang = (tieuDe, ds, cot) => (
+    <div className="min-w-0">
+      <h4 className="mb-1 text-xs font-semibold text-slate-500">{tieuDe}</h4>
+      <table className="w-full text-[13px]">
+        <thead><tr className="text-left text-xs text-slate-500"><th className="py-1 font-medium">Tên</th>{cot.map(([, n]) => <th key={n} className="py-1 text-right font-medium">{n}</th>)}</tr></thead>
+        <tbody className="divide-y divide-slate-100">{ds.map((x) => (
+          <tr key={x.id || 'khong'}><td className="truncate py-1 pr-2">{x.ten}</td>{cot.map(([k, n]) => <td key={n} className="py-1 text-right tabular-nums">{x[k]}</td>)}</tr>
+        ))}</tbody>
+      </table>
+    </div>
+  );
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <TheSo nhan="Hội thoại" so={ts.tong} icon={MessagesSquare} tong="lam" phu={`${ts.chua_doc} chưa đọc · ${ts.hom_nay} hôm nay`} />
+        <TheSo nhan="Đã có lead" so={ts.co_lead} icon={Target} tong="xanh" />
+        <TheSo nhan="Chưa có lead" so={ts.chua_lead} icon={Hourglass} tong="vang" />
+        <TheSo nhan="Có SĐT" so={ts.co_sdt} icon={Phone} tong="tim" phu={`${ts.co_ten} có tên`} />
+      </div>
+      {(ts.theo_trang?.length > 0 || ts.theo_cong_ty?.length > 0) && (
+        <details className="the p-4">
+          <summary className="cursor-pointer text-[13px] font-semibold text-slate-600">Theo {dv} / công ty</summary>
+          <div className="mt-2 grid gap-4 md:grid-cols-2">
+            {bang(dv, ts.theo_trang || [], [['tong', 'Hội thoại'], ['co_lead', 'Có lead'], ['chua_lead', 'Chưa có'], ['co_sdt', 'Có SĐT']])}
+            {bang('Công ty nhận lead', ts.theo_cong_ty || [], [['tong', 'Hội thoại'], ['co_lead', 'Có lead'], ['chua_lead', 'Chưa có']])}
+          </div>
+        </details>
+      )}
+    </div>
+  );
+}
+
 export default function HopThu({ congTyId, kenh, moBanDau }) {
   const [ds, setDs] = useState(null);
   const [loi, setLoi] = useState('');
   const [tim, setTim] = useState('');
   const [chuaDoc, setChuaDoc] = useState(false);
+  const [ketNoi, setKetNoi] = useState('');      // lọc Trang / OA
+  const [congTyNhan, setCongTyNhan] = useState('');   // lọc công ty nhận lead
+  const [lead, setLead] = useState('');           // 'co' | 'chua'
+  const [ts, setTs] = useState(null);
   const [mo, setMo] = useState(moBanDau || null);   // mở sẵn một hội thoại (từ Danh bạ)
   useEffect(() => { if (moBanDau) setMo(moBanDau); }, [moBanDau]);
+  useEffect(() => { setKetNoi(''); setCongTyNhan(''); }, [congTyId, kenh]);
   const KI = kenhCua(kenh).Icon;
-  const tai = useCallback(() => api.get('/hop-thu', { params: { cong_ty_id: congTyId, tim: tim.trim() || undefined, chua_doc: chuaDoc ? '1' : undefined, kenh } })
-    .then((r) => { setDs(r.data); setLoi(''); }).catch((e) => { setDs((x) => x ?? false); setLoi(loiCua(e)); }), [congTyId, kenh, tim, chuaDoc]);  // false = chưa tải được lần nào: chỉ hiện lỗi
+  const loc = { ket_noi_id: ketNoi || undefined, cong_ty_nhan_id: congTyNhan || undefined };
+  const lan = useRef({ ds: 0, ts: 0 });   // chỉ nhận phản hồi của lần tải mới nhất
+  const tai = useCallback(() => {
+    const so = ++lan.current.ds;
+    return api.get('/hop-thu', { params: { cong_ty_id: congTyId, tim: tim.trim() || undefined, chua_doc: chuaDoc ? '1' : undefined, kenh, ...loc, lead: lead || undefined } })
+      .then((r) => { if (so === lan.current.ds) { setDs(r.data); setLoi(''); } })
+      .catch((e) => { if (so === lan.current.ds) { setDs((x) => x ?? false); setLoi(loiCua(e)); } });   // false = chưa tải được lần nào: chỉ hiện lỗi
+  }, [congTyId, kenh, tim, chuaDoc, ketNoi, congTyNhan, lead]);  // eslint-disable-line react-hooks/exhaustive-deps
   useTaiDinhKy(tai, [tai]);
+  const taiTs = useCallback(() => {
+    const so = ++lan.current.ts;
+    return api.get('/hop-thu/thong-so', { params: { cong_ty_id: congTyId, kenh, ...loc } })
+      .then((r) => { if (so === lan.current.ts) setTs(r.data); }).catch(() => {});
+  }, [congTyId, kenh, ketNoi, congTyNhan]);  // eslint-disable-line react-hooks/exhaustive-deps
+  useTaiDinhKy(taiTs, [taiTs], () => false);   // thông số: không tải lại theo từng tin, chỉ theo chu kỳ / đổi lọc
+  const trang = (ts?.theo_trang || []).find((x) => x.id === ketNoi);
+  const congTy = (ts?.theo_cong_ty || []).find((x) => x.id === congTyNhan);
+  const chip = [
+    chuaDoc && { khoa: 'chua_doc', nhan: 'Chưa đọc', bo: () => setChuaDoc(false) },
+    ketNoi && { khoa: 'trang', nhan: trang?.ten || kenhCua(kenh).donVi, bo: () => setKetNoi('') },
+    congTyNhan && { khoa: 'cong_ty', nhan: congTy?.ten || 'Công ty', bo: () => setCongTyNhan('') },
+    lead && { khoa: 'lead', nhan: LEAD[lead], bo: () => setLead('') },
+  ].filter(Boolean);
+  const dangLoc = Boolean(tim || chuaDoc || ketNoi || congTyNhan || lead);
 
   return (
+    <div className="space-y-4">
+    <ThongSo ts={ts} kenh={kenh} />
     <div className="the grid overflow-hidden lg:grid-cols-[340px_minmax(0,1fr)]">
       <div className={clsx('flex flex-col border-slate-200 lg:border-r', mo && 'max-lg:hidden')}>
         <div className="space-y-2 border-b border-slate-200 p-3">
@@ -119,38 +185,61 @@ export default function HopThu({ congTyId, kenh, moBanDau }) {
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
             <input type="search" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm tên, số điện thoại" aria-label="Tìm hội thoại" className="o-nhap !h-9 pl-9 text-[13px]" />
           </label>
-          <HopLoc khoa="hop-thu" tieuDe="Lọc hội thoại" rong={280} onXoa={() => setChuaDoc(false)}
-            chip={chuaDoc ? [{ khoa: 'chua_doc', nhan: 'Chưa đọc', bo: () => setChuaDoc(false) }] : []}>
-            <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={chuaDoc} onChange={(e) => setChuaDoc(e.target.checked)} className="size-4" />Chỉ hội thoại chưa đọc</label>
+          <HopLoc khoa="hop-thu" tieuDe="Lọc hội thoại" rong={300} chip={chip}
+            onXoa={() => { setChuaDoc(false); setKetNoi(''); setCongTyNhan(''); setLead(''); }}>
+            <div className="space-y-3 text-[13px]">
+              <label className="block"><span className="nhan-truong">{kenhCua(kenh).donVi}</span>
+                <select value={ketNoi} onChange={(e) => setKetNoi(e.target.value)} className="o-nhap !h-9 text-[13px]">
+                  <option value="">Tất cả</option>
+                  {(ts?.theo_trang || []).map((x) => <option key={x.id} value={x.id}>{x.ten}</option>)}</select></label>
+              <label className="block"><span className="nhan-truong">Công ty nhận lead</span>
+                <select value={congTyNhan} onChange={(e) => setCongTyNhan(e.target.value)} className="o-nhap !h-9 text-[13px]">
+                  <option value="">Tất cả</option>
+                  {(ts?.theo_cong_ty || []).filter((x) => x.id).map((x) => <option key={x.id} value={x.id}>{x.ten}</option>)}</select></label>
+              <label className="block"><span className="nhan-truong">Lead</span>
+                <select value={lead} onChange={(e) => setLead(e.target.value)} className="o-nhap !h-9 text-[13px]">
+                  <option value="">Tất cả</option>
+                  {Object.entries(LEAD).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={chuaDoc} onChange={(e) => setChuaDoc(e.target.checked)} className="size-4" />Chỉ hội thoại chưa đọc</label>
+            </div>
           </HopLoc>
         </div>
         <BaoLoi>{loi}</BaoLoi>
         {ds === null ? <div className="m-3 h-40 animate-pulse rounded-lg bg-slate-100" /> : ds === false ? null : !ds.length ? (
-          <p className="px-4 py-10 text-center text-[13px] text-slate-500">{tim || chuaDoc ? 'Không có hội thoại khớp.' : `Chưa có hội thoại. Khách nhắn tới ${kenhCua(kenh).donVi} đã nối sẽ hiện ở đây.`}</p>
+          <p className="px-4 py-10 text-center text-[13px] text-slate-500">{dangLoc ? 'Không có hội thoại khớp.' : `Chưa có hội thoại. Khách nhắn tới ${kenhCua(kenh).donVi} đã nối sẽ hiện ở đây.`}</p>
         ) : (
           <ul className="max-h-[640px] divide-y divide-slate-100 overflow-y-auto">
             {ds.map((h) => (
-              <li key={h.id}>
-                <button onClick={() => setMo(h.id)} aria-current={mo === h.id} className={clsx('flex w-full items-start gap-3 px-3 py-3 text-left hover:bg-slate-50', mo === h.id && 'bg-accent-50')}>
+              <li key={h.id} className={clsx(mo === h.id && 'bg-accent-50')}>
+                <button onClick={() => setMo(h.id)} aria-current={mo === h.id} className="flex w-full items-start gap-3 px-3 pb-1 pt-3 text-left hover:bg-slate-50">
                   <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-50 text-accent-700"><KI className="size-4" aria-hidden /></span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2"><b className={clsx('truncate', h.chua_doc ? 'font-bold' : 'font-semibold')}>{h.khach?.ten}</b>
+                      {h.khach?.sdt && <span className="shrink-0 text-xs tabular-nums text-slate-600">{h.khach.sdt}</span>}
                       {h.chua_doc && <span className="size-2 shrink-0 rounded-full bg-accent-600" aria-label="chưa đọc" />}</span>
                     <span className={clsx('block truncate text-[13px]', h.chua_doc ? 'text-navy-900' : 'text-slate-500')}>
                       {h.tin_cuoi ? <>{h.tin_cuoi.chieu === 'ra' && 'Bạn: '}{h.tin_cuoi.noi_dung || (h.tin_cuoi.co_tep ? 'Tệp / ảnh' : '')}</> : '—'}</span>
-                    {h.the?.ket_thuc && <Nhan mau="xam">Đã chia / kết thúc</Nhan>}
                   </span>
                   <span className="shrink-0 text-xs text-slate-500">{gioNgayVN(h.luc)}</span>
                 </button>
+                {/* lead: đường dẫn mở thẻ (ngoài nút — không lồng link trong nút) */}
+                <div className="flex flex-wrap items-center gap-2 pb-3 pl-[60px] pr-3 text-xs">
+                  {h.the?.id ? (
+                    <Link to={`/modules/${h.the.module_ma || 'marketing'}?record=${h.the.id}`} className="inline-flex min-w-0 items-center gap-1 font-semibold text-accent-700 hover:underline">
+                      <ExternalLink className="size-3 shrink-0" aria-hidden /><span className="truncate">Lead #{h.the.so}{h.cong_ty?.ten ? ` · ${h.cong_ty.ten}` : ''}</span></Link>
+                  ) : <Nhan mau="xam">Chưa có lead</Nhan>}
+                  {h.the?.ket_thuc && <Nhan mau="xam">Đã chia / kết thúc</Nhan>}
+                </div>
               </li>
             ))}
           </ul>
         )}
       </div>
       <div className={clsx(!mo && 'max-lg:hidden')}>
-        {mo ? <KhungChat key={mo} id={mo} quayLai={() => setMo(null)} daDoi={tai} />
+        {mo ? <KhungChat key={mo} id={mo} quayLai={() => setMo(null)} daDoi={tai} moduleMa={(ds || []).find((x) => x.id === mo)?.the?.module_ma} />
           : <p className="flex h-full min-h-[480px] items-center justify-center px-6 text-center text-[13px] text-slate-500">Chọn một hội thoại để đọc và trả lời khách.</p>}
       </div>
+    </div>
     </div>
   );
 }

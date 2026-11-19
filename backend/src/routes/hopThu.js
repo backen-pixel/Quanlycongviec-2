@@ -8,11 +8,24 @@ const router = express.Router();
 const Uuid = z.string().uuid();
 const id404 = (req, res) => (Uuid.safeParse(req.params.id).success ? null : res.status(404).json({ loi: 'Không tìm thấy' }));
 
+// Lọc (044): Trang / OA, công ty nhận lead, đã / chưa có lead
+const Loc = { ket_noi_id: Uuid.optional(), cong_ty_nhan_id: Uuid.optional() };
 router.get('/', async (req, res) => {
   const p = z.object({ cong_ty_id: Uuid, tim: z.string().trim().max(100).optional(), chua_doc: z.enum(['1', '0']).optional(),
-    kenh: z.enum(['facebook', 'zalo']).optional() }).safeParse(req.query);
-  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty' });
-  const { data, error } = await req.db.rpc('hop_thu', { p_cong_ty: p.data.cong_ty_id, p_tim: p.data.tim || null, p_chua_doc: p.data.chua_doc === '1', p_kenh: p.data.kenh ?? null });
+    kenh: z.enum(['facebook', 'zalo']).optional(), ...Loc, lead: z.enum(['co', 'chua']).optional() }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Bộ lọc không hợp lệ' });
+  const { data, error } = await req.db.rpc('hop_thu', { p_cong_ty: p.data.cong_ty_id, p_tim: p.data.tim || null, p_chua_doc: p.data.chua_doc === '1',
+    p_kenh: p.data.kenh ?? null, p_ket_noi: p.data.ket_noi_id ?? null, p_cong_ty_nhan: p.data.cong_ty_nhan_id ?? null, p_lead: p.data.lead ?? null });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+// Thông số hộp thư (044): tổng / chưa đọc / có lead / chờ / có tên / có SĐT / hôm nay + theo Trang, theo công ty
+router.get('/thong-so', async (req, res) => {
+  const p = z.object({ cong_ty_id: Uuid, kenh: z.enum(['facebook', 'zalo']).optional(), ...Loc }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Bộ lọc không hợp lệ' });
+  const { data, error } = await req.db.rpc('hop_thu_thong_so', { p_cong_ty: p.data.cong_ty_id, p_kenh: p.data.kenh ?? null,
+    p_ket_noi: p.data.ket_noi_id ?? null, p_cong_ty_nhan: p.data.cong_ty_nhan_id ?? null });
   if (error) return traLoi(res, error);
   res.json(data);
 });
