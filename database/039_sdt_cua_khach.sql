@@ -148,7 +148,9 @@ begin
     -- ── Tự động (cấu hình của kết nối) ──
     if p_chieu = 'vao' then
       -- tìm SĐT của KHÁCH trong tin (039: bỏ số của Trang / shop / nhân viên) → điền hồ sơ khách nếu chưa có
-      if coalesce((k.tu_dong ->> 'tim_sdt')::boolean, false) then
+      -- đã có số (hồ sơ khách + bản ở công ty nhận lead) thì không quét nữa
+      if coalesce((k.tu_dong ->> 'tim_sdt')::boolean, false)
+         and exists (select 1 from public.doi_tac where id in (v_dt, (select doi_tac_id from public.ban_ghi where id = v_bg)) and sdt is null) then
         v_sdt := public.sdt_khach(k, h.id, p_noi_dung);
         if v_sdt is not null then
           update public.doi_tac set sdt = v_sdt, cap_nhat_luc = now()

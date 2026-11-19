@@ -84,6 +84,25 @@ do $$ begin
   assert (select sdt from public.doi_tac where id = pg_temp.v('dt')) = '0912345678', 'số khách, dạng chuẩn, không bị đè';
 end $$;
 
+-- ── Đã có số → không quét nữa (đếm số lần gọi sdt_khach trong giao dịch) ──
+set track_functions = 'all';
+create temp table dem (n bigint);
+grant all on dem to service_role;
+insert into dem select coalesce(pg_stat_get_xact_function_calls('public.sdt_khach'::regproc), 0);
+select pg_temp.may();
+do $$ begin perform public.ghi_tin_khach('facebook', '393939', 'psid-a', 'Khách A', 'vao', 'm.8', 'Số mới 0922 333 444', '[]', now()); end $$;
+reset role;
+do $$ begin
+  assert coalesce(pg_stat_get_xact_function_calls('public.sdt_khach'::regproc), 0) = (select n from dem), 'khách đã có số: không gọi sdt_khach';
+  assert (select sdt from public.doi_tac where id = pg_temp.v('dt')) = '0912345678', 'số cũ giữ nguyên';
+end $$;
+select pg_temp.may();
+do $$ begin perform public.ghi_tin_khach('facebook', '393939', 'psid-d', 'Khách D', 'vao', 'm.d1', 'Em 0944 555 666', '[]', now()); end $$;
+reset role;
+do $$ begin
+  assert coalesce(pg_stat_get_xact_function_calls('public.sdt_khach'::regproc), 0) = (select n from dem) + 1, 'khách chưa có số: có quét (đếm hoạt động)';
+end $$;
+
 -- ── Mẫu trả lời có hotline nhưng chưa gửi (tắt trả lời tự động) → vẫn bỏ số trong mẫu ──
 update public.ket_noi_kenh set tu_dong = '{"tim_sdt": true, "tra_loi_tin_dau": {"bat": false, "noi_dung": "Hotline 0933 444 555"}}'
 where id = '70000000-0000-0000-0000-000000039a01';
