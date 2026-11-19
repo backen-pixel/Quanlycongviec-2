@@ -111,7 +111,7 @@ test('docFacebook: tin khách → vào; Page tự gửi (echo) → ra, khách l�
   assert.throws(() => docFacebook('111', { message: { mid: 'm.3' } }), /thiếu người gửi/);
 });
 
-test('xuLyTinVao: ghi tin rồi báo xong; kênh lạ / ghi lỗi thì báo lỗi để DB hẹn lại; nhặt lỗi thì ném', async () => {
+test('xuLyTinVao: mỗi tin một lần gọi ghi_tin_vao (ghi + báo xong trong DB); kênh lạ báo lỗi ngay; nhặt lỗi thì ném', async () => {
   const goi = [];
   const db = { rpc: async (ten, p) => {
     goi.push([ten, p]);
@@ -120,12 +120,13 @@ test('xuLyTinVao: ghi tin rồi báo xong; kênh lạ / ghi lỗi thì báo lỗ
       { id: 2, kenh: 'tiktok', tai_khoan: 'oa', du_lieu: {} },
       { id: 3, kenh: 'facebook', tai_khoan: '111', du_lieu: { sender: { id: 'p' }, timestamp: 1, message: { mid: 'loi' } } },
     ] };
-    if (ten === 'ghi_tin_khach' && p.p_ma_tin === 'loi') return { error: { message: 'Chưa kết nối' } };
     return { data: {} };
   } };
   assert.strictEqual(await xuLyTinVao({ db }), 3);
-  const xong = goi.filter(([t]) => t === 'tin_vao_xong').map(([, p]) => [p.p_id, p.p_loi]);
-  assert.deepStrictEqual(xong, [[1, null], [2, 'Chưa hỗ trợ kênh tiktok'], [3, 'Chưa kết nối']]);
+  assert.deepStrictEqual(goi.filter(([t]) => t === 'ghi_tin_vao').map(([, p]) => [p.p_id, p.p_tham.p_ma_tin]), [[1, BODY.entry[0].messaging[0].message.mid], [3, 'loi']],
+    'tin đọc được: DB ghi + báo xong / hẹn lại trong một lần gọi');
+  assert.deepStrictEqual(goi.filter(([t]) => t === 'tin_vao_xong').map(([, p]) => [p.p_id, p.p_loi]), [[2, 'Chưa hỗ trợ kênh tiktok']], 'không đọc được: báo lỗi ngay');
+  assert.ok(!goi.some(([t]) => t === 'ghi_tin_khach' || t === 'khach_can_ten'), 'không còn gọi lẻ');
   await assert.rejects(xuLyTinVao({ db: { rpc: async () => ({ error: { message: 'mất kết nối' } }) } }), /mất kết nối/);
 });
 

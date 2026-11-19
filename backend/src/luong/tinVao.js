@@ -71,29 +71,73 @@ async function datTen(db, kenh, taiKhoan, ma, ten, loi = null) {
   if (r.error) console.error('Tên khách: ghi lỗi:', r.error.message);
 }
 
-/** Một lượt: trả số tin đã xử lý (kể cả lỗi). DB lỗi khi nhặt thì ném ra. */
-async function xuLyTinVao({ db, toiDa = 50, env = process.env, goiMang = fetch }) {
+/** Chạy fn cho từng phần tử, tối đa `n` việc cùng lúc. */
+async function chayGioiHan(ds, n, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, ds.length) }, async () => { while (i < ds.length) await fn(ds[i++]); }));
+}
+
+const SONG_SONG = 8;   // số Trang / OA xử lý cùng lúc
+
+/**
+ * Một lượt: trả số tin đã xử lý (kể cả lỗi). DB lỗi khi nhặt thì ném ra.
+ * 045: các Trang / OA chạy song song (tối đa SONG_SONG), tin trong cùng Trang giữ thứ tự; khách mới hỏi DB một lần cho cả lượt;
+ * mỗi tin MỘT lần gọi DB (ghi_tin_vao: ghi + tên + báo xong) — backend ↔ DB ~0,1 giây mỗi lần gọi.
+ */
+async function xuLyTinVao({ db, toiDa = 50, env = process.env, goiMang = fetch, songSong = SONG_SONG }) {
   const { data, error } = await db.rpc('tin_vao_nhat', { p_toi_da: toiDa });
   if (error) throw new Error(error.message);
-  for (const v of data || []) {
-    let loi = null;
+  const ds = data || [];
+  const viec = ds.map((v) => {
     try {
       const doc = DOC[v.kenh];
       if (!doc) throw new Error(`Chưa hỗ trợ kênh ${v.kenh}`);
-      const p = doc(v.tai_khoan, v.du_lieu);
-      // khách lần đầu nhắn: DB trả token để hỏi tên (chưa chạy 038 / lỗi → bỏ qua, ghi như cũ)
-      const can = env.KHOA_TOKEN_KENH ? await db.rpc('khach_can_ten', { p_kenh: p.p_kenh, p_tai_khoan: p.p_tai_khoan, p_ma: p.p_ma_khach }) : {};
-      const hoi = Boolean(can.data);
-      const kq = hoi ? await hoiTen({ db, env, goiMang, kenh: p.p_kenh, taiKhoan: p.p_tai_khoan, ma: p.p_ma_khach, token: can.data }) : null;
-      if (kq) p.p_ten_khach = kq.ten;
-      const r = await db.rpc('ghi_tin_khach', p);
-      if (r.error) throw new Error(r.error.message);
-      if (kq) await datTen(db, p.p_kenh, p.p_tai_khoan, p.p_ma_khach, kq.ten, kq.loi);
-    } catch (e) { loi = e.message || String(e); }
-    const x = await db.rpc('tin_vao_xong', { p_id: v.id, p_loi: loi });
-    if (x.error) console.error('Thợ tin vào: báo kết quả lỗi:', x.error.message);
+      return { v, p: doc(v.tai_khoan, v.du_lieu) };
+    } catch (e) { return { v, loi: e.message || String(e) }; }
+  });
+  const khoa = (p) => `${p.p_kenh}:${p.p_tai_khoan}:${p.p_ma_khach}`;
+
+  // khách lần đầu nhắn (chưa có trên kênh): DB trả token Trang / OA để hỏi tên — một lần gọi cho cả lượt
+  const token = new Map();
+  const doc = viec.filter((x) => x.p);
+  if (env.KHOA_TOKEN_KENH && doc.length) {
+    const r = await db.rpc('khach_can_ten_nhieu', { p_ds: doc.map(({ p }) => ({ kenh: p.p_kenh, tai_khoan: p.p_tai_khoan, ma: p.p_ma_khach })) });
+    if (r.error) console.error('Tên khách: không đọc được khách mới —', r.error.message);   // vẫn ghi tin, thợ bổ sung tên hỏi sau
+    for (const x of r.data || []) token.set(`${x.kenh}:${x.tai_khoan}:${x.ma}`, x.token);
   }
-  return (data || []).length;
+
+  const daHoi = new Map();   // khách nhắn nhiều tin trong lượt: hỏi tên một lần, tên dùng lại cho tin sau (kể cả khi tin đầu ghi lỗi)
+  async function motTin({ v, p, loi }) {
+    if (loi) {
+      const x = await db.rpc('tin_vao_xong', { p_id: v.id, p_loi: loi });
+      if (x.error) console.error('Thợ tin vào: báo kết quả lỗi:', x.error.message);
+      return;
+    }
+    const tk = token.get(khoa(p));
+    let kq = null;
+    if (tk && !daHoi.has(khoa(p))) {
+      kq = await hoiTen({ db, env, goiMang, kenh: p.p_kenh, taiKhoan: p.p_tai_khoan, ma: p.p_ma_khach, token: tk });
+      daHoi.set(khoa(p), kq.ten);
+      p.p_ten_khach = kq.ten;
+    } else if (daHoi.has(khoa(p))) p.p_ten_khach = daHoi.get(khoa(p));
+    const r = await db.rpc('ghi_tin_vao', { p_id: v.id, p_tham: p, p_hoi_ten: Boolean(kq), p_loi_ten: kq?.loi ?? null });
+    // lỗi gọi DB: tin vẫn "đang chạy", tin_vao_nhat nhặt lại sau 10 phút
+    if (r.error) console.error('Thợ tin vào: ghi tin lỗi:', r.error.message);
+  }
+
+  // nhóm theo Trang / OA: các nhóm song song, trong nhóm tuần tự (giữ thứ tự tin của cùng Trang)
+  const nhom = new Map();
+  for (const x of viec) {
+    const k = `${x.v.kenh}:${x.v.tai_khoan}`;
+    if (!nhom.has(k)) nhom.set(k, []);
+    nhom.get(k).push(x);
+  }
+  await chayGioiHan([...nhom.values()], songSong, async (cac) => {
+    for (const x of cac) {
+      try { await motTin(x); } catch (e) { console.error('Thợ tin vào: tin lỗi —', e.message); }   // một tin hỏng không dừng cả lượt
+    }
+  });
+  return ds.length;
 }
 
 /** Khách cũ còn tên mặc định / hỏi lỗi quá 1 ngày: hỏi tên dần, tối đa toiDa người mỗi lượt. */

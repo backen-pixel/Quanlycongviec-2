@@ -9,6 +9,7 @@ const { xuLyTinVao, boSungTenKhach } = require('../src/luong/tinVao');
 const ENV = { KHOA_TOKEN_KENH: crypto.randomBytes(32).toString('base64') };
 const suKien = { sender: { id: 'psid-1' }, recipient: { id: 'P1' }, timestamp: 1, message: { mid: 'm.1', text: 'Báo giá' } };
 
+const moi = (token) => [{ kenh: 'facebook', tai_khoan: 'P1', ma: 'psid-1', token }];   // khach_can_ten_nhieu: khách mới
 function dbGia(tra = {}) {
   const goi = [];
   return { goi, rpc: async (ten, p) => { goi.push([ten, p]); return { data: tra[ten] ?? null }; } };
@@ -23,26 +24,26 @@ function mang(phanHoi) {
 const ok = (d) => ({ ok: true, json: async () => d });
 
 test('khách mới Facebook: hỏi tên bằng token Trang đã giải mã, ghi tin kèm tên, đánh dấu đã hỏi', async () => {
-  const db = dbGia({ tin_vao_nhat: [{ id: 'v1', kenh: 'facebook', tai_khoan: 'P1', du_lieu: suKien }], khach_can_ten: maHoa('tok-trang', ENV) });
+  const db = dbGia({ tin_vao_nhat: [{ id: 'v1', kenh: 'facebook', tai_khoan: 'P1', du_lieu: suKien }], khach_can_ten_nhieu: moi(maHoa('tok-trang', ENV)) });
   const goiMang = mang(() => ok({ name: 'Nguyễn Lan', id: 'psid-1' }));
   await xuLyTinVao({ db, env: ENV, goiMang });
   assert.match(goiMang.goi[0].url, /\/psid-1\?fields=name%2Cfirst_name%2Clast_name&access_token=tok-trang/);
-  assert.strictEqual(tham(db, 'ghi_tin_khach')[0].p_ten_khach, 'Nguyễn Lan');
-  assert.deepStrictEqual(tham(db, 'dat_ten_khach')[0], { p_kenh: 'facebook', p_tai_khoan: 'P1', p_ma: 'psid-1', p_ten: 'Nguyễn Lan', p_loi: null });
-  assert.strictEqual(tham(db, 'tin_vao_xong')[0].p_loi, null);
+  assert.deepStrictEqual(tham(db, 'khach_can_ten_nhieu')[0].p_ds, [{ kenh: 'facebook', tai_khoan: 'P1', ma: 'psid-1' }]);
+  const g = tham(db, 'ghi_tin_vao')[0];
+  assert.deepStrictEqual([g.p_id, g.p_tham.p_ten_khach, g.p_hoi_ten, g.p_loi_ten], ['v1', 'Nguyễn Lan', true, null], 'ghi + tên trong một lần gọi');
 });
 
 test('hỏi tên lỗi (thiếu quyền Meta) → tin vẫn ghi, tên rỗng, DB hẹn hỏi lại; khách cũ → không gọi Facebook', async () => {
-  const db = dbGia({ tin_vao_nhat: [{ id: 'v1', kenh: 'facebook', tai_khoan: 'P1', du_lieu: suKien }], khach_can_ten: maHoa('tok', ENV) });
+  const db = dbGia({ tin_vao_nhat: [{ id: 'v1', kenh: 'facebook', tai_khoan: 'P1', du_lieu: suKien }], khach_can_ten_nhieu: moi(maHoa('tok', ENV)) });
   await xuLyTinVao({ db, env: ENV, goiMang: mang(() => ({ ok: false, json: async () => ({ error: { message: '(#200) Missing permission' } }) })) });
-  assert.strictEqual(tham(db, 'ghi_tin_khach')[0].p_ten_khach, null);
-  assert.strictEqual(tham(db, 'dat_ten_khach')[0].p_ten, null);
-  assert.strictEqual(tham(db, 'tin_vao_xong')[0].p_loi, null, 'không đánh lỗi tin');
-  const cu = dbGia({ tin_vao_nhat: [{ id: 'v2', kenh: 'facebook', tai_khoan: 'P1', du_lieu: suKien }], khach_can_ten: null });
+  const g = tham(db, 'ghi_tin_vao')[0];
+  assert.deepStrictEqual([g.p_tham.p_ten_khach, g.p_hoi_ten], [null, true], 'tin vẫn ghi, ghi "đã hỏi" để hẹn lại');
+  assert.match(g.p_loi_ten, /Missing permission/, 'lý do lỗi vào nhật ký');
+  const cu = dbGia({ tin_vao_nhat: [{ id: 'v2', kenh: 'facebook', tai_khoan: 'P1', du_lieu: suKien }], khach_can_ten_nhieu: [] });
   const m = mang(() => { throw new Error('không được gọi'); });
   await xuLyTinVao({ db: cu, env: ENV, goiMang: m });
   assert.strictEqual(m.goi.length, 0);
-  assert.strictEqual(tham(cu, 'dat_ten_khach').length, 0);
+  assert.strictEqual(tham(cu, 'ghi_tin_vao')[0].p_hoi_ten, false);
 });
 
 test('bổ sung tên khách cũ: Zalo user/detail bằng access token; Trang Facebook báo lỗi → bỏ khách còn lại của Trang đó trong lượt', async () => {
@@ -64,11 +65,36 @@ test('bổ sung tên khách cũ: Zalo user/detail bằng access token; Trang Fac
 });
 
 test('Facebook chưa duyệt quyền hồ sơ → lấy tên từ người tham gia hội thoại của Trang', async () => {
-  const db = dbGia({ tin_vao_nhat: [{ id: 'v1', kenh: 'facebook', tai_khoan: 'P1', du_lieu: suKien }], khach_can_ten: maHoa('tok', ENV) });
+  const db = dbGia({ tin_vao_nhat: [{ id: 'v1', kenh: 'facebook', tai_khoan: 'P1', du_lieu: suKien }], khach_can_ten_nhieu: moi(maHoa('tok', ENV)) });
   const goiMang = mang((url) => (url.includes('/P1/conversations')
     ? ok({ data: [{ participants: { data: [{ id: 'P1', name: 'Trang A' }, { id: 'psid-1', name: 'Phạm Thu' }] } }] })
     : { ok: false, json: async () => ({ error: { message: '(#200) Business Asset User Profile Access required' } }) }));
   await xuLyTinVao({ db, env: ENV, goiMang });
   assert.ok(goiMang.goi[1].url.includes('/P1/conversations?platform=messenger&user_id=psid-1&fields=participants'));
-  assert.strictEqual(tham(db, 'ghi_tin_khach')[0].p_ten_khach, 'Phạm Thu', 'tên khách, không lấy tên Trang');
+  assert.strictEqual(tham(db, 'ghi_tin_vao')[0].p_tham.p_ten_khach, 'Phạm Thu', 'tên khách, không lấy tên Trang');
+});
+
+test('song song theo Trang: Trang chậm không chặn Trang khác; tin cùng Trang giữ thứ tự; khách nhắn 2 tin chỉ hỏi tên 1 lần', async () => {
+  const tin = (trang, mid, psid = 'psid-1') => ({ id: mid, kenh: 'facebook', tai_khoan: trang,
+    du_lieu: { sender: { id: psid }, recipient: { id: trang }, timestamp: 1, message: { mid, text: 'x' } } });
+  let moA;
+  const choA = new Promise((r) => { moA = r; });
+  const thuTu = [];
+  const db = { goi: [], rpc: async (ten, p) => {
+    db.goi.push([ten, p]);
+    if (ten === 'tin_vao_nhat') return { data: [tin('A', 'a1'), tin('A', 'a2'), tin('B', 'b1'), tin('B', 'b2')] };
+    if (ten === 'khach_can_ten_nhieu') return { data: [{ kenh: 'facebook', tai_khoan: 'B', ma: 'psid-1', token: maHoa('tok', ENV) }] };
+    if (ten === 'ghi_tin_vao') {
+      if (p.p_id === 'a1') await choA;            // Trang A đang chậm
+      thuTu.push(p.p_id);
+      if (p.p_id === 'b2') moA();                  // B xong hết trong lúc A còn chờ
+    }
+    return { data: {} };
+  } };
+  const goiMang = mang(() => ok({ name: 'Khách B' }));
+  assert.strictEqual(await xuLyTinVao({ db, env: ENV, goiMang }), 4);
+  assert.deepStrictEqual(thuTu, ['b1', 'b2', 'a1', 'a2'], 'B không chờ A; trong A giữ thứ tự');
+  assert.strictEqual(goiMang.goi.length, 1, 'khách của B nhắn 2 tin: hỏi tên 1 lần');
+  assert.deepStrictEqual(db.goi.filter(([t]) => t === 'ghi_tin_vao').map(([, p]) => [p.p_id, p.p_hoi_ten]).sort(),
+    [['a1', false], ['a2', false], ['b1', true], ['b2', false]]);
 });
