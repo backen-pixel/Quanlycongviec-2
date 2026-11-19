@@ -59,7 +59,7 @@ function TaoMoi({ module, congTyId, nguoiDs, toiId, coTien, dong, xong }) {
 export default function ModulePage() {
   const { ma } = useParams();
   const [tham, setTham] = useSearchParams();
-  const { toi, congTy, coQuyen } = useAuth();
+  const { toi, congTy, coQuyen, chonCongTy } = useAuth();
   const toiId = toi.nhan_vien.id;
   const dsModule = useModules(congTy?.id);
   const module = dsModule?.find((m) => m.ma === ma);
@@ -71,6 +71,10 @@ export default function ModulePage() {
   const [tim, setTim] = useState('');
   const [tao, setTao] = useState(false);
   const mo = tham.get('record');
+  // ?company=<id>: mở thẻ của công ty khác (vd lead đã chuyển sang CRM công ty sở hữu) → đổi công ty đang chọn trước, nếu được vào
+  const ctMuon = tham.get('company');
+  const doiCt = Boolean(ctMuon && ctMuon !== congTy?.id && toi.cong_ty.some((c) => c.id === ctMuon));
+  useEffect(() => { if (doiCt) chonCongTy(ctMuon); }, [doiCt, ctMuon, chonCongTy]);
   const moBg = useCallback((id) => setTham((t) => { const x = new URLSearchParams(t); if (id) x.set('record', id); else x.delete('record'); return x; }), [setTham]);
 
   const tai = useCallback(() => {
@@ -97,6 +101,7 @@ export default function ModulePage() {
       && (!t || b.tieu_de.toLowerCase().includes(t) || String(b.so) === t || (b.phu_trach || '').toLowerCase().includes(t)));
   }, [ds, loc, tim, toiId, homnay]);
 
+  if (doiCt) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
   if (dsModule && !module) return <Navigate to="/dashboard" replace />;
   if (!module) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
   if (!coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem module {module.ten}. Liên hệ quản trị để được phân quyền.</BaoLoi></div>;

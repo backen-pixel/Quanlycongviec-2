@@ -26,7 +26,7 @@ function useTaiDinhKy(fn, deps, nghe = () => true, khiDoi = fn) {
   }, deps); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-function KhungChat({ id, quayLai, daDoi, moduleMa }) {
+function KhungChat({ id, quayLai, daDoi, lienKet }) {
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
   const [chu, setChu] = useState('');
@@ -62,7 +62,7 @@ function KhungChat({ id, quayLai, daDoi, moduleMa }) {
               {d.het_han_tra_loi && !het && <span className="ml-2 flex items-center gap-1"><Clock className="size-3" aria-hidden />trả lời trước {gioNgayVN(d.het_han_tra_loi)}</span>}</div>
           </div>
         )}
-        {d?.ban_ghi_id && <Link to={`/modules/${moduleMa || 'marketing'}?record=${d.ban_ghi_id}`} className="nut nut-phu !h-9" aria-label="Mở thẻ lead"><ExternalLink className="size-4" aria-hidden /><span className="max-sm:sr-only">Thẻ lead</span></Link>}
+        {d?.ban_ghi_id && <Link to={lienKet || `/modules/marketing?record=${d.ban_ghi_id}`} className="nut nut-phu !h-9" aria-label="Mở thẻ lead"><ExternalLink className="size-4" aria-hidden /><span className="max-sm:sr-only">Thẻ lead</span></Link>}
       </header>
       <ol className="flex-1 space-y-2 overflow-y-auto bg-slate-50 px-4 py-3">
         {d?.tin.map((t) => (
@@ -100,6 +100,9 @@ function KhungChat({ id, quayLai, daDoi, moduleMa }) {
 }
 
 const LEAD = { co: 'Đã có lead', chua: 'Chưa có lead' };
+// Đường dẫn mở thẻ lead; thẻ đã chuyển sang module của công ty khác (CRM) → kèm công ty để trang module đổi công ty đang chọn
+const duongThe = (the, congTy) => (the?.id ? `/modules/${the.module_ma || 'marketing'}?record=${the.id}${
+  the.module_ma && the.module_ma !== 'marketing' && congTy?.id ? `&company=${congTy.id}` : ''}` : null);
 
 /** Thông số hộp thư (044): ô số liệu + bảng theo Trang / công ty nhận lead (lọc qua nút Lọc hội thoại). */
 function ThongSo({ ts, kenh }) {
@@ -109,9 +112,9 @@ function ThongSo({ ts, kenh }) {
     <div className="min-w-0">
       <h4 className="mb-1 text-xs font-semibold text-slate-500">{tieuDe}</h4>
       <table className="w-full text-[13px]">
-        <thead><tr className="text-left text-xs text-slate-500"><th className="py-1 font-medium">Tên</th>{cot.map(([, n]) => <th key={n} className="py-1 text-right font-medium">{n}</th>)}</tr></thead>
+        <thead><tr className="text-left text-xs text-slate-500"><th className="py-1 font-medium">Tên</th>{cot.map(([, n]) => <th key={n} className="whitespace-nowrap py-1 pl-3 text-right font-medium">{n}</th>)}</tr></thead>
         <tbody className="divide-y divide-slate-100">{ds.map((x) => (
-          <tr key={x.id || 'khong'}><td className="truncate py-1 pr-2">{x.ten}</td>{cot.map(([k, n]) => <td key={n} className="py-1 text-right tabular-nums">{x[k]}</td>)}</tr>
+          <tr key={x.id || 'khong'}><td className="truncate py-1 pr-2">{x.ten}</td>{cot.map(([k, n]) => <td key={n} className="py-1 pl-3 text-right tabular-nums">{x[k]}</td>)}</tr>
         ))}</tbody>
       </table>
     </div>
@@ -225,7 +228,7 @@ export default function HopThu({ congTyId, kenh, moBanDau }) {
                 {/* lead: đường dẫn mở thẻ (ngoài nút — không lồng link trong nút) */}
                 <div className="flex flex-wrap items-center gap-2 pb-3 pl-[60px] pr-3 text-xs">
                   {h.the?.id ? (
-                    <Link to={`/modules/${h.the.module_ma || 'marketing'}?record=${h.the.id}`} className="inline-flex min-w-0 items-center gap-1 font-semibold text-accent-700 hover:underline">
+                    <Link to={duongThe(h.the, h.cong_ty)} className="inline-flex min-w-0 items-center gap-1 font-semibold text-accent-700 hover:underline">
                       <ExternalLink className="size-3 shrink-0" aria-hidden /><span className="truncate">Lead #{h.the.so}{h.cong_ty?.ten ? ` · ${h.cong_ty.ten}` : ''}</span></Link>
                   ) : <Nhan mau="xam">Chưa có lead</Nhan>}
                   {h.the?.ket_thuc && <Nhan mau="xam">Đã chia / kết thúc</Nhan>}
@@ -236,7 +239,7 @@ export default function HopThu({ congTyId, kenh, moBanDau }) {
         )}
       </div>
       <div className={clsx(!mo && 'max-lg:hidden')}>
-        {mo ? <KhungChat key={mo} id={mo} quayLai={() => setMo(null)} daDoi={tai} moduleMa={(ds || []).find((x) => x.id === mo)?.the?.module_ma} />
+        {mo ? <KhungChat key={mo} id={mo} quayLai={() => setMo(null)} daDoi={tai} lienKet={(() => { const x = (ds || []).find((y) => y.id === mo); return x && duongThe(x.the, x.cong_ty); })()} />
           : <p className="flex h-full min-h-[480px] items-center justify-center px-6 text-center text-[13px] text-slate-500">Chọn một hội thoại để đọc và trả lời khách.</p>}
       </div>
     </div>
