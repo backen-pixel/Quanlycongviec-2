@@ -228,6 +228,15 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
     if (error) return traLoi(res, error);
     res.json({ ok: true });
   });
+  // Công tắc "Chạy tự động" (040): bật / tắt một hoặc nhiều Trang; DB kiểm quyền từng Trang, thiếu một là không đổi Trang nào
+  const ChayTuDong = z.object({ ids: z.array(Uuid).min(1).max(200), chay: z.boolean() }).strict();
+  router.put('/chay-tu-dong', async (req, res) => {
+    const p = ChayTuDong.safeParse(req.body);
+    if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+    const { data, error } = await req.db.rpc('dat_chay_tu_dong', { p_ids: [...new Set(p.data.ids)], p_chay: p.data.chay });
+    if (error) return traLoi(res, error);
+    res.json({ so: data });
+  });
 
   // Cài đặt từng Trang / OA (034): công ty sở hữu + người phụ trách. Quyền và ràng buộc do DB kiểm.
   router.get('/:id/lua-chon', async (req, res) => {
