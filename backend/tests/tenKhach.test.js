@@ -54,10 +54,20 @@ test('bổ sung tên khách cũ: Zalo user/detail bằng access token; Trang Fac
   ] });
   const goiMang = mang((url) => (url.includes('openapi.zalo.me') ? ok({ error: 0, data: { display_name: 'Trần Hoa' } }) : { ok: false, json: async () => ({ error: { message: 'x' } }) }));
   assert.strictEqual(await boSungTenKhach({ db, env: ENV, goiMang }), 3);
-  assert.strictEqual(goiMang.goi.filter((g) => g.url.includes('graph.facebook.com')).length, 1, 'psid-3 không hỏi nữa');
+  assert.strictEqual(goiMang.goi.filter((g) => g.url.includes('graph.facebook.com')).length, 2, 'psid-2: hồ sơ + hội thoại; psid-3 không hỏi nữa');
   const z = goiMang.goi.find((g) => g.url.includes('openapi.zalo.me'));
   assert.match(z.url, /\/v3\.0\/oa\/user\/detail\?data=%7B%22user_id%22%3A%22u-9%22%7D/);
   assert.strictEqual(z.headers.access_token, 'A1');
   assert.deepStrictEqual(tham(db, 'dat_ten_khach').map((p) => [p.p_ma, p.p_ten]), [['u-9', 'Trần Hoa']], 'lỗi: không ghi (DB đã hẹn lúc nhặt)');
   assert.strictEqual(await boSungTenKhach({ db: dbGia(), env: {}, goiMang }), 0, 'chưa có KHOA_TOKEN_KENH: không làm gì');
+});
+
+test('Facebook chưa duyệt quyền hồ sơ → lấy tên từ người tham gia hội thoại của Trang', async () => {
+  const db = dbGia({ tin_vao_nhat: [{ id: 'v1', kenh: 'facebook', tai_khoan: 'P1', du_lieu: suKien }], khach_can_ten: maHoa('tok', ENV) });
+  const goiMang = mang((url) => (url.includes('/P1/conversations')
+    ? ok({ data: [{ participants: { data: [{ id: 'P1', name: 'Trang A' }, { id: 'psid-1', name: 'Phạm Thu' }] } }] })
+    : { ok: false, json: async () => ({ error: { message: '(#200) Business Asset User Profile Access required' } }) }));
+  await xuLyTinVao({ db, env: ENV, goiMang });
+  assert.ok(goiMang.goi[1].url.includes('/P1/conversations?platform=messenger&user_id=psid-1&fields=participants'));
+  assert.strictEqual(tham(db, 'ghi_tin_khach')[0].p_ten_khach, 'Phạm Thu', 'tên khách, không lấy tên Trang');
 });

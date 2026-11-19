@@ -218,6 +218,7 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
     giao_nguoi: z.object({ bat: z.boolean(), vai_tro: z.string().max(40).default('') }).strict().optional(),
     bao_lead_moi: z.boolean().optional(),
     tim_sdt: z.boolean().optional(),
+    sdt_trang: z.array(z.string().trim().min(1).max(20)).max(20).optional(),   // 039: số của Trang / shop, DB chuẩn hoá + kiểm
   }).strict();
   router.put('/:id/tu-dong', async (req, res) => {
     if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });

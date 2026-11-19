@@ -48,7 +48,7 @@ async function hoiTen({ db, env, goiMang, kenh, taiKhoan, ma, token }) {
   let hen;
   try {
     const hoi = (async () => {
-      if (kenh === 'facebook') return taoGraph({ env, goiMang }).layTenKhach(ma, giaiMa(token, env));
+      if (kenh === 'facebook') return taoGraph({ env, goiMang }).layTenKhach(ma, giaiMa(token, env), taiKhoan);
       if (kenh === 'zalo') {
         const zalo = taoZalo({ env, goiMang });
         const { access } = await tokenZaloHopLe({ db, zalo, env, taiKhoan, chuoi: token });
