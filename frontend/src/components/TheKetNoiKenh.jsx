@@ -124,17 +124,25 @@ function KiemTrang({ k }) {
 /** Cài đặt một Trang / OA (034): công ty sở hữu (chia lead chọn sẵn) + người phụ trách (lead mới giao ngay người này). */
 function CaiDatTrang({ k, xong }) {
   const [lc, setLc] = useState(null);
-  const [f, setF] = useState({ cong_ty_so_huu_id: k.cong_ty_so_huu_id || '', phu_trach_id: k.phu_trach_id || '' });
+  const [f, setF] = useState({ cong_ty_so_huu_id: k.cong_ty_so_huu_id || '', phu_trach_id: k.phu_trach_id || '', khu_vuc_id: k.khu_vuc_id || '' });
   const [loi, setLoi] = useState('');
   const [tb, setTb] = useState('');
   const [dang, setDang] = useState(false);
-  useEffect(() => { api.get(`/ket-noi/${k.id}/lua-chon`).then((r) => setLc(r.data)).catch((e) => { setLc(false); setLoi(loiCua(e)); }); }, [k.id]);
+  // người + khu vực theo công ty đang chọn
+  useEffect(() => {
+    let bo = false;
+    api.get(`/ket-noi/${k.id}/lua-chon`, { params: { cong_ty_id: f.cong_ty_so_huu_id || undefined } })
+      .then((r) => { if (!bo) setLc(r.data); }).catch((e) => { if (!bo) { setLc(false); setLoi(loiCua(e)); } });
+    return () => { bo = true; };
+  }, [k.id, f.cong_ty_so_huu_id]);
   const doi = (x) => (e) => { setF({ ...f, [x]: e.target.value }); setTb(''); };
-  const daDoi = f.cong_ty_so_huu_id !== (k.cong_ty_so_huu_id || '') || f.phu_trach_id !== (k.phu_trach_id || '');
+  const doiCongTy = (e) => { setLc(null); setF({ cong_ty_so_huu_id: e.target.value, phu_trach_id: '', khu_vuc_id: '' }); setTb(''); };   // không cho chọn người của công ty cũ
+  const daDoi = ['cong_ty_so_huu_id', 'phu_trach_id', 'khu_vuc_id'].some((x) => f[x] !== (k[x] || ''));
   async function luu() {
     setDang(true); setLoi(''); setTb('');
     try {
-      await api.put(`/ket-noi/${k.id}/so-huu`, { cong_ty_so_huu_id: f.cong_ty_so_huu_id || null, phu_trach_id: f.phu_trach_id || null });
+      await api.put(`/ket-noi/${k.id}/so-huu`, { cong_ty_so_huu_id: f.cong_ty_so_huu_id || null, phu_trach_id: f.phu_trach_id || null,
+        khu_vuc_id: f.khu_vuc_id || null });
       setTb('Đã lưu'); await xong();
     } catch (e) { setLoi(loiCua(e)); }
     setDang(false);
@@ -144,17 +152,20 @@ function CaiDatTrang({ k, xong }) {
     <div className="space-y-2 pt-1">
       <div className="flex flex-wrap items-end gap-2">
         <label className="min-w-[12rem] flex-1"><span className="nhan-truong">Công ty sở hữu</span>
-          <select value={f.cong_ty_so_huu_id} onChange={doi('cong_ty_so_huu_id')} disabled={!lc} className="o-nhap !h-9 text-[13px]">
+          <select value={f.cong_ty_so_huu_id} onChange={doiCongTy} disabled={!lc} className="o-nhap !h-9 text-[13px]">
             <option value="">— Chưa chọn —</option>
             {lc && lc.cong_ty.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>
         <label className="min-w-[12rem] flex-1"><span className="nhan-truong">Người phụ trách</span>
           <select value={f.phu_trach_id} onChange={doi('phu_trach_id')} disabled={!lc} className="o-nhap !h-9 text-[13px]">
-            <option value="">— Tự giao —</option>
+            <option value="">{f.cong_ty_so_huu_id ? '— Chưa giao —' : '— Tự giao —'}</option>
             {lc && lc.nguoi.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select></label>
+        <label className="min-w-[10rem] flex-1"><span className="nhan-truong">Khu vực</span>
+          <select value={f.khu_vuc_id} onChange={doi('khu_vuc_id')} disabled={!lc || !f.cong_ty_so_huu_id} className="o-nhap !h-9 text-[13px]">
+            <option value="">— Không gắn —</option>
+            {lc && (lc.khu_vuc || []).map((x) => <option key={x.id} value={x.id}>{x.ten}</option>)}</select></label>
         <button onClick={luu} disabled={dang || !daDoi} className="nut nut-chinh !h-9">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu</button>
       </div>
-      {lc && !lc.nguoi.length && <p className="text-xs text-[#92400e]">Đơn vị nhận lead chưa có thành viên nào để chọn làm người phụ trách.</p>}
-      <BaoLoi>{loi}</BaoLoi>
+      {lc && !lc.nguoi.length && <p className="text-xs text-[#92400e]">{f.cong_ty_so_huu_id ? 'Công ty này chưa có nhân viên đang làm.' : 'Đơn vị nhận lead chưa có thành viên nào để chọn làm người phụ trách.'}</p>}      <BaoLoi>{loi}</BaoLoi>
       {tb && <p role="status" className={thongBaoXanh}>{tb}</p>}
     </div>
   );

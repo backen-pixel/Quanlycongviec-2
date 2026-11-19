@@ -100,7 +100,7 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
     const ct = Uuid.safeParse(req.query.cong_ty_id);
     if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
     const { data, error } = await req.db.from('ket_noi_kenh')
-      .select('id, kenh, tai_khoan, ten, module_id, dang_bat, trang_thai, loi_token, quyen, het_han, kiem_luc, tu_dong, cong_ty_so_huu_id, phu_trach_id, tao_luc, cap_nhat_luc')
+      .select('id, kenh, tai_khoan, ten, module_id, dang_bat, trang_thai, loi_token, quyen, het_han, kiem_luc, tu_dong, cong_ty_so_huu_id, phu_trach_id, khu_vuc_id, tao_luc, cap_nhat_luc')
       .eq('cong_ty_id', ct.data).order('tao_luc');
     if (error) return traLoi(res, error);
     res.json(data);
@@ -231,16 +231,18 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
   // Cài đặt từng Trang / OA (034): công ty sở hữu + người phụ trách. Quyền và ràng buộc do DB kiểm.
   router.get('/:id/lua-chon', async (req, res) => {
     if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });
-    const { data, error } = await req.db.rpc('ket_noi_lua_chon', { p_id: req.params.id });
+    const ct = Uuid.safeParse(req.query.cong_ty_id);   // người + khu vực theo công ty đang chọn (037)
+    const { data, error } = await req.db.rpc('ket_noi_lua_chon', { p_id: req.params.id, p_cong_ty: ct.success ? ct.data : null });
     if (error) return traLoi(res, error);
     res.json(data);
   });
-  const SoHuu = z.object({ cong_ty_so_huu_id: Uuid.nullable(), phu_trach_id: Uuid.nullable() }).strict();
+  const SoHuu = z.object({ cong_ty_so_huu_id: Uuid.nullable(), phu_trach_id: Uuid.nullable(), khu_vuc_id: Uuid.nullable().optional() }).strict();
   router.put('/:id/so-huu', async (req, res) => {
     if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });
     const p = SoHuu.safeParse(req.body);
     if (!p.success) return res.status(400).json({ loi: loiDau(p) });
-    const { error } = await req.db.rpc('dat_so_huu_ket_noi', { p_id: req.params.id, p_cong_ty: p.data.cong_ty_so_huu_id, p_phu_trach: p.data.phu_trach_id });
+    const { error } = await req.db.rpc('dat_so_huu_ket_noi', { p_id: req.params.id, p_cong_ty: p.data.cong_ty_so_huu_id, p_phu_trach: p.data.phu_trach_id,
+      p_khu_vuc: p.data.khu_vuc_id ?? null });
     if (error) return traLoi(res, error);
     res.json({ ok: true });
   });
