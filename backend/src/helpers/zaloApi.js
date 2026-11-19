@@ -47,6 +47,11 @@ function taoZalo({ env = process.env, goiMang = fetch } = {}) {
       const d = await goi(`${OPEN}/v2.0/oa/getoa`, { headers: { access_token: access } });
       return { id: String(d.data?.oa_id || ''), ten: String(d.data?.name || 'Zalo OA').slice(0, 200) };
     },
+    /** Tên hiển thị của người dùng Zalo (đã quan tâm / đã nhắn OA). */
+    async layTenKhach(access, userId) {
+      const d = await goi(`${OPEN}/v3.0/oa/user/detail?${new URLSearchParams({ data: JSON.stringify({ user_id: userId }) })}`, { headers: { access_token: access } });
+      return String(d.data?.display_name || '').trim() || null;
+    },
     async guiTin(access, userId, noiDung) {
       const d = await goi(`${OPEN}/v3.0/oa/message/cs`, {
         method: 'POST', headers: { access_token: access, 'Content-Type': 'application/json' },

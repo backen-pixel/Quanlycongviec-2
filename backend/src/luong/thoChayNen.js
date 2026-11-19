@@ -6,7 +6,7 @@
  * Chạy nhiều máy chủ cùng lúc vẫn an toàn: DB nhặt việc bằng FOR UPDATE SKIP LOCKED.
  */
 const nodemailer = require('nodemailer');
-const { xuLyTinVao } = require('./tinVao');
+const { xuLyTinVao, boSungTenKhach } = require('./tinVao');
 const { kiemTokenKenh } = require('./kiemKenh');
 const { guiTinRa } = require('./tinRa');
 
@@ -33,6 +33,7 @@ async function chayMotLuot({ db, guiEmail, appUrl }) {
   try { await xuLyTinVao({ db }); } catch (e) { console.error('Thợ chạy nền: tin vào lỗi:', e.message); }
   try { await guiTinRa({ db }); } catch (e) { console.error('Thợ chạy nền: gửi tin khách lỗi:', e.message); }
   try { await kiemTokenKenh({ db }); } catch (e) { console.error('Thợ chạy nền: kiểm token kênh lỗi:', e.message); }
+  try { await boSungTenKhach({ db }); } catch (e) { console.error('Thợ chạy nền: bổ sung tên khách lỗi:', e.message); }
 
   const { data, error } = await db.rpc('luong_chay_den_han', { p_toi_da: 50 });
   if (error) throw new Error(error.message);
