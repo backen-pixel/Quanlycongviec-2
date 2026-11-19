@@ -2,13 +2,16 @@
  * Tự động theo từng Trang / OA (033): trả lời tin đầu, giao lead cho người ít việc nhất trong vai trò, báo lead mới, tìm SĐT trong tin.
  * Chạy ngay khi tin về (DB, ghi_tin_khach). Sửa: quyền "Quản lý kết nối kênh".
  * Công tắc "Chạy tự động" (040): tạm dừng / chạy lại mọi mục của từng Trang hoặc tất cả; cài đặt từng mục giữ nguyên.
+ * Tiến trình (041): nhật ký từng việc tự động đã làm với khách (xong / bỏ qua + lý do / lỗi + lý do), tự tải lại khi có tin.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Save } from 'lucide-react';
 import clsx from 'clsx';
 import api, { loiCua } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { BaoLoi } from '../HuyHieu';
+import HopLoc from '../HopLoc';
+import { gioNgayVN } from '../../lib/dinhDang';
 import { kenhCua } from './kenh';
 
 const MUC = [['tra_loi_tin_dau', 'Trả lời tin đầu'], ['giao_nguoi', 'Tự giao người'], ['bao_lead_moi', 'Báo lead mới'], ['tim_sdt', 'Tìm SĐT']];
@@ -66,6 +69,67 @@ function ChayTuDong({ ds, xong }) {
           );
         })}
       </ul>
+    </section>
+  );
+}
+
+const VIEC = { chay: 'Chạy tự động', chuyen_lead: 'Chuyển lead', giao_nguoi: 'Tự giao người', tra_loi_tin_dau: 'Trả lời tin đầu',
+  bao_lead: 'Báo lead mới', tim_sdt: 'Tìm SĐT', lay_ten: 'Lấy tên khách' };
+const KET_QUA = { xong: ['Xong', 'bg-[#ecfdf5] text-[#065f46]'], bo_qua: ['Bỏ qua', 'bg-slate-100 text-slate-600'], loi: ['Lỗi', 'bg-[#fef2f2] text-[#991b1b]'] };
+
+/** Tiến trình: việc tự động đã làm (mới → cũ), lọc theo Trang. Tải lại khi có tin (gom 2 giây) + 20 giây một lần. */
+function TienTrinh({ congTyId, kenh, ds }) {
+  const [loc, setLoc] = useState('');
+  const [nk, setNk] = useState(null);
+  const [loi, setLoi] = useState('');
+  const lan = useRef(0);   // chỉ nhận phản hồi của lần tải mới nhất (đổi lọc nhanh không bị kết quả cũ đè)
+  const tai = useCallback(() => {
+    const so = ++lan.current;
+    return api.get('/ket-noi/nhat-ky-tu-dong', { params: { cong_ty_id: congTyId, kenh, ket_noi_id: loc || undefined } })
+      .then((r) => { if (so === lan.current) { setNk(r.data); setLoi(''); } })
+      .catch((e) => { if (so === lan.current) { setNk((x) => x ?? []); setLoi(loiCua(e)); } });
+  }, [congTyId, kenh, loc]);
+  useEffect(() => {
+    tai();
+    const h = setInterval(() => { if (!document.hidden) tai(); }, 20000);
+    let cho;
+    const khiDoi = () => { clearTimeout(cho); cho = setTimeout(tai, 2000); };   // tin dồn dập → một lần tải
+    window.addEventListener('hop-thu-doi', khiDoi);
+    return () => { clearInterval(h); clearTimeout(cho); window.removeEventListener('hop-thu-doi', khiDoi); };
+  }, [tai]);
+  const hien = nk || [];
+  const trangLoc = ds.find((k) => k.id === loc);
+  return (
+    <section className="the p-5">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <h3 className="flex-1 font-semibold">Tiến trình</h3>
+        <HopLoc khoa="tu-dong-tien-trinh" tieuDe="Lọc tiến trình" rong={300} onXoa={() => setLoc('')}
+          chip={trangLoc ? [{ khoa: 'trang', nhan: trangLoc.ten, bo: () => setLoc('') }] : []}>
+          <label className="block text-[13px]"><span className="nhan-truong">{kenhCua(kenh).donVi}</span>
+            <select value={loc} onChange={(e) => setLoc(e.target.value)} className="o-nhap !h-9 text-[13px]">
+              <option value="">Tất cả</option>
+              {ds.map((k) => <option key={k.id} value={k.id}>{k.ten}</option>)}</select></label>
+        </HopLoc>
+      </div>
+      <BaoLoi>{loi}</BaoLoi>
+      {nk === null ? <div className="h-24 animate-pulse rounded-lg bg-slate-100" /> : !hien.length ? (
+        <p className="py-6 text-center text-[13px] text-slate-500">Chưa có việc tự động nào.</p>
+      ) : (
+        <ol className="max-h-[480px] divide-y divide-slate-100 overflow-y-auto">
+          {hien.map((x) => {
+            const [nhanKq, mauKq] = KET_QUA[x.ket_qua] || [x.ket_qua, 'bg-slate-100 text-slate-600'];
+            return (
+              <li key={x.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2 text-[13px]">
+                <span className="w-28 shrink-0 text-xs tabular-nums text-slate-500">{gioNgayVN(x.luc)}</span>
+                <span className={clsx('shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold', mauKq)}>{nhanKq}</span>
+                <b className="shrink-0 font-semibold">{VIEC[x.viec] || x.viec}</b>
+                <span className="min-w-0 flex-1 break-words text-slate-700">{x.chi_tiet}</span>
+                <span className="w-full truncate text-xs text-slate-500 sm:w-auto sm:max-w-[40%]">{x.khach || '—'}{!loc && ` · ${x.trang}`}</span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
     </section>
   );
 }
@@ -137,6 +201,7 @@ export default function TuDong({ congTyId, kenh, duocSua }) {
         ? <p className="the p-6 text-center text-[13px] text-slate-500">Chưa nối {kenhCua(kenh).donVi} nào. Nối ở mục "Cài đặt" trước.</p>
         : <>
           <ChayTuDong ds={ds} xong={tai} />
+          <TienTrinh congTyId={congTyId} kenh={kenh} ds={ds} />
           <div className="grid gap-4 xl:grid-cols-2">{ds.map((k) => <MotKetNoi key={k.id} k={k} duocSua={duocSua} dsVaiTro={dsVaiTro} xong={tai} />)}</div>
         </>)}
     </div>

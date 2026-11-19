@@ -264,6 +264,19 @@ test('chạy tự động (040): PUT chay-tu-dong gửi danh sách (bỏ trùng)
   assert.strictEqual((await put({ ids: [A], chay: true, la: 1 })).status, 400, 'trường lạ');
 });
 
+test('nhật ký tự động (041): GET đọc theo công ty, lọc Trang; thiếu công ty → 400; id Trang rác → bỏ lọc', async (t) => {
+  const db = dbGia({ nhat_ky_tu_dong: [{ id: 1, viec: 'tim_sdt', ket_qua: 'xong' }] });
+  const url = await moMay(t, { db, quanTri: dbGia(), goiMang: mangGia([]) });
+  const KN = '40000000-0000-0000-0000-00000000000a';
+  assert.deepStrictEqual(await (await fetch(`${url}/nhat-ky-tu-dong?cong_ty_id=${CT}&ket_noi_id=${KN}&kenh=zalo`)).json(), [{ id: 1, viec: 'tim_sdt', ket_qua: 'xong' }]);
+  assert.deepStrictEqual(db.goi.at(-1), ['nhat_ky_tu_dong', { p_cong_ty: CT, p_ket_noi: KN, p_kenh: 'zalo', p_toi_da: 100 }]);
+  await fetch(`${url}/nhat-ky-tu-dong?cong_ty_id=${CT}&kenh=rac`);
+  assert.strictEqual(db.goi.at(-1)[1].p_kenh, null, 'kênh lạ → bỏ lọc');
+  await fetch(`${url}/nhat-ky-tu-dong?cong_ty_id=${CT}&ket_noi_id=rac`);
+  assert.strictEqual(db.goi.at(-1)[1].p_ket_noi, null);
+  assert.strictEqual((await fetch(`${url}/nhat-ky-tu-dong`)).status, 400);
+});
+
 test('kiemTrang: token đúng Trang + đăng ký app QLCV2 có messages; app khác / chưa đặt FB_APP_ID / token hỏng', async () => {
   const bang = (apps) => mangGia([
     ['/subscribed_apps', { data: apps }],

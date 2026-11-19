@@ -43,7 +43,7 @@ const DOC = { facebook: docFacebook, zalo: docZalo };
 const CHO_TEN_MS = 5000;   // tin đang chờ ghi: kênh chậm thì bỏ tên, không giữ tin lại
 const KY_TU_LA = /[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;   // điều khiển, đảo chiều chữ
 
-/** Hỏi tên khách trên kênh bằng token (mã hoá) của Trang / OA. Trả { ten } ; lỗi / quá giờ → { ten: null, loi }. */
+/** Hỏi tên khách trên kênh bằng token (mã hoá) của Trang / OA. Trả { ten } ; lỗi / quá giờ → { ten: null, loi: <lý do> }. */
 async function hoiTen({ db, env, goiMang, kenh, taiKhoan, ma, token }) {
   let hen;
   try {
@@ -61,13 +61,13 @@ async function hoiTen({ db, env, goiMang, kenh, taiKhoan, ma, token }) {
     return { ten: ten || null };
   } catch (e) {
     console.error(`Tên khách ${kenh}: không lấy được —`, e.message);
-    return { ten: null, loi: true };
+    return { ten: null, loi: String(e.message || e).slice(0, 300) };
   } finally { clearTimeout(hen); }
 }
 
-/** Ghi kết quả hỏi tên (null = đã hỏi, chưa được: DB hẹn 1 ngày). */
-async function datTen(db, kenh, taiKhoan, ma, ten) {
-  const r = await db.rpc('dat_ten_khach', { p_kenh: kenh, p_tai_khoan: taiKhoan, p_ma: ma, p_ten: ten });
+/** Ghi kết quả hỏi tên (null = đã hỏi, chưa được: DB hẹn 1 ngày) + lý do lỗi vào nhật ký tự động (041). */
+async function datTen(db, kenh, taiKhoan, ma, ten, loi = null) {
+  const r = await db.rpc('dat_ten_khach', { p_kenh: kenh, p_tai_khoan: taiKhoan, p_ma: ma, p_ten: ten, p_loi: loi });
   if (r.error) console.error('Tên khách: ghi lỗi:', r.error.message);
 }
 
@@ -84,10 +84,11 @@ async function xuLyTinVao({ db, toiDa = 50, env = process.env, goiMang = fetch }
       // khách lần đầu nhắn: DB trả token để hỏi tên (chưa chạy 038 / lỗi → bỏ qua, ghi như cũ)
       const can = env.KHOA_TOKEN_KENH ? await db.rpc('khach_can_ten', { p_kenh: p.p_kenh, p_tai_khoan: p.p_tai_khoan, p_ma: p.p_ma_khach }) : {};
       const hoi = Boolean(can.data);
-      if (hoi) p.p_ten_khach = (await hoiTen({ db, env, goiMang, kenh: p.p_kenh, taiKhoan: p.p_tai_khoan, ma: p.p_ma_khach, token: can.data })).ten;
+      const kq = hoi ? await hoiTen({ db, env, goiMang, kenh: p.p_kenh, taiKhoan: p.p_tai_khoan, ma: p.p_ma_khach, token: can.data }) : null;
+      if (kq) p.p_ten_khach = kq.ten;
       const r = await db.rpc('ghi_tin_khach', p);
       if (r.error) throw new Error(r.error.message);
-      if (hoi) await datTen(db, p.p_kenh, p.p_tai_khoan, p.p_ma_khach, p.p_ten_khach);
+      if (kq) await datTen(db, p.p_kenh, p.p_tai_khoan, p.p_ma_khach, kq.ten, kq.loi);
     } catch (e) { loi = e.message || String(e); }
     const x = await db.rpc('tin_vao_xong', { p_id: v.id, p_loi: loi });
     if (x.error) console.error('Thợ tin vào: báo kết quả lỗi:', x.error.message);
@@ -104,8 +105,8 @@ async function boSungTenKhach({ db, env = process.env, goiMang = fetch, toiDa = 
   for (const k of data || []) {
     if (hong.has(`${k.kenh}:${k.tai_khoan}`)) continue;
     const kq = await hoiTen({ db, env, goiMang, kenh: k.kenh, taiKhoan: k.tai_khoan, ma: k.ma, token: k.token });
-    if (kq.loi) { hong.add(`${k.kenh}:${k.tai_khoan}`); continue; }
-    await datTen(db, k.kenh, k.tai_khoan, k.ma, kq.ten);
+    await datTen(db, k.kenh, k.tai_khoan, k.ma, kq.ten, kq.loi);   // lỗi cũng ghi: nhật ký hiện lý do (vd Meta chưa duyệt quyền)
+    if (kq.loi) hong.add(`${k.kenh}:${k.tai_khoan}`);
   }
   return (data || []).length;
 }
