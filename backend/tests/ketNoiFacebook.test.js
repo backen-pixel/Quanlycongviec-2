@@ -248,6 +248,22 @@ test('cài đặt Trang (034, 037): PUT so-huu gửi đúng tham số (kèm khu 
   assert.strictEqual(db.goi.filter(([x]) => x === 'ket_noi_lua_chon').at(-1)[1].p_cong_ty, null, 'id rác → bỏ qua');
 });
 
+test('chạy tự động (040): PUT chay-tu-dong gửi danh sách (bỏ trùng) + bật/tắt; sai dạng → 400', async (t) => {
+  const db = dbGia({ dat_chay_tu_dong: 2 });
+  const url = await moMay(t, { db, quanTri: dbGia(), goiMang: mangGia([]) });
+  const A = '40000000-0000-0000-0000-00000000000a';
+  const B = '40000000-0000-0000-0000-00000000000b';
+  const put = (body) => fetch(`${url}/chay-tu-dong`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await put({ ids: [A, B, A], chay: false });
+  assert.strictEqual(r.status, 200);
+  assert.deepStrictEqual(await r.json(), { so: 2 });
+  assert.deepStrictEqual(db.goi.find(([x]) => x === 'dat_chay_tu_dong')[1], { p_ids: [A, B], p_chay: false });
+  assert.strictEqual((await put({ ids: [], chay: true })).status, 400, 'rỗng');
+  assert.strictEqual((await put({ ids: ['x'], chay: true })).status, 400, 'id sai');
+  assert.strictEqual((await put({ ids: [A], chay: 'co' })).status, 400, 'không phải bật/tắt');
+  assert.strictEqual((await put({ ids: [A], chay: true, la: 1 })).status, 400, 'trường lạ');
+});
+
 test('kiemTrang: token đúng Trang + đăng ký app QLCV2 có messages; app khác / chưa đặt FB_APP_ID / token hỏng', async () => {
   const bang = (apps) => mangGia([
     ['/subscribed_apps', { data: apps }],
