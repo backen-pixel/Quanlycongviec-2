@@ -56,6 +56,11 @@ function taoGraph({ env = process.env, goiMang = fetch } = {}) {
     async dangKyWebhook(idTrang, tokenTrang) {
       await goi(`/${encodeURIComponent(idTrang)}/subscribed_apps`, { method: 'POST', thamSo: { subscribed_fields: TRUONG_WEBHOOK.join(','), access_token: tokenTrang } });
     },
+    /** Tên khách theo PSID (User Profile API). App Live cần quyền nâng cao do Meta duyệt; thiếu quyền → Facebook báo lỗi. */
+    async layTenKhach(psid, tokenTrang) {
+      const d = await goi(`/${encodeURIComponent(psid)}`, { thamSo: { fields: 'name,first_name,last_name', access_token: tokenTrang } });
+      return (d.name || [d.first_name, d.last_name].filter(Boolean).join(' ')).trim() || null;
+    },
     /** Trả lời khách (Send API, trong khung 24 giờ). Trả message_id của Facebook. */
     async guiTin(psid, noiDung, tokenTrang) {
       const d = await goi('/me/messages', { method: 'POST', thamSo: {
