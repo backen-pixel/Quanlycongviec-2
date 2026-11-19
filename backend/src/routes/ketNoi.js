@@ -238,6 +238,17 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
     res.json({ so: data });
   });
 
+  // Nhật ký chạy tự động (041): việc tự động đã làm với khách — chỉ người quản lý kết nối của đơn vị (DB kiểm)
+  router.get('/nhat-ky-tu-dong', async (req, res) => {
+    const ct = Uuid.safeParse(req.query.cong_ty_id);
+    if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
+    const kn = Uuid.safeParse(req.query.ket_noi_id);
+    const kenh = ['facebook', 'zalo'].includes(req.query.kenh) ? req.query.kenh : null;   // 042: lọc kênh trong DB
+    const { data, error } = await req.db.rpc('nhat_ky_tu_dong', { p_cong_ty: ct.data, p_ket_noi: kn.success ? kn.data : null, p_kenh: kenh, p_toi_da: 100 });
+    if (error) return traLoi(res, error);
+    res.json(data);
+  });
+
   // Cài đặt từng Trang / OA (034): công ty sở hữu + người phụ trách. Quyền và ràng buộc do DB kiểm.
   router.get('/:id/lua-chon', async (req, res) => {
     if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });

@@ -28,7 +28,7 @@ test('khách mới Facebook: hỏi tên bằng token Trang đã giải mã, ghi 
   await xuLyTinVao({ db, env: ENV, goiMang });
   assert.match(goiMang.goi[0].url, /\/psid-1\?fields=name%2Cfirst_name%2Clast_name&access_token=tok-trang/);
   assert.strictEqual(tham(db, 'ghi_tin_khach')[0].p_ten_khach, 'Nguyễn Lan');
-  assert.deepStrictEqual(tham(db, 'dat_ten_khach')[0], { p_kenh: 'facebook', p_tai_khoan: 'P1', p_ma: 'psid-1', p_ten: 'Nguyễn Lan' });
+  assert.deepStrictEqual(tham(db, 'dat_ten_khach')[0], { p_kenh: 'facebook', p_tai_khoan: 'P1', p_ma: 'psid-1', p_ten: 'Nguyễn Lan', p_loi: null });
   assert.strictEqual(tham(db, 'tin_vao_xong')[0].p_loi, null);
 });
 
@@ -58,7 +58,8 @@ test('bổ sung tên khách cũ: Zalo user/detail bằng access token; Trang Fac
   const z = goiMang.goi.find((g) => g.url.includes('openapi.zalo.me'));
   assert.match(z.url, /\/v3\.0\/oa\/user\/detail\?data=%7B%22user_id%22%3A%22u-9%22%7D/);
   assert.strictEqual(z.headers.access_token, 'A1');
-  assert.deepStrictEqual(tham(db, 'dat_ten_khach').map((p) => [p.p_ma, p.p_ten]), [['u-9', 'Trần Hoa']], 'lỗi: không ghi (DB đã hẹn lúc nhặt)');
+  assert.deepStrictEqual(tham(db, 'dat_ten_khach').map((p) => [p.p_ma, p.p_ten, p.p_loi]), [['u-9', 'Trần Hoa', null], ['psid-2', null, 'x']],
+    'lỗi cũng ghi kèm lý do (nhật ký); psid-3 bỏ qua');
   assert.strictEqual(await boSungTenKhach({ db: dbGia(), env: {}, goiMang }), 0, 'chưa có KHOA_TOKEN_KENH: không làm gì');
 });
 
