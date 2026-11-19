@@ -37,12 +37,13 @@ export const NHOM_HAN = [['qua_han', 'Quá hạn', 'text-rose-600'], ['hom_nay',
 // Danh sách module theo công ty — dùng chung cho menu và trang module (một lần tải mỗi công ty).
 const cache = {};
 export function useModules(congTyId) {
-  const [ds, setDs] = useState(() => cache[congTyId] || null);
+  // nhớ danh sách thuộc công ty nào: vừa đổi công ty thì trả null (đang tải), không trả nhầm module của công ty cũ
+  const [st, setSt] = useState(() => ({ id: congTyId, ds: cache[congTyId] || null }));
   useEffect(() => {
     if (!congTyId) return;
-    if (cache[congTyId]) { setDs(cache[congTyId]); return; }
+    if (cache[congTyId]) { setSt({ id: congTyId, ds: cache[congTyId] }); return; }
     api.get('/ban-ghi/module', { params: { cong_ty_id: congTyId } })
-      .then((r) => { cache[congTyId] = r.data; setDs(r.data); }).catch(() => setDs([]));
+      .then((r) => { cache[congTyId] = r.data; setSt({ id: congTyId, ds: r.data }); }).catch(() => setSt({ id: congTyId, ds: [] }));
   }, [congTyId]);
-  return ds;
+  return st.id === congTyId ? st.ds : (cache[congTyId] || null);
 }
