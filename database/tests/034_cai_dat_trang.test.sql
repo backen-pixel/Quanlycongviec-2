@@ -67,11 +67,12 @@ do $$ declare r jsonb; begin
     raise exception 'LỖI: chọn đơn vị chung làm công ty sở hữu'; exception when raise_exception then if sqlerrm like 'LỖI%' then raise; end if; end;
   begin perform public.dat_so_huu_ket_noi('70000000-0000-0000-0000-000000034a01', null, '20000000-0000-0000-0000-000000034004');
     raise exception 'LỖI: người phụ trách không thuộc đơn vị nhận lead'; exception when raise_exception then if sqlerrm like 'LỖI%' then raise; end if; end;
-  perform public.dat_so_huu_ket_noi('70000000-0000-0000-0000-000000034a01', '10000000-0000-0000-0000-000000034c01', '20000000-0000-0000-0000-000000034003');
+  -- chưa chọn công ty sở hữu: người phụ trách thuộc đơn vị nhận lead (037: có công ty sở hữu thì lead tự chuyển — xem test 037)
+  perform public.dat_so_huu_ket_noi('70000000-0000-0000-0000-000000034a01', null, '20000000-0000-0000-0000-000000034003');
 end $$;
 reset role;
 do $$ begin
-  assert (select (cong_ty_so_huu_id, phu_trach_id) = ('10000000-0000-0000-0000-000000034c01'::uuid, '20000000-0000-0000-0000-000000034003'::uuid)
+  assert (select cong_ty_so_huu_id is null and phu_trach_id = '20000000-0000-0000-0000-000000034003'
           from public.ket_noi_kenh where id = '70000000-0000-0000-0000-000000034a01'), 'đã lưu';
 end $$;
 
@@ -88,6 +89,7 @@ do $$ begin
 end $$;
 
 -- ── Chia lead: công ty sở hữu đứng đầu, có cờ so_huu ──
+update public.ket_noi_kenh set cong_ty_so_huu_id = '10000000-0000-0000-0000-000000034c01' where id = '70000000-0000-0000-0000-000000034a01';
 select pg_temp.la('00000000-0000-0000-0000-000000034001');
 do $$ declare r jsonb; begin
   r := public.cong_ty_nhan_lead(pg_temp.v('the_a'));
@@ -96,6 +98,7 @@ do $$ declare r jsonb; begin
   assert not (r -> 1 ->> 'so_huu')::boolean, 'công ty khác không có cờ';
 end $$;
 reset role;
+update public.ket_noi_kenh set cong_ty_so_huu_id = null where id = '70000000-0000-0000-0000-000000034a01';
 
 -- ── Người phụ trách nghỉ ở Marketing → lead mới quay về tự giao người ít việc nhất ──
 update public.thanh_vien set den_ngay = current_date - 1 where nhan_vien_id = '20000000-0000-0000-0000-000000034003';

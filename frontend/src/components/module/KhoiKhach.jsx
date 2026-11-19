@@ -84,10 +84,27 @@ export function ChiaLead({ id, xong }) {
 export function KhoiHoiThoai({ id, lanTai }) {
   const [ds, setDs] = useState(null);
   const [loi, setLoi] = useState('');
+  const [chu, setChu] = useState('');
+  const [dang, setDang] = useState(false);
+  const [lan, setLan] = useState(0);
   useEffect(() => {
     setLoi('');
     api.get(`/ban-ghi/${id}/hoi-thoai`).then((r) => setDs(r.data)).catch((e) => { setDs([]); setLoi(loiCua(e)); });
-  }, [id, lanTai]);
+  }, [id, lanTai, lan]);
+  // hội thoại đang gắn với thẻ này (037: lead chuyển sang CRM mang theo hội thoại) → trả lời khách ngay trên thẻ
+  const htId = ds?.findLast((t) => t.cua_the)?.hoi_thoai_id;
+  useEffect(() => {   // realtime (035): tin mới của hội thoại này → tải lại
+    const xuLy = (e) => { if (ds?.some((t) => t.hoi_thoai_id === e.detail?.hoi_thoai_id)) setLan((x) => x + 1); };
+    window.addEventListener('hop-thu-doi', xuLy);
+    return () => window.removeEventListener('hop-thu-doi', xuLy);
+  }, [ds]);
+  async function gui(e) {
+    e.preventDefault();
+    if (!chu.trim()) return;
+    setDang(true); setLoi('');
+    try { await api.post(`/hop-thu/${htId}/gui`, { noi_dung: chu.trim() }); setChu(''); setLan((x) => x + 1); } catch (err) { setLoi(loiCua(err)); }
+    setDang(false);
+  }
 
   return (
     <div className="the p-4">
@@ -113,6 +130,15 @@ export function KhoiHoiThoai({ id, lanTai }) {
             </li>
           ))}
         </ol>
+      )}
+      {htId && (
+        <form onSubmit={gui} className="mt-3 flex items-end gap-2 border-t border-slate-200 pt-3">
+          <label className="min-w-0 flex-1"><span className="sr-only">Tin nhắn trả lời</span>
+            <textarea rows={2} value={chu} onChange={(e) => setChu(e.target.value)} maxLength={2000} placeholder="Nhập tin trả lời khách…"
+              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!dang) e.currentTarget.form.requestSubmit(); } }}
+              className="o-nhap !h-auto resize-none py-2" /></label>
+          <button disabled={dang || !chu.trim()} className="nut nut-chinh">{dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}Gửi</button>
+        </form>
       )}
     </div>
   );
