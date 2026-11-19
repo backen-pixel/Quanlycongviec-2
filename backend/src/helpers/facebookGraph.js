@@ -56,10 +56,25 @@ function taoGraph({ env = process.env, goiMang = fetch } = {}) {
     async dangKyWebhook(idTrang, tokenTrang) {
       await goi(`/${encodeURIComponent(idTrang)}/subscribed_apps`, { method: 'POST', thamSo: { subscribed_fields: TRUONG_WEBHOOK.join(','), access_token: tokenTrang } });
     },
-    /** Tên khách theo PSID (User Profile API). App Live cần quyền nâng cao do Meta duyệt; thiếu quyền → Facebook báo lỗi. */
-    async layTenKhach(psid, tokenTrang) {
-      const d = await goi(`/${encodeURIComponent(psid)}`, { thamSo: { fields: 'name,first_name,last_name', access_token: tokenTrang } });
-      return (d.name || [d.first_name, d.last_name].filter(Boolean).join(' ')).trim() || null;
+    /**
+     * Tên khách theo PSID. 1) User Profile API — cần Meta duyệt "Business Asset User Profile Access";
+     * 2) không được thì đọc người tham gia hội thoại của Trang (/{page}/conversations?user_id=) — chỉ cần pages_messaging.
+     * Cả hai không ra tên → ném lỗi của cách 1.
+     */
+    async layTenKhach(psid, tokenTrang, idTrang) {
+      try {
+        const d = await goi(`/${encodeURIComponent(psid)}`, { thamSo: { fields: 'name,first_name,last_name', access_token: tokenTrang } });
+        const ten = (d.name || [d.first_name, d.last_name].filter(Boolean).join(' ')).trim();
+        if (ten) return ten;
+        throw new Error('Facebook không trả tên');
+      } catch (loi1) {
+        if (!idTrang) throw loi1;
+        const d = await goi(`/${encodeURIComponent(idTrang)}/conversations`,
+          { thamSo: { platform: 'messenger', user_id: psid, fields: 'participants', access_token: tokenTrang } }).catch(() => null);
+        const nguoi = d?.data?.flatMap((h) => h.participants?.data || []).find((p) => String(p.id) === String(psid));
+        if (nguoi?.name) return String(nguoi.name);
+        throw loi1;
+      }
     },
     /** Trả lời khách (Send API, trong khung 24 giờ). Trả message_id của Facebook. */
     async guiTin(psid, noiDung, tokenTrang) {

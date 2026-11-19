@@ -14,7 +14,7 @@ function MotKetNoi({ k, duocSua, dsVaiTro, xong }) {
   const [f, setF] = useState({
     tra_loi: Boolean(td.tra_loi_tin_dau?.bat), noi_dung: td.tra_loi_tin_dau?.noi_dung || 'Cảm ơn anh/chị đã nhắn tin. Nhân viên sẽ phản hồi trong ít phút ạ.',
     giao: Boolean(td.giao_nguoi?.bat), vai_tro: td.giao_nguoi?.vai_tro || 'nhan_vien',
-    bao: Boolean(td.bao_lead_moi), sdt: Boolean(td.tim_sdt),
+    bao: Boolean(td.bao_lead_moi), sdt: Boolean(td.tim_sdt), sdt_trang: (td.sdt_trang || []).join(', '),
   });
   const [loi, setLoi] = useState('');
   const [tb, setTb] = useState('');
@@ -26,7 +26,8 @@ function MotKetNoi({ k, duocSua, dsVaiTro, xong }) {
     try {
       await api.put(`/ket-noi/${k.id}/tu-dong`, { tu_dong: {
         tra_loi_tin_dau: { bat: f.tra_loi, noi_dung: f.noi_dung.trim() }, giao_nguoi: { bat: f.giao, vai_tro: f.vai_tro },
-        bao_lead_moi: f.bao, tim_sdt: f.sdt } });
+        bao_lead_moi: f.bao, tim_sdt: f.sdt, // đã tắt tìm SĐT: ô ẩn → giữ danh sách đã lưu, không gửi chữ đang ẩn
+        sdt_trang: f.sdt ? f.sdt_trang.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean) : (td.sdt_trang || []) } });
       setTb('Đã lưu tự động'); xong();
     } catch (e) { setLoi(loiCua(e)); }
     setDang(false);
@@ -49,6 +50,8 @@ function MotKetNoi({ k, duocSua, dsVaiTro, xong }) {
           <span><b className="font-semibold">Báo lead mới</b></span></label>
         <label className={dong}><input type="checkbox" checked={f.sdt} onChange={bat('sdt')} className="mt-0.5 size-4" />
           <span><b className="font-semibold">Tìm SĐT trong tin nhắn</b></span></label>
+        {f.sdt && <input value={f.sdt_trang} onChange={(e) => setF({ ...f, sdt_trang: e.target.value })} maxLength={400}
+          placeholder="SĐT của Trang / shop, cách nhau dấu phẩy" aria-label="SĐT của Trang / shop (không lấy làm số khách)" className="o-nhap !h-9 text-[13px]" />}
       </fieldset>
       <div className="mt-3 space-y-2"><BaoLoi>{loi}</BaoLoi>{tb && <p role="status" className="rounded border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-2 text-[13px] text-[#065f46]">{tb}</p>}</div>
       {duocSua && <div className="mt-3 flex justify-end"><button onClick={luu} disabled={dang} className="nut nut-chinh">{dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Save className="size-4" aria-hidden />}Lưu tự động</button></div>}
