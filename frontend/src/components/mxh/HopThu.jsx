@@ -161,7 +161,16 @@ export default function HopThu({ congTyId, kenh, moBanDau }) {
       .then((r) => { if (so === lan.current.ds) { setDs(r.data); setLoi(''); } })
       .catch((e) => { if (so === lan.current.ds) { setDs((x) => x ?? false); setLoi(loiCua(e)); } });   // false = chưa tải được lần nào: chỉ hiện lỗi
   }, [congTyId, kenh, tim, chuaDoc, ketNoi, congTyNhan, lead]);  // eslint-disable-line react-hooks/exhaustive-deps
-  useTaiDinhKy(tai, [tai]);
+  // tin realtime dồn dập (nhiều Trang / nhiều người mở) → tối đa một lần tải mỗi 1,5 giây, dùng bộ lọc mới nhất lúc tải
+  const hen = useRef(null);
+  const taiMoi = useRef(tai);
+  taiMoi.current = tai;
+  const taiGom = useCallback(() => {
+    if (hen.current) return;   // đã hẹn: tin sau gộp vào lần tải đó
+    hen.current = setTimeout(() => { hen.current = null; taiMoi.current(); }, 1500);
+  }, []);
+  useEffect(() => () => clearTimeout(hen.current), []);
+  useTaiDinhKy(tai, [tai], () => true, taiGom);
   const taiTs = useCallback(() => {
     const so = ++lan.current.ts;
     return api.get('/hop-thu/thong-so', { params: { cong_ty_id: congTyId, kenh, ...loc } })
