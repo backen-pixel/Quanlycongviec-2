@@ -139,6 +139,7 @@ export default function HopThu({ congTyId, kenh, moBanDau }) {
                     <span className={clsx('block truncate text-[13px]', h.chua_doc ? 'text-navy-900' : 'text-slate-500')}>
                       {h.tin_cuoi ? <>{h.tin_cuoi.chieu === 'ra' && 'Bạn: '}{h.tin_cuoi.noi_dung || (h.tin_cuoi.co_tep ? 'Tệp / ảnh' : '')}</> : '—'}</span>
                     {h.the?.ket_thuc && <Nhan mau="xam">Đã chia / kết thúc</Nhan>}
+                    {!h.the?.id && <Nhan mau="xam">Chưa có lead</Nhan>}
                   </span>
                   <span className="shrink-0 text-xs text-slate-500">{gioNgayVN(h.luc)}</span>
                 </button>
