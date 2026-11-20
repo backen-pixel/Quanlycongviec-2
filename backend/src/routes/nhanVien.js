@@ -319,6 +319,20 @@ router.post('/:id/chuyen-cong-tac', async (req, res) => {
   res.json({ ok: true });
 });
 
+// Chuyển HẲN sang công ty khác trong MỘT giao dịch (353): mở vị trí ở công ty mới từ ngày hiệu lực và đóng mọi vị trí ở công ty khác
+// cùng hệ sinh thái vào ngày hôm trước. Cùng dữ liệu vào như /chuyen-cong-tac (cong_ty_id = công ty MỚI).
+router.post('/:id/chuyen-cong-ty', async (req, res) => {
+  const p = Chuyen.safeParse(req.body);
+  if (!p.success || !Uuid.safeParse(req.params.id).success) return res.status(400).json({ loi: p.error?.issues[0].message || 'Dữ liệu không hợp lệ' });
+  const d = p.data;
+  const { error } = await req.db.rpc('chuyen_han_cong_ty', {
+    p_nv: req.params.id, p_cong_ty_moi: d.cong_ty_id, p_ngay: d.ngay, p_phong_ban: d.phong_ban_id ?? null, p_khu_vuc: d.khu_vuc_id ?? null,
+    p_chuc_danh: d.chuc_danh_id ?? null, p_vai_tro: d.vai_tro, p_quan_ly: d.quan_ly_id ?? null, p_ly_do: d.ly_do ?? null,
+  });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
 router.post('/:id/chinh-thuc', async (req, res) => {
   if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });
   const { error } = await req.db.rpc('xac_nhan_chinh_thuc', { p_nv: req.params.id });
