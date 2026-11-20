@@ -14,6 +14,7 @@ const Anthropic = require('@anthropic-ai/sdk').default || require('@anthropic-ai
 const { THEO_TEN, DINH_NGHIA, docViec, che } = require('../ai/congCu');
 const { manHinh } = require('../ai/huongDan');
 const { traLoi } = require('../helpers/loiSupabase');
+const ghiSo = require('../ai/ghiSo');
 
 const router = express.Router();
 const MO_HINH = process.env.AI_MO_HINH || 'claude-opus-5-5';
@@ -119,9 +120,9 @@ router.post('/tro-chuyen', async (req, res) => {
   }
 
   const tong = dung.vao + dung.ra + dung.cacheGhi + Math.round(dung.cacheDoc / 10);
-  await req.db.rpc('ai_ghi_su_dung', {
-    p_cong_ty: congTyId, p_mo_hinh: MO_HINH, p_vao: dung.vao, p_ra: dung.ra, p_cache_doc: dung.cacheDoc, p_cache_ghi: dung.cacheGhi,
-    p_cong_cu: congCu, p_cau_hoi: lichSu.at(-1).noi_dung, p_loi: loiCuoi || (dong ? 'người dùng đóng giữa chừng' : null),
+  await ghiSo.ghi({
+    congTyId, nhanVienId: bd.data.nhan_vien_id, moHinh: MO_HINH, vao: dung.vao, ra: dung.ra, cacheDoc: dung.cacheDoc, cacheGhi: dung.cacheGhi,
+    congCu, cauHoi: lichSu.at(-1).noi_dung, loi: loiCuoi || (dong ? 'người dùng đóng giữa chừng' : null), nhan: 'AI trò chuyện',
   });
   if (loiCuoi) gui('loi', { loi: loiCuoi });
   gui('xong', { token: tong });
@@ -170,10 +171,10 @@ router.post('/viet', async (req, res) => {
     if (msg.stop_reason === 'refusal' || !chu) loiCuoi = 'Trợ lý không viết được cho việc này.';
   } catch (e) { loiCuoi = loiAi(e); }
 
-  await req.db.rpc('ai_ghi_su_dung', {
-    p_cong_ty: viec.cong_ty_id, p_mo_hinh: MO_HINH, p_vao: u.input_tokens || 0, p_ra: u.output_tokens || 0,
-    p_cache_doc: u.cache_read_input_tokens || 0, p_cache_ghi: u.cache_creation_input_tokens || 0,
-    p_cong_cu: [`viet_${kieu}`], p_cau_hoi: `[${kieu}] #${viec.viec.so}${y ? ` — ${y.slice(0, 200)}` : ''}`, p_loi: loiCuoi,
+  await ghiSo.ghi({
+    congTyId: viec.cong_ty_id, nhanVienId: bd.data.nhan_vien_id, moHinh: MO_HINH, vao: u.input_tokens || 0, ra: u.output_tokens || 0,
+    cacheDoc: u.cache_read_input_tokens || 0, cacheGhi: u.cache_creation_input_tokens || 0,
+    congCu: [`viet_${kieu}`], cauHoi: `[${kieu}] #${viec.viec.so}${y ? ` — ${y.slice(0, 200)}` : ''}`, loi: loiCuoi, nhan: 'AI viết hộ',
   });
   if (loiCuoi) return res.status(502).json({ loi: loiCuoi });
   res.json({ chu });

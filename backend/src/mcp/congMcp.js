@@ -35,6 +35,7 @@ function khoaCongMcp() {
   return huaKhoa;
 }
 const { THEO_TEN, DINH_NGHIA, docViec, che } = require('../ai/congCu');
+const ghiSo = require('../ai/ghiSo');
 const { bo } = require('../ai/huongDan');
 
 const router = express.Router();
@@ -110,21 +111,22 @@ async function goiCongCu(req, ten, thamSo) {
   const p = cc.schema.safeParse(vao);
   if (!p.success) return { loi: `Tham số không hợp lệ: ${p.error.issues[0]?.message}` };
   const db = req.db;
-  let congTyId = null; let viec = null; let loi = null; let text = null;
+  let congTyId = null; let viec = null; let loi = null; let text = null; let nhanVienId = null;
   try {
     if (cc.khongCongTy) return { text: await cc.chay({ db }) };
     if (cc.congTyTheoViec) { viec = await docViec({ db }, p.data.id); congTyId = viec.cong_ty_id; }
     else congTyId = (await chonCongTy(db, tenCongTy)).id;
     const bd = await db.rpc('ai_bat_dau', { p_cong_ty: congTyId });
     if (bd.error) return { loi: bd.error.message };
+    nhanVienId = bd.data.nhan_vien_id;
     text = che(await cc.chay({ db, congTyId, toi: bd.data.nhan_vien_id, congTy: bd.data.cong_ty }, p.data, viec)); // che SĐT mọi công cụ
   } catch (e) { loi = e.message || String(e); }
-  if (congTyId) {
-    const g = await db.rpc('ai_ghi_su_dung', {
-      p_cong_ty: congTyId, p_mo_hinh: `mcp${req.mayKhach ? `:${req.mayKhach.slice(0, 8)}` : ''}`, p_vao: 0, p_ra: 0, p_cache_doc: 0, p_cache_ghi: 0,
-      p_cong_cu: [ten], p_cau_hoi: ra(thamSo || {}).slice(0, 500), p_loi: loi,
+  // chỉ ghi khi ai_bat_dau đã xác minh người + công ty (nhanVienId có giá trị)
+  if (congTyId && nhanVienId) {
+    await ghiSo.ghi({
+      congTyId, nhanVienId, moHinh: `mcp${req.mayKhach ? `:${req.mayKhach.slice(0, 8)}` : ''}`,
+      congCu: [ten], cauHoi: ra(thamSo || {}).slice(0, 500), loi, nhan: 'MCP',
     });
-    if (g.error) console.error('MCP ghi sổ:', g.error.message);
   }
   return loi ? { loi } : { text };
 }

@@ -220,7 +220,12 @@ const CONG_CU = [
     schema: z.object({}),
     async chay(ctx) {
       if (!ctx.banGhiId) return 'Người hỏi không mở việc nào trên màn hình. Hãy dùng tim_viec hoặc hỏi họ việc nào.';
-      return che(ra((await docViec(ctx, ctx.banGhiId)).viec));
+      // ban_ghi_id do client gửi: thẻ phải thuộc đúng công ty đã qua ai_bat_dau (công ty khác có thể tắt AI) — B11 / AI-4
+      const v = await docViec(ctx, ctx.banGhiId);
+      if (v.cong_ty_id !== ctx.congTyId) return 'Việc đang mở thuộc công ty khác — chuyển công ty rồi hỏi lại.';
+      // liên kết quy trình sang công ty khác cũng không đưa cho AI (lien_ket chỉ có tên công ty, so với tên đã qua ai_bat_dau)
+      v.viec.quy_trinh = v.viec.quy_trinh.filter((x) => x.cong_ty === ctx.congTy);
+      return che(ra(v.viec));
     },
   },
 ];

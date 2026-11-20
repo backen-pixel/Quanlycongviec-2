@@ -4,6 +4,7 @@ const assert = require('node:assert');
 const app = require('../src/server');
 const { goiCongCu, CONG_CU } = require('../src/mcp/congMcp');
 const { claims } = require('../src/middleware/auth');
+const ghiSo = require('../src/ai/ghiSo');
 
 function dbGia({ congTy, aiBatDauLoi } = {}) {
   const goi = [];
@@ -38,6 +39,9 @@ test('danh mục: chỉ đọc, có ds_cong_ty + chi_tiet_viec, bỏ viec_dang_m
   }
 });
 
+const sổ = [];
+ghiSo.nho.quanTri = () => ({ rpc: async (t, p) => { sổ.push([t, p]); return { data: null }; } });
+
 test('thuộc nhiều công ty mà không nêu → báo chọn; nêu tên không dấu vẫn khớp; ghi sổ mcp + id ứng dụng', async () => {
   let db = dbGia({ congTy: HAI_CONG_TY });
   const k1 = await goiCongCu({ db, mayKhach: 'abcdef12-3456' }, 'phep_cua_toi', {});
@@ -47,7 +51,9 @@ test('thuộc nhiều công ty mà không nêu → báo chọn; nêu tên không
   const k2 = await goiCongCu({ db, mayKhach: 'abcdef12-3456' }, 'phep_cua_toi', { cong_ty: 'van phu thanh' });
   assert.strictEqual(k2.text, '{"con_lai":7}');
   assert.deepStrictEqual(db.goi.find(([t]) => t === 'ai_bat_dau')[1], { p_cong_ty: 'c2' });
-  const so = db.goi.find(([t]) => t === 'ai_ghi_su_dung')[1];
+  assert.ok(!db.goi.some(([t]) => t === 'ai_ghi_su_dung'), 'không ghi sổ bằng token người dùng (355)');
+  const so = sổ.find(([t]) => t === 'ai_ghi_su_dung')[1];
+  assert.deepStrictEqual([so.p_cong_ty, so.p_nhan_vien], ['c2', 'nv1'], 'người + công ty lấy từ ai_bat_dau');
   assert.strictEqual(so.p_mo_hinh, 'mcp:abcdef12');
   assert.deepStrictEqual(so.p_cong_cu, ['phep_cua_toi']);
   assert.strictEqual(so.p_vao + so.p_ra, 0);
