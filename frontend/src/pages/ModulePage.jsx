@@ -91,7 +91,7 @@ export default function ModulePage() {
   useEffect(() => { setDs(null); setLoi(''); tai(); }, [tai]);
   useEffect(() => { if (congTy) api.get('/ban-ghi/nguoi', { params: { cong_ty_id: congTy.id } }).then((r) => setNguoiDs(r.data)).catch(() => {}); }, [congTy]);
   useEffect(() => { setLoc('tat_ca'); setTim(''); }, [ma]);
-  useEffect(() => { setChon([]); }, [ma, loc, tim, che]);
+  useEffect(() => { setChon([]); }, [ma, loc, tim, che, congTy?.id]);   // đổi công ty: bỏ chọn (không thao tác nhầm thẻ công ty cũ)
 
   const homnay = homNay();
   const dem = useMemo(() => {
@@ -179,7 +179,7 @@ export default function ModulePage() {
       </div>}
       <BaoLoi>{loi}</BaoLoi>
 
-      {che === 'overview' ? <TongQuan congTyId={congTy.id} moduleId={module.id} onMo={moBg} /> : !ds ? <div className="h-72 animate-pulse rounded-xl bg-slate-100" /> : (
+      {che === 'overview' ? <TongQuan congTyId={congTy.id} moduleId={module.id} laCrm={ma === 'crm'} onMo={moBg} /> : !ds ? <div className="h-72 animate-pulse rounded-xl bg-slate-100" /> : (
         <div className="mt-2 min-w-0 flex-1">
           {che === 'kanban' && <Kanban buoc={module.buoc} ds={loc_} hienKetThuc={loc === 'ket_thuc'} onMo={moBg} onChuyen={chuyenNhanh} onTao={taoNhanh} coTao={coTao && loc === 'tat_ca'} />}
 

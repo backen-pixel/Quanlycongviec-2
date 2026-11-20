@@ -26,7 +26,7 @@ function Thanh({ nhan, so, toiDa, phu, mau = 'bg-accent-600', dam }) {
   );
 }
 
-export default function TongQuan({ congTyId, moduleId, onMo }) {
+export default function TongQuan({ congTyId, moduleId, laCrm, onMo }) {
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
   useEffect(() => {
@@ -40,7 +40,8 @@ export default function TongQuan({ congTyId, moduleId, onMo }) {
   if (d === null) return <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">{[1, 2, 3, 4].map((i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-100" />)}</div>;
   if (d === false) return <BaoLoi>{loi}</BaoLoi>;
 
-  const tien = (v) => (d.xem_tien && v != null ? `${tienGon(v)} đ` : null);
+  // chỉ thấy tiền một phần thẻ (vd quản lý: tiền của mình, thẻ của cả nhóm) → ghi rõ, không để tưởng là tổng đủ
+  const tien = (v) => (d.xem_tien && v != null ? `${tienGon(v)} đ${d.tien_mot_phan ? ' (một phần)' : ''}` : null);
   const chuaGiao = (d.theo_nguoi || []).find((x) => !x.id)?.mo || 0;
   const dangChay = (d.theo_buoc || []).filter((b) => b.loai !== 'thang' && b.loai !== 'huy');
   const ketThuc = (d.theo_buoc || []).filter((b) => b.loai === 'thang' || b.loai === 'huy');
@@ -57,8 +58,8 @@ export default function TongQuan({ congTyId, moduleId, onMo }) {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <TheSo nhan="Mới 7 ngày" so={d.moi_7_ngay} icon={UserPlus} tong="lam" />
         <TheSo nhan="Đang xử lý" so={d.mo} icon={Clock} tong="vang" phu={tien(d.mo_gia_tri)} />
-        <TheSo nhan="Đã chốt tháng này" so={d.chot_thang_nay} icon={CheckCircle2} tong="xanh" phu={tien(d.chot_thang_nay_gia_tri) || `${d.thua_thang_nay} thua`} />
-        <TheSo nhan="Tỉ lệ chốt 90 ngày" so={d.ti_le_chot_90 ?? '—'} donVi={d.ti_le_chot_90 != null ? '%' : ''} icon={Percent} tong="tim" />
+        <TheSo nhan={laCrm ? 'Đã chốt tháng này' : 'Hoàn thành tháng này'} so={d.chot_thang_nay} icon={CheckCircle2} tong="xanh" phu={tien(d.chot_thang_nay_gia_tri) || `${d.thua_thang_nay} thua`} />
+        <TheSo nhan={laCrm ? 'Tỉ lệ chốt 90 ngày' : 'Tỉ lệ hoàn thành 90 ngày'} so={d.ti_le_chot_90 ?? '—'} donVi={d.ti_le_chot_90 != null ? '%' : ''} icon={Percent} tong="tim" />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -88,7 +89,7 @@ export default function TongQuan({ congTyId, moduleId, onMo }) {
 
         <div className="space-y-4">
           <section className="the space-y-3 p-5">
-            <h3 className="font-semibold">Nguồn lead <span className="font-normal text-slate-500">30 ngày</span></h3>
+            <h3 className="font-semibold">{laCrm ? 'Nguồn lead' : 'Nguồn'} <span className="font-normal text-slate-500">30 ngày</span></h3>
             {(d.theo_nguon || []).length ? d.theo_nguon.map((x) => (
               <Thanh key={x.nguon} nhan={NGUON[x.nguon] || x.nguon} so={x.so} toiDa={toiDaNguon} />
             )) : <p className="text-[13px] text-slate-500">Chưa có thẻ mới.</p>}

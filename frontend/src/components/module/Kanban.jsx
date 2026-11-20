@@ -48,13 +48,13 @@ export function TheBanGhi({ b, onMo, keo }) {
         {kenh.length > 0 && <HuyHieuKenh kenh={kenh} chuaDoc={b.tin_chua_doc || 0} />}
         <div className="min-w-0 flex-1">
           <div className="flex items-start gap-1.5">
-            <p className="line-clamp-2 flex-1 text-[13.5px] font-semibold leading-5 text-slate-900">{ten}</p>
+            <span className="line-clamp-2 block flex-1 text-[13.5px] font-semibold leading-5 text-slate-900">{ten}</span>
             {b.uu_tien === 'cao' && mo && <Flag className="mt-0.5 size-3.5 shrink-0 fill-rose-500 text-rose-500" aria-label="Ưu tiên cao" />}
           </div>
-          {sdt && <p className="so mt-0.5 text-[12.5px] text-slate-500">{sdt}</p>}
+          {sdt && <span className="so mt-0.5 block text-[12.5px] text-slate-500">{sdt}</span>}
         </div>
       </div>
-      {b.gia_tri != null && <p className="so mt-2.5 text-[15px] font-semibold tracking-tight text-slate-900">{Number(b.gia_tri).toLocaleString('vi-VN')} <span className="text-[12px] font-medium text-slate-400">đ</span></p>}
+      {b.gia_tri != null && <span className="so mt-2.5 block text-[15px] font-semibold tracking-tight text-slate-900">{Number(b.gia_tri).toLocaleString('vi-VN')} <span className="text-[12px] font-medium text-slate-400">đ</span></span>}
       <div className="mt-3 flex items-center gap-3 border-t border-slate-100 pt-2.5 text-[12px] text-slate-500">
         {b.han_chot && <span className={clsx('so inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium', mauHan)} title="Hạn chót">
           <CalendarClock className="size-3.5" aria-hidden />{mo && han === 'hom_nay' ? 'Hôm nay' : ngayVN(b.han_chot)}</span>}

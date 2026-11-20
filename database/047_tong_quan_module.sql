@@ -12,21 +12,28 @@ declare v_ma text; kq jsonb; v_tien boolean;
         v_thang timestamptz := date_trunc('month', now() at time zone 'Asia/Ho_Chi_Minh') at time zone 'Asia/Ho_Chi_Minh';
         v_homnay date := (now() at time zone 'Asia/Ho_Chi_Minh')::date;
 begin
-  select ma into v_ma from public.module where id = p_module;
+  -- module phải thuộc HST của công ty (không đọc cấu hình giai đoạn của HST khác)
+  select ma into v_ma from public.module where id = p_module
+    and he_sinh_thai_id = (select he_sinh_thai_id from public.cong_ty where id = p_cong_ty);
   if v_ma is null or not public.co_quyen(p_cong_ty, v_ma || '.xem') then raise exception 'Không có quyền xem module này' using errcode = '42501'; end if;
 
   with tq_the as materialized (
-    select b.id, b.so, b.tieu_de, b.buoc_id, mb.loai, b.phu_trach_id, b.han_chot, b.tao_luc, b.ket_thuc_luc, d.nguon,
-           case when public.pham_vi_ban_ghi(b.cong_ty_id, v_ma || '.xem_nhay_cam', b.id, b.phu_trach_id, b.phong_ban_id, b.khu_vuc_id)
-                then nc.gia_tri end gia_tri
-    from public.ban_ghi b
-    join public.module_buoc mb on mb.id = b.buoc_id
-    left join public.ban_ghi_nhay_cam nc on nc.ban_ghi_id = b.id
-    left join public.doi_tac d on d.id = b.doi_tac_id
-    where b.cong_ty_id = p_cong_ty and b.module_id = p_module
-      and public.pham_vi_ban_ghi(b.cong_ty_id, v_ma || '.xem', b.id, b.phu_trach_id, b.phong_ban_id, b.khu_vuc_id))
+    select x.*, case when x.duoc_tien then nc.gia_tri end gia_tri
+    from (
+      select b.id, b.so, b.tieu_de, b.buoc_id, mb.loai, b.phu_trach_id, b.han_chot, b.tao_luc, b.ket_thuc_luc, d.nguon,
+             public.pham_vi_ban_ghi(b.cong_ty_id, v_ma || '.xem_nhay_cam', b.id, b.phu_trach_id, b.phong_ban_id, b.khu_vuc_id) duoc_tien
+      from public.ban_ghi b
+      join public.module_buoc mb on mb.id = b.buoc_id
+      left join public.doi_tac d on d.id = b.doi_tac_id
+      where b.cong_ty_id = p_cong_ty and b.module_id = p_module
+        -- chỉ thẻ có thể vào một chỉ số (đang mở / kết thúc từ mốc sớm nhất / tạo 30 ngày) — bỏ lịch sử cũ trước khi kiểm phạm vi
+        and (b.ket_thuc_luc is null or b.ket_thuc_luc >= least(v_thang, v_nay - interval '89 days') or b.tao_luc >= v_nay - interval '29 days')
+        and public.pham_vi_ban_ghi(b.cong_ty_id, v_ma || '.xem', b.id, b.phu_trach_id, b.phong_ban_id, b.khu_vuc_id)) x
+    left join public.ban_ghi_nhay_cam nc on nc.ban_ghi_id = x.id)
   select jsonb_build_object(
-    'xem_tien', (select coalesce(bool_or(gia_tri is not null), false) from tq_the),
+    'xem_tien', (select coalesce(bool_or(duoc_tien), false) from tq_the),
+    -- thấy tiền chỉ một phần thẻ (vd quản lý: thấy thẻ cấp dưới, tiền chỉ của mình) → giao diện ghi "một phần"
+    'tien_mot_phan', (select coalesce(bool_or(duoc_tien) and bool_or(not duoc_tien), false) from tq_the),
     'mo', (select count(*) from tq_the where ket_thuc_luc is null),
     'mo_gia_tri', (select sum(gia_tri) from tq_the where ket_thuc_luc is null),
     'moi_7_ngay', (select count(*) from tq_the where tao_luc >= v_nay - interval '6 days'),

@@ -68,4 +68,29 @@ do $$ begin
     exception when insufficient_privilege then null; end;
 end $$;
 reset role;
+
+-- ── QT gửi module của HST khác → lỗi quyền (không lộ cấu hình giai đoạn HST khác) ──
+select pg_temp.la('00000000-0000-0000-0000-000000047001');
+do $$ begin
+  begin perform public.tong_quan_module('10000000-0000-0000-0000-000000047c01',
+    (select id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-000000047a02' and ma = 'crm'));
+    raise exception 'LỖI: đọc được module HST khác'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+
+-- ── Nhân viên phạm vi hẹp: chỉ thấy thẻ mình phụ trách (B), không thấy tiêu đề / số / tiền thẻ khác ──
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000047003', 'u4703@t.local');
+insert into public.nhan_vien (id, he_sinh_thai_id, auth_user_id, ho_ten, ngay_vao)
+values ('20000000-0000-0000-0000-000000047003', '30000000-0000-0000-0000-000000047a01', '00000000-0000-0000-0000-000000047003', 'NV 47', '2024-01-01');
+insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay) values ('20000000-0000-0000-0000-000000047003', '10000000-0000-0000-0000-000000047c01', 'nhan_vien', '2024-01-01');
+update public.ban_ghi set phu_trach_id = '20000000-0000-0000-0000-000000047003' where id = '50000000-0000-0000-0000-00000004700b';
+insert into public.ban_ghi_nhay_cam values ('50000000-0000-0000-0000-00000004700b', 3000000);
+select pg_temp.la('00000000-0000-0000-0000-000000047003');
+do $$ declare r jsonb; begin
+  r := public.tong_quan_module('10000000-0000-0000-0000-000000047c01', pg_temp.v('crm'));
+  assert (r ->> 'mo')::int = 1 and (r ->> 'qua_han')::int = 0 and jsonb_array_length(r -> 'qua_han_ds') = 0, 'chỉ thẻ B, không thấy A quá hạn';
+  assert (r ->> 'mo_gia_tri')::numeric = 3000000 and not (r ->> 'tien_mot_phan')::boolean, 'tiền chỉ của B, đủ (thấy hết thẻ mình thấy)';
+  assert (select count(*) from jsonb_array_elements(r -> 'theo_nguoi')) = 1, 'chỉ một dòng người phụ trách (mình)';
+end $$;
+reset role;
 rollback;
