@@ -17,9 +17,11 @@ begin;
 
 -- ═════════════ ISO-1 ═════════════
 drop function public.cho_nghi_viec(uuid, date);
-create function public.cho_nghi_viec(p_nv uuid, p_ngay date default current_date, p_cong_ty uuid default null) returns void
+create function public.cho_nghi_viec(p_nv uuid, p_ngay date default (now() at time zone 'Asia/Ho_Chi_Minh')::date,
+                                      p_cong_ty uuid default null) returns void
 language plpgsql security definer set search_path = '' as $$
-declare v_ct uuid[]; c uuid;
+-- "hôm nay" theo giờ Việt Nam (như bcn_hom_nay, 027): máy chủ CSDL chạy UTC, web gửi ngày theo giờ trình duyệt VN (soát V1)
+declare v_ct uuid[]; c uuid; v_hom_nay constant date := (now() at time zone 'Asia/Ho_Chi_Minh')::date;
 begin
   if not public.co_quyen_tren_nv(p_nv, 'nhan_vien.sua') then
     raise exception 'Không có quyền' using errcode = '42501';
@@ -35,7 +37,7 @@ begin
   -- khoá hồ sơ: chuyen_cong_tac / cho_nghi_viec chạy song song trên cùng người không đọc lệch "còn vị trí nào" (soát N4)
   perform 1 from public.nhan_vien where id = p_nv for update;
   -- ngày nghỉ tương lai: trước đây trạng thái "nghỉ việc" (mất danh tính) đặt NGAY dù ngày nghỉ còn xa → nay từ chối (soát N2)
-  if p_ngay is null or p_ngay > current_date then
+  if p_ngay is null or p_ngay > v_hom_nay then
     raise exception 'Ngày nghỉ không được sau hôm nay — cho nghỉ vào đúng ngày đó';
   end if;
 
@@ -63,7 +65,7 @@ begin
     end if;
     if exists (select 1 from public.thanh_vien
                where nhan_vien_id = p_nv and cong_ty_id = c and vai_tro = 'quan_tri'
-                 and (den_ngay is null or den_ngay >= current_date))
+                 and (den_ngay is null or den_ngay >= v_hom_nay))
        and not public.co_quyen(c, 'to_chuc.sua') then
       raise exception 'Không có quyền cho quản trị công ty nghỉ việc' using errcode = '42501';
     end if;
@@ -75,7 +77,7 @@ begin
     if exists (select 1 from public.thanh_vien where nhan_vien_id = p_nv and cong_ty_id = c and tu_ngay > p_ngay) then
       raise exception 'Người này còn vị trí sắp bắt đầu ở công ty này — sửa vị trí đó trước khi cho nghỉ';
     end if;
-    if public.thang_da_chot(c, p_ngay, current_date) then
+    if public.thang_da_chot(c, p_ngay, greatest(p_ngay, v_hom_nay)) then
       raise exception 'Đã chốt lương tháng của ngày nghỉ — chọn ngày sau kỳ đã chốt hoặc nhờ quản trị HST mở chốt';
     end if;
   end loop;

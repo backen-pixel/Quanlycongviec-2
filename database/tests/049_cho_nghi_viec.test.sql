@@ -26,8 +26,9 @@ end $$;
 -- 05 Y nhân viên chỉ ở A · 06 QB quản trị B · 07 K2 đã nghỉ hẳn (từng ở B, dòng cuối ở A) · 08 Y2 nhân viên chỉ ở A
 -- 09 F đang làm ở A, sắp vào B (từ +30 ngày) · 10 G nhân viên cả A và B · 11 QAB quản trị cả A và B
 -- 12 H ở A, đã xếp vị trí mới ở A từ +10 ngày · 13 Z nhân viên công ty C (C đã chốt lương tháng này)
+-- 14 W nhân viên chỉ ở A (ca múi giờ)
 insert into auth.users (id, email) select ('00000000-0000-0000-0000-000000049a' || lpad(n::text, 2, '0'))::uuid, 'u49' || n || '@t.local'
-  from generate_series(1, 13) n;
+  from generate_series(1, 14) n;
 insert into public.he_sinh_thai (id, ma, ten) values ('30000000-0000-0000-0000-000000049a01', 'h-049', 'H49');
 insert into public.cong_ty (id, he_sinh_thai_id, ma, ten) values
   ('10000000-0000-0000-0000-000000049a01', '30000000-0000-0000-0000-000000049a01', 'A49', 'A49'),
@@ -37,7 +38,7 @@ insert into public.nhan_vien (id, he_sinh_thai_id, auth_user_id, ho_ten, ngay_va
 select ('20000000-0000-0000-0000-000000049a' || lpad(n::text, 2, '0'))::uuid, '30000000-0000-0000-0000-000000049a01',
        ('00000000-0000-0000-0000-000000049a' || lpad(n::text, 2, '0'))::uuid,
        '49-' || n, '2020-01-01', case when n = 7 then 'nghi_viec' else 'thu_viec' end, case when n = 7 then date '2025-06-30' end
-from generate_series(1, 13) n;
+from generate_series(1, 14) n;
 insert into public.quan_tri_he_sinh_thai values ('30000000-0000-0000-0000-000000049a01', '20000000-0000-0000-0000-000000049a03');
 insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay, den_ngay) values
   ('20000000-0000-0000-0000-000000049a01', '10000000-0000-0000-0000-000000049a01', 'quan_tri', '2024-01-01', null),
@@ -58,7 +59,8 @@ insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay, den_n
   ('20000000-0000-0000-0000-000000049a11', '10000000-0000-0000-0000-000000049a02', 'quan_tri', '2024-01-01', null),
   ('20000000-0000-0000-0000-000000049a12', '10000000-0000-0000-0000-000000049a01', 'nhan_vien', '2024-01-01', current_date + 9),
   ('20000000-0000-0000-0000-000000049a12', '10000000-0000-0000-0000-000000049a01', 'nhan_vien', current_date + 10, null),
-  ('20000000-0000-0000-0000-000000049a13', '10000000-0000-0000-0000-000000049a03', 'nhan_vien', '2024-01-01', null);
+  ('20000000-0000-0000-0000-000000049a13', '10000000-0000-0000-0000-000000049a03', 'nhan_vien', '2024-01-01', null),
+  ('20000000-0000-0000-0000-000000049a14', '10000000-0000-0000-0000-000000049a01', 'nhan_vien', '2024-01-01', null);
 insert into public.ky_luong (cong_ty_id, thang, trang_thai, cong_chuan)
   values ('10000000-0000-0000-0000-000000049a03', date_trunc('month', current_date)::date, 'da_chot', 26);
 
@@ -136,6 +138,17 @@ do $$ begin
   assert (select da_an_danh_luc is null from public.nhan_vien where id = '20000000-0000-0000-0000-000000049a07'), 'K2 chưa bị ẩn danh';
   assert (select trang_thai from public.nhan_vien where id = '20000000-0000-0000-0000-000000049a12') <> 'nghi_viec', 'H vẫn đang làm';
 end $$;
+
+-- ═════════════ múi giờ (soát V1): máy chủ chạy giờ trễ hơn VN, web gửi "hôm nay" theo giờ VN → vẫn nhận ═════════════
+-- Đặt múi giờ phiên UTC-12: current_date của phiên trễ hơn ngày VN (19 giờ). Bản dùng current_date sẽ từ chối khi giờ VN < 19:00.
+select pg_temp.la('00000000-0000-0000-0000-000000049a01');
+set local timezone = 'Etc/GMT+12';
+do $$ declare v_vn constant date := (now() at time zone 'Asia/Ho_Chi_Minh')::date; begin
+  perform public.cho_nghi_viec('20000000-0000-0000-0000-000000049a14', v_vn, '10000000-0000-0000-0000-000000049a01');
+  assert (select ngay_nghi from public.nhan_vien where id = '20000000-0000-0000-0000-000000049a14') = v_vn, 'W nghỉ đúng ngày VN';
+end $$;
+reset timezone;
+reset role;
 
 -- ═════════════ quản trị cả A và B (QAB): G làm ở cả hai → đóng cả hai, nghỉ việc ═════════════
 select pg_temp.la('00000000-0000-0000-0000-000000049a11');
