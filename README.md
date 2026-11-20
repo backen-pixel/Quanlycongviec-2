@@ -138,4 +138,5 @@ tới thành viên team) và thêm `http://localhost:5173/**` (hoặc tên miề
 - Tên bảng, cột, hàm, biến: tiếng Việt không dấu. Chữ trên giao diện: tiếng Việt có dấu.
 - Một file màn hình ≤ 400 dòng.
 - Không commit `.env`, `*.local.*`, `backup/`.
-- Nhánh git: mỗi tài khoản đúng một nhánh `viec/<tai-khoan>`, nhánh chung duy nhất là `main` — xem `docs/06-quy-tac-nhanh-git.md`.
+- Nhánh git: chỉ có `main` + mỗi cộng tác viên của repo đúng một nhánh `viec/<tai-khoan>`, không rẽ nhánh theo việc — xem `docs/06-quy-tac-nhanh-git.md`.
+- CI GitHub: **tạm tắt trong giai đoạn dev** (chạy test SQL / backend / build ở máy, ghi kết quả vào PR); bật lại khi gần xong dự án — xem `docs/06-quy-tac-nhanh-git.md`.
