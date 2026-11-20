@@ -186,6 +186,31 @@ do $$ begin
   assert jsonb_array_length(public.yeu_cau_cua_toi(100) -> 'du_lieu') = 0, 'QH2 không thấy yêu cầu của QH1';
 end $$;
 reset role;
+-- B2 (soát K7b): dòng yeu_cau_ghi TRỐNG công ty (việc cấp HST) — quản trị thứ hai CÙNG HST không thấy dòng của QH1; QH1 thấy của mình
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000067b06', 'u67b6@t.local');
+insert into public.nhan_vien (id, he_sinh_thai_id, auth_user_id, ho_ten, ngay_vao)
+  values ('20000000-0000-0000-0000-000000067b06', '30000000-0000-0000-0000-000000067b01', '00000000-0000-0000-0000-000000067b06', '67b-6', '2020-01-01');
+insert into public.quan_tri_he_sinh_thai values ('30000000-0000-0000-0000-000000067b01', '20000000-0000-0000-0000-000000067b06');
+do $$ begin
+  assert (select count(*) from public.yeu_cau_ghi where nhan_vien_id = '20000000-0000-0000-0000-000000067b01' and cong_ty_id is null) = 4,
+    'dữ liệu thử: QH1 có 4 dòng trống công ty (a1, a4, a7, a8)';
+end $$;
+select pg_temp.la('00000000-0000-0000-0000-000000067b06');
+do $$ begin
+  assert (select count(*) from public.yeu_cau_ghi) = 0, 'quản trị thứ hai cùng HST: đọc thẳng bảng thấy 0 dòng';
+  assert jsonb_array_length(public.yeu_cau_cua_toi(100) -> 'du_lieu') = 0, 'quản trị thứ hai cùng HST: yeu_cau_cua_toi = 0';
+end $$;
+reset role;
+select pg_temp.la('00000000-0000-0000-0000-000000067b02');
+do $$ begin
+  assert (select count(*) from public.yeu_cau_ghi) = 0, 'quản trị HST khác: đọc thẳng bảng thấy 0 dòng';
+end $$;
+reset role;
+select pg_temp.la('00000000-0000-0000-0000-000000067b01');
+do $$ begin
+  assert (select count(*) from public.yeu_cau_ghi where cong_ty_id is null) = 4, 'QH1 đọc thẳng bảng thấy 4 dòng trống công ty của mình';
+end $$;
+reset role;
 delete from public.quan_tri_he_sinh_thai where nhan_vien_id = '20000000-0000-0000-0000-000000067b01';
 select pg_temp.la('00000000-0000-0000-0000-000000067b01');
 do $$ begin

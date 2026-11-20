@@ -95,3 +95,26 @@ curl -s -w '\nHTTP %{http_code}\n' -X POST "$API/api/bang-luong/$KY/chot" -H "Au
 ```
 **Trượt** (HTTP khác 409, lặp nhiều lượt, hoặc quá 5 giây): đổi hằng trong `public.nem_lech_phien_ban()` sang `TB409` (ADR-0032 §4.1) bằng migration mới
 rồi chạy lại; backend đã ánh xạ sẵn `TB409` → 409 `LECH_PHIEN_BAN`.
+
+## Cổng 3 — Trần thời gian của CSDL với tính kỳ lương (soát K7 K7-1)
+
+Backend cho `tinh_ky_luong` chờ 60 giây (`helpers/cuaGhi.js`, `THOI_HAN_THEO_HAM`), nhưng Supabase thường đặt `statement_timeout` riêng cho role
+`authenticated` (mặc định khoảng 8 giây). Nếu tính kỳ ở công ty đông vượt trần đó, CSDL tự cắt (SQLSTATE `57014`); giao dịch lui hết, backend
+trả 503 `THU_LAI_SAU` (đã ánh xạ), nhưng người dùng không tính được kỳ.
+```sql
+-- 1. trần đang áp cho role authenticated (phiên quản trị, CSDL THỬ cùng cấu hình với thật)
+select rolname, rolconfig from pg_roles where rolname in ('authenticated', 'authenticator', 'anon');
+-- (rolconfig có dạng {statement_timeout=8s}; không có dòng statement_timeout = dùng mặc định CSDL: show statement_timeout;)
+-- 2. đo tính kỳ ở công ty đông nhất (dữ liệu giả cùng cỡ; làm người có luong.tinh, trong giao dịch rồi rollback)
+\timing on
+begin;
+select set_config('request.jwt.claims', '{"sub":"<auth người có luong.tinh>","role":"authenticated"}', true), set_config('role', 'authenticated', true);
+select count(*) from public.thanh_vien where cong_ty_id = '<CONG_TY_DONG_NHAT>' and den_ngay is null;   -- số người
+select public.tinh_ky_luong(gen_random_uuid(), '<CONG_TY_DONG_NHAT>', '2026-10-01',
+  (select version from public.ky_luong where cong_ty_id = '<CONG_TY_DONG_NHAT>' and thang = '2026-10-01'));
+rollback;
+```
+**Đạt** khi thời gian tính (dòng `Time:` của psql) nhỏ hơn rõ rệt cả trần `statement_timeout` của role và 60 giây của backend (đề xuất: dưới một nửa trần).
+**Không đạt**: đặt `statement_timeout` trên chính hàm (`alter function ... set`) KHÔNG có tác dụng (trần tính từ đầu câu lệnh ngoài).
+Cách đúng: nâng trần của role `authenticated` (đổi cấu hình CSDL / Supabase = hành động trình anh), hoặc tối ưu / chia lô `tinh_ky_luong`
+(vd. tính theo nhóm người, mỗi lô một lần gọi). Không chỉ nâng hạn backend.

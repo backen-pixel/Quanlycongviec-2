@@ -311,6 +311,22 @@ do $$ declare v_ky uuid := (select (gt #>> '{}')::uuid from t67 where k = 'ky');
   assert (select trang_thai from public.ky_luong where id = v_ky) = 'nhap', 'mở chốt: kỳ về nháp';
 end $$;
 
+-- ═════════════ 8b. K7-2 (soát K7): tính lại lấy hồ sơ mới ở kỳ đã từng chốt → dòng TINH_LAI_HO_SO mang version như dòng TINH ═════════════
+select pg_temp.la('00000000-0000-0000-0000-000000067a03');
+do $$ declare v_ky uuid := (select (gt #>> '{}')::uuid from t67 where k = 'ky'); v0 int := pg_temp.vk(v_ky); v jsonb; begin
+  v := public.tinh_ky_luong('67000000-0000-0000-0000-0000000000e1', '10000000-0000-0000-0000-000000067a01', '2026-10-01', v0, true);
+  assert (v ->> 'version')::int = v0 + 1, 'tính lại lấy hồ sơ mới: ' || v::text;
+  insert into t67 values ('e1_v0', to_jsonb(v0));
+end $$;
+reset role;
+do $$ declare v0 int := (select (gt #>> '{}')::int from t67 where k = 'e1_v0'); begin
+  assert (select count(*) from public.nhat_ky where request_id = '67000000-0000-0000-0000-0000000000e1') = 2, 'hai dòng: TINH_LAI_HO_SO + TINH';
+  assert not exists (select 1 from public.nhat_ky where request_id = '67000000-0000-0000-0000-0000000000e1'
+                     and (version_truoc is distinct from v0 or version_sau is distinct from v0 + 1)), 'cả hai dòng có version trước / sau đúng';
+  assert exists (select 1 from public.nhat_ky where request_id = '67000000-0000-0000-0000-0000000000e1' and hanh_dong = 'TINH_LAI_HO_SO'),
+    'có dòng TINH_LAI_HO_SO';
+end $$;
+
 -- ═════════════ 9. AC 17: yêu cầu của tôi — chỉ của mình, có trần + next ═════════════
 select pg_temp.la('00000000-0000-0000-0000-000000067a01');
 do $$ declare v jsonb; v2 jsonb; begin

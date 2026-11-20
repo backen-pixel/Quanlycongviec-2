@@ -18,12 +18,14 @@ const BANG_MA = {
   PT503: [503, 'Chức năng chưa sẵn sàng, thử lại sau'],
   40001: [503, 'Máy chủ dữ liệu bận, thử lại sau'],
   '40P01': [503, 'Máy chủ dữ liệu bận, thử lại sau'],
+  // statement_timeout của CSDL cắt câu lệnh (vd. tính kỳ lương công ty đông): giao dịch đã lui, thử lại được (soát K7 K7-1)
+  57014: [503, 'Thao tác chạy quá lâu nên bị dừng, thử lại sau'],
 };
 // Mã máy đọc (client rẽ nhánh theo `ma`, không theo HTTP). HINT của hàm SQL đúng mẫu thì thắng; không thì mặc định theo SQLSTATE.
 const MA_MAC_DINH = {
   PT409: 'LECH_PHIEN_BAN', TB409: 'LECH_PHIEN_BAN', 55000: 'TRANG_THAI_KHONG_CHO_PHEP', 42501: 'KHONG_QUYEN', P0002: 'KHONG_TIM_THAY',
   PGRST116: 'KHONG_TIM_THAY', P0001: 'KHONG_HOP_LE', 22023: 'DAU_VAO_SAI', PT503: 'CHUA_SAN_SANG', 40001: 'THU_LAI_SAU', '40P01': 'THU_LAI_SAU',
-  23505: 'TRUNG',
+  23505: 'TRUNG', 57014: 'THU_LAI_SAU',
 };
 const MAU_MA = /^[A-Z][A-Z0-9_]{2,59}$/;
 // Lỗi do chính hàm SQL của mình raise có câu tiếng Việt rõ ràng → giữ nguyên

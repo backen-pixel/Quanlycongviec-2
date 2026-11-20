@@ -221,3 +221,29 @@ test('400 sớm của cửa ghi có ma KHONG_HOP_LE', async (t) => {
   }
   assert.strictEqual(goi.length, 0);
 });
+
+// ═════════════ Soát K7b B1 + K7 K7-1 ═════════════
+test('57014 (statement_timeout cắt câu lệnh) → 503 THU_LAI_SAU, không 500', () => {
+  assert.deepStrictEqual(doiLoi({ code: '57014', message: 'canceling statement due to statement timeout' }),
+    { status: 503, loi: 'Thao tác chạy quá lâu nên bị dừng, thử lại sau', ma: 'THU_LAI_SAU' });
+});
+
+test('GET /phan-quyen: đọc version TRƯỚC ma trận — người khác đổi xen giữa thì version trả về là bản cũ (lưu sau ra 409, không ghi đè)', async (t) => {
+  const trang = { v: 5 };
+  // đọc vai_tro_quyen xong thì "người B commit": phiên bản lên 6 (thứ tự xấu: dữ liệu cũ đã đọc, version đọc sau sẽ là 6)
+  const ket = (ten) => {
+    if (ten === 'ma_tran_phien_ban') return { data: [{ so_phien_ban: trang.v }] };
+    if (ten === 'vai_tro_quyen') { const kq = { data: [{ vai_tro: 'nhan_su', quyen: 'crm.xem', pham_vi: 'cong_ty' }] }; trang.v = 6; return kq; }
+    if (ten === 'vai_tro') return { data: [{ ma: 'nhan_su', ten: 'Nhân sự' }] };
+    return { data: [] };
+  };
+  const chuoi = (ten) => new Proxy({}, { get: (_o, k) => (k === 'then' ? (ok) => ok(ket(ten)) : () => chuoi(ten)) });
+  const app = express();
+  app.use((req, _res, next) => { req.db = { from: chuoi }; next(); });
+  app.use('/api/phan-quyen', require('../src/routes/phanQuyen'));
+  const may = app.listen(0);
+  t.after(() => may.close());
+  const j = await (await fetch(`http://127.0.0.1:${may.address().port}/api/phan-quyen?he_sinh_thai_id=${HST}`)).json();
+  assert.deepStrictEqual(j.vai_tro[0].quyen, { 'crm.xem': 'cong_ty' });
+  assert.strictEqual(j.version, 5, 'version phải là bản đọc trước dữ liệu');
+});

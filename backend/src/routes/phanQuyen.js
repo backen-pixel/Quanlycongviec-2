@@ -15,13 +15,15 @@ router.get('/', async (req, res) => {
   const hst = Uuid.safeParse(req.query.he_sinh_thai_id);
   if (!hst.success) return res.status(400).json({ loi: 'Thiếu hệ sinh thái' });
   const db = req.db;
-  const [vt, vq, q, tv, pb] = await Promise.all([
+  // T-454 K7b: phiên bản ma trận (số phiên bản lớn nhất) — chỉ quản trị HST đọc được (RLS); người khác nhận 0 / null.
+  // Đọc version TRƯỚC, xong rồi mới đọc ma trận (soát K7b B1): các lần đọc không chung snapshot; nếu có người đổi ma trận xen giữa
+  // thì version cũ hơn dữ liệu → lần lưu sau ra 409 (an toàn). Ngược lại (dữ liệu cũ + version mới) sẽ ghi đè lặng lẽ.
+  const pb = await db.from('ma_tran_phien_ban').select('so_phien_ban').eq('he_sinh_thai_id', hst.data).order('so_phien_ban', { ascending: false }).limit(1);
+  const [vt, vq, q, tv] = await Promise.all([
     db.from('vai_tro').select('ma, ten, mo_ta, he_thong, thu_tu').eq('he_sinh_thai_id', hst.data).order('thu_tu').order('ten'),
     db.from('vai_tro_quyen').select('vai_tro, quyen, pham_vi').eq('he_sinh_thai_id', hst.data),
     db.from('quyen').select('ma, nhom, ten, mo_ta, thu_tu, ap_pham_vi, module').order('thu_tu'),
     db.from('v_nhan_vien').select('vai_tro').eq('he_sinh_thai_id', hst.data).eq('con_lam', true).neq('trang_thai', 'nghi_viec'),
-    // T-454 K7b: phiên bản ma trận (số phiên bản lớn nhất) — chỉ quản trị HST đọc được (RLS); người khác nhận 0 / null
-    db.from('ma_tran_phien_ban').select('so_phien_ban').eq('he_sinh_thai_id', hst.data).order('so_phien_ban', { ascending: false }).limit(1),
   ]);
   const loi = [vt, vq, q, tv].find((r) => r.error)?.error;
   if (loi) return traLoi(res, loi);
