@@ -1,6 +1,21 @@
 -- Kiểm 011: lịch làm việc, ngày lễ, đơn nghỉ, bảng lương. Chạy rồi ROLLBACK.
 begin;
 
+-- 367 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
+-- mỗi lần gọi một request_id mới, version = bản hiện tại (đọc bỏ qua RLS). Luật cũ được kiểm y như trước.
+create function pg_temp.k7_vk(p_ky uuid) returns int language sql security definer as $k7$ select version from public.ky_luong where id = p_ky $k7$;
+create function pg_temp.k7_vkt(p_ct uuid, p_thang date) returns int language sql security definer as $k7$
+  select version from public.ky_luong where cong_ty_id = p_ct and thang = date_trunc('month', p_thang)::date $k7$;
+create function pg_temp.k7_vp(p_id uuid) returns int language sql security definer as $k7$ select version from public.phieu_luong where id = p_id $k7$;
+create function pg_temp.tinh_ky_luong(p_ct uuid, p_thang date, p_lay boolean default false) returns uuid language sql as $k7$
+  select (public.tinh_ky_luong(gen_random_uuid(), p_ct, p_thang, pg_temp.k7_vkt(p_ct, p_thang), p_lay) ->> 'id')::uuid $k7$;
+create function pg_temp.sua_phieu_luong(p_id uuid, p_du jsonb) returns void language plpgsql as $k7$
+begin perform public.sua_phieu_luong(gen_random_uuid(), p_id, pg_temp.k7_vp(p_id), p_du); end $k7$;
+create function pg_temp.chot_ky_luong(p_ky uuid) returns void language plpgsql as $k7$
+begin perform public.chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky)); end $k7$;
+create function pg_temp.mo_chot_ky_luong(p_ky uuid, p_ly_do text) returns void language plpgsql as $k7$
+begin perform public.mo_chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky), p_ly_do); end $k7$;
+
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true),
          set_config('role', 'authenticated', true);
@@ -59,7 +74,7 @@ do $$ declare v_id uuid; begin
     raise exception 'LỖI: tự duyệt'; exception when insufficient_privilege then null; end;
   begin perform 1 from public.phieu_luong;
     raise exception 'LỖI: đọc thẳng phiếu lương'; exception when insufficient_privilege then null; end;
-  begin perform public.tinh_ky_luong('10000000-0000-0000-0000-000000011a01', '2026-11-01');
+  begin perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000011a01', '2026-11-01');
     raise exception 'LỖI: nhân viên tính lương'; exception when insufficient_privilege then null; end;
 end $$;
 reset role;
@@ -83,7 +98,7 @@ do $$ declare d record; v_ky uuid; p jsonb; begin
     raise exception 'LỖI: nhân sự (không có to_chuc.sua) sửa lịch';
   exception when insufficient_privilege then null; end;
 
-  v_ky := public.tinh_ky_luong('10000000-0000-0000-0000-000000011a01', '2026-11-15');
+  v_ky := pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000011a01', '2026-11-15');
   p := (select x from jsonb_array_elements(public.xem_ky_luong('10000000-0000-0000-0000-000000011a01', '2026-11-01') -> 'phieu') x
         where x ->> 'ma_nv' = (select ma_nv from public.nhan_vien where id = '20000000-0000-0000-0000-000000011a03'));
   assert (p ->> 'nghi_khong_luong')::numeric = 0.5 and (p ->> 'nghi_co_luong')::numeric = 2, 'đếm ngày nghỉ';
@@ -94,7 +109,7 @@ do $$ declare d record; v_ky uuid; p jsonb; begin
   assert (p ->> 'thue_tncn')::numeric = 100000, 'thuế ' || (p ->> 'thue_tncn');
   assert (p ->> 'thuc_linh')::numeric = 17400000, 'thực lĩnh ' || (p ->> 'thuc_linh');
 
-  perform public.sua_phieu_luong((p ->> 'id')::uuid, '{"thuong": 1000000}');
+  perform pg_temp.sua_phieu_luong((p ->> 'id')::uuid, '{"thuong": 1000000}');
   p := (select x from jsonb_array_elements(public.xem_ky_luong('10000000-0000-0000-0000-000000011a01', '2026-11-01') -> 'phieu') x
         where x ->> 'id' = p ->> 'id');
   assert (p ->> 'thue_tncn')::numeric = 150000 and (p ->> 'thuc_linh')::numeric = 18350000, 'thưởng chịu thuế ' || (p ->> 'thuc_linh');
@@ -105,13 +120,13 @@ do $$ declare d record; v_ky uuid; p jsonb; begin
   assert p -> 'canh_bao' ? 'Chưa có lương thoả thuận', 'cảnh báo thiếu lương';
 
   perform pg_temp.la('00000000-0000-0000-0000-000000011a01');   -- 050: quản trị HST chốt
-  perform public.chot_ky_luong(v_ky);
+  perform pg_temp.chot_ky_luong(v_ky);
   perform pg_temp.la('00000000-0000-0000-0000-000000011a02');
-  begin perform public.sua_phieu_luong((p ->> 'id')::uuid, '{"thuong": 1}');
+  begin perform pg_temp.sua_phieu_luong((p ->> 'id')::uuid, '{"thuong": 1}');
     raise exception 'LỖI: sửa kỳ đã chốt'; exception when raise_exception then if sqlerrm like 'LỖI%' then raise; end if; end;
-  begin perform public.tinh_ky_luong('10000000-0000-0000-0000-000000011a01', '2026-11-01');
+  begin perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000011a01', '2026-11-01');
     raise exception 'LỖI: tính lại kỳ đã chốt'; exception when raise_exception then if sqlerrm like 'LỖI%' then raise; end if; end;
-  begin perform public.mo_chot_ky_luong(v_ky, 'sai');
+  begin perform pg_temp.mo_chot_ky_luong(v_ky, 'sai');
     raise exception 'LỖI: nhân sự mở khoá'; exception when insufficient_privilege then null; end;
 end $$;
 reset role;

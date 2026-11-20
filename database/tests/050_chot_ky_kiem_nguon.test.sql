@@ -4,6 +4,21 @@
 -- Trong một giao dịch now() không đổi → mỗi ca dịch dấu thời gian của nhật ký cũ lùi 3 giờ và lùi tinh_luc 1 giờ để phân biệt "trước / sau lần tính".
 begin;
 
+-- 367 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
+-- mỗi lần gọi một request_id mới, version = bản hiện tại (đọc bỏ qua RLS). Luật cũ được kiểm y như trước.
+create function pg_temp.k7_vk(p_ky uuid) returns int language sql security definer as $k7$ select version from public.ky_luong where id = p_ky $k7$;
+create function pg_temp.k7_vkt(p_ct uuid, p_thang date) returns int language sql security definer as $k7$
+  select version from public.ky_luong where cong_ty_id = p_ct and thang = date_trunc('month', p_thang)::date $k7$;
+create function pg_temp.k7_vp(p_id uuid) returns int language sql security definer as $k7$ select version from public.phieu_luong where id = p_id $k7$;
+create function pg_temp.tinh_ky_luong(p_ct uuid, p_thang date, p_lay boolean default false) returns uuid language sql as $k7$
+  select (public.tinh_ky_luong(gen_random_uuid(), p_ct, p_thang, pg_temp.k7_vkt(p_ct, p_thang), p_lay) ->> 'id')::uuid $k7$;
+create function pg_temp.sua_phieu_luong(p_id uuid, p_du jsonb) returns void language plpgsql as $k7$
+begin perform public.sua_phieu_luong(gen_random_uuid(), p_id, pg_temp.k7_vp(p_id), p_du); end $k7$;
+create function pg_temp.chot_ky_luong(p_ky uuid) returns void language plpgsql as $k7$
+begin perform public.chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky)); end $k7$;
+create function pg_temp.mo_chot_ky_luong(p_ky uuid, p_ly_do text) returns void language plpgsql as $k7$
+begin perform public.mo_chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky), p_ly_do); end $k7$;
+
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true),
          set_config('role', 'authenticated', true);
@@ -58,21 +73,21 @@ select pg_temp.cu();
 insert into public.don_nghi (id, nhan_vien_id, cong_ty_id, loai, tu_ngay, den_ngay, so_ngay)
 values ('40000000-0000-0000-0000-000000050d01', '20000000-0000-0000-0000-000000050d03', '10000000-0000-0000-0000-000000050d01', 'khong_luong', '2026-06-10', '2026-06-10', 1);
 select pg_temp.la('00000000-0000-0000-0000-000000050d02');
-do $$ begin perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-06-01'); end $$;
+do $$ begin perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-06-01'); end $$;
 reset role;
 update public.ky_luong set tinh_luc = now() - interval '1 hour' where thang = '2026-06-01';
 select pg_temp.la('00000000-0000-0000-0000-000000050d02');
 do $$ begin
   perform public.duyet_don_nghi('40000000-0000-0000-0000-000000050d01', true, 'OK');   -- duyệt: khoá ky_luong FOR SHARE rồi mới ghi
-  assert pg_temp.loi(format('select public.chot_ky_luong(%L)', pg_temp.ky('2026-06-01')), 'bấm Tính lại trước khi chốt'),
+  assert pg_temp.loi(format('select pg_temp.chot_ky_luong(%L)', pg_temp.ky('2026-06-01')), 'bấm Tính lại trước khi chốt'),
          'a: đơn nghỉ duyệt sau lần tính mà chốt được';
-  assert pg_temp.loi(format('select public.chot_ky_luong(%L)', pg_temp.ky('2026-06-01')), 'Dữ liệu đã đổi sau lần tính ('), 'a: thông báo có mốc lần tính';
+  assert pg_temp.loi(format('select pg_temp.chot_ky_luong(%L)', pg_temp.ky('2026-06-01')), 'Dữ liệu đã đổi sau lần tính ('), 'a: thông báo có mốc lần tính';
   assert (pg_temp.ph('2026-06-01', '20000000-0000-0000-0000-000000050d03') ->> 'nghi_khong_luong')::numeric = 0, 'a: phiếu chưa có ngày nghỉ không lương';
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-06-01');   -- tính lại: cập nhật tinh_luc
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-06-01');   -- tính lại: cập nhật tinh_luc
   assert (select (public.xem_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-06-01') -> 'ky' ->> 'tinh_luc')::timestamptz) > now() - interval '30 minutes',
          'a: tinh_ky_luong đặt lại tinh_luc';
   assert (pg_temp.ph('2026-06-01', '20000000-0000-0000-0000-000000050d03') ->> 'nghi_khong_luong')::numeric = 1, 'a: tính lại có 1 ngày nghỉ không lương';
-  perform public.chot_ky_luong(pg_temp.ky('2026-06-01'));   -- NSB không có phiếu, không sửa gì → chốt được
+  perform pg_temp.chot_ky_luong(pg_temp.ky('2026-06-01'));   -- NSB không có phiếu, không sửa gì → chốt được
   -- sau chốt: duyệt / huỷ đơn trong tháng đã chốt vẫn bị chặn
   assert pg_temp.loi(format('select public.huy_don_nghi(%L)', '40000000-0000-0000-0000-000000050d01'), 'Tháng này đã chốt lương'), 'a: huỷ đơn tháng đã chốt';
 end $$;
@@ -91,7 +106,7 @@ insert into public.don_nghi (id, nhan_vien_id, cong_ty_id, loai, tu_ngay, den_ng
 values ('40000000-0000-0000-0000-000000050d03', '20000000-0000-0000-0000-000000050d03', '10000000-0000-0000-0000-000000050d01', 'khong_luong', '2026-07-14', '2026-07-14', 1, 'da_duyet', now() - interval '5 hours');
 select pg_temp.la('00000000-0000-0000-0000-000000050d02');
 do $$ begin
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-07-01');
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-07-01');
   assert (pg_temp.ph('2026-07-01', '20000000-0000-0000-0000-000000050d03') ->> 'nghi_khong_luong')::numeric = 1, 'b: phiếu có 1 ngày nghỉ không lương';
 end $$;
 reset role;
@@ -100,17 +115,17 @@ select pg_temp.la('00000000-0000-0000-0000-000000050d02');
 do $$ begin
   assert (select count(*) from jsonb_array_elements(public.xem_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-07-01') -> 'phieu')) = 2, 'b: 2 phiếu';
   perform public.huy_don_nghi('40000000-0000-0000-0000-000000050d03');
-  assert pg_temp.loi(format('select public.chot_ky_luong(%L)', pg_temp.ky('2026-07-01')), 'bấm Tính lại trước khi chốt'), 'b: đơn nghỉ huỷ sau lần tính mà chốt được';
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-07-01');
+  assert pg_temp.loi(format('select pg_temp.chot_ky_luong(%L)', pg_temp.ky('2026-07-01')), 'bấm Tính lại trước khi chốt'), 'b: đơn nghỉ huỷ sau lần tính mà chốt được';
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-07-01');
   assert (pg_temp.ph('2026-07-01', '20000000-0000-0000-0000-000000050d03') ->> 'nghi_khong_luong')::numeric = 0, 'b: tính lại không còn ngày nghỉ';
-  perform public.chot_ky_luong(pg_temp.ky('2026-07-01'));
+  perform pg_temp.chot_ky_luong(pg_temp.ky('2026-07-01'));
 end $$;
 reset role;
 
 -- ═════════════ ca c: hồ sơ riêng đổi sau lần tính (08/2026); NSB sửa, quản trị HST chốt (được miễn tách nhiệm, không được miễn kiểm nguồn) ═════════════
 select pg_temp.cu();
 select pg_temp.la('00000000-0000-0000-0000-000000050d02');
-do $$ begin perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-08-01'); end $$;
+do $$ begin perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-08-01'); end $$;
 reset role;
 update public.ky_luong set tinh_luc = now() - interval '1 hour' where thang = '2026-08-01';
 select pg_temp.la('00000000-0000-0000-0000-000000050d02');
@@ -118,16 +133,16 @@ do $$ begin perform public.ghi_rieng_tu('20000000-0000-0000-0000-000000050d03', 
 reset role;
 select pg_temp.la('00000000-0000-0000-0000-000000050d01');
 do $$ begin
-  assert pg_temp.loi(format('select public.chot_ky_luong(%L)', pg_temp.ky('2026-08-01')), 'bấm Tính lại trước khi chốt'), 'c: hồ sơ riêng đổi sau lần tính mà chốt được';
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-08-01');
-  perform public.chot_ky_luong(pg_temp.ky('2026-08-01'));
+  assert pg_temp.loi(format('select pg_temp.chot_ky_luong(%L)', pg_temp.ky('2026-08-01')), 'bấm Tính lại trước khi chốt'), 'c: hồ sơ riêng đổi sau lần tính mà chốt được';
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-08-01');
+  perform pg_temp.chot_ky_luong(pg_temp.ky('2026-08-01'));
 end $$;
 reset role;
 
 -- ═════════════ ca d: người phụ thuộc đổi sau lần tính (09/2026) ═════════════
 select pg_temp.cu();
 select pg_temp.la('00000000-0000-0000-0000-000000050d02');
-do $$ begin perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-09-01'); end $$;
+do $$ begin perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-09-01'); end $$;
 reset role;
 update public.ky_luong set tinh_luc = now() - interval '1 hour' where thang = '2026-09-01';
 select pg_temp.la('00000000-0000-0000-0000-000000050d02');
@@ -135,17 +150,17 @@ do $$ begin perform public.luu_nguoi_phu_thuoc('20000000-0000-0000-0000-00000005
 reset role;
 select pg_temp.la('00000000-0000-0000-0000-000000050d01');
 do $$ begin
-  assert pg_temp.loi(format('select public.chot_ky_luong(%L)', pg_temp.ky('2026-09-01')), 'bấm Tính lại trước khi chốt'), 'd: người phụ thuộc đổi sau lần tính mà chốt được';
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-09-01');
+  assert pg_temp.loi(format('select pg_temp.chot_ky_luong(%L)', pg_temp.ky('2026-09-01')), 'bấm Tính lại trước khi chốt'), 'd: người phụ thuộc đổi sau lần tính mà chốt được';
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-09-01');
   assert (pg_temp.ph('2026-09-01', '20000000-0000-0000-0000-000000050d03') ->> 'so_npt')::numeric = 1, 'd: tính lại có người phụ thuộc';
-  perform public.chot_ky_luong(pg_temp.ky('2026-09-01'));
+  perform pg_temp.chot_ky_luong(pg_temp.ky('2026-09-01'));
 end $$;
 reset role;
 
 -- ═════════════ ca e: người mới được nhận vào công ty sau lần tính (10/2026) ═════════════
 select pg_temp.cu();
 select pg_temp.la('00000000-0000-0000-0000-000000050d02');
-do $$ begin perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-10-01'); end $$;
+do $$ begin perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-10-01'); end $$;
 reset role;
 update public.ky_luong set tinh_luc = now() - interval '1 hour' where thang = '2026-10-01';
 insert into public.nhan_vien (id, he_sinh_thai_id, ho_ten, ngay_vao) values
@@ -154,23 +169,23 @@ insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay) value
   ('20000000-0000-0000-0000-000000050d04', '10000000-0000-0000-0000-000000050d01', 'nhan_vien', '2026-10-05');
 select pg_temp.la('00000000-0000-0000-0000-000000050d02');
 do $$ begin
-  assert pg_temp.loi(format('select public.chot_ky_luong(%L)', pg_temp.ky('2026-10-01')), 'bấm Tính lại trước khi chốt'), 'e: người mới vào sau lần tính mà chốt được';
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-10-01');
+  assert pg_temp.loi(format('select pg_temp.chot_ky_luong(%L)', pg_temp.ky('2026-10-01')), 'bấm Tính lại trước khi chốt'), 'e: người mới vào sau lần tính mà chốt được';
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-10-01');
   assert pg_temp.ph('2026-10-01', '20000000-0000-0000-0000-000000050d04') is not null, 'e: tính lại có phiếu người mới';
-  perform public.chot_ky_luong(pg_temp.ky('2026-10-01'));
+  perform pg_temp.chot_ky_luong(pg_temp.ky('2026-10-01'));
 end $$;
 reset role;
 
 -- ═════════════ ca f: chỉ sửa PHIẾU sau lần tính (05/2026) không buộc tính lại ═════════════
 select pg_temp.cu();
 select pg_temp.la('00000000-0000-0000-0000-000000050d02');
-do $$ begin perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-05-01'); end $$;
+do $$ begin perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-05-01'); end $$;
 reset role;
 update public.ky_luong set tinh_luc = now() - interval '1 hour' where thang = '2026-05-01';
 select pg_temp.la('00000000-0000-0000-0000-000000050d01');
 do $$ begin
-  perform public.sua_phieu_luong((pg_temp.ph('2026-05-01', '20000000-0000-0000-0000-000000050d03') ->> 'id')::uuid, '{"thuong": 1000000}');
-  perform public.chot_ky_luong(pg_temp.ky('2026-05-01'));
+  perform pg_temp.sua_phieu_luong((pg_temp.ph('2026-05-01', '20000000-0000-0000-0000-000000050d03') ->> 'id')::uuid, '{"thuong": 1000000}');
+  perform pg_temp.chot_ky_luong(pg_temp.ky('2026-05-01'));
   assert (pg_temp.ph('2026-05-01', '20000000-0000-0000-0000-000000050d03') ->> 'thuong')::numeric = 1000000, 'f: chốt kỳ đã sửa phiếu';
 end $$;
 reset role;
@@ -179,9 +194,9 @@ reset role;
 select pg_temp.cu();
 select pg_temp.la('00000000-0000-0000-0000-000000050d01');
 do $$ begin
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-04-01');
-  perform public.chot_ky_luong(pg_temp.ky('2026-04-01'));
-  perform public.mo_chot_ky_luong(pg_temp.ky('2026-04-01'), 'sửa một khoản');
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-04-01');
+  perform pg_temp.chot_ky_luong(pg_temp.ky('2026-04-01'));
+  perform pg_temp.mo_chot_ky_luong(pg_temp.ky('2026-04-01'), 'sửa một khoản');
 end $$;
 reset role;
 do $$ begin
@@ -193,11 +208,11 @@ do $$ begin perform public.ghi_rieng_tu('20000000-0000-0000-0000-000000050d03', 
 reset role;
 select pg_temp.la('00000000-0000-0000-0000-000000050d01');
 do $$ begin
-  assert pg_temp.loi(format('select public.chot_ky_luong(%L)', pg_temp.ky('2026-04-01')), 'kỳ này đã từng chốt nên Tính giữ số cũ'),
+  assert pg_temp.loi(format('select pg_temp.chot_ky_luong(%L)', pg_temp.ky('2026-04-01')), 'kỳ này đã từng chốt nên Tính giữ số cũ'),
          'g: kỳ đã từng chốt, nguồn đổi: thông báo giữ số cũ';
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-04-01');   -- không cờ: giữ ảnh chụp cũ, tinh_luc mới
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-04-01');   -- không cờ: giữ ảnh chụp cũ, tinh_luc mới
   assert (pg_temp.ph('2026-04-01', '20000000-0000-0000-0000-000000050d03') ->> 'luong_thoa_thuan')::numeric = 18000000, 'g: Tính giữ lương cũ';
-  perform public.chot_ky_luong(pg_temp.ky('2026-04-01'));
+  perform pg_temp.chot_ky_luong(pg_temp.ky('2026-04-01'));
 end $$;
 reset role;
 

@@ -66,5 +66,5 @@ test('GET lich-su / phien-ban: gọi hàm đọc, gộp tổng; lỗi 42501 → 
 });
 
 test('doiLoi: 22023 (thiếu lý do từ hàm SQL) → 400 giữ câu tiếng Việt', () => {
-  assert.deepStrictEqual(doiLoi({ code: '22023', message: 'Đổi ma trận quyền phải ghi lý do (từ 5 ký tự)' }), { status: 400, loi: 'Đổi ma trận quyền phải ghi lý do (từ 5 ký tự)' });
+  assert.deepStrictEqual(doiLoi({ code: '22023', message: 'Đổi ma trận quyền phải ghi lý do (từ 5 ký tự)' }), { status: 400, loi: 'Đổi ma trận quyền phải ghi lý do (từ 5 ký tự)', ma: 'DAU_VAO_SAI' });
 });

@@ -5,6 +5,21 @@
 --   L2: BHYT chung ngưỡng với BHXH / BHTN: NLĐ 10,5% = 8 + 1,5 (BHYT) + 1; DN 21,5% gồm BHYT 3% → khi >= 14 cả hai về 0, khi < 14 đủ.
 begin;
 
+-- 367 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
+-- mỗi lần gọi một request_id mới, version = bản hiện tại (đọc bỏ qua RLS). Luật cũ được kiểm y như trước.
+create function pg_temp.k7_vk(p_ky uuid) returns int language sql security definer as $k7$ select version from public.ky_luong where id = p_ky $k7$;
+create function pg_temp.k7_vkt(p_ct uuid, p_thang date) returns int language sql security definer as $k7$
+  select version from public.ky_luong where cong_ty_id = p_ct and thang = date_trunc('month', p_thang)::date $k7$;
+create function pg_temp.k7_vp(p_id uuid) returns int language sql security definer as $k7$ select version from public.phieu_luong where id = p_id $k7$;
+create function pg_temp.tinh_ky_luong(p_ct uuid, p_thang date, p_lay boolean default false) returns uuid language sql as $k7$
+  select (public.tinh_ky_luong(gen_random_uuid(), p_ct, p_thang, pg_temp.k7_vkt(p_ct, p_thang), p_lay) ->> 'id')::uuid $k7$;
+create function pg_temp.sua_phieu_luong(p_id uuid, p_du jsonb) returns void language plpgsql as $k7$
+begin perform public.sua_phieu_luong(gen_random_uuid(), p_id, pg_temp.k7_vp(p_id), p_du); end $k7$;
+create function pg_temp.chot_ky_luong(p_ky uuid) returns void language plpgsql as $k7$
+begin perform public.chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky)); end $k7$;
+create function pg_temp.mo_chot_ky_luong(p_ky uuid, p_ly_do text) returns void language plpgsql as $k7$
+begin perform public.mo_chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky), p_ly_do); end $k7$;
+
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true),
          set_config('role', 'authenticated', true);
@@ -45,7 +60,7 @@ do $$ begin
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000050c01');
 do $$ declare p jsonb; begin
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050c01', '2026-10-01');
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050c01', '2026-10-01');
 
   -- cả tháng: đóng đủ (BH NLĐ 9,5% + BHTN 1% của 10 triệu = 1.050.000; DN 21,5% = 2.150.000)
   p := pg_temp.ph('20000000-0000-0000-0000-000000050c05');

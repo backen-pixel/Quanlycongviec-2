@@ -4,6 +4,21 @@
 --   T2 chỉ ở A: 01–09/10 và từ 20/10 (khoảng trống 10–19/10, không ở công ty nào)
 begin;
 
+-- 367 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
+-- mỗi lần gọi một request_id mới, version = bản hiện tại (đọc bỏ qua RLS). Luật cũ được kiểm y như trước.
+create function pg_temp.k7_vk(p_ky uuid) returns int language sql security definer as $k7$ select version from public.ky_luong where id = p_ky $k7$;
+create function pg_temp.k7_vkt(p_ct uuid, p_thang date) returns int language sql security definer as $k7$
+  select version from public.ky_luong where cong_ty_id = p_ct and thang = date_trunc('month', p_thang)::date $k7$;
+create function pg_temp.k7_vp(p_id uuid) returns int language sql security definer as $k7$ select version from public.phieu_luong where id = p_id $k7$;
+create function pg_temp.tinh_ky_luong(p_ct uuid, p_thang date, p_lay boolean default false) returns uuid language sql as $k7$
+  select (public.tinh_ky_luong(gen_random_uuid(), p_ct, p_thang, pg_temp.k7_vkt(p_ct, p_thang), p_lay) ->> 'id')::uuid $k7$;
+create function pg_temp.sua_phieu_luong(p_id uuid, p_du jsonb) returns void language plpgsql as $k7$
+begin perform public.sua_phieu_luong(gen_random_uuid(), p_id, pg_temp.k7_vp(p_id), p_du); end $k7$;
+create function pg_temp.chot_ky_luong(p_ky uuid) returns void language plpgsql as $k7$
+begin perform public.chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky)); end $k7$;
+create function pg_temp.mo_chot_ky_luong(p_ky uuid, p_ly_do text) returns void language plpgsql as $k7$
+begin perform public.mo_chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky), p_ly_do); end $k7$;
+
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true),
          set_config('role', 'authenticated', true);
@@ -37,8 +52,8 @@ insert into public.don_nghi (nhan_vien_id, cong_ty_id, loai, tu_ngay, den_ngay, 
 
 select pg_temp.la('00000000-0000-0000-0000-000000053b01');
 do $$ declare p jsonb; a constant uuid := '10000000-0000-0000-0000-000000053b01'; b constant uuid := '10000000-0000-0000-0000-000000053b02'; begin
-  perform public.tinh_ky_luong(a, '2026-10-01');
-  perform public.tinh_ky_luong(b, '2026-10-01');
+  perform pg_temp.tinh_ky_luong(a, '2026-10-01');
+  perform pg_temp.tinh_ky_luong(b, '2026-10-01');
 
   -- T1 ở A: 01–14/10 (12 ngày) + 20–31/10 (11 ngày) = 23; không đếm 15–19/10 (làm ở B)
   p := pg_temp.ph(a, '20000000-0000-0000-0000-000000053b02');

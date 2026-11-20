@@ -65,6 +65,16 @@ async function docNhatKyRieng(req, res, bang, cot, ganNguoi) {
 router.get('/nhat-ky/tien', (req, res) => docNhatKyRieng(req, res, 'nhat_ky_tien', 'id, cong_ty_id, nhan_vien_id, bang, ban_ghi_id, cot, truoc, sau, nguoi, nguoi_nv, luc', true));
 router.get('/nhat-ky/ca-nhan', (req, res) => docNhatKyRieng(req, res, 'nhat_ky_ca_nhan', 'id, nhat_ky_id, nhan_vien_id, luc, truoc, sau', false));
 
+// T-454 K7: yêu cầu ghi của chính mình (cửa ghi chuẩn) — trần 25 / tối đa 100, con trỏ next = { sau_luc, sau_id }.
+router.get('/yeu-cau-cua-toi', async (req, res) => {
+  const q = z.object({ gioi_han: z.coerce.number().int().min(1).max(100).default(25), sau_luc: z.string().datetime({ offset: true }).optional(),
+    sau_id: z.string().uuid().optional() }).safeParse(req.query);
+  if (!q.success) return res.status(400).json({ loi: 'Dữ liệu không hợp lệ', ma: 'KHONG_HOP_LE' });
+  const { data, error } = await req.db.rpc('yeu_cau_cua_toi', { p_gioi_han: q.data.gioi_han, p_sau_luc: q.data.sau_luc ?? null, p_sau_id: q.data.sau_id ?? null });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
 const demTheo = (ds, khoa) => Object.entries(ds.reduce((m, x) => { const k = khoa(x); m[k] = (m[k] || 0) + 1; return m; }, {})).map(([ten, so]) => ({ ten, so }));
 const ngayVn = (d) => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
 // đủ 14 ngày, kể cả ngày không ai đăng nhập (0)

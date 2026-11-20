@@ -1,0 +1,161 @@
+-- Lui 367 (T-454 K7 — cửa ghi chuẩn). Không phải migration (runner bỏ qua *_rollback.sql). Chạy tay khi cần lui, rồi lui backend cùng lúc
+-- (route lương gửi request_id / version theo chữ ký mới).
+-- Trả 4 cửa lương về bản SAU CÙNG trước 367 (050: sua_phieu_luong, tinh_ky_luong, chot_ky_luong; 011: mo_chot_ky_luong) + quyền như cũ,
+-- bỏ cột version + trigger giu_version, bỏ yeu_cau_ghi + hàm tiện ích. KHÔNG trả lại EXECUTE của 2 hàm trigger INVOKER (an toàn hơn, không gãy gì).
+-- GIỮ có chủ ý: 3 cột nhat_ky.request_id / version_truoc / version_sau (sổ chỉ ghi thêm — K5; bỏ cột = mất dữ liệu nhật ký đã ghi).
+-- Không mở thêm đường ghi nào: các hàm cũ chỉ grant authenticated như trước 367.
+begin;
+
+drop function public.tinh_ky_luong(uuid, uuid, date, int, boolean);
+drop function public.sua_phieu_luong(uuid, uuid, int, jsonb);
+drop function public.chot_ky_luong(uuid, uuid, int);
+drop function public.mo_chot_ky_luong(uuid, uuid, int, text);
+drop function public.yeu_cau_cua_toi(int, timestamptz, uuid);
+drop function public.yeu_cau_xong(uuid, jsonb);
+drop function public.yeu_cau_bat_dau(uuid, text, uuid, jsonb);
+drop function public.don_yeu_cau_ghi(interval);
+drop function public.nem_lech_phien_ban();
+drop function public.toi_hoac_chan();
+drop trigger giu_version on public.ky_luong;
+drop trigger giu_version on public.phieu_luong;
+drop function public.giu_version();
+alter table public.ky_luong drop column version;
+alter table public.phieu_luong drop column version;
+drop table public.yeu_cau_ghi;
+
+-- bản 050
+create function public.sua_phieu_luong(p_id uuid, p_du_lieu jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare p public.phieu_luong; k public.ky_luong; r public.phieu_luong;
+begin
+  select * into p from public.phieu_luong where id = p_id;
+  if not found then raise exception 'Không có quyền với kỳ lương này' using errcode = '42501'; end if;
+  k := public.kiem_ky_mo(p.ky_luong_id);
+  if p.nhan_vien_id = public.toi() and not public.la_quan_tri_hst_cua_nv(p.nhan_vien_id) then   -- 050
+    raise exception 'Không tự sửa phiếu lương của chính mình' using errcode = '42501';
+  end if;
+  r := jsonb_populate_record(p, p_du_lieu);
+  update public.phieu_luong set phu_cap_chiu_thue = coalesce(r.phu_cap_chiu_thue, 0), phu_cap_khong_chiu_thue = coalesce(r.phu_cap_khong_chiu_thue, 0),
+    thuong = coalesce(r.thuong, 0), khau_tru_khac = coalesce(r.khau_tru_khac, 0), ghi_chu = r.ghi_chu,
+    tien_an_giua_ca = coalesce(r.tien_an_giua_ca, 0), huu_tri_tu_nguyen = coalesce(r.huu_tri_tu_nguyen, 0)
+  where id = p_id;
+  perform public.tinh_lai_phieu(p.ky_luong_id, p.nhan_vien_id);
+  insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, sau, cong_ty_id, nhan_vien_id, he_sinh_thai_id)
+  select auth.uid(), 'phieu_luong', p_id::text, 'UPDATE',
+    jsonb_build_object('cot_doi', (select coalesce(jsonb_agg(key), '[]') from jsonb_object_keys(p_du_lieu) key
+      where key in ('phu_cap_chiu_thue', 'phu_cap_khong_chiu_thue', 'thuong', 'khau_tru_khac', 'ghi_chu', 'tien_an_giua_ca', 'huu_tri_tu_nguyen'))),
+    k.cong_ty_id, p.nhan_vien_id, c.he_sinh_thai_id from public.cong_ty c where c.id = k.cong_ty_id;
+end $$;
+
+create function public.tinh_ky_luong(p_cong_ty uuid, p_thang date, p_lay_lai_ho_so boolean default false) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare v_thang date := date_trunc('month', p_thang)::date; v_cuoi date; v_cc numeric; v_id uuid; v_nv uuid; k public.ky_luong;
+begin
+  if not public.co_quyen(p_cong_ty, 'luong.tinh') then raise exception 'Không có quyền tính lương' using errcode = '42501'; end if;
+  v_cuoi := (v_thang + interval '1 month - 1 day')::date;
+  v_cc := public.cong_trong_khoang(p_cong_ty, v_thang, v_cuoi, false);
+  if v_cc <= 0 then raise exception 'Lịch làm việc không có ngày công nào trong tháng'; end if;
+
+  select id into v_id from public.ky_luong where cong_ty_id = p_cong_ty and thang = v_thang;
+  if v_id is null then
+    insert into public.ky_luong (cong_ty_id, thang, cong_chuan) values (p_cong_ty, v_thang, v_cc) returning id into v_id;
+  else
+    k := public.kiem_ky_mo(v_id);
+    -- 050: kỳ đã từng chốt → lấy lại hồ sơ mới chỉ do quản trị HST, có nhật ký; kỳ chưa từng chốt: cờ không cần (đã luôn lấy hồ sơ mới)
+    if p_lay_lai_ho_so and k.lan_chot_dau_luc is not null then
+      if not exists (select 1 from public.cong_ty c where c.id = p_cong_ty and c.he_sinh_thai_id in (select public.hst_toi_quan_tri())) then
+        raise exception 'Kỳ này đã từng chốt: chỉ quản trị hệ sinh thái mới được tính lại theo hồ sơ mới' using errcode = '42501';
+      end if;
+      insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, sau, cong_ty_id, he_sinh_thai_id, nhan_vien_id)
+      select auth.uid(), 'ky_luong', v_id::text, 'TINH_LAI_HO_SO', jsonb_build_object('thang', v_thang), p_cong_ty, c.he_sinh_thai_id, public.toi()
+      from public.cong_ty c where c.id = p_cong_ty;
+    end if;
+    update public.ky_luong set cong_chuan = v_cc, tinh_luc = now() where id = v_id;
+  end if;
+
+  delete from public.phieu_luong pl where pl.ky_luong_id = v_id and not exists (
+    select 1 from public.thanh_vien tv join public.nhan_vien n on n.id = tv.nhan_vien_id
+    where tv.nhan_vien_id = pl.nhan_vien_id and tv.cong_ty_id = p_cong_ty and tv.tu_ngay <= v_cuoi
+      and (tv.den_ngay is null or tv.den_ngay >= v_thang) and n.ngay_vao <= v_cuoi and (n.ngay_nghi is null or n.ngay_nghi >= v_thang));
+  for v_nv in
+    select distinct tv.nhan_vien_id from public.thanh_vien tv join public.nhan_vien n on n.id = tv.nhan_vien_id
+    where tv.cong_ty_id = p_cong_ty and tv.tu_ngay <= v_cuoi and (tv.den_ngay is null or tv.den_ngay >= v_thang)
+      and n.ngay_vao <= v_cuoi and (n.ngay_nghi is null or n.ngay_nghi >= v_thang)
+  loop
+    perform public.tinh_lai_phieu(v_id, v_nv, p_lay_lai_ho_so);
+  end loop;
+  return v_id;
+end $$;
+
+create function public.chot_ky_luong(p_ky uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  k public.ky_luong; v_toi uuid := public.toi(); v_cuoi date; v_tu timestamptz;
+begin
+  k := public.kiem_ky_mo(p_ky);   -- khoá hàng ky_luong (FOR UPDATE) + kiểm quyền + kỳ chưa chốt
+  v_cuoi := (k.thang + interval '1 month - 1 day')::date;
+
+  -- 050 tách nhiệm: quản trị HST của công ty này được miễn
+  if not exists (select 1 from public.cong_ty c where c.id = k.cong_ty_id and c.he_sinh_thai_id in (select public.hst_toi_quan_tri())) then
+    if exists (select 1 from public.phieu_luong where ky_luong_id = p_ky and nhan_vien_id = v_toi) then
+      raise exception 'Không tự chốt kỳ có phiếu lương của chính mình' using errcode = '42501';
+    end if;
+    -- cửa sổ: từ lúc chốt kỳ liền trước của công ty (không có thì đầu tháng trước kỳ); KHÔNG đặt lại khi mở chốt
+    v_tu := coalesce(
+      (select coalesce(x.chot_luc, x.lan_chot_dau_luc) from public.ky_luong x
+       where x.cong_ty_id = k.cong_ty_id and x.thang = (k.thang - interval '1 month')::date),
+      (k.thang - interval '1 month')::timestamptz);
+    if exists (select 1 from public.nhat_ky_tien t
+               where t.nguoi_nv = v_toi and t.luc >= v_tu
+                 and t.nhan_vien_id in (select nhan_vien_id from public.phieu_luong where ky_luong_id = p_ky)) then
+      raise exception 'Người chốt phải khác người đã sửa lương / phiếu trong kỳ' using errcode = '42501';
+    end if;
+  end if;
+
+  -- 050 dữ liệu nguồn đổi sau lần tính gần nhất → phải Tính lại (áp cho cả quản trị HST)
+  if exists (select 1 from public.don_nghi d
+             where d.cong_ty_id = k.cong_ty_id and d.tu_ngay <= v_cuoi and d.den_ngay >= k.thang
+               and ((d.trang_thai = 'da_duyet' and d.duyet_luc > k.tinh_luc) or d.huy_luc > k.tinh_luc))
+     or exists (select 1 from public.nhat_ky_tien t
+                where t.luc > k.tinh_luc and t.bang <> 'phieu_luong'
+                  and t.nhan_vien_id in (select nhan_vien_id from public.phieu_luong where ky_luong_id = p_ky))
+     or exists (select 1 from public.nhat_ky nk
+                where nk.bang = 'thanh_vien' and nk.cong_ty_id = k.cong_ty_id and nk.luc > k.tinh_luc) then
+    if k.lan_chot_dau_luc is not null then
+      raise exception 'Dữ liệu đã đổi sau lần tính (%) — kỳ này đã từng chốt nên Tính giữ số cũ; quản trị hệ sinh thái tính lại có lấy hồ sơ mới nếu cần',
+        to_char(k.tinh_luc at time zone 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI');
+    end if;
+    raise exception 'Dữ liệu đã đổi sau lần tính (%) — bấm Tính lại trước khi chốt',
+      to_char(k.tinh_luc at time zone 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI');
+  end if;
+
+  update public.ky_luong set trang_thai = 'da_chot', chot_luc = now(), nguoi_chot = v_toi,
+    lan_chot_dau_luc = coalesce(lan_chot_dau_luc, now()) where id = p_ky;
+  insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, sau, cong_ty_id, he_sinh_thai_id)
+  select auth.uid(), 'ky_luong', p_ky::text, 'CHOT', jsonb_build_object('thang', k.thang), k.cong_ty_id, c.he_sinh_thai_id
+  from public.cong_ty c where c.id = k.cong_ty_id;
+end $$;
+
+-- bản 011
+create function public.mo_chot_ky_luong(p_ky uuid, p_ly_do text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare k public.ky_luong; v_hst uuid;
+begin
+  select * into k from public.ky_luong where id = p_ky for update;
+  select he_sinh_thai_id into v_hst from public.cong_ty where id = k.cong_ty_id;
+  if not found or v_hst is null or v_hst not in (select public.hst_toi_quan_tri()) then
+    raise exception 'Chỉ quản trị hệ sinh thái mới mở khoá được kỳ lương' using errcode = '42501';
+  end if;
+  if coalesce(trim(p_ly_do), '') = '' then raise exception 'Cần ghi lý do mở khoá'; end if;
+  update public.ky_luong set trang_thai = 'nhap', chot_luc = null, nguoi_chot = null where id = p_ky;
+  insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, sau, cong_ty_id, he_sinh_thai_id, ly_do)
+  values (auth.uid(), 'ky_luong', p_ky::text, 'MO_CHOT', jsonb_build_object('thang', k.thang), k.cong_ty_id, v_hst, p_ly_do);
+end $$;
+
+revoke execute on function public.tinh_ky_luong(uuid, date, boolean), public.sua_phieu_luong(uuid, jsonb), public.chot_ky_luong(uuid),
+  public.mo_chot_ky_luong(uuid, text) from public, anon;
+grant execute on function public.tinh_ky_luong(uuid, date, boolean), public.sua_phieu_luong(uuid, jsonb), public.chot_ky_luong(uuid),
+  public.mo_chot_ky_luong(uuid, text) to authenticated;
+
+delete from public.schema_migrations where ten = '367_cua_ghi_chuan';
+commit;
