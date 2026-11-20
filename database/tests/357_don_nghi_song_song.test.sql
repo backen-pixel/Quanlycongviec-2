@@ -60,7 +60,10 @@ select pg_temp.la('00000000-0000-0000-0000-000000057a02');
 select public.gui_don_nghi('10000000-0000-0000-0000-000000057a01', 'khong_luong', '2026-06-01', '2026-06-01');
 reset role;
 do $$ begin
-  assert exists (select 1 from pg_locks where locktype = 'advisory' and pid = pg_backend_pid() and granted), 'gui_don_nghi phải giữ khoá advisory theo người';
+  -- đúng khoá 'don_nghi:<nhan_vien_id của người gửi>' (pg_advisory_xact_lock(bigint): classid = 32 bit cao, objid = 32 bit thấp)
+  assert exists (select 1 from pg_locks where locktype = 'advisory' and pid = pg_backend_pid() and granted
+                 and ((classid::bigint << 32) | objid::bigint) = hashtext('don_nghi:' || '20000000-0000-0000-0000-000000057a02')::bigint),
+    'gui_don_nghi phải giữ khoá advisory đúng don_nghi:<nhan_vien_id> của người gửi';
 end $$;
 
 rollback;
