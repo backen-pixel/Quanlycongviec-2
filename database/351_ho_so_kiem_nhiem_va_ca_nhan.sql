@@ -7,6 +7,7 @@
 --          (gộp vào trigger chan_tu_sua của 050). Người tự sửa hồ sơ thường của chính mình giữ như cũ (luật 050 chặn tự sửa ngày vào /
 --          phép năm vẫn giữ). Người ngoài phiên đăng nhập (service / hàm DEFINER không đổi cột hồ sơ) và an_danh_hoa (có khối kiểm riêng
 --          ở 049) không bị trigger này xét.
+--   PII-2  (ghi) người không được xem 5 cột đó không đè được chúng: null / rỗng → giữ giá trị cũ, giá trị khác → 42501 (trigger chan_tu_sua).
 --   PII-2  dan_toc, ngay_sinh, gioi_tinh, quoc_tich, email_ca_nhan không còn đọc được qua SELECT bảng bởi authenticated (thu SELECT
 --          cả bảng rồi cấp lại theo cột). Đọc qua hàm xem_ho_so_ca_nhan: chính mình / có nhan_vien.xem_rieng_tu / quản trị HST,
 --          ghi nhật ký XEM (trừ tự xem mình). Ghi vẫn qua UPDATE như cũ. Cột mới thêm vào nhan_vien về sau KHÔNG tự được SELECT:
@@ -25,6 +26,7 @@ $$;
 -- ═════════════ 2. ISO-2: UPDATE nhan_vien (trigger chan_tu_sua của 050: giữ khối cũ, thêm khối ISO-2) ═════════════
 create or replace function public.chan_tu_sua_nhan_vien() returns trigger
 language plpgsql security definer set search_path = '' as $$
+declare v_cam boolean := false;
 begin
   if old.id = public.toi()
      and (new.ngay_vao is distinct from old.ngay_vao or new.phep_nam_co_ban is distinct from old.phep_nam_co_ban)
@@ -42,6 +44,29 @@ begin
           or new.quoc_tich is distinct from old.quoc_tich or new.dan_toc is distinct from old.dan_toc)
      and not public.du_quyen_moi_cong_ty_cua_nv(old.id, 'nhan_vien.sua') then
     raise exception 'Người này còn làm ở công ty khác mà bạn không có quyền — cần quản trị hệ sinh thái hoặc người có quyền ở mọi công ty' using errcode = '42501';
+  end if;
+  -- 351 (PII-2): người KHÔNG được xem 5 cột cá nhân của người khác (không có xem_rieng_tu, không phải quản trị HST) thì không đổi được chúng.
+  -- Form sửa gửi null / rỗng (vì không thấy giá trị) → coi như không gửi, giữ giá trị cũ; gửi giá trị khác → 42501.
+  if auth.uid() is not null
+     and old.id is distinct from public.toi()
+     and new.da_an_danh_luc is not distinct from old.da_an_danh_luc
+     and (new.dan_toc is distinct from old.dan_toc or new.ngay_sinh is distinct from old.ngay_sinh
+          or new.gioi_tinh is distinct from old.gioi_tinh or new.quoc_tich is distinct from old.quoc_tich
+          or new.email_ca_nhan is distinct from old.email_ca_nhan)
+     and not (public.co_quyen_tren_nv(old.id, 'nhan_vien.xem_rieng_tu') or public.la_quan_tri_hst_cua_nv(old.id)) then
+    if new.dan_toc is distinct from old.dan_toc then
+      if coalesce(trim(new.dan_toc), '') = '' then new.dan_toc := old.dan_toc; else v_cam := true; end if; end if;
+    if new.quoc_tich is distinct from old.quoc_tich then
+      if coalesce(trim(new.quoc_tich), '') = '' then new.quoc_tich := old.quoc_tich; else v_cam := true; end if; end if;
+    if new.email_ca_nhan is distinct from old.email_ca_nhan then
+      if coalesce(trim(new.email_ca_nhan), '') = '' then new.email_ca_nhan := old.email_ca_nhan; else v_cam := true; end if; end if;
+    if new.ngay_sinh is distinct from old.ngay_sinh then
+      if new.ngay_sinh is null then new.ngay_sinh := old.ngay_sinh; else v_cam := true; end if; end if;
+    if new.gioi_tinh is distinct from old.gioi_tinh then
+      if new.gioi_tinh is null then new.gioi_tinh := old.gioi_tinh; else v_cam := true; end if; end if;
+    if v_cam then
+      raise exception 'Không có quyền sửa thông tin cá nhân (dân tộc, ngày sinh…) của người này' using errcode = '42501';
+    end if;
   end if;
   return new;
 end $$;
