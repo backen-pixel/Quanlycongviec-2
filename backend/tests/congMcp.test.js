@@ -109,3 +109,15 @@ test('HTTP: /mcp chưa đăng nhập → 401 + WWW-Authenticate chỉ tới meta
   assert.match(m.authorization_servers[0], /\/auth\/v1$/);
   assert.strictEqual((await fetch(`${goc}/mcp`)).status, 405);
 });
+
+test('355-1: MCP thiếu khoá ghi sổ hoặc lượt trước ghi lỗi → không chạy công cụ, trả lỗi (không có lượt ngoài hạn mức)', async () => {
+  const quanTriCu = ghiSo.nho.quanTri;
+  try {
+    ghiSo.nho.quanTri = () => { throw new Error('Thiếu SUPABASE_SECRET_KEY'); };
+    const db = dbGia({ congTy: HAI_CONG_TY });
+    const log = console.warn; console.warn = () => {};
+    let k; try { k = await goiCongCu({ db }, 'phep_cua_toi', { cong_ty: 'phuc dat' }); } finally { console.warn = log; }
+    assert.match(k.loi, /chưa cấu hình ghi sổ/);
+    assert.ok(!db.goi.some(([t]) => t === 'so_du_phep'), 'công cụ không được chạy');
+  } finally { ghiSo.nho.quanTri = quanTriCu; }
+});

@@ -143,16 +143,18 @@ const SuaCongTy = z.object({
 router.patch('/cong-ty/:id', async (req, res) => {
   const p = SuaCongTy.safeParse(req.body);
   if (!p.success || !Uuid.safeParse(req.params.id).success) return res.status(400).json({ loi: p.error?.issues[0].message || 'Dữ liệu không hợp lệ' });
-  // ai_bat / ai_han_muc_thang không có quyền UPDATE trực tiếp (355): đi qua hàm dat_ai_cong_ty (đòi to_chuc.sua, trigger ghi nhật ký)
+  // ai_bat / ai_han_muc_thang không có quyền UPDATE trực tiếp (355): đi qua hàm dat_ai_cong_ty (đòi to_chuc.sua, trigger ghi nhật ký).
+  // Không nguyên tử (hai lệnh riêng): chạy cột thường TRƯỚC (hay lỗi: trùng mã, kiểm DB, RLS 403) rồi mới đổi công tắc / hạn mức AI
+  // (đổi chi phí) — lỗi ở cột thì AI không bị đổi. AI chỉ lỗi khi mất quyền giữa hai lệnh (cùng quyền to_chuc.sua) hoặc mất kết nối.
   const { ai_bat: aiBat, ai_han_muc_thang: aiHanMuc, ...cot } = p.data;
-  if (aiBat !== undefined || aiHanMuc !== undefined) {
-    const { error } = await req.db.rpc('dat_ai_cong_ty', { p_cong_ty: req.params.id, p_bat: aiBat ?? null, p_han_muc: aiHanMuc ?? null });
-    if (error) return traLoi(res, error);
-  }
   if (Object.keys(cot).length) {
     const { data, error } = await req.db.from('cong_ty').update(cot).eq('id', req.params.id).select('id');
     if (error) return traLoi(res, error);
     if (!data.length) return res.status(403).json({ loi: 'Bạn không có quyền sửa thông tin công ty' });
+  }
+  if (aiBat !== undefined || aiHanMuc !== undefined) {
+    const { error } = await req.db.rpc('dat_ai_cong_ty', { p_cong_ty: req.params.id, p_bat: aiBat ?? null, p_han_muc: aiHanMuc ?? null });
+    if (error) return traLoi(res, error);
   }
   res.json({ ok: true });
 });
