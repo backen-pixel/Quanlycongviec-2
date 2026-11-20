@@ -1,6 +1,7 @@
 -- Kiểm 351 (PII-2): dan_toc / ngay_sinh / gioi_tinh / quoc_tich / email_ca_nhan không đọc được qua SELECT bảng bởi authenticated;
 -- cột còn lại vẫn đọc; xem_ho_so_ca_nhan: chính mình / có xem_rieng_tu / quản trị HST, ghi nhật ký XEM (trừ tự xem); đồng nghiệp 42501;
--- ghi vẫn qua UPDATE; v_nhan_vien không lộ lại 5 cột. ROLLBACK.
+-- ghi vẫn qua UPDATE (người không được xem: giữ lặng lẽ giá trị cũ, không báo lỗi theo giá trị); nhật ký không lộ 5 cột (nhat_ky_ca_nhan,
+-- chuyển dữ liệu cũ, ẩn danh xoá); v_nhan_vien không lộ lại 5 cột. ROLLBACK.
 begin;
 
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
@@ -111,11 +112,17 @@ do $$ declare z constant uuid := '20000000-0000-0000-0000-000000051b03'; n int; 
     quoc_tich = '', email_ca_nhan = null where id = z;
   get diagnostics n = row_count;
   assert n = 1, 'SK: UPDATE bị lọc mất dòng';
-  assert pg_temp.chan(format($q$update public.nhan_vien set dan_toc = 'Hoa' where id = %L$q$, z), 'Không có quyền sửa thông tin cá nhân'), 'SK: đổi dan_toc';
-  assert pg_temp.chan(format($q$update public.nhan_vien set ngay_sinh = '2000-01-01' where id = %L$q$, z), 'Không có quyền sửa thông tin cá nhân'), 'SK: đổi ngay_sinh';
-  assert pg_temp.chan(format($q$update public.nhan_vien set gioi_tinh = 'khac', quoc_tich = '' where id = %L$q$, z), 'Không có quyền sửa thông tin cá nhân'), 'SK: đổi gioi_tinh';
-  assert pg_temp.chan(format($q$update public.nhan_vien set email_ca_nhan = 'x@y.z' where id = %L$q$, z), 'Không có quyền sửa thông tin cá nhân'), 'SK: đổi email_ca_nhan';
-  assert pg_temp.chan(format($q$update public.nhan_vien set quoc_tich = 'Lao' where id = %L$q$, z), 'Không có quyền sửa thông tin cá nhân'), 'SK: đổi quoc_tich';
+  -- gửi giá trị khác (đoán sai) hoặc đúng giá trị thật: KHÔNG lỗi, kết quả như nhau, 5 cột không đổi (không có oracle)
+  update public.nhan_vien set dan_toc = 'Hoa', ngay_sinh = '2000-01-01', gioi_tinh = 'khac', quoc_tich = 'Lao', email_ca_nhan = 'x@y.z' where id = z;
+  get diagnostics n = row_count;
+  assert n = 1, 'SK: gửi giá trị sai bị lỗi / lọc dòng';
+  update public.nhan_vien set dan_toc = 'Kinh', ngay_sinh = '1990-05-05', gioi_tinh = 'nam', quoc_tich = 'Việt Nam', email_ca_nhan = 'rieng3@mail.local' where id = z;
+  get diagnostics n = row_count;
+  assert n = 1, 'SK: gửi giá trị ĐÚNG cho kết quả khác gửi sai (oracle)';
+  update public.nhan_vien set gioi_tinh = 'khac', ho_ten = 'Z moi2' where id = z;
+  get diagnostics n = row_count;
+  assert n = 1 and (select ho_ten from public.nhan_vien where id = z) = 'Z moi2', 'SK: cột thường vẫn đổi khi kèm cột bị giữ';
+  update public.nhan_vien set ho_ten = 'Z moi' where id = z;
 end $$;
 reset role;
 do $$ declare r public.nhan_vien; begin
@@ -134,6 +141,63 @@ do $$ declare r public.nhan_vien; begin
   select * into r from public.nhan_vien where id = '20000000-0000-0000-0000-000000051b03';
   assert r.dan_toc = 'Hoa' and r.ngay_sinh is null and r.quoc_tich = 'Lao' and r.email_ca_nhan is null and r.gioi_tinh = 'nam', 'NS đổi / xoá được 5 cột';
 end $$;
+
+-- ═════════════ nhật ký: 5 khoá không còn trong nhat_ky.truoc/sau (người có nhat_ky.xem không thấy); quản trị HST đọc ở nhat_ky_ca_nhan ═════════════
+insert into public.vai_tro_quyen (he_sinh_thai_id, vai_tro, quyen) values ('30000000-0000-0000-0000-000000051b01', 'sua_khong_xem', 'nhat_ky.xem');
+-- dòng nhật ký CŨ (dựng như trước 351: 5 khoá nằm trong truoc/sau) rồi chạy lại đúng khối chuyển của migration
+insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, truoc, sau, nhan_vien_id, he_sinh_thai_id) values
+  (null, 'nhan_vien', '20000000-0000-0000-0000-000000051b03', 'UPDATE',
+   '{"ho_ten": "Cu", "dan_toc": "Cu", "ngay_sinh": "1980-01-01", "gioi_tinh": "nu", "quoc_tich": "Cu", "email_ca_nhan": "cu@mail.local"}',
+   '{"ho_ten": "Moi", "dan_toc": "Moi", "ngay_sinh": "1981-01-01", "gioi_tinh": "nam", "quoc_tich": "Moi", "email_ca_nhan": "moi@mail.local"}',
+   '20000000-0000-0000-0000-000000051b03', '30000000-0000-0000-0000-000000051b01');
+do $$ declare n bigint; begin
+  n := public.chuyen_nhat_ky_ca_nhan_cu();
+  assert n = 1, 'chuyển nhật ký cũ: số dòng ' || n;
+  assert not exists (select 1 from public.nhat_ky where bang = 'nhan_vien' and (truoc ?| array['dan_toc', 'ngay_sinh', 'gioi_tinh', 'quoc_tich', 'email_ca_nhan']
+                                                                          or sau ?| array['dan_toc', 'ngay_sinh', 'gioi_tinh', 'quoc_tich', 'email_ca_nhan'])),
+    'nhat_ky bang nhan_vien còn 5 khoá';
+  assert exists (select 1 from public.nhat_ky where ban_ghi_id = '20000000-0000-0000-0000-000000051b03' and truoc ->> 'ho_ten' = 'Cu' and sau ->> 'ho_ten' = 'Moi'),
+    'các khoá khác của dòng cũ còn nguyên';
+  assert exists (select 1 from public.nhat_ky_ca_nhan c where c.truoc ->> 'dan_toc' = 'Cu' and c.sau ->> 'dan_toc' = 'Moi'
+                 and c.sau ->> 'email_ca_nhan' = 'moi@mail.local' and c.nhan_vien_id = '20000000-0000-0000-0000-000000051b03'),
+    'giá trị cũ đã chuyển sang nhat_ky_ca_nhan';
+  assert public.chuyen_nhat_ky_ca_nhan_cu() = 0, 'chạy lại không chuyển thêm';
+  -- dòng ghi bằng trigger: tạo hồ sơ (INSERT) và các UPDATE ở trên
+  assert exists (select 1 from public.nhat_ky_ca_nhan where nhan_vien_id = '20000000-0000-0000-0000-000000051b03' and truoc is null and sau ->> 'dan_toc' = 'Tay'),
+    'INSERT nhan_vien: 5 khoá vào nhat_ky_ca_nhan';
+  assert exists (select 1 from public.nhat_ky_ca_nhan where nhan_vien_id = '20000000-0000-0000-0000-000000051b03' and truoc ->> 'dan_toc' = 'Kinh' and sau ->> 'dan_toc' = 'Hoa'),
+    'UPDATE của nhân sự A: giá trị trước / sau trong nhat_ky_ca_nhan';
+  assert exists (select 1 from public.nhat_ky where nhan_vien_id = '20000000-0000-0000-0000-000000051b03' and bang = 'nhan_vien' and hanh_dong = 'UPDATE'
+                 and sau -> 'cot_doi_ca_nhan' ? 'dan_toc'), 'nhat_ky vẫn ghi TÊN cột cá nhân đã đổi';
+  assert exists (select 1 from public.nhat_ky where bang = 'nhan_vien' and nhan_vien_id = '20000000-0000-0000-0000-000000051b03'
+                     and hanh_dong = 'UPDATE' and sau ->> 'ho_ten' = 'Z moi'), 'cột thường vẫn có trong nhat_ky';
+  -- UPDATE không đổi 5 cột (SĐT / họ tên): không sinh thêm dòng nhat_ky_ca_nhan
+  assert (select count(*) from public.nhat_ky_ca_nhan where nhan_vien_id = '20000000-0000-0000-0000-000000051b03') = 4,
+    'số dòng nhat_ky_ca_nhan (INSERT + chuyển cũ + SK không đổi gì + NS đổi) thấy ' || (select count(*) from public.nhat_ky_ca_nhan where nhan_vien_id = '20000000-0000-0000-0000-000000051b03');
+end $$;
+-- người có nhat_ky.xem (SK, không phải quản trị HST): thấy nhật ký của Z nhưng không thấy 5 khoá, không đọc được nhat_ky_ca_nhan
+select pg_temp.la('00000000-0000-0000-0000-000000051b05');
+do $$ declare n int; begin
+  select count(*) into n from public.nhat_ky where nhan_vien_id = '20000000-0000-0000-0000-000000051b03' and bang = 'nhan_vien';
+  assert n >= 3, 'SK đọc được nhật ký của Z (thấy ' || n || ')';
+  assert not exists (select 1 from public.nhat_ky where bang = 'nhan_vien' and (truoc ?| array['dan_toc', 'ngay_sinh', 'gioi_tinh', 'quoc_tich', 'email_ca_nhan']
+                                                                          or sau ?| array['dan_toc', 'ngay_sinh', 'gioi_tinh', 'quoc_tich', 'email_ca_nhan'])),
+    'SK thấy 5 khoá trong nhat_ky';
+  assert (select count(*) from public.nhat_ky_ca_nhan) = 0, 'SK đọc được nhat_ky_ca_nhan';
+end $$;
+reset role;
+-- quản trị HST: đọc được ở nhat_ky_ca_nhan; người ngoài HST không thấy
+update public.nhan_vien set trang_thai = 'nghi_viec', ngay_nghi = current_date where id = '20000000-0000-0000-0000-000000051b03';
+select pg_temp.la('00000000-0000-0000-0000-000000051b04');
+do $$ begin
+  assert exists (select 1 from public.nhat_ky_ca_nhan where truoc ->> 'dan_toc' = 'Kinh' and sau ->> 'dan_toc' = 'Hoa'), 'quản trị HST đọc nhat_ky_ca_nhan';
+  assert not has_table_privilege('authenticated', 'public.nhat_ky_ca_nhan', 'insert') and not has_table_privilege('authenticated', 'public.nhat_ky_ca_nhan', 'update')
+    and not has_table_privilege('authenticated', 'public.nhat_ky_ca_nhan', 'delete'), 'client ghi được nhat_ky_ca_nhan';
+  -- ẩn danh hoá Z (đã nghỉ việc): bản chép 5 khoá trong nhat_ky_ca_nhan bị xoá luôn
+  perform public.an_danh_hoa('20000000-0000-0000-0000-000000051b03', 'kiểm 351');
+  assert not exists (select 1 from public.nhat_ky_ca_nhan where nhan_vien_id = '20000000-0000-0000-0000-000000051b03'), 'ẩn danh: nhat_ky_ca_nhan còn dòng của người đó';
+end $$;
+reset role;
 
 -- quyền thực thi
 do $$ begin
