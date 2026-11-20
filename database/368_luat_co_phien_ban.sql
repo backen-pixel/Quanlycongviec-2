@@ -13,8 +13,7 @@
 -- KHÔNG chuyển tham số cũ (tham_so_bao_hiem, lịch...) sang bảng luật ở đây (bước 3 Nội quy). KHÔNG gieo khoá / giá trị luật thật.
 begin;
 
--- ═════════════ 0. Khuôn K7: yeu_cau_ghi.cong_ty_id cho phép trống (luật cấp hệ sinh thái không thuộc công ty nào) ═════════════
-alter table public.yeu_cau_ghi alter column cong_ty_id drop not null;
+-- ═════════════ 0. Khuôn K7: yeu_cau_ghi.cong_ty_id đã cho phép trống (K7b, luật cấp HST) — 368 không đụng cấu trúc ═════════════
 
 -- ═════════════ 1. Cơ chế dùng chung: cột bất biến / ghi một lần / chỉ ghi thêm (T-453b 11.1) ═════════════
 -- Hàm trigger → SECURITY INVOKER, chặn kể cả owner, không có cờ bỏ qua. Tên cột qua TG_ARGV.
@@ -57,7 +56,7 @@ language sql stable set search_path = '' as $$ select (pg_catalog.now() at time 
 
 -- Khuôn K7: yeu_cau_ghi (danh sách cột đã khai ở 11.1)
 create trigger bat_bien before update on public.yeu_cau_ghi for each row
-  execute function public.chan_doi_bat_bien('nhan_vien_id', 'request_id', 'cong_ty_id', 'ten_ham', 'bang_hash', 'tao_luc');
+  execute function public.chan_doi_bat_bien('nhan_vien_id', 'request_id', 'he_sinh_thai_id', 'cong_ty_id', 'ten_ham', 'bang_hash', 'tao_luc');
 create trigger ghi_mot_lan before update on public.yeu_cau_ghi for each row
   execute function public.chan_doi_ghi_mot_lan('ket_qua', 'xong_luc');
 
@@ -336,7 +335,7 @@ begin
   end if;
   perform pg_advisory_xact_lock(hashtextextended('luat:' || p_hst::text || ':' || coalesce(p_cong_ty::text, '-') || ':' || p_khoa, 0));
   v_cu := public.yeu_cau_bat_dau(p_request_id, 'luat_nhap', p_cong_ty, jsonb_build_object(
-    'hst', p_hst, 'khoa', p_khoa, 'gia_tri', p_gia_tri, 'hieu_luc_tu', p_hieu_luc_tu, 'id', p_id, 'version', p_version));
+    'hst', p_hst, 'khoa', p_khoa, 'gia_tri', p_gia_tri, 'hieu_luc_tu', p_hieu_luc_tu, 'id', p_id, 'version', p_version), p_hst);
   if v_cu is not null then return v_cu; end if;
   if p_id is not null then
     select * into r from public.luat_phien_ban where id = p_id and he_sinh_thai_id = p_hst and cong_ty_id is not distinct from p_cong_ty and khoa = p_khoa for update;
@@ -391,7 +390,7 @@ begin
   if not ('soan' = any (public.luat_quyen_cua_toi(r.he_sinh_thai_id, r.cong_ty_id))) then
     raise exception 'Bạn không có quyền đề nghị phát hành luật' using errcode = '42501', hint = 'LUAT_KHONG_QUYEN';
   end if;
-  v_cu := public.yeu_cau_bat_dau(p_request_id, 'luat_de_nghi', r.cong_ty_id, jsonb_build_object('id', p_id, 'version', p_version));
+  v_cu := public.yeu_cau_bat_dau(p_request_id, 'luat_de_nghi', r.cong_ty_id, jsonb_build_object('id', p_id, 'version', p_version), r.he_sinh_thai_id);
   if v_cu is not null then return v_cu; end if;
   if p_version is distinct from r.version then perform public.nem_lech_phien_ban(); end if;
   if r.trang_thai <> 'nhap' then raise exception 'Bản luật không còn là nháp' using errcode = '55000', hint = 'LUAT_TRANG_THAI_SAI'; end if;
@@ -416,7 +415,7 @@ begin
   if r.nguoi_de_nghi is distinct from v_toi then
     raise exception 'Chỉ người đã đề nghị mới rút được' using errcode = '42501', hint = 'LUAT_KHONG_QUYEN';
   end if;
-  v_cu := public.yeu_cau_bat_dau(p_request_id, 'luat_rut_de_nghi', r.cong_ty_id, jsonb_build_object('id', p_id, 'version', p_version));
+  v_cu := public.yeu_cau_bat_dau(p_request_id, 'luat_rut_de_nghi', r.cong_ty_id, jsonb_build_object('id', p_id, 'version', p_version), r.he_sinh_thai_id);
   if v_cu is not null then return v_cu; end if;
   if p_version is distinct from r.version then perform public.nem_lech_phien_ban(); end if;
   if r.trang_thai <> 'nhap' then raise exception 'Bản luật không còn là nháp' using errcode = '55000', hint = 'LUAT_TRANG_THAI_SAI'; end if;
@@ -449,7 +448,7 @@ begin
   if not (case when v_nhay then 'phat_hanh_nhay' else 'phat_hanh_thuong' end = any (v_q)) then
     raise exception 'Bạn không có quyền phát hành luật này' using errcode = '42501', hint = 'LUAT_KHONG_QUYEN';
   end if;
-  v_cu := public.yeu_cau_bat_dau(p_request_id, 'luat_phat_hanh', r.cong_ty_id, jsonb_build_object('id', p_id, 'version', p_version, 'tu_hop', p_tu_hop));
+  v_cu := public.yeu_cau_bat_dau(p_request_id, 'luat_phat_hanh', r.cong_ty_id, jsonb_build_object('id', p_id, 'version', p_version, 'tu_hop', p_tu_hop), r.he_sinh_thai_id);
   if v_cu is not null then return v_cu; end if;
   if p_version is distinct from r.version then perform public.nem_lech_phien_ban(); end if;
   if r.trang_thai <> 'nhap' then raise exception 'Bản luật không còn là nháp' using errcode = '55000', hint = 'LUAT_TRANG_THAI_SAI'; end if;
