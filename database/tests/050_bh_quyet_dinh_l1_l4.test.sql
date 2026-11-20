@@ -18,6 +18,7 @@ $$;
 -- 03 T2 A hết 14/10, B từ 16/10 (có khoảng trống: không phải chuyển) · 04 T3 A hết 30/09, B từ 01/10 (chuyển đúng ngày 1)
 -- 05 T4 A hết 31/10 (ngày cuối), B từ 01/11 · 06 T5 nghỉ hẳn ở A từ 05/10 (không có dòng nối tiếp)
 -- 07 T6 công ty C (lịch riêng có thứ Bảy 0,5) vào 20/10
+-- 08 T7 A→B→A: A hết 14/10, B 15–19/10, A lại từ 20/10 · 09 T8 A→B→C: A hết 14/10, B 15–19/10, C từ 20/10
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000050e01', 'u50e@t.local');
 insert into public.he_sinh_thai (id, ma, ten) values ('30000000-0000-0000-0000-000000050e01', 'h-050e', 'H50E');
 insert into public.cong_ty (id, he_sinh_thai_id, ma, ten, vung_luong) values
@@ -29,7 +30,7 @@ select ('20000000-0000-0000-0000-000000050e' || lpad(n::text, 2, '0'))::uuid, '3
        case when n = 1 then '00000000-0000-0000-0000-000000050e01'::uuid end, '50e-' || n,
        case when n = 7 then date '2026-10-20' else date '2020-01-01' end,
        case when n = 6 then 'nghi_viec' else 'chinh_thuc' end, case when n = 6 then date '2026-10-05' end
-from generate_series(1, 7) n;
+from generate_series(1, 9) n;
 insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay, den_ngay) values
   ('20000000-0000-0000-0000-000000050e01', '10000000-0000-0000-0000-000000050e01', 'nhan_su', '2020-01-01', null),
   ('20000000-0000-0000-0000-000000050e01', '10000000-0000-0000-0000-000000050e02', 'nhan_su', '2020-01-01', null),
@@ -43,9 +44,15 @@ insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay, den_n
   ('20000000-0000-0000-0000-000000050e05', '10000000-0000-0000-0000-000000050e01', 'nhan_vien', '2020-01-01', '2026-10-31'),
   ('20000000-0000-0000-0000-000000050e05', '10000000-0000-0000-0000-000000050e02', 'nhan_vien', '2026-11-01', null),
   ('20000000-0000-0000-0000-000000050e06', '10000000-0000-0000-0000-000000050e01', 'nhan_vien', '2020-01-01', '2026-10-05'),
-  ('20000000-0000-0000-0000-000000050e07', '10000000-0000-0000-0000-000000050e03', 'nhan_vien', '2026-10-20', null);
+  ('20000000-0000-0000-0000-000000050e07', '10000000-0000-0000-0000-000000050e03', 'nhan_vien', '2026-10-20', null),
+  ('20000000-0000-0000-0000-000000050e08', '10000000-0000-0000-0000-000000050e01', 'nhan_vien', '2020-01-01', '2026-10-14'),
+  ('20000000-0000-0000-0000-000000050e08', '10000000-0000-0000-0000-000000050e02', 'nhan_vien', '2026-10-15', '2026-10-19'),
+  ('20000000-0000-0000-0000-000000050e08', '10000000-0000-0000-0000-000000050e01', 'nhan_vien', '2026-10-20', null),
+  ('20000000-0000-0000-0000-000000050e09', '10000000-0000-0000-0000-000000050e01', 'nhan_vien', '2020-01-01', '2026-10-14'),
+  ('20000000-0000-0000-0000-000000050e09', '10000000-0000-0000-0000-000000050e02', 'nhan_vien', '2026-10-15', '2026-10-19'),
+  ('20000000-0000-0000-0000-000000050e09', '10000000-0000-0000-0000-000000050e03', 'nhan_vien', '2026-10-20', null);
 insert into public.nhan_vien_rieng_tu (nhan_vien_id, luong, muc_dong_bhxh)
-select ('20000000-0000-0000-0000-000000050e' || lpad(n::text, 2, '0'))::uuid, 10000000, 10000000 from generate_series(1, 7) n;
+select ('20000000-0000-0000-0000-000000050e' || lpad(n::text, 2, '0'))::uuid, 10000000, 10000000 from generate_series(1, 9) n;
 -- công ty C tự cấu hình lịch: thứ Bảy nửa công (giữ nguyên, không bị đổi sang mặc định mới)
 insert into public.lich_lam_viec (cong_ty_id, cong_ngay) values ('10000000-0000-0000-0000-000000050e03', '{0,1,1,1,1,1,0.5}');
 -- công ty A: dòng lịch mới tạo lấy mặc định mới
@@ -103,6 +110,19 @@ do $$ declare p jsonb; a constant uuid := '10000000-0000-0000-0000-000000050e01'
   p := pg_temp.ph(a, '20000000-0000-0000-0000-000000050e06');
   assert (p ->> 'bh_nld')::numeric = 0 and (p ->> 'bh_dn')::numeric = 0, 'L1: nghỉ hẳn 05/10: ngày sau khi nghỉ tính vào 14, không đóng';
 
+  -- một tháng, mỗi người chuyển công ty cùng HST đóng BH đúng MỘT công ty
+  -- A→B→A: A (đoạn đầu và đoạn cuối) đóng đủ tháng; B (chỉ đoạn giữa tháng) không đóng, có cảnh báo
+  p := pg_temp.ph(a, '20000000-0000-0000-0000-000000050e08');
+  assert (p ->> 'bh_nld')::numeric = 1050000 and (p ->> 'bh_dn')::numeric = 2150000,
+         'A→B→A: công ty đầu và cuối tháng đóng BH đủ (thấy NLĐ ' || coalesce(p ->> 'bh_nld', 'null') || ')';
+  p := pg_temp.ph(b, '20000000-0000-0000-0000-000000050e08');
+  assert (p ->> 'bh_nld')::numeric = 0 and (p ->> 'bh_dn')::numeric = 0, 'A→B→A: công ty đoạn giữa không đóng BH';
+  assert exists (select 1 from jsonb_array_elements_text(p -> 'canh_bao') t where t like 'Chuyển từ Công ty A50E giữa tháng%'), 'A→B→A: cảnh báo ở công ty đoạn giữa';
+  -- A→B→C: chỉ A đóng
+  assert (pg_temp.ph(a, '20000000-0000-0000-0000-000000050e09') ->> 'bh_nld')::numeric = 1050000, 'A→B→C: công ty đầu đóng';
+  assert (pg_temp.ph(b, '20000000-0000-0000-0000-000000050e09') ->> 'bh_nld')::numeric = 0, 'A→B→C: công ty giữa không đóng';
+  assert (pg_temp.ph('10000000-0000-0000-0000-000000050e03', '20000000-0000-0000-0000-000000050e09') ->> 'bh_nld')::numeric = 0, 'A→B→C: công ty cuối không đóng';
+
   -- L4: công ty C, vào 20/10; trước ngày vào 01–19/10 trừ CN 04, 11, 18 = 16 ngày (kể cả thứ Bảy nửa công = 1 ngày) → không đóng
   p := pg_temp.ph('10000000-0000-0000-0000-000000050e03', '20000000-0000-0000-0000-000000050e07');
   assert (p ->> 'bh_nld')::numeric = 0, 'L4: ngưỡng đếm ngày, không đếm công 0,5';
@@ -115,5 +135,23 @@ do $$ declare p jsonb; a constant uuid := '10000000-0000-0000-0000-000000050e01'
   assert (p ->> 'bh_nld')::numeric = 0 and (p ->> 'bh_dn')::numeric = 0, 'L2: >= 14 ngày: BHYT cả hai phần = 0 cùng BHXH / BHTN (tổng = 0)';
 end $$;
 reset role;
+
+-- câu UPDATE đổi lịch cũ sang mặc định mới (hàm nội bộ doi_lich_mac_dinh_cu, chạy đúng câu của migration trên dòng lịch cũ dựng ở đây)
+insert into public.cong_ty (id, he_sinh_thai_id, ma, ten) values
+  ('10000000-0000-0000-0000-000000050e11', '30000000-0000-0000-0000-000000050e01', 'D1', 'D1'),
+  ('10000000-0000-0000-0000-000000050e12', '30000000-0000-0000-0000-000000050e01', 'D2', 'D2'),
+  ('10000000-0000-0000-0000-000000050e13', '30000000-0000-0000-0000-000000050e01', 'D3', 'D3');
+insert into public.lich_lam_viec (cong_ty_id, cong_ngay, gio_vao, gio_ra, nghi_trua_phut) values
+  ('10000000-0000-0000-0000-000000050e11', '{0,1,1,1,1,1,0.5}', '08:00', '17:00', 60),      -- đúng mặc định cũ, 8 giờ → đổi
+  ('10000000-0000-0000-0000-000000050e12', '{0,1,1,1,1,1,0.5}', '08:00', '17:30', 60),      -- đúng mặc định cũ nhưng 8,5 giờ × 6 ngày > 48 → bỏ qua
+  ('10000000-0000-0000-0000-000000050e13', '{0,1,1,1,1,0,0}', '08:00', '17:00', 60);       -- lịch tự cấu hình khác → giữ nguyên
+do $$ begin
+  -- trong test này dòng của công ty C (đúng mặc định cũ, giờ mặc định) cũng được đổi: 2 dòng
+  assert public.doi_lich_mac_dinh_cu() = 2, 'L4: đổi đúng các dòng đang là mặc định cũ và đủ giờ';
+  assert (select cong_ngay from public.lich_lam_viec where cong_ty_id = '10000000-0000-0000-0000-000000050e11') = '{0,1,1,1,1,1,1}'::numeric[], 'L4: dòng mặc định cũ → mới';
+  assert (select cong_ngay from public.lich_lam_viec where cong_ty_id = '10000000-0000-0000-0000-000000050e12') = '{0,1,1,1,1,1,0.5}'::numeric[], 'L4: dòng vượt 48 giờ/tuần giữ nguyên';
+  assert (select cong_ngay from public.lich_lam_viec where cong_ty_id = '10000000-0000-0000-0000-000000050e13') = '{0,1,1,1,1,0,0}'::numeric[], 'L4: lịch tự cấu hình giữ nguyên';
+  assert public.doi_lich_mac_dinh_cu() = 0, 'L4: chạy lại không đổi thêm';
+end $$;
 
 rollback;

@@ -40,9 +40,18 @@ alter table public.don_nghi add column huy_luc timestamptz;                     
 -- ═════════════ 0b. L4: thứ Bảy chấm công như ngày thường ═════════════
 alter table public.lich_lam_viec alter column cong_ngay set default '{0,1,1,1,1,1,1}';
 -- công ty còn đúng lịch mặc định cũ thì sang mặc định mới (lịch tự cấu hình khác giữ nguyên; bỏ qua nếu vượt 48 giờ/tuần theo giờ làm riêng)
-update public.lich_lam_viec set cong_ngay = '{0,1,1,1,1,1,1}'
-where cong_ngay = '{0,1,1,1,1,1,0.5}'::numeric[]
-  and (extract(epoch from gio_ra - gio_vao) / 3600 - nghi_trua_phut / 60.0) * 6 <= 48;
+-- (đặt trong hàm nội bộ để test chạy đúng câu lệnh này trên dòng lịch cũ dựng sau khi áp migration)
+create function public.doi_lich_mac_dinh_cu() returns int
+language plpgsql security definer set search_path = '' as $$
+declare v_so int;
+begin
+  update public.lich_lam_viec set cong_ngay = '{0,1,1,1,1,1,1}'
+  where cong_ngay = '{0,1,1,1,1,1,0.5}'::numeric[]
+    and (extract(epoch from gio_ra - gio_vao) / 3600 - nghi_trua_phut / 60.0) * 6 <= 48;
+  get diagnostics v_so = row_count;
+  return v_so;
+end $$;
+select public.doi_lich_mac_dinh_cu();
 
 -- cong_trong_khoang: thân hàm 011 với lịch dự phòng mới (công ty chưa có dòng lịch)
 create or replace function public.cong_trong_khoang(p_cong_ty uuid, p_tu date, p_den date, p_tru_le boolean) returns numeric
@@ -348,6 +357,9 @@ begin
   from public.thanh_vien b join public.thanh_vien a on a.nhan_vien_id = b.nhan_vien_id and a.cong_ty_id <> b.cong_ty_id and a.den_ngay = b.tu_ngay - 1
     join public.cong_ty cc on cc.id = a.cong_ty_id join public.cong_ty cb on cb.id = b.cong_ty_id and cb.he_sinh_thai_id = cc.he_sinh_thai_id
   where b.nhan_vien_id = p_nv and b.cong_ty_id = k.cong_ty_id and b.tu_ngay > k.thang and b.tu_ngay <= v_cuoi
+    -- quay lại công ty này trong cùng tháng (A→B→A): công ty này đã có đoạn trước trong tháng → đây là nơi đóng BH, không phải nơi "chuyển đến"
+    and not exists (select 1 from public.thanh_vien r where r.nhan_vien_id = p_nv and r.cong_ty_id = k.cong_ty_id and r.id <> b.id
+                    and r.tu_ngay < b.tu_ngay and (r.den_ngay is null or r.den_ngay >= k.thang))
   order by b.tu_ngay desc limit 1;
   v_chuyen_den := v_cty_cu is not null;
   w_den_bh := case when v_chuyen_di then v_cuoi else w_den end;
@@ -546,7 +558,7 @@ end $$;
 
 -- ═════════════ 7. Quyền thực thi ═════════════
 -- nội bộ + trigger: client không gọi trực tiếp
-revoke execute on function public.ngay_lam_viec_trong_khoang(uuid, date, date), public.la_quan_tri_hst_cua_nv(uuid), public.ghi_nhat_ky_tien(), public.chan_tu_sua_nhan_vien(),
+revoke execute on function public.ngay_lam_viec_trong_khoang(uuid, date, date), public.doi_lich_mac_dinh_cu(), public.la_quan_tri_hst_cua_nv(uuid), public.ghi_nhat_ky_tien(), public.chan_tu_sua_nhan_vien(),
   public.tinh_lai_phieu(uuid, uuid, boolean) from public, anon, authenticated;
 -- hàm người dùng (create or replace giữ nguyên quyền cũ; tinh_ky_luong vừa tạo lại)
 revoke execute on function public.tinh_ky_luong(uuid, date, boolean) from public, anon;
