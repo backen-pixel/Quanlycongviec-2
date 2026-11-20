@@ -182,10 +182,10 @@ router.get('/:id', async (req, res) => {
 const PHAM_VI = z.enum(['ca_nhan', 'tham_gia', 'phong_ban', 'khu_vuc', 'cong_ty']);
 router.put('/:id/quyen-rieng', async (req, res) => {
   const id = Uuid.safeParse(req.params.id);
-  const p = z.object({ cong_ty_id: Uuid, quyen: z.record(z.string().max(80), PHAM_VI.nullable()) }).safeParse(req.body);
+  const p = z.object({ cong_ty_id: Uuid, quyen: z.record(z.string().max(80), PHAM_VI.nullable()), ly_do: z.string({ required_error: 'Nhập lý do đổi (từ 5 ký tự)', invalid_type_error: 'Nhập lý do đổi (từ 5 ký tự)' }).trim().min(5, 'Nhập lý do đổi (từ 5 ký tự)').max(500) }).safeParse(req.body);
   if (!id.success) return res.status(404).json({ loi: 'Không tìm thấy' });
-  if (!p.success || Object.keys(p.data.quyen).length > 300) return res.status(400).json({ loi: 'Dữ liệu quyền không hợp lệ' });
-  const { error } = await req.db.rpc('dat_quyen_rieng', { p_nv: id.data, p_cong_ty: p.data.cong_ty_id, p_quyen: p.data.quyen });
+  if (!p.success || Object.keys(p.data.quyen).length > 300) return res.status(400).json({ loi: p.error?.issues.find((i) => i.path[0] === 'ly_do')?.message || 'Dữ liệu quyền không hợp lệ' });
+  const { error } = await req.db.rpc('dat_quyen_rieng', { p_nv: id.data, p_cong_ty: p.data.cong_ty_id, p_quyen: p.data.quyen, p_ly_do: p.data.ly_do });
   if (error) return traLoi(res, error);
   res.json({ ok: true });
 });

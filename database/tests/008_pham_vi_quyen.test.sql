@@ -36,9 +36,9 @@ insert into public.quan_tri_he_sinh_thai values ('30000000-0000-0000-0000-000000
 -- QT HST tạo vai "trưởng phòng" trước khi gán
 select pg_temp.la('00000000-0000-0000-0000-0000000008a1');
 do $$ begin
-  perform public.luu_vai_tro('30000000-0000-0000-0000-0000000008a1', 'truong_phong', 'Trưởng phòng', null);
+  perform public.luu_vai_tro('30000000-0000-0000-0000-0000000008a1', 'truong_phong', 'Trưởng phòng', null, 'Thử ma trận 366');
   perform public.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000008a1', 'truong_phong',
-    '{"nhan_vien.xem": "phong_ban", "nhan_vien.sua": "phong_ban", "nhan_vien.xem_rieng_tu": "tham_gia", "nhat_ky.xem": "cong_ty"}');
+    '{"nhan_vien.xem": "phong_ban", "nhan_vien.sua": "phong_ban", "nhan_vien.xem_rieng_tu": "tham_gia", "nhat_ky.xem": "cong_ty"}', 'Thử ma trận 366');
   begin
     perform public.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000008a1', 'truong_phong', '{"to_chuc.sua": "phong_ban"}');
     raise exception 'LỖI: quyền cấp công ty nhận phạm vi phòng ban';
@@ -144,7 +144,7 @@ reset role;
 select pg_temp.la('00000000-0000-0000-0000-0000000008a1');
 do $$ begin
   perform public.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000008a1', 'truong_phong',
-    '{"nhan_vien.xem": "khu_vuc", "nhan_vien.sua": "phong_ban", "nhan_vien.xem_rieng_tu": "tham_gia", "nhat_ky.xem": "cong_ty"}');
+    '{"nhan_vien.xem": "khu_vuc", "nhan_vien.sua": "phong_ban", "nhan_vien.xem_rieng_tu": "tham_gia", "nhat_ky.xem": "cong_ty"}', 'Thử ma trận 366');
 end $$;
 reset role;
 select pg_temp.la('00000000-0000-0000-0000-0000000008a3');

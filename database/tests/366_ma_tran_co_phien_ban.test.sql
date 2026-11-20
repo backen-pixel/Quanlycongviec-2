@@ -1,0 +1,177 @@
+-- Kiểm 366 (T-454 K4): ma trận quyền có phiên bản + lý do; phiên bản chỉ ghi thêm; chỉ quản trị HST đổi / đọc. ROLLBACK.
+begin;
+
+create function pg_temp.la(p_uid uuid) returns void language sql as $$
+  select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true),
+         set_config('role', 'authenticated', true);
+$$;
+-- chạy câu lệnh, trả sqlstate nếu lỗi (null = không lỗi)
+create function pg_temp.loi(p_sql text) returns text language plpgsql as $$
+begin execute p_sql; return null;
+exception when others then return sqlstate; end $$;
+
+-- 01 quản trị HST · 02 nhân sự (không phải quản trị HST) · 03 nhân viên công ty
+insert into auth.users (id, email) select ('00000000-0000-0000-0000-0000000660' || x)::uuid, 'u66' || x || '@t.local'
+from unnest(array['01','02','03']) x;
+insert into public.he_sinh_thai (id, ma, ten) values ('30000000-0000-0000-0000-000000066a01', 'h-366', 'H66');
+insert into public.cong_ty (id, he_sinh_thai_id, ma, ten) values ('10000000-0000-0000-0000-000000066a01', '30000000-0000-0000-0000-000000066a01', 'A66', 'A66');
+insert into public.nhan_vien (id, he_sinh_thai_id, auth_user_id, ho_ten, ngay_vao)
+select ('20000000-0000-0000-0000-0000000660' || x)::uuid, '30000000-0000-0000-0000-000000066a01', ('00000000-0000-0000-0000-0000000660' || x)::uuid, '66-' || x, '2024-01-01'
+from unnest(array['01','02','03']) x;
+insert into public.quan_tri_he_sinh_thai values ('30000000-0000-0000-0000-000000066a01', '20000000-0000-0000-0000-000000066001');
+insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay) values
+  ('20000000-0000-0000-0000-000000066001', '10000000-0000-0000-0000-000000066a01', 'nhan_su', '2024-01-01'),
+  ('20000000-0000-0000-0000-000000066002', '10000000-0000-0000-0000-000000066a01', 'nhan_su', '2024-01-01'),
+  ('20000000-0000-0000-0000-000000066003', '10000000-0000-0000-0000-000000066a01', 'nhan_vien', '2024-01-01');
+
+-- 1. HST mới → phiên bản 1, ảnh chụp có vai trò mẫu
+do $$ begin
+  assert (select count(*) from public.ma_tran_phien_ban where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01') = 1, 'HST mới: có đúng 1 phiên bản';
+  assert (select so_phien_ban from public.ma_tran_phien_ban where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01') = 1, 'phiên bản đầu = 1';
+  assert (select jsonb_array_length(anh_chup -> 'vai_tro') from public.ma_tran_phien_ban where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01') >= 3, 'ảnh chụp có vai trò mẫu';
+end $$;
+
+-- 2. Quản trị HST đổi ma trận → phiên bản mới, cũ còn, ảnh chụp đúng
+select pg_temp.la('00000000-0000-0000-0000-000000066001');
+select public.luu_vai_tro('30000000-0000-0000-0000-000000066a01', 'ke_toan', 'Kế toán', 'Xem lương', 'Thêm vai trò kế toán cho phòng tài chính');
+select public.dat_quyen_vai_tro('30000000-0000-0000-0000-000000066a01', 'ke_toan', '{"nhan_vien.xem_rieng_tu": "cong_ty"}'::jsonb, 'Kế toán được xem thông tin riêng tư');
+reset role;
+do $$ declare v1 jsonb; v3 jsonb; begin
+  assert (select count(*) from public.ma_tran_phien_ban where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01') = 3, 'sau 2 lần đổi: 3 phiên bản';
+  assert (select array_agg(so_phien_ban order by so_phien_ban) from public.ma_tran_phien_ban where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01') = array[1, 2, 3], 'số phiên bản liên tục';
+  select anh_chup into v1 from public.ma_tran_phien_ban where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01' and so_phien_ban = 1;
+  select anh_chup into v3 from public.ma_tran_phien_ban where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01' and so_phien_ban = 3;
+  assert not exists (select 1 from jsonb_array_elements(v1 -> 'vai_tro') e where e ->> 'ma' = 'ke_toan'), 'phiên bản 1 còn nguyên: chưa có ke_toan';
+  assert exists (select 1 from jsonb_array_elements(v3 -> 'vai_tro_quyen') e
+                 where e ->> 'vai_tro' = 'ke_toan' and e ->> 'quyen' = 'nhan_vien.xem_rieng_tu' and e ->> 'pham_vi' = 'cong_ty'), 'phiên bản 3: ảnh chụp SAU khi đổi có quyền mới';
+  assert (select ly_do from public.ma_tran_phien_ban where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01' and so_phien_ban = 3) = 'Kế toán được xem thông tin riêng tư', 'lý do được lưu';
+  assert (select nguoi from public.ma_tran_phien_ban where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01' and so_phien_ban = 3) = '20000000-0000-0000-0000-000000066001', 'người đổi được lưu';
+end $$;
+
+-- 3. Thiếu / ngắn lý do → lỗi 22023 và KHÔNG đổi gì
+select pg_temp.la('00000000-0000-0000-0000-000000066001');
+do $$ begin
+  assert pg_temp.loi($q$select public.dat_quyen_vai_tro('30000000-0000-0000-0000-000000066a01', 'ke_toan', '{"nhan_vien.xem": "cong_ty"}'::jsonb)$q$) = '22023', 'thiếu lý do → 22023';
+  assert pg_temp.loi($q$select public.dat_quyen_vai_tro('30000000-0000-0000-0000-000000066a01', 'ke_toan', '{"nhan_vien.xem": "cong_ty"}'::jsonb, 'abc')$q$) = '22023', 'lý do < 5 ký tự → 22023';
+  assert pg_temp.loi($q$select public.luu_vai_tro('30000000-0000-0000-0000-000000066a01', 'ke_toan', 'Kế toán trưởng')$q$) = '22023', 'đổi tên vai trò thiếu lý do → 22023';
+  assert pg_temp.loi($q$select public.xoa_vai_tro('30000000-0000-0000-0000-000000066a01', 'ke_toan')$q$) = '22023', 'xoá vai trò thiếu lý do → 22023';
+  assert pg_temp.loi($q$select public.dat_quyen_rieng('20000000-0000-0000-0000-000000066003', '10000000-0000-0000-0000-000000066a01', '{"crm.xem": null}'::jsonb)$q$) = '22023', 'quyền riêng thiếu lý do → 22023';
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from public.ma_tran_phien_ban where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01') = 3, 'lỗi lý do: không thêm phiên bản';
+  assert not exists (select 1 from public.vai_tro_quyen where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01' and vai_tro = 'ke_toan' and quyen = 'nhan_vien.xem'), 'lỗi lý do: ma trận không đổi';
+  assert (select ten from public.vai_tro where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01' and ma = 'ke_toan') = 'Kế toán', 'lỗi lý do: tên không đổi';
+  assert not exists (select 1 from public.quyen_rieng where nhan_vien_id = '20000000-0000-0000-0000-000000066003'), 'lỗi lý do: quyền riêng không đổi';
+end $$;
+
+-- 4. Gọi lại đúng nội dung hiện có (không đổi thật) → không bắt lý do, không thêm phiên bản
+select pg_temp.la('00000000-0000-0000-0000-000000066001');
+select public.dat_quyen_vai_tro('30000000-0000-0000-0000-000000066a01', 'ke_toan', '{"nhan_vien.xem_rieng_tu": "cong_ty"}'::jsonb);
+reset role;
+do $$ begin
+  assert (select count(*) from public.ma_tran_phien_ban where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01') = 3, 'không đổi thật: không thêm phiên bản';
+end $$;
+
+-- 5. Quyền riêng + xoá vai trò đều ghi phiên bản
+select pg_temp.la('00000000-0000-0000-0000-000000066001');
+select public.dat_quyen_rieng('20000000-0000-0000-0000-000000066003', '10000000-0000-0000-0000-000000066a01', '{"crm.xem": null}'::jsonb, 'Bớt quyền CRM cho nhân viên 03');
+select public.xoa_vai_tro('30000000-0000-0000-0000-000000066a01', 'ke_toan', 'Bỏ vai trò kế toán không dùng');
+reset role;
+do $$ begin
+  assert (select count(*) from public.ma_tran_phien_ban where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01') = 5, 'quyền riêng + xoá vai trò: 5 phiên bản';
+  assert exists (select 1 from jsonb_array_elements((select anh_chup from public.ma_tran_phien_ban where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01' and so_phien_ban = 4) -> 'quyen_rieng') e
+                 where e ->> 'quyen' = 'crm.xem' and e ->> 'nhan_vien_id' = '20000000-0000-0000-0000-000000066003'), 'phiên bản 4: có quyền riêng';
+  assert not exists (select 1 from jsonb_array_elements((select anh_chup from public.ma_tran_phien_ban where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01' and so_phien_ban = 5) -> 'vai_tro') e
+                     where e ->> 'ma' = 'ke_toan'), 'phiên bản 5: hết ke_toan';
+  assert exists (select 1 from jsonb_array_elements((select anh_chup from public.ma_tran_phien_ban where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01' and so_phien_ban = 3) -> 'vai_tro') e
+                 where e ->> 'ma' = 'ke_toan'), 'phiên bản 3 vẫn còn ke_toan (dòng cũ không mất)';
+end $$;
+
+-- 6. Đọc lịch sử: quản trị HST đọc được; người khác 42501
+select pg_temp.la('00000000-0000-0000-0000-000000066001');
+do $$ declare r record; begin
+  select * into r from public.lich_su_ma_tran('30000000-0000-0000-0000-000000066a01', 1, 2);
+  assert r.so_phien_ban = 5 and r.tong = 5, 'lich_su: mới nhất trước, tổng 5';
+  assert (select count(*) from public.lich_su_ma_tran('30000000-0000-0000-0000-000000066a01', 1, 2)) = 2, 'lich_su: phân trang 2 dòng';
+  assert (select so_phien_ban from public.lich_su_ma_tran('30000000-0000-0000-0000-000000066a01', 3, 2)) = 1, 'lich_su: trang 3 = phiên bản 1';
+  assert (public.xem_ma_tran_phien_ban((select id from public.ma_tran_phien_ban where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01' and so_phien_ban = 2))).so_phien_ban = 2, 'xem một phiên bản';
+  assert (select count(*) from public.ma_tran_phien_ban) >= 5, 'quản trị HST đọc bảng được';
+end $$;
+reset role;
+
+select pg_temp.la('00000000-0000-0000-0000-000000066002');
+do $$ begin
+  assert pg_temp.loi($q$select public.dat_quyen_vai_tro('30000000-0000-0000-0000-000000066a01', 'nhan_vien', '{}'::jsonb, 'Thử đổi trái phép')$q$) = '42501', 'không phải quản trị HST đổi ma trận → 42501';
+  assert pg_temp.loi($q$select public.luu_vai_tro('30000000-0000-0000-0000-000000066a01', 'x_x', 'X', null, 'Thử đổi trái phép')$q$) = '42501', 'luu_vai_tro → 42501';
+  assert pg_temp.loi($q$select public.xoa_vai_tro('30000000-0000-0000-0000-000000066a01', 'nhan_vien', 'Thử đổi trái phép')$q$) = '42501', 'xoa_vai_tro → 42501';
+  assert pg_temp.loi($q$select public.dat_quyen_rieng('20000000-0000-0000-0000-000000066003', '10000000-0000-0000-0000-000000066a01', '{}'::jsonb, 'Thử đổi trái phép')$q$) = '42501', 'dat_quyen_rieng → 42501';
+  assert pg_temp.loi($q$select * from public.lich_su_ma_tran('30000000-0000-0000-0000-000000066a01')$q$) = '42501', 'lich_su_ma_tran → 42501';
+  assert pg_temp.loi(format($q$select public.xem_ma_tran_phien_ban(%L)$q$, (select id from public.ma_tran_phien_ban limit 1))) is not null, 'xem_ma_tran_phien_ban → lỗi';
+  assert (select count(*) from public.ma_tran_phien_ban) = 0, 'không phải quản trị HST: bảng phiên bản rỗng (RLS)';
+  assert pg_temp.loi('insert into public.ma_tran_phien_ban (he_sinh_thai_id, so_phien_ban, ly_do, anh_chup) values (gen_random_uuid(), 1, ''giả mạo phiên bản'', ''{}'')') = '42501', 'client không ghi thẳng vào bảng';
+  assert pg_temp.loi($q$select public.ghi_ma_tran_phien_ban('30000000-0000-0000-0000-000000066a01', null, 'Giả mạo phiên bản')$q$) = '42501', 'hàm ghi nội bộ: client không gọi được';
+end $$;
+reset role;
+
+-- 7. Chỉ ghi thêm: sửa / xoá / làm rỗng đều lỗi (kể cả chủ CSDL)
+do $$ begin
+  assert pg_temp.loi($q$update public.ma_tran_phien_ban set ly_do = 'sửa lại lý do'$q$) = '42501', 'sửa phiên bản → lỗi';
+  assert pg_temp.loi($q$delete from public.ma_tran_phien_ban$q$) = '42501', 'xoá phiên bản → lỗi';
+  assert pg_temp.loi($q$truncate public.ma_tran_phien_ban$q$) = '42501', 'làm rỗng → lỗi';
+  assert (select count(*) from public.ma_tran_phien_ban where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01') = 5, 'còn nguyên 5 phiên bản';
+end $$;
+
+-- 8. Gộp nợ K3: logic quyền đọc vai_tro.toan_quyen, không so chuỗi 'quan_tri'
+--    04 giữ vai tuỳ chỉnh giam_doc (toan_quyen = true) · 05 giữ vai quan_tri · 02 là nhân sự (có nhan_vien.tai_khoan, KHÔNG có to_chuc.sua)
+insert into auth.users (id, email) select ('00000000-0000-0000-0000-0000000660' || x)::uuid, 'u66' || x || '@t.local' from unnest(array['04','05']) x;
+insert into public.nhan_vien (id, he_sinh_thai_id, auth_user_id, ho_ten, ngay_vao)
+select ('20000000-0000-0000-0000-0000000660' || x)::uuid, '30000000-0000-0000-0000-000000066a01', ('00000000-0000-0000-0000-0000000660' || x)::uuid, '66-' || x, '2024-01-01'
+from unnest(array['04','05']) x;
+insert into public.vai_tro (he_sinh_thai_id, ma, ten, toan_quyen) values ('30000000-0000-0000-0000-000000066a01', 'giam_doc', 'Giám đốc', true);
+insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay) values
+  ('20000000-0000-0000-0000-000000066004', '10000000-0000-0000-0000-000000066a01', 'giam_doc', '2024-01-01'),
+  ('20000000-0000-0000-0000-000000066005', '10000000-0000-0000-0000-000000066a01', 'quan_tri', '2024-01-01');
+
+select pg_temp.la('00000000-0000-0000-0000-000000066002');
+do $$ begin
+  assert not public.co_quyen('10000000-0000-0000-0000-000000066a01', 'to_chuc.sua'), 'điều kiện: nhân sự không có to_chuc.sua';
+  assert public.co_the_quan_ly_tai_khoan('20000000-0000-0000-0000-000000066003'), 'quản lý được tài khoản nhân viên thường';
+  assert not public.co_the_quan_ly_tai_khoan('20000000-0000-0000-0000-000000066004'), 'vai tuỳ chỉnh toan_quyen = true được đối xử như quản trị';
+  assert not public.co_the_quan_ly_tai_khoan('20000000-0000-0000-0000-000000066005'), 'quan_tri (toan_quyen = true) vẫn như cũ';
+  begin
+    perform public.chuyen_cong_tac('20000000-0000-0000-0000-000000066003', '10000000-0000-0000-0000-000000066a01', null, null, null, 'giam_doc', null, current_date + 1);
+    raise exception 'LỖI: nhân sự cấp được vai toan_quyen = true';
+  exception when insufficient_privilege then
+    assert sqlerrm = 'Không có quyền cấp vai trò quản trị', 'chặn sai chỗ: ' || sqlerrm;
+  end;
+end $$;
+reset role;
+
+-- đổi cờ: giam_doc hết toàn quyền, quan_tri mất cờ → ngược lại
+update public.vai_tro set toan_quyen = false where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01' and ma = 'giam_doc';
+update public.vai_tro set toan_quyen = false where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01' and ma = 'quan_tri';
+select pg_temp.la('00000000-0000-0000-0000-000000066002');
+do $$ begin
+  assert public.co_the_quan_ly_tai_khoan('20000000-0000-0000-0000-000000066004'), 'giam_doc hết cờ: như vai thường';
+  assert public.co_the_quan_ly_tai_khoan('20000000-0000-0000-0000-000000066005'), 'vai tên quan_tri nhưng toan_quyen = false: không còn như quản trị';
+end $$;
+reset role;
+
+-- chỉnh ma trận: vai toan_quyen = true không chỉnh được; vai tên quan_tri hết cờ thì chỉnh được
+select pg_temp.la('00000000-0000-0000-0000-000000066001');
+do $$ begin
+  assert pg_temp.loi($q$select public.dat_quyen_vai_tro('30000000-0000-0000-0000-000000066a01', 'quan_tri', '{"crm.xem": "cong_ty"}'::jsonb, 'Chỉnh vai hết cờ')$q$) is null,
+    'quan_tri hết cờ: chỉnh được';
+end $$;
+reset role;
+update public.vai_tro set toan_quyen = true where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01' and ma = 'giam_doc';
+select pg_temp.la('00000000-0000-0000-0000-000000066001');
+do $$ begin
+  assert pg_temp.loi($q$select public.dat_quyen_vai_tro('30000000-0000-0000-0000-000000066a01', 'giam_doc', '{}'::jsonb, 'Thử chỉnh vai toàn quyền')$q$) = 'P0001',
+    'vai tuỳ chỉnh toan_quyen = true: không chỉnh được';
+end $$;
+reset role;
+
+select 'TAT CA KIEM DAT' as ket_qua;
+rollback;

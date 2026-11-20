@@ -41,8 +41,8 @@ do $$ begin
   begin perform public.dat_quyen_rieng('20000000-0000-0000-0000-000000022004', '10000000-0000-0000-0000-000000022a01', '{"khong.co": "cong_ty"}');
     raise exception 'LỖI: mã quyền lạ'; exception when raise_exception then if sqlerrm like 'LỖI%' then raise; end if; end;
   perform public.dat_quyen_rieng('20000000-0000-0000-0000-000000022004', '10000000-0000-0000-0000-000000022a01',
-    '{"nhan_vien.sua": "cong_ty", "crm.tao": null}');
-  perform public.dat_quyen_rieng('20000000-0000-0000-0000-000000022002', '10000000-0000-0000-0000-000000022a01', '{"crm.xem": null}');
+    '{"nhan_vien.sua": "cong_ty", "crm.tao": null}', 'Thử ma trận 366');
+  perform public.dat_quyen_rieng('20000000-0000-0000-0000-000000022002', '10000000-0000-0000-0000-000000022a01', '{"crm.xem": null}', 'Thử ma trận 366');
   assert (select count(*) from public.quyen_rieng where cong_ty_id = '10000000-0000-0000-0000-000000022a01') = 3, '3 dòng quyền riêng';
 end $$;
 
@@ -69,7 +69,7 @@ end $$;
 
 -- ── Bỏ hết quyền riêng → về đúng vai trò; có nhật ký ──
 select pg_temp.la('00000000-0000-0000-0000-000000022001');
-select public.dat_quyen_rieng('20000000-0000-0000-0000-000000022004', '10000000-0000-0000-0000-000000022a01', '{}');
+select public.dat_quyen_rieng('20000000-0000-0000-0000-000000022004', '10000000-0000-0000-0000-000000022a01', '{}', 'Thử ma trận 366');
 select pg_temp.la('00000000-0000-0000-0000-000000022004');
 do $$ begin
   assert not public.co_quyen('10000000-0000-0000-0000-000000022a01', 'nhan_vien.sua'), 'về vai trò: hết quyền sửa';

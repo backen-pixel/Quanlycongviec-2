@@ -2,6 +2,7 @@
 const BANG_MA = {
   42501: [403, 'Bạn không có quyền làm việc này'],
   P0001: [400, 'Thao tác không hợp lệ'],
+  22023: [400, 'Thiếu thông tin bắt buộc'],
   23505: [409, 'Dữ liệu bị trùng (mã, email hoặc tên đã tồn tại)'],
   23503: [400, 'Dữ liệu liên kết không hợp lệ (công ty, phòng ban, khu vực, chức danh hoặc vai trò không khớp)'],
   23514: [400, 'Dữ liệu không hợp lệ'],
@@ -11,7 +12,7 @@ const BANG_MA = {
   PGRST116: [404, 'Không tìm thấy'],
 };
 // Lỗi do chính hàm SQL của mình raise có câu tiếng Việt rõ ràng → giữ nguyên
-const GIU_CAU = new Set(['42501', 'P0001']);
+const GIU_CAU = new Set(['42501', 'P0001', '22023']);
 // Ràng buộc CHECK có ý nghĩa nghiệp vụ → câu rõ ràng thay cho "Dữ liệu không hợp lệ"
 const RANG_BUOC = {
   lich_toi_da_48_gio_tuan: 'Tổng giờ làm vượt 48 giờ/tuần (Điều 105 Bộ luật Lao động)',

@@ -42,9 +42,9 @@ end $$;
 -- ── Quản trị H1 bỏ quyền xem lương của vai Nhân sự TRONG H1 ──
 select pg_temp.la('00000000-0000-0000-0000-0000000004a1');
 do $$ begin
-  perform public.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000004a1', 'nhan_su', '{"nhan_vien.xem": "cong_ty", "nhan_vien.them": "cong_ty", "nhan_vien.sua": "cong_ty"}');
-  perform public.luu_vai_tro('30000000-0000-0000-0000-0000000004a1', 'ke_toan', 'Kế toán', 'Xem lương');
-  perform public.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000004a1', 'ke_toan', '{"nhan_vien.xem_rieng_tu": "cong_ty"}');
+  perform public.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000004a1', 'nhan_su', '{"nhan_vien.xem": "cong_ty", "nhan_vien.them": "cong_ty", "nhan_vien.sua": "cong_ty"}', 'Thử ma trận 366');
+  perform public.luu_vai_tro('30000000-0000-0000-0000-0000000004a1', 'ke_toan', 'Kế toán', 'Xem lương', 'Thử ma trận 366');
+  perform public.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000004a1', 'ke_toan', '{"nhan_vien.xem_rieng_tu": "cong_ty"}', 'Thử ma trận 366');
   begin
     perform public.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000004a2', 'nhan_su', '{}');
     raise exception 'LỖI: quản trị H1 sửa được vai trò của H2';
@@ -57,7 +57,7 @@ do $$ begin
     perform public.xoa_vai_tro('30000000-0000-0000-0000-0000000004a1', 'nhan_vien');
     raise exception 'LỖI: xoá được vai trò mặc định';
   exception when raise_exception then null; end;
-  perform public.xoa_vai_tro('30000000-0000-0000-0000-0000000004a1', 'ke_toan');
+  perform public.xoa_vai_tro('30000000-0000-0000-0000-0000000004a1', 'ke_toan', 'Thử ma trận 366');
   assert exists (select 1 from public.nhat_ky where bang = 'vai_tro_quyen' and he_sinh_thai_id = '30000000-0000-0000-0000-0000000004a1'),
     'đổi quyền phải vào nhật ký, QT HST xem được';
 end $$;
