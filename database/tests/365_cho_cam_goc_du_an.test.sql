@@ -104,4 +104,20 @@ select public.gan_goc_ban_ghi(pg_temp.v('d1'), pg_temp.v('g2'));
 reset role;
 do $$ begin assert (select goc_id from public.ban_ghi where id = pg_temp.v('d1')) = pg_temp.v('g2'), '365-7: d1 sang g2 sau khi gỡ'; end $$;
 
+-- 8. Phải XEM được gốc (sau soát vòng 1): nhân viên A (b03) sửa được thẻ CỦA MÌNH nhưng không xem được gốc của người khác → lỗi như "không cùng công ty"
+select pg_temp.la('00000000-0000-0000-0000-000000065b03');
+do $$ begin insert into t values ('d_nv', public.tao_ban_ghi('10000000-0000-0000-0000-000000065b01', pg_temp.v('m_crm'), '{"tieu_de": "T65 dnv"}')); end $$;
+do $$ begin
+  assert public.co_quyen_ban_ghi(pg_temp.v('d_nv'), 'sua'), '365-8: giả định — b03 sửa được thẻ của mình';
+  assert not public.co_quyen_ban_ghi(pg_temp.v('g2'), 'xem'), '365-8: giả định — b03 không xem được gốc g2 của người khác';
+  assert pg_temp.loi(format('select public.gan_goc_ban_ghi(%L, %L)', pg_temp.v('d_nv'), pg_temp.v('g2')), 'Gốc không cùng công ty'), '365-8a: gắn vào gốc không xem được';
+end $$;
+reset role;
+do $$ begin assert (select goc_id from public.ban_ghi where id = pg_temp.v('d_nv')) is null, '365-8b: không gắn'; end $$;
+-- gốc xem được thì vẫn gắn được (b01 quản trị: xem mọi thẻ)
+select pg_temp.la('00000000-0000-0000-0000-000000065b01');
+select public.gan_goc_ban_ghi(pg_temp.v('d_nv'), pg_temp.v('g2'));
+reset role;
+do $$ begin assert (select goc_id from public.ban_ghi where id = pg_temp.v('d_nv')) = pg_temp.v('g2'), '365-8c: gốc xem được thì gắn được'; end $$;
+
 rollback;

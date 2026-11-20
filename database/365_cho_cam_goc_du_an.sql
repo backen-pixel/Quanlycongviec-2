@@ -52,7 +52,10 @@ begin
   perform public.kiem_the_mo(p_ban_ghi);                         -- khoá hàng thẻ; đã kết thúc → lỗi
   select * into b from public.ban_ghi where id = p_ban_ghi;
   select * into g from public.ban_ghi where id = p_goc for share;
-  if not found or g.cong_ty_id <> b.cong_ty_id then raise exception 'Gốc không cùng công ty với thẻ'; end if;
+  -- (sau soát vòng 1) phải XEM được gốc, như gan_doi_tac với khách; báo cùng một lỗi để không lộ gốc có tồn tại hay không
+  if not found or g.cong_ty_id <> b.cong_ty_id or not public.co_quyen_ban_ghi(p_goc, 'xem') then
+    raise exception 'Gốc không cùng công ty với thẻ';
+  end if;
   if b.goc_id = p_goc then return; end if;                       -- gán lại cùng gốc: không đổi gì
   update public.ban_ghi set goc_id = p_goc, cap_nhat_luc = now() where id = p_ban_ghi;   -- trigger kiểm một gốc / không vòng
 end $$;
