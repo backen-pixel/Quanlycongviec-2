@@ -30,6 +30,10 @@ create table public.de_nghi_khoa_tai_khoan (
   duyet_luc timestamptz,
   check ((trang_thai = 'cho') = (duyet_luc is null and nguoi_duyet is null))
 );
+-- khoá ngoại ghép (như 002 / 361): công ty và nhân viên đích phải CÙNG hệ sinh thái với dòng đề nghị. cong_ty_id trống → không kiểm (MATCH SIMPLE).
+alter table public.de_nghi_khoa_tai_khoan
+  add constraint de_nghi_khoa_cong_ty_cung_hst foreign key (cong_ty_id, he_sinh_thai_id) references public.cong_ty (id, he_sinh_thai_id),
+  add constraint de_nghi_khoa_nv_cung_hst foreign key (nhan_vien_id, he_sinh_thai_id) references public.nhan_vien (id, he_sinh_thai_id);
 create unique index de_nghi_khoa_mot_cho_idx on public.de_nghi_khoa_tai_khoan (nhan_vien_id) where trang_thai = 'cho';
 create index de_nghi_khoa_hst_idx on public.de_nghi_khoa_tai_khoan (he_sinh_thai_id, trang_thai);
 

@@ -182,5 +182,24 @@ do $$ begin
   assert not (select tai_khoan_bi_khoa from public.nhan_vien where id = '20000000-0000-0000-0000-000000063a04'), 'mở khoá sau khẩn cấp không thành';
 end $$;
 
+-- ═════════════ Khoá ngoại ghép: dòng lệch hệ sinh thái bị từ chối (K12, sau soát vòng 1) ═════════════
+insert into public.he_sinh_thai (id, ma, ten) values ('30000000-0000-0000-0000-000000063a02', 'h-363b', 'H63B');
+insert into public.cong_ty (id, he_sinh_thai_id, ma, ten) values ('10000000-0000-0000-0000-000000063a02', '30000000-0000-0000-0000-000000063a02', 'B63', 'B63');
+do $$ begin
+  -- công ty thuộc HST khác
+  assert pg_temp.loi($q$insert into public.de_nghi_khoa_tai_khoan (he_sinh_thai_id, cong_ty_id, nhan_vien_id, khoa, ly_do, nguoi_de_nghi)
+    values ('30000000-0000-0000-0000-000000063a01', '10000000-0000-0000-0000-000000063a02', '20000000-0000-0000-0000-000000063a06', true, 'lệch công ty', '20000000-0000-0000-0000-000000063a02')$q$) like '23503:%de_nghi_khoa_cong_ty_cung_hst%',
+    'cho chèn đề nghị có công ty khác HST';
+  -- nhân viên đích thuộc HST khác
+  assert pg_temp.loi($q$insert into public.de_nghi_khoa_tai_khoan (he_sinh_thai_id, nhan_vien_id, khoa, ly_do, nguoi_de_nghi)
+    values ('30000000-0000-0000-0000-000000063a02', '20000000-0000-0000-0000-000000063a06', true, 'lệch nhân viên', '20000000-0000-0000-0000-000000063a02')$q$) like '23503:%de_nghi_khoa_nv_cung_hst%',
+    'cho chèn đề nghị có nhân viên đích khác HST';
+  -- cùng HST (có và không có công ty): chèn được
+  assert pg_temp.loi($q$insert into public.de_nghi_khoa_tai_khoan (he_sinh_thai_id, cong_ty_id, nhan_vien_id, khoa, ly_do, nguoi_de_nghi)
+    values ('30000000-0000-0000-0000-000000063a01', null, '20000000-0000-0000-0000-000000063a06', true, 'cùng HST, không công ty', '20000000-0000-0000-0000-000000063a02'),
+           ('30000000-0000-0000-0000-000000063a01', '10000000-0000-0000-0000-000000063a01', '20000000-0000-0000-0000-000000063a05', true, 'cùng HST, có công ty', '20000000-0000-0000-0000-000000063a02')$q$) is null,
+    'dòng hợp lệ bị chặn nhầm';
+end $$;
+
 select 'TAT CA KIEM DAT' as ket_qua;
 rollback;
