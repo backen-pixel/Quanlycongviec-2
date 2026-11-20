@@ -370,7 +370,7 @@ begin
       raise exception 'Bản nháp đang chờ duyệt — rút đề nghị trước khi sửa' using errcode = '55000', hint = 'LUAT_DANG_CHO_DUYET';
     end if;
     v_id := r.id; v_so := r.so_phien_ban; v_truoc := r.version;
-    update public.luat_phien_ban set gia_tri = p_gia_tri, hieu_luc_tu = v_hl, version = version + 1 where id = r.id returning version into v_sau;
+    update public.luat_phien_ban set gia_tri = p_gia_tri, hieu_luc_tu = coalesce(p_hieu_luc_tu, hieu_luc_tu), version = version + 1 where id = r.id returning version into v_sau;
   end if;
   insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, sau, cong_ty_id, he_sinh_thai_id, nhan_vien_id, request_id, version_truoc, version_sau)
   values (auth.uid(), 'luat_phien_ban', v_id::text, case when p_id is null then 'NHAP_TAO' else 'NHAP_SUA' end,
@@ -444,7 +444,7 @@ begin
   v_q := public.luat_quyen_cua_toi(r.he_sinh_thai_id, r.cong_ty_id);
   if not ('xem' = any (v_q)) then raise exception 'Không tìm thấy bản luật' using errcode = 'P0002', hint = 'LUAT_KHONG_TIM_THAY'; end if;
   select * into k from public.luat_khoa where ma = r.khoa;
-  v_nhay := k.anh_huong in ('tien', 'kpi', 'quyen');
+  v_nhay := public.luat_la_nhay(r.khoa);   -- một nguồn sự thật cho khoá nhạy
   if not (case when v_nhay then 'phat_hanh_nhay' else 'phat_hanh_thuong' end = any (v_q)) then
     raise exception 'Bạn không có quyền phát hành luật này' using errcode = '42501', hint = 'LUAT_KHONG_QUYEN';
   end if;

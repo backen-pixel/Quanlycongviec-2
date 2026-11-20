@@ -118,3 +118,10 @@ rollback;
 **Không đạt**: đặt `statement_timeout` trên chính hàm (`alter function ... set`) KHÔNG có tác dụng (trần tính từ đầu câu lệnh ngoài).
 Cách đúng: nâng trần của role `authenticated` (đổi cấu hình CSDL / Supabase = hành động trình anh), hoặc tối ưu / chia lô `tinh_ky_luong`
 (vd. tính theo nhóm người, mỗi lô một lần gọi). Không chỉ nâng hạn backend.
+
+## Cổng 368 (K8, bảng luật) — AC 12 ghi đồng thời
+
+Cùng cách và cùng điều kiện như Cổng 1 ở trên (hai phiên psql, CI-PG hoặc CSDL thử có dữ liệu giả; chặn deploy, không chặn gộp). Hai phiên cùng gọi
+`luat_phat_hanh` (cùng `p_id`, cùng `p_version`) cho một bản nháp: khoá advisory `(HST, công ty, khoá)` + khoá dòng phải cho đúng một phiên thành công,
+phiên kia nhận 409 (`PT409` / `LUAT_TRANG_THAI_SAI`), không có hai bản cùng `so_phien_ban`. Tương tự hai phiên cùng `luat_nhap` tạo nháp một khoá:
+đúng một bản nháp. Ghi kết quả + SHA vào thân PR / `.team/van-hanh/`.

@@ -31,6 +31,7 @@ create function pg_temp.phat(p_id uuid, p_v int, p_t jsonb default null) returns
 $$;
 -- đọc bỏ qua RLS (chủ hàm = người chạy test)
 create function pg_temp.ver(p_id uuid) returns int language sql security definer as $$ select version from public.luat_phien_ban where id = p_id $$;
+create function pg_temp.hl(p_id uuid) returns date language sql security definer as $$ select hieu_luc_tu from public.luat_phien_ban where id = p_id $$;
 create function pg_temp.tt(p_id uuid) returns text language sql security definer as $$ select trang_thai from public.luat_phien_ban where id = p_id $$;
 create temp table t68 (k text primary key, gt jsonb);
 grant all on t68 to authenticated;
@@ -245,7 +246,10 @@ do $$ declare v jsonb; v_id uuid; begin
   v := pg_temp.nhap('nhac.t_ngay', pg_temp.ca(), '12', pg_temp.hom_nay(), v_id, 1);
   assert pg_temp.ma(format($q$select pg_temp.phat(%L, 2)$q$, v_id)) = 'P0001/LUAT_HIEU_LUC_SAI', 'AC10 hiệu lực bằng bản đã phát hành';
   v := pg_temp.nhap('nhac.t_ngay', pg_temp.ca(), '12', pg_temp.hom_nay() + 10, v_id, 2);
-  v := pg_temp.phat(v_id, 3);
+  -- N1: sửa nháp mà không gửi ngày thì GIỮ ngày cũ (không đặt lại về hôm nay)
+  v := pg_temp.nhap('nhac.t_ngay', pg_temp.ca(), '12', null, v_id, 3);
+  assert (v ->> 'version')::int = 4 and pg_temp.hl(v_id) = pg_temp.hom_nay() + 10, 'N1 sửa không gửi ngày phải giữ ngày cũ';
+  v := pg_temp.phat(v_id, 4);
   assert v ->> 'trang_thai' = 'da_phat_hanh', 'phát hành bản hiệu lực tương lai: ' || v::text;
 end $$;
 reset role;
@@ -405,6 +409,9 @@ do $$ declare v uuid; begin
   insert into public.luat_phien_ban (he_sinh_thai_id, khoa, so_phien_ban, gia_tri, hieu_luc_tu, nguoi_soan)
   values (pg_temp.hst(), 'nhac.t_bool', 1, 'true', current_date, '20000000-0000-0000-0000-000000068a01') returning id into v;
   assert pg_temp.ma(format($q$update public.luat_phien_ban set cong_ty_id = %L where id = %L$q$, pg_temp.ca(), v)) = '42501/CHI_GHI_MOT_LAN', 'AC28 cong_ty_id NULL → giá trị';
+  -- N2: nháp → da_phat_hanh bằng UPDATE thẳng (không cờ giao dịch) bị chặn, kể cả owner
+  assert pg_temp.ma(format($q$update public.luat_phien_ban set trang_thai = 'da_phat_hanh', nguoi_phat_hanh = '20000000-0000-0000-0000-000000068a01', phat_hanh_luc = now() where id = %L$q$, v)) = '42501/LUAT_BAN_DA_PHAT_HANH', 'N2 nháp lên đã phát hành bằng UPDATE thẳng';
+  assert (select trang_thai from public.luat_phien_ban where id = v) = 'nhap', 'N2 nháp còn nguyên';
 end $$;
 -- luat_uy_quyen: ghi-một-lần revoked_at, nhật ký cấp / thu, không xoá
 do $$ declare u uuid; begin
