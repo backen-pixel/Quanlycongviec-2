@@ -173,5 +173,70 @@ do $$ begin
 end $$;
 reset role;
 
+-- 9. (sau soát vòng 1, K4-1) 4 hàm còn lại trong 7 hàm đã đổi sang vai_toan_quyen_tai: tao_nhan_vien, cho_nghi_viec, chuyen_han_cong_ty, chan_doi_email_dang_nhap
+--    Trạng thái cuối mục 8: giam_doc toan_quyen = true (04); quan_tri toan_quyen = false (05). Người gọi: 02 nhân sự (nhan_vien.them / sua, KHÔNG có to_chuc.sua).
+--    06 = giam_doc, 07 = quan_tri, cả hai KHÔNG có tài khoản đăng nhập (để vị từ "vai toàn quyền" của trigger email là điều kiện duy nhất).
+reset role;
+insert into public.cong_ty (id, he_sinh_thai_id, ma, ten) values ('10000000-0000-0000-0000-000000066a02', '30000000-0000-0000-0000-000000066a01', 'B66', 'B66');
+insert into public.nhan_vien (id, he_sinh_thai_id, ho_ten, ngay_vao) values
+  ('20000000-0000-0000-0000-000000066006', '30000000-0000-0000-0000-000000066a01', '66-06', '2024-01-01'),
+  ('20000000-0000-0000-0000-000000066007', '30000000-0000-0000-0000-000000066a01', '66-07', '2024-01-01');
+insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay) values
+  ('20000000-0000-0000-0000-000000066006', '10000000-0000-0000-0000-000000066a01', 'giam_doc', '2024-01-01'),
+  ('20000000-0000-0000-0000-000000066007', '10000000-0000-0000-0000-000000066a01', 'quan_tri', '2024-01-01');
+do $$ begin
+  assert (select toan_quyen from public.vai_tro where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01' and ma = 'giam_doc')
+     and not (select toan_quyen from public.vai_tro where he_sinh_thai_id = '30000000-0000-0000-0000-000000066a01' and ma = 'quan_tri'), 'điều kiện mục 9: giam_doc có cờ, quan_tri hết cờ';
+end $$;
+-- chạy câu lệnh, trả 'SQLSTATE:thông điệp' nếu lỗi, null nếu chạy được
+create function pg_temp.loi_dt(p_sql text) returns text language plpgsql as $$
+begin execute p_sql; return null;
+exception when others then return sqlstate || ':' || sqlerrm; end $$;
+grant execute on function pg_temp.loi_dt(text) to authenticated;
+
+select pg_temp.la('00000000-0000-0000-0000-000000066002');
+do $$ begin
+  -- tao_nhan_vien: cấp vai toan_quyen = true bị chặn; vai tên quan_tri hết cờ thì không bị chặn vì "quản trị"
+  assert pg_temp.loi_dt($q$select public.tao_nhan_vien('10000000-0000-0000-0000-000000066a01', 'Mới 1', null, null, null, null, null, 'giam_doc')$q$)
+    = '42501:Không có quyền cấp vai trò quản trị', 'tao_nhan_vien: nhân sự cấp được vai toan_quyen = true';
+  assert coalesce(pg_temp.loi_dt($q$select public.tao_nhan_vien('10000000-0000-0000-0000-000000066a01', 'Mới 2', null, null, null, null, null, 'quan_tri')$q$), '')
+    not like '%cấp vai trò quản trị%', 'tao_nhan_vien: vai tên quan_tri nhưng toan_quyen = false vẫn bị coi là quản trị';
+  -- chuyen_han_cong_ty: người đang giữ vai toan_quyen = true ở công ty cũ → cần to_chuc.sua ở đó
+  assert pg_temp.loi_dt($q$select public.chuyen_han_cong_ty('20000000-0000-0000-0000-000000066006', '10000000-0000-0000-0000-000000066a02', current_date, null, null, null, 'nhan_vien', null, null)$q$)
+    = '42501:Người này là quản trị công ty cũ — cần quyền sửa tổ chức ở công ty đó', 'chuyen_han_cong_ty: vai toan_quyen = true không được đối xử như quản trị';
+  assert coalesce(pg_temp.loi_dt($q$select public.chuyen_han_cong_ty('20000000-0000-0000-0000-000000066007', '10000000-0000-0000-0000-000000066a02', current_date, null, null, null, 'nhan_vien', null, null)$q$), '')
+    not like '%quản trị công ty cũ%', 'chuyen_han_cong_ty: vai tên quan_tri hết cờ vẫn bị coi là quản trị';
+  -- cho_nghi_viec: cho người giữ vai toan_quyen = true nghỉ cần to_chuc.sua
+  assert pg_temp.loi_dt($q$select public.cho_nghi_viec('20000000-0000-0000-0000-000000066006', current_date)$q$)
+    = '42501:Không có quyền cho quản trị công ty nghỉ việc', 'cho_nghi_viec: vai toan_quyen = true không được đối xử như quản trị';
+  assert coalesce(pg_temp.loi_dt($q$select public.cho_nghi_viec('20000000-0000-0000-0000-000000066007', current_date)$q$), '')
+    not like '%quản trị công ty nghỉ việc%', 'cho_nghi_viec: vai tên quan_tri hết cờ vẫn bị coi là quản trị';
+end $$;
+reset role;
+-- chan_doi_email_dang_nhap: auth.uid() = 02 (claims), chạy bằng chủ CSDL để bỏ qua RLS / grant cột
+select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000066002', 'role', 'authenticated')::text, true);
+do $$ begin
+  assert pg_temp.loi_dt($q$update public.nhan_vien set email = 'moi66-06@t.local' where id = '20000000-0000-0000-0000-000000066006'$q$)
+    = '42501:Không có quyền đổi email đăng nhập của người này', 'chan_doi_email_dang_nhap: vai toan_quyen = true (không tài khoản) không được bảo vệ';
+  assert pg_temp.loi_dt($q$update public.nhan_vien set email = 'moi66-07@t.local' where id = '20000000-0000-0000-0000-000000066007'$q$) is null,
+    'chan_doi_email_dang_nhap: vai tên quan_tri hết cờ vẫn bị bảo vệ như quản trị';
+end $$;
+
+-- 10. (K4-2) ly_do của phiên bản ma trận qua bộ chặn dữ liệu cá nhân của 364
+select pg_temp.la('00000000-0000-0000-0000-000000066001');
+do $$ begin
+  assert pg_temp.loi_dt($q$select public.dat_quyen_vai_tro('30000000-0000-0000-0000-000000066a01', 'nhan_su', '{"crm.xem": "cong_ty"}'::jsonb, 'Theo yêu cầu khách 0912345678')$q$)
+    like 'P0001:Không ghi dữ liệu cá nhân%ma_tran_phien_ban.ly_do%', 'ly_do phiên bản ma trận chứa SĐT mà vẫn ghi được';
+  assert pg_temp.loi_dt($q$select public.dat_quyen_vai_tro('30000000-0000-0000-0000-000000066a01', 'nhan_su', '{"crm.xem": "cong_ty"}'::jsonb, 'Liên hệ a.b@c.vn')$q$)
+    like 'P0001:Không ghi dữ liệu cá nhân%', 'ly_do phiên bản ma trận chứa email mà vẫn ghi được';
+  assert pg_temp.loi_dt($q$select public.dat_quyen_vai_tro('30000000-0000-0000-0000-000000066a01', 'nhan_su', '{"crm.xem": "cong_ty"}'::jsonb, 'Cho nhân sự xem CRM theo công ty')$q$) is null,
+    'ly_do sạch bị chặn nhầm';
+end $$;
+reset role;
+do $$ begin
+  assert not exists (select 1 from public.ma_tran_phien_ban where ly_do ~ '0912345678|a[.]b@c[.]vn'), 'phiên bản mang SĐT / email trong lý do';
+  assert exists (select 1 from public.ma_tran_phien_ban where ly_do = 'Cho nhân sự xem CRM theo công ty'), 'lý do sạch không được ghi';
+end $$;
+
 select 'TAT CA KIEM DAT' as ket_qua;
 rollback;

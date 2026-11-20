@@ -30,6 +30,8 @@ begin
 end $$;
 revoke execute on function public.chan_sua_ma_tran_phien_ban() from public, anon, authenticated;
 create trigger chan_sua_xoa before update or delete on public.ma_tran_phien_ban for each row execute function public.chan_sua_ma_tran_phien_ban();
+-- ly_do là ô tự do quản trị HST gõ và nằm vĩnh viễn trong bảng không xoá được → qua bộ chặn dữ liệu cá nhân của 364 (sau soát vòng 1, K4-2)
+create trigger chan_ca_nhan before insert on public.ma_tran_phien_ban for each row execute function public.chan_du_lieu_ca_nhan_o_tu_do('ly_do');
 create trigger chan_rong before truncate on public.ma_tran_phien_ban for each statement execute function public.chan_sua_ma_tran_phien_ban();
 
 alter table public.ma_tran_phien_ban enable row level security;
