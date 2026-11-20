@@ -319,10 +319,12 @@ router.post('/:id/chinh-thuc', async (req, res) => {
   res.json({ ok: true });
 });
 
+// cong_ty_id: nghỉ ở công ty nào (049). Không gửi → DB đóng vị trí ở mọi công ty mà người gọi có quyền sửa người này;
+// "nghỉ việc" toàn hồ sơ chỉ khi người đó hết vị trí ở mọi công ty.
 router.post('/:id/nghi-viec', async (req, res) => {
-  const p = z.object({ ngay }).safeParse(req.body);
-  if (!p.success || !Uuid.safeParse(req.params.id).success) return res.status(400).json({ loi: 'Ngày nghỉ không hợp lệ' });
-  const { error } = await req.db.rpc('cho_nghi_viec', { p_nv: req.params.id, p_ngay: p.data.ngay });
+  const p = z.object({ ngay, cong_ty_id: z.preprocess(rong, Uuid.nullable().optional()) }).safeParse(req.body);
+  if (!p.success || !Uuid.safeParse(req.params.id).success) return res.status(400).json({ loi: 'Ngày nghỉ hoặc công ty không hợp lệ' });
+  const { error } = await req.db.rpc('cho_nghi_viec', { p_nv: req.params.id, p_ngay: p.data.ngay, p_cong_ty: p.data.cong_ty_id ?? null });
   if (error) return traLoi(res, error);
   res.json({ ok: true });
 });
