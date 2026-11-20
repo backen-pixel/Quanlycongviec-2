@@ -3,7 +3,7 @@ const express = require('express');
 const { z } = require('zod');
 const config = require('../config');
 const { traLoi } = require('../helpers/loiSupabase');
-const { traMangCoTran, quaLon } = require('../helpers/danhSach');
+const { traMangCoTran } = require('../helpers/danhSach');
 
 const router = express.Router();
 const Uuid = z.string().uuid();

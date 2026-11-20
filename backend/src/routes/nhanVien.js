@@ -1,7 +1,7 @@
 const express = require('express');
 const { z } = require('zod');
 const { traLoi, traLoiQuyen, rongThanhNull } = require('../helpers/loiSupabase');
-const { traMangCoTran, quaLon } = require('../helpers/danhSach');
+const { quaLon } = require('../helpers/danhSach');
 const { taoCsv } = require('../helpers/csv');
 const taiKhoan = require('./nhanVienTaiKhoan');
 const { supabaseQuanTri } = require('../config/supabase');

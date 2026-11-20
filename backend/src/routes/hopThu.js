@@ -2,7 +2,7 @@
 const express = require('express');
 const { z } = require('zod');
 const { traLoi } = require('../helpers/loiSupabase');
-const { traMangCoTran, quaLon } = require('../helpers/danhSach');
+const { traMangCoTran } = require('../helpers/danhSach');
 const { kichTinNhan } = require('../luong/thoChayNen');
 
 const router = express.Router();

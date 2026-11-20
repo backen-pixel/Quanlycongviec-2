@@ -92,3 +92,12 @@ test('/hop-thu: hàm SQL trả 101 dòng → cắt về 100 và báo X-Da-Cat', 
   assert.strictEqual(r.headers.get('x-da-cat'), '1');
   assert.strictEqual((await r.json()).length, 100);
 });
+
+test('helper: quaLon trả 503 khi mảng vượt trần, không trả khi vừa trần', () => {
+  const res = { code: null, body: null, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
+  assert.strictEqual(ds.quaLon(res, hang(5), 5), false);
+  assert.strictEqual(res.code, null);
+  assert.strictEqual(ds.quaLon(res, hang(6), 5), true);
+  assert.strictEqual(res.code, 503);
+  assert.strictEqual(res.body.loi, ds.LOI_QUA_LON);
+});

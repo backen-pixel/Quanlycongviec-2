@@ -21,3 +21,11 @@ cần cả tập thì có trần + header `X-Da-Cat: 1` / `X-Tran-Dong` (route t
 | database/356:455 (hàm nhật ký) | 200 | chưa cờ |
 | database/358 hop_thu_chi_tiet | 500 tin | chi tiết hội thoại, cần cờ trong khoá JSON |
 Ngoài ra: các `select` không `.limit` đi qua trần mặc định PostgREST (max-rows, thường 1000) vẫn có thể cắt im — cần rà từng route danh mục (phong_ban, khu_vuc, chuc_danh…) khi dữ liệu lớn.
+
+## Điểm bổ sung (soát vòng 1)
+| File:dòng | Giới hạn | Ghi chú |
+|---|---|---|
+| database/029:167 (tim_doi_tac) | 20 | ô gợi ý / tìm nhanh khách: trần có chủ ý, không phải cắt âm thầm (người dùng gõ thêm để thu hẹp) |
+| database/018:222 (tim_tin_nhan) | 30 | tìm tin trong hội thoại: trần có chủ ý, không phải cắt âm thầm; nếu cần xem hết thì làm phân trang sau |
+
+Lưu ý: `ds_ban_ghi` > 5000 thẻ bị cắt (có cờ X-Da-Cat) cho tới khi giao diện T-448 đọc header và hiện cảnh báo / lọc thêm.
