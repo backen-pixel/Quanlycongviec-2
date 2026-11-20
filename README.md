@@ -63,6 +63,8 @@ DB trống: chạy lần lượt `database/001…` → `028…` bằng psql, r�
 npm --prefix backend test                                              # đổi lỗi DB → HTTP
 for t in database/tests/*.test.sql; do psql "<chuỗi kết nối>" -v ON_ERROR_STOP=1 -f $t; done   # 26 file, mỗi file tự ROLLBACK
 # máy không có IPv6: host=aws-0-ap-southeast-2.pooler.supabase.com user=postgres.<project-ref>
+# không cần CSDL: PGlite trong bộ nhớ áp database/0*.sql (bỏ *_rollback.sql) rồi chạy hết tests — cài một lần ngoài repo: npm i @electric-sql/pglite
+PGLITE_DIR=<thư mục có node_modules> node scripts/test-sql-pglite.mjs [--max NNN] [--tests 008,048] [--fresh]
 ```
 
 ## Màn hình (bám Stitch "Hệ Thống ERP Quản Trị")
