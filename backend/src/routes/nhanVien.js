@@ -121,8 +121,10 @@ router.post('/nhap', async (req, res) => {
 router.get('/:id', async (req, res) => {
   if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });
   const db = req.db; const id = req.params.id;
-  const [nv, tv, nk, quanLy, quyenTren, qr] = await Promise.all([
-    db.from('nhan_vien').select('id, ma_nv, ho_ten, email, so_dien_thoai, ngay_sinh, gioi_tinh, email_ca_nhan, quoc_tich, dan_toc, '
+  // 351 (PII-2): 5 cột cá nhân (ngày sinh, giới tính, email cá nhân, quốc tịch, dân tộc) không còn đọc qua bảng — lấy qua hàm
+  // xem_ho_so_ca_nhan (chính mình / có xem_rieng_tu / quản trị HST, có nhật ký XEM); không đủ quyền (42501) thì để null.
+  const [nv, tv, nk, quanLy, quyenTren, qr, caNhan] = await Promise.all([
+    db.from('nhan_vien').select('id, ma_nv, ho_ten, email, so_dien_thoai, '
       + 'trang_thai, ngay_vao, ngay_nghi, he_sinh_thai_id, auth_user_id, tai_khoan_bi_khoa, phai_doi_mat_khau, da_an_danh_luc, phep_nam_co_ban').eq('id', id).maybeSingle(),
     db.from('thanh_vien')
       .select('id, vai_tro, tu_ngay, den_ngay, cong_ty_id, phong_ban_id, khu_vuc_id, chuc_danh_id, quan_ly_id, '
@@ -133,10 +135,13 @@ router.get('/:id', async (req, res) => {
     db.rpc('co_the_quan_ly_tai_khoan', { p_nv: id }),
     db.rpc('quyen_cua_toi_tren_nv', { p_nv: id }),
     db.from('quyen_rieng').select('cong_ty_id, quyen, pham_vi').eq('nhan_vien_id', id),
+    db.rpc('xem_ho_so_ca_nhan', { p_nv: id }),
   ]);
-  const loi = nv.error || tv.error || nk.error || quanLy.error || quyenTren.error || qr.error;
+  const loi = nv.error || tv.error || nk.error || quanLy.error || quyenTren.error || qr.error
+    || (caNhan.error && caNhan.error.code !== '42501' ? caNhan.error : null);
   if (loi) return traLoi(res, loi);
   if (!nv.data) return res.status(404).json({ loi: 'Không tìm thấy' });
+  const cotCaNhan = { ngay_sinh: null, gioi_tinh: null, email_ca_nhan: null, quoc_tich: null, dan_toc: null, ...(caNhan.data || {}) };
 
   // quyền theo vai trò của người này ở từng công ty (tab Phân quyền)
   const vaiTro = [...new Set(tv.data.filter((t) => !t.den_ngay).map((t) => t.vai_tro))];
@@ -154,6 +159,8 @@ router.get('/:id', async (req, res) => {
   const { auth_user_id, ...ho } = nv.data;
   res.json({
     ...ho,
+    ...cotCaNhan,
+    ca_nhan_xem_duoc: !caNhan.error, // false = 5 cột trên là null vì KHÔNG đủ quyền (không phải trống): web đừng cho sửa kẻo ghi đè rỗng
     thanh_vien: tv.data,
     nhat_ky: nk.data.map(({ nguoi, ...r }) => ({ ...r, nguoi: nguoi ? ten[nguoi] || 'Người dùng khác' : 'Hệ thống' })),
     quyen_theo_vai_tro: Object.fromEntries(vaiTro.map((v) => [v, vq.data?.filter((x) => x.vai_tro === v).map(({ quyen, pham_vi }) => ({ quyen, pham_vi })) || []])),

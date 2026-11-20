@@ -112,7 +112,7 @@ do $$ declare v_id uuid; r record; begin
   v_id := public.tao_nhan_vien('10000000-0000-0000-0000-0000000004a1', 'Người Wizard', p_ngay_vao => '2026-11-01',
     p_ho_so => '{"gioi_tinh":"nu","quoc_tich":"Việt Nam","ngay_sinh":"1995-05-05"}',
     p_rieng_tu => '{"luong":30000000,"cccd":"001095000111","so_tai_khoan":"999888777","loai_hop_dong":"thu_viec"}');
-  assert (select gioi_tinh from public.nhan_vien where id = v_id) = 'nu', 'lưu hồ sơ mở rộng';
+  assert (public.xem_ho_so_ca_nhan(v_id) ->> 'gioi_tinh') = 'nu', 'lưu hồ sơ mở rộng';  -- 351: cột đọc qua hàm, không qua bảng
   perform public.ghi_rieng_tu(v_id, '{"ngan_hang":"VCB"}');
   r := public.xem_rieng_tu(v_id);
   assert r.luong = 30000000 and r.ngan_hang = 'VCB' and r.cccd = '001095000111', 'ghi một phần không xoá cột khác';
