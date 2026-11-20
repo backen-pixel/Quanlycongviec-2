@@ -188,8 +188,10 @@ begin
     -- tầng A (đối chứng đọc): cột trỏ nhân viên = QA, để dòng là "của QA" (người tạo / người nhận / thành viên).
     -- Trừ bảng cấp quyền (gắn QA vào đó sẽ đổi quyền của QA, vd. thành quản trị HST)
     if v is null and p_tang = 'A' and (select relname from pg_class where oid = p_oid) not in ('quan_tri_he_sinh_thai', 'quyen_rieng', 'thanh_vien')
-       and exists (select 1 from pg_constraint f where f.conrelid = p_oid and f.contype = 'f' and f.conkey = array[a.attnum]
-                   and f.confrelid = 'public.nhan_vien'::regclass) then
+       and (exists (select 1 from pg_constraint f where f.conrelid = p_oid and f.contype = 'f' and f.conkey = array[a.attnum]
+                    and f.confrelid = 'public.nhan_vien'::regclass)
+            -- cột nhan_vien_id không khoá ngoại (vd. yeu_cau_ghi 367) cũng là "của QA"
+            or (a.attname = 'nhan_vien_id' and a.atttypid = 'uuid'::regtype)) then
       v := format('%L::uuid', '20000000-0000-0000-0000-000000061a01');
       -- đề nghị khoá tài khoản (363): không ai tự quản lý tài khoản mình → đích là NV (nhân viên của A), QA quản lý được
       if (select relname from pg_class where oid = p_oid) = 'de_nghi_khoa_tai_khoan' and a.attname = 'nhan_vien_id' then
