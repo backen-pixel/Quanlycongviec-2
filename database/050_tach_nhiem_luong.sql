@@ -6,9 +6,11 @@
 --          thuộc, cột nhập tay của phiếu lương, ngày vào / ngày nghỉ / phép năm). Chỉ quản trị HST của HST đó đọc; client không ghi.
 --          chot_ky_luong: người chốt không được có phiếu trong kỳ, và không được là người đã sửa lương / phiếu / người phụ thuộc
 --          của người có phiếu trong kỳ (từ lúc kỳ tạo hoặc lần mở chốt gần nhất). Quản trị HST được miễn.
---   LUONG-1 tinh_lai_phieu(p_ky, p_nv, p_lay_lai_ho_so default false): phiếu ĐÃ CÓ giữ ảnh chụp hồ sơ (lương thoả thuận, mức đóng BH,
---          cách tính thuế, cam kết 08, đoàn viên, lao động nước ngoài) — cột mới phieu_luong.ho_so_chup; chỉ đọc hồ sơ HIỆN TẠI khi
---          phiếu chưa có, hoặc ô nào của ảnh chụp còn trống, hoặc người gọi truyền p_lay_lai_ho_so = true (tinh_ky_luong có cùng cờ).
+--   LUONG-1 chỉ KỲ ĐÃ TỪNG CHỐT (ky_luong.lan_chot_dau_luc: đặt ở lần chốt đầu, không xoá khi mở chốt) giữ ảnh chụp hồ sơ của phiếu
+--          đã có (lương thoả thuận, mức đóng BH, cách tính thuế, cam kết 08, đoàn viên, lao động nước ngoài: phieu_luong.ho_so_chup).
+--          Kỳ CHƯA từng chốt: Tính / sửa phiếu luôn lấy hồ sơ HIỆN TẠI (sửa lương → Tính → Chốt ra đúng lương mới).
+--          Kỳ đã từng chốt: chỉ tinh_ky_luong(..., p_lay_lai_ho_so => true) do quản trị HST mới lấy lại hồ sơ mới (người khác 42501;
+--          mỗi lần dùng ghi nhat_ky 'TINH_LAI_HO_SO'). Kỳ chưa từng chốt: cờ true vẫn chạy bình thường (đã luôn lấy hồ sơ mới).
 --   LUONG-2 ngưỡng 14 ngày làm việc đếm cả ngày làm việc TRƯỚC ngày vào và SAU ngày nghỉ / hết vị trí trong tháng, cộng nghỉ không
 --          hưởng lương (không lương, ốm đau, thai sản). Quy tắc dẫn lại đúng như chú thích ở 012: "không đóng khi nghỉ không hưởng
 --          lương từ 14 ngày làm việc trở lên trong tháng". CẦN KẾ TOÁN XÁC NHẬN: (i) ngày trước khi vào / sau khi nghỉ có tính là
@@ -16,13 +18,18 @@
 --          (iii) người chuyển công ty giữa tháng: mỗi công ty chỉ thấy phần của mình.
 --   LUONG-3 chot_ky_luong từ chối khi dữ liệu nguồn đổi sau ky_luong.tinh_luc (đơn nghỉ duyệt / huỷ, hồ sơ riêng / người phụ thuộc /
 --          ngày vào, vị trí thanh_vien của công ty): "bấm Tính lại trước khi chốt". duyet_don_nghi / huy_don_nghi khoá ky_luong
---          (FOR SHARE) trước khi kiểm thang_da_chot, chốt khoá FOR UPDATE nên hai bên không lọt vào nhau. Cột mới: ky_luong.tao_luc,
---          don_nghi.huy_luc.
+--          (FOR SHARE) trước khi kiểm thang_da_chot, chốt khoá FOR UPDATE nên hai bên không lọt vào nhau. Cột mới: ky_luong.lan_chot_dau_luc,
+--          don_nghi.huy_luc. Mốc tách nhiệm (1d): từ lúc chốt kỳ liền trước của công ty (không có thì đầu tháng trước kỳ), không đặt lại khi mở chốt.
 begin;
 
 -- ═════════════ 0. Cột mới ═════════════
 alter table public.phieu_luong add column ho_so_chup jsonb;                         -- ảnh chụp hồ sơ riêng lúc tính (LUONG-1)
-alter table public.ky_luong add column tao_luc timestamptz not null default now();  -- mốc bắt đầu cửa sổ tách nhiệm (1d)
+alter table public.ky_luong add column lan_chot_dau_luc timestamptz;                  -- lần chốt đầu (không xoá khi mở chốt) → "đã từng chốt"
+-- dữ liệu cũ: kỳ đang chốt, có chot_luc, hoặc đã có dòng CHOT / MO_CHOT trong nhật ký đều coi là đã từng chốt
+update public.ky_luong k set lan_chot_dau_luc = coalesce(
+  (select min(n.luc) from public.nhat_ky n where n.bang = 'ky_luong' and n.ban_ghi_id = k.id::text and n.hanh_dong = 'CHOT'), k.chot_luc, now())
+where k.trang_thai = 'da_chot' or k.chot_luc is not null
+   or exists (select 1 from public.nhat_ky n where n.bang = 'ky_luong' and n.ban_ghi_id = k.id::text and n.hanh_dong in ('CHOT', 'MO_CHOT'));
 alter table public.don_nghi add column huy_luc timestamptz;                         -- thời điểm huỷ (LUONG-3)
 
 -- ═════════════ 1. Hàm phụ ═════════════
@@ -254,8 +261,9 @@ begin
   select * into rt from public.nhan_vien_rieng_tu where nhan_vien_id = p_nv;
   select * into p from public.phieu_luong where ky_luong_id = p_ky and nhan_vien_id = p_nv;
 
-  -- 050 LUONG-1: phiếu đã có → giữ ảnh chụp hồ sơ của lần tính trước (ô còn trống mới đọc hồ sơ hiện tại)
-  if p.id is not null and not p_lay_lai_ho_so then
+  -- 050 LUONG-1: chỉ kỳ ĐÃ TỪNG CHỐT (mở chốt lại) mới giữ ảnh chụp hồ sơ của phiếu đã có (ô còn trống mới đọc hồ sơ hiện tại);
+  -- kỳ chưa từng chốt luôn lấy hồ sơ hiện tại. p_lay_lai_ho_so do tinh_ky_luong kiểm quyền (quản trị HST).
+  if p.id is not null and not p_lay_lai_ho_so and k.lan_chot_dau_luc is not null then
     -- phiếu từ trước 050 chưa có ảnh chụp: dựng từ các cột đã chụp sẵn (cờ BH / thuế khác thì đọc hồ sơ hiện tại một lần)
     v_chup := coalesce(p.ho_so_chup, jsonb_build_object('luong', nullif(p.luong_thoa_thuan, 0),
       'muc_dong_bhxh', nullif(p.muc_dong_bh, 0), 'cach_tinh_thue', p.cach_tinh_thue));
@@ -359,7 +367,7 @@ end $$;
 drop function public.tinh_ky_luong(uuid, date);
 create function public.tinh_ky_luong(p_cong_ty uuid, p_thang date, p_lay_lai_ho_so boolean default false) returns uuid
 language plpgsql security definer set search_path = '' as $$
-declare v_thang date := date_trunc('month', p_thang)::date; v_cuoi date; v_cc numeric; v_id uuid; v_nv uuid;
+declare v_thang date := date_trunc('month', p_thang)::date; v_cuoi date; v_cc numeric; v_id uuid; v_nv uuid; k public.ky_luong;
 begin
   if not public.co_quyen(p_cong_ty, 'luong.tinh') then raise exception 'Không có quyền tính lương' using errcode = '42501'; end if;
   v_cuoi := (v_thang + interval '1 month - 1 day')::date;
@@ -370,7 +378,16 @@ begin
   if v_id is null then
     insert into public.ky_luong (cong_ty_id, thang, cong_chuan) values (p_cong_ty, v_thang, v_cc) returning id into v_id;
   else
-    perform public.kiem_ky_mo(v_id);
+    k := public.kiem_ky_mo(v_id);
+    -- 050: kỳ đã từng chốt → lấy lại hồ sơ mới chỉ do quản trị HST, có nhật ký; kỳ chưa từng chốt: cờ không cần (đã luôn lấy hồ sơ mới)
+    if p_lay_lai_ho_so and k.lan_chot_dau_luc is not null then
+      if not exists (select 1 from public.cong_ty c where c.id = p_cong_ty and c.he_sinh_thai_id in (select public.hst_toi_quan_tri())) then
+        raise exception 'Kỳ này đã từng chốt: chỉ quản trị hệ sinh thái mới được tính lại theo hồ sơ mới' using errcode = '42501';
+      end if;
+      insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, sau, cong_ty_id, he_sinh_thai_id, nhan_vien_id)
+      select auth.uid(), 'ky_luong', v_id::text, 'TINH_LAI_HO_SO', jsonb_build_object('thang', v_thang), p_cong_ty, c.he_sinh_thai_id, public.toi()
+      from public.cong_ty c where c.id = p_cong_ty;
+    end if;
     update public.ky_luong set cong_chuan = v_cc, tinh_luc = now() where id = v_id;
   end if;
 
@@ -402,9 +419,11 @@ begin
     if exists (select 1 from public.phieu_luong where ky_luong_id = p_ky and nhan_vien_id = v_toi) then
       raise exception 'Không tự chốt kỳ có phiếu lương của chính mình' using errcode = '42501';
     end if;
-    -- cửa sổ: từ lúc kỳ được tạo hoặc từ lần mở chốt gần nhất
-    select greatest(k.tao_luc, coalesce(max(luc), k.tao_luc)) into v_tu
-    from public.nhat_ky where bang = 'ky_luong' and ban_ghi_id = p_ky::text and hanh_dong = 'MO_CHOT';
+    -- cửa sổ: từ lúc chốt kỳ liền trước của công ty (không có thì đầu tháng trước kỳ); KHÔNG đặt lại khi mở chốt
+    v_tu := coalesce(
+      (select coalesce(x.chot_luc, x.lan_chot_dau_luc) from public.ky_luong x
+       where x.cong_ty_id = k.cong_ty_id and x.thang = (k.thang - interval '1 month')::date),
+      (k.thang - interval '1 month')::timestamptz);
     if exists (select 1 from public.nhat_ky_tien t
                where t.nguoi_nv = v_toi and t.luc >= v_tu
                  and t.nhan_vien_id in (select nhan_vien_id from public.phieu_luong where ky_luong_id = p_ky)) then
@@ -421,11 +440,16 @@ begin
                   and t.nhan_vien_id in (select nhan_vien_id from public.phieu_luong where ky_luong_id = p_ky))
      or exists (select 1 from public.nhat_ky nk
                 where nk.bang = 'thanh_vien' and nk.cong_ty_id = k.cong_ty_id and nk.luc > k.tinh_luc) then
+    if k.lan_chot_dau_luc is not null then
+      raise exception 'Dữ liệu đã đổi sau lần tính (%) — kỳ này đã từng chốt nên Tính giữ số cũ; quản trị hệ sinh thái tính lại có lấy hồ sơ mới nếu cần',
+        to_char(k.tinh_luc at time zone 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI');
+    end if;
     raise exception 'Dữ liệu đã đổi sau lần tính (%) — bấm Tính lại trước khi chốt',
       to_char(k.tinh_luc at time zone 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI');
   end if;
 
-  update public.ky_luong set trang_thai = 'da_chot', chot_luc = now(), nguoi_chot = v_toi where id = p_ky;
+  update public.ky_luong set trang_thai = 'da_chot', chot_luc = now(), nguoi_chot = v_toi,
+    lan_chot_dau_luc = coalesce(lan_chot_dau_luc, now()) where id = p_ky;
   insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, sau, cong_ty_id, he_sinh_thai_id)
   select auth.uid(), 'ky_luong', p_ky::text, 'CHOT', jsonb_build_object('thang', k.thang), k.cong_ty_id, c.he_sinh_thai_id
   from public.cong_ty c where c.id = k.cong_ty_id;

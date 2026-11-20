@@ -173,4 +173,30 @@ do $$ begin
 end $$;
 reset role;
 
+-- ═════════ ca g: kỳ ĐÃ từng chốt (mở chốt lại), nguồn đổi → thông báo "Tính giữ số cũ" (04/2026) ═════════
+select pg_temp.cu();
+select pg_temp.la('00000000-0000-0000-0000-000000050d01');
+do $$ begin
+  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-04-01');
+  perform public.chot_ky_luong(pg_temp.ky('2026-04-01'));
+  perform public.mo_chot_ky_luong(pg_temp.ky('2026-04-01'), 'sửa một khoản');
+end $$;
+reset role;
+do $$ begin
+  assert (select lan_chot_dau_luc from public.ky_luong where thang = '2026-04-01') is not null, 'g: lần chốt đầu còn sau khi mở chốt';
+end $$;
+update public.ky_luong set tinh_luc = now() - interval '1 hour' where thang = '2026-04-01';
+select pg_temp.la('00000000-0000-0000-0000-000000050d02');
+do $$ begin perform public.ghi_rieng_tu('20000000-0000-0000-0000-000000050d03', '{"luong": 19000000}'); end $$;
+reset role;
+select pg_temp.la('00000000-0000-0000-0000-000000050d01');
+do $$ begin
+  assert pg_temp.loi(format('select public.chot_ky_luong(%L)', pg_temp.ky('2026-04-01')), 'kỳ này đã từng chốt nên Tính giữ số cũ'),
+         'g: kỳ đã từng chốt, nguồn đổi: thông báo giữ số cũ';
+  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050d01', '2026-04-01');   -- không cờ: giữ ảnh chụp cũ, tinh_luc mới
+  assert (pg_temp.ph('2026-04-01', '20000000-0000-0000-0000-000000050d03') ->> 'luong_thoa_thuan')::numeric = 18000000, 'g: Tính giữ lương cũ';
+  perform public.chot_ky_luong(pg_temp.ky('2026-04-01'));
+end $$;
+reset role;
+
 rollback;

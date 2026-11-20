@@ -28,22 +28,23 @@ create function pg_temp.tt(p_thang date) returns text language sql as $$
 $$;
 
 -- 01 QH quản trị HST (và quản trị công ty A) · 02 NSA nhân sự A (có phiếu) · 03 NSB nhân sự A vào 01/11/2026 (KHÔNG có phiếu 09–10/2026)
--- 04 Y nhân viên A (có phiếu)
+-- 04 Y nhân viên A (có phiếu) · 05 NSC nhân sự A vào 01/11/2026 (người thứ hai thật sự: không phiếu, không sửa gì)
 insert into auth.users (id, email) select ('00000000-0000-0000-0000-000000050a' || lpad(n::text, 2, '0'))::uuid, 'u50' || n || '@t.local'
-  from generate_series(1, 4) n;
+  from generate_series(1, 5) n;
 insert into public.he_sinh_thai (id, ma, ten) values ('30000000-0000-0000-0000-000000050a01', 'h-050', 'H50');
 insert into public.cong_ty (id, he_sinh_thai_id, ma, ten, vung_luong) values
   ('10000000-0000-0000-0000-000000050a01', '30000000-0000-0000-0000-000000050a01', 'A50', 'A50', 1);
 insert into public.nhan_vien (id, he_sinh_thai_id, auth_user_id, ho_ten, ngay_vao)
 select ('20000000-0000-0000-0000-000000050a' || lpad(n::text, 2, '0'))::uuid, '30000000-0000-0000-0000-000000050a01',
-       ('00000000-0000-0000-0000-000000050a' || lpad(n::text, 2, '0'))::uuid, '50-' || n, case when n = 3 then date '2026-11-01' else date '2020-01-01' end
-from generate_series(1, 4) n;
+       ('00000000-0000-0000-0000-000000050a' || lpad(n::text, 2, '0'))::uuid, '50-' || n, case when n in (3, 5) then date '2026-11-01' else date '2020-01-01' end
+from generate_series(1, 5) n;
 insert into public.quan_tri_he_sinh_thai values ('30000000-0000-0000-0000-000000050a01', '20000000-0000-0000-0000-000000050a01');
 insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay) values
   ('20000000-0000-0000-0000-000000050a01', '10000000-0000-0000-0000-000000050a01', 'quan_tri', '2020-01-01'),
   ('20000000-0000-0000-0000-000000050a02', '10000000-0000-0000-0000-000000050a01', 'nhan_su', '2020-01-01'),
   ('20000000-0000-0000-0000-000000050a03', '10000000-0000-0000-0000-000000050a01', 'nhan_su', '2026-11-01'),
-  ('20000000-0000-0000-0000-000000050a04', '10000000-0000-0000-0000-000000050a01', 'nhan_vien', '2020-01-01');
+  ('20000000-0000-0000-0000-000000050a04', '10000000-0000-0000-0000-000000050a01', 'nhan_vien', '2020-01-01'),
+  ('20000000-0000-0000-0000-000000050a05', '10000000-0000-0000-0000-000000050a01', 'nhan_su', '2026-11-01');
 insert into public.nhan_vien_rieng_tu (nhan_vien_id, luong, muc_dong_bhxh) values
   ('20000000-0000-0000-0000-000000050a01', 30000000, 30000000), ('20000000-0000-0000-0000-000000050a02', 20000000, 20000000),
   ('20000000-0000-0000-0000-000000050a04', 20000000, 20000000);
@@ -185,13 +186,28 @@ do $$ declare v_ky uuid; begin
   perform public.mo_chot_ky_luong(v_ky, 'kiểm lại');
 end $$;
 reset role;
--- sau lần mở chốt, việc sửa TRƯỚC đó không còn tính: lùi dấu thời gian của các dòng sửa lên trước dòng MO_CHOT
-update public.nhat_ky_tien set luc = luc - interval '1 hour';
+-- mở chốt KHÔNG đặt lại mốc: NSB vẫn bị chặn vì đã sửa phiếu trong kỳ
 select pg_temp.la('00000000-0000-0000-0000-000000050a03');
-do $$ declare v_ky uuid; begin
-  v_ky := pg_temp.ky('2026-09-01');
-  perform public.chot_ky_luong(v_ky);
-  assert pg_temp.tt('2026-09-01') = 'da_chot', '1d: sửa trước lần mở chốt gần nhất không tính';
+do $$ begin
+  assert pg_temp.chan(format('select public.chot_ky_luong(%L)', pg_temp.ky('2026-09-01')), 'Người chốt phải khác người đã sửa lương / phiếu trong kỳ'),
+         '1d: mở chốt xoá dấu vết người sửa';
+end $$;
+reset role;
+
+-- mốc = chốt kỳ liền trước (hoặc đầu tháng trước kỳ): NSB sửa lương Y TRƯỚC khi tạo kỳ 08/2026, rồi Tính, rồi tự chốt → chặn;
+-- NSC (không sửa gì, không có phiếu) chốt được
+select pg_temp.la('00000000-0000-0000-0000-000000050a03');
+do $$ begin
+  perform public.ghi_rieng_tu('20000000-0000-0000-0000-000000050a04', '{"luong": 26000000}');
+  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050a01', '2026-08-01');
+  assert pg_temp.chan(format('select public.chot_ky_luong(%L)', pg_temp.ky('2026-08-01')), 'Người chốt phải khác người đã sửa lương / phiếu trong kỳ'),
+         '1d: sửa lương trước khi tạo kỳ rồi tự chốt';
+end $$;
+reset role;
+select pg_temp.la('00000000-0000-0000-0000-000000050a05');
+do $$ begin
+  perform public.chot_ky_luong(pg_temp.ky('2026-08-01'));
+  assert pg_temp.tt('2026-08-01') = 'da_chot', '1d: người thứ hai chốt được kỳ có sửa lương trước đó';
 end $$;
 reset role;
 
