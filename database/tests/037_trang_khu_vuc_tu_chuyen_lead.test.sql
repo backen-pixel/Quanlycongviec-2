@@ -41,6 +41,8 @@ insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay) value
   ('20000000-0000-0000-0000-000000037002', (select v from t where k = 'mkt_ct'), 'nhan_vien', '2024-01-01'),
   ('20000000-0000-0000-0000-000000037003', '10000000-0000-0000-0000-000000037c01', 'nhan_vien', '2024-01-01'),
   ('20000000-0000-0000-0000-000000037004', '10000000-0000-0000-0000-000000037c03', 'nhan_vien', '2024-01-01');
+-- 352 (KENH-1): chọn công ty khác làm nơi nhận cần là quản trị HST hoặc có nhan_vien.xem ở công ty đó → QT là quản trị HST
+insert into public.quan_tri_he_sinh_thai values ('30000000-0000-0000-0000-000000037a01', '20000000-0000-0000-0000-000000037001');
 insert into public.ket_noi_kenh (id, he_sinh_thai_id, cong_ty_id, kenh, tai_khoan, ten, module_id)
 values ('70000000-0000-0000-0000-000000037a01', '30000000-0000-0000-0000-000000037a01', (select v from t where k = 'mkt_ct'), 'facebook', '373737', 'Trang 37',
         (select v from t where k = 'mkt'));
