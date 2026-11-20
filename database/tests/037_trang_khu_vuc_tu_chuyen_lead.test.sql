@@ -118,6 +118,18 @@ end $$;
 reset role;
 
 -- ── Công ty sở hữu không nhận được (sai HST) → giữ ở Marketing, giao như cũ, không mất tin ──
+-- 361 (ISO-4): khoá ngoại ghép (cong_ty_so_huu_id, he_sinh_thai_id) chặn trạng thái này ở CSDL; bỏ tạm trong giao dịch test
+--   để vẫn kiểm nhánh phòng thủ của hàm (dữ liệu cũ). "if exists": chạy được cả với --max trước 361.
+do $$ begin
+  if exists (select 1 from pg_constraint where conname = 'ket_noi_kenh_ct_so_huu_cung_hst') then
+    begin
+      update public.ket_noi_kenh set cong_ty_so_huu_id = '10000000-0000-0000-0000-000000037c02' where id = '70000000-0000-0000-0000-000000037a01';
+      raise exception '361: khoá ngoại ghép không chặn công ty sở hữu khác HST';
+    exception when foreign_key_violation then null;
+    end;
+  end if;
+end $$;
+alter table public.ket_noi_kenh drop constraint if exists ket_noi_kenh_ct_so_huu_cung_hst;
 update public.ket_noi_kenh set cong_ty_so_huu_id = '10000000-0000-0000-0000-000000037c02', khu_vuc_id = null, phu_trach_id = null
 where id = '70000000-0000-0000-0000-000000037a01';
 select pg_temp.may();
