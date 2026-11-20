@@ -2,6 +2,7 @@
 const express = require('express');
 const { z } = require('zod');
 const { traLoi } = require('../helpers/loiSupabase');
+const { docCuaGhi, goiCuaGhi, requestIdCon } = require('../helpers/cuaGhi');
 
 const router = express.Router();
 const Uuid = z.string().uuid();
@@ -14,11 +15,13 @@ router.get('/', async (req, res) => {
   const hst = Uuid.safeParse(req.query.he_sinh_thai_id);
   if (!hst.success) return res.status(400).json({ loi: 'Thiếu hệ sinh thái' });
   const db = req.db;
-  const [vt, vq, q, tv] = await Promise.all([
+  const [vt, vq, q, tv, pb] = await Promise.all([
     db.from('vai_tro').select('ma, ten, mo_ta, he_thong, thu_tu').eq('he_sinh_thai_id', hst.data).order('thu_tu').order('ten'),
     db.from('vai_tro_quyen').select('vai_tro, quyen, pham_vi').eq('he_sinh_thai_id', hst.data),
     db.from('quyen').select('ma, nhom, ten, mo_ta, thu_tu, ap_pham_vi, module').order('thu_tu'),
     db.from('v_nhan_vien').select('vai_tro').eq('he_sinh_thai_id', hst.data).eq('con_lam', true).neq('trang_thai', 'nghi_viec'),
+    // T-454 K7b: phiên bản ma trận (số phiên bản lớn nhất) — chỉ quản trị HST đọc được (RLS); người khác nhận 0 / null
+    db.from('ma_tran_phien_ban').select('so_phien_ban').eq('he_sinh_thai_id', hst.data).order('so_phien_ban', { ascending: false }).limit(1),
   ]);
   const loi = [vt, vq, q, tv].find((r) => r.error)?.error;
   if (loi) return traLoi(res, loi);
@@ -27,6 +30,7 @@ router.get('/', async (req, res) => {
     vai_tro: vt.data.map((v) => ({ ...v, so_nguoi: dem[v.ma] || 0, // { mã quyền: phạm vi }
     quyen: Object.fromEntries(vq.data.filter((x) => x.vai_tro === v.ma).map((x) => [x.quyen, x.pham_vi])) })),
     quyen: q.data,
+    version: pb?.error || !pb?.data ? null : (pb.data[0]?.so_phien_ban ?? 0),   // gửi lại khi lưu (request_id + version)
   });
 });
 
@@ -52,43 +56,56 @@ router.get('/:hst/lich-su', async (req, res) => {
 router.post('/:hst', async (req, res) => {
   const p = VaiTro.safeParse(req.body);
   if (!p.success || !Uuid.safeParse(req.params.hst).success) return res.status(400).json({ loi: p.error?.issues[0].message || 'Dữ liệu không hợp lệ' });
+  const g = docCuaGhi(req.body);
+  if (g.loi) return res.status(400).json(g);
   const db = req.db; const d = p.data;
-  const { data: daCo } = await db.from('vai_tro').select('ma').eq('he_sinh_thai_id', req.params.hst).eq('ma', d.ma).maybeSingle();
-  if (daCo) return res.status(409).json({ loi: 'Mã vai trò đã tồn tại' });
-  const { error } = await db.rpc('luu_vai_tro', { p_hst: req.params.hst, p_ma: d.ma, p_ten: d.ten, p_mo_ta: d.mo_ta ?? null, p_ly_do: d.ly_do });
+  // K7b: "mã đã có" kiểm trong SQL (p_tao_moi → 23505 TRUNG) SAU bước chống trùng → gửi lại lần thêm đã thành công vẫn ra kết quả cũ
+  const { data: kq, error } = await goiCuaGhi(db, 'luu_vai_tro', { p_request_id: g.request_id, p_hst: req.params.hst, p_version: g.version,
+    p_ma: d.ma, p_ten: d.ten, p_mo_ta: d.mo_ta ?? null, p_ly_do: d.ly_do, p_tao_moi: true });
   if (error) return traLoi(res, error);
-  if (d.chep_tu) { // "Nhân bản quyền": chép quyền của vai trò khác
+  let ketQua = kq;
+  if (d.chep_tu) { // "Nhân bản quyền": cửa thứ hai, request_id con tất định, phiên bản = kết quả cửa thứ nhất
     const { data: q } = await db.from('vai_tro_quyen').select('quyen, pham_vi').eq('he_sinh_thai_id', req.params.hst).eq('vai_tro', d.chep_tu);
-    const { error: e2 } = await db.rpc('dat_quyen_vai_tro', { p_hst: req.params.hst, p_ma: d.ma,
-      p_quyen: Object.fromEntries((q || []).map((r) => [r.quyen, r.pham_vi])), p_ly_do: d.ly_do });
+    const { data: kq2, error: e2 } = await goiCuaGhi(db, 'dat_quyen_vai_tro', { p_request_id: requestIdCon(g.request_id, 'chep_tu'),
+      p_hst: req.params.hst, p_version: kq.version, p_ma: d.ma, p_quyen: Object.fromEntries((q || []).map((r) => [r.quyen, r.pham_vi])), p_ly_do: d.ly_do });
     if (e2) return traLoi(res, e2);
+    ketQua = kq2;
   }
-  res.status(201).json({ ok: true });
+  res.status(201).json({ ok: true, ...ketQua });
 });
 
 router.patch('/:hst/:ma', async (req, res) => {
   const p = z.object({ ten: z.string().trim().min(1).max(100), mo_ta: z.string().trim().max(300).optional(), ly_do: LyDo }).safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: p.error.issues.find((i) => i.path[0] === 'ly_do')?.message || 'Dữ liệu không hợp lệ' });
-  const { error } = await req.db.rpc('luu_vai_tro', { p_hst: req.params.hst, p_ma: req.params.ma, p_ten: p.data.ten, p_mo_ta: p.data.mo_ta ?? null, p_ly_do: p.data.ly_do });
+  const g = docCuaGhi(req.body);
+  if (g.loi) return res.status(400).json(g);
+  const { data, error } = await goiCuaGhi(req.db, 'luu_vai_tro', { p_request_id: g.request_id, p_hst: req.params.hst, p_version: g.version,
+    p_ma: req.params.ma, p_ten: p.data.ten, p_mo_ta: p.data.mo_ta ?? null, p_ly_do: p.data.ly_do });
   if (error) return traLoi(res, error);
-  res.json({ ok: true });
+  res.json({ ok: true, ...data });
 });
 
 router.put('/:hst/:ma/quyen', async (req, res) => {
   // mã quyền → phạm vi; hàm SQL kiểm mã có thật và quyền cấp công ty chỉ nhận 'cong_ty'
   const p = z.object({ quyen: z.record(z.string().max(60), z.enum(PHAM_VI)), ly_do: LyDo }).safeParse(req.body);
   if (!p.success || !Uuid.safeParse(req.params.hst).success) return res.status(400).json({ loi: p.error?.issues.find((i) => i.path[0] === 'ly_do')?.message || 'Dữ liệu không hợp lệ' });
-  const { error } = await req.db.rpc('dat_quyen_vai_tro', { p_hst: req.params.hst, p_ma: req.params.ma, p_quyen: p.data.quyen, p_ly_do: p.data.ly_do });
+  const g = docCuaGhi(req.body);
+  if (g.loi) return res.status(400).json(g);
+  const { data, error } = await goiCuaGhi(req.db, 'dat_quyen_vai_tro', { p_request_id: g.request_id, p_hst: req.params.hst, p_version: g.version,
+    p_ma: req.params.ma, p_quyen: p.data.quyen, p_ly_do: p.data.ly_do });
   if (error) return traLoi(res, error);
-  res.json({ ok: true });
+  res.json({ ok: true, ...data });
 });
 
 router.delete('/:hst/:ma', async (req, res) => {
   const ly = LyDo.safeParse(req.body?.ly_do ?? req.query.ly_do);
   if (!Uuid.safeParse(req.params.hst).success || !ly.success) return res.status(400).json({ loi: ly.error?.issues[0].message || 'Dữ liệu không hợp lệ' });
-  const { error } = await req.db.rpc('xoa_vai_tro', { p_hst: req.params.hst, p_ma: req.params.ma, p_ly_do: ly.data });
+  const g = docCuaGhi(req.body);   // DELETE: request_id + version trong body
+  if (g.loi) return res.status(400).json(g);
+  const { data, error } = await goiCuaGhi(req.db, 'xoa_vai_tro', { p_request_id: g.request_id, p_hst: req.params.hst, p_version: g.version,
+    p_ma: req.params.ma, p_ly_do: ly.data });
   if (error) return traLoi(res, error);
-  res.json({ ok: true });
+  res.json({ ok: true, ...data });
 });
 
 module.exports = router;

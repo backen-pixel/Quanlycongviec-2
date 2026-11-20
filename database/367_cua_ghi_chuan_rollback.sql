@@ -1,7 +1,7 @@
 -- Lui 367 (T-454 K7 — cửa ghi chuẩn). Không phải migration (runner bỏ qua *_rollback.sql). Chạy tay khi cần lui, rồi lui backend cùng lúc
 -- (route lương gửi request_id / version theo chữ ký mới).
 -- Trả 4 cửa lương về bản SAU CÙNG trước 367 (050: sua_phieu_luong, tinh_ky_luong, chot_ky_luong; 011: mo_chot_ky_luong) + quyền như cũ,
--- bỏ cột version + trigger giu_version, bỏ yeu_cau_ghi + hàm tiện ích. KHÔNG trả lại EXECUTE của 2 hàm trigger INVOKER (an toàn hơn, không gãy gì).
+-- 4 cửa ma trận (K7b) về bản 366; bỏ cột version + trigger giu_version, bỏ yeu_cau_ghi + hàm tiện ích. KHÔNG trả lại EXECUTE của 2 hàm trigger INVOKER (an toàn hơn, không gãy gì).
 -- GIỮ có chủ ý: 3 cột nhat_ky.request_id / version_truoc / version_sau (sổ chỉ ghi thêm — K5; bỏ cột = mất dữ liệu nhật ký đã ghi).
 -- Không mở thêm đường ghi nào: các hàm cũ chỉ grant authenticated như trước 367.
 begin;
@@ -12,7 +12,7 @@ drop function public.chot_ky_luong(uuid, uuid, int);
 drop function public.mo_chot_ky_luong(uuid, uuid, int, text);
 drop function public.yeu_cau_cua_toi(int, timestamptz, uuid);
 drop function public.yeu_cau_xong(uuid, jsonb);
-drop function public.yeu_cau_bat_dau(uuid, text, uuid, jsonb);
+drop function public.yeu_cau_bat_dau(uuid, text, uuid, jsonb, uuid);
 drop function public.don_yeu_cau_ghi(interval);
 drop function public.nem_lech_phien_ban();
 drop function public.toi_hoac_chan();
@@ -156,6 +156,105 @@ revoke execute on function public.tinh_ky_luong(uuid, date, boolean), public.sua
   public.mo_chot_ky_luong(uuid, text) from public, anon;
 grant execute on function public.tinh_ky_luong(uuid, date, boolean), public.sua_phieu_luong(uuid, jsonb), public.chot_ky_luong(uuid),
   public.mo_chot_ky_luong(uuid, text) to authenticated;
+
+-- ═════ K7b: ma trận quyền về bản 366 (sau soát vòng 1 b9fb4ff) ═════
+drop function public.luu_vai_tro(uuid, uuid, int, text, text, text, text, boolean);
+drop function public.dat_quyen_vai_tro(uuid, uuid, int, text, jsonb, text);
+drop function public.xoa_vai_tro(uuid, uuid, int, text, text);
+drop function public.dat_quyen_rieng(uuid, uuid, uuid, int, jsonb, text);
+drop function public.ma_tran_xong(uuid, text, uuid, uuid, uuid, int, text);
+drop function public.ma_tran_bat_dau(uuid, text, uuid, uuid, int, jsonb);
+drop function public.phien_ban_ma_tran(uuid);
+
+create function public.luu_vai_tro(p_hst uuid, p_ma text, p_ten text, p_mo_ta text default null, p_ly_do text default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_truoc jsonb;
+begin
+  perform public.kiem_quan_tri_hst(p_hst);
+  v_truoc := public.chup_ma_tran(p_hst);
+  insert into public.vai_tro (he_sinh_thai_id, ma, ten, mo_ta) values (p_hst, p_ma, p_ten, p_mo_ta)
+  on conflict (he_sinh_thai_id, ma) do update set ten = excluded.ten, mo_ta = excluded.mo_ta;
+  perform public.ghi_ma_tran_phien_ban(p_hst, v_truoc, p_ly_do);
+end $$;
+
+create function public.dat_quyen_vai_tro(p_hst uuid, p_ma text, p_quyen jsonb, p_ly_do text default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_truoc jsonb;
+begin
+  perform public.kiem_quan_tri_hst(p_hst);
+  -- vai toàn quyền (cột toan_quyen, 360; mặc định chỉ quan_tri) không chỉnh được
+  if exists (select 1 from public.vai_tro where he_sinh_thai_id = p_hst and ma = p_ma and toan_quyen) then
+    raise exception 'Vai trò Quản trị luôn có toàn quyền, không chỉnh được';
+  end if;
+  if not exists (select 1 from public.vai_tro where he_sinh_thai_id = p_hst and ma = p_ma) then
+    raise exception 'Không có vai trò này';
+  end if;
+  if jsonb_typeof(coalesce(p_quyen, '{}')) <> 'object' then raise exception 'Dữ liệu quyền không hợp lệ'; end if;
+  if exists (
+    select 1 from jsonb_each_text(coalesce(p_quyen, '{}')) e
+    left join public.quyen q on q.ma = e.key
+    where q.ma is null
+       or e.value not in ('ca_nhan', 'tham_gia', 'phong_ban', 'khu_vuc', 'cong_ty')
+       or (not q.ap_pham_vi and e.value <> 'cong_ty')
+  ) then
+    raise exception 'Quyền hoặc phạm vi không hợp lệ';
+  end if;
+  v_truoc := public.chup_ma_tran(p_hst);
+  delete from public.vai_tro_quyen where he_sinh_thai_id = p_hst and vai_tro = p_ma and not (coalesce(p_quyen, '{}') ? quyen);
+  insert into public.vai_tro_quyen (he_sinh_thai_id, vai_tro, quyen, pham_vi)
+    select p_hst, p_ma, key, value from jsonb_each_text(coalesce(p_quyen, '{}'))
+  on conflict (he_sinh_thai_id, vai_tro, quyen) do update set pham_vi = excluded.pham_vi
+    where public.vai_tro_quyen.pham_vi is distinct from excluded.pham_vi;
+  perform public.ghi_ma_tran_phien_ban(p_hst, v_truoc, p_ly_do);
+end $$;
+
+create function public.xoa_vai_tro(p_hst uuid, p_ma text, p_ly_do text default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_truoc jsonb;
+begin
+  perform public.kiem_quan_tri_hst(p_hst);
+  if exists (select 1 from public.vai_tro where he_sinh_thai_id = p_hst and ma = p_ma and he_thong) then
+    raise exception 'Vai trò mặc định không xoá được';
+  end if;
+  if exists (select 1 from public.thanh_vien where he_sinh_thai_id = p_hst and vai_tro = p_ma) then
+    raise exception 'Vai trò đang được gán cho nhân viên — đổi vai trò của họ trước khi xoá';
+  end if;
+  v_truoc := public.chup_ma_tran(p_hst);
+  delete from public.vai_tro where he_sinh_thai_id = p_hst and ma = p_ma;
+  perform public.ghi_ma_tran_phien_ban(p_hst, v_truoc, p_ly_do);
+end $$;
+
+create function public.dat_quyen_rieng(p_nv uuid, p_cong_ty uuid, p_quyen jsonb, p_ly_do text default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_hst uuid; v_q jsonb := coalesce(p_quyen, '{}'); v_truoc jsonb;
+begin
+  select he_sinh_thai_id into v_hst from public.cong_ty where id = p_cong_ty;
+  perform public.kiem_quan_tri_hst(v_hst);
+  if jsonb_typeof(v_q) <> 'object' then raise exception 'Dữ liệu quyền không hợp lệ'; end if;
+  if not exists (select 1 from public.thanh_vien where nhan_vien_id = p_nv and cong_ty_id = p_cong_ty) then
+    raise exception 'Người này không thuộc công ty này';
+  end if;
+  if exists (
+    select 1 from jsonb_each(v_q) e left join public.quyen q on q.ma = e.key
+    where q.ma is null
+       or (jsonb_typeof(e.value) <> 'null' and (e.value #>> '{}') not in ('ca_nhan', 'tham_gia', 'phong_ban', 'khu_vuc', 'cong_ty'))
+       or (jsonb_typeof(e.value) <> 'null' and not q.ap_pham_vi and (e.value #>> '{}') <> 'cong_ty')
+  ) then
+    raise exception 'Quyền hoặc phạm vi không hợp lệ';
+  end if;
+  v_truoc := public.chup_ma_tran(v_hst);
+  delete from public.quyen_rieng where nhan_vien_id = p_nv and cong_ty_id = p_cong_ty and not (v_q ? quyen);
+  insert into public.quyen_rieng (he_sinh_thai_id, nhan_vien_id, cong_ty_id, quyen, pham_vi)
+    select v_hst, p_nv, p_cong_ty, e.key, e.value #>> '{}' from jsonb_each(v_q) e
+  on conflict (nhan_vien_id, cong_ty_id, quyen) do update set pham_vi = excluded.pham_vi
+    where public.quyen_rieng.pham_vi is distinct from excluded.pham_vi;
+  perform public.ghi_ma_tran_phien_ban(v_hst, v_truoc, p_ly_do);
+end $$;
+
+revoke execute on function public.luu_vai_tro(uuid, text, text, text, text), public.dat_quyen_vai_tro(uuid, text, jsonb, text),
+  public.xoa_vai_tro(uuid, text, text), public.dat_quyen_rieng(uuid, uuid, jsonb, text) from public, anon;
+grant execute on function public.luu_vai_tro(uuid, text, text, text, text), public.dat_quyen_vai_tro(uuid, text, jsonb, text),
+  public.xoa_vai_tro(uuid, text, text), public.dat_quyen_rieng(uuid, uuid, jsonb, text) to authenticated;
 
 delete from public.schema_migrations where ten = '367_cua_ghi_chuan';
 commit;

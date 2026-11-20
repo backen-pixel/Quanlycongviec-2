@@ -8,7 +8,7 @@ const { z } = require('zod');
 
 const THOI_HAN_MS = 10000;
 const RequestId = z.string({ required_error: 'Thiếu mã yêu cầu', invalid_type_error: 'Thiếu mã yêu cầu' }).uuid('Mã yêu cầu không hợp lệ');
-const PhienBan = z.number({ required_error: 'Thiếu phiên bản', invalid_type_error: 'Thiếu phiên bản' }).int().min(1).max(2147483647);
+const PhienBan = z.number({ required_error: 'Thiếu phiên bản', invalid_type_error: 'Thiếu phiên bản' }).int().min(0).max(2147483647);   // 0: HST chưa có phiên bản ma trận
 
 /** Kiểm request_id + version (version null được khi tạo mới). Trả { request_id, version } hoặc { loi, ma } để route trả 400. */
 function docCuaGhi(body, { choPhepTaoMoi = false } = {}) {
@@ -19,10 +19,16 @@ function docCuaGhi(body, { choPhepTaoMoi = false } = {}) {
   return { request_id: r.data, version: v.data };
 }
 
+/** request_id con, tất định theo request_id gốc + nhãn: route gọi 2 cửa liền nhau thì gửi lại cả cụm vẫn ra kết quả cũ ở cả hai. */
+function requestIdCon(goc, nhan) {
+  const h = require('crypto').createHash('sha256').update(goc + ':' + nhan).digest('hex');
+  return h.slice(0, 8) + '-' + h.slice(8, 12) + '-5' + h.slice(13, 16) + '-8' + h.slice(17, 20) + '-' + h.slice(20, 32);
+}
+
 /** Gọi rpc ghi có đồng hồ chặn. */
 function goiCuaGhi(db, ham, thamSo, ms = THOI_HAN_MS) {
   const q = db.rpc(ham, thamSo);
   return typeof q?.abortSignal === 'function' ? q.abortSignal(AbortSignal.timeout(ms)) : q;
 }
 
-module.exports = { docCuaGhi, goiCuaGhi, THOI_HAN_MS };
+module.exports = { docCuaGhi, goiCuaGhi, requestIdCon, THOI_HAN_MS };

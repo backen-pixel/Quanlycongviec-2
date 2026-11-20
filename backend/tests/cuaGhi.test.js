@@ -123,3 +123,76 @@ test('GET /yeu-cau-cua-toi: trần mặc định 25, tối đa 100, con trỏ', 
     ['yeu_cau_cua_toi', { p_gioi_han: 2, p_sau_luc: '2026-11-20T10:00:00.123456+00:00', p_sau_id: R }],
   ]);
 });
+
+// ═════════════ K7b: 4 cửa ma trận quyền ═════════════
+const { requestIdCon } = require('../src/helpers/cuaGhi');
+const HST = '30000000-0000-0000-0000-000000000001';
+const NV = '20000000-0000-0000-0000-000000000001';
+
+// db giả: rpc theo hàm; from(bảng) trả chuỗi gọi được mọi phương thức, await ra dữ liệu của bảng
+async function moMayMaTran(t, rpc, bang = {}) {
+  const goi = [];
+  const chuoi = (ten) => new Proxy({}, { get: (_o, k) => (k === 'then' ? (ok) => ok(bang[ten] || { data: [] }) : () => chuoi(ten)) });
+  const db = { rpc: (ten, tham) => { goi.push([ten, tham]); return Promise.resolve(rpc(ten, tham)); }, from: (ten) => chuoi(ten) };
+  const app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => { req.db = db; next(); });
+  app.use('/api/phan-quyen', require('../src/routes/phanQuyen'));
+  app.use('/api/nhan-vien', require('../src/routes/nhanVien'));
+  const may = app.listen(0);
+  t.after(() => may.close());
+  return { url: `http://127.0.0.1:${may.address().port}/api`, goi };
+}
+
+test('K7b: 4 nút ma trận thiếu request_id / version → 400, không gọi SQL', async (t) => {
+  const { url, goi } = await moMayMaTran(t, () => ({ data: null }));
+  const ly_do = 'Đổi quyền theo yêu cầu';
+  for (const [duong, method, body] of [[`/phan-quyen/${HST}/nhan_su/quyen`, 'PUT', { quyen: {}, ly_do, version: 2 }],
+    [`/phan-quyen/${HST}/nhan_su`, 'PATCH', { ten: 'Nhân sự', ly_do, request_id: R }],
+    [`/phan-quyen/${HST}/ke_toan`, 'DELETE', { ly_do, version: 2 }],
+    [`/phan-quyen/${HST}`, 'POST', { ma: 'ke_toan', ten: 'Kế toán', ly_do, request_id: R }],
+    [`/nhan-vien/${NV}/quyen-rieng`, 'PUT', { cong_ty_id: CT, quyen: {}, ly_do, version: 2 }]]) {
+    const r = await gui(`${url}${duong}`, method, body);
+    assert.strictEqual(r.status, 400, `${method} ${duong}`);
+    assert.match((await r.json()).ma, /^THIEU_(REQUEST_ID|PHIEN_BAN)$/);
+  }
+  assert.strictEqual(goi.length, 0);
+});
+
+test('K7b: thêm vai trò + chép quyền → 2 cửa, request_id con tất định, version nối tiếp; gửi lại cùng request_id ra cùng tham số', async (t) => {
+  const { url, goi } = await moMayMaTran(t, (ten) => ({ data: { id: HST, version: ten === 'luu_vai_tro' ? 7 : 8, trang_thai: 'da_luu', lap_lai: false } }),
+    { vai_tro_quyen: { data: [{ quyen: 'crm.xem', pham_vi: 'cong_ty' }] } });
+  const body = { ma: 'ke_toan', ten: 'Kế toán', chep_tu: 'nhan_su', ly_do: 'Thêm vai trò kế toán', request_id: R, version: 6 };
+  const r = await gui(`${url}/phan-quyen/${HST}`, 'POST', body);
+  assert.strictEqual(r.status, 201);
+  assert.strictEqual((await r.json()).version, 8);
+  await gui(`${url}/phan-quyen/${HST}`, 'POST', body);
+  assert.deepStrictEqual(goi.slice(0, 2), [
+    ['luu_vai_tro', { p_request_id: R, p_hst: HST, p_version: 6, p_ma: 'ke_toan', p_ten: 'Kế toán', p_mo_ta: null, p_ly_do: 'Thêm vai trò kế toán', p_tao_moi: true }],
+    ['dat_quyen_vai_tro', { p_request_id: requestIdCon(R, 'chep_tu'), p_hst: HST, p_version: 7, p_ma: 'ke_toan', p_quyen: { 'crm.xem': 'cong_ty' },
+      p_ly_do: 'Thêm vai trò kế toán' }],
+  ]);
+  assert.deepStrictEqual(goi.slice(2), goi.slice(0, 2), 'gửi lại: cùng request_id ở cả hai cửa');
+  assert.match(requestIdCon(R, 'chep_tu'), /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.notStrictEqual(requestIdCon(R, 'chep_tu'), R);
+});
+
+test('K7b: PT409 → 409 LECH_PHIEN_BAN; mã vai trò đã có → 409 TRUNG; quyền riêng truyền request_id + version', async (t) => {
+  const { url, goi } = await moMayMaTran(t, (ten) => (ten === 'dat_quyen_vai_tro'
+    ? { error: { code: 'PT409', message: 'Dữ liệu đã được người khác sửa — tải lại rồi lưu lại', hint: 'LECH_PHIEN_BAN' } }
+    : ten === 'luu_vai_tro' ? { error: { code: '23505', message: 'Mã vai trò đã tồn tại', hint: 'TRUNG' } }
+      : { data: { id: HST, version: 5, trang_thai: 'da_luu', lap_lai: false } }));
+  let r = await gui(`${url}/phan-quyen/${HST}/nhan_su/quyen`, 'PUT', { quyen: {}, ly_do: 'Đổi quyền theo yêu cầu', request_id: R, version: 1 });
+  assert.strictEqual(r.status, 409); assert.strictEqual((await r.json()).ma, 'LECH_PHIEN_BAN');
+  r = await gui(`${url}/phan-quyen/${HST}`, 'POST', { ma: 'ke_toan', ten: 'Kế toán', ly_do: 'Thêm vai trò kế toán', request_id: R, version: 4 });
+  assert.strictEqual(r.status, 409); assert.strictEqual((await r.json()).ma, 'TRUNG');
+  r = await gui(`${url}/nhan-vien/${NV}/quyen-rieng`, 'PUT', { cong_ty_id: CT, quyen: { 'crm.xem': null }, ly_do: 'Bớt quyền CRM', request_id: R, version: 4 });
+  assert.strictEqual(r.status, 200); assert.strictEqual((await r.json()).version, 5);
+  assert.deepStrictEqual(goi.at(-1), ['dat_quyen_rieng', { p_request_id: R, p_nv: NV, p_cong_ty: CT, p_version: 4, p_quyen: { 'crm.xem': null },
+    p_ly_do: 'Bớt quyền CRM' }]);
+});
+
+test('K7b: GET /phan-quyen trả version ma trận', async (t) => {
+  const { url } = await moMayMaTran(t, () => ({ data: null }), { ma_tran_phien_ban: { data: [{ so_phien_ban: 9 }] } });
+  assert.strictEqual((await (await gui(`${url}/phan-quyen?he_sinh_thai_id=${HST}`, 'GET')).json()).version, 9);
+});

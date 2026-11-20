@@ -68,7 +68,7 @@ do $$ declare r record; begin
   -- nội bộ của khuôn: không mở cho authenticated
   assert not has_function_privilege('authenticated', 'public.toi_hoac_chan()', 'execute')
      and not has_function_privilege('authenticated', 'public.nem_lech_phien_ban()', 'execute')
-     and not has_function_privilege('authenticated', 'public.yeu_cau_bat_dau(uuid, text, uuid, jsonb)', 'execute')
+     and not has_function_privilege('authenticated', 'public.yeu_cau_bat_dau(uuid, text, uuid, jsonb, uuid)', 'execute')
      and not has_function_privilege('authenticated', 'public.yeu_cau_xong(uuid, jsonb)', 'execute')
      and not has_function_privilege('authenticated', 'public.don_yeu_cau_ghi(interval)', 'execute'), 'hàm nội bộ mở cho authenticated';
   -- cửa: authenticated gọi được, anon không

@@ -7,6 +7,7 @@ const { doiLoi } = require('../src/helpers/loiSupabase');
 
 const HST = '30000000-0000-0000-0000-000000000001';
 const PB = '40000000-0000-0000-0000-000000000001';
+const R = '67b00000-0000-4000-8000-000000000001';   // K7b: cửa ghi chuẩn đòi request_id + version
 
 async function moMay(t, rpc) {
   const goi = [];
@@ -33,9 +34,9 @@ test('PUT quyen: thiếu / ngắn lý do → 400, không gọi hàm SQL', async 
 
 test('PUT quyen: có lý do → truyền p_ly_do xuống dat_quyen_vai_tro', async (t) => {
   const { url, goi } = await moMay(t, async () => ({ data: null }));
-  const r = await gui(`${url}/${HST}/nhan_su/quyen`, 'PUT', { quyen: { 'nhan_vien.xem': 'cong_ty' }, ly_do: '  Mở quyền xem cho nhân sự  ' });
+  const r = await gui(`${url}/${HST}/nhan_su/quyen`, 'PUT', { quyen: { 'nhan_vien.xem': 'cong_ty' }, ly_do: '  Mở quyền xem cho nhân sự  ', request_id: R, version: 3 });
   assert.strictEqual(r.status, 200);
-  assert.deepStrictEqual(goi, [['dat_quyen_vai_tro', { p_hst: HST, p_ma: 'nhan_su', p_quyen: { 'nhan_vien.xem': 'cong_ty' }, p_ly_do: 'Mở quyền xem cho nhân sự' }]]);
+  assert.deepStrictEqual(goi, [['dat_quyen_vai_tro', { p_request_id: R, p_hst: HST, p_version: 3, p_ma: 'nhan_su', p_quyen: { 'nhan_vien.xem': 'cong_ty' }, p_ly_do: 'Mở quyền xem cho nhân sự' }]]);
 });
 
 test('PATCH / DELETE / POST vai trò: bắt lý do và truyền xuống', async (t) => {
@@ -44,9 +45,9 @@ test('PATCH / DELETE / POST vai trò: bắt lý do và truyền xuống', async 
   assert.strictEqual((await gui(`${url}/${HST}/ke_toan`, 'DELETE')).status, 400);
   assert.strictEqual((await gui(`${url}/${HST}`, 'POST', { ma: 'ke_toan', ten: 'Kế toán' })).status, 400);
   assert.strictEqual(goi.length, 0);
-  assert.strictEqual((await gui(`${url}/${HST}/ke_toan`, 'PATCH', { ten: 'Kế toán', ly_do: 'Đổi tên cho đúng' })).status, 200);
-  assert.strictEqual((await gui(`${url}/${HST}/ke_toan`, 'DELETE', { ly_do: 'Không còn dùng nữa' })).status, 200);
-  assert.strictEqual((await gui(`${url}/${HST}`, 'POST', { ma: 'ke_toan', ten: 'Kế toán', ly_do: 'Thêm vai trò mới' })).status, 201);
+  assert.strictEqual((await gui(`${url}/${HST}/ke_toan`, 'PATCH', { ten: 'Kế toán', ly_do: 'Đổi tên cho đúng', request_id: R, version: 1 })).status, 200);
+  assert.strictEqual((await gui(`${url}/${HST}/ke_toan`, 'DELETE', { ly_do: 'Không còn dùng nữa', request_id: R, version: 1 })).status, 200);
+  assert.strictEqual((await gui(`${url}/${HST}`, 'POST', { ma: 'ke_toan', ten: 'Kế toán', ly_do: 'Thêm vai trò mới', request_id: R, version: 1 })).status, 201);
   assert.deepStrictEqual(goi.map((g) => [g[0], g[1].p_ly_do]), [['luu_vai_tro', 'Đổi tên cho đúng'], ['xoa_vai_tro', 'Không còn dùng nữa'], ['luu_vai_tro', 'Thêm vai trò mới']]);
 });
 

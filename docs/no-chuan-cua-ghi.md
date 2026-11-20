@@ -10,12 +10,10 @@ có đồng hồ chặn 10 giây), `helpers/loiSupabase.js` trả `{ loi, ma }` 
 Quy tắc ADR §5.1: **mã mới theo chuẩn; mã cũ sửa khi đụng tới**, trừ nhóm hồi tố có chủ đích (lương, ma trận quyền).
 
 ## Đã chuyển (367)
-`tinh_ky_luong`, `sua_phieu_luong`, `chot_ky_luong`, `mo_chot_ky_luong` (nhóm lương: chốt kỳ, phiếu lương).
-
-## K7b — hồi tố có chủ đích, phiếu kế tiếp
-Ma trận quyền (bản 366): `luu_vai_tro`, `dat_quyen_vai_tro`, `xoa_vai_tro`, `dat_quyen_rieng`. Phiên bản = số phiên bản ma trận của HST
-(`ma_tran_phien_ban`). Cần thêm: `yeu_cau_ghi.cong_ty_id` cho phép trống với việc cấp hệ sinh thái; route `POST /phan-quyen/:hst` đang gọi
-2 cửa liền nhau (`luu_vai_tro` rồi `dat_quyen_vai_tro` khi "chép từ") — gộp thành một cửa hoặc một request_id cho mỗi cửa.
+- Nhóm lương (K7): `tinh_ky_luong`, `sua_phieu_luong`, `chot_ky_luong`, `mo_chot_ky_luong` (chốt kỳ, phiếu lương).
+- Ma trận quyền (K7b, mục 8): `luu_vai_tro`, `dat_quyen_vai_tro`, `xoa_vai_tro`, `dat_quyen_rieng`. Phiên bản = số phiên bản lớn nhất của HST
+  trong `ma_tran_phien_ban` (GET `/api/phan-quyen` trả `version`). `yeu_cau_ghi.cong_ty_id` trống cho việc cấp HST. Route
+  `POST /phan-quyen/:hst` (thêm + "chép từ") gọi 2 cửa: cửa thứ hai dùng request_id con tất định (`requestIdCon`), phiên bản = kết quả cửa thứ nhất.
 
 ## Nợ chuẩn (chưa chuyển; sửa khi đụng tới)
 Hàm DEFINER ghi mở cho `authenticated` lúc 367 (đếm bằng PGlite). Chưa có `request_id` / `version`.

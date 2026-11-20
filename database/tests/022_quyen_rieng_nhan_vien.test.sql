@@ -1,6 +1,20 @@
 -- Kiểm 022: quyền riêng từng người — thêm / bớt so với vai trò, chỉ quản lý HST đặt, Quản lý công ty không bị bớt. ROLLBACK.
 begin;
 
+-- 367 K7b: 4 cửa đổi ma trận quyền đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký 366 cho test này:
+-- mỗi lần gọi một request_id mới, version = phiên bản ma trận hiện tại của HST (đọc bỏ qua RLS). Luật 366 được kiểm y như trước.
+create function pg_temp.k7_vm(p_hst uuid) returns int language sql security definer as $k7$
+  select coalesce(max(so_phien_ban), 0) from public.ma_tran_phien_ban where he_sinh_thai_id = p_hst $k7$;
+create function pg_temp.luu_vai_tro(p_hst uuid, p_ma text, p_ten text, p_mo_ta text default null, p_ly_do text default null) returns void
+language plpgsql as $k7$ begin perform public.luu_vai_tro(gen_random_uuid(), p_hst, pg_temp.k7_vm(p_hst), p_ma, p_ten, p_mo_ta, p_ly_do); end $k7$;
+create function pg_temp.dat_quyen_vai_tro(p_hst uuid, p_ma text, p_quyen jsonb, p_ly_do text default null) returns void
+language plpgsql as $k7$ begin perform public.dat_quyen_vai_tro(gen_random_uuid(), p_hst, pg_temp.k7_vm(p_hst), p_ma, p_quyen, p_ly_do); end $k7$;
+create function pg_temp.xoa_vai_tro(p_hst uuid, p_ma text, p_ly_do text default null) returns void
+language plpgsql as $k7$ begin perform public.xoa_vai_tro(gen_random_uuid(), p_hst, pg_temp.k7_vm(p_hst), p_ma, p_ly_do); end $k7$;
+create function pg_temp.dat_quyen_rieng(p_nv uuid, p_cong_ty uuid, p_quyen jsonb, p_ly_do text default null) returns void
+language plpgsql as $k7$ begin perform public.dat_quyen_rieng(gen_random_uuid(), p_nv, p_cong_ty,
+  pg_temp.k7_vm((select he_sinh_thai_id from public.cong_ty where id = p_cong_ty)), p_quyen, p_ly_do); end $k7$;
+
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true),
          set_config('role', 'authenticated', true);
@@ -29,20 +43,20 @@ insert into t select 'crm', id from public.module where he_sinh_thai_id = '30000
 -- ── Nhân sự không đặt được quyền riêng (chống tự nâng quyền) ──
 select pg_temp.la('00000000-0000-0000-0000-000000022003');
 do $$ begin
-  begin perform public.dat_quyen_rieng('20000000-0000-0000-0000-000000022004', '10000000-0000-0000-0000-000000022a01', '{"nhan_vien.sua": "cong_ty"}');
+  begin perform pg_temp.dat_quyen_rieng('20000000-0000-0000-0000-000000022004', '10000000-0000-0000-0000-000000022a01', '{"nhan_vien.sua": "cong_ty"}');
     raise exception 'LỖI: nhân sự đặt quyền riêng'; exception when insufficient_privilege then null; end;
 end $$;
 
 -- ── Quản lý HST: N1 (…004) thêm sửa hồ sơ, bớt tạo CRM; QT (…002) bị bớt xem CRM nhưng vẫn toàn quyền ──
 select pg_temp.la('00000000-0000-0000-0000-000000022001');
 do $$ begin
-  begin perform public.dat_quyen_rieng('20000000-0000-0000-0000-000000022004', '10000000-0000-0000-0000-000000022a01', '{"to_chuc.sua": "phong_ban"}');
+  begin perform pg_temp.dat_quyen_rieng('20000000-0000-0000-0000-000000022004', '10000000-0000-0000-0000-000000022a01', '{"to_chuc.sua": "phong_ban"}');
     raise exception 'LỖI: quyền cấp công ty nhận phạm vi phòng ban'; exception when raise_exception then if sqlerrm like 'LỖI%' then raise; end if; end;
-  begin perform public.dat_quyen_rieng('20000000-0000-0000-0000-000000022004', '10000000-0000-0000-0000-000000022a01', '{"khong.co": "cong_ty"}');
+  begin perform pg_temp.dat_quyen_rieng('20000000-0000-0000-0000-000000022004', '10000000-0000-0000-0000-000000022a01', '{"khong.co": "cong_ty"}');
     raise exception 'LỖI: mã quyền lạ'; exception when raise_exception then if sqlerrm like 'LỖI%' then raise; end if; end;
-  perform public.dat_quyen_rieng('20000000-0000-0000-0000-000000022004', '10000000-0000-0000-0000-000000022a01',
+  perform pg_temp.dat_quyen_rieng('20000000-0000-0000-0000-000000022004', '10000000-0000-0000-0000-000000022a01',
     '{"nhan_vien.sua": "cong_ty", "crm.tao": null}', 'Thử ma trận 366');
-  perform public.dat_quyen_rieng('20000000-0000-0000-0000-000000022002', '10000000-0000-0000-0000-000000022a01', '{"crm.xem": null}', 'Thử ma trận 366');
+  perform pg_temp.dat_quyen_rieng('20000000-0000-0000-0000-000000022002', '10000000-0000-0000-0000-000000022a01', '{"crm.xem": null}', 'Thử ma trận 366');
   assert (select count(*) from public.quyen_rieng where cong_ty_id = '10000000-0000-0000-0000-000000022a01') = 3, '3 dòng quyền riêng';
 end $$;
 
@@ -69,7 +83,7 @@ end $$;
 
 -- ── Bỏ hết quyền riêng → về đúng vai trò; có nhật ký ──
 select pg_temp.la('00000000-0000-0000-0000-000000022001');
-select public.dat_quyen_rieng('20000000-0000-0000-0000-000000022004', '10000000-0000-0000-0000-000000022a01', '{}', 'Thử ma trận 366');
+select pg_temp.dat_quyen_rieng('20000000-0000-0000-0000-000000022004', '10000000-0000-0000-0000-000000022a01', '{}', 'Thử ma trận 366');
 select pg_temp.la('00000000-0000-0000-0000-000000022004');
 do $$ begin
   assert not public.co_quyen('10000000-0000-0000-0000-000000022a01', 'nhan_vien.sua'), 'về vai trò: hết quyền sửa';
