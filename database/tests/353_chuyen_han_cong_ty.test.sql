@@ -37,7 +37,7 @@ insert into public.cong_ty (id, he_sinh_thai_id, ma, ten, vung_luong) values
 insert into public.nhan_vien (id, he_sinh_thai_id, auth_user_id, ho_ten, ngay_vao)
 select ('20000000-0000-0000-0000-000000053a' || lpad(n::text, 2, '0'))::uuid, '30000000-0000-0000-0000-000000053a01',
        case when n <= 3 then ('00000000-0000-0000-0000-000000053a' || lpad(n::text, 2, '0'))::uuid end, '53a-' || n, '2020-01-01'
-from (select generate_series(1, 3) n union all select generate_series(11, 15)) q;
+from (select generate_series(1, 3) n union all select generate_series(11, 17)) q;
 insert into public.quan_tri_he_sinh_thai values ('30000000-0000-0000-0000-000000053a01', '20000000-0000-0000-0000-000000053a03');
 insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay) values
   ('20000000-0000-0000-0000-000000053a01', '10000000-0000-0000-0000-000000053a01', 'nhan_su', '2020-01-01'),
@@ -49,12 +49,18 @@ insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay) value
   ('20000000-0000-0000-0000-000000053a13', '10000000-0000-0000-0000-000000053a01', 'quan_tri', '2020-01-01'),
   ('20000000-0000-0000-0000-000000053a14', '10000000-0000-0000-0000-000000053a01', 'nhan_vien', '2020-01-01'),
   ('20000000-0000-0000-0000-000000053a15', '10000000-0000-0000-0000-000000053a01', 'nhan_vien', '2020-01-01'),
-  ('20000000-0000-0000-0000-000000053a15', '10000000-0000-0000-0000-000000053a03', 'nhan_vien', '2020-01-01');
+  ('20000000-0000-0000-0000-000000053a15', '10000000-0000-0000-0000-000000053a03', 'nhan_vien', '2020-01-01'),
+  ('20000000-0000-0000-0000-000000053a16', '10000000-0000-0000-0000-000000053a01', 'nhan_vien', '2020-01-01'),
+  ('20000000-0000-0000-0000-000000053a17', '10000000-0000-0000-0000-000000053a03', 'nhan_vien', '2020-01-01');
 insert into public.nhan_vien_rieng_tu (nhan_vien_id, luong, muc_dong_bhxh) values
   ('20000000-0000-0000-0000-000000053a11', 10000000, 10000000);
 -- tháng 09/2026 của A đã chốt
 insert into public.ky_luong (cong_ty_id, thang, trang_thai, cong_chuan, chot_luc, lan_chot_dau_luc)
 values ('10000000-0000-0000-0000-000000053a01', '2026-09-01', 'da_chot', 26, now(), now());
+
+-- tháng 09/2026 của B cũng đã chốt (để thử ngày lùi về trước: chốt nằm SAU tháng hiệu lực)
+insert into public.ky_luong (cong_ty_id, thang, trang_thai, cong_chuan, chot_luc, lan_chot_dau_luc)
+values ('10000000-0000-0000-0000-000000053a02', '2026-09-01', 'da_chot', 26, now(), now());
 
 -- ═════════════ lỗi: không có gì thay đổi ═════════════
 select pg_temp.la('00000000-0000-0000-0000-000000053a02');   -- NSB: chỉ có quyền ở B
@@ -93,6 +99,22 @@ do $$ begin
   assert (select count(*) from public.thanh_vien where cong_ty_id = '10000000-0000-0000-0000-000000053a02' and nhan_vien_id in
           ('20000000-0000-0000-0000-000000053a13', '20000000-0000-0000-0000-000000053a15', '20000000-0000-0000-0000-000000053a14')) = 0,
          'các ca bị chặn: không mở vị trí mới';
+end $$;
+
+-- ngày hiệu lực lùi về 10/08/2026 (08/2026 chưa chốt) nhưng 09/2026 đã chốt SAU đó: chặn ở công ty cũ (A) và ở công ty mới (B)
+select pg_temp.la('00000000-0000-0000-0000-000000053a03');
+do $$ begin
+  assert pg_temp.loi(format('select public.chuyen_han_cong_ty(%L, %L, %L, null, null, null, ''nhan_vien'', null)',
+         '20000000-0000-0000-0000-000000053a16', '10000000-0000-0000-0000-000000053a02', '2026-08-10'),
+         'đã chốt lương ở công ty cũ'), 'ngày lùi, tháng sau đã chốt ở công ty cũ';
+  assert pg_temp.loi(format('select public.chuyen_han_cong_ty(%L, %L, %L, null, null, null, ''nhan_vien'', null)',
+         '20000000-0000-0000-0000-000000053a17', '10000000-0000-0000-0000-000000053a02', '2026-08-10'),
+         'đã chốt lương ở công ty mới'), 'ngày lùi, tháng sau đã chốt ở công ty mới';
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from public.thanh_vien where nhan_vien_id in ('20000000-0000-0000-0000-000000053a16', '20000000-0000-0000-0000-000000053a17')
+          and (den_ngay is not null or cong_ty_id = '10000000-0000-0000-0000-000000053a02')) = 0, 'ngày lùi bị chặn: không đổi gì';
 end $$;
 
 -- ═════════════ thành công: một lời gọi ═════════════
