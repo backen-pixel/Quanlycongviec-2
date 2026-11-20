@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { CalendarClock, Columns3, Eye, EyeOff, List, Loader2, Plus, Search, Share2, X } from 'lucide-react';
+import { CalendarClock, Columns3, Eye, EyeOff, LayoutDashboard, List, Loader2, Plus, Search, Share2, X } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { homNay, ngayCuaLuc, ngayVN } from '../lib/dinhDang';
@@ -11,9 +11,10 @@ import HopLoc from '../components/HopLoc';
 import { cheHienTai } from '../lib/phanHe';
 import Kanban, { TheBanGhi } from '../components/module/Kanban';
 import ChiTietBanGhi from '../components/module/ChiTietBanGhi';
+import TongQuan from '../components/module/TongQuan';
 import ONgay from '../components/ONgay';
 
-const KIEU = [['kanban', 'Kanban', Columns3], ['list', 'Danh sách', List], ['activity', 'Hoạt động', CalendarClock]];
+const KIEU = [['overview', 'Tổng quan', LayoutDashboard], ['kanban', 'Kanban', Columns3], ['list', 'Danh sách', List], ['activity', 'Hoạt động', CalendarClock]];
 const LOC = [['tat_ca', 'Đang mở'], ['cua_toi', 'Của tôi'], ['qua_han', 'Quá hạn'], ['hom_nay', 'Đến hạn hôm nay'], ['khong_han', 'Chưa có hạn'],
   ['chua_giao', 'Chưa giao'], ['ket_thuc', 'Đã kết thúc']];
 // điều kiện của từng bộ lọc trên bản ghi đang mở (tat_ca / ket_thuc xử lý riêng)
@@ -150,16 +151,16 @@ export default function ModulePage() {
               className={clsx('flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-semibold', che === k ? 'bg-accent-600 text-white' : 'text-slate-600 hover:bg-slate-50')}>
               <Icon className="size-4" aria-hidden /><span className="hidden sm:inline">{t}</span></button>))}
         </div>
-        <label className="relative order-last w-full sm:order-none sm:w-64">
+        {che !== 'overview' && <label className="relative order-last w-full sm:order-none sm:w-64">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
           <input type="search" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm tiêu đề, #số, người phụ trách" aria-label="Tìm bản ghi" className="o-nhap !h-9 pl-9 text-[13px]" />
-        </label>
+        </label>}
         <div className="ml-auto flex gap-2">
           {ma === 'marketing' && <Link to="/modules/marketing/social" className="nut nut-phu" aria-label="Mạng xã hội"><Share2 className="size-4" aria-hidden /><span className="max-sm:sr-only">Mạng xã hội</span></Link>}
           {coTao && <button onClick={() => setTao(true)} data-huong-dan="tao-ban-ghi" className="nut nut-chinh"><Plus className="size-4" aria-hidden />Tạo mới</button>}
         </div>
       </div>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      {che !== 'overview' && <div className="mb-4 flex flex-wrap items-center gap-2">
         <HopLoc khoa={`module.${ma}`} tieuDe="Bộ lọc" rong={300} onXoa={() => setLoc('tat_ca')}
           chip={loc === 'tat_ca' ? [] : [{ khoa: loc, nhan: LOC.find(([k]) => k === loc)[1], bo: () => setLoc('tat_ca') }]}>
           <div role="radiogroup" aria-label="Lọc bản ghi" className="space-y-1">
@@ -175,10 +176,10 @@ export default function ModulePage() {
         {dem.qua_han > 0 && loc !== 'qua_han' && <button onClick={() => setLoc('qua_han')} className="text-[12.5px] font-semibold text-rose-600 hover:underline">{dem.qua_han} quá hạn</button>}
         {dem.hom_nay > 0 && loc !== 'hom_nay' && <button onClick={() => setLoc('hom_nay')} className="text-[12.5px] font-semibold text-amber-600 hover:underline">{dem.hom_nay} đến hạn hôm nay</button>}
         {coTien && ds && <span className="so ml-auto text-[13px] text-slate-500">Tổng đang lọc: <b className="text-emerald-700">{tienGon(loc_.reduce((a, b) => a + Number(b.gia_tri || 0), 0))} đ</b></span>}
-      </div>
+      </div>}
       <BaoLoi>{loi}</BaoLoi>
 
-      {!ds ? <div className="h-72 animate-pulse rounded-xl bg-slate-100" /> : (
+      {che === 'overview' ? <TongQuan congTyId={congTy.id} moduleId={module.id} onMo={moBg} /> : !ds ? <div className="h-72 animate-pulse rounded-xl bg-slate-100" /> : (
         <div className="mt-2 min-w-0 flex-1">
           {che === 'kanban' && <Kanban buoc={module.buoc} ds={loc_} hienKetThuc={loc === 'ket_thuc'} onMo={moBg} onChuyen={chuyenNhanh} onTao={taoNhanh} coTao={coTao && loc === 'tat_ca'} />}
 
