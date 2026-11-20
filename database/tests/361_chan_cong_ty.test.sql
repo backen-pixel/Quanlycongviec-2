@@ -118,11 +118,13 @@ do $$ declare r record; v_loi text := ''; begin
   for r in select ten from k6_bang where loai = 'toan_cuc' and ten not in (
              'bac_thue_tncn', 'chinh_sach_thue_tncn', 'khoa_cong_mcp', 'luong_toi_thieu_vung', 'module_buoc_mau', 'module_mau',
              'ngay_le_mau', 'quyen', 'schema_migrations', 'tham_so_bao_hiem', 'tin_vao', 'vai_tro_mau', 'vai_tro_quyen_mau',
+             -- 364 (K10): danh mục tên bảng / tên cột cá nhân của lược đồ — siêu dữ liệu, không dữ liệu công ty; đã thu hết quyền
+             'danh_muc_cot_ca_nhan',
              -- mang dữ liệu thẻ nhưng không cột công ty / khoá ngoại (356, giữ lịch sử): chỉ chấp nhận khi người dùng không có quyền gì
              'nhat_ky_ban_ghi_noi_dung') loop
     v_loi := v_loi || format(E'\n  bảng %s không có cột công ty/HST và không nối tới bảng có — thêm cột hoặc ghi vào danh sách toàn cục', r.ten);
   end loop;
-  for r in select ten from k6_bang k where ten in ('nhat_ky_ban_ghi_noi_dung', 'tin_vao', 'khoa_cong_mcp')
+  for r in select ten from k6_bang k where ten in ('nhat_ky_ban_ghi_noi_dung', 'tin_vao', 'khoa_cong_mcp', 'danh_muc_cot_ca_nhan')
                                        and has_any_column_privilege('authenticated', k.oid, 'select, insert, update') loop
     v_loi := v_loi || format(E'\n  bảng %s (không cột công ty) lại mở quyền cho authenticated', r.ten);
   end loop;
