@@ -56,6 +56,29 @@ do $$ begin
   assert (select email from public.nhan_vien where id = '20000000-0000-0000-0000-000000054a02') = 'qt-moi@t.local', 'quản trị HST đổi email quản trị công ty';
 end $$;
 
+-- 354-1 (sau soát vòng 1): an_danh_hoa đặt email = null không bị chặn với vai tuỳ chỉnh CÓ nhan_vien.an_danh, KHÔNG có nhan_vien.tai_khoan
+reset role;
+select set_config('request.jwt.claims', '', true);
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000054a06', 'u54a6@t.local'), ('00000000-0000-0000-0000-000000054a07', 'u54a7@t.local');
+insert into public.vai_tro (he_sinh_thai_id, ma, ten) values ('30000000-0000-0000-0000-000000054a01', 'chi_an_danh', 'Chỉ ẩn danh');
+insert into public.vai_tro_quyen (he_sinh_thai_id, vai_tro, quyen) values
+  ('30000000-0000-0000-0000-000000054a01', 'chi_an_danh', 'nhan_vien.an_danh'),
+  ('30000000-0000-0000-0000-000000054a01', 'chi_an_danh', 'nhan_vien.xem');
+insert into public.nhan_vien (id, he_sinh_thai_id, auth_user_id, ho_ten, email, ngay_vao, trang_thai, ngay_nghi) values
+  ('20000000-0000-0000-0000-000000054a06', '30000000-0000-0000-0000-000000054a01', '00000000-0000-0000-0000-000000054a06', '54a-6', 'nv54a6@t.local', '2020-01-01', 'thu_viec', null),
+  ('20000000-0000-0000-0000-000000054a07', '30000000-0000-0000-0000-000000054a01', '00000000-0000-0000-0000-000000054a07', '54a-7', 'nv54a7@t.local', '2020-01-01', 'nghi_viec', date '2025-06-30');
+insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay) values
+  ('20000000-0000-0000-0000-000000054a06', '10000000-0000-0000-0000-000000054a01', 'chi_an_danh', '2020-01-01'),
+  ('20000000-0000-0000-0000-000000054a07', '10000000-0000-0000-0000-000000054a01', 'nhan_vien', '2020-01-01');
+select pg_temp.la('00000000-0000-0000-0000-000000054a06');
+do $$ begin
+  assert not public.co_quyen_tren_nv('20000000-0000-0000-0000-000000054a07', 'nhan_vien.tai_khoan'), 'dựng sai: vai tuỳ chỉnh không được có nhan_vien.tai_khoan';
+  perform public.an_danh_hoa('20000000-0000-0000-0000-000000054a07', 'Đơn yêu cầu xoá dữ liệu');
+  assert (select email from public.nhan_vien where id = '20000000-0000-0000-0000-000000054a07') is null
+     and (select da_an_danh_luc from public.nhan_vien where id = '20000000-0000-0000-0000-000000054a07') is not null, '354-1: ẩn danh hoá phải đặt email = null';
+  assert coalesce(current_setting('app.dang_an_danh', true), '') = '', 'cờ phiên phải tắt sau an_danh_hoa';
+end $$;
+
 reset role;
 select set_config('request.jwt.claims', '', true);
 do $$ begin
