@@ -9,7 +9,7 @@
 --      + dòng UPDATE nhan_vien kèm ly_do.
 --   4. huy_de_nghi_khoa_tai_khoan: chính người đề nghị rút lại.
 --   5. NGOẠI LỆ KHẨN CẤP (mặc định, chờ anh Hùng): quản trị HST của người đích được KHOÁ NGAY một mình (tài khoản bị chiếm…),
---      bắt buộc lý do 10–500 ký tự, không khoá chính mình, nhật ký riêng hanh_dong = 'KHOA_KHAN'. MỞ khoá không có ngoại lệ: luôn hai người.
+--      bắt buộc lý do 10–500 ký tự, không khoá chính mình, KHÔNG nhắm vào quản trị HST (đi đường hai người), tự huỷ đề nghị 'cho' của cùng đích, nhật ký riêng hanh_dong = 'KHOA_KHAN'. MỞ khoá không có ngoại lệ: luôn hai người.
 --   6. dat_khoa_tai_khoan (005) giữ nguyên thân hàm nhưng THU EXECUTE của authenticated: client không khoá một mình bằng đường cũ nữa
 --      (service_role vẫn gọi được). Backend POST /api/nhan-vien/:id/khoa chuyển sang tạo đề nghị.
 -- Hàm vẫn DEFINER + search_path rỗng. Không sửa 001–360.
@@ -124,8 +124,16 @@ begin
     raise exception 'Chỉ quản trị hệ sinh thái mới khoá khẩn cấp được, và không khoá chính mình' using errcode = '42501';
   end if;
   if length(v_ly) not between 10 and 500 then raise exception 'Cần ghi lý do khoá khẩn cấp, 10–500 ký tự'; end if;
+  -- đích là quản trị HST (của HST này hay HST khác) → không khoá khẩn: HST chỉ có 2 quản trị thì người bị khoá không duyệt mở được → khoá vĩnh viễn
+  if exists (select 1 from public.quan_tri_he_sinh_thai q where q.nhan_vien_id = p_nv) then
+    raise exception 'Không khoá khẩn quản trị hệ sinh thái — dùng đề nghị hai người' using errcode = '42501';
+  end if;
   select * into n from public.nhan_vien where id = p_nv for update;
   if n.tai_khoan_bi_khoa then raise exception 'Tài khoản này đã bị khoá rồi'; end if;
+  -- đề nghị đang chờ của cùng đích hết ý nghĩa → tự huỷ (đề nghị MỞ khoá tạo lại bình thường sau đó)
+  perform set_config('app.ly_do', 'đã khoá khẩn', true);
+  update public.de_nghi_khoa_tai_khoan set trang_thai = 'da_huy', nguoi_duyet = v_toi, duyet_luc = now()
+  where nhan_vien_id = p_nv and trang_thai = 'cho';
   perform set_config('app.ly_do', left('Khoá khẩn cấp: ' || v_ly, 500), true);
   update public.nhan_vien set tai_khoan_bi_khoa = true where id = p_nv;
   perform set_config('app.ly_do', '', true);

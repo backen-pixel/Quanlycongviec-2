@@ -12,13 +12,14 @@ exception when others then return sqlstate || ':' || sqlerrm; end $$;
 
 -- a1 quản trị HST · a2 nhân sự 1 · a3 nhân sự 2 · a4 nhân viên đích (có tài khoản) · a5 quản trị công ty · a6 nhân viên ngoài (không quyền)
 insert into auth.users (id, email) select ('00000000-0000-0000-0000-000000063a' || lpad(n::text, 2, '0'))::uuid, 'u63' || n || '@t.local'
-  from generate_series(1, 6) n;
+  from generate_series(1, 7) n;
 insert into public.he_sinh_thai (id, ma, ten) values ('30000000-0000-0000-0000-000000063a01', 'h-363', 'H63');
 insert into public.cong_ty (id, he_sinh_thai_id, ma, ten) values ('10000000-0000-0000-0000-000000063a01', '30000000-0000-0000-0000-000000063a01', 'A63', 'A63');
 insert into public.nhan_vien (id, he_sinh_thai_id, auth_user_id, ho_ten)
 select ('20000000-0000-0000-0000-000000063a' || lpad(n::text, 2, '0'))::uuid, '30000000-0000-0000-0000-000000063a01',
-       ('00000000-0000-0000-0000-000000063a' || lpad(n::text, 2, '0'))::uuid, '63-' || n from generate_series(1, 6) n;
-insert into public.quan_tri_he_sinh_thai values ('30000000-0000-0000-0000-000000063a01', '20000000-0000-0000-0000-000000063a01');
+       ('00000000-0000-0000-0000-000000063a' || lpad(n::text, 2, '0'))::uuid, '63-' || n from generate_series(1, 7) n;
+insert into public.quan_tri_he_sinh_thai values ('30000000-0000-0000-0000-000000063a01', '20000000-0000-0000-0000-000000063a01'),
+  ('30000000-0000-0000-0000-000000063a01', '20000000-0000-0000-0000-000000063a07');   -- a7: quản trị HST thứ hai
 insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro) values
   ('20000000-0000-0000-0000-000000063a01', '10000000-0000-0000-0000-000000063a01', 'quan_tri'),
   ('20000000-0000-0000-0000-000000063a02', '10000000-0000-0000-0000-000000063a01', 'nhan_su'),
@@ -158,13 +159,28 @@ do $$ begin
   assert exists (select 1 from public.nhat_ky where hanh_dong = 'KHOA_KHAN' and nhan_vien_id = '20000000-0000-0000-0000-000000063a04'
                    and nguoi = '00000000-0000-0000-0000-000000063a01' and ly_do = 'Tài khoản bị chiếm, khoá ngay'), 'thiếu nhật ký KHOA_KHAN';
 end $$;
--- MỞ khoá sau khẩn cấp vẫn hai người: quản trị HST đề nghị, không tự duyệt
+-- đề nghị 'cho' của a2 (Đề nghị mới sau khi rút) bị tự huỷ khi khoá khẩn
+do $$ begin
+  assert not exists (select 1 from public.de_nghi_khoa_tai_khoan where nhan_vien_id = '20000000-0000-0000-0000-000000063a04' and trang_thai = 'cho'), 'khoá khẩn không huỷ đề nghị chờ';
+  assert (select count(*) from public.de_nghi_khoa_tai_khoan where nhan_vien_id = '20000000-0000-0000-0000-000000063a04' and trang_thai = 'da_huy' and nguoi_duyet = '20000000-0000-0000-0000-000000063a01') >= 1;
+  assert exists (select 1 from public.nhat_ky where bang = 'de_nghi_khoa_tai_khoan' and hanh_dong = 'UPDATE' and ly_do = 'đã khoá khẩn'), 'thiếu nhật ký huỷ do khoá khẩn';
+end $$;
+-- quản trị HST khoá khẩn quản trị HST khác → lỗi (phải đi đường hai người)
 select pg_temp.la('00000000-0000-0000-0000-000000063a01');
-do $$ declare v_id uuid; begin
-  -- đề nghị khoá còn chờ từ trước đã có (a2) → đề nghị mở bị chặn vì đã có đề nghị chờ cho đích này
-  assert pg_temp.loi($q$select public.de_nghi_khoa_tai_khoan('20000000-0000-0000-0000-000000063a04', false, 'mở sau khi xử lý')$q$) like 'P0001:Đã có đề nghị%';
+do $$ begin
+  assert pg_temp.loi($q$select public.khoa_khan_tai_khoan('20000000-0000-0000-0000-000000063a07', 'khoá khẩn quản trị HST khác')$q$)
+    = '42501:Không khoá khẩn quản trị hệ sinh thái — dùng đề nghị hai người', 'khoá khẩn nhắm vào quản trị HST';
+  -- MỞ khoá sau khẩn cấp: đề nghị tạo được (không còn đề nghị chờ), vẫn hai người
+  perform set_config('t63.mo2', public.de_nghi_khoa_tai_khoan('20000000-0000-0000-0000-000000063a04', false, 'mở sau khi xử lý')::text, false);
+  assert pg_temp.loi(format('select public.duyet_khoa_tai_khoan(%L, true)', current_setting('t63.mo2'))) like '42501:Không tự duyệt%';
 end $$;
 reset role;
+select pg_temp.la('00000000-0000-0000-0000-000000063a07');
+do $$ begin perform public.duyet_khoa_tai_khoan(current_setting('t63.mo2')::uuid, true); end $$;
+reset role;
+do $$ begin
+  assert not (select tai_khoan_bi_khoa from public.nhan_vien where id = '20000000-0000-0000-0000-000000063a04'), 'mở khoá sau khẩn cấp không thành';
+end $$;
 
 select 'TAT CA KIEM DAT' as ket_qua;
 rollback;
