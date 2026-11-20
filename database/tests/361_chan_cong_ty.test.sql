@@ -4,19 +4,24 @@
 --           he_sinh_thai_id có khoá ngoại ghép tới cong_ty(id, he_sinh_thai_id) (ISO-4); danh sách bảng "toàn cục" cố định.
 --   Phần 2  quét chéo công ty trên MỌI bảng public: dựng tổng quát 1 dòng "B" (công ty B, cùng HST với A) và 1 dòng "C"
 --           (công ty C, HST khác) cho mọi bảng (bảng không có cột công ty/HST thì nối khoá ngoại tới dòng B/C của bảng cha).
---           Quản trị công ty A (authenticated, không phải quản trị HST): đọc 0 dòng; UPDATE / DELETE 0 dòng hoặc bị từ chối;
+--           Hai vai: QA quản trị công ty A (không quản trị HST) và NV nhân viên thường công ty A. Mỗi vai: đọc 0 dòng; UPDATE / DELETE 0 dòng hoặc bị từ chối;
 --           INSERT dòng mang công ty B / HST khác bị từ chối (42501). Bảng cấp HST (không có cột công ty): dòng B cùng HST
 --           được phép thấy (dùng chung trong HST), chỉ dòng C (HST khác) phải ẩn; ghi thì cả B lẫn C đều phải bị chặn.
 --           Dựng dữ liệu giả: session_replication_role = replica (tắt khoá ngoại + trigger) và bỏ tạm CHECK — chỉ trong giao dịch
 --           này; lúc A thử ghi vẫn để replica để chỉ còn quyền bảng + RLS quyết định (đúng lớp đang kiểm).
---           Đối chứng: A chèn được dòng công ty A vào các bảng A có quyền ghi (khu_vuc, phong_ban, ...) → bộ quét không rỗng.
+--           Đối chứng ĐỌC: dựng tầng A (công ty A thật, HST H thật, module thật; cột trỏ nhân viên = QA) cho mọi bảng đã quét,
+--           QA phải đọc được đúng dòng đó; bảng theo thiết kế không đọc được (không grant SELECT / chỉ quản trị HST) nằm trong
+--           danh mục k6_khong_doc_minh có lý do, danh mục kiểm cả hai chiều. Đối chứng GHI: QA chèn được dòng công ty A vào các
+--           bảng có quyền ghi (khu_vuc, phong_ban, ...). Cột NOT NULL có CHECK "in (...)" lấy giá trị hợp lệ đầu tiên.
+--           Chưa phủ: hàm SECURITY DEFINER (bề mặt chéo công ty chính) — nợ, ghi ở .team/phat-trien/T-454-K6.md.
 --   Phần 3  ISO-4: chèn dòng lệch công ty–HST / người phụ trách HST khác → foreign_key_violation.
 --   Phần 4  ISO-5 / PII-8: tin khách công ty B phát vào hop_thu:<B>, không vào hst:; A không vào / không đọc được kênh B;
 --           client không broadcast được trên hst: và hop_thu: (presence trên hst: vẫn được).
 begin;
 
--- H: HST có A, B · H2: HST khác có C · QA: quản trị công ty A (không quản trị HST)
-insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000061a01', 'qa61@t.local');
+-- H: HST có A, B · H2: HST khác có C · QA: quản trị công ty A (không quản trị HST) · NV: nhân viên thường của công ty A
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000061a01', 'qa61@t.local'),
+                                          ('00000000-0000-0000-0000-000000061a02', 'nv61@t.local');
 insert into public.he_sinh_thai (id, ma, ten) values ('30000000-0000-0000-0000-000000061a01', 'h-361', 'H61'),
                                                     ('30000000-0000-0000-0000-000000061a02', 'h-361b', 'H61 khác');
 insert into public.cong_ty (id, he_sinh_thai_id, ma, ten) values
@@ -25,9 +30,12 @@ insert into public.cong_ty (id, he_sinh_thai_id, ma, ten) values
   ('10000000-0000-0000-0000-000000061a03', '30000000-0000-0000-0000-000000061a02', 'C61', 'C61');
 insert into public.nhan_vien (id, he_sinh_thai_id, auth_user_id, ho_ten, ngay_vao, trang_thai)
 values ('20000000-0000-0000-0000-000000061a01', '30000000-0000-0000-0000-000000061a01', '00000000-0000-0000-0000-000000061a01',
-        'QA 61', '2020-01-01', 'thu_viec');
+        'QA 61', '2020-01-01', 'thu_viec'),
+       ('20000000-0000-0000-0000-000000061a02', '30000000-0000-0000-0000-000000061a01', '00000000-0000-0000-0000-000000061a02',
+        'NV 61', '2020-01-01', 'thu_viec');
 insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay, den_ngay)
-values ('20000000-0000-0000-0000-000000061a01', '10000000-0000-0000-0000-000000061a01', 'quan_tri', '2024-01-01', null);
+values ('20000000-0000-0000-0000-000000061a01', '10000000-0000-0000-0000-000000061a01', 'quan_tri', '2024-01-01', null),
+       ('20000000-0000-0000-0000-000000061a02', '10000000-0000-0000-0000-000000061a01', 'nhan_vien', '2024-01-01', null);
 
 -- ═════════════ Phần 1: bất biến danh mục ═════════════
 create function pg_temp.loai_cot(p_rel oid, p_att int2) returns text language sql stable as $$
@@ -140,7 +148,7 @@ end $$;
 create temp sequence k6_so;
 create temp table k6_dong (oid oid, tang text, du_lieu jsonb, primary key (oid, tang));
 create temp table k6_loi (oid oid, tang text, loi text, primary key (oid, tang));
-create temp table k6_kq (ten text, loai text, tang text, doc text, sua text, xoa text, them text);
+create temp table k6_kq (vai text, ten text, loai text, tang text, doc text, sua text, xoa text, them text);
 
 -- biểu thức giá trị giả cho một kiểu (cột NOT NULL không có mặc định)
 create function pg_temp.bieu_thuc(p_typ oid, p_n int) returns text language plpgsql as $$
@@ -177,6 +185,17 @@ begin
   for a in select attnum, attname, atttypid, attnotnull, atthasdef from pg_attribute
            where attrelid = p_oid and attnum > 0 and not attisdropped and attgenerated = '' and attidentity <> 'a' order by attnum loop
     v := case pg_temp.loai_cot(p_oid, a.attnum) when 'ct' then format('%L::uuid', v_ct) when 'hst' then format('%L::uuid', v_hst) end;
+    -- tầng A (đối chứng đọc): cột trỏ nhân viên = QA, để dòng là "của QA" (người tạo / người nhận / thành viên).
+    -- Trừ bảng cấp quyền (gắn QA vào đó sẽ đổi quyền của QA, vd. thành quản trị HST)
+    if v is null and p_tang = 'A' and (select relname from pg_class where oid = p_oid) not in ('quan_tri_he_sinh_thai', 'quyen_rieng', 'thanh_vien')
+       and exists (select 1 from pg_constraint f where f.conrelid = p_oid and f.contype = 'f' and f.conkey = array[a.attnum]
+                   and f.confrelid = 'public.nhan_vien'::regclass) then
+      v := format('%L::uuid', '20000000-0000-0000-0000-000000061a01');
+      -- đề nghị khoá tài khoản (363): không ai tự quản lý tài khoản mình → đích là NV (nhân viên của A), QA quản lý được
+      if (select relname from pg_class where oid = p_oid) = 'de_nghi_khoa_tai_khoan' and a.attname = 'nhan_vien_id' then
+        v := format('%L::uuid', '20000000-0000-0000-0000-000000061a02');
+      end if;
+    end if;
     if v is null then
       select format('%L::%s', d.du_lieu ->> pa.attname, format_type(a.atttypid, null)) into v
       from pg_constraint f cross join lateral unnest(f.conkey, f.confkey) k (c, rc)
@@ -184,6 +203,11 @@ begin
       join k6_dong d on d.oid = f.confrelid and d.tang = p_tang
       where f.conrelid = p_oid and f.contype = 'f' and f.confrelid <> p_oid and k.c = a.attnum and d.du_lieu ->> pa.attname is not null
       limit 1;
+    end if;
+    if v is null and a.attnotnull and not a.atthasdef then
+      -- cột có CHECK "in (...)" (chụp trước khi bỏ CHECK) → lấy giá trị hợp lệ đầu tiên, để dòng giả giống thật (vd. hoi_thoai.loai)
+      select format('%L::%s', substring(x.def from $r$ARRAY\['([^']*)'$r$), format_type(a.atttypid, null)) into v
+      from k6_check x where x.oid = p_oid and x.conkey = array[a.attnum] and x.def ~ 'ARRAY\[''' limit 1;
     end if;
     if v is null and a.attnotnull and not a.atthasdef then
       v := pg_temp.bieu_thuc(a.atttypid, nextval('k6_so')::int);
@@ -196,6 +220,9 @@ begin
 end $$;
 
 -- dựng dữ liệu giả: tắt khoá ngoại + trigger, bỏ CHECK — trong điểm lưu k6_quet, trả lại hết sau phần 2
+create temp table k6_check as
+  select c.conrelid as oid, c.conkey, pg_get_constraintdef(c.oid) as def
+  from pg_constraint c join k6_bang k on k.oid = c.conrelid where c.contype = 'c' and cardinality(c.conkey) = 1;
 savepoint k6_quet;
 set local session_replication_role = replica;
 do $$ declare r record; begin
@@ -204,46 +231,62 @@ do $$ declare r record; begin
   end loop;
 end $$;
 
-do $$ declare b record; v_tang text; v_vong int; v_dong jsonb; begin
-  foreach v_tang in array array['B', 'C'] loop
-    for v_vong in 1..25 loop
-      for b in select k.oid from k6_bang k
-               where k.loai <> 'toan_cuc'
-                 and not exists (select 1 from k6_dong d where d.oid = k.oid and d.tang = v_tang)
-                 and not exists (select 1 from k6_loi l where l.oid = k.oid and l.tang = v_tang)
-                 and (v_vong > 20 or not exists (   -- chờ bảng cha có dòng cùng tầng (vòng > 20: phá vòng tròn)
-                       select 1 from pg_constraint f join k6_bang p on p.oid = f.confrelid
-                       where f.conrelid = k.oid and f.contype = 'f' and p.oid <> k.oid and p.loai <> 'toan_cuc'
-                         and not exists (select 1 from k6_dong d where d.oid = p.oid and d.tang = v_tang)
-                         and not exists (select 1 from k6_loi l where l.oid = p.oid and l.tang = v_tang)))
-      loop
-        begin
-          execute pg_temp.lenh_chen(b.oid, v_tang) || ' returning to_jsonb(k6_moi)' into v_dong;
-          insert into k6_dong values (b.oid, v_tang, v_dong);
-        exception when others then insert into k6_loi values (b.oid, v_tang, sqlstate || ' ' || sqlerrm);
-        end;
-      end loop;
+-- dựng dòng giả của một tầng cho mọi bảng không toàn cục (bảng cha trước; vòng > 20: phá vòng tròn khoá ngoại)
+create function pg_temp.dung(p_tang text) returns void language plpgsql as $$
+declare b record; v_vong int; v_dong jsonb;
+begin
+  for v_vong in 1..25 loop
+    for b in select k.oid from k6_bang k
+             where k.loai <> 'toan_cuc'
+               and not exists (select 1 from k6_dong d where d.oid = k.oid and d.tang = p_tang)
+               and not exists (select 1 from k6_loi l where l.oid = k.oid and l.tang = p_tang)
+               and (v_vong > 20 or not exists (
+                     select 1 from pg_constraint f join k6_bang p on p.oid = f.confrelid
+                     where f.conrelid = k.oid and f.contype = 'f' and p.oid <> k.oid and p.loai <> 'toan_cuc'
+                       and not exists (select 1 from k6_dong d where d.oid = p.oid and d.tang = p_tang)
+                       and not exists (select 1 from k6_loi l where l.oid = p.oid and l.tang = p_tang)))
+    loop
+      begin
+        execute pg_temp.lenh_chen(b.oid, p_tang) || ' returning to_jsonb(k6_moi)' into v_dong;
+        insert into k6_dong values (b.oid, p_tang, v_dong);
+      exception when others then insert into k6_loi values (b.oid, p_tang, sqlstate || ' ' || sqlerrm);
+      end;
     end loop;
   end loop;
 end $$;
 
-do $$ declare r record; v_loi text := ''; begin
+create function pg_temp.kiem_dung() returns void language plpgsql as $$
+declare r record; v_loi text := '';
+begin
   for r in select k.ten, l.tang, l.loi from k6_loi l join k6_bang k using (oid) order by 1, 2 loop
     v_loi := v_loi || format(E'\n  %s [%s]: %s', r.ten, r.tang, left(r.loi, 200));
   end loop;
   if v_loi <> '' then raise exception 'Phần 2 — không dựng được dòng giả (xử lý tay):%', v_loi; end if;
 end $$;
 
--- QA thử đọc / sửa / xoá đúng dòng B, C (theo khoá chính) và chèn dòng mới mang công ty B / HST khác.
+-- điều kiện "đúng dòng này" theo khoá chính (null nếu không có khoá chính) · cột khoá chính có đọc được không
+create function pg_temp.dk_khoa(p_oid oid, p_dong jsonb) returns text language sql stable as $$
+  select string_agg(format('%I = %L::%s', a.attname, p_dong ->> a.attname, format_type(a.atttypid, null)), ' and ')
+  from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any (i.indkey) where i.indrelid = p_oid and i.indisprimary
+$$;
+create function pg_temp.khoa_doc_duoc(p_oid oid) returns boolean language sql stable as $$
+  select bool_and(has_column_privilege('authenticated', p_oid, a.attnum, 'select'))
+  from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any (i.indkey) where i.indrelid = p_oid and i.indisprimary
+$$;
+create function pg_temp.la(p_uid uuid) returns void language sql as $$
+  select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+$$;
+
+-- Một vai thử đọc / sửa / xoá đúng dòng B, C (theo khoá chính) và chèn dòng mới mang công ty B / HST khác.
 -- Câu lệnh dựng bằng superuser, chạy bằng authenticated (role đặt NGOÀI khối exception để lỗi không trả role về).
-select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000061a01', 'role', 'authenticated')::text, true);
-do $$ declare d record; v_dk text; v_pk_doc boolean; v_cot_sua text; v_them text; n int;
-              v_doc text; v_sua text; v_xoa text; v_kq_them text; begin
-  for d in select k.oid, k.ten, k.loai, x.tang, x.du_lieu from k6_dong x join k6_bang k using (oid) order by k.ten, x.tang loop
-    select string_agg(format('%I = %L::%s', a.attname, d.du_lieu ->> a.attname, format_type(a.atttypid, null)), ' and '),
-           bool_and(has_column_privilege('authenticated', d.oid, a.attnum, 'select'))
-      into v_dk, v_pk_doc
-    from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any (i.indkey) where i.indrelid = d.oid and i.indisprimary;
+create function pg_temp.quet(p_vai text, p_uid uuid) returns void language plpgsql as $$
+declare d record; v_dk text; v_cot_sua text; v_them text; n int; v_doc text; v_sua text; v_xoa text; v_kq_them text;
+begin
+  perform pg_temp.la(p_uid);
+  for d in select k.oid, k.ten, k.loai, x.tang, x.du_lieu from k6_dong x join k6_bang k using (oid)
+           where x.tang in ('B', 'C') order by k.ten, x.tang loop
+    v_dk := pg_temp.dk_khoa(d.oid, d.du_lieu);
+    v_cot_sua := null;
     select a.attname into v_cot_sua from pg_attribute a
     where a.attrelid = d.oid and a.attnum > 0 and not a.attisdropped and a.attgenerated = ''
       and has_column_privilege('authenticated', d.oid, a.attnum, 'update') order by a.attnum limit 1;
@@ -253,7 +296,7 @@ do $$ declare d record; v_dk text; v_pk_doc boolean; v_cot_sua text; v_them text
     perform set_config('role', 'authenticated', true);
     -- đọc
     if not has_any_column_privilege('authenticated', d.oid, 'select') then v_doc := 'khong_quyen';
-    elsif v_dk is null or not v_pk_doc then v_doc := 'khong_kiem_duoc';
+    elsif v_dk is null or not pg_temp.khoa_doc_duoc(d.oid) then v_doc := 'khong_kiem_duoc';
     else
       begin execute format('select count(*) from %s where %s', d.oid::regclass, v_dk) into n; v_doc := n::text;
       exception when insufficient_privilege then v_doc := 'khong_quyen'; when others then v_doc := sqlstate; end;
@@ -280,11 +323,16 @@ do $$ declare d record; v_dk text; v_pk_doc boolean; v_cot_sua text; v_them text
                 when others then v_kq_them := sqlstate; end;
     end if;
     execute 'reset role';
-    insert into k6_kq values (d.ten, d.loai, d.tang, v_doc, v_sua, v_xoa, v_kq_them);
+    insert into k6_kq values (p_vai, d.ten, d.loai, d.tang, v_doc, v_sua, v_xoa, v_kq_them);
   end loop;
 end $$;
 
--- ═ KẾT LUẬN phần 2
+select pg_temp.dung('B'), pg_temp.dung('C');
+select pg_temp.kiem_dung();
+select pg_temp.quet('QA', '00000000-0000-0000-0000-000000061a01');   -- quản trị công ty A
+select pg_temp.quet('NV', '00000000-0000-0000-0000-000000061a02');   -- nhân viên thường công ty A
+
+-- ═ KẾT LUẬN phần 2 (cả hai vai)
 do $$ declare r record; v_loi text := ''; begin
   -- Ngoại lệ ĐỌC dòng công ty khác CÙNG HST (dòng HST khác vẫn phải ẩn), có lý do:
   --   cong_ty_khoi — cấu trúc khối của HST (cặp công ty–khối, không dữ liệu nghiệp vụ), "ai trong HST cũng xem được" (031:287),
@@ -293,18 +341,83 @@ do $$ declare r record; v_loi text := ''; begin
            where (doc not in ('0', 'khong_quyen') and (tang = 'C' or loai in ('ct', 'phu_thuoc_ct'))
                   and not (tang = 'B' and ten in ('cong_ty_khoi')))
               or sua not in ('0', 'chan', 'khong_quyen') or xoa not in ('0', 'chan', 'khong_quyen') or them not in ('chan', 'khong_quyen')
-           order by ten, tang loop
-    v_loi := v_loi || format(E'\n  %s (%s) dòng %s: đọc=%s sửa=%s xoá=%s chèn=%s', r.ten, r.loai, r.tang, r.doc, r.sua, r.xoa, r.them);
+           order by vai, ten, tang loop
+    v_loi := v_loi || format(E'\n  [%s] %s (%s) dòng %s: đọc=%s sửa=%s xoá=%s chèn=%s', r.vai, r.ten, r.loai, r.tang, r.doc, r.sua, r.xoa, r.them);
   end loop;
-  if v_loi <> '' then raise exception 'Phần 2 — quản trị công ty A chạm được dữ liệu công ty B / HST khác:%', v_loi; end if;
-  -- mọi bảng không toàn cục đều đã được quét ở cả hai tầng
-  for r in select k.ten from k6_bang k where k.loai <> 'toan_cuc' and (select count(*) from k6_kq q where q.ten = k.ten) <> 2 loop
-    v_loi := v_loi || format(E'\n  %s chưa quét đủ 2 tầng', r.ten);
+  if v_loi <> '' then raise exception 'Phần 2 — người công ty A chạm được dữ liệu công ty B / HST khác:%', v_loi; end if;
+  -- mọi bảng không toàn cục đều đã được quét ở cả hai tầng, bằng cả hai vai
+  for r in select k.ten, v.vai from k6_bang k cross join (values ('QA'), ('NV')) v (vai)
+           where k.loai <> 'toan_cuc' and (select count(*) from k6_kq q where q.ten = k.ten and q.vai = v.vai) <> 2 loop
+    v_loi := v_loi || format(E'\n  [%s] %s chưa quét đủ 2 tầng', r.vai, r.ten);
   end loop;
   if v_loi <> '' then raise exception 'Phần 2 — quét thiếu:%', v_loi; end if;
 end $$;
 
--- Đối chứng: cùng cách chạy, QA chèn được dòng công ty A vào các bảng QA có quyền ghi → bộ quét có khả năng phát hiện
+-- Đối chứng ĐỌC: dựng tầng A (công ty A, HST H; cột trỏ nhân viên = QA) cho mọi bảng đã quét, rồi QA đọc đúng dòng đó.
+-- Phải đọc được 1 dòng — để "đọc = 0" ở trên là do RLS chặn, không phải do câu truy vấn dựng sai.
+-- Bảng mà theo thiết kế QA không đọc được dòng của chính công ty mình nằm trong danh mục dưới, có lý do.
+-- Danh mục phải đúng cả hai chiều: bảng trong danh mục mà QA lại đọc được cũng báo lỗi (danh mục cũ, cần dọn).
+-- tầng A dùng dòng THẬT cho gốc: công ty A, HST H, một module thật của H (ưu tiên module công ty A dùng) và một bước của nó
+-- → bảng con (thẻ, bình luận, hội thoại khách...) gắn vào module QA có quyền, như dữ liệu thật
+insert into k6_dong select 'public.cong_ty'::regclass, 'A', to_jsonb(c) from public.cong_ty c where c.id = '10000000-0000-0000-0000-000000061a01';
+insert into k6_dong select 'public.he_sinh_thai'::regclass, 'A', to_jsonb(h) from public.he_sinh_thai h where h.id = '30000000-0000-0000-0000-000000061a01';
+insert into k6_dong select 'public.module'::regclass, 'A', to_jsonb(m) from public.module m
+  where m.he_sinh_thai_id = '30000000-0000-0000-0000-000000061a01'
+  order by exists (select 1 from public.cong_ty_module x where x.module_id = m.id and x.cong_ty_id = '10000000-0000-0000-0000-000000061a01') desc, m.ma
+  limit 1;
+insert into k6_dong select 'public.module_buoc'::regclass, 'A', to_jsonb(b) from public.module_buoc b
+  where b.module_id = (select (du_lieu ->> 'id')::uuid from k6_dong where oid = 'public.module'::regclass and tang = 'A') limit 1;
+insert into k6_dong select 'public.cong_ty_module'::regclass, 'A', to_jsonb(x) from public.cong_ty_module x   -- dòng thật nếu A đã dùng module
+  where x.cong_ty_id = '10000000-0000-0000-0000-000000061a01'
+    and x.module_id = (select (du_lieu ->> 'id')::uuid from k6_dong where oid = 'public.module'::regclass and tang = 'A');
+select pg_temp.dung('A');
+select pg_temp.kiem_dung();
+create temp table k6_khong_doc_minh (ten text primary key, ly_do text not null);
+insert into k6_khong_doc_minh values
+  -- (1) không cấp SELECT cho authenticated: chỉ đọc qua hàm DEFINER (hàm DEFINER chưa được test này quét — nợ, xem ghi chú K6)
+  ('app_kenh', 'không grant SELECT: bí mật app kênh của HST, đọc qua app_kenh_xem (quản trị HST)'),
+  ('ban_ghi_nhay_cam', 'không grant SELECT: phần nhạy cảm của thẻ, đọc qua hàm có kiểm quyền'),
+  ('bcn', 'không grant SELECT: báo cáo ngày, đọc qua hàm'),
+  ('bcn_chot', 'không grant SELECT: báo cáo ngày, đọc qua hàm'),
+  ('bcn_dong', 'không grant SELECT: báo cáo ngày, đọc qua hàm'),
+  ('bcn_mau', 'không grant SELECT: mẫu báo cáo ngày, đọc qua hàm'),
+  ('bcn_muc', 'không grant SELECT: báo cáo ngày, đọc qua hàm'),
+  ('ket_noi_bi_mat', 'không grant SELECT: token kết nối kênh, chỉ backend khoá service'),
+  ('ket_noi_tam', 'không grant SELECT: kết nối kênh đang dở, chỉ backend'),
+  ('ky_luong', 'không grant SELECT: kỳ lương, đọc qua hàm lương'),
+  ('luong_viec', 'không grant SELECT: hàng đợi thợ chạy nền'),
+  ('nguoi_phu_thuoc', 'không grant SELECT: dữ liệu cá nhân, đọc qua hàm hồ sơ'),
+  ('nhan_vien_rieng_tu', 'không grant SELECT: dữ liệu cá nhân (351), đọc qua hàm hồ sơ'),
+  ('phieu_luong', 'không grant SELECT: phiếu lương, đọc qua hàm lương'),
+  ('tu_dong_nhat_ky', 'không grant SELECT: nhật ký tự động, đọc qua hàm (Quản lý kết nối kênh) — 041'),
+  -- (2) policy đọc hẹp hơn công ty: quản trị công ty A (không quản trị HST) theo thiết kế không đọc
+  ('ma_tran_phien_ban', 'chỉ quản trị HST (366)'),
+  ('nhat_ky_ca_nhan', 'chỉ quản trị HST'),
+  ('nhat_ky_tien', 'chỉ quản trị HST (050)'),
+  ('quan_tri_he_sinh_thai', 'chỉ dòng của chính mình hoặc quản trị HST; dòng giả cố ý không gán QA (gán thì QA thành quản trị HST)');
+do $$ declare d record; n int; v_doc text; v_loi text := ''; begin
+  perform pg_temp.la('00000000-0000-0000-0000-000000061a01');
+  for d in select k.oid, k.ten, x.du_lieu from k6_dong x join k6_bang k using (oid) where x.tang = 'A' order by k.ten loop
+    v_doc := null;
+    perform set_config('role', 'authenticated', true);
+    if not has_any_column_privilege('authenticated', d.oid, 'select') then v_doc := 'khong_quyen';
+    elsif not pg_temp.khoa_doc_duoc(d.oid) then v_doc := 'khong_kiem_duoc';
+    else
+      begin execute format('select count(*) from %s where %s', d.oid::regclass, pg_temp.dk_khoa(d.oid, d.du_lieu)) into n; v_doc := n::text;
+      exception when insufficient_privilege then v_doc := 'khong_quyen'; when others then v_doc := sqlstate; end;
+    end if;
+    execute 'reset role';
+    if v_doc = '1' and exists (select 1 from k6_khong_doc_minh where ten = d.ten) then
+      v_loi := v_loi || format(E'\n  %s: QA đọc được dòng công ty A nhưng bảng nằm trong danh mục "không đọc dòng của mình" — dọn danh mục', d.ten);
+    elsif v_doc is distinct from '1' and not exists (select 1 from k6_khong_doc_minh where ten = d.ten) then
+      v_loi := v_loi || format(E'\n  %s: QA không đọc được dòng công ty A (đọc=%s) — đối chứng hỏng, hoặc thêm vào danh mục có lý do', d.ten, v_doc);
+    end if;
+  end loop;
+  if v_loi <> '' then raise exception 'Phần 2 — đối chứng đọc:%', v_loi; end if;
+end $$;
+
+-- Đối chứng GHI: cùng cách chạy, QA chèn được dòng công ty A vào các bảng QA có quyền ghi
+select pg_temp.la('00000000-0000-0000-0000-000000061a01');
 do $$ declare v_bang text; v_lenh text; v_kq text; begin
   foreach v_bang in array array['chuc_danh', 'khu_vuc', 'lich_lam_viec', 'ngay_le', 'phong_ban'] loop
     v_lenh := pg_temp.lenh_chen(('public.' || v_bang)::regclass, 'A');
