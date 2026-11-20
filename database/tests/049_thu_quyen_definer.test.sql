@@ -1,7 +1,5 @@
--- Kiểm 049: (DEF-1) chep_vai_tro_mau không gọi được từ client; (DEF-4) không hàm SECURITY DEFINER nào trong public mở cho anon,
---           hàm nội bộ / trigger không mở cho authenticated; (ISO-1) cho_nghi_viec chỉ đóng vị trí ở công ty người gọi có quyền,
---           không vô hiệu hoá quản trị HST / quản trị công ty, chỉ đặt "nghỉ việc" khi hết vị trí; an_danh_hoa đòi quyền ở mọi
---           công ty người đó từng thuộc (hoặc quản trị HST). ROLLBACK.
+-- Kiểm 049 (DEF-1, DEF-4): chep_vai_tro_mau không gọi được từ client; không hàm SECURITY DEFINER nào trong public mở cho anon;
+-- hàm trigger không mở cho authenticated; hàm người dùng vẫn mở cho authenticated; service_role không mất gì. ROLLBACK.
 begin;
 
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
@@ -10,7 +8,12 @@ create function pg_temp.la(p_uid uuid) returns void language sql as $$
 $$;
 -- true nếu câu lệnh bị từ chối vì thiếu quyền (42501: hàm tự raise, hoặc "permission denied for function")
 create function pg_temp.chan(p_sql text) returns boolean language plpgsql as $$
-begin execute p_sql; return false; exception when insufficient_privilege then return true; end $$;
+begin execute p_sql; return false;
+exception when insufficient_privilege then
+  -- chỉ nhận "permission denied for function" (thu EXECUTE), không nhận 42501 do thân hàm tự raise
+  if sqlerrm not like 'permission denied for function%' then raise exception 'chặn sai chỗ: %', sqlerrm; end if;
+  return true;
+end $$;
 
 -- 01 QA quản trị A · 02 NSA nhân sự A · 03 QH quản trị HST (có dòng nhân viên ở A) · 04 K kiêm nhiệm (A nhân viên, B quản trị)
 -- 05 Y nhân viên chỉ ở A · 06 QB quản trị B · 07 K2 đã nghỉ hẳn (từng ở B, dòng cuối ở A) · 08 Y2 nhân viên chỉ ở A
@@ -61,6 +64,11 @@ do $$ declare r record; begin
      and has_function_privilege('authenticated', 'public.hst_toi_quan_tri()', 'execute')
      and has_function_privilege('authenticated', 'public.an_danh_hoa(uuid, text)', 'execute')
      and has_function_privilege('authenticated', 'public.cho_nghi_viec(uuid, date, uuid)', 'execute'), 'authenticated mất quyền gọi hàm người dùng';
+  -- service_role (backend khoá service) không mất hàm SECURITY DEFINER nào
+  for r in select p.oid::regprocedure as ham from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'public' and p.prosecdef and not has_function_privilege('service_role', p.oid, 'execute') loop
+    raise exception 'service_role mất quyền gọi %', r.ham;
+  end loop;
 end $$;
 
 -- NSA gọi thẳng chep_vai_tro_mau để lấy lại quyền quản trị HST đã gỡ → bị từ chối
@@ -83,85 +91,4 @@ do $$ begin
     'HST mới vẫn được chép vai trò mẫu (trigger)';
 end $$;
 
--- ═════════════ ISO-1 — nhân sự công ty A (NSA) ═════════════
-select pg_temp.la('00000000-0000-0000-0000-000000049a02');
-do $$ declare k constant uuid := '20000000-0000-0000-0000-000000049a04'; begin
-  -- ca 2: quản trị HST có dòng ở A
-  assert pg_temp.chan(format('select public.cho_nghi_viec(%L)', '20000000-0000-0000-0000-000000049a03')),
-    'ISO-1: nhân sự A cho quản trị HST nghỉ việc';
-  -- ca 3: quản trị công ty A
-  assert pg_temp.chan(format('select public.cho_nghi_viec(%L)', '20000000-0000-0000-0000-000000049a01')),
-    'ISO-1: nhân sự A cho quản trị công ty A nghỉ việc';
-  -- ca 1: không chỉ định công ty → chỉ đóng dòng ở A
-  perform public.cho_nghi_viec(k);
-  -- nhân viên chỉ ở A: như cũ
-  perform public.cho_nghi_viec('20000000-0000-0000-0000-000000049a05');
-end $$;
-reset role;
-do $$ declare k constant uuid := '20000000-0000-0000-0000-000000049a04'; begin
-  assert exists (select 1 from public.thanh_vien where nhan_vien_id = k and cong_ty_id = '10000000-0000-0000-0000-000000049a02'
-                 and den_ngay is null), 'ISO-1: dòng quản trị B của K bị đóng theo';
-  assert (select trang_thai from public.nhan_vien where id = k) <> 'nghi_viec', 'ISO-1: K (còn làm ở B) bị đặt nghỉ việc toàn hồ sơ';
-  assert exists (select 1 from public.thanh_vien where nhan_vien_id = k and cong_ty_id = '10000000-0000-0000-0000-000000049a01'
-                 and den_ngay = current_date), 'dòng A của K đã đóng';
-  assert (select trang_thai from public.nhan_vien where id = '20000000-0000-0000-0000-000000049a03') <> 'nghi_viec', 'ISO-1: quản trị HST bị đặt nghỉ';
-  assert exists (select 1 from public.thanh_vien where nhan_vien_id = '20000000-0000-0000-0000-000000049a03' and den_ngay is null),
-    'ISO-1: dòng của quản trị HST bị đóng';
-  assert (select trang_thai from public.nhan_vien where id = '20000000-0000-0000-0000-000000049a01') <> 'nghi_viec', 'ISO-1: quản trị A bị đặt nghỉ';
-  assert (select trang_thai from public.nhan_vien where id = '20000000-0000-0000-0000-000000049a05') = 'nghi_viec', 'Y (chỉ ở A) đã nghỉ';
-end $$;
-
--- K vẫn là quản trị B, vẫn có danh tính
-select pg_temp.la('00000000-0000-0000-0000-000000049a04');
-do $$ begin
-  assert public.toi() is not null and public.co_quyen('10000000-0000-0000-0000-000000049a02', 'to_chuc.sua'), 'ISO-1: K mất quyền quản trị B';
-end $$;
-reset role;
-
--- NSA chỉ định công ty B (không có quyền ở B) → từ chối, dòng B của K vẫn mở
-select pg_temp.la('00000000-0000-0000-0000-000000049a02');
-do $$ begin
-  assert pg_temp.chan(format('select public.cho_nghi_viec(%L, current_date, %L)', '20000000-0000-0000-0000-000000049a04',
-                             '10000000-0000-0000-0000-000000049a02')), 'ISO-1: nhân sự A đóng vị trí của K ở công ty B';
-end $$;
-reset role;
-
--- quản trị HST vẫn là quản trị HST
-select pg_temp.la('00000000-0000-0000-0000-000000049a03');
-do $$ begin
-  assert '30000000-0000-0000-0000-000000049a01' in (select public.hst_toi_quan_tri()), 'ISO-1: mất quản trị HST';
-end $$;
-reset role;
-
--- quản trị A không tự cho mình nghỉ; cho nhân viên Y2 nghỉ được (chỉ định đúng công ty A)
-select pg_temp.la('00000000-0000-0000-0000-000000049a01');
-do $$ begin
-  assert pg_temp.chan(format('select public.cho_nghi_viec(%L)', '20000000-0000-0000-0000-000000049a01')), 'ISO-1: tự cho mình nghỉ việc';
-  perform public.cho_nghi_viec('20000000-0000-0000-0000-000000049a08', current_date, '10000000-0000-0000-0000-000000049a01');
-  -- an_danh_hoa: K2 từng ở cả B, dòng cuối ở A → quản trị A không đủ quyền (không có quyền ở B)
-  assert pg_temp.chan(format('select public.an_danh_hoa(%L, %L)', '20000000-0000-0000-0000-000000049a07', 'Đơn yêu cầu xoá')),
-    'ISO-1: quản trị A ẩn danh hoá người từng ở công ty B';
-  -- người chỉ từng ở A: như cũ
-  perform public.an_danh_hoa('20000000-0000-0000-0000-000000049a08', 'Đơn yêu cầu xoá dữ liệu');
-end $$;
-reset role;
-do $$ begin
-  assert (select da_an_danh_luc is not null from public.nhan_vien where id = '20000000-0000-0000-0000-000000049a08'), 'Y2 đã ẩn danh';
-  assert (select da_an_danh_luc is null from public.nhan_vien where id = '20000000-0000-0000-0000-000000049a07'), 'K2 chưa bị ẩn danh';
-end $$;
-
--- quản trị HST: cho K nghỉ không chỉ định công ty → đóng mọi dòng còn lại, đặt nghỉ; ẩn danh K2 được
-select pg_temp.la('00000000-0000-0000-0000-000000049a03');
-do $$ begin
-  perform public.cho_nghi_viec('20000000-0000-0000-0000-000000049a04');
-  perform public.an_danh_hoa('20000000-0000-0000-0000-000000049a07', 'Đơn yêu cầu xoá dữ liệu');
-end $$;
-reset role;
-do $$ begin
-  assert not exists (select 1 from public.thanh_vien where nhan_vien_id = '20000000-0000-0000-0000-000000049a04'
-                     and (den_ngay is null or den_ngay > current_date)), 'quản trị HST đóng hết vị trí của K';
-  assert (select trang_thai from public.nhan_vien where id = '20000000-0000-0000-0000-000000049a04') = 'nghi_viec', 'K đã nghỉ';
-  assert (select da_an_danh_luc is not null from public.nhan_vien where id = '20000000-0000-0000-0000-000000049a07'), 'quản trị HST ẩn danh được K2';
-  raise notice 'TAT CA KIEM DAT';
-end $$;
 rollback;

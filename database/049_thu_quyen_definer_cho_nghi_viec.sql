@@ -3,7 +3,9 @@
 --          (p_cong_ty null = mọi công ty người đó còn vị trí VÀ người gọi có quyền — giữ tương thích với web chưa gửi công ty);
 --          chỉ đặt nhan_vien.trang_thai = 'nghi_viec' khi người đó không còn vị trí nào ở công ty nào; người đích là quản trị HST
 --          → chỉ quản trị của chính HST đó; người đích là quản trị công ty → người gọi phải có to_chuc.sua ở công ty đó
---          (như co_the_quan_ly_tai_khoan, 005); không tự cho mình nghỉ.
+--          (như co_the_quan_ly_tai_khoan, 005); không tự cho mình nghỉ. Ngày nghỉ: không sau hôm nay (trước đây "nghỉ việc"
+--          đặt ngay dù ngày nghỉ còn xa), không rơi vào tháng đã chốt lương; chỉ đóng vị trí đã bắt đầu, vị trí sắp bắt đầu ở
+--          cùng công ty → báo lỗi rõ thay vì lỗi check 23514; khoá hàng nhan_vien trước khi đọc "còn vị trí nào".
 --          an_danh_hoa (không hoàn tác): ngoài quyền cũ, người gọi phải là quản trị HST của người đó, hoặc có nhan_vien.an_danh ở
 --          MỌI công ty người đó từng thuộc; người đích là quản trị HST → chỉ quản trị chính HST đó.
 --   DEF-1  chep_vai_tro_mau (nạp lại toàn bộ quyền mẫu cho một HST) là hàm nội bộ: thu EXECUTE khỏi public / anon / authenticated.
@@ -30,16 +32,25 @@ begin
     raise exception 'Chỉ quản trị hệ sinh thái mới cho quản trị hệ sinh thái nghỉ việc' using errcode = '42501';
   end if;
 
+  -- khoá hồ sơ: chuyen_cong_tac / cho_nghi_viec chạy song song trên cùng người không đọc lệch "còn vị trí nào" (soát N4)
+  perform 1 from public.nhan_vien where id = p_nv for update;
+  -- ngày nghỉ tương lai: trước đây trạng thái "nghỉ việc" (mất danh tính) đặt NGAY dù ngày nghỉ còn xa → nay từ chối (soát N2)
+  if p_ngay is null or p_ngay > current_date then
+    raise exception 'Ngày nghỉ không được sau hôm nay — cho nghỉ vào đúng ngày đó';
+  end if;
+
+  -- vị trí đang làm vào ngày nghỉ = đã bắt đầu (tu_ngay <= p_ngay) và chưa kết thúc trước ngày nghỉ
   if p_cong_ty is not null then
     v_ct := array[p_cong_ty];
   else
     select coalesce(array_agg(distinct tv.cong_ty_id), '{}') into v_ct
     from public.thanh_vien tv
-    where tv.nhan_vien_id = p_nv and (tv.den_ngay is null or tv.den_ngay > p_ngay)
+    where tv.nhan_vien_id = p_nv and tv.tu_ngay <= p_ngay and (tv.den_ngay is null or tv.den_ngay > p_ngay)
       and public.co_quyen_tren_nv_tai(p_nv, tv.cong_ty_id, 'nhan_vien.sua');
     if cardinality(v_ct) = 0 then
-      if not exists (select 1 from public.thanh_vien where nhan_vien_id = p_nv and (den_ngay is null or den_ngay > p_ngay)) then
-        raise exception 'Người này không còn vị trí nào để cho nghỉ';
+      if not exists (select 1 from public.thanh_vien where nhan_vien_id = p_nv and tu_ngay <= p_ngay
+                     and (den_ngay is null or den_ngay > p_ngay)) then
+        raise exception 'Người này không còn vị trí đang làm nào để cho nghỉ';
       end if;
       raise exception 'Không có quyền ở công ty người này đang làm' using errcode = '42501';
     end if;
@@ -56,10 +67,21 @@ begin
        and not public.co_quyen(c, 'to_chuc.sua') then
       raise exception 'Không có quyền cho quản trị công ty nghỉ việc' using errcode = '42501';
     end if;
+    if not exists (select 1 from public.thanh_vien where nhan_vien_id = p_nv and cong_ty_id = c
+                   and tu_ngay <= p_ngay and (den_ngay is null or den_ngay > p_ngay)) then
+      raise exception 'Người này không có vị trí đang làm ở công ty này vào ngày nghỉ';
+    end if;
+    -- vị trí sắp bắt đầu ở cùng công ty: đặt den_ngay = ngày nghỉ sẽ phạm check (den_ngay >= tu_ngay) → báo rõ (soát N1)
+    if exists (select 1 from public.thanh_vien where nhan_vien_id = p_nv and cong_ty_id = c and tu_ngay > p_ngay) then
+      raise exception 'Người này còn vị trí sắp bắt đầu ở công ty này — sửa vị trí đó trước khi cho nghỉ';
+    end if;
+    if public.thang_da_chot(c, p_ngay, current_date) then
+      raise exception 'Đã chốt lương tháng của ngày nghỉ — chọn ngày sau kỳ đã chốt hoặc nhờ quản trị HST mở chốt';
+    end if;
   end loop;
 
   update public.thanh_vien set den_ngay = p_ngay
-  where nhan_vien_id = p_nv and cong_ty_id = any (v_ct) and (den_ngay is null or den_ngay > p_ngay);
+  where nhan_vien_id = p_nv and cong_ty_id = any (v_ct) and tu_ngay <= p_ngay and (den_ngay is null or den_ngay > p_ngay);
   -- hết vị trí ở mọi công ty mới là nghỉ việc (mất danh tính, toi() null)
   if not exists (select 1 from public.thanh_vien where nhan_vien_id = p_nv and (den_ngay is null or den_ngay > p_ngay)) then
     update public.nhan_vien set trang_thai = 'nghi_viec', ngay_nghi = p_ngay where id = p_nv;
