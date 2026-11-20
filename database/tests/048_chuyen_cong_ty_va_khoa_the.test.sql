@@ -15,7 +15,7 @@ create function pg_temp.tu_choi(p_sql text) returns boolean language plpgsql as 
 begin execute p_sql; return false; exception when insufficient_privilege or raise_exception then return true; end $$;
 
 insert into auth.users (id, email) select ('00000000-0000-0000-0000-000000034a' || lpad(n::text, 2, '0'))::uuid, 'u34' || n || '@t.local'
-  from generate_series(1, 14) n;
+  from generate_series(1, 15) n;
 insert into public.he_sinh_thai (id, ma, ten) values ('30000000-0000-0000-0000-000000034a01', 'h-034', 'H34');
 insert into public.cong_ty (id, he_sinh_thai_id, ma, ten) values
   ('10000000-0000-0000-0000-000000034a01', '30000000-0000-0000-0000-000000034a01', 'A34', 'A34'),
@@ -23,13 +23,13 @@ insert into public.cong_ty (id, he_sinh_thai_id, ma, ten) values
 
 -- 01 QA quản trị A · 02 QB quản trị B · 03 QH quản trị HST · 04 X chuyển A→B · 05 N nghỉ hẳn (cuối ở A) · 06 N2 nghỉ hẳn (A rồi B)
 -- 07 K kiêm nhiệm A+B · 08 Y làm ở A · 09 Y1 làm ở A · 10 QAB quản trị cả A và B · 11 P chưa thuộc công ty nào · 12 Z2 làm ở B
--- 13 NV1 (A, phụ trách thẻ) · 14 NV2 (A, tham gia thẻ)
+-- 13 NV1 (A, phụ trách thẻ) · 14 NV2 (A, tham gia thẻ) · 15 S sắp vào B (dòng A đóng hôm qua, dòng B bắt đầu ngày mai)
 insert into public.nhan_vien (id, he_sinh_thai_id, auth_user_id, ho_ten, ngay_vao, trang_thai, ngay_nghi)
 select ('20000000-0000-0000-0000-000000034a' || lpad(n::text, 2, '0'))::uuid, '30000000-0000-0000-0000-000000034a01',
        case when n = 11 then null else ('00000000-0000-0000-0000-000000034a' || lpad(n::text, 2, '0'))::uuid end,
        '34-' || n, '2020-01-01', case when n in (5, 6) then 'nghi_viec' else 'thu_viec' end,
        case n when 5 then date '2021-01-01' when 6 then date '2022-01-01' end
-from generate_series(1, 14) n;
+from generate_series(1, 15) n;
 insert into public.quan_tri_he_sinh_thai values ('30000000-0000-0000-0000-000000034a01', '20000000-0000-0000-0000-000000034a03');
 
 insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay, den_ngay) values
@@ -48,7 +48,9 @@ insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay, den_n
   ('20000000-0000-0000-0000-000000034a10', '10000000-0000-0000-0000-000000034a02', 'quan_tri', '2024-01-01', null),
   ('20000000-0000-0000-0000-000000034a12', '10000000-0000-0000-0000-000000034a02', 'nhan_vien', '2024-01-01', null),
   ('20000000-0000-0000-0000-000000034a13', '10000000-0000-0000-0000-000000034a01', 'nhan_vien', '2024-01-01', null),
-  ('20000000-0000-0000-0000-000000034a14', '10000000-0000-0000-0000-000000034a01', 'nhan_vien', '2024-01-01', null);
+  ('20000000-0000-0000-0000-000000034a14', '10000000-0000-0000-0000-000000034a01', 'nhan_vien', '2024-01-01', null),
+  ('20000000-0000-0000-0000-000000034a15', '10000000-0000-0000-0000-000000034a01', 'nhan_vien', '2024-01-01', current_date - 1),
+  ('20000000-0000-0000-0000-000000034a15', '10000000-0000-0000-0000-000000034a02', 'nhan_vien', current_date + 1, null);
 
 create temp table t (k text primary key, v uuid);
 grant all on t to authenticated;
@@ -101,6 +103,8 @@ do $$ declare x constant uuid := '20000000-0000-0000-0000-000000034a04'; begin
   -- N2 nghỉ hẳn, công ty cuối là B → QB tra được; N (chỉ từng ở A) thì không
   assert public.co_quyen_tren_nv('20000000-0000-0000-0000-000000034a06', 'nhan_vien.xem_rieng_tu'), 'B8: QB tra được N2 (công ty cuối là B)';
   assert not public.co_quyen_tren_nv('20000000-0000-0000-0000-000000034a05', 'nhan_vien.xem_rieng_tu'), 'QB không tra được N (chỉ từng ở A)';
+  -- S sắp vào B (dòng B bắt đầu ngày mai): QB đã có quyền
+  assert public.co_quyen_tren_nv('20000000-0000-0000-0000-000000034a15', 'nhan_vien.sua'), 'sắp vào: QB có quyền trên S';
 end $$;
 reset role;
 
@@ -136,6 +140,15 @@ do $$ begin
   assert exists (select 1 from public.thanh_vien where nhan_vien_id = '20000000-0000-0000-0000-000000034a11'
                  and cong_ty_id = '10000000-0000-0000-0000-000000034a02'), 'người mới đã vào B';
 end $$;
+
+-- QA với S (dòng A đã đóng hôm qua, sắp vào B): không còn quyền, không kéo S về A được
+select pg_temp.la('00000000-0000-0000-0000-000000034a01');
+do $$ declare s constant uuid := '20000000-0000-0000-0000-000000034a15'; begin
+  assert not public.co_quyen_tren_nv(s, 'nhan_vien.sua'), 'B1: QA còn quyền trên S (sắp vào B)';
+  assert pg_temp.chan(format('select public.chuyen_cong_tac(%L, %L, null, null, null, %L, null, current_date)',
+                             s, '10000000-0000-0000-0000-000000034a01', 'nhan_vien')), 'B2: QA kéo được S (sắp vào B) về A';
+end $$;
+reset role;
 
 -- QAB (có quyền sửa ở cả hai công ty): chuyển Y1 từ A sang B được
 select pg_temp.la('00000000-0000-0000-0000-000000034a10');
@@ -213,6 +226,11 @@ do $$ declare bg constant uuid := (select v from t where k = 'bg'); begin
   perform public.sua_ban_ghi(bg, '{"tieu_de": "Thẻ B7 mở lại", "gia_tri": 2000}');
   perform public.chuyen_buoc(bg, (select v from t where k = 'huy'), 'khách từ chối');
   assert (select ket_thuc_luc is not null from public.ban_ghi where id = bg), 'đã huỷ';
+  -- người có quyền chốt đổi thẳng huỷ → thắng → huỷ được, thẻ vẫn khoá
+  perform public.chuyen_buoc(bg, (select v from t where k = 'thang'));
+  assert (select buoc_id = (select v from t where k = 'thang') and ket_thuc_luc is not null from public.ban_ghi where id = bg), 'QA đổi huỷ → thắng được';
+  perform public.chuyen_buoc(bg, (select v from t where k = 'huy'), 'khách từ chối lần hai');
+  assert (select buoc_id = (select v from t where k = 'huy') and ket_thuc_luc is not null from public.ban_ghi where id = bg), 'QA đổi thắng → huỷ được';
 end $$;
 reset role;
 
@@ -220,6 +238,7 @@ select pg_temp.la('00000000-0000-0000-0000-000000034a14');
 do $$ declare bg constant uuid := (select v from t where k = 'bg'); begin
   assert pg_temp.tu_choi(format('select public.sua_ban_ghi(%L, %L)', bg, '{"tieu_de": "sửa thẻ đã huỷ"}')), 'B7: sửa được thẻ đã huỷ';
   assert pg_temp.chan(format('select public.chuyen_buoc(%L, %L)', bg, (select v from t where k = 'b2'))), 'B7: NV2 mở lại thẻ đã huỷ mà không có quyền chốt';
+  assert pg_temp.chan(format('select public.chuyen_buoc(%L, %L)', bg, (select v from t where k = 'thang'))), 'B7: NV2 đổi huỷ → thắng mà không có quyền chốt';
 end $$;
 reset role;
 
@@ -233,6 +252,9 @@ reset role;
 
 do $$ begin
   assert (select gia_tri from public.ban_ghi_nhay_cam where ban_ghi_id = (select v from t where k = 'bg')) = 2000, 'B7: giá trị sau khi mở lại đúng 2000';
+  -- hàm nội bộ không gọi được từ client (Supabase thật mặc định cấp EXECUTE cho anon / authenticated → 048 phải revoke tường minh)
+  assert not has_function_privilege('authenticated', 'public.cong_ty_xet_quyen_cua_nv(uuid)', 'execute'), 'authenticated gọi được cong_ty_xet_quyen_cua_nv';
+  assert not has_function_privilege('anon', 'public.cong_ty_xet_quyen_cua_nv(uuid)', 'execute'), 'anon gọi được cong_ty_xet_quyen_cua_nv';
   raise notice 'TAT CA KIEM DAT';
 end $$;
 rollback;
