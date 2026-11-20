@@ -347,8 +347,11 @@ do $$ declare v_ky uuid := (select (gt #>> '{}')::uuid from t67 where k = 'ky');
 end $$;
 
 -- ═════════════ 11. AC 21: yêu cầu 8 ngày tuổi vẫn trả kết quả cũ; dọn chỉ xoá quá 30 ngày ═════════════
+-- 368: tao_luc nay bất biến (trigger); lùi giờ trong test thì tắt trigger (session_replication_role) quanh hai lệnh
+set local session_replication_role = replica;
 update public.yeu_cau_ghi set tao_luc = now() - interval '8 days' where request_id = '67000000-0000-0000-0000-0000000000a1';
 update public.yeu_cau_ghi set tao_luc = now() - interval '31 days' where request_id = '67000000-0000-0000-0000-0000000000a4';
+set local session_replication_role = origin;
 select pg_temp.la('00000000-0000-0000-0000-000000067a01');
 do $$ declare v jsonb; begin
   v := public.tinh_ky_luong('67000000-0000-0000-0000-0000000000a1', '10000000-0000-0000-0000-000000067a01', '2026-10-01', null);
