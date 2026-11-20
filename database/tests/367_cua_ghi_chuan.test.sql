@@ -192,6 +192,22 @@ do $$ begin
     '67000000-0000-0000-0000-0000000000b3')), 'PT409: không giữ yeu_cau_ghi';
 end $$;
 
+-- ═════════════ 5b. request_id của người khác: không đọc được, không nhận kết quả cũ (soát vòng 1 N5-2) ═════════════
+select pg_temp.la('00000000-0000-0000-0000-000000067a02');
+do $$ declare v_p uuid := (select (gt #>> '{}')::uuid from t67 where k = 'px'); begin
+  -- NS2 gửi ĐÚNG request_id + nội dung của NS (a2): là yêu cầu MỚI của NS2 (khoá là (người, request_id)) → so phiên bản → PT409,
+  -- không bao giờ trả kết quả của NS
+  assert pg_temp.ma(format('select public.sua_phieu_luong(%L, %L, 1, %L)', '67000000-0000-0000-0000-0000000000a2', v_p, '{"thuong": 1000000}'))
+    = 'PT409/LECH_PHIEN_BAN', 'request_id của người khác → không replay';
+  assert (select count(*) from public.yeu_cau_ghi where request_id = '67000000-0000-0000-0000-0000000000a2') = 0, 'NS2 không đọc được dòng yêu cầu của NS';
+  assert not exists (select 1 from jsonb_array_elements(public.yeu_cau_cua_toi(100) -> 'du_lieu') x
+                     where x ->> 'request_id' = '67000000-0000-0000-0000-0000000000a2'), 'yeu_cau_cua_toi của NS2 không có a2';
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from public.yeu_cau_ghi where request_id = '67000000-0000-0000-0000-0000000000a2') = 1, 'vẫn chỉ dòng của NS';
+end $$;
+
 -- ═════════════ 6. AC 10: payload mang công ty / người / version / trạng thái → bị bỏ ═════════════
 select pg_temp.la('00000000-0000-0000-0000-000000067a01');
 do $$ declare v_p uuid := (select (gt #>> '{}')::uuid from t67 where k = 'px'); v0 int := pg_temp.vp(v_p); v jsonb; begin
@@ -238,6 +254,20 @@ do $$ declare v_p uuid := (select (gt #>> '{}')::uuid from t67 where k = 'px'); 
   assert pg_temp.vp(v_p) = v_vp and pg_temp.vk(v_ky) = v_vk, 'bị chặn: không đổi version';
 end $$;
 reset role;
+
+-- ═════════════ 7b. Cùng người, cùng R, khác công ty → 55000 (soát vòng 1 N5-3) ═════════════
+-- QH (quản trị HST) có luong.tinh ở cả A và B
+select pg_temp.la('00000000-0000-0000-0000-000000067a03');
+do $$ declare v_ky uuid := (select (gt #>> '{}')::uuid from t67 where k = 'ky'); v jsonb; begin
+  v := public.tinh_ky_luong('67000000-0000-0000-0000-0000000000d1', '10000000-0000-0000-0000-000000067a01', '2026-10-01', pg_temp.vk(v_ky));
+  assert not (v ->> 'lap_lai')::boolean, 'QH tính lại kỳ A';
+  assert pg_temp.ma(format('select public.tinh_ky_luong(%L, %L, %L, null)', '67000000-0000-0000-0000-0000000000d1',
+    '10000000-0000-0000-0000-000000067a02', '2026-10-01')) = '55000/REQUEST_DA_DUNG', 'cùng R, khác công ty → 55000';
+end $$;
+reset role;
+do $$ begin
+  assert not exists (select 1 from public.ky_luong where cong_ty_id = '10000000-0000-0000-0000-000000067a02'), 'khác công ty: không tạo kỳ B';
+end $$;
 
 -- ═════════════ 8. AC 15 / 9: lỗi giữa chừng (PII ở ô lý do; ép lỗi khi ghi nhật ký) → lui hết ═════════════
 -- QH chốt (quản trị HST: miễn tách nhiệm); trước đó ép lỗi ở bước ghi nhật ký CHỐT
@@ -337,6 +367,36 @@ select pg_temp.la('00000000-0000-0000-0000-000000067a02');
 do $$ declare v_p uuid := (select (gt #>> '{}')::uuid from t67 where k = 'px'); begin
   assert pg_temp.ma(format('select public.sua_phieu_luong(%L, %L, %s, %L)', '67000000-0000-0000-0000-0000000000a3', v_p, 2, '{"thuong": 5}')) = '42501',
     'mất quyền: replay phải bị chặn';
+end $$;
+reset role;
+
+-- ═════════════ 13. Replay của tinh / chốt / mở chốt khi người gửi đã mất quyền → 42501 (soát vòng 1 N5-1) ═════════════
+-- Tham số gửi lại ĐÚNG như lần đầu (version đầu vào = version kết quả − 1), nên nếu còn quyền thì đã là replay.
+insert into t67 select 'c1_vao', to_jsonb(((ket_qua ->> 'version')::int) - 1) from public.yeu_cau_ghi where request_id = '67000000-0000-0000-0000-0000000000c1';
+insert into t67 select 'c2_vao', to_jsonb(((ket_qua ->> 'version')::int) - 1) from public.yeu_cau_ghi where request_id = '67000000-0000-0000-0000-0000000000c2';
+-- kiểm trước: QH còn quyền thì gửi lại chốt / mở chốt ra kết quả cũ
+select pg_temp.la('00000000-0000-0000-0000-000000067a03');
+do $$ declare v_ky uuid := (select (gt #>> '{}')::uuid from t67 where k = 'ky'); begin
+  assert (public.chot_ky_luong('67000000-0000-0000-0000-0000000000c1', v_ky, (select (gt #>> '{}')::int from t67 where k = 'c1_vao')) ->> 'lap_lai')::boolean,
+    'đối chứng: còn quyền → replay chốt';
+  assert (public.mo_chot_ky_luong('67000000-0000-0000-0000-0000000000c2', v_ky, (select (gt #>> '{}')::int from t67 where k = 'c2_vao'),
+    'sửa khoản thưởng') ->> 'lap_lai')::boolean, 'đối chứng: còn quyền → replay mở chốt';
+end $$;
+reset role;
+update public.thanh_vien set vai_tro = 'nhan_vien' where nhan_vien_id in ('20000000-0000-0000-0000-000000067a01', '20000000-0000-0000-0000-000000067a03');
+delete from public.quan_tri_he_sinh_thai where nhan_vien_id = '20000000-0000-0000-0000-000000067a03';
+select pg_temp.la('00000000-0000-0000-0000-000000067a01');
+do $$ begin
+  assert pg_temp.ma(format('select public.tinh_ky_luong(%L, %L, %L, null)', '67000000-0000-0000-0000-0000000000a1',
+    '10000000-0000-0000-0000-000000067a01', '2026-10-01')) = '42501', 'mất quyền: replay tính kỳ bị chặn';
+end $$;
+reset role;
+select pg_temp.la('00000000-0000-0000-0000-000000067a03');
+do $$ declare v_ky uuid := (select (gt #>> '{}')::uuid from t67 where k = 'ky'); begin
+  assert pg_temp.ma(format('select public.chot_ky_luong(%L, %L, %s)', '67000000-0000-0000-0000-0000000000c1', v_ky,
+    (select (gt #>> '{}')::int from t67 where k = 'c1_vao'))) = '42501', 'mất quyền: replay chốt bị chặn';
+  assert pg_temp.ma(format('select public.mo_chot_ky_luong(%L, %L, %s, %L)', '67000000-0000-0000-0000-0000000000c2', v_ky,
+    (select (gt #>> '{}')::int from t67 where k = 'c2_vao'), 'sửa khoản thưởng')) = '42501', 'mất quyền: replay mở chốt bị chặn';
 end $$;
 reset role;
 

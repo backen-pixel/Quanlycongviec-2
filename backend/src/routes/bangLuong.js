@@ -28,7 +28,7 @@ router.get('/cua-toi', async (req, res) => {
 // version = phiên bản kỳ / phiếu đang hiển thị (xem_ky_luong trả kèm); 409 ma LECH_PHIEN_BAN → tải lại, gửi request_id mới.
 router.post('/tinh', async (req, res) => {
   const p = Ky.extend({ lay_lai_ho_so: z.boolean().optional() }).safeParse(req.body);
-  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty hoặc tháng' });
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty hoặc tháng', ma: 'KHONG_HOP_LE' });
   const g = docCuaGhi(req.body, { choPhepTaoMoi: true });   // kỳ chưa có: version = null
   if (g.loi) return res.status(400).json(g);
   // lay_lai_ho_so = true: lấy lại lương / mức đóng BH / cách tính thuế HIỆN TẠI; mặc định giữ ảnh chụp của phiếu đã có (050)
@@ -46,7 +46,7 @@ router.patch('/phieu/:id', async (req, res) => {
     ghi_chu: z.string().trim().max(500).nullable().optional(),
     request_id: z.unknown().optional(), version: z.unknown().optional(),   // kiểm ở docCuaGhi
   }).strict().safeParse(req.body);
-  if (!p.success || !Uuid.safeParse(req.params.id).success) return res.status(400).json({ loi: 'Số tiền không hợp lệ' });
+  if (!p.success || !Uuid.safeParse(req.params.id).success) return res.status(400).json({ loi: 'Số tiền không hợp lệ', ma: 'KHONG_HOP_LE' });
   const g = docCuaGhi(req.body);
   if (g.loi) return res.status(400).json(g);
   const { request_id: _r, version: _v, ...duLieu } = p.data;
@@ -66,7 +66,7 @@ router.post('/:ky/chot', async (req, res) => {
 
 router.post('/:ky/mo-chot', async (req, res) => {
   const p = z.object({ ly_do: z.string().trim().min(5, 'Ghi lý do mở khoá').max(500) }).safeParse(req.body);
-  if (!p.success || !Uuid.safeParse(req.params.ky).success) return res.status(400).json({ loi: p.error?.issues[0].message || 'Dữ liệu không hợp lệ' });
+  if (!p.success || !Uuid.safeParse(req.params.ky).success) return res.status(400).json({ loi: p.error?.issues[0].message || 'Dữ liệu không hợp lệ', ma: 'KHONG_HOP_LE' });
   const g = docCuaGhi(req.body);
   if (g.loi) return res.status(400).json(g);
   const { data, error } = await goiCuaGhi(req.db, 'mo_chot_ky_luong', { p_request_id: g.request_id, p_ky: req.params.ky, p_version: g.version, p_ly_do: p.data.ly_do });

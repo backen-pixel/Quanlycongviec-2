@@ -7,6 +7,10 @@
 const { z } = require('zod');
 
 const THOI_HAN_MS = 10000;
+// Hạn riêng theo thao tác (soát vòng 1 N4). tinh_ky_luong chạy tinh_lai_phieu cho TỪNG người của công ty → công ty đông có thể quá
+// 10 giây và ra 503 giả (dữ liệu vẫn an toàn: gửi lại cùng request_id chờ khoá rồi nhận kết quả cũ). 60 giây vẫn chặn được kiểu treo /
+// lặp vô hạn mà 12.5 chốt 3 nhắm tới. Thao tác thường giữ 10 giây.
+const THOI_HAN_THEO_HAM = { tinh_ky_luong: 60000 };
 const RequestId = z.string({ required_error: 'Thiếu mã yêu cầu', invalid_type_error: 'Thiếu mã yêu cầu' }).uuid('Mã yêu cầu không hợp lệ');
 const PhienBan = z.number({ required_error: 'Thiếu phiên bản', invalid_type_error: 'Thiếu phiên bản' }).int().min(0).max(2147483647);   // 0: HST chưa có phiên bản ma trận
 
@@ -26,9 +30,9 @@ function requestIdCon(goc, nhan) {
 }
 
 /** Gọi rpc ghi có đồng hồ chặn. */
-function goiCuaGhi(db, ham, thamSo, ms = THOI_HAN_MS) {
+function goiCuaGhi(db, ham, thamSo, ms = THOI_HAN_THEO_HAM[ham] ?? THOI_HAN_MS) {
   const q = db.rpc(ham, thamSo);
   return typeof q?.abortSignal === 'function' ? q.abortSignal(AbortSignal.timeout(ms)) : q;
 }
 
-module.exports = { docCuaGhi, goiCuaGhi, requestIdCon, THOI_HAN_MS };
+module.exports = { docCuaGhi, goiCuaGhi, requestIdCon, THOI_HAN_MS, THOI_HAN_THEO_HAM };

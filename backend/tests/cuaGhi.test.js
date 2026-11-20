@@ -196,3 +196,28 @@ test('K7b: GET /phan-quyen trả version ma trận', async (t) => {
   const { url } = await moMayMaTran(t, () => ({ data: null }), { ma_tran_phien_ban: { data: [{ so_phien_ban: 9 }] } });
   assert.strictEqual((await (await gui(`${url}/phan-quyen?he_sinh_thai_id=${HST}`, 'GET')).json()).version, 9);
 });
+
+// ═════════════ Soát vòng 1: hạn theo thao tác (N4), 400 sớm có ma (N9) ═════════════
+test('goiCuaGhi: tinh_ky_luong hạn 60 giây, thao tác khác 10 giây; truyền ms thì theo ms', async (t) => {
+  const han = [];
+  const goc = AbortSignal.timeout;
+  AbortSignal.timeout = (ms) => { han.push(ms); return goc.call(AbortSignal, ms); };
+  t.after(() => { AbortSignal.timeout = goc; });
+  const db = { rpc: () => ({ abortSignal: () => Promise.resolve({ data: 1 }) }) };
+  await goiCuaGhi(db, 'tinh_ky_luong', {});
+  await goiCuaGhi(db, 'chot_ky_luong', {});
+  await goiCuaGhi(db, 'chot_ky_luong', {}, 1234);
+  assert.deepStrictEqual(han, [60000, 10000, 1234]);
+});
+
+test('400 sớm của cửa ghi có ma KHONG_HOP_LE', async (t) => {
+  const { url, goi } = await moMay(t, () => ({ data: null }));
+  for (const [duong, method, body] of [[`/bang-luong/tinh`, 'POST', { thang: '2026-10', request_id: R, version: null }],
+    [`/bang-luong/phieu/${PHIEU}`, 'PATCH', { thuong: -1, request_id: R, version: 1 }],
+    [`/bang-luong/${KY}/mo-chot`, 'POST', { ly_do: 'abc', request_id: R, version: 1 }]]) {
+    const r = await gui(`${url}${duong}`, method, body);
+    assert.strictEqual(r.status, 400, duong);
+    assert.strictEqual((await r.json()).ma, 'KHONG_HOP_LE', duong);
+  }
+  assert.strictEqual(goi.length, 0);
+});

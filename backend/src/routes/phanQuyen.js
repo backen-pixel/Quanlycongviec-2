@@ -55,7 +55,7 @@ router.get('/:hst/lich-su', async (req, res) => {
 
 router.post('/:hst', async (req, res) => {
   const p = VaiTro.safeParse(req.body);
-  if (!p.success || !Uuid.safeParse(req.params.hst).success) return res.status(400).json({ loi: p.error?.issues[0].message || 'Dữ liệu không hợp lệ' });
+  if (!p.success || !Uuid.safeParse(req.params.hst).success) return res.status(400).json({ loi: p.error?.issues[0].message || 'Dữ liệu không hợp lệ', ma: 'KHONG_HOP_LE' });
   const g = docCuaGhi(req.body);
   if (g.loi) return res.status(400).json(g);
   const db = req.db; const d = p.data;
@@ -76,7 +76,7 @@ router.post('/:hst', async (req, res) => {
 
 router.patch('/:hst/:ma', async (req, res) => {
   const p = z.object({ ten: z.string().trim().min(1).max(100), mo_ta: z.string().trim().max(300).optional(), ly_do: LyDo }).safeParse(req.body);
-  if (!p.success) return res.status(400).json({ loi: p.error.issues.find((i) => i.path[0] === 'ly_do')?.message || 'Dữ liệu không hợp lệ' });
+  if (!p.success) return res.status(400).json({ loi: p.error.issues.find((i) => i.path[0] === 'ly_do')?.message || 'Dữ liệu không hợp lệ', ma: 'KHONG_HOP_LE' });
   const g = docCuaGhi(req.body);
   if (g.loi) return res.status(400).json(g);
   const { data, error } = await goiCuaGhi(req.db, 'luu_vai_tro', { p_request_id: g.request_id, p_hst: req.params.hst, p_version: g.version,
@@ -88,7 +88,7 @@ router.patch('/:hst/:ma', async (req, res) => {
 router.put('/:hst/:ma/quyen', async (req, res) => {
   // mã quyền → phạm vi; hàm SQL kiểm mã có thật và quyền cấp công ty chỉ nhận 'cong_ty'
   const p = z.object({ quyen: z.record(z.string().max(60), z.enum(PHAM_VI)), ly_do: LyDo }).safeParse(req.body);
-  if (!p.success || !Uuid.safeParse(req.params.hst).success) return res.status(400).json({ loi: p.error?.issues.find((i) => i.path[0] === 'ly_do')?.message || 'Dữ liệu không hợp lệ' });
+  if (!p.success || !Uuid.safeParse(req.params.hst).success) return res.status(400).json({ loi: p.error?.issues.find((i) => i.path[0] === 'ly_do')?.message || 'Dữ liệu không hợp lệ', ma: 'KHONG_HOP_LE' });
   const g = docCuaGhi(req.body);
   if (g.loi) return res.status(400).json(g);
   const { data, error } = await goiCuaGhi(req.db, 'dat_quyen_vai_tro', { p_request_id: g.request_id, p_hst: req.params.hst, p_version: g.version,
@@ -99,7 +99,7 @@ router.put('/:hst/:ma/quyen', async (req, res) => {
 
 router.delete('/:hst/:ma', async (req, res) => {
   const ly = LyDo.safeParse(req.body?.ly_do ?? req.query.ly_do);
-  if (!Uuid.safeParse(req.params.hst).success || !ly.success) return res.status(400).json({ loi: ly.error?.issues[0].message || 'Dữ liệu không hợp lệ' });
+  if (!Uuid.safeParse(req.params.hst).success || !ly.success) return res.status(400).json({ loi: ly.error?.issues[0].message || 'Dữ liệu không hợp lệ', ma: 'KHONG_HOP_LE' });
   const g = docCuaGhi(req.body);   // DELETE: request_id + version trong body
   if (g.loi) return res.status(400).json(g);
   const { data, error } = await goiCuaGhi(req.db, 'xoa_vai_tro', { p_request_id: g.request_id, p_hst: req.params.hst, p_version: g.version,

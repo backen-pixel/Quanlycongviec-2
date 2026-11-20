@@ -33,9 +33,9 @@ begin;
 
 -- ═════════════ 1. Nhật ký: mã yêu cầu + phiên bản trước / sau ═════════════
 alter table public.nhat_ky
-  add column request_id uuid,
-  add column version_truoc int,
-  add column version_sau int;
+  add column if not exists request_id uuid,             -- if not exists: lui (rollback giữ 3 cột, K5) rồi áp lại 367 vẫn chạy
+  add column if not exists version_truoc int,
+  add column if not exists version_sau int;
 
 -- ═════════════ 2. Bảng yeu_cau_ghi ═════════════
 create table public.yeu_cau_ghi (
@@ -216,9 +216,10 @@ begin
       if not exists (select 1 from public.cong_ty c where c.id = p_cong_ty and c.he_sinh_thai_id in (select public.hst_toi_quan_tri())) then
         raise exception 'Kỳ này đã từng chốt: chỉ quản trị hệ sinh thái mới được tính lại theo hồ sơ mới' using errcode = '42501';
       end if;
-      insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, sau, cong_ty_id, he_sinh_thai_id, nhan_vien_id, request_id)
+      insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, sau, cong_ty_id, he_sinh_thai_id, nhan_vien_id, request_id,
+                                  version_truoc, version_sau)
       select auth.uid(), 'ky_luong', v_id::text, 'TINH_LAI_HO_SO', jsonb_build_object('thang', v_thang), p_cong_ty, c.he_sinh_thai_id, v_toi,
-             p_request_id
+             p_request_id, v_truoc, v_truoc + 1   -- cùng phiên bản với dòng TINH (soát vòng 1 N7)
       from public.cong_ty c where c.id = p_cong_ty;
     end if;
     update public.ky_luong set cong_chuan = v_cc, tinh_luc = now(), version = version + 1 where id = v_id returning version into v_sau;

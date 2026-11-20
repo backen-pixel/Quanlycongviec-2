@@ -185,7 +185,7 @@ router.put('/:id/quyen-rieng', async (req, res) => {
   const id = Uuid.safeParse(req.params.id);
   const p = z.object({ cong_ty_id: Uuid, quyen: z.record(z.string().max(80), PHAM_VI.nullable()), ly_do: z.string({ required_error: 'Nhập lý do đổi (từ 5 ký tự)', invalid_type_error: 'Nhập lý do đổi (từ 5 ký tự)' }).trim().min(5, 'Nhập lý do đổi (từ 5 ký tự)').max(500) }).safeParse(req.body);
   if (!id.success) return res.status(404).json({ loi: 'Không tìm thấy' });
-  if (!p.success || Object.keys(p.data.quyen).length > 300) return res.status(400).json({ loi: p.error?.issues.find((i) => i.path[0] === 'ly_do')?.message || 'Dữ liệu quyền không hợp lệ' });
+  if (!p.success || Object.keys(p.data.quyen).length > 300) return res.status(400).json({ loi: p.error?.issues.find((i) => i.path[0] === 'ly_do')?.message || 'Dữ liệu quyền không hợp lệ', ma: 'KHONG_HOP_LE' });
   const g = docCuaGhi(req.body);   // T-454 K7b: version = phiên bản ma trận của HST (GET /phan-quyen trả kèm)
   if (g.loi) return res.status(400).json(g);
   const { data, error } = await goiCuaGhi(req.db, 'dat_quyen_rieng', { p_request_id: g.request_id, p_nv: id.data, p_cong_ty: p.data.cong_ty_id,

@@ -36,6 +36,7 @@ Không tính là cửa ghi nghiệp vụ (đọc có ghi nhật ký XEM / đánh
 `xem_ho_so_ca_nhan`, `bcn_xem`, `bcn_cua_toi`, `chi_tiet_ban_ghi`, `ds_ban_ghi`, `ds_hoi_thoai`, `danh_dau_thong_bao`, `ghi_dang_nhap`, `ghi_dang_xuat`.
 
 ## Nợ khác của K7
+Cổng trước deploy (ca đồng thời AC 7/8 + T0-a), có kịch bản chạy ngay: `docs/kiem-truoc-deploy-367.md`.
 - Ca đồng thời (AC 7, 8: hai kết nối cùng `request_id` / cùng `version`) chưa chạy: PGlite một phiên; chạy ở CI-PG.
 - Phép thử T0-a (PostgREST thật trả `code: PT409`, HTTP 409, một lượt, < 5 giây) chưa chạy: cần CSDL thử QLCV-2 hoặc `supabase start`.
   Phải chạy trước khi miền tiền dùng cửa ghi. Trượt → đổi hằng trong `nem_lech_phien_ban()` sang `TB409` (backend đã ánh xạ sẵn).
