@@ -9,10 +9,12 @@ import { ketThuc, MAU, NHOM_HAN, nhomHan, tien, tienGon, UU_TIEN, useModules } f
 import { BaoLoi, Nhan } from '../components/HuyHieu';
 import HopLoc from '../components/HopLoc';
 import { cheHienTai } from '../lib/phanHe';
-import Kanban, { TheBanGhi } from '../components/module/Kanban';
+import Kanban, { NguonLead, TheBanGhi } from '../components/module/Kanban';
 import ChiTietBanGhi from '../components/module/ChiTietBanGhi';
 import TongQuan from '../components/module/TongQuan';
 import ONgay from '../components/ONgay';
+import { KENH } from '../components/mxh/kenh';
+import { ymd } from '../lib/lich';
 
 const KIEU = [['overview', 'Tổng quan', LayoutDashboard], ['kanban', 'Kanban', Columns3], ['list', 'Danh sách', List], ['activity', 'Hoạt động', CalendarClock]];
 const LOC = [['tat_ca', 'Đang mở'], ['cua_toi', 'Của tôi'], ['qua_han', 'Quá hạn'], ['hom_nay', 'Đến hạn hôm nay'], ['khong_han', 'Chưa có hạn'],
@@ -20,6 +22,21 @@ const LOC = [['tat_ca', 'Đang mở'], ['cua_toi', 'Của tôi'], ['qua_han', 'Q
 // điều kiện của từng bộ lọc trên bản ghi đang mở (tat_ca / ket_thuc xử lý riêng)
 const DIEU_KIEN = { cua_toi: (b, toi) => b.phu_trach_id === toi, chua_giao: (b) => !b.phu_trach_id,
   qua_han: (b) => nhomHan(b.han_chot) === 'qua_han', hom_nay: (b) => nhomHan(b.han_chot) === 'hom_nay', khong_han: (b) => !b.han_chot };
+// Bộ lọc dữ liệu từ Marketing (050) — kênh, Trang / OA, khách đang chờ, ngày lead vào
+const MK0 = { kenh: '', trang: '', chua_doc: false, ky: '', tu: '', den: '' };
+const KY = [['', 'Tất cả'], ['tuan', 'Tuần này'], ['thang', 'Tháng này'], ['tuy', 'Tuỳ chỉnh']];
+const tenKenh = (k) => (k === 'khong' ? 'Không qua kênh' : KENH[k]?.ten || k);
+/** Khoảng ngày tạo của bộ lọc kỳ, theo giờ máy (như mọi ngày hiển thị). */
+function khoangKy({ ky, tu, den }) {
+  const d = new Date();
+  if (ky === 'tuy') return [tu || null, den || null];
+  if (ky === 'tuan') { const t = new Date(d); t.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return [ymd(t), null]; }
+  if (ky === 'thang') return [ymd(new Date(d.getFullYear(), d.getMonth(), 1)), null];
+  return [null, null];
+}
+const nhanKy = (mk) => (mk.ky === 'tuy'
+  ? `Tạo ${mk.tu ? ngayVN(mk.tu) : '…'} – ${mk.den ? ngayVN(mk.den) : '…'}`
+  : `Tạo ${KY.find(([k]) => k === mk.ky)[1].toLowerCase()}`);
 const ghi = (k, v) => { try { localStorage.setItem(k, v); } catch { /* chế độ riêng tư */ } };
 
 function TaoMoi({ module, congTyId, nguoiDs, toiId, coTien, dong, xong }) {
@@ -73,6 +90,7 @@ export default function ModulePage() {
   const [loi, setLoi] = useState('');
   const che = cheHienTai(ma, tham.toString());
   const [loc, setLoc] = useState('tat_ca');
+  const [mk, setMk] = useState(MK0);
   const [tim, setTim] = useState('');
   const [tao, setTao] = useState(false);
   const [chon, setChon] = useState([]);          // id bản ghi đang chọn ở Danh sách (thao tác hàng loạt)
@@ -90,8 +108,8 @@ export default function ModulePage() {
   }, [module, congTy]);
   useEffect(() => { setDs(null); setLoi(''); tai(); }, [tai]);
   useEffect(() => { if (congTy) api.get('/ban-ghi/nguoi', { params: { cong_ty_id: congTy.id } }).then((r) => setNguoiDs(r.data)).catch(() => {}); }, [congTy]);
-  useEffect(() => { setLoc('tat_ca'); setTim(''); }, [ma]);
-  useEffect(() => { setChon([]); }, [ma, loc, tim, che, congTy?.id]);   // đổi công ty: bỏ chọn (không thao tác nhầm thẻ công ty cũ)
+  useEffect(() => { setLoc('tat_ca'); setMk(MK0); setTim(''); }, [ma]);
+  useEffect(() => { setChon([]); }, [ma, loc, mk, tim, che, congTy?.id]);   // đổi công ty: bỏ chọn (không thao tác nhầm thẻ công ty cũ)
 
   const homnay = homNay();
   const dem = useMemo(() => {
@@ -99,14 +117,24 @@ export default function ModulePage() {
     const mo_ = x.filter((b) => !b.ket_thuc_luc);
     const d = { tat_ca: mo_.length, ket_thuc: x.length - mo_.length };
     for (const [k, f] of Object.entries(DIEU_KIEN)) d[k] = mo_.filter((b) => f(b, toiId)).length;
+    d.chua_doc = mo_.filter((b) => b.tin_chua_doc > 0).length;
     return d;
   }, [ds, toiId, homnay]);
+  // Trang / OA có trong dữ liệu; module không có lead từ kênh thì ẩn hẳn phần lọc marketing
+  const trangDs = useMemo(() => [...new Set((ds || []).flatMap((b) => b.trang || []))].sort(), [ds]);
+  const coKenh = useMemo(() => (ds || []).some((b) => b.kenh?.length || b.nguon), [ds]);
   const loc_ = useMemo(() => {
     const t = tim.trim().toLowerCase().replace(/^#/, '');
+    const [tuNgay, denNgay] = khoangKy(mk);
     return (ds || []).filter((b) => (loc === 'ket_thuc' ? b.ket_thuc_luc : !b.ket_thuc_luc)
       && (!DIEU_KIEN[loc] || DIEU_KIEN[loc](b, toiId))
+      && (!mk.kenh || (mk.kenh === 'khong' ? !b.kenh?.length : b.kenh?.includes(mk.kenh)))
+      && (!mk.trang || b.trang?.includes(mk.trang))
+      && (!mk.chua_doc || b.tin_chua_doc > 0)
+      && (!tuNgay || ymd(new Date(b.tao_luc)) >= tuNgay)
+      && (!denNgay || ymd(new Date(b.tao_luc)) <= denNgay)
       && (!t || b.tieu_de.toLowerCase().includes(t) || String(b.so) === t || (b.phu_trach || '').toLowerCase().includes(t)));
-  }, [ds, loc, tim, toiId, homnay]);
+  }, [ds, loc, mk, tim, toiId, homnay]);
 
   if (doiCt) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
   if (dsModule && !module) return <Navigate to="/dashboard" replace />;
@@ -140,6 +168,16 @@ export default function ModulePage() {
     catch (e) { setLoi(loiCua(e)); return false; }
   }
 
+  const datMk = (x) => setMk((m) => ({ ...m, ...x }));
+  const xoaLoc = () => { setLoc('tat_ca'); setMk(MK0); };
+  const chips = [
+    ...(loc === 'tat_ca' ? [] : [{ khoa: 'trang_thai', nhan: LOC.find(([k]) => k === loc)[1], bo: () => setLoc('tat_ca') }]),
+    ...(mk.kenh ? [{ khoa: 'kenh', nhan: mk.kenh === 'khong' ? tenKenh(mk.kenh) : 'Kênh: ' + tenKenh(mk.kenh), bo: () => datMk({ kenh: '' }) }] : []),
+    ...(mk.trang ? [{ khoa: 'trang', nhan: 'Trang: ' + mk.trang, bo: () => datMk({ trang: '' }) }] : []),
+    ...(mk.chua_doc ? [{ khoa: 'chua_doc', nhan: 'Khách đang chờ', bo: () => datMk({ chua_doc: false }) }] : []),
+    ...(mk.ky ? [{ khoa: 'ky', nhan: nhanKy(mk), bo: () => datMk({ ky: '', tu: '', den: '' }) }] : []),
+  ];
+
   return (
     <div className="flex min-h-full flex-col p-4 md:p-6">
       {/* Thanh công cụ */}
@@ -161,8 +199,7 @@ export default function ModulePage() {
         </div>
       </div>
       {che !== 'overview' && <div className="mb-4 flex flex-wrap items-center gap-2">
-        <HopLoc khoa={`module.${ma}`} tieuDe="Bộ lọc" rong={300} onXoa={() => setLoc('tat_ca')}
-          chip={loc === 'tat_ca' ? [] : [{ khoa: loc, nhan: LOC.find(([k]) => k === loc)[1], bo: () => setLoc('tat_ca') }]}>
+        <HopLoc khoa={`module.${ma}`} tieuDe="Bộ lọc" rong={320} onXoa={xoaLoc} chip={chips}>
           <div role="radiogroup" aria-label="Lọc bản ghi" className="space-y-1">
             {LOC.map(([k, t]) => (
               <button key={k} role="radio" aria-checked={loc === k} onClick={() => setLoc(k)}
@@ -172,8 +209,44 @@ export default function ModulePage() {
                 <span className="flex-1">{t}</span>
                 <span className={clsx('so rounded-full px-1.5 text-[11px]', k === 'qua_han' && dem[k] ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-500')}>{dem[k]}</span></button>))}
           </div>
+          {coKenh && (
+            <div className="space-y-2.5 border-t border-slate-100 pt-3">
+              <p className="nhan-nho">Lead từ marketing</p>
+              <label className="block"><span className="nhan-truong">Kênh</span>
+                <select value={mk.kenh} onChange={(e) => datMk({ kenh: e.target.value, trang: '' })} className="o-nhap !h-9 text-[13px]">
+                  <option value="">Mọi kênh</option>
+                  {Object.entries(KENH).map(([k, v]) => <option key={k} value={k}>{v.ten}</option>)}
+                  <option value="khong">Không qua kênh</option></select></label>
+              {trangDs.length > 1 && <label className="block"><span className="nhan-truong">Trang / OA</span>
+                <select value={mk.trang} onChange={(e) => datMk({ trang: e.target.value })} className="o-nhap !h-9 text-[13px]">
+                  <option value="">Mọi Trang / OA</option>
+                  {trangDs.map((t) => <option key={t} value={t}>{t}</option>)}</select></label>}
+              <label className="flex items-center gap-2 text-[13px] font-medium text-slate-700">
+                <input type="checkbox" checked={mk.chua_doc} onChange={(e) => datMk({ chua_doc: e.target.checked })} className="size-4 accent-accent-600" />
+                <span className="flex-1">Khách đang chờ trả lời</span>
+                <span className={clsx('so rounded-full px-1.5 text-[11px]', dem.chua_doc ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-500')}>{dem.chua_doc}</span></label>
+            </div>
+          )}
+          <div className="space-y-2 border-t border-slate-100 pt-3">
+            <p className="nhan-nho">Ngày tạo thẻ</p>
+            <div className="flex flex-wrap gap-1.5">
+              {KY.map(([k, t]) => (
+                <button key={k} type="button" aria-pressed={mk.ky === k} onClick={() => datMk({ ky: k, ...(k !== 'tuy' && { tu: '', den: '' }) })}
+                  className={clsx('rounded px-2.5 py-1 text-[12.5px] font-semibold',
+                    mk.ky === k ? 'bg-accent-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200')}>{t}</button>))}
+            </div>
+            {mk.ky === 'tuy' && (
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block"><span className="nhan-truong">Từ ngày</span>
+                  <ONgay value={mk.tu} onChange={(e) => datMk({ tu: e.target.value })} className="o-nhap !h-9 text-[13px]" /></label>
+                <label className="block"><span className="nhan-truong">Đến ngày</span>
+                  <ONgay value={mk.den} onChange={(e) => datMk({ den: e.target.value })} className="o-nhap !h-9 text-[13px]" /></label>
+              </div>
+            )}
+          </div>
         </HopLoc>
         {dem.qua_han > 0 && loc !== 'qua_han' && <button onClick={() => setLoc('qua_han')} className="text-[12.5px] font-semibold text-rose-600 hover:underline">{dem.qua_han} quá hạn</button>}
+        {dem.chua_doc > 0 && !mk.chua_doc && <button onClick={() => datMk({ chua_doc: true })} className="text-[12.5px] font-semibold text-accent-700 hover:underline">{dem.chua_doc} khách đang chờ</button>}
         {dem.hom_nay > 0 && loc !== 'hom_nay' && <button onClick={() => setLoc('hom_nay')} className="text-[12.5px] font-semibold text-amber-600 hover:underline">{dem.hom_nay} đến hạn hôm nay</button>}
         {coTien && ds && <span className="so ml-auto text-[13px] text-slate-500">Tổng đang lọc: <b className="text-emerald-700">{tienGon(loc_.reduce((a, b) => a + Number(b.gia_tri || 0), 0))} đ</b></span>}
       </div>}
@@ -185,11 +258,11 @@ export default function ModulePage() {
 
           {che === 'list' && (
             <div className="the overflow-x-auto">
-              <table className="w-full min-w-[760px] text-[13px]">
+              <table className="w-full min-w-[940px] text-[13px]">
                 <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500">
                   <tr><th className="w-10 pl-4"><input type="checkbox" aria-label="Chọn tất cả" className="size-4 accent-accent-600"
                     checked={loc_.length > 0 && chon.length === loc_.length} onChange={(e) => setChon(e.target.checked ? loc_.map((b) => b.id) : [])} /></th>
-                    <th className="px-4 py-2.5">#</th><th className="px-4 py-2.5">Tiêu đề</th><th className="px-4 py-2.5">Giai đoạn</th><th className="px-4 py-2.5">Phụ trách</th>
+                    <th className="px-4 py-2.5">#</th><th className="px-4 py-2.5">Tiêu đề</th>{coKenh && <th className="px-4 py-2.5">Nguồn</th>}{coKenh && <th className="px-4 py-2.5">Khách nhắn</th>}<th className="px-4 py-2.5">Giai đoạn</th><th className="px-4 py-2.5">Phụ trách</th>
                     <th className="px-4 py-2.5">Hạn chót</th>{coTien && <th className="px-4 py-2.5 text-right">Giá trị</th>}<th className="px-4 py-2.5">Cập nhật</th></tr></thead>
                 <tbody className="divide-y divide-slate-100">
                   {loc_.map((b) => { const g = tenBuoc[b.buoc_id]; return (
@@ -197,7 +270,10 @@ export default function ModulePage() {
                       <td className="pl-4" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Chọn #${b.so}`} className="size-4 accent-accent-600"
                         checked={chon.includes(b.id)} onChange={(e) => setChon((c) => (e.target.checked ? [...c, b.id] : c.filter((x) => x !== b.id)))} /></td>
                       <td className="so px-4 py-2.5 text-slate-400">{b.so}</td>
-                      <td className="px-4 py-2.5 font-medium">{b.tieu_de}{b.uu_tien === 'cao' && <span className="ml-1.5 text-[11px] font-bold text-rose-600">Ưu tiên cao</span>}</td>
+                      <td className="px-4 py-2.5 font-medium">{b.tieu_de}{b.uu_tien === 'cao' && <span className="ml-1.5 text-[11px] font-bold text-rose-600">Ưu tiên cao</span>}
+                        {b.tin_chua_doc > 0 && <span className="so ml-1.5 rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white" title="Tin khách chưa đọc">{b.tin_chua_doc}</span>}</td>
+                      {coKenh && <td className="px-4 py-2.5 text-slate-600"><NguonLead b={b} /></td>}
+                      {coKenh && <td className="so px-4 py-2.5 text-slate-500">{b.tin_cuoi_khach ? ngayCuaLuc(b.tin_cuoi_khach) : '—'}</td>}
                       <td className="px-4 py-2.5"><Nhan mau={g?.loai === 'thang' ? 'xanh' : g?.loai === 'huy' ? 'do' : 'lam'}>{g?.ten || '—'}</Nhan></td>
                       <td className="px-4 py-2.5">{b.phu_trach || <span className="text-amber-700">Chưa giao</span>}</td>
                       <td className={clsx('so px-4 py-2.5', !b.ket_thuc_luc && b.han_chot && b.han_chot < homnay && 'font-semibold text-rose-600')}>{b.han_chot ? ngayVN(b.han_chot) : '—'}</td>

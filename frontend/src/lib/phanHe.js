@@ -4,7 +4,7 @@ import {
   Receipt, Settings, Share2, ShieldCheck, Store, Truck, UserPlus, Users, Wallet, Workflow,
 } from 'lucide-react';
 import { useAuth } from './auth';
-import { useModules } from './module';
+import { useModules, useModulesNhieu } from './module';
 
 /**
  * Phân hệ = một "ứng dụng" riêng: có thanh bên, nút dưới đáy (điện thoại) của riêng nó.
@@ -71,12 +71,20 @@ const thuoc = (path, ph) => ph.duong.some((p) => path === p || path.startsWith(`
 
 /** Danh sách phân hệ mình dùng được + phân hệ đang mở (theo URL; null = App Hub). */
 export function usePhanHe() {
-  const { congTyChon, congTyChung, coQuyen } = useAuth();
+  const { toi, congTyChon, congTyChung, coQuyen } = useAuth();
   const { pathname } = useLocation();
   // Marketing (khối chung) luôn đứng đầu nếu xem được đơn vị Marketing chung; sau đó là module của công ty đã chọn
   const chung = congTyChung && congTyChung.id !== congTyChon?.id ? congTyChung : null;
   const mkt = (useModules(chung?.id) || []).filter((m) => m.ma === 'marketing' && coQuyen('marketing.xem', chung.id));
   const dsModule = [...mkt, ...(useModules(congTyChon?.id) || []).filter((m) => !mkt.some((x) => x.ma === m.ma) && coQuyen(`${m.ma}.xem`, congTyChon?.id))];
+  // Công ty đang chọn không có CRM (vd chỉ thuộc khối Sản xuất) → thêm lối vào CRM của công ty khác cùng HST mình xem được;
+  // bấm vào thì trang module tự đổi công ty theo ?company= (lead Marketing chuyển sang CRM công ty sở hữu Trang)
+  const khac = (toi?.cong_ty || []).filter((c) => c.loai !== 'chung' && c.id !== congTyChon?.id && c.he_sinh_thai_id === congTyChon?.he_sinh_thai_id);
+  const modKhac = useModulesNhieu(khac.map((c) => c.id));
+  const crmKhac = dsModule.some((m) => m.ma === 'crm') ? [] : khac.flatMap((c) => {
+    const m = (modKhac[c.id] || []).find((x) => x.ma === 'crm');
+    return m && coQuyen('crm.xem', c.id) ? [{ m, c }] : [];
+  });
   const loc = (ph) => ({ ...ph, nhom: ph.nhom.map((n) => ({ ...n, muc: n.muc.filter((m) => !m.quyen || coQuyen(m.quyen)) })).filter((n) => n.muc.length) });
   const ds = [
     loc(NHAN_SU),
@@ -90,6 +98,14 @@ export function usePhanHe() {
         ...(m.ma === 'marketing' ? [{ ten: 'Kênh', muc: [{ to: '/modules/marketing/social', nhan: 'Mạng xã hội', icon: Share2 }] }] : []),
       ],
     })),
+    ...crmKhac.map(({ m, c }) => {
+      const vao = `/modules/crm?company=${c.id}`;
+      return {
+        ma: `m:crm:${c.id}`, maModule: 'crm', ten: `${m.ten.split(' — ')[0]} · ${c.ten.replace(/^Công ty( TNHH)?\s+/i, '')}`, icon: ICON_MODULE.crm, mau: m.mau,
+        vao, duong: ['/modules/crm'],
+        nhom: [{ ten: 'Công việc', muc: [{ to: vao, nhan: m.ten, icon: ICON_MODULE.crm, end: true, chinh: true }] }],
+      };
+    }),
     loc(HE_THONG),
   ];
   return { ds, hienTai: ds.find((ph) => thuoc(pathname, ph)) || null };

@@ -5,9 +5,22 @@ import clsx from 'clsx';
 import api, { loiCua } from '../../lib/api';
 import { gioNgayVN } from '../../lib/dinhDang';
 import { BaoLoi, Nhan } from '../HuyHieu';
+import { kenhCua } from '../mxh/kenh';
 
 const NGUON = { facebook: 'Facebook', zalo: 'Zalo', nhap_tay: 'Nhập tay' };
 const tieuDe = 'flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-slate-500';
+// Khung trả lời của nền tảng, giờ (033: Facebook 24 giờ, Zalo 7 ngày). Hiện cho người dùng biết trước;
+// chặn thật vẫn là han_tra_loi trong DB lúc gửi.
+const KHUNG_GIO = { facebook: 24, zalo: 168 };
+/** 5400000 → "1 giờ 30 phút"; dưới 1 phút → "dưới 1 phút". */
+function lau(ms) {
+  const p = Math.floor(ms / 60000);
+  if (p < 1) return 'dưới 1 phút';
+  if (p < 60) return `${p} phút`;
+  const gio = Math.floor(p / 60);
+  if (gio < 24) return `${gio} giờ`;
+  return `${Math.floor(gio / 24)} ngày`;
+}
 
 /** Khách của thẻ: tên, SĐT, email, địa chỉ, ghi chú — sửa tại chỗ (lưu khi rời ô) nếu có quyền sửa thẻ. */
 export function KhoiKhach({ id, duocSua, lanTai }) {
@@ -106,9 +119,31 @@ export function KhoiHoiThoai({ id, lanTai }) {
     setDang(false);
   }
 
+  // Hội thoại đang gắn thẻ: Trang / OA khách nhắn vào, lần khách nhắn cuối, khung trả lời còn lại
+  const cuaThe = ds?.filter((t) => t.cua_the) || [];
+  const vaoCuoi = cuaThe.findLast((t) => t.chieu === 'vao');
+  const dau = cuaThe.at(-1) || vaoCuoi;
+  const conLai = vaoCuoi && KHUNG_GIO[vaoCuoi.kenh]
+    ? new Date(vaoCuoi.luc).getTime() + KHUNG_GIO[vaoCuoi.kenh] * 3600e3 - Date.now() : null;
+  const KenhIcon = dau ? kenhCua(dau.kenh).Icon : null;
+
   return (
     <div className="the p-4">
       <h3 className={clsx(tieuDe, 'mb-3')}><MessagesSquare className="size-3.5" aria-hidden />Hội thoại với khách{ds?.length > 0 && ` (${ds.length})`}</h3>
+      {dau && (
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg bg-slate-50 px-3 py-2 text-[12.5px] text-slate-600">
+          <span className="flex min-w-0 items-center gap-1.5 font-semibold text-slate-700">
+            {KenhIcon && <KenhIcon className="size-3.5 shrink-0 text-slate-400" aria-hidden />}
+            <span className="truncate" title={`${kenhCua(dau.kenh).ten} · ${dau.trang}`}>{dau.trang}</span></span>
+          {vaoCuoi && <span className="so">Khách nhắn {lau(Date.now() - new Date(vaoCuoi.luc))} trước</span>}
+          {conLai != null && (conLai > 0
+            ? <span className={clsx('so rounded-md px-1.5 py-0.5 font-semibold',
+                conLai < 4 * 3600e3 ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600')}
+                title={`Khung trả lời ${kenhCua(vaoCuoi.kenh).han} của ${kenhCua(vaoCuoi.kenh).ten}`}>Còn {lau(conLai)} để trả lời</span>
+            : <span className="rounded-md bg-rose-50 px-1.5 py-0.5 font-semibold text-rose-700"
+                title={`Quá khung trả lời ${kenhCua(vaoCuoi.kenh).han} của ${kenhCua(vaoCuoi.kenh).ten}`}>Hết khung trả lời</span>)}
+        </div>
+      )}
       <BaoLoi>{loi}</BaoLoi>
       {ds === null ? <div className="h-32 animate-pulse rounded-lg bg-slate-100" /> : !ds.length ? (
         <p className="py-6 text-center text-[13px] text-slate-500">Chưa có tin nhắn.</p>

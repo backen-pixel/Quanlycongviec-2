@@ -95,6 +95,15 @@ export default function TongQuan({ congTyId, moduleId, laCrm, onMo }) {
             )) : <p className="text-[13px] text-slate-500">Chưa có thẻ mới.</p>}
           </section>
 
+          {(d.theo_trang || []).length > 0 && (
+            <section className="the space-y-3 p-5">
+              <h3 className="font-semibold">Lead theo Trang / OA <span className="font-normal text-slate-500">30 ngày</span></h3>
+              {d.theo_trang.map((x) => (
+                <Thanh key={x.trang} nhan={x.trang} so={x.so} toiDa={Math.max(1, ...d.theo_trang.map((y) => y.so))} />
+              ))}
+            </section>
+          )}
+
           <section className="the p-5">
             <h3 className="mb-2 font-semibold">Quá hạn</h3>
             {(d.qua_han_ds || []).length ? (

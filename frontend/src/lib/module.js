@@ -47,3 +47,20 @@ export function useModules(congTyId) {
   }, [congTyId]);
   return st.id === congTyId ? st.ds : (cache[congTyId] || null);
 }
+
+/** Module của nhiều công ty một lượt (menu phân hệ tìm công ty khác có CRM). Dùng chung cache với useModules;
+ *  công ty nào tải lỗi thì trả null (coi như chưa biết), không ghi cache để lần sau thử lại. */
+export function useModulesNhieu(ids) {
+  const khoa = ids.join(',');
+  const [, setLan] = useState(0);
+  useEffect(() => {
+    const thieu = ids.filter((id) => !cache[id]);
+    if (!thieu.length) return undefined;
+    let bo = false;
+    Promise.all(thieu.map((id) => api.get('/ban-ghi/module', { params: { cong_ty_id: id } })
+      .then((r) => { cache[id] = r.data; }).catch(() => {})))
+      .then(() => { if (!bo) setLan((x) => x + 1); });
+    return () => { bo = true; };
+  }, [khoa]); // eslint-disable-line react-hooks/exhaustive-deps
+  return Object.fromEntries(ids.map((id) => [id, cache[id] || null]));
+}

@@ -96,6 +96,21 @@ Các khối tệp, checklist, nhãn của đợt A làm song song hoặc ngay sa
 
 **Khoá app Meta theo hệ sinh thái (036):** quản trị HST nhập App ID / App Secret / Configuration ID ở Mạng xã hội › Cài đặt › Cấu hình app. Máy chủ kiểm khoá với Meta, mã hoá App Secret (KHOA_TOKEN_KENH) rồi lưu bảng `app_kenh` (người dùng không đọc thẳng; App Secret không trả về), tự sinh Verify token. Đăng nhập Facebook, kiểm token, callback xoá dữ liệu dùng khoá của HST; HST chưa khai thì dùng biến môi trường như cũ. Webhook: khoá chung (biến môi trường) nhận tin mọi Trang; khoá của HST chỉ nhận tin Trang thuộc đúng HST đó (HST A không giả được tin cho Trang của B). Chưa làm: Zalo vẫn dùng biến môi trường; Trang đã nối bằng app chung trước khi HST khai app riêng sẽ bị kiểm bằng app của HST (có thể báo "Token do app khác" → nối lại qua app của HST). Chạy 036 **trước** khi deploy: không đọc được bảng thì thợ kiểm token dừng lượt.
 
+**CRM nhìn thấy dữ liệu marketing (050):** `ds_ban_ghi` trả thêm cho mỗi thẻ `nguon` (của khách gắn thẻ), `trang` (tên Trang / OA
+của các hội thoại gắn thẻ) và `tin_cuoi_khach`; không trả SĐT (SĐT vẫn ở khối Khách của thẻ). Trang module (CRM và mọi module khác):
+thẻ Kanban hiện tên Trang dưới SĐT và đếm thời gian từ **lần khách nhắn cuối** thay vì lần cập nhật khi thẻ là lead; Danh sách thêm cột
+**Nguồn** (kênh + Trang / OA) và huy hiệu tin chưa đọc; **Bộ lọc** (HopLoc) thêm khu "Lead từ marketing" — kênh (Facebook / Zalo /
+Không qua kênh), Trang / OA (lấy từ chính dữ liệu đang xem), "Khách đang chờ trả lời" — và khu "Ngày tạo thẻ" (Tuần này / Tháng này /
+Tuỳ chỉnh, tham khảo bộ lọc lead của QLCV1). Khu marketing chỉ hiện khi module thật sự có thẻ đến từ kênh. **Thêm thông tin marketing trong CRM (051):** thẻ chi tiết — đầu khối "Hội thoại với khách" ghi Trang / OA khách nhắn vào,
+"Khách nhắn … trước" và khung trả lời còn lại (Facebook 24 giờ, Zalo 7 ngày; sắp hết thì hổ phách, quá thì đỏ "Hết khung trả lời");
+web tự tính từ tin cuối của khách, chặn thật vẫn là `han_tra_loi` trong DB lúc gửi. Danh sách thêm cột "Khách nhắn". Tổng quan thêm
+khối "Lead theo Trang / OA" 30 ngày — `tong_quan_module` trả thêm `theo_trang` (thẻ nhắn vào nhiều Trang thì tính cho từng Trang,
+nên tổng có thể lớn hơn số thẻ). Chạy 051 trước khi deploy; chưa chạy thì khối Tổng quan tự ẩn.
+
+Bản vẽ Stitch đối chiếu: `design/stitch-crm/` (project "QLCV2 · CRM", design system "Executive Precision mềm").
+Chạy 050 trước khi deploy
+cũng được: frontend thiếu trường thì chỉ không hiện ô lọc Trang và cột Nguồn rỗng.
+
 **Thứ tự triển khai:** chạy 029, 030 **trước**, deploy backend **sau**. Nếu deploy backend trước, route danh sách module tự lùi về truy vấn cũ khi thiếu cột `chuc_nang`; thợ chạy nền ghi lỗi `tin_vao_nhat` nhưng vẫn chạy phần còn lại.
 
 **Còn lại / chấp nhận:**

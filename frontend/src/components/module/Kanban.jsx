@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import clsx from 'clsx';
-import { CalendarClock, CheckCircle2, Clock, Flag, MessageSquare, Plus, UserPlus, XCircle } from 'lucide-react';
-import { chuCaiDau, ngayCuaLuc, ngayVN } from '../../lib/dinhDang';
+import { CalendarClock, CheckCircle2, Clock, Flag, MessageSquare, MessagesSquare, Plus, UserPlus, XCircle } from 'lucide-react';
+import { chuCaiDau, gioNgayVN, ngayCuaLuc, ngayVN } from '../../lib/dinhDang';
 import { ketThuc, nhomHan } from '../../lib/module';
 import { ChuCai } from '../HuyHieu';
 import { kenhCua } from '../mxh/kenh';
@@ -18,6 +18,21 @@ function truoc(luc) {
 }
 
 const MAU_KENH = { facebook: 'bg-[#1877f2]/10 text-[#1877f2]', zalo: 'bg-sky-100 text-sky-600' };
+const NGUON_TEN = { facebook: 'Facebook', zalo: 'Zalo', nhap_tay: 'Nhập tay', web: 'Web' };
+
+/** Nguồn marketing của thẻ: kênh + Trang / OA đã mang lead về (050). Dùng ở cột "Nguồn" của Danh sách. */
+export function NguonLead({ b }) {
+  const k = (b.kenh || [])[0];
+  const trang = (b.trang || []).join(', ');
+  if (!k && !b.nguon) return <span className="text-slate-400">—</span>;
+  const Icon = k ? kenhCua(k).Icon : null;
+  const ten = trang || NGUON_TEN[b.nguon] || b.nguon;
+  return (
+    <span className="inline-flex max-w-[200px] items-center gap-1.5" title={[k && kenhCua(k).ten, trang].filter(Boolean).join(' · ') || ten}>
+      {Icon && <Icon className="size-3.5 shrink-0 text-slate-400" aria-hidden />}<span className="truncate">{ten}</span>
+    </span>
+  );
+}
 
 /** Biểu tượng kênh của lead (FB / Zalo), số tin khách chưa đọc nằm ở góc. */
 function HuyHieuKenh({ kenh, chuaDoc }) {
@@ -52,6 +67,7 @@ export function TheBanGhi({ b, onMo, keo }) {
             {b.uu_tien === 'cao' && mo && <Flag className="mt-0.5 size-3.5 shrink-0 fill-rose-500 text-rose-500" aria-label="Ưu tiên cao" />}
           </div>
           {sdt && <span className="so mt-0.5 block text-[12.5px] text-slate-500">{sdt}</span>}
+          {b.trang?.length > 0 && <span className="mt-0.5 block truncate text-[11px] text-slate-400" title={`Lead từ ${b.trang.join(', ')}`}>{b.trang.join(', ')}</span>}
         </div>
       </div>
       {b.gia_tri != null && <span className="so mt-2.5 block text-[15px] font-semibold tracking-tight text-slate-900">{Number(b.gia_tri).toLocaleString('vi-VN')} <span className="text-[12px] font-medium text-slate-400">đ</span></span>}
@@ -59,7 +75,9 @@ export function TheBanGhi({ b, onMo, keo }) {
         {b.han_chot && <span className={clsx('so inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium', mauHan)} title="Hạn chót">
           <CalendarClock className="size-3.5" aria-hidden />{mo && han === 'hom_nay' ? 'Hôm nay' : ngayVN(b.han_chot)}</span>}
         {b.so_binh_luan > 0 && <span className="so inline-flex items-center gap-1" title="Bình luận"><MessageSquare className="size-3.5 text-slate-400" aria-hidden />{b.so_binh_luan}</span>}
-        <span className="so inline-flex items-center gap-1" title={`Cập nhật ${ngayCuaLuc(b.cap_nhat_luc)}`}><Clock className="size-3.5 text-slate-400" aria-hidden />{truoc(b.cap_nhat_luc)}</span>
+        <span className="so inline-flex items-center gap-1" title={b.tin_cuoi_khach ? `Khách nhắn lần cuối ${gioNgayVN(b.tin_cuoi_khach)}` : `Cập nhật ${ngayCuaLuc(b.cap_nhat_luc)}`}>
+          {b.tin_cuoi_khach ? <MessagesSquare className="size-3.5 text-slate-400" aria-hidden /> : <Clock className="size-3.5 text-slate-400" aria-hidden />}
+          {truoc(b.tin_cuoi_khach || b.cap_nhat_luc)}</span>
         <span className="ml-auto">{b.phu_trach
           ? <span title={`Phụ trách: ${b.phu_trach}`}><ChuCai chu={chuCaiDau(b.phu_trach)} co="ti" /></span>
           : <span className="flex size-6 items-center justify-center rounded-full border border-dashed border-amber-400 text-amber-500" title="Chưa giao"><UserPlus className="size-3.5" aria-label="Chưa giao" /></span>}</span>
