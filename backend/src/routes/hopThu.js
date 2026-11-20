@@ -81,4 +81,19 @@ router.post('/:id/gui', async (req, res) => {
   kichTinNhan();   // gửi ngay qua Facebook / Zalo, không chờ lượt 15 giây
 });
 
+// Ẩn danh khách (356, PII-5) — KHÔNG hoàn tác. Chỉ quản trị hệ sinh thái (DB kiểm). Phải gõ đúng tên khách hiện tại để xác nhận;
+// DB ẩn danh cả bản chép ở công ty nhận, xoá nội dung tin / tên kênh, thay tiêu đề thẻ.
+router.post('/khach/:id/an-danh', async (req, res) => {
+  const p = z.object({ ly_do: z.string().trim().min(5, 'Ghi căn cứ ẩn danh (ví dụ: đơn yêu cầu xoá dữ liệu ngày …)').max(500), xac_nhan: z.string().trim() }).strict().safeParse(req.body);
+  if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });
+  if (!p.success) return res.status(400).json({ loi: p.error.issues[0].message });
+  const { data: k, error: e1 } = await req.db.from('doi_tac').select('ten').eq('id', req.params.id).maybeSingle();
+  if (e1) return traLoi(res, e1);
+  if (!k) return res.status(404).json({ loi: 'Không tìm thấy' });
+  if (p.data.xac_nhan !== k.ten) return res.status(400).json({ loi: `Gõ đúng tên khách "${k.ten}" để xác nhận` });
+  const { error } = await req.db.rpc('an_danh_khach', { p_doi_tac: req.params.id, p_ly_do: p.data.ly_do });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
 module.exports = router;

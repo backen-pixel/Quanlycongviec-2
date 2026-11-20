@@ -141,6 +141,14 @@ router.patch('/:id/khach', async (req, res) => {
   res.json({ ok: true });
 });
 
+// Lịch sử thẻ kèm tiêu đề / mô tả cũ, mới (356, PII-3): nhật ký chung (nhat_ky) không còn giá trị này; DB chỉ trả cho người xem được thẻ.
+router.get('/:id/lich-su', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('lich_su_ban_ghi', { p_ban_ghi: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json({ du_lieu: data });
+});
+
 // ── Chuyển lead Marketing chung → CRM của công ty (031) ──
 router.get('/:id/cong-ty-nhan-lead', async (req, res) => {
   if (id404(req, res)) return;
