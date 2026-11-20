@@ -18,7 +18,14 @@ const RANG_BUOC = {
   lich_toi_da_10_gio_ngay: 'Giờ làm một ngày vượt 10 giờ (Điều 105 Bộ luật Lao động)',
 };
 
+// Lỗi kết nối / CSDL chưa sẵn sàng (không phải lỗi dữ liệu của người dùng) → 503, thử lại được.
+const LOI_KET_NOI = /^(08|53|57P0)|^PGRST00[0-3]$/;
+const CAU_KET_NOI = /fetch failed|ECONNREFUSED|ECONNRESET|ETIMEDOUT|network/i;
+
 function doiLoi(error) {
+  if (!BANG_MA[error?.code] && (LOI_KET_NOI.test(error?.code || '') || (!error?.code && CAU_KET_NOI.test(error?.message || '')))) {
+    return { status: 503, loi: 'Máy chủ dữ liệu tạm thời không phản hồi, thử lại sau' };
+  }
   const rb = Object.keys(RANG_BUOC).find((k) => error?.message?.includes(k));
   if (rb) return { status: 400, loi: RANG_BUOC[rb] };
   const [status, macDinh] = BANG_MA[error?.code] || [500, 'Lỗi máy chủ'];
@@ -33,10 +40,17 @@ function traLoi(res, error) {
   return res.status(status).json({ loi });
 }
 
+/** Lỗi khi ĐỌC quyền: 42501 → 403; mọi lỗi khác → 503 (fail closed: không cho qua, không báo 500). */
+function traLoiQuyen(res, error) {
+  if (error?.code === '42501') return traLoi(res, error);
+  console.error('[supabase] đọc quyền lỗi', error);
+  return res.status(503).json({ loi: 'Không kiểm được quyền, thử lại sau' });
+}
+
 /** '' → null đệ quy một tầng (form gửi chuỗi rỗng cho ô bỏ trống). */
 function rongThanhNull(o) {
   if (!o || typeof o !== 'object') return o;
   return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v === '' ? null : v]));
 }
 
-module.exports = { doiLoi, traLoi, rongThanhNull };
+module.exports = { doiLoi, traLoi, traLoiQuyen, rongThanhNull };

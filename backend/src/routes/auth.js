@@ -4,7 +4,7 @@ const { z } = require('zod');
 const config = require('../config');
 const { supabaseMoi, supabaseCua, supabaseQuanTri } = require('../config/supabase');
 const { canDangNhap, claims } = require('../middleware/auth');
-const { traLoi } = require('../helpers/loiSupabase');
+const { traLoi, traLoiQuyen } = require('../helpers/loiSupabase');
 const { MatKhauManh } = require('../helpers/matKhau');
 
 const router = express.Router();

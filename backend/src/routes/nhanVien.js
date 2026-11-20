@@ -1,6 +1,6 @@
 const express = require('express');
 const { z } = require('zod');
-const { traLoi, rongThanhNull } = require('../helpers/loiSupabase');
+const { traLoi, traLoiQuyen, rongThanhNull } = require('../helpers/loiSupabase');
 const { taoCsv } = require('../helpers/csv');
 const taiKhoan = require('./nhanVienTaiKhoan');
 const { supabaseQuanTri } = require('../config/supabase');
@@ -137,7 +137,8 @@ router.get('/:id', async (req, res) => {
     db.from('quyen_rieng').select('cong_ty_id, quyen, pham_vi').eq('nhan_vien_id', id),
     db.rpc('xem_ho_so_ca_nhan', { p_nv: id }),
   ]);
-  const loi = nv.error || tv.error || nk.error || quanLy.error || quyenTren.error || qr.error
+  if (quyenTren.error) return traLoiQuyen(res, quyenTren.error);   // không đọc được quyền → 503
+  const loi = nv.error || tv.error || nk.error || quanLy.error || qr.error
     || (caNhan.error && caNhan.error.code !== '42501' ? caNhan.error : null);
   if (loi) return traLoi(res, loi);
   if (!nv.data) return res.status(404).json({ loi: 'Không tìm thấy' });
