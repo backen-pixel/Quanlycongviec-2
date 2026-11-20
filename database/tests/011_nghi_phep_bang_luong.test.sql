@@ -31,10 +31,10 @@ do $$ begin
   assert (select count(*) from public.ngay_le where cong_ty_id = '10000000-0000-0000-0000-000000011a01' and ngay >= '2027-01-01') = 15, 'và 15 ngày lễ mẫu 2027';
   -- Tết 2027: 04–10/02 (Chủ nhật 07/02 vốn không có công) → 4,5 công thứ Hai–thứ Bảy bị trừ
   assert public.cong_trong_khoang('10000000-0000-0000-0000-000000011a01', '2027-02-01', '2027-02-14', false)
-       - public.cong_trong_khoang('10000000-0000-0000-0000-000000011a01', '2027-02-01', '2027-02-14', true) = 5.5, 'Tết 2027 trừ 5,5 công (T5,T6,T7½,T2,T3,T4)';
-  -- 11/2026: 21 ngày T2–T6 + 4 thứ Bảy × 0,5 = 23 công; trừ lễ 24/11 (thứ Ba) = 22
-  assert public.cong_trong_khoang('10000000-0000-0000-0000-000000011a01', '2026-11-01', '2026-11-30', false) = 23, 'công chuẩn 11/2026';
-  assert public.cong_trong_khoang('10000000-0000-0000-0000-000000011a01', '2026-11-01', '2026-11-30', true) = 22, 'trừ ngày lễ';
+       - public.cong_trong_khoang('10000000-0000-0000-0000-000000011a01', '2027-02-01', '2027-02-14', true) = 6, 'Tết 2027 trừ 6 công (T5,T6,T7,T2,T3,T4; T7 chấm công như ngày thường — L4 050)';
+  -- 11/2026 (L4 050: thứ Bảy như ngày thường): 21 ngày T2–T6 + 4 thứ Bảy = 25 công; trừ lễ 24/11 (thứ Ba) = 24
+  assert public.cong_trong_khoang('10000000-0000-0000-0000-000000011a01', '2026-11-01', '2026-11-30', false) = 25, 'công chuẩn 11/2026';
+  assert public.cong_trong_khoang('10000000-0000-0000-0000-000000011a01', '2026-11-01', '2026-11-30', true) = 24, 'trừ ngày lễ';
   assert public.phep_nam_quy('20000000-0000-0000-0000-000000011a03', 2026) = 12, 'đủ năm: 12 ngày';
   assert public.phep_nam_quy('20000000-0000-0000-0000-000000011a01', 2026) = 13, 'đủ 5 năm thâm niên (từ 2020): +1';
   assert public.phep_nam_quy('20000000-0000-0000-0000-000000011a04', 2026) = 2, 'vào 16/11: 2 tháng → 2 ngày';
@@ -87,21 +87,21 @@ do $$ declare d record; v_ky uuid; p jsonb; begin
   p := (select x from jsonb_array_elements(public.xem_ky_luong('10000000-0000-0000-0000-000000011a01', '2026-11-01') -> 'phieu') x
         where x ->> 'ma_nv' = (select ma_nv from public.nhan_vien where id = '20000000-0000-0000-0000-000000011a03'));
   assert (p ->> 'nghi_khong_luong')::numeric = 0.5 and (p ->> 'nghi_co_luong')::numeric = 2, 'đếm ngày nghỉ';
-  assert (p ->> 'cong_huong_luong')::numeric = 22.5, 'công hưởng lương 22,5 / 23';
-  assert (p ->> 'luong_theo_cong')::numeric = 19565217, 'lương theo công ' || (p ->> 'luong_theo_cong');
+  assert (p ->> 'cong_huong_luong')::numeric = 24.5, 'công hưởng lương 24,5 / 25 (L4 050: T7 như ngày thường)';
+  assert (p ->> 'luong_theo_cong')::numeric = 19600000, 'lương theo công ' || (p ->> 'luong_theo_cong');
   assert (p ->> 'bh_nld')::numeric = 2100000, 'BH NLĐ 10,5%';
   assert (p ->> 'bh_dn')::numeric = 4300000 and (p ->> 'kpcd')::numeric = 400000, 'BH DN 21,5% + KPCĐ 2%';
-  assert (p ->> 'thue_tncn')::numeric = 98261, 'thuế ' || (p ->> 'thue_tncn');
-  assert (p ->> 'thuc_linh')::numeric = 17366956, 'thực lĩnh ' || (p ->> 'thuc_linh');
+  assert (p ->> 'thue_tncn')::numeric = 100000, 'thuế ' || (p ->> 'thue_tncn');
+  assert (p ->> 'thuc_linh')::numeric = 17400000, 'thực lĩnh ' || (p ->> 'thuc_linh');
 
   perform public.sua_phieu_luong((p ->> 'id')::uuid, '{"thuong": 1000000}');
   p := (select x from jsonb_array_elements(public.xem_ky_luong('10000000-0000-0000-0000-000000011a01', '2026-11-01') -> 'phieu') x
         where x ->> 'id' = p ->> 'id');
-  assert (p ->> 'thue_tncn')::numeric = 148261 and (p ->> 'thuc_linh')::numeric = 18316956, 'thưởng chịu thuế ' || (p ->> 'thuc_linh');
+  assert (p ->> 'thue_tncn')::numeric = 150000 and (p ->> 'thuc_linh')::numeric = 18350000, 'thưởng chịu thuế ' || (p ->> 'thuc_linh');
 
   p := (select x from jsonb_array_elements(public.xem_ky_luong('10000000-0000-0000-0000-000000011a01', '2026-11-01') -> 'phieu') x
         where x ->> 'ma_nv' = (select ma_nv from public.nhan_vien where id = '20000000-0000-0000-0000-000000011a04'));
-  assert (p ->> 'cong_lam_viec')::numeric = 12, 'vào giữa tháng: 12 công từ 16/11';
+  assert (p ->> 'cong_lam_viec')::numeric = 13, 'vào giữa tháng: 13 công từ 16/11 (T2–T7, trừ CN 22 và 29)';
   assert p -> 'canh_bao' ? 'Chưa có lương thoả thuận', 'cảnh báo thiếu lương';
 
   perform pg_temp.la('00000000-0000-0000-0000-000000011a01');   -- 050: quản trị HST chốt

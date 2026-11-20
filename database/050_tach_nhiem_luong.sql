@@ -13,9 +13,14 @@
 --          mỗi lần dùng ghi nhat_ky 'TINH_LAI_HO_SO'). Kỳ chưa từng chốt: cờ true vẫn chạy bình thường (đã luôn lấy hồ sơ mới).
 --   LUONG-2 ngưỡng 14 ngày làm việc đếm cả ngày làm việc TRƯỚC ngày vào và SAU ngày nghỉ / hết vị trí trong tháng, cộng nghỉ không
 --          hưởng lương (không lương, ốm đau, thai sản). Quy tắc dẫn lại đúng như chú thích ở 012: "không đóng khi nghỉ không hưởng
---          lương từ 14 ngày làm việc trở lên trong tháng". CẦN KẾ TOÁN XÁC NHẬN: (i) ngày trước khi vào / sau khi nghỉ có tính là
---          "không làm việc" cho ngưỡng 14 không; (ii) BHYT có theo cùng ngưỡng không (hiện theo cả BHXH / BHYT / BHTN như nhánh cũ);
---          (iii) người chuyển công ty giữa tháng: mỗi công ty chỉ thấy phần của mình.
+--          lương từ 14 ngày làm việc trở lên trong tháng". ANH HÙNG ĐÃ TRẢ LỜI 20/11 (L1–L4):
+--          L1 ngày trước khi vào / sau khi nghỉ TÍNH vào ngưỡng 14 (PM quyết theo tứ hợp). L2 BHYT dùng chung ngưỡng 14 với BHXH / BHTN, cả
+--          phần NLĐ và DN (tháng không đóng BHXH thì không đóng BHYT do công ty tính lương; nghỉ ốm / thai sản do cơ quan BHXH đóng nằm
+--          ngoài phiếu lương; kế toán soát lại ở lần chạy thật đầu tiên). L3 (anh quyết) chuyển công ty giữa tháng: đóng BH CẢ THÁNG ở
+--          công ty CŨ. "Chuyển" = dòng thanh_vien ở công ty A kết thúc trong tháng (không phải ngày cuối tháng) VÀ cùng người có dòng ở
+--          công ty B cùng HST bắt đầu đúng ngày hôm sau. Ở A: các ngày sau khi rời A không tính là "không làm việc", mức đóng đủ tháng
+--          (lương theo công vẫn theo ngày thực làm); ở B: không đóng BH tháng đó, có cảnh báo. L4 (anh quyết) thứ Bảy chấm công như ngày
+--          thường: lịch mặc định {0,1,1,1,1,1,1}; ngưỡng 14 đếm theo NGÀY làm việc (ngày có cong_ngay > 0 và không phải ngày lễ = 1 ngày).
 --   LUONG-3 chot_ky_luong từ chối khi dữ liệu nguồn đổi sau ky_luong.tinh_luc (đơn nghỉ duyệt / huỷ, hồ sơ riêng / người phụ thuộc /
 --          ngày vào, vị trí thanh_vien của công ty): "bấm Tính lại trước khi chốt". duyet_don_nghi / huy_don_nghi khoá ky_luong
 --          (FOR SHARE) trước khi kiểm thang_da_chot, chốt khoá FOR UPDATE nên hai bên không lọt vào nhau. Cột mới: ky_luong.lan_chot_dau_luc,
@@ -31,6 +36,33 @@ update public.ky_luong k set lan_chot_dau_luc = coalesce(
 where k.trang_thai = 'da_chot' or k.chot_luc is not null
    or exists (select 1 from public.nhat_ky n where n.bang = 'ky_luong' and n.ban_ghi_id = k.id::text and n.hanh_dong in ('CHOT', 'MO_CHOT'));
 alter table public.don_nghi add column huy_luc timestamptz;                         -- thời điểm huỷ (LUONG-3)
+
+-- ═════════════ 0b. L4: thứ Bảy chấm công như ngày thường ═════════════
+alter table public.lich_lam_viec alter column cong_ngay set default '{0,1,1,1,1,1,1}';
+-- công ty còn đúng lịch mặc định cũ thì sang mặc định mới (lịch tự cấu hình khác giữ nguyên; bỏ qua nếu vượt 48 giờ/tuần theo giờ làm riêng)
+update public.lich_lam_viec set cong_ngay = '{0,1,1,1,1,1,1}'
+where cong_ngay = '{0,1,1,1,1,1,0.5}'::numeric[]
+  and (extract(epoch from gio_ra - gio_vao) / 3600 - nghi_trua_phut / 60.0) * 6 <= 48;
+
+-- cong_trong_khoang: thân hàm 011 với lịch dự phòng mới (công ty chưa có dòng lịch)
+create or replace function public.cong_trong_khoang(p_cong_ty uuid, p_tu date, p_den date, p_tru_le boolean) returns numeric
+language sql stable security definer set search_path = '' as $$
+  select coalesce(sum(l.cn[extract(dow from d)::int + 1]), 0)
+  from generate_series(p_tu, p_den, interval '1 day') d
+  cross join (select coalesce((select cong_ngay from public.lich_lam_viec where cong_ty_id = p_cong_ty), '{0,1,1,1,1,1,1}') as cn) l
+  where p_den >= p_tu
+    and (not p_tru_le or not exists (select 1 from public.ngay_le where cong_ty_id = p_cong_ty and ngay = d::date))
+$$;
+
+-- Số NGÀY làm việc trong [p_tu, p_den]: ngày có cong_ngay > 0 và không phải ngày lễ tính 1 ngày (cho ngưỡng 14, L4). Nội bộ.
+create function public.ngay_lam_viec_trong_khoang(p_cong_ty uuid, p_tu date, p_den date) returns int
+language sql stable security definer set search_path = '' as $$
+  select count(*)::int
+  from generate_series(p_tu, p_den, interval '1 day') d
+  cross join (select coalesce((select cong_ngay from public.lich_lam_viec where cong_ty_id = p_cong_ty), '{0,1,1,1,1,1,1}') as cn) l
+  where p_den >= p_tu and l.cn[extract(dow from d)::int + 1] > 0
+    and not exists (select 1 from public.ngay_le where cong_ty_id = p_cong_ty and ngay = d::date)
+$$;
 
 -- ═════════════ 1. Hàm phụ ═════════════
 -- Người gọi là quản trị HST của HST chứa nhân viên p_nv. Nội bộ.
@@ -250,7 +282,7 @@ declare
   v_nen numeric; v_nen_bhxh numeric; v_nen_bhtn numeric; v_bh_nld numeric := 0; v_bh_dn numeric := 0; v_kpcd numeric := 0; v_dp numeric := 0;
   v_tnld numeric; v_bhtn boolean; v_an numeric; v_an_vuot numeric; v_htn numeric; v_thu numeric;
   v_npt int; v_cach text; v_tnct numeric; v_thue numeric; v_cb text[] := '{}';
-  v_chup jsonb; v_khong_lv numeric;
+  v_chup jsonb; v_khong_lv numeric; v_chuyen_di boolean := false; v_chuyen_den boolean := false; v_cty_cu text; w_den_bh date;
 begin
   select * into k from public.ky_luong where id = p_ky;
   v_cuoi := (k.thang + interval '1 month - 1 day')::date;
@@ -304,15 +336,32 @@ begin
   v_ltc := round(coalesce(rt.luong, 0) * v_hl / k.cong_chuan);
 
   -- 050 LUONG-2: số ngày làm việc không làm = ngày làm việc ngoài khoảng [vào, nghỉ / hết vị trí] của tháng + nghỉ không hưởng lương
-  v_khong_lv := public.cong_trong_khoang(k.cong_ty_id, k.thang, v_cuoi, true)
-              - case when w_den >= w_tu then public.cong_trong_khoang(k.cong_ty_id, w_tu, w_den, true) else 0 end
+  -- L4: đếm theo NGÀY làm việc (thứ Bảy như ngày thường). L3: người CHUYỂN đi (dòng ở công ty này hết giữa tháng, cùng người có dòng
+  -- ở công ty khác cùng HST bắt đầu đúng ngày hôm sau) vẫn đóng cả tháng ở đây → ngày sau khi rời không tính là "không làm việc".
+  select exists (select 1 from public.thanh_vien a join public.thanh_vien b on b.nhan_vien_id = a.nhan_vien_id and b.cong_ty_id <> a.cong_ty_id
+                   and b.tu_ngay = a.den_ngay + 1
+                 join public.cong_ty ca on ca.id = a.cong_ty_id join public.cong_ty cb on cb.id = b.cong_ty_id and cb.he_sinh_thai_id = ca.he_sinh_thai_id
+                 where a.nhan_vien_id = p_nv and a.cong_ty_id = k.cong_ty_id and a.den_ngay >= k.thang and a.den_ngay < v_cuoi)
+    into v_chuyen_di;
+  -- L3: người chuyển ĐẾN (dòng ở công ty này bắt đầu giữa tháng, đúng ngày sau khi dòng ở công ty khác cùng HST hết) → BH đã đóng ở công ty cũ
+  select cc.ten into v_cty_cu
+  from public.thanh_vien b join public.thanh_vien a on a.nhan_vien_id = b.nhan_vien_id and a.cong_ty_id <> b.cong_ty_id and a.den_ngay = b.tu_ngay - 1
+    join public.cong_ty cc on cc.id = a.cong_ty_id join public.cong_ty cb on cb.id = b.cong_ty_id and cb.he_sinh_thai_id = cc.he_sinh_thai_id
+  where b.nhan_vien_id = p_nv and b.cong_ty_id = k.cong_ty_id and b.tu_ngay > k.thang and b.tu_ngay <= v_cuoi
+  order by b.tu_ngay desc limit 1;
+  v_chuyen_den := v_cty_cu is not null;
+  w_den_bh := case when v_chuyen_di then v_cuoi else w_den end;
+  v_khong_lv := public.ngay_lam_viec_trong_khoang(k.cong_ty_id, k.thang, v_cuoi)
+              - case when w_den_bh >= w_tu then public.ngay_lam_viec_trong_khoang(k.cong_ty_id, w_tu, w_den_bh) else 0 end
               + v_kl;
 
   -- Bảo hiểm bắt buộc: không đóng khi không làm việc và không hưởng lương từ 14 ngày làm việc trở lên trong tháng
-  -- (đúng quy tắc chú thích ở 012; CẦN KẾ TOÁN XÁC NHẬN: ngày trước khi vào / sau khi nghỉ có tính vào 14 ngày không; BHYT có theo cùng ngưỡng không)
+  -- (quy tắc chú thích ở 012; anh Hùng 20/11: L1 ngày trước vào / sau nghỉ tính vào 14 ngày; L2 BHYT chung ngưỡng với BHXH / BHTN; L3 chuyển công ty → công ty cũ đóng)
   v_nen := coalesce(rt.muc_dong_bhxh, 0);
   v_bhtn := not coalesce(rt.lao_dong_nuoc_ngoai, false);   -- lao động nước ngoài không thuộc diện BHTN
-  if v_khong_lv >= 14 then
+  if v_chuyen_den then
+    v_cb := array_append(v_cb, 'Chuyển từ ' || v_cty_cu || ' giữa tháng: bảo hiểm tháng này đóng ở công ty cũ');
+  elsif v_khong_lv >= 14 then
     v_cb := array_append(v_cb, 'Không làm việc và không hưởng lương từ 14 ngày làm việc (chưa vào / đã nghỉ / nghỉ không lương): không đóng bảo hiểm tháng này');
   elsif v_hl > 0 then
     v_nen_bhxh := least(v_nen, 20 * bh.luong_co_so);
@@ -497,7 +546,7 @@ end $$;
 
 -- ═════════════ 7. Quyền thực thi ═════════════
 -- nội bộ + trigger: client không gọi trực tiếp
-revoke execute on function public.la_quan_tri_hst_cua_nv(uuid), public.ghi_nhat_ky_tien(), public.chan_tu_sua_nhan_vien(),
+revoke execute on function public.ngay_lam_viec_trong_khoang(uuid, date, date), public.la_quan_tri_hst_cua_nv(uuid), public.ghi_nhat_ky_tien(), public.chan_tu_sua_nhan_vien(),
   public.tinh_lai_phieu(uuid, uuid, boolean) from public, anon, authenticated;
 -- hàm người dùng (create or replace giữ nguyên quyền cũ; tinh_ky_luong vừa tạo lại)
 revoke execute on function public.tinh_ky_luong(uuid, date, boolean) from public, anon;

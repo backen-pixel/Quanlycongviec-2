@@ -1,7 +1,8 @@
--- Kiểm 050 (LUONG-2): ngưỡng 14 ngày làm việc không làm / không hưởng lương đếm cả ngày TRƯỚC khi vào và SAU khi nghỉ trong tháng
--- (không chỉ đơn nghỉ). Tháng 10/2026 (lịch mặc định: T2–T6 = 1 công, T7 = 0,5, không có ngày lễ; 24,5 công, 01/10 là thứ Năm). ROLLBACK.
---   vào 20/10: 14,5 công trước ngày vào → không đóng · nghỉ việc 05/10: 21 công sau → không đóng · vào 10/10: 7,5 công → vẫn đóng
---   vào 14/10 + đơn không lương 15–20/10: 10 + 4,5 = 14,5 → không đóng · ranh giới: đơn không lương 05–20/10 = 13 (đóng), 05–21/10 = 14 (không đóng)
+-- Kiểm 050 (LUONG-2, L1, L2, L4): ngưỡng 14 NGÀY làm việc không làm / không hưởng lương đếm cả ngày TRƯỚC khi vào và SAU khi nghỉ trong tháng
+-- (không chỉ đơn nghỉ). Tháng 10/2026, lịch mặc định mới (T2–T7 = 1 ngày, CN nghỉ, không có ngày lễ; 27 ngày làm việc; 01/10 là thứ Năm). ROLLBACK.
+--   vào 20/10: 16 ngày trước → không đóng · nghỉ việc 05/10: 23 ngày sau → không đóng · vào 10/10: 8 ngày → vẫn đóng
+--   vào 14/10 + đơn không lương 15–20/10 (5 ngày): 11 + 5 = 16 → không đóng · ranh giới: không lương 05–19/10 = 13 (đóng), 05–20/10 = 14 (không đóng)
+--   L2: BHYT chung ngưỡng với BHXH / BHTN: NLĐ 10,5% = 8 + 1,5 (BHYT) + 1; DN 21,5% gồm BHYT 3% → khi >= 14 cả hai về 0, khi < 14 đủ.
 begin;
 
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
@@ -13,8 +14,8 @@ create function pg_temp.ph(p_nv uuid) returns jsonb language sql as $$
   where x ->> 'ma_nv' = (select ma_nv from public.nhan_vien where id = p_nv)
 $$;
 
--- 01 NS nhân sự · 02 vào 20/10 · 03 nghỉ việc 05/10 · 04 vào 10/10 · 05 cả tháng · 06 đơn không lương 05–23/10 (16 công)
--- 07 vào 14/10 + không lương 15–20/10 · 08 không lương 05–20/10 (13) · 09 không lương 05–21/10 (14)
+-- 01 NS nhân sự · 02 vào 20/10 · 03 nghỉ việc 05/10 · 04 vào 10/10 · 05 cả tháng · 06 đơn không lương 05–23/10 (17 ngày)
+-- 07 vào 14/10 + không lương 15–20/10 · 08 không lương 05–19/10 (13) · 09 không lương 05–20/10 (14)
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000050c01', 'u50c@t.local');
 insert into public.he_sinh_thai (id, ma, ten) values ('30000000-0000-0000-0000-000000050c01', 'h-050c', 'H50C');
 insert into public.cong_ty (id, he_sinh_thai_id, ma, ten, vung_luong) values
@@ -34,13 +35,13 @@ from generate_series(1, 9) n;
 insert into public.nhan_vien_rieng_tu (nhan_vien_id, luong, muc_dong_bhxh)
 select ('20000000-0000-0000-0000-000000050c' || lpad(n::text, 2, '0'))::uuid, 10000000, 10000000 from generate_series(1, 9) n;
 insert into public.don_nghi (nhan_vien_id, cong_ty_id, loai, tu_ngay, den_ngay, so_ngay, trang_thai) values
-  ('20000000-0000-0000-0000-000000050c06', '10000000-0000-0000-0000-000000050c01', 'khong_luong', '2026-10-05', '2026-10-23', 16, 'da_duyet'),
-  ('20000000-0000-0000-0000-000000050c07', '10000000-0000-0000-0000-000000050c01', 'khong_luong', '2026-10-15', '2026-10-20', 4.5, 'da_duyet'),
-  ('20000000-0000-0000-0000-000000050c08', '10000000-0000-0000-0000-000000050c01', 'khong_luong', '2026-10-05', '2026-10-20', 13, 'da_duyet'),
-  ('20000000-0000-0000-0000-000000050c09', '10000000-0000-0000-0000-000000050c01', 'khong_luong', '2026-10-05', '2026-10-21', 14, 'da_duyet');
+  ('20000000-0000-0000-0000-000000050c06', '10000000-0000-0000-0000-000000050c01', 'khong_luong', '2026-10-05', '2026-10-23', 17, 'da_duyet'),
+  ('20000000-0000-0000-0000-000000050c07', '10000000-0000-0000-0000-000000050c01', 'khong_luong', '2026-10-15', '2026-10-20', 5, 'da_duyet'),
+  ('20000000-0000-0000-0000-000000050c08', '10000000-0000-0000-0000-000000050c01', 'khong_luong', '2026-10-05', '2026-10-19', 13, 'da_duyet'),
+  ('20000000-0000-0000-0000-000000050c09', '10000000-0000-0000-0000-000000050c01', 'khong_luong', '2026-10-05', '2026-10-20', 14, 'da_duyet');
 
 do $$ begin
-  assert public.cong_trong_khoang('10000000-0000-0000-0000-000000050c01', '2026-10-01', '2026-10-31', true) = 24.5, 'nền: 10/2026 có 24,5 công';
+  assert public.cong_trong_khoang('10000000-0000-0000-0000-000000050c01', '2026-10-01', '2026-10-31', true) = 27, 'nền: 10/2026 có 27 công (T7 như ngày thường)';
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000050c01');
 do $$ declare p jsonb; begin
@@ -50,7 +51,7 @@ do $$ declare p jsonb; begin
   p := pg_temp.ph('20000000-0000-0000-0000-000000050c05');
   assert (p ->> 'bh_nld')::numeric = 1050000 and (p ->> 'bh_dn')::numeric = 2150000, 'cả tháng: đóng đủ';
 
-  -- vào ngày 20: 14,5 công trước ngày vào → không đóng
+  -- vào ngày 20: 16 ngày trước ngày vào → không đóng
   p := pg_temp.ph('20000000-0000-0000-0000-000000050c02');
   assert (p ->> 'bh_nld')::numeric = 0 and (p ->> 'bh_dn')::numeric = 0 and (p ->> 'kpcd')::numeric = 0,
          'vào ngày 20/10: không đóng BH (thấy NLĐ ' || (p ->> 'bh_nld') || ', DN ' || (p ->> 'bh_dn') || ')';
@@ -65,17 +66,17 @@ do $$ declare p jsonb; begin
   p := pg_temp.ph('20000000-0000-0000-0000-000000050c04');
   assert (p ->> 'bh_nld')::numeric = 1050000 and (p ->> 'bh_dn')::numeric > 0, 'vào ngày 10/10: vẫn đóng BH';
 
-  -- nhánh cũ: đơn không lương 16 công → không đóng (không đổi)
+  -- nhánh cũ: đơn không lương 17 ngày → không đóng (không đổi)
   p := pg_temp.ph('20000000-0000-0000-0000-000000050c06');
-  assert (p ->> 'bh_nld')::numeric = 0 and (p ->> 'bh_dn')::numeric = 0, 'không lương 16 công: không đóng BH';
+  assert (p ->> 'bh_nld')::numeric = 0 and (p ->> 'bh_dn')::numeric = 0, 'không lương 17 ngày: không đóng BH';
 
-  -- cộng gộp: 10 công trước ngày vào + 4,5 công không lương = 14,5 → không đóng
+  -- cộng gộp: 11 ngày trước ngày vào + 5 ngày không lương = 16 → không đóng
   p := pg_temp.ph('20000000-0000-0000-0000-000000050c07');
-  assert (p ->> 'bh_nld')::numeric = 0 and (p ->> 'bh_dn')::numeric = 0, 'vào 14/10 + không lương 4,5 công: không đóng BH';
+  assert (p ->> 'bh_nld')::numeric = 0 and (p ->> 'bh_dn')::numeric = 0, 'vào 14/10 + không lương 5 ngày: không đóng BH';
 
-  -- ranh giới 13 / 14 công
-  assert (pg_temp.ph('20000000-0000-0000-0000-000000050c08') ->> 'bh_nld')::numeric > 0, '13 công không lương: vẫn đóng';
-  assert (pg_temp.ph('20000000-0000-0000-0000-000000050c09') ->> 'bh_nld')::numeric = 0, '14 công không lương: không đóng';
+  -- ranh giới 13 / 14 ngày
+  assert (pg_temp.ph('20000000-0000-0000-0000-000000050c08') ->> 'bh_nld')::numeric > 0, '13 ngày không lương: vẫn đóng';
+  assert (pg_temp.ph('20000000-0000-0000-0000-000000050c09') ->> 'bh_nld')::numeric = 0, '14 ngày không lương: không đóng';
 end $$;
 reset role;
 
