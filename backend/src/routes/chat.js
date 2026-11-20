@@ -3,6 +3,7 @@ const express = require('express');
 const { z } = require('zod');
 const config = require('../config');
 const { traLoi } = require('../helpers/loiSupabase');
+const { traMangCoTran, quaLon } = require('../helpers/danhSach');
 
 const router = express.Router();
 const Uuid = z.string().uuid();
@@ -21,9 +22,9 @@ router.get('/', async (req, res) => {
 // Người nhắn được: đồng nghiệp mình xem được hồ sơ (RLS nhan_vien.xem), còn làm việc.
 router.get('/nguoi', async (req, res) => {
   const { data, error } = await req.db.from('nhan_vien').select('id, ho_ten, ma_nv')
-    .is('da_an_danh_luc', null).neq('trang_thai', 'nghi_viec').order('ho_ten').limit(2000);
+    .is('da_an_danh_luc', null).neq('trang_thai', 'nghi_viec').order('ho_ten').limit(2001);
   if (error) return traLoi(res, error);
-  res.json(data);
+  traMangCoTran(res, data, 2000);
 });
 
 router.post('/truc-tiep', async (req, res) => {

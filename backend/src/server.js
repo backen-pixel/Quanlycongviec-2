@@ -19,7 +19,7 @@ app.use(helmet({ contentSecurityPolicy: { directives: {
   'img-src': ["'self'", 'data:', 'blob:', 'https:'],
   'connect-src': ["'self'", supa.origin, `wss://${supa.host}`],
 } } }));
-app.use(cors({ origin: config.corsOrigins }));
+app.use(cors({ origin: config.corsOrigins, exposedHeaders: ['X-Da-Cat', 'X-Tran-Dong'] }));
 app.use(compression());
 // Webhook mạng xã hội: trước express.json vì kiểm chữ ký cần body gốc; không qua đăng nhập (xác thực bằng chữ ký)
 app.use('/api/webhooks', require('./routes/webhook').taoRouter());

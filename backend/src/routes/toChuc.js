@@ -3,6 +3,7 @@ const express = require('express');
 const { z } = require('zod');
 const { traLoi } = require('../helpers/loiSupabase');
 const { taoCsv } = require('../helpers/csv');
+const TRAN_NGUOI = 5000;
 
 const router = express.Router();
 const Ten = z.string().trim().min(1, 'Tên không được trống').max(200);
@@ -19,15 +20,17 @@ router.get('/cay', async (req, res) => {
     db.from('chuc_danh').select('id, ma, ten, nhom, thu_tu, cong_ty_id, dang_hoat_dong').order('thu_tu').order('ten'),
     // người đang làm mình xem được (RLS nhan_vien.xem) — dựng sơ đồ quản lý 6 cấp ở web
     db.from('v_nhan_vien').select('id, ho_ten, cong_ty_id, phong_ban_id, khu_vuc_id, chuc_danh_id, vai_tro, quan_ly_id')
-      .eq('con_lam', true).neq('trang_thai', 'nghi_viec').limit(5000),
+      .eq('con_lam', true).neq('trang_thai', 'nghi_viec').limit(TRAN_NGUOI + 1),
     // quản lý HST: RLS chỉ cho quản trị HST (và chính người đó) thấy
     db.from('quan_tri_he_sinh_thai').select('he_sinh_thai_id, nhan_vien_id, nv:nhan_vien(ho_ten)'),
   ]);
   const loi = [hst, ct, pb, kv, cd, nv, qt].find((r) => r.error)?.error;
   if (loi) return traLoi(res, loi);
+  const daCat = nv.data.length > TRAN_NGUOI;  // vượt trần: báo da_cat, không cắt im (K11)
+  if (daCat) nv.data = nv.data.slice(0, TRAN_NGUOI);
   const dem = {}; // số người đang làm theo từng nút
   for (const r of nv.data) for (const k of [r.cong_ty_id, r.phong_ban_id, r.khu_vuc_id, r.chuc_danh_id]) if (k) dem[k] = (dem[k] || 0) + 1;
-  res.json({ he_sinh_thai: hst.data, cong_ty: ct.data, phong_ban: pb.data, khu_vuc: kv.data, chuc_danh: cd.data, so_nguoi: dem,
+  res.json({ he_sinh_thai: hst.data, cong_ty: ct.data, phong_ban: pb.data, khu_vuc: kv.data, chuc_danh: cd.data, so_nguoi: dem, da_cat: daCat,
     nguoi: nv.data.map(({ chuc_danh_id: _, ...r }) => r),
     quan_tri_hst: qt.data.map((r) => ({ he_sinh_thai_id: r.he_sinh_thai_id, nhan_vien_id: r.nhan_vien_id, ho_ten: r.nv?.ho_ten })) });
 });

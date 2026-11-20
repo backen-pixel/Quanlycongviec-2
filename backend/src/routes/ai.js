@@ -198,14 +198,17 @@ router.get('/tinh-trang', async (req, res) => {
   res.json({ san_sang: true, con_lai: data.con_lai, mo_hinh: MO_HINH });
 });
 
+const TRAN_SU_DUNG = 20000;
 // Sử dụng tháng này (RLS: người có "Sửa cơ cấu tổ chức" thấy cả công ty, người khác thấy lượt của mình).
 router.get('/su-dung', async (req, res) => {
   const ct = z.string().uuid().safeParse(req.query.cong_ty_id);
   if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
   const dauThang = new Date(new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).slice(0, 8) + '01T00:00:00+07:00');
   const { data, error } = await req.db.from('ai_su_dung').select('nhan_vien_id, token_vao, token_ra, cache_doc, cache_ghi, loi')
-    .eq('cong_ty_id', ct.data).gte('luc', dauThang.toISOString()).limit(20000);
+    .eq('cong_ty_id', ct.data).gte('luc', dauThang.toISOString()).limit(TRAN_SU_DUNG + 1);
   if (error) return traLoi(res, error);
+  const daCat = data.length > TRAN_SU_DUNG;  // tổng token chỉ đúng khi không cắt: báo da_cat (K11)
+  if (daCat) data.length = TRAN_SU_DUNG;
   const theo = {};
   let tong = 0;
   for (const r of data) {
@@ -216,7 +219,7 @@ router.get('/su-dung', async (req, res) => {
   }
   const ids = Object.keys(theo);
   const ten = ids.length ? (await req.db.from('nhan_vien').select('id, ho_ten').in('id', ids)).data || [] : [];
-  res.json({ tong_token: tong, so_luot: data.length, so_loi: data.filter((r) => r.loi).length,
+  res.json({ da_cat: daCat, tong_token: tong, so_luot: data.length, so_loi: data.filter((r) => r.loi).length,
     theo_nguoi: ids.map((id) => ({ ho_ten: ten.find((x) => x.id === id)?.ho_ten || '—', ...theo[id] })).sort((a, b) => b.token - a.token).slice(0, 10) });
 });
 

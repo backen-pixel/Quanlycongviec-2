@@ -1,6 +1,7 @@
 const express = require('express');
 const { z } = require('zod');
 const { traLoi, traLoiQuyen, rongThanhNull } = require('../helpers/loiSupabase');
+const { traMangCoTran, quaLon } = require('../helpers/danhSach');
 const { taoCsv } = require('../helpers/csv');
 const taiKhoan = require('./nhanVienTaiKhoan');
 const { supabaseQuanTri } = require('../config/supabase');
@@ -76,8 +77,10 @@ router.get('/xuat', async (req, res) => {
   let q = truyVan(req.db, p.data);
   const ids = String(req.query.ids || '').split(',').filter((x) => Uuid.safeParse(x).success);
   if (ids.length) q = q.in('id', ids);
-  const { data, error } = await q.limit(5000);
+  const TRAN_XUAT = 5000;
+  const { data, error } = await q.limit(TRAN_XUAT + 1);
   if (error) return traLoi(res, error);
+  if (quaLon(res, data, TRAN_XUAT)) return; // CSV không được thiếu dòng âm thầm
   res.set('Content-Type', 'text/csv; charset=utf-8');
   res.set('Content-Disposition', `attachment; filename="nhan-vien-${new Date().toISOString().slice(0, 10)}.csv"`);
   res.send(taoCsv(COT_CSV, data));

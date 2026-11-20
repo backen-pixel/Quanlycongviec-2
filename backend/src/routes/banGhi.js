@@ -2,6 +2,7 @@
 const express = require('express');
 const { z } = require('zod');
 const { traLoi } = require('../helpers/loiSupabase');
+const { traMangCoTran, quaLon } = require('../helpers/danhSach');
 
 const router = express.Router();
 const Uuid = z.string().uuid();
@@ -27,14 +28,16 @@ router.get('/module', async (req, res) => {
   res.json(data.map(({ cong_ty_module: _, ...m }) => ({ ...m, buoc: m.buoc.filter((b) => b.dang_hoat_dong).sort((a, b) => a.thu_tu - b.thu_tu) })));
 });
 
+const TRAN_NGUOI = 1000;
+const TRAN_DS_BAN_GHI = 5000; // khớp hàm SQL ds_ban_ghi (362): trả tối đa trần + 1 dòng
 // Người chọn được làm phụ trách / tham gia: đồng nghiệp mình xem được (RLS nhan_vien.xem) còn làm việc ở công ty.
 router.get('/nguoi', async (req, res) => {
   const ct = Uuid.safeParse(req.query.cong_ty_id);
   if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
   const { data, error } = await req.db.from('v_nhan_vien').select('id, ho_ten, ma_nv')
-    .eq('cong_ty_id', ct.data).neq('trang_thai', 'nghi_viec').order('ho_ten').limit(1000);
+    .eq('cong_ty_id', ct.data).neq('trang_thai', 'nghi_viec').order('ho_ten').limit(TRAN_NGUOI + 1);
   if (error) return traLoi(res, error);
-  res.json(data);
+  traMangCoTran(res, data, TRAN_NGUOI);
 });
 
 router.get('/', async (req, res) => {
@@ -42,7 +45,7 @@ router.get('/', async (req, res) => {
   if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty hoặc module' });
   const { data, error } = await req.db.rpc('ds_ban_ghi', { p_cong_ty: p.data.cong_ty_id, p_module: p.data.module_id });
   if (error) return traLoi(res, error);
-  res.json(data);
+  traMangCoTran(res, data, TRAN_DS_BAN_GHI);
 });
 
 const Truong = {

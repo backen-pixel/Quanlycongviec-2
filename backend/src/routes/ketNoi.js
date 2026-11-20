@@ -15,6 +15,7 @@ const express = require('express');
 const { z } = require('zod');
 const config = require('../config');
 const { traLoi, traLoiQuyen } = require('../helpers/loiSupabase');
+const TRAN_HOI_THOAI = 50;
 const { maHoa, giaiMa } = require('../helpers/maHoa');
 const { taoGraph } = require('../helpers/facebookGraph');
 const { taoZalo, docTokenZalo, ghiTokenZalo } = require('../helpers/zaloApi');
@@ -312,13 +313,17 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
     if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
     const h = await req.db.from('kh_hoi_thoai')
       .select('id, tin_cuoi_luc, tin_cuoi_khach, ban_ghi_id, doi_tac(ten, sdt, trung_voi_doi_tac_id, an_danh_luc), the:ban_ghi(so, tieu_de, ket_thuc_luc)')
-      .eq('cong_ty_id', ct.data).order('tin_cuoi_luc', { ascending: false, nullsFirst: false }).limit(50);
+      .eq('cong_ty_id', ct.data).order('tin_cuoi_luc', { ascending: false, nullsFirst: false }).limit(TRAN_HOI_THOAI + 1);
     if (h.error) return traLoi(res, h.error);
+    const daCatHt = h.data.length > TRAN_HOI_THOAI;  // vượt trần: báo header, không cắt im (K11)
+    if (daCatHt) h.data = h.data.slice(0, TRAN_HOI_THOAI);
     const ids = h.data.map((x) => x.id);
     const t = ids.length ? await req.db.from('kh_tin_nhan').select('hoi_thoai_id, chieu, noi_dung, tep, luc').in('hoi_thoai_id', ids).order('luc', { ascending: false }).limit(500) : { data: [] };
     if (t.error) return traLoi(res, t.error);
     const cuoi = {};
     for (const x of t.data) cuoi[x.hoi_thoai_id] ||= x;   // đã sắp mới → cũ: dòng đầu là tin cuối
+    res.set('X-Tran-Dong', String(TRAN_HOI_THOAI));
+    if (daCatHt) res.set('X-Da-Cat', '1');
     res.json(h.data.map((x) => ({ ...x, tin_cuoi: cuoi[x.id] || null })));
   });
 

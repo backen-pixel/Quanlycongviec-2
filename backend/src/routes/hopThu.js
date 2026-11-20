@@ -2,6 +2,7 @@
 const express = require('express');
 const { z } = require('zod');
 const { traLoi } = require('../helpers/loiSupabase');
+const { traMangCoTran, quaLon } = require('../helpers/danhSach');
 const { kichTinNhan } = require('../luong/thoChayNen');
 
 const router = express.Router();
@@ -17,7 +18,7 @@ router.get('/', async (req, res) => {
   const { data, error } = await req.db.rpc('hop_thu', { p_cong_ty: p.data.cong_ty_id, p_tim: p.data.tim || null, p_chua_doc: p.data.chua_doc === '1',
     p_kenh: p.data.kenh ?? null, p_ket_noi: p.data.ket_noi_id ?? null, p_cong_ty_nhan: p.data.cong_ty_nhan_id ?? null, p_lead: p.data.lead ?? null });
   if (error) return traLoi(res, error);
-  res.json(data);
+  traMangCoTran(res, data, 100); // hàm SQL hop_thu (362) trả tối đa 101 dòng
 });
 
 // Thông số hộp thư (044): tổng / chưa đọc / có lead / chờ / có tên / có SĐT / hôm nay + theo Trang, theo công ty
