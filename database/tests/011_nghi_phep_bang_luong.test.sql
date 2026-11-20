@@ -23,6 +23,8 @@ insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay) value
   ('20000000-0000-0000-0000-000000011a03', '10000000-0000-0000-0000-000000011a01', 'nhan_vien', '2024-01-01'),
   ('20000000-0000-0000-0000-000000011a04', '10000000-0000-0000-0000-000000011a01', 'nhan_vien', '2026-11-16');
 insert into public.nhan_vien_rieng_tu (nhan_vien_id, luong, muc_dong_bhxh) values ('20000000-0000-0000-0000-000000011a03', 20000000, 20000000);
+-- 050: nhân sự có phiếu và đã sửa phiếu không tự chốt được → quản trị HST (11-QT) chốt
+insert into public.quan_tri_he_sinh_thai values ('30000000-0000-0000-0000-000000011a01', '20000000-0000-0000-0000-000000011a01');
 
 do $$ begin
   assert (select count(*) from public.ngay_le where cong_ty_id = '10000000-0000-0000-0000-000000011a01' and ngay < '2027-01-01') = 13, 'công ty mới tự có 13 ngày lễ mẫu 2026';
@@ -102,7 +104,9 @@ do $$ declare d record; v_ky uuid; p jsonb; begin
   assert (p ->> 'cong_lam_viec')::numeric = 12, 'vào giữa tháng: 12 công từ 16/11';
   assert p -> 'canh_bao' ? 'Chưa có lương thoả thuận', 'cảnh báo thiếu lương';
 
+  perform pg_temp.la('00000000-0000-0000-0000-000000011a01');   -- 050: quản trị HST chốt
   perform public.chot_ky_luong(v_ky);
+  perform pg_temp.la('00000000-0000-0000-0000-000000011a02');
   begin perform public.sua_phieu_luong((p ->> 'id')::uuid, '{"thuong": 1}');
     raise exception 'LỖI: sửa kỳ đã chốt'; exception when raise_exception then if sqlerrm like 'LỖI%' then raise; end if; end;
   begin perform public.tinh_ky_luong('10000000-0000-0000-0000-000000011a01', '2026-11-01');
