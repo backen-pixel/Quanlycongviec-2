@@ -45,6 +45,7 @@ app.use('/api/auth/quen-mat-khau', gioiHan(15, 5, true));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/to-chuc', canDangNhap, require('./routes/toChuc'));
 app.use('/api/nhan-vien', canDangNhap, require('./routes/nhanVien'));
+app.use('/api/de-nghi-khoa', canDangNhap, require('./routes/deNghiKhoa'));
 app.use('/api/phan-quyen', canDangNhap, require('./routes/phanQuyen'));
 app.use('/api/luong', canDangNhap, require('./routes/luong'));
 app.use('/api/thue', canDangNhap, require('./routes/thue'));

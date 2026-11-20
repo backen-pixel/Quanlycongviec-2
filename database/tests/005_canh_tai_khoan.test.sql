@@ -37,7 +37,8 @@ reset role;
 select pg_temp.la('00000000-0000-0000-0000-0000000005a3');  -- Quản trị công ty
 do $$ begin
   assert not public.co_the_quan_ly_tai_khoan('20000000-0000-0000-0000-0000000005a1'), 'QT công ty KHÔNG đụng được QT HST';
-  perform public.dat_khoa_tai_khoan('20000000-0000-0000-0000-0000000005a4', true);
+  -- 363: khoá một mình bằng dat_khoa_tai_khoan đã đóng với client; QT công ty chỉ đề nghị được (người khác duyệt: test 363)
+  perform public.de_nghi_khoa_tai_khoan('20000000-0000-0000-0000-0000000005a4', true, 'Kiểm 005');
 end $$;
 reset role;
 
