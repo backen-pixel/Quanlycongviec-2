@@ -13,8 +13,8 @@
 --          chưa giao ai) chỉ mang mã, giống email. Lựa chọn khi không đủ quyền: gửi bản chỉ-mã cho chính người đó (không chuyển cho
 --          quản lý, không bỏ rơi), trừ trường hợp đã nghỉ / không còn ở công ty thì bỏ qua.
 --   PII-5  an_danh_khach(p_doi_tac, p_ly_do): chỉ quản trị HST của khách đó. Ẩn danh ten / sdt / email / dia_chi / ghi_chu ở doi_tac và mọi
---          bản chép (nguon_doi_tac_id của 352, thẻ nối 'chuyen_cong_ty'); xoá doi_tac_kenh.ten_hien_thi; xoá nội dung tin nhắn khách
---          (kh_tin_nhan), tin_vao thô; thay tiêu đề thẻ bằng "Khách đã ẩn danh #<số>" (kể cả thẻ nối từ quy trình), xoá mô tả thẻ; lọc
+--          bản chép (nguon_doi_tac_id của 352, thẻ nối 'chuyen_cong_ty'); xoá doi_tac_kenh.ten_hien_thi và THAY doi_tac_kenh.ma (PSID / Zalo ID) bằng mã vô nghĩa (khách nhắn lại = khách mới); xoá nội dung tin nhắn khách
+--          (kh_tin_nhan), tin_vao thô; thay tiêu đề thẻ bằng "Khách đã ẩn danh #<số>" (kể cả thẻ nối từ quy trình), xoá mô tả thẻ, bình luận trên thẻ thành "(đã ẩn danh)"; lọc
 --          nhat_ky / nhat_ky_ban_ghi_noi_dung / thong_bao / tu_dong_nhat_ky; ghi một dòng nhat_ky AN_DANH_KHACH không chứa dữ liệu cá nhân.
 --          KHÔNG HOÀN TÁC. Lý do bắt buộc (không được chứa tên / SĐT khách).
 begin;
@@ -502,9 +502,6 @@ begin
   if length(v_ly_do) not between 5 and 500 then
     raise exception 'Cần ghi căn cứ ẩn danh khách, 5–500 ký tự (ví dụ: đơn yêu cầu xoá dữ liệu ngày …)';
   end if;
-  if position(lower(d.ten) in lower(v_ly_do)) > 0 or (d.sdt is not null and position(d.sdt in v_ly_do) > 0) then
-    raise exception 'Căn cứ không được chứa tên hoặc SĐT của khách (nhật ký sẽ lưu nguyên văn)';
-  end if;
   if d.an_danh_luc is not null then raise exception 'Khách này đã được ẩn danh'; end if;
 
   -- (a) khách + mọi bản chép (nguon_doi_tac_id của 352, thẻ nối chuyen_cong_ty), cùng hệ sinh thái, theo cả hai chiều
@@ -524,6 +521,16 @@ begin
     union
     select c.b from tap t join canh c on c.a = t.id)
   select array_agg(t.id) into v_ids from tap t join public.doi_tac x on x.id = t.id where x.he_sinh_thai_id = d.he_sinh_thai_id;
+
+  -- căn cứ không được chứa tên / email / SĐT của khách gốc HOẶC bất kỳ bản chép nào (nhật ký lưu nguyên văn). SĐT so theo 9 số cuối sau khi bỏ
+  -- mọi ký tự không phải số (0912 345 678, 0912.345.678, +84 912-345-678 đều trúng).
+  if exists (select 1 from public.doi_tac x where x.id = any (v_ids) and (
+       (length(trim(x.ten)) >= 2 and position(lower(trim(x.ten)) in lower(v_ly_do)) > 0)
+       or (length(trim(coalesce(x.email, ''))) >= 3 and position(lower(trim(x.email)) in lower(v_ly_do)) > 0)
+       or (length(regexp_replace(coalesce(x.sdt, ''), '[^0-9]', '', 'g')) >= 9
+           and position(right(regexp_replace(x.sdt, '[^0-9]', '', 'g'), 9) in regexp_replace(v_ly_do, '[^0-9]', '', 'g')) > 0))) then
+    raise exception 'Căn cứ không được chứa tên, email hoặc SĐT của khách (nhật ký sẽ lưu nguyên văn)';
+  end if;
 
   -- (b) thẻ gắn các khách đó + thẻ nối với chúng qua quy trình (bàn giao chép nguyên tiêu đề, không chép doi_tac_id)
   with recursive the(id) as (
@@ -546,7 +553,9 @@ begin
     loi = case when t.trang_thai = 'dang_gui' then 'Khách đã ẩn danh' else null end
   from public.kh_hoi_thoai h where h.id = t.hoi_thoai_id and h.doi_tac_id = any (v_ids);
 
-  update public.doi_tac_kenh set ten_hien_thi = null where doi_tac_id = any (v_ids);
+  -- định danh trên kênh (PSID / Zalo ID) cũng là dữ liệu cá nhân: thay bằng mã vô nghĩa duy nhất (SAU bước xoá tin_vao ở trên, bước đó dùng ma cũ).
+  -- Khách nhắn lại sẽ là khách MỚI (ghi_tin_khach tra theo ma), không nối vào hồ sơ đã ẩn danh; hộp thư không gửi ra được cho bản này.
+  update public.doi_tac_kenh set ten_hien_thi = null, ma = 'an_danh:' || gen_random_uuid() where doi_tac_id = any (v_ids);
 
   update public.doi_tac set ten = 'Khách đã ẩn danh #' || left(replace(id::text, '-', ''), 8),
     sdt = null, email = null, dia_chi = null, ghi_chu = null, an_danh_luc = now(), cap_nhat_luc = now()
@@ -555,6 +564,9 @@ begin
   -- thẻ: tiêu đề + mô tả. Trigger nhật ký sẽ ghi một dòng (chỉ tên cột) và bản giá trị cũ → xoá bản giá trị ngay dưới.
   perform set_config('app.ly_do', 'Ẩn danh khách', true);
   update public.ban_ghi set tieu_de = 'Khách đã ẩn danh #' || so, mo_ta = null where id = any (v_the);
+
+  -- bình luận trên thẻ (nhân viên hay ghi tên / SĐT khách vào đây): giữ dòng thời gian, thay nội dung
+  update public.ban_ghi_binh_luan set noi_dung = '(đã ẩn danh)' where ban_ghi_id = any (v_the);
 
   delete from public.nhat_ky_ban_ghi_noi_dung where ban_ghi_id = any (v_the) or doi_tac_id = any (v_ids);
   -- nhật ký cũ chưa được chuyển (nếu còn) cũng bỏ hai khoá nội dung
@@ -571,6 +583,35 @@ begin
   insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, sau, cong_ty_id, he_sinh_thai_id, ly_do)
   values (auth.uid(), 'doi_tac', p_doi_tac::text, 'AN_DANH_KHACH',
           jsonb_build_object('so_khach', cardinality(v_ids), 'so_the', cardinality(v_the)), d.cong_ty_id, d.he_sinh_thai_id, v_ly_do);
+end $$;
+
+-- gui_tin_khach (bản 043) + không gửi tin cho hội thoại của khách đã ẩn danh (phòng thủ thêm: ma kênh đã bị thay)
+create or replace function public.gui_tin_khach(p_hoi_thoai uuid, p_noi_dung text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare h public.kh_hoi_thoai; k public.ket_noi_kenh; v_id uuid; v_han timestamptz;
+begin
+  select * into h from public.kh_hoi_thoai where id = p_hoi_thoai for update;
+  if not found or not public.quyen_hoi_thoai(h.id, 'sua') then raise exception 'Cần quyền sửa thẻ lead để trả lời' using errcode = '42501'; end if;
+  if length(trim(coalesce(p_noi_dung, ''))) not between 1 and 2000 then raise exception 'Tin nhắn 1–2000 ký tự'; end if;
+  if exists (select 1 from public.doi_tac d where d.id = h.doi_tac_id and d.an_danh_luc is not null) then
+    raise exception 'Khách đã ẩn danh — không gửi tin được';
+  end if;
+  select * into k from public.ket_noi_kenh where id = h.ket_noi_id;
+  if not k.dang_bat or k.trang_thai <> 'tot' then raise exception 'Kết nối "%" đang tắt hoặc cần kết nối lại', k.ten; end if;
+  v_han := public.han_tra_loi(k.kenh, h.tin_cuoi_khach);
+  if v_han is null or v_han < now() then
+    raise exception '%', case k.kenh when 'zalo' then 'Đã quá 7 ngày kể từ tương tác cuối của khách — Zalo không cho OA nhắn tư vấn tiếp. Chờ khách nhắn lại.'
+      else 'Đã quá 24 giờ kể từ tin cuối của khách — Facebook không cho Trang nhắn tiếp. Chờ khách nhắn lại.' end;
+  end if;
+  if exists (select 1 from public.kh_tin_nhan where hoi_thoai_id = h.id and chieu = 'ra' and noi_dung = trim(p_noi_dung)
+             and nguoi_gui is not distinct from public.toi() and tao_luc > now() - interval '10 seconds') then
+    raise exception 'Tin này vừa gửi — không gửi lại';
+  end if;
+  insert into public.kh_tin_nhan (hoi_thoai_id, ban_ghi_id, chieu, ma_tin, noi_dung, luc, nguoi_gui, trang_thai)
+  values (h.id, h.ban_ghi_id, 'ra', 'qlcv:' || gen_random_uuid(), trim(p_noi_dung), now(), public.toi(), 'dang_gui')
+  returning id into v_id;
+  update public.kh_hoi_thoai set tin_cuoi_luc = now(), doc_luc = now() where id = h.id;   -- trả lời = đã đọc
+  return v_id;
 end $$;
 
 -- ═════════════ 6. Quyền thực thi ═════════════

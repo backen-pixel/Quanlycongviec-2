@@ -62,6 +62,11 @@ do $$ declare v_d uuid; begin
   update public.doi_tac set sdt = '0912345678', email = 'khach.x@mail.local', dia_chi = '12 Cầu Giấy', ghi_chu = 'Khách khó tính Trần Lê Khách'
     where id in (pg_temp.v('d_x'), pg_temp.v('d_x2'));
   update public.doi_tac set sdt = '0988777666', email = 'y@mail.local' where id = pg_temp.v('d_y');
+  -- nhân viên công ty nhận sửa tên khách ở bản chép; bình luận trên thẻ X và Y
+  update public.doi_tac set ten = 'Anh Bản Chép' where id = pg_temp.v('d_x2');
+  insert into public.ban_ghi_binh_luan (ban_ghi_id, nguoi_id, noi_dung) values
+    (pg_temp.v('crm_x'), '20000000-0000-0000-0000-000000056c03', 'Khách Trần Lê Khách, 0912345678, muốn lấy sơn trắng'),
+    (pg_temp.v('crm_y'), '20000000-0000-0000-0000-000000056c03', 'Y hẹn thứ 6');
   -- đổi tiêu đề thẻ CRM của X (sinh nhat_ky_ban_ghi_noi_dung có giá trị cũ)
   update public.ban_ghi set tieu_de = tieu_de || ' (đã tư vấn)', mo_ta = 'Khách Trần Lê Khách hẹn thứ 7' where id = pg_temp.v('crm_x');
   -- dòng nhật ký CŨ chưa chuyển (dựng như trước 356) cho thẻ CRM của X
@@ -122,6 +127,17 @@ do $$ declare v_msg text; begin
   exception when raise_exception then if sqlerrm like 'LỖI%' then raise; end if; end;
   begin perform public.an_danh_khach(pg_temp.v('d_x'), 'Khách gọi từ 0912345678 đòi xoá'); raise exception 'LỖI: lý do chứa SĐT khách';
   exception when raise_exception then if sqlerrm like 'LỖI%' then raise; end if; end;
+  -- S-2: SĐT viết khác kiểu, tên / email của BẢN CHÉP cũng bị chặn
+  begin perform public.an_danh_khach(pg_temp.v('d_x'), 'Khách gọi từ 0912 345 678 đòi xoá'); raise exception 'LỖI: lý do chứa SĐT có khoảng trắng';
+  exception when raise_exception then if sqlerrm like 'LỖI%' then raise; end if; end;
+  begin perform public.an_danh_khach(pg_temp.v('d_x'), 'Khách gọi từ +84 912.345.678 đòi xoá'); raise exception 'LỖI: lý do chứa SĐT +84';
+  exception when raise_exception then if sqlerrm like 'LỖI%' then raise; end if; end;
+  begin perform public.an_danh_khach(pg_temp.v('d_x'), 'Khách gọi từ 091-234-5678 đòi xoá'); raise exception 'LỖI: lý do chứa SĐT có gạch';
+  exception when raise_exception then if sqlerrm like 'LỖI%' then raise; end if; end;
+  begin perform public.an_danh_khach(pg_temp.v('d_x'), 'Anh bản chép đòi xoá dữ liệu'); raise exception 'LỖI: lý do chứa tên bản chép';
+  exception when raise_exception then if sqlerrm like 'LỖI%' then raise; end if; end;
+  begin perform public.an_danh_khach(pg_temp.v('d_x'), 'Gửi qua KHACH.X@mail.local đòi xoá'); raise exception 'LỖI: lý do chứa email';
+  exception when raise_exception then if sqlerrm like 'LỖI%' then raise; end if; end;
   assert (select an_danh_luc from public.doi_tac where id = pg_temp.v('d_x')) is null, 'các lần bị từ chối chưa đổi gì';
   assert (select ten from public.doi_tac where id = pg_temp.v('d_x')) = 'Trần Lê Khách', 'tên còn nguyên sau các lần từ chối';
 end $$;
@@ -148,6 +164,13 @@ do $$ declare k text[] := array['Trần Lê Khách', 'Khách', '0912345678', 'kh
   -- tin vào thô
   assert not exists (select 1 from public.tin_vao where ma_su_kien = 'ev-x-1'), 'PII-5: tin_vao thô của X còn';
   assert exists (select 1 from public.tin_vao where ma_su_kien = 'ev-y-1'), 'tin_vao của Y giữ';
+  -- CHẶN-1: ma kênh (PSID) đã bị thay, không còn tra ra khách cũ
+  assert not exists (select 1 from public.doi_tac_kenh where ma in ('psid-x-123456')), 'PII-5: doi_tac_kenh.ma cũ của X còn';
+  assert (select count(*) from public.doi_tac_kenh where doi_tac_id in (pg_temp.v('d_x'), pg_temp.v('d_x2')) and ma like 'an_danh:%') >= 1, 'ma thay bằng mã vô nghĩa';
+  assert exists (select 1 from public.doi_tac_kenh where doi_tac_id = pg_temp.v('d_y') and ma = 'psid-y-654321'), 'ma của Y giữ';
+  -- S-1: bình luận
+  assert (select noi_dung from public.ban_ghi_binh_luan where ban_ghi_id = pg_temp.v('crm_x')) = '(đã ẩn danh)', 'PII-5: bình luận thẻ X còn';
+  assert (select noi_dung from public.ban_ghi_binh_luan where ban_ghi_id = pg_temp.v('crm_y')) = 'Y hẹn thứ 6', 'bình luận thẻ Y giữ';
   -- thẻ
   assert (select tieu_de from public.ban_ghi where id = pg_temp.v('crm_x')) = 'Khách đã ẩn danh #' || (select so from public.ban_ghi where id = pg_temp.v('crm_x')), 'thẻ CRM X: tiêu đề';
   assert (select mo_ta from public.ban_ghi where id = pg_temp.v('crm_x')) is null, 'thẻ CRM X: mô tả xoá';
@@ -178,6 +201,30 @@ do $$ declare k text[] := array['Trần Lê Khách', 'Khách', '0912345678', 'kh
                  and ly_do = 'Đơn yêu cầu xoá dữ liệu ngày 01/12' and (sau ->> 'so_khach')::int = 2 and (sau ->> 'so_the')::int >= 3 and nguoi = '00000000-0000-0000-0000-000000056c01'),
     'dòng AN_DANH_KHACH: lý do, số lượng, người làm';
 end $$;
+
+-- CHẶN-1: khách cũ nhắn lại bằng PSID cũ → khách MỚI; bản ẩn danh không đổi, không có SĐT / nội dung cũ quay lại
+select pg_temp.may();
+do $$ declare r jsonb; begin
+  r := public.ghi_tin_khach('facebook', '565699', 'psid-x-123456', 'Trần Lê Khách', 'vao', 'm.9', 'Quay lại đây, sđt 0912345678', '[]', now());
+  insert into t values ('ht_moi', (r ->> 'hoi_thoai_id')::uuid);
+end $$;
+reset role;
+do $$ begin
+  assert pg_temp.v('ht_moi') <> pg_temp.v('ht_x') and (select doi_tac_id from public.kh_hoi_thoai where id = pg_temp.v('ht_moi')) not in (pg_temp.v('d_x'), pg_temp.v('d_x2')),
+    'PII-5: tin của khách cũ nối vào bản đã ẩn danh';
+  assert (select count(*) from public.doi_tac where id in (pg_temp.v('d_x'), pg_temp.v('d_x2')) and ten like 'Khách đã ẩn danh #%' and sdt is null and email is null and ghi_chu is null) = 2,
+    'bản ẩn danh bị đổi sau khi khách nhắn lại';
+  assert not exists (select 1 from public.kh_tin_nhan where hoi_thoai_id = pg_temp.v('ht_x') and noi_dung is not null), 'nội dung quay lại hội thoại cũ';
+  assert (select count(*) from public.kh_tin_nhan where hoi_thoai_id = pg_temp.v('ht_x')) = 3, 'hội thoại cũ không thêm tin';
+  assert not exists (select 1 from public.ban_ghi where doi_tac_id in (pg_temp.v('d_x'), pg_temp.v('d_x2')) and tieu_de not like 'Khách đã ẩn danh #%'), 'thẻ cũ không đổi lại';
+end $$;
+-- hộp thư không gửi ra được cho hội thoại của khách đã ẩn danh
+select pg_temp.la('00000000-0000-0000-0000-000000056c01');
+do $$ begin
+  begin perform public.gui_tin_khach(pg_temp.v('ht_x'), 'Chào anh'); raise exception 'LỖI: gửi được tin cho khách đã ẩn danh';
+  exception when raise_exception then if sqlerrm like 'LỖI%' then raise; end if; end;
+end $$;
+reset role;
 
 -- không hoàn tác / không chạy lại; ACL
 select pg_temp.la('00000000-0000-0000-0000-000000056c01');
