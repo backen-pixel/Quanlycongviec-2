@@ -21,10 +21,18 @@
 begin;
 
 -- ═════════════ 1. Dòng cũ thiếu cong_ty_id → điền từ bản ghi nguồn (trigger chưa bật nên sửa được) ═════════════
-update public.nhat_ky n set cong_ty_id = (coalesce(n.sau, n.truoc) ->> 'cong_ty_id')::uuid
-where n.cong_ty_id is null
-  and (coalesce(n.sau, n.truoc) ->> 'cong_ty_id') ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-  and exists (select 1 from public.cong_ty c where c.id = (coalesce(n.sau, n.truoc) ->> 'cong_ty_id')::uuid);
+-- ép kiểu chỉ trong CASE sau khi khớp regex (SQL không bảo đảm thứ tự AND; soát K5-1)
+with ung_vien as materialized (
+  select n.id, coalesce(n.sau, n.truoc) ->> 'cong_ty_id' as ct
+  from public.nhat_ky n where n.cong_ty_id is null
+), hop_le as materialized (
+  select id, case when ct ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then ct::uuid end as ct
+  from ung_vien
+)
+update public.nhat_ky n set cong_ty_id = h.ct
+from hop_le h
+where n.id = h.id and h.ct is not null
+  and exists (select 1 from public.cong_ty c where c.id = h.ct);
 
 -- ═════════════ 2. Hàm chặn sửa / xoá / làm rỗng ═════════════
 -- SECURITY INVOKER có chủ đích: current_user phải là role đang chạy (trong hàm definer = chủ hàm; client = role client).

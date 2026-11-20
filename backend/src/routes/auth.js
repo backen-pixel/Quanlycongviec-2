@@ -160,7 +160,10 @@ router.get('/toi', canDangNhap, async (req, res) => {
     db.rpc('quyen_cua_toi'),
     db.rpc('hst_toi_quan_tri'),
   ]);
-  const loi = nv.error || ct.error || quyen.error || qtHst.error;
+  // lỗi đọc quyền (quyen_cua_toi / hst_toi_quan_tri) → 503, không 500, không cho qua (K3, soát K3-1)
+  const loiQuyen = quyen.error || qtHst.error;
+  if (loiQuyen) return traLoiQuyen(res, loiQuyen);
+  const loi = nv.error || ct.error;
   if (loi) return traLoi(res, loi);
   if (!nv.data) return res.status(403).json({ loi: 'Tài khoản chưa được cấp quyền hoặc đã bị khoá, liên hệ quản trị' });
   // đợt 2 (nhẹ): vai trò hiện tại theo công ty — chỉ để hiển thị

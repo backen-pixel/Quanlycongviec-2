@@ -8,7 +8,8 @@ begin;
 alter table public.vai_tro_mau add column toan_quyen boolean not null default false;
 alter table public.vai_tro add column toan_quyen boolean not null default false;
 update public.vai_tro_mau set toan_quyen = true where ma = 'quan_tri';
-update public.vai_tro set toan_quyen = true where ma = 'quan_tri' and he_thong;
+-- giữ đúng hành vi cũ: mã cũ so chuỗi 'quan_tri' không xét he_thong (soát K3-2)
+update public.vai_tro set toan_quyen = true where ma = 'quan_tri';
 
 -- HST mới sao vai trò mẫu: mang theo cột mới (bản 008 + toan_quyen)
 create or replace function public.chep_vai_tro_mau(p_hst uuid) returns void
