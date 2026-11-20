@@ -62,7 +62,9 @@ end $$;
 reset role;
 
 -- ── Khách không còn (đã xoá / không xem được) → ẩn tên khách + kết quả lấy SĐT ──
+select set_config('app.cho_sua_nhat_ky', '1', true);   -- 359: dựng dữ liệu thử (rollback) cần sửa nhật ký
 update public.tu_dong_nhat_ky set doi_tac_id = null where ket_noi_id = '70000000-0000-0000-0000-000000042a01';
+select set_config('app.cho_sua_nhat_ky', '', true);
 select pg_temp.la('00000000-0000-0000-0000-000000042001');
 do $$ declare r jsonb; begin
   r := public.nhat_ky_tu_dong(pg_temp.v('mkt_ct'), '70000000-0000-0000-0000-000000042a01');
