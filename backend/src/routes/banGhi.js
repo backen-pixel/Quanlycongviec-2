@@ -115,7 +115,7 @@ router.get('/:id/khach', async (req, res) => {
   if (!b.data) return res.status(404).json({ loi: 'Không tìm thấy' });
   if (!b.data.doi_tac_id) return res.json(null);
   const { data, error } = await req.db.from('doi_tac')
-    .select('id, cong_ty_id, loai, ten, sdt, email, dia_chi, ghi_chu, nguon, tao_luc, kenh:doi_tac_kenh(kenh, ten_hien_thi)')
+    .select('id, cong_ty_id, loai, ten, sdt, email, dia_chi, ghi_chu, nguon, tao_luc, trung_voi_doi_tac_id, an_danh_luc, kenh:doi_tac_kenh(kenh, ten_hien_thi)')
     .eq('id', b.data.doi_tac_id).maybeSingle();
   if (error) return traLoi(res, error);
   res.json(data);

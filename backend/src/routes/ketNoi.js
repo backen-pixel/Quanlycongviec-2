@@ -305,7 +305,7 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
     const ct = Uuid.safeParse(req.query.cong_ty_id);
     if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
     const h = await req.db.from('kh_hoi_thoai')
-      .select('id, tin_cuoi_luc, tin_cuoi_khach, ban_ghi_id, doi_tac(ten, sdt), the:ban_ghi(so, tieu_de, ket_thuc_luc)')
+      .select('id, tin_cuoi_luc, tin_cuoi_khach, ban_ghi_id, doi_tac(ten, sdt, trung_voi_doi_tac_id, an_danh_luc), the:ban_ghi(so, tieu_de, ket_thuc_luc)')
       .eq('cong_ty_id', ct.data).order('tin_cuoi_luc', { ascending: false, nullsFirst: false }).limit(50);
     if (h.error) return traLoi(res, h.error);
     const ids = h.data.map((x) => x.id);

@@ -36,6 +36,35 @@ router.get('/nhat-ky', async (req, res) => {
   res.json({ du_lieu: await ganTen(req.db, data), tong: count, trang, so_dong: SO });
 });
 
+// ── Nhật ký tiền (050) và nhật ký cá nhân (351): chỉ quản trị hệ sinh thái; RLS của bảng cũng chặn, đây là cổng thứ hai + trả 403 rõ ràng ──
+// Số tài khoản trong nhat_ky_tien đã che còn 4 số cuối LÚC GHI (trigger 050); route chỉ đọc, không mở thêm.
+const LocNk = z.object({
+  nhan_vien_id: Uuid.optional(),
+  trang: z.coerce.number().int().min(1).max(10000).optional(),
+  so_dong: z.coerce.number().int().refine((n) => [10, 20, 50, 100].includes(n)).optional(),
+});
+
+async function docNhatKyRieng(req, res, bang, cot, ganNguoi) {
+  const p = LocNk.safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Bộ lọc không hợp lệ' });
+  const qt = await req.db.rpc('hst_toi_quan_tri');
+  if (qt.error) return traLoi(res, qt.error);
+  if (!(qt.data || []).length) return res.status(403).json({ loi: 'Chỉ quản trị hệ sinh thái' });
+  const trang = p.data.trang || 1; const soDong = p.data.so_dong || 20;
+  let q = req.db.from(bang).select(cot, { count: 'exact' });
+  if (p.data.nhan_vien_id) q = q.eq('nhan_vien_id', p.data.nhan_vien_id);
+  const { data, error, count } = await q.order('luc', { ascending: false }).order('id', { ascending: false }).range((trang - 1) * soDong, trang * soDong - 1);
+  if (error) return traLoi(res, error);
+  const ids = [...new Set(data.flatMap((r) => [r.nhan_vien_id, ganNguoi && r.nguoi_nv]).filter(Boolean))];
+  const nv = ids.length ? await req.db.from('nhan_vien').select('id, ho_ten, ma_nv').in('id', ids) : { data: [] };
+  if (nv.error) return traLoi(res, nv.error);
+  const ten = Object.fromEntries(nv.data.map((r) => [r.id, `${r.ho_ten} (${r.ma_nv})`]));
+  const du_lieu = data.map(({ nguoi: _n, ...r }) => ({ ...r, doi_tuong: ten[r.nhan_vien_id] || null, ...(ganNguoi ? { nguoi_sua: r.nguoi_nv ? ten[r.nguoi_nv] || 'Người dùng khác' : 'Hệ thống' } : {}) }));
+  res.json({ du_lieu, tong: count, trang, so_dong: soDong });
+}
+router.get('/nhat-ky/tien', (req, res) => docNhatKyRieng(req, res, 'nhat_ky_tien', 'id, cong_ty_id, nhan_vien_id, bang, ban_ghi_id, cot, truoc, sau, nguoi, nguoi_nv, luc', true));
+router.get('/nhat-ky/ca-nhan', (req, res) => docNhatKyRieng(req, res, 'nhat_ky_ca_nhan', 'id, nhat_ky_id, nhan_vien_id, luc, truoc, sau', false));
+
 const demTheo = (ds, khoa) => Object.entries(ds.reduce((m, x) => { const k = khoa(x); m[k] = (m[k] || 0) + 1; return m; }, {})).map(([ten, so]) => ({ ten, so }));
 const ngayVn = (d) => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
 // đủ 14 ngày, kể cả ngày không ai đăng nhập (0)
