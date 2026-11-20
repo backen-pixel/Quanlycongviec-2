@@ -185,4 +185,30 @@ do $$ begin
   assert (select count(*) from public.ban_ghi where module_id = pg_temp.v('m_san_xuat')) = 3, 'chốt rồi duyệt: có thẻ Sản xuất';
 end $$;
 
+-- ── 357-A (vòng 2): chốt → mở lại → chốt lại: đúng MỘT yêu cầu 'cho' và duyệt được ──
+select pg_temp.la('00000000-0000-0000-0000-000000057b03');
+do $$ declare v uuid; begin
+  v := public.tao_ban_ghi('10000000-0000-0000-0000-000000057b01', pg_temp.v('m_crm'), '{"tieu_de": "Thẻ 57 chốt lại", "gia_tri": 1000000}');
+  insert into t values ('the6', v);
+end $$;
+select pg_temp.la('00000000-0000-0000-0000-000000057b01');
+select public.chuyen_buoc(pg_temp.v('the6'), pg_temp.v('thang_crm'));
+select public.chuyen_buoc(pg_temp.v('the6'), pg_temp.v('b_crm_bat_dau_1'));   -- bấm nhầm, đưa về giai đoạn mở
+reset role;
+do $$ begin
+  assert not exists (select 1 from public.luong_cho_duyet where ban_ghi_id = pg_temp.v('the6') and trang_thai = 'cho'), '357-A: mở lại phải huỷ cả yêu cầu sinh cùng lúc chốt';
+end $$;
+select pg_temp.la('00000000-0000-0000-0000-000000057b01');
+select public.chuyen_buoc(pg_temp.v('the6'), pg_temp.v('thang_crm'));          -- chốt lại
+reset role;
+do $$ begin
+  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = pg_temp.v('the6') and trang_thai = 'cho') = 1, '357-A: chốt lại phải có đúng một yêu cầu cho';
+end $$;
+select pg_temp.la('00000000-0000-0000-0000-000000057b02');
+select public.duyet_luong((select id from public.luong_cho_duyet where ban_ghi_id = pg_temp.v('the6') and trang_thai = 'cho'), true);
+reset role;
+do $$ begin
+  assert (select count(*) from public.ban_ghi where module_id = pg_temp.v('m_san_xuat')) = 4, '357-A: chốt lại duyệt được, có thẻ Sản xuất';
+end $$;
+
 rollback;

@@ -167,14 +167,14 @@ begin
   end if;
   -- 357 sau soát vòng 1 (357-1, 357-2): MỞ LẠI thẻ (từ đã kết thúc về giai đoạn đang mở).
   --  • Thẻ có thể đã đóng bằng đường đặt ket_thuc_luc thẳng (037 / 352), không qua đây nên yêu cầu cũ chưa bị huỷ; ket_thuc_luc sắp về null
-  --    thì duyet_luong không còn thấy dấu kết thúc → huỷ mọi yêu cầu 'cho' sinh TRƯỚC lúc kết thúc (tao_luc < ket_thuc_luc cũ).
-  --    Yêu cầu sinh CÙNG lúc kết thúc (luồng "chốt rồi duyệt" của 023: tao_luc = ket_thuc_luc) giữ nguyên.
+  --    thì duyet_luong không còn thấy dấu kết thúc → huỷ MỌI yêu cầu 'cho' chưa ai duyệt, kể cả cái sinh CÙNG lúc chốt
+  --    (tao_luc = ket_thuc_luc; vòng 2 357-A: bỏ sót nó thì sống lại sau khi mở lại, và chốt lại lần hai bị unique của 023 chặn).
   --  • Yêu cầu do hệ thống huỷ vì thẻ kết thúc (chưa ai duyệt: nguoi_duyet null, lý do của 357) bị xoá để unique (ban_ghi, phiên bản, nút)
   --    của 023 không chặn thẻ sinh yêu cầu mới khi đi lại đúng bước (on conflict do nothing của luong_di_tiep). Lịch sử huỷ vẫn nằm trong
   --    nhat_ky (trigger update của luong_cho_duyet). Không đổi index / ràng buộc / luong_di_tiep.
   if b.ket_thuc_luc is not null and d.loai not in ('thang', 'huy') then
     update public.luong_cho_duyet set trang_thai = 'tu_choi', ly_do = 'thẻ đã kết thúc trước đó', duyet_luc = now()
-    where ban_ghi_id = p_id and trang_thai = 'cho' and tao_luc < b.ket_thuc_luc;
+    where ban_ghi_id = p_id and trang_thai = 'cho' and nguoi_duyet is null;
     delete from public.luong_cho_duyet
     where ban_ghi_id = p_id and trang_thai = 'tu_choi' and nguoi_duyet is null and ly_do in ('thẻ đã kết thúc', 'thẻ đã kết thúc trước đó');
   end if;
