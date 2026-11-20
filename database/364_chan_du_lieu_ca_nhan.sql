@@ -84,9 +84,11 @@ begin
 end $$;
 revoke execute on function public.chan_du_lieu_ca_nhan_o_tu_do() from public, anon, authenticated;
 
-create trigger chan_ca_nhan before insert or update on public.nhat_ky              for each row execute function public.chan_du_lieu_ca_nhan_o_tu_do('ly_do');
-create trigger chan_ca_nhan before insert or update on public.don_nghi             for each row execute function public.chan_du_lieu_ca_nhan_o_tu_do('ly_do');
-create trigger chan_ca_nhan before insert or update on public.luong_cho_duyet      for each row execute function public.chan_du_lieu_ca_nhan_o_tu_do('ly_do');
+create trigger chan_ca_nhan before insert or update on public.nhat_ky              for each row when (new.ly_do is not null) execute function public.chan_du_lieu_ca_nhan_o_tu_do('ly_do');
+create trigger chan_ca_nhan before insert or update on public.don_nghi             for each row when (new.ly_do is not null) execute function public.chan_du_lieu_ca_nhan_o_tu_do('ly_do');
+create trigger chan_ca_nhan before insert or update on public.luong_cho_duyet      for each row when (new.ly_do is not null) execute function public.chan_du_lieu_ca_nhan_o_tu_do('ly_do');
+-- ô lý do của đề nghị khoá / mở khoá tài khoản (363, K12): người đề nghị gõ, nằm trong nhat_ky.ly_do khi duyệt → chặn từ lúc nhập
+create trigger chan_ca_nhan before insert or update on public.de_nghi_khoa_tai_khoan for each row when (new.ly_do is not null) execute function public.chan_du_lieu_ca_nhan_o_tu_do('ly_do');
 create trigger chan_ca_nhan before insert or update on public.vai_tro              for each row execute function public.chan_du_lieu_ca_nhan_o_tu_do('ten', 'mo_ta');
 create trigger chan_ca_nhan before insert or update on public.vai_tro_mau          for each row execute function public.chan_du_lieu_ca_nhan_o_tu_do('ten', 'mo_ta');
 create trigger chan_ca_nhan before insert or update on public.module               for each row execute function public.chan_du_lieu_ca_nhan_o_tu_do('ten', 'mo_ta');
@@ -120,6 +122,7 @@ declare
   -- 356 (PII-3): nội dung thẻ do khách / nhân viên gõ
   k_nd text[] := array['tieu_de', 'mo_ta'];
   v_nd_moi jsonb; v_nd_cu jsonb; v_cot_nd jsonb := '[]'::jsonb; v_ghi_nd boolean := false;
+  v_cot_che jsonb;
 begin
   -- 351: bảng nhan_vien — 5 khoá cá nhân KHÔNG vào nhat_ky.truoc/sau (người có nhat_ky.xem đọc được) mà sang nhat_ky_ca_nhan (chỉ quản trị HST);
   -- nhat_ky giữ phần còn lại và (khi UPDATE đổi chúng) khoá cot_doi_ca_nhan = tên các cột đã đổi.
@@ -154,6 +157,14 @@ begin
     v_cu := null;
   end if;
   -- 364 (K10): cột khai trong danh_muc_cot_ca_nhan (che_trong_nhat_ky) mà 351 / 356 chưa tách ra bảng hẹp thì bị che trong truoc / sau
+  -- (K10-1) giá trị bị che thì truoc = sau = "[đã che]" — người đọc không biết cột nào đổi → ghi tên cột đã đổi vào cot_doi_ca_nhan (gộp với 351)
+  if tg_op = 'UPDATE' then
+    v_cot_che := (select coalesce(jsonb_agg(d.cot order by d.cot), '[]'::jsonb) from public.danh_muc_cot_ca_nhan d
+                  where d.bang = tg_table_name and d.che_trong_nhat_ky and (v_moi -> d.cot) is distinct from (v_cu -> d.cot));
+    if jsonb_array_length(v_cot_che) > 0 then
+      v_moi := v_moi || jsonb_build_object('cot_doi_ca_nhan', coalesce(v_moi -> 'cot_doi_ca_nhan', '[]'::jsonb) || v_cot_che);
+    end if;
+  end if;
   v_moi := public.che_cot_ca_nhan(tg_table_name, v_moi);
   v_cu := public.che_cot_ca_nhan(tg_table_name, v_cu);
   insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, truoc, sau, cong_ty_id, nhan_vien_id, he_sinh_thai_id, ly_do)

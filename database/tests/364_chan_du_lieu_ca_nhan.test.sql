@@ -99,6 +99,44 @@ begin
   assert v ->> 'ten' = 'Sạch', 'bảng ngoài danh mục giữ nguyên';
 end $$;
 
+-- ═════ F2. Cột bị che mà ĐỔI thì nhật ký ghi tên cột đã đổi (K10-1, sau soát vòng 1) ═════
+do $$
+declare v jsonb;
+begin
+  -- nhan_vien: SĐT + email đổi (ở F) → cot_doi_ca_nhan có đúng hai cột đó, không lộ giá trị
+  select sau into v from public.nhat_ky where bang = 'nhan_vien' and hanh_dong = 'UPDATE' and ban_ghi_id = '20000000-0000-0000-0000-000000064a01'
+    and sau ? 'cot_doi_ca_nhan' and sau -> 'cot_doi_ca_nhan' ? 'so_dien_thoai' order by id desc limit 1;
+  assert v is not null and (v -> 'cot_doi_ca_nhan') @> '["so_dien_thoai", "email"]'::jsonb, 'thiếu cot_doi_ca_nhan cho SĐT / email: ' || coalesce(v::text, 'null');
+  assert not (v ->> 'ho_ten' = '[đã che]') and not (v -> 'cot_doi_ca_nhan' ? 'ho_ten'), 'họ tên (không che) không vào cot_doi_ca_nhan';
+  -- cột 351 và cột che cùng đổi → gộp một mảng
+  update public.nhan_vien set email_ca_nhan = 'rieng64b@t.local', so_dien_thoai = '0977000111' where id = '20000000-0000-0000-0000-000000064a01';
+  select sau into v from public.nhat_ky where bang = 'nhan_vien' and hanh_dong = 'UPDATE' and ban_ghi_id = '20000000-0000-0000-0000-000000064a01' order by id desc limit 1;
+  assert (v -> 'cot_doi_ca_nhan') @> '["email_ca_nhan", "so_dien_thoai"]'::jsonb and jsonb_array_length(v -> 'cot_doi_ca_nhan') = 2, '351 + 364 gộp một mảng: ' || v::text;
+  assert not (v::text ~ '0977000111|rieng64b'), 'cot_doi_ca_nhan không lộ giá trị';
+  -- chỉ đổi cột không che → không có khoá
+  update public.nhan_vien set ho_ten = 'Nhân viên 64C' where id = '20000000-0000-0000-0000-000000064a01';
+  select sau into v from public.nhat_ky where bang = 'nhan_vien' and hanh_dong = 'UPDATE' and ban_ghi_id = '20000000-0000-0000-0000-000000064a01' order by id desc limit 1;
+  assert not (v ? 'cot_doi_ca_nhan'), 'đổi cột không che mà vẫn có cot_doi_ca_nhan';
+  -- doi_tac có hàm nhật ký riêng (nhat_ky_doi_tac, cột đổi nằm ở khoá cot_doi) — không đi qua ghi_nhat_ky nên không thuộc bước này
+end $$;
+
+-- ═════ F3. Bộ chặn ô tự do: de_nghi_khoa_tai_khoan.ly_do (K10-2) + trigger nhat_ky có WHEN (K10-3) ═════
+do $$
+declare r record;
+begin
+  assert exists (select 1 from pg_trigger where tgrelid = 'public.de_nghi_khoa_tai_khoan'::regclass and tgname = 'chan_ca_nhan'), 'de_nghi_khoa_tai_khoan.ly_do chưa có bộ chặn';
+  assert pg_temp.chan($q$insert into public.de_nghi_khoa_tai_khoan (he_sinh_thai_id, nhan_vien_id, khoa, ly_do, nguoi_de_nghi)
+    values ('30000000-0000-0000-0000-000000064a01', '20000000-0000-0000-0000-000000064a01', true, 'khách 0912345678 báo mất máy', '20000000-0000-0000-0000-000000064a01')$q$), 'de_nghi_khoa_tai_khoan.ly_do SĐT';
+  insert into public.de_nghi_khoa_tai_khoan (he_sinh_thai_id, nhan_vien_id, khoa, ly_do, nguoi_de_nghi)
+    values ('30000000-0000-0000-0000-000000064a01', '20000000-0000-0000-0000-000000064a01', true, 'mất máy, nghi bị chiếm', '20000000-0000-0000-0000-000000064a01');
+  -- K10-3: ba bảng có cột ly_do chỉ chạy trigger khi ly_do khác null
+  for r in select c.relname, pg_get_triggerdef(t.oid) d from pg_trigger t join pg_class c on c.oid = t.tgrelid
+           where t.tgname = 'chan_ca_nhan' and c.relname in ('nhat_ky', 'don_nghi', 'luong_cho_duyet', 'de_nghi_khoa_tai_khoan') loop
+    assert r.d ilike '%when%ly_do%is not null%', 'trigger chan_ca_nhan của ' || r.relname || ' thiếu WHEN (ly_do is not null): ' || r.d;
+  end loop;
+  insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, ly_do) values (null, 'x', '1', 'UPDATE', null);   -- ly_do null vẫn ghi được
+end $$;
+
 -- ═════ G. Danh mục hợp lệ + quyền ═════
 do $$
 declare r record;
