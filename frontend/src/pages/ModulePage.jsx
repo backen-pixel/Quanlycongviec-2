@@ -14,6 +14,7 @@ import ChiTietBanGhi from '../components/module/ChiTietBanGhi';
 import { useCongTyChon } from '../layouts/AppLayout';
 import TongQuan from '../components/module/TongQuan';
 import ONgay from '../components/ONgay';
+import { OTruong, useTruong } from '../components/module/KhoiTruong';
 import { KENH } from '../components/mxh/kenh';
 import { ymd } from '../lib/lich';
 
@@ -24,7 +25,7 @@ const LOC = [['tat_ca', 'Đang mở'], ['cua_toi', 'Của tôi'], ['qua_han', 'Q
 const DIEU_KIEN = { cua_toi: (b, toi) => b.phu_trach_id === toi, chua_giao: (b) => !b.phu_trach_id,
   qua_han: (b) => nhomHan(b.han_chot) === 'qua_han', hom_nay: (b) => nhomHan(b.han_chot) === 'hom_nay', khong_han: (b) => !b.han_chot };
 // Bộ lọc trong hộp: khu vực, phụ trách, SĐT, giai đoạn, ưu tiên + dữ liệu Marketing (050) — kênh, Trang / OA, khách đang chờ, ngày tạo
-const MK0 = { khu_vuc: '', nguoi: '', sdt: '', buoc: '', uu_tien: '', kenh: '', trang: '', chua_doc: false, ky: '', tu: '', den: '' };
+const MK0 = { khu_vuc: '', nguoi: '', sdt: '', buoc: '', uu_tien: '', nhan: '', kenh: '', trang: '', chua_doc: false, ky: '', tu: '', den: '' };
 const KY = [['', 'Tất cả'], ['hom_nay', 'Hôm nay'], ['tuan', 'Tuần này'], ['thang', 'Tháng này'], ['tuy', 'Tuỳ chỉnh']];
 const so_ = (t) => (t || '').replace(/\D/g, '');
 const tenKenh = (k) => (k === 'khong' ? 'Không qua kênh' : KENH[k]?.ten || k);
@@ -76,13 +77,16 @@ function TaoMoi({ module, congTyId, nguoiDs, toiId, coTien, dong, xong }) {
   const [f, setF] = useState({ tieu_de: '', phu_trach_id: toiId, han_chot: '', uu_tien: 'thuong', gia_tri: '', mo_ta: '' });
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
+  const batBuoc = useTruong(module.id).filter((t) => t.bat_buoc);   // 075: chỉ hỏi trường bắt buộc, trường khác điền trong chi tiết
+  const [truong, setTruong] = useState({});
   const doi = (k) => (e) => setF({ ...f, [k]: e.target.value });
   async function gui(e) {
     e.preventDefault(); setDang(true); setLoi('');
     try {
       const r = await api.post('/ban-ghi', { cong_ty_id: congTyId, module_id: module.id, tieu_de: f.tieu_de, uu_tien: f.uu_tien,
         phu_trach_id: f.phu_trach_id || null, han_chot: f.han_chot || null, mo_ta: f.mo_ta.trim() || null,
-        ...(coTien && f.gia_tri !== '' && { gia_tri: Number(f.gia_tri) }) });
+        ...(coTien && f.gia_tri !== '' && { gia_tri: Number(f.gia_tri) }),
+        ...(batBuoc.length > 0 && { truong: Object.fromEntries(Object.entries(truong).filter(([, v]) => v != null)) }) });
       xong(r.data.id);
     } catch (err) { setLoi(loiCua(err)); setDang(false); }
   }
@@ -102,6 +106,9 @@ function TaoMoi({ module, congTyId, nguoiDs, toiId, coTien, dong, xong }) {
             <select value={f.uu_tien} onChange={doi('uu_tien')} className="o-nhap">{Object.entries(UU_TIEN).map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}</select></label>
           {coTien && <label className="block sm:col-span-2"><span className="nhan-truong">Giá trị (đ)</span><input type="number" min="0" step="1000" value={f.gia_tri} onChange={doi('gia_tri')} className="o-nhap so" /></label>}
         </div>
+        {batBuoc.length > 0 && <div className="grid gap-3 sm:grid-cols-2">{batBuoc.map((t) => (
+          <div key={t.id} className={clsx((t.kieu === 'chu' || t.kieu === 'chon_nhieu') && 'sm:col-span-2')}><span className="nhan-truong">{t.ten} *</span>
+            <OTruong f={t} value={truong[t.id]} onDoi={(v) => setTruong((x) => ({ ...x, [t.id]: v }))} /></div>))}</div>}
         <label className="block"><span className="nhan-truong">Mô tả</span><textarea rows={3} maxLength={5000} value={f.mo_ta} onChange={doi('mo_ta')} className="o-nhap !h-auto py-2" /></label>
         <BaoLoi>{loi}</BaoLoi>
         <div className="flex justify-end gap-2"><button type="button" onClick={dong} className="nut nut-phu">Huỷ</button>
@@ -167,6 +174,7 @@ export default function ModulePage() {
   }, [ds, toiId, homnay]);
   // Trang / OA có trong dữ liệu; module không có lead từ kênh thì ẩn hẳn phần lọc marketing
   const trangDs = useMemo(() => [...new Set((ds || []).flatMap((b) => b.trang || []))].sort(), [ds]);
+  const nhanDs = useMemo(() => [...new Map((ds || []).flatMap((b) => b.nhan || []).map((n) => [n.id, n])).values()], [ds]);   // 077: nhãn có trên thẻ
   const coKenh = useMemo(() => (ds || []).some((b) => b.kenh?.length || b.nguon), [ds]);
   // hai tầng: coBo = lọc trong hộp + ô tìm (dải số liệu tính trên đây); loc_ = thêm trạng thái mở / của tôi / quá hạn…
   const coBo = useMemo(() => {
@@ -179,6 +187,7 @@ export default function ModulePage() {
       && (!sdt || so_(b.tieu_de).includes(sdt))
       && (!mk.buoc || b.buoc_id === mk.buoc)
       && (!mk.uu_tien || b.uu_tien === mk.uu_tien)
+      && (!mk.nhan || b.nhan?.some((n) => n.id === mk.nhan))
       && (!mk.kenh || (mk.kenh === 'khong' ? !b.kenh?.length : b.kenh?.includes(mk.kenh)))
       && (!mk.trang || b.trang?.includes(mk.trang))
       && (!mk.chua_doc || b.tin_chua_doc > 0)
@@ -259,6 +268,7 @@ export default function ModulePage() {
     ...(loc === 'tat_ca' ? [] : [{ khoa: 'trang_thai', nhan: LOC.find(([k]) => k === loc)[1], bo: () => setLoc('tat_ca') }]),
     ...(mk.khu_vuc ? [{ khoa: 'khu_vuc', nhan: mk.khu_vuc === 'khong' ? 'Chưa gán khu vực' : 'Khu vực: ' + (khuVucDs.find((k) => k.id === mk.khu_vuc)?.ten || '…'), bo: () => datMk({ khu_vuc: '' }) }] : []),
     ...(mk.nguoi ? [{ khoa: 'nguoi', nhan: 'Phụ trách: ' + (nguoiDs.find((n) => n.id === mk.nguoi)?.ho_ten || '…'), bo: () => datMk({ nguoi: '' }) }] : []),
+    ...(mk.nhan ? [{ khoa: 'nhan', nhan: 'Nhãn: ' + (nhanDs.find((n) => n.id === mk.nhan)?.ten || '…'), bo: () => datMk({ nhan: '' }) }] : []),
     ...(so_(mk.sdt) ? [{ khoa: 'sdt', nhan: 'SĐT: ' + mk.sdt.trim(), bo: () => datMk({ sdt: '' }) }] : []),
     ...(mk.buoc ? [{ khoa: 'buoc', nhan: 'Giai đoạn: ' + (tenBuoc[mk.buoc]?.ten || '…'), bo: () => datMk({ buoc: '' }) }] : []),
     ...(mk.uu_tien ? [{ khoa: 'uu_tien', nhan: 'Ưu tiên: ' + UU_TIEN[mk.uu_tien][0].toLowerCase(), bo: () => datMk({ uu_tien: '' }) }] : []),
@@ -319,6 +329,10 @@ export default function ModulePage() {
                   <option value="">Mọi mức</option>
                   {Object.entries(UU_TIEN).map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}</select></label>
             </div>
+            {nhanDs.length > 0 && <label className="block"><span className="nhan-truong">Nhãn</span>
+              <select value={mk.nhan} onChange={(e) => datMk({ nhan: e.target.value })} className="o-nhap !h-9 text-[13px]">
+                <option value="">Mọi nhãn</option>
+                {nhanDs.map((n) => <option key={n.id} value={n.id}>{n.ten}</option>)}</select></label>}
             <label className="block"><span className="nhan-truong">SĐT khách</span>
               <input type="search" inputMode="tel" value={mk.sdt} onChange={(e) => datMk({ sdt: e.target.value })} placeholder="Gõ vài số, vd 0903 948" className="o-nhap so !h-9 text-[13px]" /></label>
           </div>

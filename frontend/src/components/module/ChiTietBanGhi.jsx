@@ -11,9 +11,10 @@ import ONgay from '../ONgay';
 import { ketThuc, tien, UU_TIEN } from '../../lib/module';
 import { BaoLoi, ChuCai } from '../HuyHieu';
 import { ChiaLead, KhoiHoiThoai, KhoiKhach } from './KhoiKhach';
+import KhoiTruong from './KhoiTruong';
 
 const TEN_COT = { tieu_de: 'tiêu đề', mo_ta: 'mô tả', phu_trach_id: 'người phụ trách', han_chot: 'hạn chót', uu_tien: 'ưu tiên',
-  phong_ban_id: 'phòng ban', khu_vuc_id: 'khu vực' };
+  phong_ban_id: 'phòng ban', khu_vuc_id: 'khu vực', truong: 'trường thông tin' };
 const luc = gioNgayVN;
 
 /** Thanh giai đoạn: bấm để chuyển. Giai đoạn đã qua tô đậm; thắng / huỷ ở cuối. */
@@ -199,6 +200,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                 {module.ma === 'marketing' && q.chot && !d.ket_thuc_luc && <ChiaLead id={id} xong={() => { tai(); daDoi(); }} />}
                 {module.chuc_nang?.hoi_thoai && <KhoiHoiThoai id={id} lanTai={d.cap_nhat_luc} />}
                 {module.chuc_nang?.doi_tac && <KhoiKhach id={id} duocSua={q.sua} lanTai={d.cap_nhat_luc} />}
+                <KhoiTruong id={id} module={module} giaTri={d.truong} duocSua={q.sua && !dang} goi={goi} />
                 <div className="the space-y-3 p-4">
                   <h3 className="text-[12px] font-bold uppercase tracking-wide text-slate-500">Thông tin</h3>
                   <fieldset disabled={!q.sua || dang} className="grid gap-3 sm:grid-cols-2">

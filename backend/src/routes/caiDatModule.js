@@ -1,5 +1,5 @@
 /**
- * Cài đặt module (CRM dùng trước): nguồn lead, hạn xử lý theo giai đoạn (054). Giai đoạn vẫn đi qua /luong/module.
+ * Cài đặt module (CRM dùng trước): nguồn lead, hạn xử lý theo giai đoạn (054), trường tự thêm (075), bộ nhãn (076). Giai đoạn vẫn đi qua /luong/module.
  * Đọc: thành viên HST (RLS); ghi: RPC chỉ quản trị HST (hàm SQL kiểm). Ở đây chỉ kiểm hình dạng dữ liệu.
  */
 const express = require('express');
@@ -48,6 +48,51 @@ router.put('/han', async (req, res) => {
   const p = DsHan.safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   const { error } = await req.db.rpc('dat_han_buoc', { p_module: p.data.module_id, p_ds: p.data.ds });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
+// ── Trường tự thêm (075) + bộ nhãn (076): thay cả danh sách; dòng có id là sửa, không id là thêm ──
+const KIEU_TRUONG = ['chu', 'so', 'tien', 'ngay', 'chon_mot', 'chon_nhieu'];
+router.get('/truong', async (req, res) => {
+  const m = Uuid.safeParse(req.query.module_id);
+  if (!m.success) return res.status(400).json({ loi: 'Thiếu module' });
+  const { data, error } = await req.db.from('module_truong').select('id, ten, kieu, lua_chon, bat_buoc, thu_tu').eq('module_id', m.data).order('thu_tu');
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+const DsTruong = z.object({
+  module_id: Uuid,
+  ds: z.array(z.object({ id: Uuid.optional(), ten: z.string().trim().min(1, 'Nhập tên trường').max(60),
+    kieu: z.enum(KIEU_TRUONG).optional(), lua_chon: z.array(z.string().trim().min(1, 'Lựa chọn không được trống').max(100)).max(50).optional(),
+    bat_buoc: z.boolean().optional() }).strict().refine((t) => t.id || t.kieu, 'Chọn kiểu cho trường mới')).max(50),
+});
+router.put('/truong', async (req, res) => {
+  const p = DsTruong.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('luu_module_truong', { p_module: p.data.module_id, p_ds: p.data.ds });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
+router.get('/nhan', async (req, res) => {
+  const m = Uuid.safeParse(req.query.module_id);
+  if (!m.success) return res.status(400).json({ loi: 'Thiếu module' });
+  const { data, error } = await req.db.from('module_nhan').select('id, ten, mau, thu_tu').eq('module_id', m.data).order('thu_tu');
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+const DsNhan = z.object({
+  module_id: Uuid,
+  ds: z.array(z.object({ id: Uuid.optional(), ten: z.string().trim().min(1, 'Nhập tên nhãn').max(40),
+    mau: z.enum(['xanh', 'vang', 'do', 'lam', 'xam', 'den']).optional() }).strict()).max(50),
+});
+router.put('/nhan', async (req, res) => {
+  const p = DsNhan.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('luu_module_nhan', { p_module: p.data.module_id, p_ds: p.data.ds });
   if (error) return traLoi(res, error);
   res.json({ ok: true });
 });

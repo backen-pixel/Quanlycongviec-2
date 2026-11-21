@@ -5,7 +5,7 @@ import api from '../../lib/api';
 import { chuCaiDau, gioNgayVN, homNay, ngayCuaLuc, ngayVN } from '../../lib/dinhDang';
 import { ymd } from '../../lib/lich';
 import { ketThuc, nhomHan, TEN_PIPELINE } from '../../lib/module';
-import { ChuCai } from '../HuyHieu';
+import { ChuCai, Nhan } from '../HuyHieu';
 import { kenhCua } from '../mxh/kenh';
 
 // Lead tự tạo có tiêu đề "Tên — SĐT[ tin đầu]": tên khách làm tiêu đề, SĐT xuống dòng riêng, tin đầu không hiện trên thẻ (xem trong chi tiết).
@@ -90,6 +90,7 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua }) {
         <button type="button" onClick={() => onMo(b.id)} title={b.tieu_de}
           className="line-clamp-2 min-w-0 flex-1 text-left text-[14px] font-semibold leading-5 text-slate-900 outline-none after:absolute after:inset-0 after:rounded-xl">{ten}</button>
       </div>
+      {b.nhan?.length > 0 && <div className="mt-2 flex flex-wrap gap-1" aria-label="Nhãn">{b.nhan.map((n) => <Nhan key={n.id} mau={n.mau}>{n.ten}</Nhan>)}</div>}
       {(khach || sdt) && <p className="mt-1.5 truncate text-[12.5px] text-slate-600">
         {khach}{khach && sdt && ' · '}
         {sdt && <a href={`tel:${sdt.replace(/[ .]/g, '')}`} className="relative z-10 font-medium text-accent-700 hover:underline" title="Gọi khách">{sdt}</a>}</p>}
