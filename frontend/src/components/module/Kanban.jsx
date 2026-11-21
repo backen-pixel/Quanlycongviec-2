@@ -1,13 +1,18 @@
 import { useState } from 'react';
 import clsx from 'clsx';
-import { CalendarClock, CheckCircle2, Clock, Flag, MessageSquare, MessagesSquare, Plus, UserPlus, XCircle } from 'lucide-react';
-import { chuCaiDau, gioNgayVN, ngayCuaLuc, ngayVN } from '../../lib/dinhDang';
-import { ketThuc, nhomHan } from '../../lib/module';
+import { ArrowRight, CalendarClock, CheckCircle2, Clock, Flag, MapPin, MessageSquare, MessagesSquare, Pencil, Plus, UserPlus, X, XCircle } from 'lucide-react';
+import api from '../../lib/api';
+import { chuCaiDau, gioNgayVN, homNay, ngayCuaLuc, ngayVN } from '../../lib/dinhDang';
+import { ymd } from '../../lib/lich';
+import { ketThuc, nhomHan, TEN_PIPELINE } from '../../lib/module';
 import { ChuCai } from '../HuyHieu';
 import { kenhCua } from '../mxh/kenh';
 
-// Lead tự tạo có tiêu đề "Tên — SĐT": tách SĐT ra dòng riêng; tiêu đề khác giữ nguyên.
-const tachSdt = (t) => { const m = /^(.+?)\s+—\s+(\+?[\d .]{8,15})$/.exec(t); return m ? [m[1], m[2]] : [t, null]; };
+// Lead tự tạo có tiêu đề "Tên — SĐT[ tin đầu]": tên khách làm tiêu đề, SĐT xuống dòng riêng, tin đầu không hiện trên thẻ (xem trong chi tiết).
+const tachSdt = (t) => {
+  const m = /^(.+?)\s+—\s+(?:s[đd]t:?\s*)?(\+?\d[\d .]{6,13}\d)(?:[\s,]+\D.*)?$/i.exec(t);
+  return m ? { ten: m[1], sdt: m[2] } : { ten: t };
+};
 // "Vừa xong / 5 phút / 3 giờ / 2 ngày" — để biết thẻ nằm yên bao lâu
 function truoc(luc) {
   const p = Math.floor((Date.now() - new Date(luc)) / 60000);
@@ -48,48 +53,112 @@ function HuyHieuKenh({ kenh, chuaDoc }) {
   );
 }
 
-/** Thẻ bản ghi dùng chung cho Kanban / Hoạt động. */
-export function TheBanGhi({ b, onMo, keo }) {
+/** Thẻ bản ghi dùng chung cho Kanban / Hoạt động. Bố cục theo bản vẽ Stitch 7-kanban-the-day-du: mã · ngày → tiêu đề → khu vực → giá trị → chân.
+ *  Có onLam (chỉ Kanban) thì thêm sửa giá trị nhanh + nút Chuyển giai đoạn / Bình luận khi rê chuột. */
+export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua }) {
+  const [moRa, setMoRa] = useState(null);   // 'gia' | 'buoc' | 'bl'
+  const [nhap, setNhap] = useState('');
   const han = nhomHan(b.han_chot);
   const mo = !b.ket_thuc_luc;
-  const [ten, sdt] = tachSdt(b.tieu_de);
+  const { ten, sdt: sdtTieuDe } = tachSdt(b.tieu_de);
+  // 055: khách gắn thẻ — tên (khi khác tiêu đề), SĐT, địa chỉ; thẻ cũ không có thì dùng SĐT trong tiêu đề
+  const khach = b.khach_ten && b.khach_ten.trim().toLowerCase() !== ten.trim().toLowerCase() ? b.khach_ten : null;
+  const sdt = b.khach_sdt || sdtTieuDe;
+  const diaChi = [b.dia_chi, kv].filter(Boolean).join(' · ');
+  const moi = !b.ket_thuc_luc && ymd(new Date(b.tao_luc)) === homNay();
   const kenh = b.kenh || [];   // 046: thiếu (DB chưa áp) thì không hiện
   const mauHan = !mo ? 'bg-slate-100 text-slate-500' : han === 'qua_han' ? 'bg-rose-50 text-rose-700' : han === 'hom_nay' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600';
+  const thaoTac = !!onLam && mo;
+  const dong = () => { setMoRa(null); setNhap(''); };
+  const luu = async (goi) => { if (await onLam(goi)) dong(); };
   return (
-    <button type="button" draggable={!!keo} onDragStart={keo ? (e) => { e.dataTransfer.setData('text/plain', b.id); keo(b.id); } : undefined}
-      onDragEnd={keo ? () => keo(null) : undefined} onClick={() => onMo(b.id)}
-      className="block w-full rounded-xl border border-slate-200/80 bg-white p-3.5 text-left shadow-[0_1px_2px_rgba(15,23,42,.04)] transition hover:border-slate-300 hover:shadow-[0_6px_16px_-4px_rgba(15,23,42,.12)] focus-visible:outline-2 focus-visible:outline-accent-600">
+    <div draggable={!!keo && !moRa} onDragStart={keo ? (e) => { e.dataTransfer.setData('text/plain', b.id); keo(b.id); } : undefined}
+      onDragEnd={keo ? () => keo(null) : undefined}
+      className={clsx('group relative w-full rounded-xl border border-slate-200 bg-white p-4 text-left shadow-[0_1px_2px_rgba(15,23,42,.04)] transition hover:shadow-[0_6px_16px_-4px_rgba(15,23,42,.12)] has-[:focus-visible]:border-accent-600 has-[:focus-visible]:ring-1 has-[:focus-visible]:ring-accent-600',
+        thaoTac ? 'hover:border-accent-600 hover:ring-1 hover:ring-accent-600' : 'hover:border-slate-300')}>
+      <div className="mb-2 flex items-center gap-1.5 font-mono text-[11px] text-slate-400">
+        <span>#{b.so}</span>
+        <span aria-hidden>·</span><span title={`Tạo ${gioNgayVN(b.tao_luc)}`}>{ngayCuaLuc(b.tao_luc)}</span>
+        <span className="ml-auto flex items-center gap-1.5">
+          {b.uu_tien === 'cao' && mo && <Flag className="size-3.5 shrink-0 text-rose-500" aria-label="Ưu tiên cao" />}
+          {moi && <span className="rounded bg-rose-600 px-1.5 py-0.5 font-sans text-[10px] font-bold uppercase text-white">Mới</span>}
+        </span>
+      </div>
       <div className="flex items-start gap-2.5">
         {kenh.length > 0 && <HuyHieuKenh kenh={kenh} chuaDoc={b.tin_chua_doc || 0} />}
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start gap-1.5">
-            <span className="line-clamp-2 block flex-1 text-[13.5px] font-semibold leading-5 text-slate-900">{ten}</span>
-            {b.uu_tien === 'cao' && mo && <Flag className="mt-0.5 size-3.5 shrink-0 fill-rose-500 text-rose-500" aria-label="Ưu tiên cao" />}
-          </div>
-          {sdt && <span className="so mt-0.5 block text-[12.5px] text-slate-500">{sdt}</span>}
-          {b.trang?.length > 0 && <span className="mt-0.5 block truncate text-[11px] text-slate-400" title={`Lead từ ${b.trang.join(', ')}`}>{b.trang.join(', ')}</span>}
+        {/* nút mở trải lớp ::after phủ cả thẻ; các nút khác nằm z-10 bên trên */}
+        <button type="button" onClick={() => onMo(b.id)} title={b.tieu_de}
+          className="line-clamp-2 min-w-0 flex-1 text-left text-[14px] font-semibold leading-5 text-slate-900 outline-none after:absolute after:inset-0 after:rounded-xl">{ten}</button>
+      </div>
+      {(khach || sdt) && <p className="mt-1.5 truncate text-[12.5px] text-slate-600">
+        {khach}{khach && sdt && ' · '}
+        {sdt && <a href={`tel:${sdt.replace(/[ .]/g, '')}`} className="relative z-10 font-medium text-accent-700 hover:underline" title="Gọi khách">{sdt}</a>}</p>}
+      {b.trang?.length > 0
+        ? <p className="mt-1.5 truncate text-[12px] text-slate-400" title={`Lead từ ${b.trang.join(', ')}`}>{b.trang.join(', ')}</p>
+        : b.nguon && <p className="mt-1.5 truncate text-[12px] text-slate-400">Nguồn: {NGUON_TEN[b.nguon] || b.nguon}</p>}
+      {diaChi && <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[12px] text-slate-500" title={diaChi}>
+        <MapPin className="size-3.5 shrink-0 text-rose-500" aria-hidden /><span className="truncate">{diaChi}</span></p>}
+      {b.xem_tien && (moRa === 'gia'
+        ? <form className="relative z-10 mt-3" onSubmit={(e) => { e.preventDefault(); luu(() => api.patch(`/ban-ghi/${b.id}`, { gia_tri: nhap ? Number(nhap) : null })); }}>
+            <input autoFocus inputMode="numeric" value={nhap ? Number(nhap).toLocaleString('vi-VN') : ''} onChange={(e) => setNhap(e.target.value.replace(/\D/g, '').slice(0, 15))}
+              onKeyDown={(e) => e.key === 'Escape' && dong()} onBlur={dong} placeholder="Giá trị (đ) — Enter lưu, Esc huỷ" className="o-nhap so !h-9 text-[13px]" aria-label="Giá trị thẻ" />
+          </form>
+        : <div className="relative mt-3">
+            {b.gia_tri != null
+              ? <span className="block rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 pr-10 font-mono text-[14px] font-bold text-emerald-700">{Number(b.gia_tri).toLocaleString('vi-VN')} <span className="text-[11px] font-medium text-emerald-600/70">đ</span></span>
+              : <span className="block rounded-lg border border-dashed border-slate-300 bg-slate-50/70 px-3 py-2 text-[12.5px] italic text-slate-400">Chưa định giá</span>}
+            {thaoTac && coSua && <button type="button" onClick={() => { setNhap(b.gia_tri != null ? String(b.gia_tri) : ''); setMoRa('gia'); }}
+              className={clsx('absolute right-1.5 top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-md transition hover:bg-white', b.gia_tri != null ? 'text-emerald-600 hover:text-emerald-800' : 'text-slate-400 hover:text-accent-700')}
+              aria-label="Sửa giá trị" title="Sửa giá trị"><Pencil className="size-3.5" aria-hidden /></button>}
+          </div>)}
+      <div className="mt-3 flex items-center gap-2.5 border-t border-slate-100 pt-3 text-[12px] text-slate-500">
+        {b.phu_trach
+          ? <span className="flex min-w-0 items-center gap-1.5" title={`Phụ trách: ${b.phu_trach}`}><ChuCai chu={chuCaiDau(b.phu_trach)} co="ti" /><span className="truncate font-medium text-slate-700">{b.phu_trach}</span></span>
+          : <span className="flex items-center gap-1.5 text-amber-600" title="Chưa giao"><span className="flex size-6 items-center justify-center rounded-full border border-dashed border-amber-400 text-amber-500"><UserPlus className="size-3.5" aria-hidden /></span>Chưa giao</span>}
+        <span className="ml-auto flex shrink-0 items-center gap-2.5">
+          {b.han_chot && <span className={clsx('so inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium', mauHan)} title="Hạn chót">
+            <CalendarClock className="size-3.5" aria-hidden />{mo && han === 'hom_nay' ? 'Hôm nay' : ngayVN(b.han_chot)}</span>}
+          <span className="so inline-flex items-center gap-1" title="Bình luận"><MessageSquare className="size-3.5 text-slate-400" aria-hidden />{b.so_binh_luan || 0}</span>
+          <span className="so inline-flex items-center gap-1" title={b.tin_cuoi_khach ? `Khách nhắn lần cuối ${gioNgayVN(b.tin_cuoi_khach)}` : `Cập nhật ${ngayCuaLuc(b.cap_nhat_luc)}`}>
+            {b.tin_cuoi_khach ? <MessagesSquare className="size-3.5 text-slate-400" aria-hidden /> : <Clock className="size-3.5 text-slate-400" aria-hidden />}
+            {truoc(b.tin_cuoi_khach || b.cap_nhat_luc)}</span>
+        </span>
+      </div>
+      {/* rê chuột / tab tới: hai thao tác nhanh phủ lên chân thẻ */}
+      {thaoTac && !moRa && (
+        <div className="pointer-events-none absolute inset-x-px bottom-px z-10 flex items-center justify-between gap-2 rounded-b-xl border-t border-slate-100 bg-white px-4 pb-3 pt-2.5 opacity-0 transition group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
+          <button type="button" onClick={() => setMoRa('buoc')} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-accent-600 px-2.5 text-[12px] font-semibold text-white hover:bg-accent-700">
+            Chuyển giai đoạn<ArrowRight className="size-3.5" aria-hidden /></button>
+          <button type="button" onClick={() => setMoRa('bl')} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 px-2.5 text-[12px] font-semibold text-slate-700 hover:bg-slate-50">
+            <MessageSquare className="size-3.5" aria-hidden />Bình luận</button>
         </div>
-      </div>
-      {b.gia_tri != null && <span className="so mt-2.5 block text-[15px] font-semibold tracking-tight text-slate-900">{Number(b.gia_tri).toLocaleString('vi-VN')} <span className="text-[12px] font-medium text-slate-400">đ</span></span>}
-      <div className="mt-3 flex items-center gap-3 border-t border-slate-100 pt-2.5 text-[12px] text-slate-500">
-        {b.han_chot && <span className={clsx('so inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium', mauHan)} title="Hạn chót">
-          <CalendarClock className="size-3.5" aria-hidden />{mo && han === 'hom_nay' ? 'Hôm nay' : ngayVN(b.han_chot)}</span>}
-        {b.so_binh_luan > 0 && <span className="so inline-flex items-center gap-1" title="Bình luận"><MessageSquare className="size-3.5 text-slate-400" aria-hidden />{b.so_binh_luan}</span>}
-        <span className="so inline-flex items-center gap-1" title={b.tin_cuoi_khach ? `Khách nhắn lần cuối ${gioNgayVN(b.tin_cuoi_khach)}` : `Cập nhật ${ngayCuaLuc(b.cap_nhat_luc)}`}>
-          {b.tin_cuoi_khach ? <MessagesSquare className="size-3.5 text-slate-400" aria-hidden /> : <Clock className="size-3.5 text-slate-400" aria-hidden />}
-          {truoc(b.tin_cuoi_khach || b.cap_nhat_luc)}</span>
-        <span className="ml-auto">{b.phu_trach
-          ? <span title={`Phụ trách: ${b.phu_trach}`}><ChuCai chu={chuCaiDau(b.phu_trach)} co="ti" /></span>
-          : <span className="flex size-6 items-center justify-center rounded-full border border-dashed border-amber-400 text-amber-500" title="Chưa giao"><UserPlus className="size-3.5" aria-label="Chưa giao" /></span>}</span>
-      </div>
-    </button>
+      )}
+      {moRa === 'buoc' && (
+        <div className="relative z-10 mt-2.5 space-y-1 border-t border-slate-100 pt-2.5" onKeyDown={(e) => e.key === 'Escape' && dong()}>
+          <div className="flex items-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">Chuyển sang
+            <button type="button" onClick={dong} className="ml-auto rounded p-0.5 hover:bg-slate-100" aria-label="Đóng"><X className="size-3.5" aria-hidden /></button></div>
+          {buoc.filter((g) => g.id !== b.buoc_id).map((g, i) => (
+            <button key={g.id} type="button" autoFocus={i === 0} onClick={() => { dong(); onChuyen(b.id, g.id); }}
+              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[12.5px] text-slate-700 hover:bg-slate-100 focus-visible:bg-slate-100 focus-visible:outline-none">
+              <span className={clsx('size-2 shrink-0 rounded-full', g.loai === 'thang' ? 'bg-emerald-500' : g.loai === 'huy' ? 'bg-rose-500' : 'bg-accent-600')} aria-hidden />{g.ten}</button>
+          ))}
+        </div>
+      )}
+      {moRa === 'bl' && (
+        <form className="relative z-10 mt-2.5 border-t border-slate-100 pt-2.5" onSubmit={(e) => { e.preventDefault(); if (nhap.trim()) luu(() => api.post(`/ban-ghi/${b.id}/binh-luan`, { noi_dung: nhap.trim() })); }}>
+          <textarea autoFocus rows={2} maxLength={5000} value={nhap} onChange={(e) => setNhap(e.target.value)} placeholder="Viết bình luận — Enter gửi, Esc huỷ"
+            onKeyDown={(e) => { if (e.key === 'Escape') dong(); else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form.requestSubmit(); } }}
+            className="o-nhap !h-auto resize-none py-2 text-[13px]" aria-label="Bình luận nhanh" />
+        </form>
+      )}
+    </div>
   );
 }
 
 function TaoNhanh({ onTao }) {
   const [mo, setMo] = useState(false);
   const [t, setT] = useState('');
-  if (!mo) return <button onClick={() => setMo(true)} className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-[12.5px] font-medium text-slate-500 transition hover:bg-white hover:text-accent-700"><Plus className="size-4" aria-hidden />Tạo nhanh</button>;
+  if (!mo) return <button onClick={() => setMo(true)} className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 py-2 text-[12.5px] font-medium text-slate-500 transition hover:border-accent-400 hover:bg-white hover:text-accent-700"><Plus className="size-4" aria-hidden />Tạo nhanh</button>;
   return (
     <form onSubmit={async (e) => { e.preventDefault(); if (t.trim() && await onTao(t.trim())) { setT(''); setMo(false); } }} className="space-y-1.5">
       <input autoFocus value={t} onChange={(e) => setT(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setMo(false)} maxLength={300}
@@ -98,7 +167,7 @@ function TaoNhanh({ onTao }) {
   );
 }
 
-export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, coTao }) {
+export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, coTao, khuVuc, onLam, coSua }) {
   const [keo, setKeo] = useState(null);
   const [tren, setTren] = useState(null);
   const cot = buoc.filter((b) => hienKetThuc || !ketThuc(b));
@@ -119,13 +188,16 @@ export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, c
                 <div className="flex items-center gap-2">
                   <span className={clsx('size-2 shrink-0 rounded-full', g.loai === 'thang' ? 'bg-emerald-500' : g.loai === 'huy' ? 'bg-rose-500' : 'bg-accent-600')} aria-hidden />
                   <h3 className="min-w-0 flex-1 truncate text-[13px] font-semibold text-slate-800">{g.ten}</h3>
+                  {g.chuyen_sang && <span className="shrink-0 rounded-md bg-accent-50 px-1.5 py-0.5 text-[11px] font-semibold text-accent-700"
+                    title={`Thẻ tới cột này tự sang ${TEN_PIPELINE[g.chuyen_sang]}`}>→ {TEN_PIPELINE[g.chuyen_sang]}</span>}
                   <span className="so rounded-full bg-white px-2 py-px text-[11.5px] font-semibold text-slate-500 shadow-[0_1px_1px_rgba(15,23,42,.05)]">{dsCot.length}</span>
                 </div>
                 <p className="so mt-1 pl-4 text-[12px] text-slate-500">{tong > 0 ? `${tong.toLocaleString('vi-VN')} đ` : ' '}</p>
               </header>
               {i === 0 && coTao && !ketThuc(g) && <div className="mb-2"><TaoNhanh onTao={(t) => onTao(t, g.id)} /></div>}
               <div className="flex min-h-[80px] flex-1 flex-col gap-2">
-                {dsCot.map((b) => <TheBanGhi key={b.id} b={b} onMo={onMo} keo={setKeo} />)}
+                {dsCot.map((b) => <TheBanGhi key={b.id} b={b} onMo={onMo} keo={setKeo} kv={khuVuc?.[b.khu_vuc_id]}
+                  buoc={buoc} onChuyen={onChuyen} onLam={onLam} coSua={coSua} />)}
                 {!dsCot.length && <p className="rounded-xl border border-dashed border-slate-300/80 py-8 text-center text-[12px] text-slate-400">Kéo thẻ vào đây</p>}
               </div>
             </section>
@@ -140,6 +212,7 @@ export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, c
               g.loai === 'thang' ? 'border-emerald-400 bg-emerald-50/95 text-emerald-700' : 'border-rose-300 bg-rose-50/95 text-rose-700',
               tren === g.id && 'scale-[1.02] ring-4 ring-current/20')}>
               {g.loai === 'thang' ? <CheckCircle2 className="size-5" aria-hidden /> : <XCircle className="size-5" aria-hidden />}{g.ten}
+              {g.chuyen_sang && <span className="text-[12px] font-semibold opacity-80">→ {TEN_PIPELINE[g.chuyen_sang]}</span>}
             </div>
           ))}
         </div>

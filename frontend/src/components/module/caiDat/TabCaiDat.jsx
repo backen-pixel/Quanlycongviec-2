@@ -3,6 +3,8 @@ import { ArrowDown, ArrowUp, Loader2, Pencil, Plus, X } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { BaoLoi, Nhan } from '../../HuyHieu';
 import SuaModule from '../../luong/SuaModule';
+import SuaPipeline from './SuaPipeline';
+import { PIPELINE, TEN_PIPELINE } from '../../../lib/module';
 import { LOAI_BUOC } from '../../luong/mau';
 
 const MAU_LOAI = { bat_dau: 'lam', thuong: 'xam', thang: 'xanh', huy: 'do' };
@@ -22,29 +24,45 @@ function useDs(duong, moduleId) {
   return [ds, setDs, loi, () => setLan((x) => x + 1)];
 }
 
-/** Tab Giai đoạn: liệt kê giai đoạn đang hoạt động; quản trị HST mở hộp SuaModule có sẵn của trang Quy trình. */
+/** Tab Giai đoạn: liệt kê giai đoạn đang hoạt động. Module chia pipeline (CRM, 056) hiện theo Lead / Deal / Khách kèm cờ chuyển đổi và
+ *  sửa bằng SuaPipeline; module khác mở hộp SuaModule có sẵn của trang Quy trình. Chỉ quản trị HST sửa. */
 export function TabGiaiDoan({ module, hst, sua }) {
   const [ds, , loi, taiLai] = useDs('/cai-dat-module/han', module.id);
   const [hop, setHop] = useState(false);
   if (loi) return <BaoLoi>{loi}</BaoLoi>;
   if (!ds) return <Cho />;
+  const coPipeline = ds.some((b) => b.nhom);
+  const nhom = coPipeline ? PIPELINE.map(([k, t]) => [t, ds.filter((b) => b.nhom === k)]) : [[null, ds]];
+  const xong = () => { setHop(false); taiLai(); };
+  let stt = 0;
   return (
     <div className="the">
       <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-        <div><h2 className="text-lg font-semibold">Giai đoạn</h2>
-          <p className="text-[13px] text-slate-500">Cột Kanban của module, theo thứ tự. Số ngày tới hạn đặt ở tab Hạn xử lý.</p></div>
+        <div><h2 className="text-lg font-semibold">{coPipeline ? 'Pipeline & giai đoạn' : 'Giai đoạn'}</h2>
+          <p className="text-[13px] text-slate-500">{coPipeline
+            ? 'Mỗi pipeline là một bộ cột Kanban. Cột có cờ: thẻ tới đó tự sang cột đầu của pipeline kế.'
+            : 'Cột Kanban của module, theo thứ tự.'} Số ngày tới hạn đặt ở tab Hạn xử lý.</p></div>
         {sua && <button onClick={() => setHop(true)} className="nut nut-chinh"><Pencil className="size-4" aria-hidden /><span className="max-sm:sr-only">Sửa giai đoạn</span></button>}
       </div>
-      <ol className="divide-y divide-slate-100">
-        {ds.map((b, i) => (
-          <li key={b.id} className="flex items-center gap-3 px-5 py-3 text-[13px]">
-            <span className="so w-5 text-right text-slate-400">{i + 1}.</span>
-            <span className="flex-1 font-semibold">{b.ten}</span>
-            <Nhan mau={MAU_LOAI[b.loai]}>{LOAI_BUOC[b.loai]}</Nhan>
-            <span className="so w-24 text-right text-slate-500">{b.han_ngay == null ? 'Không hạn' : `${b.han_ngay} ngày`}</span>
-          </li>))}
-      </ol>
-      {hop && <SuaModule hst={hst} module={{ ...module, buoc: ds }} dong={() => setHop(false)} xong={() => { setHop(false); taiLai(); }} />}
+      {nhom.map(([ten, dsN]) => (
+        <div key={ten || 'tat_ca'}>
+          {ten && <h3 className="border-b border-slate-100 bg-slate-50 px-5 py-2 nhan-nho">Pipeline {ten}</h3>}
+          <ol className="divide-y divide-slate-100">
+            {dsN.map((b) => (
+              <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-[13px]">
+                <span className="so w-5 text-right text-slate-400">{++stt}.</span>
+                <span className="min-w-0 flex-1 font-semibold">{b.ten}</span>
+                {b.chuyen_sang && <Nhan mau="lam">Tới đây → {TEN_PIPELINE[b.chuyen_sang]}</Nhan>}
+                <Nhan mau={MAU_LOAI[b.loai]}>{LOAI_BUOC[b.loai]}</Nhan>
+                <span className="so w-24 text-right text-slate-500">{b.han_ngay == null ? 'Không hạn' : `${b.han_ngay} ngày`}</span>
+              </li>))}
+            {!dsN.length && <li className="px-5 py-3 text-[13px] text-slate-500">Chưa có giai đoạn.</li>}
+          </ol>
+        </div>
+      ))}
+      {hop && (coPipeline
+        ? <SuaPipeline hst={hst} module={module} buoc={ds} dong={() => setHop(false)} xong={xong} />
+        : <SuaModule hst={hst} module={{ ...module, buoc: ds }} dong={() => setHop(false)} xong={xong} />)}
     </div>
   );
 }

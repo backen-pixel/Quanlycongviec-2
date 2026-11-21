@@ -17,7 +17,7 @@ router.get('/module', async (req, res) => {
   if (c.error) return traLoi(res, c.error);
   if (!c.data) return res.status(404).json({ loi: 'Không tìm thấy công ty' });
   const hoi = (cot) => req.db.from('module')
-    .select(`id, ma, ten, mo_ta, mau, thu_tu${cot}, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong), cong_ty_module!inner(cong_ty_id)`)
+    .select(`id, ma, ten, mo_ta, mau, thu_tu${cot}, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong, nhom, chuyen_sang), cong_ty_module!inner(cong_ty_id)`)
     .eq('he_sinh_thai_id', c.data.he_sinh_thai_id).eq('dang_hoat_dong', true).eq('cong_ty_module.cong_ty_id', ct.data)
     .order('thu_tu').order('ten');
   let { data, error } = await hoi(', chuc_nang');
@@ -33,6 +33,15 @@ router.get('/nguoi', async (req, res) => {
   if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
   const { data, error } = await req.db.from('v_nhan_vien').select('id, ho_ten, ma_nv')
     .eq('cong_ty_id', ct.data).neq('trang_thai', 'nghi_viec').order('ho_ten').limit(1000);
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+// Tên khu vực của công ty (cả khu vực đã ngừng — thẻ cũ còn trỏ tới) để thẻ Kanban ghi khu vực như QLCV1. RLS: thành viên công ty.
+router.get('/khu-vuc', async (req, res) => {
+  const ct = Uuid.safeParse(req.query.cong_ty_id);
+  if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
+  const { data, error } = await req.db.from('khu_vuc').select('id, ten').eq('cong_ty_id', ct.data).order('ten');
   if (error) return traLoi(res, error);
   res.json(data);
 });

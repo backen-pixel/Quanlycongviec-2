@@ -34,7 +34,7 @@ router.put('/nguon', async (req, res) => {
 router.get('/han', async (req, res) => {
   const m = Uuid.safeParse(req.query.module_id);
   if (!m.success) return res.status(400).json({ loi: 'Thiếu module' });
-  const { data, error } = await req.db.from('module_buoc').select('id, ten, loai, thu_tu, han_ngay')
+  const { data, error } = await req.db.from('module_buoc').select('id, ten, loai, thu_tu, han_ngay, nhom, chuyen_sang')
     .eq('module_id', m.data).eq('dang_hoat_dong', true).order('thu_tu');
   if (error) return traLoi(res, error);
   res.json(data);

@@ -10,7 +10,7 @@ import { useAuth } from '../lib/auth';
 import { useSucKhoe } from '../lib/useSucKhoe';
 import { ChuCai } from '../components/HuyHieu';
 import { chuCaiDau } from '../lib/dinhDang';
-import { MAU } from '../lib/module';
+import { MAU, useModulesNhieu } from '../lib/module';
 import { cheHienTai, SAP_CO, usePhanHe } from '../lib/phanHe';
 import { ChatProvider } from '../lib/chat';
 import BongBongChat from '../components/chat/BongBongChat';
@@ -26,10 +26,20 @@ function useDong(mo, setMo) {
   return ref;
 }
 
+/** Công ty được chọn: ở trang module chỉ những công ty có module đó (theo khối, cong_ty_module); chưa tải xong thì tạm giữ.
+ *  Công ty đang chọn luôn có mặt để ô chọn không mất giá trị. */
+export function useCongTyChon() {
+  const { toi, congTy } = useAuth();
+  const ma = useLocation().pathname.match(/^\/modules\/([^/]+)/)?.[1];
+  const dsMod = useModulesNhieu(ma ? toi.cong_ty.map((c) => c.id) : []);
+  if (!ma) return toi.cong_ty;
+  return toi.cong_ty.filter((c) => c.id === congTy?.id || !dsMod[c.id] || dsMod[c.id].some((m) => m.ma === ma));
+}
+
 function ChonCongTy() {
-  const { toi, congTy, chonCongTy } = useAuth();
+  const { congTy, chonCongTy } = useAuth();
   const nhom = {};
-  for (const c of toi.cong_ty) (nhom[c.he_sinh_thai.ten] ||= []).push(c);
+  for (const c of useCongTyChon()) (nhom[c.he_sinh_thai.ten] ||= []).push(c);
   return (
     <label className="relative hidden h-10 max-w-xs min-w-0 items-center gap-2 rounded-xl border border-accent-100 bg-accent-50 pl-3 pr-8 text-[13px] font-semibold text-navy-800 focus-within:ring-2 focus-within:ring-accent-600 lg:flex">
       <Building2 className="size-4 shrink-0 text-accent-600" aria-hidden />
@@ -237,6 +247,7 @@ const TONG_NHOM = ['bg-blue-50 text-blue-600', 'bg-emerald-50 text-emerald-600',
 /** Điện thoại: bảng trượt từ dưới lên — chức năng của phân hệ đang mở + chuyển phân hệ. Vuốt xuống ở phần đầu để đóng. */
 function BangThem({ dong }) {
   const { toi, congTy, chonCongTy, dangXuat, laQuanTriHst, tenVaiTro } = useAuth();
+  const dsCongTy = useCongTyChon();
   const { ds: dsPh, hienTai } = usePhanHe();
   const dangChon = useDangChon();
   const [hien, setHien] = useState(false);
@@ -279,9 +290,9 @@ function BangThem({ dong }) {
             <input type="search" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm chức năng trong mọi phân hệ…" aria-label="Tìm chức năng"
               className="h-10 w-full rounded-xl bg-slate-100 pl-9 pr-3 text-[14px] focus:bg-white focus:outline-none focus:ring-2 focus:ring-accent-600/40" />
           </label>
-          {toi.cong_ty.length > 1 && !t && (
+          {dsCongTy.length > 1 && !t && (
             <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5" role="radiogroup" aria-label="Công ty đang làm việc">
-              {toi.cong_ty.map((c) => (
+              {dsCongTy.map((c) => (
                 <button key={c.id} role="radio" aria-checked={c.id === congTy?.id} onClick={() => chonCongTy(c.id)}
                   className={clsx('flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-semibold',
                     c.id === congTy?.id ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-slate-200 text-slate-600')}>

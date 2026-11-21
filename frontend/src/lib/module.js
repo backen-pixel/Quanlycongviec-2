@@ -14,6 +14,9 @@ export const MAU = {
 };
 export const UU_TIEN = { cao: ['Cao', 'text-rose-600'], thuong: ['Thường', 'text-slate-500'], thap: ['Thấp', 'text-slate-400'] };
 export const ketThuc = (b) => b.loai === 'thang' || b.loai === 'huy';
+/** CRM ba pipeline trên một thẻ (056): giai đoạn mang nhom; cột có cờ chuyen_sang tự đưa thẻ sang cột đầu pipeline đích. */
+export const PIPELINE = [['lead', 'Lead'], ['deal', 'Deal'], ['khach', 'Khách hàng']];
+export const TEN_PIPELINE = Object.fromEntries(PIPELINE);
 export const tien = (v) => (v == null ? '' : `${Number(v).toLocaleString('vi-VN')} đ`);
 export const tienGon = (v) => {
   const n = Number(v || 0);
