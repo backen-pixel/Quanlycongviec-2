@@ -115,7 +115,7 @@ cũng được: frontend thiếu trường thì chỉ không hiện ô lọc Tra
 
 **Còn lại / chấp nhận:**
 - Thẻ tạo từ tin nhắn chưa có người phụ trách, nên chưa ai được báo. Quản lý Marketing phải chia thẻ (sau này có thể dùng nút luồng "Cập nhật việc → giao cho vai trò").
-- CRM bật khối Khách nhưng chưa có giao diện tìm và gắn khách có sẵn (đã có `tim_doi_tac`, `gan_doi_tac`).
+- ~~CRM chưa có giao diện tìm và gắn khách có sẵn~~ — xong ở 070–072: khối Khách trong thẻ tìm / gắn / tạo / gỡ khách; trang **CRM › Khách hàng** (`/modules/crm/customers`: danh sách, chi tiết kèm thẻ + hội thoại, gộp khách trùng SĐT); **Cài đặt CRM › Số chặn** (số bị chặn không tự tạo lead). Chạy 070 → 071 → 072 trước khi deploy backend.
 - Tên khách Facebook tạm là "Khách Facebook …1234" cho tới khi lấy hồ sơ qua Graph API. URL tệp của Facebook sẽ hết hạn; chỉ giữ được lâu khi có khối Tệp.
 - Kết nối không xoá được, chỉ tắt. Token phải đúng là của Trang mới lưu được.
 - Chưa chạy trên Supabase thật; chưa thử với Trang thật (cần M1, M3).
