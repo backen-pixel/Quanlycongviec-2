@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import clsx from 'clsx';
-import { ArrowRight, CalendarClock, CheckCircle2, Clock, Flag, MapPin, MessageSquare, MessagesSquare, Pencil, Plus, UserPlus, X, XCircle } from 'lucide-react';
+import { ArrowRight, CalendarClock, CheckCircle2, Clock, Flag, MapPin, MessageSquare, MessagesSquare, Pencil, Pin, Plus, UserPlus, X, XCircle } from 'lucide-react';
 import api from '../../lib/api';
 import { chuCaiDau, gioNgayVN, homNay, ngayCuaLuc, ngayVN } from '../../lib/dinhDang';
 import { ymd } from '../../lib/lich';
@@ -55,7 +55,7 @@ function HuyHieuKenh({ kenh, chuaDoc }) {
 
 /** Thẻ bản ghi dùng chung cho Kanban / Hoạt động. Bố cục theo bản vẽ Stitch 7-kanban-the-day-du: mã · ngày → tiêu đề → khu vực → giá trị → chân.
  *  Có onLam (chỉ Kanban) thì thêm sửa giá trị nhanh + nút Chuyển giai đoạn / Bình luận khi rê chuột. */
-export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua }) {
+export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGhim }) {
   const [moRa, setMoRa] = useState(null);   // 'gia' | 'buoc' | 'bl'
   const [nhap, setNhap] = useState('');
   const han = nhomHan(b.han_chot);
@@ -82,6 +82,7 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua }) {
         <span className="ml-auto flex items-center gap-1.5">
           {b.uu_tien === 'cao' && mo && <Flag className="size-3.5 shrink-0 text-rose-500" aria-label="Ưu tiên cao" />}
           {moi && <span className="rounded bg-rose-600 px-1.5 py-0.5 font-sans text-[10px] font-bold uppercase text-white">Mới</span>}
+          {onGhim && <NutGhim ghim={b.ghim} onClick={() => onGhim(b.id, !b.ghim)} className={clsx('relative z-10', !b.ghim && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100')} />}
         </span>
       </div>
       <div className="flex items-start gap-2.5">
@@ -155,6 +156,15 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua }) {
   );
 }
 
+/** Ghim thẻ (080): riêng từng người; thẻ ghim nằm đầu cột Kanban và đầu Danh sách. */
+export function NutGhim({ ghim, onClick, className }) {
+  return (
+    <button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} aria-pressed={!!ghim} aria-label={ghim ? 'Bỏ ghim' : 'Ghim lên đầu'} title={ghim ? 'Bỏ ghim' : 'Ghim lên đầu'}
+      className={clsx('flex size-6 items-center justify-center rounded-md transition hover:bg-slate-100', ghim ? 'text-accent-600' : 'text-slate-400 hover:text-accent-700', className)}>
+      <Pin className={clsx('size-3.5', ghim && 'fill-current')} aria-hidden /></button>
+  );
+}
+
 function TaoNhanh({ onTao }) {
   const [mo, setMo] = useState(false);
   const [t, setT] = useState('');
@@ -167,7 +177,7 @@ function TaoNhanh({ onTao }) {
   );
 }
 
-export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, coTao, khuVuc, onLam, coSua }) {
+export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, coTao, khuVuc, onLam, coSua, onGhim }) {
   const [keo, setKeo] = useState(null);
   const [tren, setTren] = useState(null);
   const cot = buoc.filter((b) => hienKetThuc || !ketThuc(b));
@@ -197,7 +207,7 @@ export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, c
               {i === 0 && coTao && !ketThuc(g) && <div className="mb-2"><TaoNhanh onTao={(t) => onTao(t, g.id)} /></div>}
               <div className="flex min-h-[80px] flex-1 flex-col gap-2">
                 {dsCot.map((b) => <TheBanGhi key={b.id} b={b} onMo={onMo} keo={setKeo} kv={khuVuc?.[b.khu_vuc_id]}
-                  buoc={buoc} onChuyen={onChuyen} onLam={onLam} coSua={coSua} />)}
+                  buoc={buoc} onChuyen={onChuyen} onLam={onLam} coSua={coSua} onGhim={onGhim} />)}
                 {!dsCot.length && <p className="rounded-xl border border-dashed border-slate-300/80 py-8 text-center text-[12px] text-slate-400">Kéo thẻ vào đây</p>}
               </div>
             </section>

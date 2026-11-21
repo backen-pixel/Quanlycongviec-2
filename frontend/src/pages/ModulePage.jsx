@@ -9,7 +9,7 @@ import { ketThuc, MAU, NHOM_HAN, nhomHan, PIPELINE, tien, tienGon, UU_TIEN, useM
 import { BaoLoi, Nhan } from '../components/HuyHieu';
 import HopLoc from '../components/HopLoc';
 import { cheHienTai } from '../lib/phanHe';
-import Kanban, { NguonLead, TheBanGhi } from '../components/module/Kanban';
+import Kanban, { NguonLead, NutGhim, TheBanGhi } from '../components/module/Kanban';
 import ChiTietBanGhi from '../components/module/ChiTietBanGhi';
 import { useCongTyChon } from '../layouts/AppLayout';
 import TongQuan from '../components/module/TongQuan';
@@ -227,6 +227,12 @@ export default function ModulePage() {
   const dsKanban = pl ? trongPl(pl) : loc_;
   const doiPl = (k) => setTham((t) => { const x = new URLSearchParams(t); x.set('pipeline', k); return x; }, { replace: true });
   const doiChe = (k) => { ghi(`module.che.${ma}`, k); setTham((t) => { const x = new URLSearchParams(t); x.set('view', k); return x; }, { replace: true }); };
+  // 080: ghim riêng từng người; đổi ngay trên màn rồi tải lại để thẻ về đúng chỗ (ghim mới nhất lên đầu)
+  async function ghim(id, v) {
+    setDs((x) => x.map((b) => (b.id === id ? { ...b, ghim: v } : b)));
+    try { await api.put(`/theo-doi-module/ghim/${id}`, { ghim: v }); setLoi(''); } catch (e) { setLoi(loiCua(e)); }
+    tai();
+  }
   async function chuyenNhanh(id, buocId) {
     const b = ds.find((x) => x.id === id); const g = tenBuoc[buocId];
     if (!b || b.buoc_id === buocId) return;
@@ -392,7 +398,7 @@ export default function ModulePage() {
             </div>)}
           {che === 'kanban' && <Kanban buoc={buocPl} ds={dsKanban} hienKetThuc={loc === 'ket_thuc' || pl === 'khach'} onMo={moBg} onChuyen={chuyenNhanh} onTao={taoNhanh}
             coTao={coTao && loc === 'tat_ca' && (!pl || pl === 'lead')} khuVuc={khuVuc}
-            onLam={lamMot} coSua={coQuyen(`${ma}.sua`)} />}
+            onLam={lamMot} coSua={coQuyen(`${ma}.sua`)} onGhim={ghim} />}
 
           {che === 'list' && (
             <div className="the overflow-x-auto">
@@ -404,12 +410,13 @@ export default function ModulePage() {
                     <th className="px-4 py-2.5">Hạn chót</th>{coTien && <th className="px-4 py-2.5 text-right">Giá trị</th>}<th className="px-4 py-2.5">Cập nhật</th></tr></thead>
                 <tbody className="divide-y divide-slate-100">
                   {loc_.map((b) => { const g = tenBuoc[b.buoc_id]; return (
-                    <tr key={b.id} onClick={() => moBg(b.id)} className={clsx('cursor-pointer hover:bg-accent-50/40', chon.includes(b.id) && 'bg-accent-50/60')}>
+                    <tr key={b.id} onClick={() => moBg(b.id)} className={clsx('group cursor-pointer hover:bg-accent-50/40', chon.includes(b.id) && 'bg-accent-50/60')}>
                       <td className="pl-4" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Chọn #${b.so}`} className="size-4 accent-accent-600"
                         checked={chon.includes(b.id)} onChange={(e) => setChon((c) => (e.target.checked ? [...c, b.id] : c.filter((x) => x !== b.id)))} /></td>
                       <td className="so px-4 py-2.5 text-slate-400">{b.so}</td>
-                      <td className="px-4 py-2.5 font-medium">{b.tieu_de}{b.uu_tien === 'cao' && <span className="ml-1.5 text-[11px] font-bold text-rose-600">Ưu tiên cao</span>}
-                        {b.tin_chua_doc > 0 && <span className="so ml-1.5 rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white" title="Tin khách chưa đọc">{b.tin_chua_doc}</span>}</td>
+                      <td className="px-4 py-2.5 font-medium"><span className="flex items-start gap-1"><span className="min-w-0 flex-1">{b.tieu_de}{b.uu_tien === 'cao' && <span className="ml-1.5 text-[11px] font-bold text-rose-600">Ưu tiên cao</span>}
+                        {b.tin_chua_doc > 0 && <span className="so ml-1.5 rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white" title="Tin khách chưa đọc">{b.tin_chua_doc}</span>}</span>
+                        <NutGhim ghim={b.ghim} onClick={() => ghim(b.id, !b.ghim)} className={clsx('shrink-0', !b.ghim && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100')} /></span></td>
                       {coKenh && <td className="px-4 py-2.5 text-slate-600"><NguonLead b={b} /></td>}
                       {coKenh && <td className="so px-4 py-2.5 text-slate-500">{b.tin_cuoi_khach ? ngayCuaLuc(b.tin_cuoi_khach) : '—'}</td>}
                       <td className="px-4 py-2.5"><Nhan mau={g?.loai === 'thang' ? 'xanh' : g?.loai === 'huy' ? 'do' : 'lam'}>{g?.ten || '—'}</Nhan></td>
