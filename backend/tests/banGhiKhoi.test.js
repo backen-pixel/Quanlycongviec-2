@@ -1,0 +1,53 @@
+// Khối Tệp + Việc (060, 061): route gọi đúng hàm SQL, chặn dữ liệu sai ở cửa vào, xoá tệp thì xoá cả đối tượng kho.
+const test = require('node:test');
+const assert = require('node:assert');
+const express = require('express');
+const khoi = require('../src/routes/banGhiKhoi');
+
+const ID = '10000000-0000-0000-0000-000000000001';
+const VIEC = '20000000-0000-0000-0000-000000000002';
+
+async function mo(t) {
+  const goi = [];
+  const xoaKho = [];
+  const app = express();
+  app.use(express.json());
+  app.use((req, _r, next) => {
+    req.db = {
+      rpc: async (ten, p) => { goi.push([ten, p]); return { data: ten === 'xoa_tep_ban_ghi' ? `${ID}/x/a.pdf` : ten.startsWith('ds_') ? [] : 'moi' }; },
+      storage: { from: (kho) => ({ remove: async (ds) => { xoaKho.push([kho, ds]); return {}; } }) },
+    };
+    next();
+  });
+  app.use('/b', khoi);
+  const may = app.listen(0);
+  t.after(() => may.close());
+  const url = `http://127.0.0.1:${may.address().port}/b`;
+  const gui = (duong, method = 'GET', body) => fetch(url + duong, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+  return { goi, xoaKho, gui };
+}
+
+test('Tệp: liệt kê, ghi, xoá kèm đối tượng kho; id sai → 404', async (t) => {
+  const { goi, xoaKho, gui } = await mo(t);
+  assert.strictEqual((await gui(`/${ID}/tep`)).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['ds_tep_ban_ghi', { p_ban_ghi: ID }]);
+  assert.strictEqual((await gui(`/${ID}/tep`, 'POST', { duong: `${ID}/x/a.pdf`, ten: ' a.pdf ' })).status, 201);
+  assert.deepStrictEqual(goi.at(-1), ['them_tep_ban_ghi', { p_ban_ghi: ID, p_duong: `${ID}/x/a.pdf`, p_ten: 'a.pdf', p_ghi_chu: null }]);
+  assert.strictEqual((await gui(`/${ID}/tep`, 'POST', { duong: 'x', ten: 'a', la: 1 })).status, 400);
+  assert.strictEqual((await gui(`/${ID}/tep/${VIEC}`, 'DELETE')).status, 200);
+  assert.deepStrictEqual(xoaKho, [['ban_ghi', [`${ID}/x/a.pdf`]]]);
+  assert.strictEqual((await gui('/khong/tep')).status, 404);
+});
+
+test('Việc: thêm cần tên, sửa từng phần, checklist hợp lệ, xoá', async (t) => {
+  const { goi, gui } = await mo(t);
+  assert.strictEqual((await gui(`/${ID}/viec`, 'POST', { han: '2026-12-01' })).status, 400);
+  assert.strictEqual((await gui(`/${ID}/viec`, 'POST', { tieu_de: 'Đo', han: '2026-12-01' })).status, 201);
+  assert.deepStrictEqual(goi.at(-1), ['luu_viec_ban_ghi', { p_ban_ghi: ID, p_id: null, p_du_lieu: { tieu_de: 'Đo', han: '2026-12-01' } }]);
+  assert.strictEqual((await gui(`/${ID}/viec/${VIEC}`, 'PATCH', { xong: true })).status, 200);
+  assert.deepStrictEqual(goi.at(-1)[1].p_du_lieu, { xong: true });
+  assert.strictEqual((await gui(`/${ID}/viec/${VIEC}`, 'PATCH', {})).status, 400);
+  assert.strictEqual((await gui(`/${ID}/viec/${VIEC}`, 'PATCH', { checklist: [{ ten: '', xong: false }] })).status, 400);
+  assert.strictEqual((await gui(`/${ID}/viec/${VIEC}`, 'DELETE')).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['xoa_viec_ban_ghi', { p_id: VIEC }]);
+});
