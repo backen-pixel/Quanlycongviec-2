@@ -1,0 +1,98 @@
+/**
+ * Báo cáo của một module (CRM dùng trước) trong một kỳ: tổng, theo nhân viên / khu vực / nguồn, theo ngày. API: GET /bao-cao-module (053).
+ * Chỉ thẻ người xem thấy; tiền chỉ hiện khi có quyền xem tiền. CRM một thẻ đi suốt: mới = tạo trong kỳ, chốt = 'thang', thua = 'huy'.
+ */
+import { useEffect, useState } from 'react';
+import { Navigate, useParams } from 'react-router-dom';
+import clsx from 'clsx';
+import { CheckCircle2, Download, MapPin, Megaphone, Percent, UserPlus, Users, XCircle } from 'lucide-react';
+import api, { loiCua } from '../lib/api';
+import { useAuth } from '../lib/auth';
+import { tienGon, useModules } from '../lib/module';
+import { BaoLoi, DauTrang, Nhan, TheSo } from '../components/HuyHieu';
+import { CotNgay } from '../components/BieuDoCot';
+import ChonKy, { kyMacDinh } from '../components/module/ChonKy';
+import BangNhom, { tenNguon, xuatCsv } from '../components/module/baoCao/BangNhom';
+
+const TAB = [['theo_nguoi', 'Theo nhân viên', Users, 'Nhân viên'], ['theo_khu_vuc', 'Theo khu vực', MapPin, 'Khu vực'], ['theo_nguon', 'Theo nguồn', Megaphone, 'Nguồn']];
+
+export default function ModuleBaoCao() {
+  const { ma } = useParams();
+  const { congTy, coQuyen } = useAuth();
+  const dsModule = useModules(congTy?.id);
+  const module = dsModule?.find((m) => m.ma === ma);
+  const [ky, setKy] = useState(kyMacDinh);
+  const [tab, setTab] = useState('theo_nguoi');
+  const [d, setD] = useState(null);
+  const [loi, setLoi] = useState('');
+  const kyHopLe = ky.tu && ky.den && ky.tu <= ky.den;
+
+  useEffect(() => {
+    if (!congTy?.id || !module?.id || !kyHopLe) return undefined;
+    let bo = false;
+    setD(null); setLoi('');
+    api.get('/bao-cao-module', { params: { cong_ty_id: congTy.id, module_id: module.id, tu: ky.tu, den: ky.den } })
+      .then((r) => { if (!bo) setD(r.data); }).catch((e) => { if (!bo) { setD(false); setLoi(loiCua(e)); } });
+    return () => { bo = true; };
+  }, [congTy?.id, module?.id, ky.tu, ky.den, kyHopLe]);
+
+  if (dsModule && !module) return <Navigate to="/dashboard" replace />;
+  if (!module) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
+  if (!coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem module {module.ten}.</BaoLoi></div>;
+
+  const [, , , nhanDau] = TAB.find(([k]) => k === tab);
+  const ds = d ? (d[tab] || []).map((x) => (tab === 'theo_nguon' ? { ...x, ten: tenNguon(x.ten) } : x)) : [];
+  // chỉ thấy tiền một phần thẻ (vd quản lý: tiền của mình, thẻ của cả nhóm) → ghi rõ, không để tưởng là tổng đủ
+  const tien = (v) => (d?.xem_tien && v != null ? `${tienGon(v)} đ${d.tien_mot_phan ? ' (một phần)' : ''}` : null);
+
+  return (
+    <div className="p-4 md:p-8">
+      <DauTrang duong={[module.ten, 'Báo cáo']} tieuDe={`Báo cáo ${module.ten}`} phu={<Nhan mau="lam">{congTy.ten}</Nhan>}>
+        <ChonKy tu={ky.tu} den={ky.den} onChange={setKy} />
+      </DauTrang>
+      {!kyHopLe && <BaoLoi>Chọn đủ từ ngày và đến ngày, từ ngày không sau đến ngày.</BaoLoi>}
+      {kyHopLe && d === false && <BaoLoi>{loi}</BaoLoi>}
+      {kyHopLe && d === null && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">{[1, 2, 3, 4].map((i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-100" />)}</div>
+          <div className="h-72 animate-pulse rounded-2xl bg-slate-100" />
+        </div>
+      )}
+      {d && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+            <TheSo nhan="Thẻ mới" so={d.tong.moi} icon={UserPlus} tong="lam" phu={`${d.tong.dang_mo} đang mở`} phuMau="text-slate-500" />
+            <TheSo nhan="Đã chốt" so={d.tong.chot} icon={CheckCircle2} tong="xanh" phu={tien(d.tong.gia_tri)} />
+            <TheSo nhan="Thua / huỷ" so={d.tong.thua} icon={XCircle} tong="do" phu={d.tong.qua_han ? `${d.tong.qua_han} quá hạn` : null} />
+            <TheSo nhan="Tỉ lệ chốt" so={d.tong.ti_le_chot ?? '—'} donVi={d.tong.ti_le_chot != null ? '%' : ''} icon={Percent} tong="tim" />
+          </div>
+
+          <section className="the p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex max-w-full overflow-x-auto rounded-lg border border-slate-200 bg-white p-0.5" role="tablist" aria-label="Nhóm báo cáo">
+                {TAB.map(([k, t, Icon]) => (
+                  <button key={k} role="tab" aria-selected={tab === k} aria-label={t} onClick={() => setTab(k)}
+                    className={clsx('flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-semibold', tab === k ? 'bg-accent-600 text-white' : 'text-slate-600 hover:bg-slate-50')}>
+                    <Icon className="size-4" aria-hidden /><span className="hidden sm:inline">{t}</span></button>))}
+              </div>
+              <button disabled={!ds.length} className="nut nut-phu !h-9"
+                onClick={() => xuatCsv({ tenFile: `bao-cao-${ma}-${tab.replace('theo_', '')}-${ky.tu}-${ky.den}.csv`, nhanDau, ds, tong: d.tong, xemTien: d.xem_tien })}>
+                <Download className="size-4" aria-hidden /><span className="max-sm:sr-only">Xuất CSV</span></button>
+            </div>
+            <BangNhom nhanDau={nhanDau} ds={ds} tong={d.tong} xemTien={d.xem_tien} tienMotPhan={d.tien_mot_phan} />
+          </section>
+
+          <section className="the p-5">
+            <h3 className="mb-4 font-semibold">Theo ngày <span className="font-normal text-slate-500">{d.theo_ngay.length} ngày</span></h3>
+            <div className="grid gap-6 lg:grid-cols-2">
+              <div><h4 className="mb-2 text-xs font-semibold text-slate-500">Thẻ mới</h4>
+                <CotNgay ds={d.theo_ngay.map((x) => ({ ngay: x.ngay, so: x.moi }))} donVi="thẻ" tieuDe="Thẻ mới theo ngày" /></div>
+              <div><h4 className="mb-2 text-xs font-semibold text-slate-500">Đã chốt</h4>
+                <CotNgay ds={d.theo_ngay.map((x) => ({ ngay: x.ngay, so: x.chot }))} donVi="thẻ" tieuDe="Thẻ chốt theo ngày" /></div>
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

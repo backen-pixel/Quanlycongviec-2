@@ -56,6 +56,8 @@ app.use('/api/chat', canDangNhap, require('./routes/chat'));
 app.use('/api/ai', canDangNhap, rateLimit({ windowMs: 60_000, limit: 20, keyGenerator: (req) => req.user.id, message: { loi: 'Hỏi quá nhanh, đợi một phút' } }), require('./routes/ai'));
 app.use('/api/oauth', canDangNhap, require('./routes/oauth'));
 app.use('/api/bao-cao-ngay', canDangNhap, require('./routes/baoCaoNgay'));
+app.use('/api/bao-cao-module', canDangNhap, require('./routes/baoCaoModule'));
+app.use('/api/cai-dat-module', canDangNhap, require('./routes/caiDatModule'));
 app.use('/api', canDangNhap, require('./routes/nhatKy'));
 // Cổng MCP (/mcp + /.well-known/…) — tự xác thực bằng token OAuth, ngoài /api
 app.use(require('./mcp/congMcp'));

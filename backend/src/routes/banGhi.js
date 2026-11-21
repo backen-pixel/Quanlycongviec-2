@@ -45,11 +45,13 @@ router.get('/', async (req, res) => {
   res.json(data);
 });
 
-// Tổng quan module (047): số liệu, phễu theo giai đoạn, nguồn, người phụ trách, quá hạn — chỉ thẻ người xem thấy
+// Tổng quan module (047, 052): số liệu, phễu theo giai đoạn, nguồn, người phụ trách, quá hạn — chỉ thẻ người xem thấy.
+// Có tu + den (YYYY-MM-DD) → số theo kỳ đó và kỳ liền trước; không có → tháng này.
 router.get('/tong-quan', async (req, res) => {
-  const p = z.object({ cong_ty_id: Uuid, module_id: Uuid }).safeParse(req.query);
-  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty hoặc module' });
-  const { data, error } = await req.db.rpc('tong_quan_module', { p_cong_ty: p.data.cong_ty_id, p_module: p.data.module_id });
+  const p = z.object({ cong_ty_id: Uuid, module_id: Uuid, tu: ngay.optional(), den: ngay.optional() }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty hoặc module, hoặc ngày kỳ sai' });
+  const { cong_ty_id, module_id, tu, den } = p.data;
+  const { data, error } = await req.db.rpc('tong_quan_module', { p_cong_ty: cong_ty_id, p_module: module_id, ...(tu && den ? { p_tu: tu, p_den: den } : {}) });
   if (error) return traLoi(res, error);
   res.json(data);
 });
