@@ -28,8 +28,9 @@ function ThuTien({ c, xong }) {
   }
   const duoc = c.quyen.chot && c.trang_thai !== 'huy';
   return (
-    <section className="the mt-4 space-y-3 p-4 print:hidden">
-      <h2 className="text-[12px] font-bold uppercase tracking-wide text-slate-500">Khoản thu</h2>
+    <section className="the mx-auto mt-6 max-w-4xl space-y-4 p-5 sm:p-6 print:hidden">
+      <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-lg font-semibold">Khoản thu</h2>
+        <span className="so text-xs text-slate-500">Đã thu {tienVN(c.da_thu)} · còn nợ <b className={conNo > 0 ? 'text-rose-600' : 'text-emerald-700'}>{tienVN(conNo)}</b></span></div>
       <BaoLoi>{loi}</BaoLoi>
       {!c.thu.length ? <p className="text-[13px] text-slate-500">Chưa thu khoản nào.</p> : (
         <ul className="divide-y divide-slate-100 text-[13px]">{c.thu.map((k) => (
@@ -81,7 +82,7 @@ export default function ChungTuChiTiet() {
 
   return (
     <div className="p-4 md:p-8 print:p-0">
-      <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
+      <div className="mx-auto mb-4 flex max-w-4xl flex-wrap items-center gap-2 print:hidden">
         <Link to={`/modules/${c.the.module}?record=${c.the.id}`} className="nut nut-phu"><ArrowLeft className="size-4" aria-hidden />Thẻ #{c.the.so}</Link>
         <TrangThai ma={c.trang_thai} />
         {dang && <Loader2 className="size-4 animate-spin text-accent-600" aria-hidden />}
@@ -101,7 +102,7 @@ export default function ChungTuChiTiet() {
       </div>
       <BaoLoi>{loi}</BaoLoi>
       {(c.goc || conTiep) && (
-        <p className="mb-3 text-[12.5px] text-slate-500 print:hidden">
+        <p className="mx-auto mb-3 max-w-4xl text-[13px] text-slate-500 print:hidden">
           {c.goc && <>Lập từ <Link to={`/modules/crm/docs/${c.goc.id}`} className="font-mono font-semibold text-accent-700 hover:underline">{c.goc.ma}</Link>. </>}
           {conTiep && <>Đã chuyển thành <Link to={`/modules/crm/docs/${conTiep.id}`} className="font-mono font-semibold text-accent-700 hover:underline">{conTiep.ma}</Link>.</>}
         </p>)}
