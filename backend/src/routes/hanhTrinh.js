@@ -35,14 +35,23 @@ const GiaoCheo = z.object({
   uu_tien: z.enum(['thap', 'thuong', 'cao']).optional(),
   truong: z.record(Uuid, z.union([z.string().max(1000), z.number(), z.null()])).optional(),
 }).strict();
-router.post('/:id/giao-cheo', async (req, res) => {
-  if (sai(req)) return khong(res);
-  const p = GiaoCheo.safeParse(req.body);
-  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
-  const { data, error } = await req.db.rpc('tao_viec_giao_cheo', { p_nguon: req.params.id, p_du_lieu: p.data });
-  if (error) return traLoi(res, error);
-  res.status(201).json({ id: data });
+// Lịch hẹn / sự kiện từ thẻ (230): tạo thẻ module Sự kiện cùng công ty, nối với thẻ này — ngày diễn ra bắt buộc. Quyền: xem thẻ nguồn + su_kien.tao.
+const SuKien = GiaoCheo.extend({
+  tieu_de: z.string().trim().min(1, 'Nhập tiêu đề lịch hẹn').max(300),
+  han_chot: z.string({ required_error: 'Chọn ngày diễn ra' }).regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ'),
 });
+for (const [duong, ham, Khuon] of [['giao-cheo', 'tao_viec_giao_cheo', GiaoCheo], ['su-kien', 'tao_su_kien_tu_the', SuKien]]) {
+  router.post(`/:id/${duong}`, async (req, res) => {
+    if (sai(req)) return khong(res);
+    const p = Khuon.safeParse(req.body);
+    if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+    const { data, error } = await req.db.rpc(ham, { p_nguon: req.params.id, p_du_lieu: p.data });
+    if (error) return traLoi(res, error);
+    res.status(201).json({ id: data });
+  });
+}
+// trường (loại, giờ, địa điểm) của các sự kiện đã tạo từ thẻ — bổ sung cho lien_ket của chi tiết thẻ
+router.get('/:id/su-kien', (req, res) => (sai(req) ? khong(res) : goi(res, 'ds_su_kien_the', { p_nguon: req.params.id })));
 
 router.get('/:id/phat-sinh',(req, res) => (sai(req) ? khong(res) : goi(res, 'ds_phat_sinh_ban_ghi', { p_ban_ghi: req.params.id })));
 

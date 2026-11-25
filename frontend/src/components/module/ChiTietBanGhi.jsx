@@ -425,6 +425,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                 <div {...an('quy_trinh')}>
                   <KhoiHanhTrinh the={d} module={module} dong={dong} xong={() => { tai(); daDoi(); setLanCt((x) => x + 1); }} />
                   <KhoiGiaoCheo the={d} module={module} nguoiDs={nguoiDs} xong={tai} />
+                  <KhoiGiaoCheo ma="su_kien" the={d} module={module} nguoiDs={nguoiDs} xong={tai} />
                   <QuyTrinh d={d} goi={goi} dong={dong} />
                   <NhatKyQuyTrinh id={id} lanTai={d.cap_nhat_luc} />
                   <KhoiKpi id={id} lanTai={d.cap_nhat_luc} />
