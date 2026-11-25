@@ -1,5 +1,5 @@
 /**
- * Cài đặt module (CRM dùng trước): nguồn lead, hạn xử lý theo giai đoạn (054), trường tự thêm (075), bộ nhãn (076), người mặc định theo giai đoạn (120). Giai đoạn vẫn đi qua /luong/module.
+ * Cài đặt module (CRM dùng trước): nguồn lead, hạn xử lý theo giai đoạn (054), trường tự thêm (075), bộ nhãn (076), người mặc định theo giai đoạn (120), mẫu việc theo giai đoạn (140). Giai đoạn vẫn đi qua /luong/module.
  * Đọc: thành viên HST (RLS); ghi: RPC chỉ quản trị HST (hàm SQL kiểm). Ở đây chỉ kiểm hình dạng dữ liệu.
  */
 const express = require('express');
@@ -159,6 +159,42 @@ router.put('/nguoi-mac-dinh', async (req, res) => {
   const p = DsNguoiMacDinh.safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   const { error } = await req.db.rpc('luu_nguoi_mac_dinh', { p_module: p.data.module_id, p_cong_ty: p.data.cong_ty_id, p_ds: p.data.ds });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
+// ── Mẫu việc theo giai đoạn (140): gắn ma_chuan, dùng chung mọi pipeline; thẻ vào giai đoạn tự sinh việc ──
+router.get('/viec-mau', async (req, res) => {
+  const m = Uuid.safeParse(req.query.module_id);
+  if (!m.success) return res.status(400).json({ loi: 'Thiếu module' });
+  const { data, error } = await req.db.from('module_viec_mau').select('id, ma_chuan, tieu_de, mo_ta, han_ngay, nguoi_lam_id, checklist, thu_tu')
+    .eq('module_id', m.data).order('thu_tu');
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+const ViecMau = z.object({
+  module_id: Uuid,
+  ma_chuan: z.string().regex(/^[a-z0-9_]{1,40}$/, 'Chọn giai đoạn'),
+  tieu_de: z.string().trim().min(1, 'Nhập tên việc').max(300),
+  mo_ta: z.string().trim().max(2000).nullable().optional(),
+  han_ngay: z.number().int().min(0).max(365, 'Hạn tối đa 365 ngày').nullable().optional(),
+  nguoi_lam_id: Uuid.nullable().optional(),
+  checklist: z.array(z.string().trim().min(1, 'Mục checklist trống').max(300)).max(50, 'Checklist tối đa 50 mục').optional(),
+}).strict();
+const luuViecMau = async (req, res, id) => {
+  const p = ViecMau.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { module_id: m, ...d } = p.data;
+  const { data, error } = await req.db.rpc('luu_viec_mau', { p_module: m, p_id: id, p_du_lieu: d });
+  if (error) return traLoi(res, error);
+  res.status(id ? 200 : 201).json({ id: data });
+};
+router.post('/viec-mau', (req, res) => luuViecMau(req, res, null));
+router.put('/viec-mau/:id', (req, res) => (Uuid.safeParse(req.params.id).success ? luuViecMau(req, res, req.params.id) : res.status(404).json({ loi: 'Không tìm thấy' })));
+router.delete('/viec-mau/:id', async (req, res) => {
+  if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });
+  const { error } = await req.db.rpc('xoa_viec_mau', { p_id: req.params.id });
   if (error) return traLoi(res, error);
   res.json({ ok: true });
 });
