@@ -29,6 +29,11 @@ async function chayMotLuot({ db, guiEmail, appUrl }) {
   if (bcn.error) console.error('Thợ chạy nền: chốt báo cáo ngày lỗi:', bcn.error.message);
   else if (bcn.data) console.log(`Thợ chạy nền: đã chốt ${bcn.data} phiếu báo cáo ngày`);
 
+  // Tự nhắc hạn thẻ CRM / việc / chăm sóc (185) — hàm tự chống gửi trùng nên gọi mỗi lượt được; lỗi không chặn phần sau
+  const nhac = await db.rpc('nhac_han_crm');
+  if (nhac.error) console.error('Thợ chạy nền: nhắc hạn lỗi:', nhac.error.message);
+  else if (nhac.data) console.log(`Thợ chạy nền: đã gửi ${nhac.data} lời nhắc hạn`);
+
   // Tin từ Facebook / Zalo (030) — lỗi ở đây cũng không chặn phần quy trình
   try { await xuLyTinVao({ db }); } catch (e) { console.error('Thợ chạy nền: tin vào lỗi:', e.message); }
   try { await guiTinRa({ db }); } catch (e) { console.error('Thợ chạy nền: gửi tin khách lỗi:', e.message); }

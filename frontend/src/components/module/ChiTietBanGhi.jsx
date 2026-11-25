@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Link } from 'react-router-dom';
 import { AlarmClock, ArrowLeft, ArrowRight, Check, ChevronRight, CircleDollarSign, Flag, Info, Loader2, MessageSquare, Pencil, Plus, Send, ShieldCheck, Sparkles, Users, WandSparkles, Workflow, X, XCircle } from 'lucide-react';
@@ -22,6 +22,7 @@ import KhoiViec from './khoi/KhoiViec';
 const TEN_COT = { tieu_de: 'tiêu đề', mo_ta: 'mô tả', phu_trach_id: 'người phụ trách', han_chot: 'hạn chót', uu_tien: 'ưu tiên',
   phong_ban_id: 'phòng ban', khu_vuc_id: 'khu vực', truong: 'trường thông tin' };
 const luc = gioNgayVN;
+const boDau = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
 
 /** Thanh giai đoạn: bấm để chuyển. Giai đoạn đã qua tô đậm; thắng / huỷ ở cuối. */
 // 110: chỉ giai đoạn cùng pipeline với bước thẻ đang đứng (module có pipeline theo khu vực)
@@ -158,6 +159,10 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
   const [bl, setBl] = useState('');
   const [dang, setDang] = useState(false);
   const [suaTen, setSuaTen] = useState(false);
+  // @nhắc tên trong bình luận (188, như chat 018): danh sách người xem được thẻ tải khi gõ @ lần đầu
+  const [nguoiNhac, setNguoiNhac] = useState(null);
+  const [goiY, setGoiY] = useState(null); // chữ đang gõ sau "@"
+  const oBl = useRef(null);
   const { congTy } = useAuth();
   const aiSan = useTinhTrangAi(congTy?.id)?.san_sang;
   const [ai, setAi] = useState({}); // { dang: 'tom_tat' | 'binh_luan', tom_tat, loi }
@@ -172,7 +177,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
   }
 
   const tai = useCallback(() => api.get(`/ban-ghi/${id}`).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e))), [id]);
-  useEffect(() => { setD(null); setLoi(''); tai(); }, [tai]);
+  useEffect(() => { setD(null); setLoi(''); setNguoiNhac(null); tai(); }, [tai]);
   useEffect(() => { const f = (e) => e.key === 'Escape' && dong(); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [dong]);
 
   async function goi(fn) {
@@ -184,6 +189,24 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
     let ly;
     if (b.loai === 'huy') { ly = window.prompt(`Lý do chuyển sang "${b.ten}":`); if (!ly) return; }
     goi(() => api.post(`/ban-ghi/${id}/chuyen-buoc`, { buoc_id: b.id, ly_do: ly }));
+  };
+  const goiYDs = goiY === null || !nguoiNhac ? [] : nguoiNhac.filter((m) => boDau(m.ho_ten).includes(boDau(goiY))).slice(0, 6);
+  function doiBl(v, viTri) {
+    setBl(v);
+    const m = v.slice(0, viTri).match(/(?:^|\s)@([^\s@]{0,30})$/);
+    setGoiY(m ? m[1] : null);
+    if (m && !nguoiNhac) { setNguoiNhac([]); api.get(`/ban-ghi/${id}/nguoi-nhac`).then((r) => setNguoiNhac(r.data)).catch(() => setNguoiNhac(null)); }
+  }
+  function chonNhac(m) {
+    const el = oBl.current; const viTri = el.selectionStart;
+    const truoc = bl.slice(0, viTri).replace(/@([^\s@]{0,30})$/, `@${m.ho_ten} `);
+    setBl(truoc + bl.slice(viTri)); setGoiY(null);
+    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(truoc.length, truoc.length); });
+  }
+  const guiBl = async (e) => {
+    e.preventDefault();
+    const nhac = (nguoiNhac || []).filter((m) => bl.includes(`@${m.ho_ten}`)).map((m) => m.id);
+    if (bl.trim() && await goi(() => api.post(`/ban-ghi/${id}/binh-luan`, { noi_dung: bl, nhac }))) { setBl(''); setGoiY(null); }
   };
   const q = d?.quyen || {};
   const thamGia = (d?.nguoi || []).filter((n) => n.vai === 'tham_gia');
@@ -328,11 +351,26 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                       <p className="whitespace-pre-wrap leading-relaxed text-slate-700">{ai.tom_tat}</p>
                     </div>
                   )}
-                  <form onSubmit={async (e) => { e.preventDefault(); if (bl.trim() && await goi(() => api.post(`/ban-ghi/${id}/binh-luan`, { noi_dung: bl }))) setBl(''); }}
-                    className="mb-4 space-y-2">
-                    <textarea rows={2} value={bl} onChange={(e) => setBl(e.target.value)} maxLength={5000} placeholder="Ghi chú nhanh hoặc bình luận…"
-                      onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form.requestSubmit(); }}
+                  <form onSubmit={guiBl} className="mb-4 space-y-2">
+                    <div className="relative">
+                    <textarea ref={oBl} rows={2} value={bl} onChange={(e) => doiBl(e.target.value, e.target.selectionStart)} maxLength={5000} placeholder="Bình luận — gõ @ để nhắc tên"
+                      onKeyDown={(e) => {
+                        if (goiYDs.length && (e.key === 'Enter' || e.key === 'Tab')) { e.preventDefault(); chonNhac(goiYDs[0]); return; }
+                        if (e.key === 'Escape' && goiY !== null) { e.stopPropagation(); setGoiY(null); return; }
+                        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form.requestSubmit();
+                      }}
+                      onBlur={() => setGoiY(null)}
                       className="o-nhap !h-auto py-2" aria-label="Bình luận" />
+                    {goiYDs.length > 0 && (
+                      <ul className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg" role="listbox" aria-label="Nhắc tên">
+                        {goiYDs.map((m, i) => (
+                          <li key={m.id}><button type="button" role="option" aria-selected={i === 0}
+                            onMouseDown={(e) => { e.preventDefault(); chonNhac(m); }}
+                            className={clsx('flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-slate-50', i === 0 && 'bg-slate-50')}>
+                            <ChuCai chu={chuCaiDau(m.ho_ten)} co="ti" />{m.ho_ten}</button></li>))}
+                      </ul>
+                    )}
+                    </div>
                     <div className="flex justify-end gap-2">
                       {aiSan && <button type="button" onClick={() => vietAi('binh_luan')} disabled={!!ai.dang} title={bl.trim() ? 'AI viết lại ý bạn đã gõ cho rõ ràng' : 'AI soạn nháp bình luận từ tình hình việc'}
                         className="nut nut-phu !h-9 !px-3 text-violet-700" aria-label="Soạn bình luận bằng AI">
