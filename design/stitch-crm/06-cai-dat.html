@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"on-primary-fixed":"#131b2e","on-tertiary-fixed-variant":"#2f2ebe","surface":"#f8f9ff","on-primary-fixed-variant":"#3f465c","secondary-fixed":"#dbe1ff","surface-variant":"#d3e4fe","error":"#ba1a1a","primary-fixed":"#dae2fd","outline-variant":"#c3c6d7","secondary-fixed-dim":"#b4c5ff","surface-container-highest":"#d3e4fe","surface-dim":"#cbdbf5","inverse-on-surface":"#eaf1ff","on-secondary":"#ffffff","outline":"#737686","surface-container-high":"#dce9ff","tertiary":"#3e3fcc","on-tertiary-container":"#f1eeff","primary-container":"#656d84","background":"#f8f9ff","tertiary-container":"#585be6","tertiary-fixed":"#e1e0ff","on-secondary-fixed-variant":"#003ea8","on-surface-variant":"#434655","on-secondary-container":"#fefcff","on-surface":"#0b1c30","on-error":"#ffffff","inverse-surface":"#213145","on-secondary-fixed":"#00174b","on-primary-container":"#edf0ff","on-primary":"#ffffff","primary":"#4d556a","on-tertiary":"#ffffff","secondary-container":"#316bf3","surface-container-low":"#eff4ff","tertiary-fixed-dim":"#c0c1ff","on-tertiary-fixed":"#07006c","primary-fixed-dim":"#bec6e0","error-container":"#ffdad6","surface-container":"#e5eeff","secondary":"#0051d5","surface-bright":"#f8f9ff","surface-container-lowest":"#ffffff","inverse-primary":"#bec6e0","on-background":"#0b1c30","on-error-container":"#93000a","surface-tint":"#565e74"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{},"fontFamily":{"headline":["Inter"],"display":["Inter"],"body":["Inter"],"label":["Inter"]},"fontSize":{}}}}</script></head><body class="bg-surface font-body text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-[260px] bg-[#0f172a] text-slate-300 z-50 flex flex-col justify-between select-none shadow-[0_1px_8px_rgba(0,0,0,0.12)]"><div class="flex flex-col flex-1 overflow-y-auto"><div class="p-4"><div class="flex items-center justify-between p-2.5 bg-[#1e293b] rounded-[10px] cursor-pointer hover:bg-[#334155] transition-colors"><div class="flex items-center gap-2.5 min-w-0"><div class="w-7 h-7 rounded-[8px] bg-secondary-container flex items-center justify-center text-white font-bold text-xs shrink-0">VP</div><div class="flex flex-col min-w-0"><span class="text-xs font-semibold text-white truncate leading-tight">Bếp Vạn Phú Thành</span><span class="text-[11px] text-slate-400 truncate leading-tight">QLCV2 ERP Nội Thất</span></div></div><span class="material-symbols-outlined text-slate-400 text-[18px]">unfold_more</span></div></div><nav class="px-3 flex flex-col gap-1 pb-4" data-active-classes="bg-[#2563eb] text-white font-medium rounded-[10px]"><a class="flex items-center gap-3 px-3 py-2 text-sm text-slate-400 hover:text-white hover:bg-slate-800/60 rounded-[10px] transition-colors" data-path="trang-chu" href="#"><span class="material-symbols-outlined text-[18px]">home</span><span>Trang chủ</span></a><a class="flex items-center gap-3 px-3 py-2 text-sm text-slate-400 hover:text-white hover:bg-slate-800/60 rounded-[10px] transition-colors" data-path="nhan-su" href="#"><span class="material-symbols-outlined text-[18px]">badge</span><span>Nhân sự</span></a><div class="flex flex-col"><button class="w-full flex items-center justify-between px-3 py-2 text-sm text-white font-medium rounded-[10px] bg-slate-800/50 transition-colors" type="button"><div class="flex items-center gap-3"><span class="material-symbols-outlined text-[18px] text-[#2563eb]">contacts</span><span>CRM</span></div><span class="material-symbols-outlined text-[16px] text-slate-400">expand_less</span></button><div class="flex flex-col pl-7 pr-1 pt-1.5 pb-1 gap-1"><a class="flex items-center px-3 py-1.5 text-[13px] text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-[8px] transition-colors" data-path="crm-kanban" href="#">Kanban</a><a class="flex items-center px-3 py-1.5 text-[13px] text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-[8px] transition-colors" data-path="crm-khach-hang" href="#">Khách hàng</a><a class="flex items-center px-3 py-1.5 text-[13px] text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-[8px] transition-colors" data-path="crm-hang-hoa" href="#">Hàng hoá</a><a class="flex items-center px-3 py-1.5 text-[13px] text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-[8px] transition-colors" data-path="crm-chung-tu" href="#">Chứng từ</a><a class="flex items-center px-3 py-1.5 text-[13px] text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-[8px] transition-colors" data-path="crm-theo-doi-han" href="#">Theo dõi hạn</a><a class="flex items-center px-3 py-1.5 text-[13px] text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-[8px] transition-colors" data-path="crm-bao-cao-ngay" href="#">Báo cáo ngày</a><a class="flex items-center px-3 py-1.5 text-[13px] text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-[8px] transition-colors" data-path="crm-kpi" href="#">KPI</a><a class="flex items-center px-3 py-1.5 text-[13px] text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-[8px] transition-colors" data-path="crm-bao-cao" href="#">Báo cáo</a><a class="flex items-center px-3 py-1.5 text-[13px] text-white bg-[#2563eb] font-medium rounded-[10px] transition-colors" data-path="crm-cai-dat" href="#">Cài đặt</a></div></div><a class="flex items-center gap-3 px-3 py-2 text-sm text-slate-400 hover:text-white hover:bg-slate-800/60 rounded-[10px] transition-colors" data-path="san-xuat" href="#"><span class="material-symbols-outlined text-[18px]">precision_manufacturing</span><span>Sản xuất</span></a><a class="flex items-center gap-3 px-3 py-2 text-sm text-slate-400 hover:text-white hover:bg-slate-800/60 rounded-[10px] transition-colors" data-path="marketing" href="#"><span class="material-symbols-outlined text-[18px]">campaign</span><span>Marketing</span></a><a class="flex items-center gap-3 px-3 py-2 text-sm text-slate-400 hover:text-white hover:bg-slate-800/60 rounded-[10px] transition-colors" data-path="quy-trinh" href="#"><span class="material-symbols-outlined text-[18px]">account_tree</span><span>Quy trình</span></a></nav></div><div class="p-3 bg-[#0b1324]"><div class="flex items-center justify-between p-2 rounded-[10px] hover:bg-[#1e293b] transition-colors"><div class="flex items-center gap-2.5 min-w-0"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="flex flex-col min-w-0"><span class="text-xs font-semibold text-white truncate">Hoàng Tiến</span><span class="text-[11px] text-slate-400 truncate">Trưởng nhóm KD</span></div></div><a class="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-slate-800/80 rounded-[8px] transition-colors flex items-center justify-center shrink-0" data-path="dang-xuat" href="#" title="Đăng xuất"><span class="material-symbols-outlined text-[18px]">logout</span></a></div></div></aside><div class="pl-[260px]"><header class="fixed top-0 left-[260px] right-0 h-14 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-8"><div class="flex items-center gap-3 text-xs text-on-surface-variant"><span class="font-medium text-slate-400">CRM</span><span class="text-slate-300">/</span><span class="font-medium text-on-surface">Cài đặt</span></div><div class="flex items-center gap-3"><button class="w-8 h-8 flex items-center justify-center rounded-[8px] text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">notifications</span></button><button class="w-8 h-8 flex items-center justify-center rounded-[8px] text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">help</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="relative pt-14 bg-surface w-full min-h-screen px-8 py-6"><div class="flex flex-col w-full">
+<!-- Header Bar -->
+<div class="flex flex-col gap-1 mb-6">
+<div class="flex items-center gap-2 text-xs text-on-surface-variant font-medium">
+<span>CRM</span>
+<span class="material-symbols-outlined text-[14px] text-outline-variant">chevron_right</span>
+<span class="text-on-surface">Cài đặt</span>
+</div>
+<div class="flex items-baseline justify-between mt-1">
+<div>
+<h1 class="text-[30px] font-bold text-on-surface tracking-tight leading-9">Cài đặt CRM</h1>
+<p class="text-sm text-on-surface-variant mt-1">Giai đoạn, nguồn, hạn và trường dùng chung cho cả ba pipeline.</p>
+</div>
+</div>
+</div>
+<!-- Tab Navigation -->
+<div class="flex items-center gap-8 border-b-2 border-surface-container-high mb-8">
+<a class="pb-3 text-sm font-semibold text-secondary-container border-b-2 border-secondary-container -mb-[2px] transition-colors flex items-center gap-2" href="#">
+<span>Pipeline & cờ</span>
+</a>
+<a class="pb-3 text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors" href="#">
+<span>Nguồn lead</span>
+</a>
+<a class="pb-3 text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors" href="#">
+<span>Hạn</span>
+</a>
+<a class="pb-3 text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors" href="#">
+<span>Trường</span>
+</a>
+<a class="pb-3 text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors" href="#">
+<span>Nhãn</span>
+</a>
+<a class="pb-3 text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors" href="#">
+<span>Số chặn</span>
+</a>
+<a class="pb-3 text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors" href="#">
+<span>Mẫu việc</span>
+</a>
+</div>
+<!-- Main Pipelines Bento Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+<!-- CARD 1: LEAD -->
+<div class="bg-surface-container-lowest rounded-2xl p-5 shadow-[0_4px_24px_rgba(15,23,42,0.04)] flex flex-col">
+<!-- Card Header -->
+<div class="flex items-center justify-between pb-4 mb-4 border-b border-surface-container">
+<div class="flex items-center gap-2.5">
+<h2 class="text-lg font-semibold text-on-surface">Lead</h2>
+<span class="px-2 py-0.5 text-xs font-medium text-on-surface-variant bg-surface-container rounded-full">5 giai đoạn</span>
+</div>
+<button class="h-9 px-3 text-xs font-semibold text-on-surface bg-surface-container-lowest hover:bg-surface-container rounded-[10px] shadow-sm transition-all flex items-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+<span>Thêm giai đoạn</span>
+</button>
+</div>
+<!-- Stage List -->
+<div class="flex flex-col gap-2">
+<!-- Stage 1 -->
+<div class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-surface-container-low transition-colors group">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-outline-variant text-[18px] cursor-grab">drag_indicator</span>
+<span class="w-3 h-3 rounded-full bg-[#2563eb] shrink-0"></span>
+<span class="text-sm font-medium text-on-surface">Mới</span>
+</div>
+<button class="w-7 h-7 flex items-center justify-center rounded-[8px] text-outline hover:text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+<!-- Stage 2 -->
+<div class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-surface-container-low transition-colors group">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-outline-variant text-[18px] cursor-grab">drag_indicator</span>
+<span class="w-3 h-3 rounded-full bg-[#f59e0b] shrink-0"></span>
+<span class="text-sm font-medium text-on-surface">Đang tư vấn</span>
+</div>
+<button class="w-7 h-7 flex items-center justify-center rounded-[8px] text-outline hover:text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+<!-- Stage 3 -->
+<div class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-surface-container-low transition-colors group">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-outline-variant text-[18px] cursor-grab">drag_indicator</span>
+<span class="w-3 h-3 rounded-full bg-[#3b82f6] shrink-0"></span>
+<span class="text-sm font-medium text-on-surface">Hẹn khảo sát</span>
+</div>
+<button class="w-7 h-7 flex items-center justify-center rounded-[8px] text-outline hover:text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+<!-- Stage 4: ACTIVE & EDITING -->
+<div class="flex flex-col">
+<div class="flex items-center justify-between p-2.5 rounded-[10px] bg-surface-container-low transition-colors">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-secondary-container text-[18px]">drag_indicator</span>
+<span class="w-3 h-3 rounded-full bg-[#10b981] shrink-0"></span>
+<span class="text-sm font-semibold text-on-surface">Đủ điều kiện</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-[#eff6ff] text-[#2563eb]">
+<span>→ Deal</span>
+</span>
+</div>
+<button class="w-7 h-7 flex items-center justify-center rounded-[8px] text-secondary-container bg-surface-container-highest transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+<!-- Inline Edit Form Block -->
+<div class="bg-surface-container-low rounded-xl p-4 mt-2 mb-2 flex flex-col gap-4 shadow-sm">
+<!-- Stage Name -->
+<div class="flex flex-col gap-1.5">
+<label class="text-[11px] font-bold tracking-wide uppercase text-on-surface-variant">Tên giai đoạn</label>
+<input class="h-10 px-3 bg-surface-container-lowest rounded-[10px] text-sm text-on-surface font-medium focus:outline-none focus:ring-2 focus:ring-secondary-container transition-shadow shadow-sm" type="text" value="Đủ điều kiện"/>
+</div>
+<!-- Stage Color -->
+<div class="flex flex-col gap-1.5">
+<label class="text-[11px] font-bold tracking-wide uppercase text-on-surface-variant">Màu giai đoạn</label>
+<div class="flex items-center gap-3">
+<button class="w-6 h-6 rounded-full bg-[#2563eb] hover:opacity-90 transition-transform active:scale-95" type="button"></button>
+<button class="w-6 h-6 rounded-full bg-[#10b981] ring-2 ring-offset-2 ring-[#10b981] transition-transform active:scale-95" type="button"></button>
+<button class="w-6 h-6 rounded-full bg-[#f59e0b] hover:opacity-90 transition-transform active:scale-95" type="button"></button>
+<button class="w-6 h-6 rounded-full bg-[#ef4444] hover:opacity-90 transition-transform active:scale-95" type="button"></button>
+<button class="w-6 h-6 rounded-full bg-[#8b5cf6] hover:opacity-90 transition-transform active:scale-95" type="button"></button>
+<button class="w-6 h-6 rounded-full bg-[#64748b] hover:opacity-90 transition-transform active:scale-95" type="button"></button>
+</div>
+</div>
+<!-- Transition Flag Switch -->
+<div class="flex items-center justify-between pt-1">
+<span class="text-sm font-medium text-on-surface">Cờ chuyển đổi</span>
+<button class="w-11 h-6 bg-[#2563eb] rounded-full relative p-0.5 transition-colors cursor-pointer" type="button">
+<div class="w-5 h-5 bg-white rounded-full shadow-md transform translate-x-5 transition-transform"></div>
+</button>
+</div>
+<!-- Target Pipeline Dropdown -->
+<div class="flex flex-col gap-1.5">
+<label class="text-[11px] font-bold tracking-wide uppercase text-on-surface-variant">Chuyển sang pipeline</label>
+<div class="relative">
+<select class="w-full h-10 px-3 pr-8 bg-surface-container-lowest rounded-[10px] text-sm text-on-surface font-medium appearance-none focus:outline-none focus:ring-2 focus:ring-secondary-container transition-shadow shadow-sm cursor-pointer">
+<option selected="">Deal</option>
+<option>Khách hàng</option>
+</select>
+<span class="material-symbols-outlined text-[18px] text-outline pointer-events-none absolute right-2.5 top-2.5">expand_more</span>
+</div>
+</div>
+<!-- Target Stage Dropdown -->
+<div class="flex flex-col gap-1.5">
+<label class="text-[11px] font-bold tracking-wide uppercase text-on-surface-variant">Vào giai đoạn</label>
+<div class="relative">
+<select class="w-full h-10 px-3 pr-8 bg-surface-container-lowest rounded-[10px] text-sm text-on-surface font-medium appearance-none focus:outline-none focus:ring-2 focus:ring-secondary-container transition-shadow shadow-sm cursor-pointer">
+<option selected="">Khảo sát</option>
+<option>Thiết kế</option>
+<option>Báo giá</option>
+</select>
+<span class="material-symbols-outlined text-[18px] text-outline pointer-events-none absolute right-2.5 top-2.5">expand_more</span>
+</div>
+</div>
+<!-- Default Owner -->
+<div class="flex flex-col gap-1.5">
+<label class="text-[11px] font-bold tracking-wide uppercase text-on-surface-variant">Người phụ trách mặc định</label>
+<div class="relative">
+<select class="w-full h-10 px-3 pr-8 bg-surface-container-lowest rounded-[10px] text-sm text-on-surface font-medium appearance-none focus:outline-none focus:ring-2 focus:ring-secondary-container transition-shadow shadow-sm cursor-pointer">
+<option selected="">Giữ nguyên người phụ trách</option>
+<option>Hoàng Tiến (Trưởng nhóm KD)</option>
+<option>Nguyễn Văn An (Kinh doanh)</option>
+</select>
+<span class="material-symbols-outlined text-[18px] text-outline pointer-events-none absolute right-2.5 top-2.5">expand_more</span>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center justify-end gap-2 pt-2">
+<button class="h-10 px-4 text-xs font-semibold text-on-surface-variant hover:text-on-surface bg-surface-container-lowest hover:bg-surface-container rounded-[10px] shadow-sm transition-all" type="button">
+                Huỷ
+              </button>
+<button class="h-10 px-4 text-xs font-semibold text-white bg-[#0f172a] hover:bg-slate-800 rounded-[10px] shadow-sm transition-all" type="button">
+                Lưu giai đoạn
+              </button>
+</div>
+</div>
+</div>
+<!-- Stage 5 -->
+<div class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-surface-container-low transition-colors group">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-outline-variant text-[18px] cursor-grab">drag_indicator</span>
+<span class="w-3 h-3 rounded-full bg-[#64748b] shrink-0"></span>
+<span class="text-sm font-medium text-on-surface">Không tiềm năng</span>
+<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-surface-container text-on-surface-variant">Đóng</span>
+</div>
+<button class="w-7 h-7 flex items-center justify-center rounded-[8px] text-outline hover:text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+</div>
+</div>
+<!-- CARD 2: DEAL -->
+<div class="bg-surface-container-lowest rounded-2xl p-5 shadow-[0_4px_24px_rgba(15,23,42,0.04)] flex flex-col">
+<!-- Card Header -->
+<div class="flex items-center justify-between pb-4 mb-4 border-b border-surface-container">
+<div class="flex items-center gap-2.5">
+<h2 class="text-lg font-semibold text-on-surface">Deal</h2>
+<span class="px-2 py-0.5 text-xs font-medium text-on-surface-variant bg-surface-container rounded-full">6 giai đoạn</span>
+</div>
+<button class="h-9 px-3 text-xs font-semibold text-on-surface bg-surface-container-lowest hover:bg-surface-container rounded-[10px] shadow-sm transition-all flex items-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+<span>Thêm giai đoạn</span>
+</button>
+</div>
+<!-- Stage List -->
+<div class="flex flex-col gap-1.5">
+<!-- Stage 1 -->
+<div class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-surface-container-low transition-colors group">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-outline-variant text-[18px] cursor-grab">drag_indicator</span>
+<span class="w-3 h-3 rounded-full bg-[#3b82f6] shrink-0"></span>
+<span class="text-sm font-medium text-on-surface">Khảo sát</span>
+</div>
+<button class="w-7 h-7 flex items-center justify-center rounded-[8px] text-outline hover:text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+<!-- Stage 2 -->
+<div class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-surface-container-low transition-colors group">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-outline-variant text-[18px] cursor-grab">drag_indicator</span>
+<span class="w-3 h-3 rounded-full bg-[#8b5cf6] shrink-0"></span>
+<span class="text-sm font-medium text-on-surface">Thiết kế</span>
+</div>
+<button class="w-7 h-7 flex items-center justify-center rounded-[8px] text-outline hover:text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+<!-- Stage 3 -->
+<div class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-surface-container-low transition-colors group">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-outline-variant text-[18px] cursor-grab">drag_indicator</span>
+<span class="w-3 h-3 rounded-full bg-[#2563eb] shrink-0"></span>
+<span class="text-sm font-medium text-on-surface">Báo giá</span>
+</div>
+<button class="w-7 h-7 flex items-center justify-center rounded-[8px] text-outline hover:text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+<!-- Stage 4 -->
+<div class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-surface-container-low transition-colors group">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-outline-variant text-[18px] cursor-grab">drag_indicator</span>
+<span class="w-3 h-3 rounded-full bg-[#f59e0b] shrink-0"></span>
+<span class="text-sm font-medium text-on-surface">Thương lượng</span>
+</div>
+<button class="w-7 h-7 flex items-center justify-center rounded-[8px] text-outline hover:text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+<!-- Stage 5 -->
+<div class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-surface-container-low transition-colors group">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-outline-variant text-[18px] cursor-grab">drag_indicator</span>
+<span class="w-3 h-3 rounded-full bg-[#10b981] shrink-0"></span>
+<span class="text-sm font-medium text-on-surface">Chốt</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-[#eff6ff] text-[#2563eb]">
+<span>→ Khách hàng</span>
+</span>
+</div>
+<button class="w-7 h-7 flex items-center justify-center rounded-[8px] text-outline hover:text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+<!-- Stage 6 -->
+<div class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-surface-container-low transition-colors group">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-outline-variant text-[18px] cursor-grab">drag_indicator</span>
+<span class="w-3 h-3 rounded-full bg-[#64748b] shrink-0"></span>
+<span class="text-sm font-medium text-on-surface">Thua</span>
+<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-surface-container text-on-surface-variant">Đóng</span>
+</div>
+<button class="w-7 h-7 flex items-center justify-center rounded-[8px] text-outline hover:text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+</div>
+</div>
+<!-- CARD 3: KHÁCH HÀNG -->
+<div class="bg-surface-container-lowest rounded-2xl p-5 shadow-[0_4px_24px_rgba(15,23,42,0.04)] flex flex-col">
+<!-- Card Header -->
+<div class="flex items-center justify-between pb-4 mb-4 border-b border-surface-container">
+<div class="flex items-center gap-2.5">
+<h2 class="text-lg font-semibold text-on-surface">Khách hàng</h2>
+<span class="px-2 py-0.5 text-xs font-medium text-on-surface-variant bg-surface-container rounded-full">5 giai đoạn</span>
+</div>
+<button class="h-9 px-3 text-xs font-semibold text-on-surface bg-surface-container-lowest hover:bg-surface-container rounded-[10px] shadow-sm transition-all flex items-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+<span>Thêm giai đoạn</span>
+</button>
+</div>
+<!-- Stage List -->
+<div class="flex flex-col gap-1.5">
+<!-- Stage 1 -->
+<div class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-surface-container-low transition-colors group">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-outline-variant text-[18px] cursor-grab">drag_indicator</span>
+<span class="w-3 h-3 rounded-full bg-[#3b82f6] shrink-0"></span>
+<span class="text-sm font-medium text-on-surface">Ký hợp đồng</span>
+</div>
+<button class="w-7 h-7 flex items-center justify-center rounded-[8px] text-outline hover:text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+<!-- Stage 2 -->
+<div class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-surface-container-low transition-colors group">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-outline-variant text-[18px] cursor-grab">drag_indicator</span>
+<span class="w-3 h-3 rounded-full bg-[#f59e0b] shrink-0"></span>
+<span class="text-sm font-medium text-on-surface">Sản xuất</span>
+</div>
+<button class="w-7 h-7 flex items-center justify-center rounded-[8px] text-outline hover:text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+<!-- Stage 3 -->
+<div class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-surface-container-low transition-colors group">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-outline-variant text-[18px] cursor-grab">drag_indicator</span>
+<span class="w-3 h-3 rounded-full bg-[#8b5cf6] shrink-0"></span>
+<span class="text-sm font-medium text-on-surface">Lắp đặt</span>
+</div>
+<button class="w-7 h-7 flex items-center justify-center rounded-[8px] text-outline hover:text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+<!-- Stage 4 -->
+<div class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-surface-container-low transition-colors group">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-outline-variant text-[18px] cursor-grab">drag_indicator</span>
+<span class="w-3 h-3 rounded-full bg-[#10b981] shrink-0"></span>
+<span class="text-sm font-medium text-on-surface">Bàn giao</span>
+</div>
+<button class="w-7 h-7 flex items-center justify-center rounded-[8px] text-outline hover:text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+<!-- Stage 5 -->
+<div class="flex items-center justify-between p-2.5 rounded-[10px] hover:bg-surface-container-low transition-colors group">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-outline-variant text-[18px] cursor-grab">drag_indicator</span>
+<span class="w-3 h-3 rounded-full bg-[#10b981] shrink-0"></span>
+<span class="text-sm font-medium text-on-surface">Chăm sóc sau bán</span>
+</div>
+<button class="w-7 h-7 flex items-center justify-center rounded-[8px] text-outline hover:text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom Explanatory Caption -->
+<div class="flex items-center gap-2 mt-8 text-on-surface-variant text-[13px] bg-surface-container-low/70 w-fit px-3.5 py-2 rounded-lg">
+<span class="material-symbols-outlined text-[18px] text-secondary-container">info</span>
+<span>Thẻ thả vào giai đoạn có cờ sẽ tự chuyển sang pipeline đích, giữ nguyên lịch sử.</span>
+</div>
+</div></main></div></body></html>

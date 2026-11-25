@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1440, initial-scale=1.0">
+  <title>CRM — Tổng quan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f5f7fb;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+    .shadow-soft {
+      box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.05);
+    }
+    .shadow-card {
+      box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.04), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+    }
+  </style>
+</head>
+<body class="w-[1440px] min-h-screen bg-[#f5f7fb] flex overflow-x-hidden">
+
+  <!-- THANH BÊN TRÁI 260px NỀN NAVY #0f172a -->
+  <aside class="w-[260px] min-h-screen bg-[#0f172a] text-slate-300 flex flex-col justify-between shrink-0 p-4 border-r border-slate-800">
+    <div class="flex flex-col gap-6">
+      
+      <!-- Ô CHỌN CÔNG TY -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-[#2563eb] text-white font-bold flex items-center justify-center text-sm tracking-tight">
+            VPT
+          </div>
+          <div>
+            <div class="text-xs text-slate-400 font-medium">DOANH NGHIỆP</div>
+            <div class="text-sm font-semibold text-white truncate max-w-[130px]">Bếp Vạn Phú Thành</div>
+          </div>
+        </div>
+        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+        </svg>
+      </div>
+
+      <!-- MENU ĐIỀU HƯỚNG -->
+      <nav class="flex flex-col gap-1.5 text-sm">
+        <!-- Trang chủ -->
+        <a href="#" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors font-medium">
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+          </svg>
+          <span>Trang chủ</span>
+        </a>
+
+        <!-- Nhân sự -->
+        <a href="#" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors font-medium">
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+          </svg>
+          <span>Nhân sự</span>
+        </a>
+
+        <!-- CRM (Đang chọn, nền #2563eb) -->
+        <a href="#" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-[#2563eb] text-white font-semibold shadow-sm">
+          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+          </svg>
+          <span>CRM</span>
+        </a>
+
+        <!-- Sản xuất -->
+        <a href="#" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors font-medium">
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+          </svg>
+          <span>Sản xuất</span>
+        </a>
+
+        <!-- Marketing -->
+        <a href="#" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors font-medium">
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path>
+          </svg>
+          <span>Marketing</span>
+        </a>
+
+        <!-- Quy trình -->
+        <a href="#" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors font-medium">
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+          </svg>
+          <span>Quy trình</span>
+        </a>
+      </nav>
+    </div>
+
+    <!-- DƯỚI CÙNG: NGƯỜI ĐĂNG NHẬP + ĐĂNG XUẤT -->
+    <div class="pt-4 border-t border-slate-800 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-full bg-slate-700 text-white font-semibold flex items-center justify-center text-xs tracking-wider border border-slate-600">
+          HT
+        </div>
+        <div class="flex flex-col">
+          <span class="text-sm font-semibold text-white leading-tight">Hoàng Tiến</span>
+          <span class="text-xs text-slate-400 leading-tight">Trưởng nhóm KD</span>
+        </div>
+      </div>
+      <button title="Đăng xuất" class="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-slate-800/60 rounded-lg transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+        </svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- NỘI DUNG CHÍNH (DESKTOP 1180px CÒN LẠI) -->
+  <main class="flex-1 flex flex-col min-w-0 bg-[#f5f7fb]">
+
+    <!-- THANH ĐẦU TRANG (HEADER) -->
+    <header class="h-[70px] bg-white border-b border-[#e2e8f0] px-8 flex items-center justify-between sticky top-0 z-20 shadow-soft">
+      
+      <!-- TRÁI: TIÊU ĐỀ "CRM" VÀ CÁC TAB ĐIỀU HƯỚNG -->
+      <div class="flex items-center gap-8">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#2563eb]"></span>
+          <h1 class="text-[30px] font-semibold tracking-tight text-[#0f172a] leading-none">CRM</h1>
+        </div>
+
+        <!-- TABS: Tổng quan (chọn) | Kanban | Danh sách | Hoạt động -->
+        <div class="flex items-center bg-[#f1f5f9] p-1 rounded-xl gap-1 text-[13px] font-medium">
+          <button class="px-4 py-1.5 bg-[#2563eb] text-white rounded-lg font-semibold shadow-sm transition-colors">
+            Tổng quan
+          </button>
+          <button class="px-4 py-1.5 text-[#64748b] hover:text-[#0f172a] rounded-lg transition-colors">
+            Kanban
+          </button>
+          <button class="px-4 py-1.5 text-[#64748b] hover:text-[#0f172a] rounded-lg transition-colors">
+            Danh sách
+          </button>
+          <button class="px-4 py-1.5 text-[#64748b] hover:text-[#0f172a] rounded-lg transition-colors">
+            Hoạt động
+          </button>
+        </div>
+      </div>
+
+      <!-- PHẢI: CHỌN KỲ "Tháng 11/2026" + NÚT BỘ LỌC VÀ CHIP KHU VỰC: HÀ NỘI -->
+      <div class="flex items-center gap-3">
+        <!-- Ô chọn kỳ -->
+        <div class="flex items-center gap-2 bg-white border border-[#e2e8f0] px-3.5 py-2 rounded-xl text-[13px] text-[#0f172a] font-medium shadow-soft">
+          <svg class="w-4 h-4 text-[#64748b]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+          </svg>
+          <span>Tháng 11/2026</span>
+          <svg class="w-3.5 h-3.5 text-[#64748b]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+          </svg>
+        </div>
+
+        <!-- Nút viền "Bộ lọc 1" -->
+        <button class="flex items-center gap-2 bg-white border border-[#e2e8f0] px-3.5 py-2 rounded-xl text-[13px] font-medium text-[#0f172a] hover:bg-slate-50 shadow-soft">
+          <svg class="w-4 h-4 text-[#64748b]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
+          </svg>
+          <span>Bộ lọc</span>
+          <span class="w-5 h-5 rounded-full bg-[#2563eb] text-white text-[11px] font-bold flex items-center justify-center">1</span>
+        </button>
+
+        <!-- Chip "Khu vực: Hà Nội ×" -->
+        <div class="flex items-center gap-1.5 bg-[#eff6ff] border border-[#bfdbfe] text-[#2563eb] px-3 py-1.5 rounded-xl text-[13px] font-medium">
+          <span>Khu vực: Hà Nội</span>
+          <button class="hover:text-blue-800 transition-colors">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- NỘI DUNG CUỘN TRANG -->
+    <div class="p-8 flex flex-col gap-6">
+
+      <!-- HÀNG 4 Ô SỐ LIỆU (THẺ TRẮNG, NHÃN IN HOA + SỐ LỚN + GHI CHÚ NHỎ) -->
+      <section class="grid grid-cols-4 gap-5">
+        
+        <!-- Ô 1: Lead mới -->
+        <div class="bg-white border border-[#e2e8f0] rounded-[16px] p-5 shadow-card flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-[#64748b] tracking-wider uppercase">LEAD MỚI</span>
+            <span class="w-2 h-2 rounded-full bg-[#2563eb]"></span>
+          </div>
+          <div class="my-3">
+            <div class="text-[32px] font-bold tracking-tight text-[#0f172a] tabular">42</div>
+          </div>
+          <div class="flex items-center gap-1.5 text-[12px] text-[#64748b]">
+            <span class="text-[#10b981] font-semibold flex items-center">
+              <svg class="w-3.5 h-3.5 mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 10l7-7m0 0l7 7m-7-7v18"></path>
+              </svg>
+              +20%
+            </span>
+            <span>tuần trước 35</span>
+          </div>
+        </div>
+
+        <!-- Ô 2: Deal đang mở -->
+        <div class="bg-white border border-[#e2e8f0] rounded-[16px] p-5 shadow-card flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-[#64748b] tracking-wider uppercase">DEAL ĐANG MỞ</span>
+            <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+          </div>
+          <div class="my-3">
+            <div class="text-[32px] font-bold tracking-tight text-[#0f172a] tabular">17</div>
+          </div>
+          <div class="text-[13px] font-medium text-[#2563eb] tabular">
+            486.000.000 ₫
+          </div>
+        </div>
+
+        <!-- Ô 3: Chốt trong kỳ -->
+        <div class="bg-white border border-[#e2e8f0] rounded-[16px] p-5 shadow-card flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-[#64748b] tracking-wider uppercase">CHỐT TRONG KỲ</span>
+            <span class="w-2 h-2 rounded-full bg-[#10b981]"></span>
+          </div>
+          <div class="my-3">
+            <div class="text-[32px] font-bold tracking-tight text-[#0f172a] tabular">9</div>
+          </div>
+          <div class="text-[13px] font-semibold text-[#10b981] tabular">
+            312.000.000 ₫
+          </div>
+        </div>
+
+        <!-- Ô 4: Quá hạn (Số đỏ) -->
+        <div class="bg-white border border-[#e2e8f0] rounded-[16px] p-5 shadow-card flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-[#64748b] tracking-wider uppercase">QUÁ HẠN</span>
+            <span class="w-2 h-2 rounded-full bg-[#ef4444]"></span>
+          </div>
+          <div class="my-3">
+            <div class="text-[32px] font-bold tracking-tight text-[#ef4444] tabular">4</div>
+          </div>
+          <div class="flex items-center gap-1.5 text-[12px] text-[#ef4444] font-medium">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+            </svg>
+            <span>cần xử lý</span>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- HÀNG 2 CỘT 1: PHỄU CHUYỂN ĐỔI (TRÁI) VÀ THEO GIAI ĐOẠN (PHẢI) -->
+      <section class="grid grid-cols-2 gap-6">
+
+        <!-- CỘT TRÁI: PHỄU CHUYỂN ĐỔI (Lead 42 → Deal 17 → Khách hàng 9) -->
+        <div class="bg-white border border-[#e2e8f0] rounded-[16px] p-6 shadow-card flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-[18px] font-semibold text-[#0f172a]">Phễu chuyển đổi</h2>
+              <span class="text-[12px] text-[#64748b]">Tỉ lệ qua 3 tầng phễu</span>
+            </div>
+
+            <div class="flex flex-col gap-4">
+              
+              <!-- TẦNG 1: LEAD 42 -->
+              <div class="flex flex-col gap-1.5">
+                <div class="flex justify-between items-center text-[13px]">
+                  <span class="font-medium text-[#0f172a]">Lead tiếp nhận</span>
+                  <span class="font-bold text-[#0f172a] tabular">42</span>
+                </div>
+                <div class="h-8 bg-[#f1f5f9] rounded-[10px] p-1 flex items-center">
+                  <div class="h-full bg-[#2563eb] rounded-[8px] w-full flex items-center px-3 text-white text-xs font-semibold">
+                    100%
+                  </div>
+                </div>
+              </div>
+
+              <!-- CHỈ SỐ CHUYỂN ĐỔI 1: 40% -->
+              <div class="flex items-center gap-3 pl-6">
+                <div class="w-px h-5 bg-[#e2e8f0]"></div>
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#eff6ff] text-[#2563eb] text-[12px] font-semibold">
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+                  </svg>
+                  <span>Chuyển đổi 40%</span>
+                </div>
+              </div>
+
+              <!-- TẦNG 2: DEAL 17 -->
+              <div class="flex flex-col gap-1.5">
+                <div class="flex justify-between items-center text-[13px]">
+                  <span class="font-medium text-[#0f172a]">Deal đang mở</span>
+                  <span class="font-bold text-[#0f172a] tabular">17</span>
+                </div>
+                <div class="h-8 bg-[#f1f5f9] rounded-[10px] p-1 flex items-center">
+                  <div class="h-full bg-[#2563eb] rounded-[8px] w-[40.5%] flex items-center px-3 text-white text-xs font-semibold">
+                    40,5%
+                  </div>
+                </div>
+              </div>
+
+              <!-- CHỈ SỐ CHUYỂN ĐỔI 2: 53% -->
+              <div class="flex items-center gap-3 pl-6">
+                <div class="w-px h-5 bg-[#e2e8f0]"></div>
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#eff6ff] text-[#2563eb] text-[12px] font-semibold">
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+                  </svg>
+                  <span>Chuyển đổi 53%</span>
+                </div>
+              </div>
+
+              <!-- TẦNG 3: KHÁCH HÀNG 9 -->
+              <div class="flex flex-col gap-1.5">
+                <div class="flex justify-between items-center text-[13px]">
+                  <span class="font-medium text-[#0f172a]">Khách hàng chốt đơn</span>
+                  <span class="font-bold text-[#10b981] tabular">9</span>
+                </div>
+                <div class="h-8 bg-[#f1f5f9] rounded-[10px] p-1 flex items-center">
+                  <div class="h-full bg-[#10b981] rounded-[8px] w-[21.4%] flex items-center px-3 text-white text-xs font-semibold">
+                    21,4%
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+          <div class="pt-4 border-t border-[#e2e8f0] text-[12px] text-[#64748b] flex justify-between">
+            <span>Hiệu suất toàn chu kỳ: <strong class="text-[#0f172a]">21,4%</strong> tổng lead chốt đơn</span>
+            <span>Doanh thu: <strong class="text-[#10b981]">312.000.000 ₫</strong></span>
+          </div>
+        </div>
+
+        <!-- CỘT PHẢI: THEO GIAI ĐOẠN (Pipeline Lead: Mới 8, Đang tư vấn 5, Hẹn khảo sát 4, Đủ điều kiện 3) -->
+        <div class="bg-white border border-[#e2e8f0] rounded-[16px] p-6 shadow-card flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-[18px] font-semibold text-[#0f172a]">Theo giai đoạn</h2>
+              <span class="text-[12px] text-[#64748b]">Pipeline Lead (20 thẻ)</span>
+            </div>
+
+            <div class="flex flex-col gap-4">
+              
+              <!-- Giai đoạn 1: Mới 8 -->
+              <div class="flex flex-col gap-1.5">
+                <div class="flex justify-between items-center text-[13px]">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#2563eb]"></span>
+                    <span class="font-medium text-[#0f172a]">Mới</span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <span class="text-xs text-[#64748b]">40%</span>
+                    <span class="font-bold text-[#0f172a] tabular">8</span>
+                  </div>
+                </div>
+                <div class="h-7 bg-[#f1f5f9] rounded-[8px] p-0.5">
+                  <div class="h-full bg-[#2563eb] rounded-[6px] w-[100%]"></div>
+                </div>
+              </div>
+
+              <!-- Giai đoạn 2: Đang tư vấn 5 -->
+              <div class="flex flex-col gap-1.5">
+                <div class="flex justify-between items-center text-[13px]">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#2563eb]"></span>
+                    <span class="font-medium text-[#0f172a]">Đang tư vấn</span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <span class="text-xs text-[#64748b]">25%</span>
+                    <span class="font-bold text-[#0f172a] tabular">5</span>
+                  </div>
+                </div>
+                <div class="h-7 bg-[#f1f5f9] rounded-[8px] p-0.5">
+                  <div class="h-full bg-[#2563eb] rounded-[6px] w-[62.5%]"></div>
+                </div>
+              </div>
+
+              <!-- Giai đoạn 3: Hẹn khảo sát 4 -->
+              <div class="flex flex-col gap-1.5">
+                <div class="flex justify-between items-center text-[13px]">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#2563eb]"></span>
+                    <span class="font-medium text-[#0f172a]">Hẹn khảo sát</span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <span class="text-xs text-[#64748b]">20%</span>
+                    <span class="font-bold text-[#0f172a] tabular">4</span>
+                  </div>
+                </div>
+                <div class="h-7 bg-[#f1f5f9] rounded-[8px] p-0.5">
+                  <div class="h-full bg-[#2563eb] rounded-[6px] w-[50%]"></div>
+                </div>
+              </div>
+
+              <!-- Giai đoạn 4: Đủ điều kiện 3 -->
+              <div class="flex flex-col gap-1.5">
+                <div class="flex justify-between items-center text-[13px]">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#2563eb]"></span>
+                    <span class="font-medium text-[#0f172a]">Đủ điều kiện</span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <span class="text-xs text-[#64748b]">15%</span>
+                    <span class="font-bold text-[#0f172a] tabular">3</span>
+                  </div>
+                </div>
+                <div class="h-7 bg-[#f1f5f9] rounded-[8px] p-0.5">
+                  <div class="h-full bg-[#2563eb] rounded-[6px] w-[37.5%]"></div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-[#e2e8f0] text-[12px] text-[#64748b] flex justify-between">
+            <span>Tổng lead đang xử lý trong luồng: <strong class="text-[#0f172a]">20 thẻ</strong></span>
+            <span class="text-[#2563eb] font-medium cursor-pointer hover:underline">Xem dạng bảng Kanban →</span>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- HÀNG 2 CỘT 2: LEAD THEO NGÀY (TRÁI) VÀ THEO NGUỒN (PHẢI) -->
+      <section class="grid grid-cols-2 gap-6">
+
+        <!-- CỘT TRÁI: LEAD THEO NGÀY (BIỂU ĐỒ CỘT 30 NGÀY MỘT MÀU XANH, TRỤC dd/mm) -->
+        <div class="bg-white border border-[#e2e8f0] rounded-[16px] p-6 shadow-card flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-[18px] font-semibold text-[#0f172a]">Lead theo ngày</h2>
+              <span class="text-[12px] text-[#64748b]">Phân bổ số lượng lead tiếp nhận 30 ngày Tháng 11/2026</span>
+            </div>
+            <div class="text-right">
+              <div class="text-[13px] font-bold text-[#0f172a] tabular">TB: 1,4 lead/ngày</div>
+              <div class="text-[11px] text-[#64748b]">Cao nhất: 4 lead (15/11)</div>
+            </div>
+          </div>
+
+          <!-- BIỂU ĐỒ CỘT 30 NGÀY BẰNG SVG / HTML CSS CHUẨN XANH #2563eb -->
+          <div class="pt-4 pb-2">
+            <div class="h-[150px] flex items-end justify-between gap-[5px] border-b border-[#e2e8f0] px-1 pb-1">
+              <!-- 30 CỘT CHO 30 NGÀY THÁNG 11 -->
+              <!-- 01/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 25%;" title="01/11: 1 lead"></div>
+              <!-- 02/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 50%;" title="02/11: 2 lead"></div>
+              <!-- 03/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 25%;" title="03/11: 1 lead"></div>
+              <!-- 04/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 0%;" title="04/11: 0 lead"></div>
+              <!-- 05/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 75%;" title="05/11: 3 lead"></div>
+              <!-- 06/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 50%;" title="06/11: 2 lead"></div>
+              <!-- 07/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 25%;" title="07/11: 1 lead"></div>
+              <!-- 08/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 50%;" title="08/11: 2 lead"></div>
+              <!-- 09/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 25%;" title="09/11: 1 lead"></div>
+              <!-- 10/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 75%;" title="10/11: 3 lead"></div>
+              <!-- 11/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 50%;" title="11/11: 2 lead"></div>
+              <!-- 12/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 25%;" title="12/11: 1 lead"></div>
+              <!-- 13/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 50%;" title="13/11: 2 lead"></div>
+              <!-- 14/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 25%;" title="14/11: 1 lead"></div>
+              <!-- 15/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 100%;" title="15/11: 4 lead"></div>
+              <!-- 16/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 50%;" title="16/11: 2 lead"></div>
+              <!-- 17/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 25%;" title="17/11: 1 lead"></div>
+              <!-- 18/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 50%;" title="18/11: 2 lead"></div>
+              <!-- 19/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 75%;" title="19/11: 3 lead"></div>
+              <!-- 20/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 50%;" title="20/11: 2 lead"></div>
+              <!-- 21/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 25%;" title="21/11: 1 lead"></div>
+              <!-- 22/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 0%;" title="22/11: 0 lead"></div>
+              <!-- 23/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 50%;" title="23/11: 2 lead"></div>
+              <!-- 24/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 25%;" title="24/11: 1 lead"></div>
+              <!-- 25/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 50%;" title="25/11: 2 lead"></div>
+              <!-- 26/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 25%;" title="26/11: 1 lead"></div>
+              <!-- 27/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 50%;" title="27/11: 2 lead"></div>
+              <!-- 28/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 25%;" title="28/11: 1 lead"></div>
+              <!-- 29/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 0%;" title="29/11: 0 lead"></div>
+              <!-- 30/11 --> <div class="w-full bg-[#2563eb] rounded-t-[3px] hover:opacity-80 transition-all cursor-pointer" style="height: 25%;" title="30/11: 1 lead"></div>
+            </div>
+
+            <!-- TRỤC NGÀY dd/mm (Hiển thị mốc chọn lọc dễ đọc) -->
+            <div class="flex justify-between text-[11px] text-[#64748b] pt-2 px-1 tabular">
+              <span>01/11</span>
+              <span>05/11</span>
+              <span>10/11</span>
+              <span>15/11</span>
+              <span>20/11</span>
+              <span>25/11</span>
+              <span>30/11</span>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-[#e2e8f0] text-[12px] text-[#64748b] flex justify-between">
+            <span>Tổng cộng: <strong class="text-[#0f172a]">42 lead</strong></span>
+            <span>Tập trung vào giữa tuần & các đợt chạy quảng cáo</span>
+          </div>
+        </div>
+
+        <!-- CỘT PHẢI: THEO NGUỒN (BẢNG NHỎ NGUỒN | LEAD | CHỐT | TỈ LỆ) -->
+        <div class="bg-white border border-[#e2e8f0] rounded-[16px] p-6 shadow-card flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-[18px] font-semibold text-[#0f172a]">Theo nguồn</h2>
+              <span class="text-[12px] text-[#64748b]">5 kênh chuyển đổi</span>
+            </div>
+
+            <div class="overflow-hidden">
+              <table class="w-full text-left text-[13px]">
+                <thead>
+                  <tr class="border-b border-[#e2e8f0] text-[11px] font-semibold text-[#64748b] uppercase tracking-wider">
+                    <th class="pb-2.5">Nguồn</th>
+                    <th class="pb-2.5 text-right">Lead</th>
+                    <th class="pb-2.5 text-right">Chốt</th>
+                    <th class="pb-2.5 text-right">Tỉ lệ</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#e2e8f0]">
+                  <!-- Facebook -->
+                  <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="py-2.5 font-medium text-[#0f172a] flex items-center gap-2">
+                      <span class="w-2 h-2 rounded-full bg-[#2563eb]"></span>
+                      Facebook
+                    </td>
+                    <td class="py-2.5 text-right tabular text-[#0f172a] font-medium">18</td>
+                    <td class="py-2.5 text-right tabular text-[#10b981] font-semibold">4</td>
+                    <td class="py-2.5 text-right tabular text-[#64748b]">22%</td>
+                  </tr>
+                  <!-- Zalo -->
+                  <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="py-2.5 font-medium text-[#0f172a] flex items-center gap-2">
+                      <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+                      Zalo
+                    </td>
+                    <td class="py-2.5 text-right tabular text-[#0f172a] font-medium">12</td>
+                    <td class="py-2.5 text-right tabular text-[#10b981] font-semibold">2</td>
+                    <td class="py-2.5 text-right tabular text-[#64748b]">17%</td>
+                  </tr>
+                  <!-- Website -->
+                  <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="py-2.5 font-medium text-[#0f172a] flex items-center gap-2">
+                      <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                      Website
+                    </td>
+                    <td class="py-2.5 text-right tabular text-[#0f172a] font-medium">5</td>
+                    <td class="py-2.5 text-right tabular text-[#10b981] font-semibold">1</td>
+                    <td class="py-2.5 text-right tabular text-[#64748b]">20%</td>
+                  </tr>
+                  <!-- Giới thiệu -->
+                  <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="py-2.5 font-medium text-[#0f172a] flex items-center gap-2">
+                      <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                      Giới thiệu
+                    </td>
+                    <td class="py-2.5 text-right tabular text-[#0f172a] font-medium">4</td>
+                    <td class="py-2.5 text-right tabular text-[#10b981] font-semibold">2</td>
+                    <td class="py-2.5 text-right tabular text-[#10b981] font-semibold">50%</td>
+                  </tr>
+                  <!-- Gọi đến -->
+                  <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="py-2.5 font-medium text-[#0f172a] flex items-center gap-2">
+                      <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                      Gọi đến
+                    </td>
+                    <td class="py-2.5 text-right tabular text-[#0f172a] font-medium">3</td>
+                    <td class="py-2.5 text-right tabular text-[#10b981] font-semibold">0</td>
+                    <td class="py-2.5 text-right tabular text-[#64748b]">0%</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-[#e2e8f0] text-[12px] text-[#64748b] flex justify-between">
+            <span>Kênh hiệu quả nhất: <strong class="text-[#10b981]">Giới thiệu (50%)</strong></span>
+            <span>Lượng khách lớn nhất: <strong class="text-[#2563eb]">Facebook (18)</strong></span>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- HÀNG CUỐI: THEO NHÂN VIÊN VÀ CẦN XỬ LÝ NGAY -->
+      <section class="grid grid-cols-12 gap-6">
+
+        <!-- BẢNG THEO NHÂN VIÊN (7 CỘT TRÊN 12): AVATAR CHỮ + TÊN | LEAD | DEAL | CHỐT | DOANH SỐ | QUÁ HẠN -->
+        <div class="col-span-7 bg-white border border-[#e2e8f0] rounded-[16px] p-6 shadow-card flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-[18px] font-semibold text-[#0f172a]">Theo nhân viên</h2>
+              <span class="text-[12px] text-[#64748b]">5 chuyên viên kinh doanh</span>
+            </div>
+
+            <div class="overflow-hidden">
+              <table class="w-full text-left text-[13px]">
+                <thead>
+                  <tr class="border-b border-[#e2e8f0] text-[11px] font-semibold text-[#64748b] uppercase tracking-wider">
+                    <th class="pb-3">Nhân viên</th>
+                    <th class="pb-3 text-right">Lead</th>
+                    <th class="pb-3 text-right">Deal</th>
+                    <th class="pb-3 text-right">Chốt</th>
+                    <th class="pb-3 text-right">Doanh số</th>
+                    <th class="pb-3 text-right">Quá hạn</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#e2e8f0]">
+                  
+                  <!-- Dòng 1: Nguyễn Tâm -->
+                  <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="py-3 flex items-center gap-2.5">
+                      <div class="w-7 h-7 rounded-full bg-blue-100 text-[#2563eb] font-semibold text-xs flex items-center justify-center">
+                        NT
+                      </div>
+                      <span class="font-medium text-[#0f172a]">Nguyễn Tâm</span>
+                    </td>
+                    <td class="py-3 text-right tabular text-[#0f172a] font-medium">14</td>
+                    <td class="py-3 text-right tabular text-[#0f172a]">6</td>
+                    <td class="py-3 text-right tabular text-[#10b981] font-semibold">3</td>
+                    <td class="py-3 text-right tabular text-[#0f172a] font-medium">112.000.000 ₫</td>
+                    <td class="py-3 text-right tabular font-semibold text-[#ef4444]">1</td>
+                  </tr>
+
+                  <!-- Dòng 2: Hoàng Tiến -->
+                  <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="py-3 flex items-center gap-2.5">
+                      <div class="w-7 h-7 rounded-full bg-slate-800 text-white font-semibold text-xs flex items-center justify-center">
+                        HT
+                      </div>
+                      <span class="font-medium text-[#0f172a]">Hoàng Tiến</span>
+                    </td>
+                    <td class="py-3 text-right tabular text-[#0f172a] font-medium">11</td>
+                    <td class="py-3 text-right tabular text-[#0f172a]">5</td>
+                    <td class="py-3 text-right tabular text-[#10b981] font-semibold">3</td>
+                    <td class="py-3 text-right tabular text-[#0f172a] font-medium">98.000.000 ₫</td>
+                    <td class="py-3 text-right tabular font-semibold text-[#ef4444]">2</td>
+                  </tr>
+
+                  <!-- Dòng 3: Trần Mai -->
+                  <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="py-3 flex items-center gap-2.5">
+                      <div class="w-7 h-7 rounded-full bg-purple-100 text-purple-700 font-semibold text-xs flex items-center justify-center">
+                        TM
+                      </div>
+                      <span class="font-medium text-[#0f172a]">Trần Mai</span>
+                    </td>
+                    <td class="py-3 text-right tabular text-[#0f172a] font-medium">8</td>
+                    <td class="py-3 text-right tabular text-[#0f172a]">3</td>
+                    <td class="py-3 text-right tabular text-[#10b981] font-semibold">2</td>
+                    <td class="py-3 text-right tabular text-[#0f172a] font-medium">65.000.000 ₫</td>
+                    <td class="py-3 text-right tabular text-[#64748b]">0</td>
+                  </tr>
+
+                  <!-- Dòng 4: Lê Hùng -->
+                  <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="py-3 flex items-center gap-2.5">
+                      <div class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-xs flex items-center justify-center">
+                        LH
+                      </div>
+                      <span class="font-medium text-[#0f172a]">Lê Hùng</span>
+                    </td>
+                    <td class="py-3 text-right tabular text-[#0f172a] font-medium">5</td>
+                    <td class="py-3 text-right tabular text-[#0f172a]">2</td>
+                    <td class="py-3 text-right tabular text-[#10b981] font-semibold">1</td>
+                    <td class="py-3 text-right tabular text-[#0f172a] font-medium">37.000.000 ₫</td>
+                    <td class="py-3 text-right tabular font-semibold text-[#ef4444]">1</td>
+                  </tr>
+
+                  <!-- Dòng 5: Vũ Lan -->
+                  <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="py-3 flex items-center gap-2.5">
+                      <div class="w-7 h-7 rounded-full bg-amber-100 text-amber-700 font-semibold text-xs flex items-center justify-center">
+                        VL
+                      </div>
+                      <span class="font-medium text-[#0f172a]">Vũ Lan</span>
+                    </td>
+                    <td class="py-3 text-right tabular text-[#0f172a] font-medium">4</td>
+                    <td class="py-3 text-right tabular text-[#0f172a]">1</td>
+                    <td class="py-3 text-right tabular text-[#64748b]">0</td>
+                    <td class="py-3 text-right tabular text-[#64748b]">0 ₫</td>
+                    <td class="py-3 text-right tabular text-[#64748b]">0</td>
+                  </tr>
+
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-[#e2e8f0] text-[12px] text-[#64748b] flex justify-between">
+            <span>Tổng cộng 5 nhân viên: <strong class="text-[#0f172a]">42 lead · 9 chốt</strong></span>
+            <span>Tổng doanh số: <strong class="text-[#10b981]">312.000.000 ₫</strong></span>
+          </div>
+        </div>
+
+        <!-- CẦN XỬ LÝ NGAY (5 CỘT TRÊN 12): DANH SÁCH 5 THẺ QUÁ HẠN -->
+        <div class="col-span-5 bg-white border border-[#e2e8f0] rounded-[16px] p-6 shadow-card flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <h2 class="text-[18px] font-semibold text-[#0f172a]">Cần xử lý ngay</h2>
+                <span class="px-2 py-0.5 rounded-full bg-rose-100 text-[#ef4444] text-[11px] font-bold">4 quá hạn</span>
+              </div>
+              <span class="text-[12px] text-[#64748b]">Ưu tiên xử lý</span>
+            </div>
+
+            <!-- DANH SÁCH 5 THẺ QUÁ HẠN / CẢNH BÁO: TÊN, GIAI ĐOẠN, HẠN ĐỎ, NGƯỜI PHỤ TRÁCH -->
+            <div class="flex flex-col gap-2.5">
+              
+              <!-- Thẻ 1 -->
+              <div class="p-3 rounded-xl border border-rose-200 bg-rose-50/40 hover:bg-rose-50 transition-colors flex items-center justify-between">
+                <div class="flex flex-col gap-0.5">
+                  <span class="text-[13px] font-semibold text-[#0f172a]">Chị Lan — Bếp chữ L Vinhomes</span>
+                  <div class="flex items-center gap-2 text-[12px] text-[#64748b]">
+                    <span class="px-1.5 py-0.5 rounded bg-white text-slate-700 text-[11px] border border-slate-200">Đang tư vấn</span>
+                    <span>Phụ trách: <strong>Hoàng Tiến</strong></span>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="text-[12px] font-semibold text-[#ef4444] flex items-center gap-1 justify-end">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    Quá 2 ngày
+                  </div>
+                  <div class="text-[11px] text-[#64748b] tabular">17/11/2026</div>
+                </div>
+              </div>
+
+              <!-- Thẻ 2 -->
+              <div class="p-3 rounded-xl border border-rose-200 bg-rose-50/40 hover:bg-rose-50 transition-colors flex items-center justify-between">
+                <div class="flex flex-col gap-0.5">
+                  <span class="text-[13px] font-semibold text-[#0f172a]">Bác Tuấn — Tủ rượu biệt thự</span>
+                  <div class="flex items-center gap-2 text-[12px] text-[#64748b]">
+                    <span class="px-1.5 py-0.5 rounded bg-white text-slate-700 text-[11px] border border-slate-200">Hẹn khảo sát</span>
+                    <span>Phụ trách: <strong>Nguyễn Tâm</strong></span>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="text-[12px] font-semibold text-[#ef4444] flex items-center gap-1 justify-end">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    Quá 1 ngày
+                  </div>
+                  <div class="text-[11px] text-[#64748b] tabular">18/11/2026</div>
+                </div>
+              </div>
+
+              <!-- Thẻ 3 -->
+              <div class="p-3 rounded-xl border border-rose-200 bg-rose-50/40 hover:bg-rose-50 transition-colors flex items-center justify-between">
+                <div class="flex flex-col gap-0.5">
+                  <span class="text-[13px] font-semibold text-[#0f172a]">Anh Dũng — Combo tủ áo master</span>
+                  <div class="flex items-center gap-2 text-[12px] text-[#64748b]">
+                    <span class="px-1.5 py-0.5 rounded bg-white text-slate-700 text-[11px] border border-slate-200">Báo giá</span>
+                    <span>Phụ trách: <strong>Hoàng Tiến</strong></span>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="text-[12px] font-semibold text-[#ef4444] flex items-center gap-1 justify-end">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    Hôm nay
+                  </div>
+                  <div class="text-[11px] text-[#64748b] tabular">19/11/2026</div>
+                </div>
+              </div>
+
+              <!-- Thẻ 4 -->
+              <div class="p-3 rounded-xl border border-rose-200 bg-rose-50/40 hover:bg-rose-50 transition-colors flex items-center justify-between">
+                <div class="flex flex-col gap-0.5">
+                  <span class="text-[13px] font-semibold text-[#0f172a]">Anh Khánh — Nội thất inox 304</span>
+                  <div class="flex items-center gap-2 text-[12px] text-[#64748b]">
+                    <span class="px-1.5 py-0.5 rounded bg-white text-slate-700 text-[11px] border border-slate-200">Đang tư vấn</span>
+                    <span>Phụ trách: <strong>Lê Hùng</strong></span>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="text-[12px] font-semibold text-[#ef4444] flex items-center gap-1 justify-end">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    Hôm nay
+                  </div>
+                  <div class="text-[11px] text-[#64748b] tabular">19/11/2026</div>
+                </div>
+              </div>
+
+              <!-- Thẻ 5 (Đến hạn tiếp theo) -->
+              <div class="p-3 rounded-xl border border-amber-200 bg-amber-50/40 hover:bg-amber-50 transition-colors flex items-center justify-between">
+                <div class="flex flex-col gap-0.5">
+                  <span class="text-[13px] font-semibold text-[#0f172a]">Chị Hương — Căn hộ Masteri</span>
+                  <div class="flex items-center gap-2 text-[12px] text-[#64748b]">
+                    <span class="px-1.5 py-0.5 rounded bg-white text-slate-700 text-[11px] border border-slate-200">Đủ điều kiện</span>
+                    <span>Phụ trách: <strong>Nguyễn Tâm</strong></span>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="text-[12px] font-semibold text-[#f59e0b] flex items-center gap-1 justify-end">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    Đến hạn mai
+                  </div>
+                  <div class="text-[11px] text-[#64748b] tabular">20/11/2026</div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-[#e2e8f0] text-[12px] flex items-center justify-between">
+            <span class="text-[#64748b]">Cần hoàn thành khảo sát và phản hồi khách</span>
+            <button class="text-[#2563eb] font-semibold hover:underline">Phân công lại →</button>
+          </div>
+        </div>
+
+      </section>
+
+    </div>
+  </main>
+
+</body>
+</html>
