@@ -3,7 +3,8 @@
  * route chỉ kiểm hình dạng dữ liệu.
  *   GET /?cong_ty_id&module_id&tu&den            tổng, theo người / khu vực / nguồn / giai đoạn (ma_chuan) / ngày (≤ 366 ngày, DB chặn)
  *   GET /nhan-vien?cong_ty_id&module_id&tu&den   mỗi người: lead nhận, chuyển Deal / Khách, chốt, thua, giá trị, tỉ lệ
- *   GET /the?…&chi_so&nguoi                      thẻ của một ô (drill); nguoi = id nhân viên | 'chua_giao' | bỏ trống = mọi người
+ *   GET /khu-vuc?cong_ty_id&module_id&tu&den     như /nhan-vien nhưng mỗi khu vực của thẻ một dòng (200, drill Tổng quan tổ chức)
+ *   GET /the?…&chi_so&nguoi&khu_vuc              thẻ của một ô (drill); nguoi = id nhân viên | 'chua_giao', khu_vuc = id | 'chua_co'; bỏ trống = mọi
  *   GET /to-chuc?module_id&tu&den                mọi công ty trong HST người xem được xem module
  *   GET /rui-ro?cong_ty_id&module_id&dung_ngay&sap&gia_tri_tu   thẻ đứng lâu, deal sắp hạn, chưa giao, chưa liên hệ
  */
@@ -16,7 +17,7 @@ const Uuid = z.string().uuid();
 const Ngay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
 const Ky = z.object({ cong_ty_id: Uuid, module_id: Uuid, tu: Ngay, den: Ngay });
 const ChiSo = z.enum(['lead_nhan', 'chuyen_deal', 'chuyen_khach', 'chot', 'thua', 'dang_mo', 'len_deal', 'len_khach']);
-const Drill = Ky.extend({ chi_so: ChiSo, nguoi: z.union([Uuid, z.literal('chua_giao')]).optional() });
+const Drill = Ky.extend({ chi_so: ChiSo, nguoi: z.union([Uuid, z.literal('chua_giao')]).optional(), khu_vuc: z.union([Uuid, z.literal('chua_co')]).optional() });
 const ToChuc = Ky.omit({ cong_ty_id: true });
 const RuiRo = z.object({
   cong_ty_id: Uuid, module_id: Uuid,
@@ -37,7 +38,8 @@ const ky = (q) => ({ p_cong_ty: q.cong_ty_id, p_module: q.module_id, p_tu: q.tu,
 
 router.get('/', goi(Ky, 'bao_cao_module', ky));
 router.get('/nhan-vien', goi(Ky, 'bao_cao_nhan_vien', ky));
-router.get('/the', goi(Drill, 'bao_cao_ds_the', (q) => ({ ...ky(q), p_chi_so: q.chi_so, p_nguoi: q.nguoi ?? null })));
+router.get('/khu-vuc', goi(Ky, 'bao_cao_khu_vuc', ky));
+router.get('/the', goi(Drill, 'bao_cao_ds_the', (q) => ({ ...ky(q), p_chi_so: q.chi_so, p_nguoi: q.nguoi ?? null, p_khu_vuc: q.khu_vuc ?? null })));
 router.get('/to-chuc', goi(ToChuc, 'bao_cao_to_chuc', (q) => ({ p_module: q.module_id, p_tu: q.tu, p_den: q.den })));
 router.get('/rui-ro', goi(RuiRo, 'bao_cao_rui_ro', (q) => ({
   p_cong_ty: q.cong_ty_id, p_module: q.module_id, p_dung_ngay: q.dung_ngay, p_sap: q.sap, p_gia_tri_tu: q.gia_tri_tu,

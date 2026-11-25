@@ -2,20 +2,23 @@
  * Tab "Tổng quan tổ chức" (160, như CrmOrgOverviewReport của QLCV1) — cho người xem module ở nhiều công ty trong HST:
  * bảng công ty × lead nhận / chuyển Deal / chốt / giá trị trong kỳ, phễu Lead → Deal → Khách gộp mọi công ty, thẻ đang mở theo nhóm.
  */
-import { useEffect, useState } from 'react';
-import { Building2, CheckCircle2, ListChecks, UserPlus } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Building2, CheckCircle2, ListChecks, UserPlus, X } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
+import { useAuth } from '../../../lib/auth';
 import { TEN_PIPELINE, tienGon } from '../../../lib/module';
 import { BaoLoi, Nhan, TheSo } from '../../HuyHieu';
 import { CotNgang } from '../../BieuDoCot';
 import { Khoi } from '../Khoi';
-import { BangChiSo } from './chung';
+import { BangChiSo, COT_CHI_SO, DrillThe } from './chung';
+import { NutCsv, xuatCsv } from './BangNhom';
 
 const tiLe = (a, b) => (b ? Math.round((100 * a) / b) : null);
 
-export default function BaoCaoToChuc({ moduleId, ky }) {
+export default function BaoCaoToChuc({ ma, moduleId, ky }) {
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
+  const [ct, setCt] = useState(null);   // công ty đang drill (dòng bảng)
 
   useEffect(() => {
     let bo = false;
@@ -58,10 +61,55 @@ export default function BaoCaoToChuc({ moduleId, ky }) {
         </Khoi>
       </div>
 
-      <Khoi tieuDe="Theo công ty" phu={`${d.cong_ty.length} công ty bạn được xem`}
-        chan={<span>Chỉ đếm thẻ bạn được xem ở từng công ty. Đổi công ty ở thanh trên cùng để xem chi tiết từng nơi.</span>}>
-        <BangChiSo nhanDau="Công ty" ds={d.cong_ty} tong={tong} xemTien={d.xem_tien} tienMotPhan={d.tien_mot_phan} />
+      <Khoi tieuDe="Theo công ty" phu={`${d.cong_ty.length} công ty bạn được xem · bấm tên công ty để xem theo khu vực`}
+        phai={<NutCsv disabled={!d.cong_ty.length} onClick={() => xuatCsv({ tenFile: `bao-cao-${ma}-to-chuc-${ky.tu}-${ky.den}.csv`, nhanDau: 'Công ty',
+          ds: d.cong_ty, tong, cot: cotCsv(d.xem_tien) })} />}
+        chan={<span>Chỉ đếm thẻ bạn được xem ở từng công ty.</span>}>
+        <BangChiSo nhanDau="Công ty" ds={d.cong_ty} tong={tong} xemTien={d.xem_tien} tienMotPhan={d.tien_mot_phan} onDong={setCt} />
       </Khoi>
+      {ct && <TheoKhuVuc key={ct.id} ma={ma} ct={ct} moduleId={moduleId} ky={ky} dong={() => setCt(null)} />}
+    </div>
+  );
+}
+
+// cột CSV = cột bảng chỉ số (tỉ lệ / giá trị như bảng), giá trị chỉ khi được xem tiền
+const cotCsv = (xemTien) => COT_CHI_SO.filter(([k]) => k !== 'gia_tri' || xemTien);
+
+/** Drill một công ty (200): bảng theo khu vực của thẻ; bấm số → danh sách thẻ của ô đó. */
+function TheoKhuVuc({ ma, ct, moduleId, ky, dong }) {
+  const { congTy, chonCongTy } = useAuth();
+  const [d, setD] = useState(null);
+  const [loi, setLoi] = useState('');
+  const [drill, setDrill] = useState(null);
+  const khoi = useRef(null);
+  useEffect(() => { khoi.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, []);
+  useEffect(() => {
+    let bo = false;
+    setD(null); setLoi('');
+    api.get('/bao-cao-module/khu-vuc', { params: { cong_ty_id: ct.id, module_id: moduleId, tu: ky.tu, den: ky.den } })
+      .then((r) => { if (!bo) setD(r.data); }).catch((e) => { if (!bo) { setD(false); setLoi(loiCua(e)); } });
+    return () => { bo = true; };
+  }, [ct.id, moduleId, ky.tu, ky.den]);
+  const moO = (dong2, k) => setDrill({
+    tieuDe: `${COT_CHI_SO.find(([x]) => x === k)[1]} — ${ct.ten}${dong2 ? ` · ${dong2.ten}` : ''}`,
+    thamSo: { cong_ty_id: ct.id, module_id: moduleId, tu: ky.tu, den: ky.den, chi_so: k, ...(dong2 && { khu_vuc: dong2.id ?? 'chua_co' }) },
+  });
+  // thẻ ở công ty khác công ty đang chọn: đổi công ty trước khi mở để trang module tải đúng chỗ
+  const onMo = () => { if (ct.id !== congTy.id) chonCongTy(ct.id); };
+  return (
+    <div ref={khoi} className="scroll-mt-4">
+      <Khoi tieuDe={`Theo khu vực — ${ct.ten}`} phu="Bấm một số để xem danh sách thẻ"
+        phai={<span className="flex gap-2">
+          {d && <NutCsv disabled={!d.khu_vuc.length} onClick={() => xuatCsv({ tenFile: `bao-cao-${ma}-khu-vuc-${ct.ten}-${ky.tu}-${ky.den}.csv`, nhanDau: 'Khu vực',
+            ds: d.khu_vuc, tong: d.tong, cot: cotCsv(d.xem_tien) })} />}
+          <button type="button" onClick={dong} className="nut nut-phu !h-9" aria-label="Đóng bảng theo khu vực"><X className="size-4" aria-hidden /></button>
+        </span>}
+        chan={<span>Khu vực = khu vực đang gắn trên thẻ.</span>}>
+        {d === false && <BaoLoi>{loi}</BaoLoi>}
+        {d === null && <div className="h-40 animate-pulse rounded-lg bg-slate-100" />}
+        {d && <BangChiSo nhanDau="Khu vực" ds={d.khu_vuc} tong={d.tong} xemTien={d.xem_tien} tienMotPhan={d.tien_mot_phan} onO={moO} />}
+      </Khoi>
+      {drill && <DrillThe ma={ma} thamSo={drill.thamSo} tieuDe={drill.tieuDe} dong={() => setDrill(null)} onMo={onMo} />}
     </div>
   );
 }

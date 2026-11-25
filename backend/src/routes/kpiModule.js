@@ -5,7 +5,10 @@
  *   GET  /xep-hang?cong_ty_id&module_id&thang[&khu_vuc_id]   xếp hạng người + khu vực trong tháng
  *   GET  /scorecard?cong_ty_id&module_id&thang&nhan_vien_id   một người một tháng
  *   PUT  /muc-tieu       { cong_ty_id, module_id, thang, nhan_vien_id | khu_vuc_id, diem, so_chot }   (quản lý công ty; hai số null = xoá)
- *   POST /tinh-lai       { cong_ty_id, module_id, thang }     đọc lại nhật ký tháng theo quy tắc hiện hành (quản lý công ty)
+ *   POST /tinh-lai       { cong_ty_id, module_id, thang }     đọc lại nhật ký tháng theo quy tắc hiện hành (quản lý công ty; tháng khoá thì DB chặn)
+ *   GET  /khoa?cong_ty_id&module_id&thang                 tháng đã khoá chưa, ai khoá, lúc nào (201)
+ *   PUT  /khoa           { cong_ty_id, module_id, thang, khoa }   khoá / mở khoá tháng (quản lý công ty)
+ *   GET  /so-diem-the?ban_ghi_id                           sổ điểm KPI của một thẻ (202)
  */
 const express = require('express');
 const { z } = require('zod');
@@ -78,6 +81,25 @@ router.post('/tinh-lai', async (req, res) => {
   const { data, error } = await req.db.rpc('tinh_lai_kpi', { p_cong_ty: p.data.cong_ty_id, p_module: p.data.module_id, p_thang: p.data.thang });
   if (error) return traLoi(res, error);
   res.json({ so_dong: data });
+});
+
+router.get('/khoa', (req, res) => {
+  const p = Ky.safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  return goi('kpi_trang_thai_khoa', { p_cong_ty: p.data.cong_ty_id, p_module: p.data.module_id, p_thang: p.data.thang })(req, res);
+});
+
+router.put('/khoa', (req, res) => {
+  const p = Ky.extend({ khoa: z.boolean() }).safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { cong_ty_id: ct, module_id: md, thang, khoa } = p.data;
+  return goi('kpi_khoa_thang', { p_cong_ty: ct, p_module: md, p_thang: thang, p_khoa: khoa })(req, res);
+});
+
+router.get('/so-diem-the', (req, res) => {
+  const p = Uuid.safeParse(req.query.ban_ghi_id);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu thẻ' });
+  return goi('kpi_so_diem_the', { p_ban_ghi: p.data })(req, res);
 });
 
 module.exports = router;

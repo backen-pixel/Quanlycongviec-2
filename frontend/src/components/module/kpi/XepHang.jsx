@@ -8,6 +8,7 @@ import { chuCaiDau } from '../../../lib/dinhDang';
 import { useAuth } from '../../../lib/auth';
 import HopLoc from '../../HopLoc';
 import { soDiem } from './kpi';
+import { NutCsv, xuatCsv } from '../baoCao/BangNhom';
 
 /** Thanh tiến độ điểm / mục tiêu. Màu kèm số phần trăm (không để màu tự nói). */
 export function TienDo({ tiLe }) {
@@ -76,7 +77,13 @@ export default function XepHang({ congTy, module, thang, lan, quanLy, xemNguoi, 
                     className={clsx('flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-semibold', nhom === k ? 'bg-accent-600 text-white' : 'text-slate-600 hover:bg-slate-50')}>
                     <Icon className="size-4" aria-hidden />{t}</button>))}
               </div>
-              {quanLy && <button className="nut nut-phu !h-9" onClick={() => setSua({ moi: true })}><Plus className="size-4" aria-hidden />Đặt mục tiêu</button>}
+              <span className="flex gap-2">
+                <NutCsv disabled={!ds.length} onClick={() => xuatCsv({ tenFile: `kpi-${module.ma}-xep-hang-${nhom === 'nguoi' ? 'nguoi' : 'khu-vuc'}-${thang}.csv`,
+                  nhanDau: nhom === 'nguoi' ? 'Nhân viên' : 'Khu vực', ds: ds.map((x, i) => ({ ...x, hang: i + 1 })),
+                  cot: [['hang', 'Hạng'], ['diem', 'Điểm'], ['muc_tieu_diem', 'Mục tiêu điểm'], ['ti_le', 'Đạt (%)'], ['so_chot', 'Chốt'], ['muc_tieu_chot', 'Mục tiêu chốt'],
+                    ...(nhom === 'nguoi' ? [['so_moi', 'Mới'], ['so_deal', 'Deal'], ['so_thua', 'Thua']] : [])] })} />
+                {quanLy && <button className="nut nut-phu !h-9" onClick={() => setSua({ moi: true })}><Plus className="size-4" aria-hidden />Đặt mục tiêu</button>}
+              </span>
             </div>
             {!ds.length ? <p className="py-10 text-center text-[13px] text-slate-500">Tháng này chưa có điểm hay mục tiêu nào{kv ? ' ở khu vực này' : ''}.</p> : (
               <div className="overflow-x-auto">

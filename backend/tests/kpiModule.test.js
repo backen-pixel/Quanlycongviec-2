@@ -39,4 +39,16 @@ test('KPI: xếp hạng / scorecard / mục tiêu / tính lại / quy tắc', as
   assert.strictEqual((await gui('/quy-tac', { module_id: MD, ds: [{ su_kien: 'vao_buoc', diem: 1 }] })).status, 400, 'vào giai đoạn thiếu giai đoạn');
   assert.strictEqual((await gui('/quy-tac', { module_id: MD, ds: [{ su_kien: 'chot', diem: 10 }, { su_kien: 'vao_buoc', buoc_id: NV, diem: 0.5 }] })).status, 200);
   assert.strictEqual(goi.at(-1)[0], 'luu_kpi_quy_tac');
+
+  // khoá kỳ (201) + sổ điểm của thẻ (202)
+  assert.strictEqual((await fetch(`${url}/khoa?cong_ty_id=${CT}&module_id=${MD}&thang=2026-11`)).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['kpi_trang_thai_khoa', { p_cong_ty: CT, p_module: MD, p_thang: '2026-11-01' }]);
+  assert.strictEqual((await gui('/khoa', { cong_ty_id: CT, module_id: MD, thang: '2026-10', khoa: true })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['kpi_khoa_thang', { p_cong_ty: CT, p_module: MD, p_thang: '2026-10-01', p_khoa: true }]);
+  assert.strictEqual((await fetch(`${url}/so-diem-the?ban_ghi_id=${NV}`)).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['kpi_so_diem_the', { p_ban_ghi: NV }]);
+  const m = goi.length;
+  assert.strictEqual((await gui('/khoa', { cong_ty_id: CT, module_id: MD, thang: '2026-10', khoa: 'co' })).status, 400, 'khoa không phải boolean');
+  assert.strictEqual((await fetch(`${url}/so-diem-the?ban_ghi_id=x`)).status, 400);
+  assert.strictEqual(goi.length, m, 'dữ liệu sai không chạm DB');
 });

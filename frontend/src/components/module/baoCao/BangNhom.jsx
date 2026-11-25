@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { Download } from 'lucide-react';
 import { tienGon } from '../../../lib/module';
 import { chuCaiDau } from '../../../lib/dinhDang';
 import { ChuCai, Nhan } from '../../HuyHieu';
@@ -15,14 +16,26 @@ export function cotBang(xemTien) {
   ];
 }
 
-/** Tạo CSV (BOM UTF-8, dấu phẩy, bọc "" khi cần) từ bảng đang xem và tải về ngay tại trình duyệt. */
-export function xuatCsv({ tenFile, nhanDau, ds, tong, xemTien }) {
+/**
+ * Tạo CSV (BOM UTF-8, dấu phẩy, bọc "" khi cần) từ bảng đang xem và tải về ngay tại trình duyệt.
+ * `cot` = [[khoá | (dòng) => giá trị, nhãn]] (mặc định cột bảng nhóm); cột đầu = `ten(dòng)`; có `tong` thì thêm dòng Tổng.
+ */
+export function xuatCsv({ tenFile, nhanDau, ds, tong, xemTien, cot = cotBang(xemTien), ten = (d) => d.ten }) {
   const o = (v) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-  const cot = cotBang(xemTien);
-  const dong = [[nhanDau, ...cot.map(([, t]) => t)], ...ds.map((d) => [d.ten, ...cot.map(([k]) => d[k] ?? '')]), ['Tổng', ...cot.map(([k]) => tong[k] ?? '')]];
+  const gt = (d, k) => (typeof k === 'function' ? k(d) : d[k]) ?? '';
+  const dong = [[nhanDau, ...cot.map(([, t]) => t)], ...ds.map((d) => [ten(d), ...cot.map(([k]) => gt(d, k))]),
+    ...(tong ? [['Tổng', ...cot.map(([k]) => gt(tong, k))]] : [])];
   const url = URL.createObjectURL(new Blob([`﻿${dong.map((r) => r.map(o).join(',')).join('\r\n')}`], { type: 'text/csv;charset=utf-8' }));
   Object.assign(document.createElement('a'), { href: url, download: tenFile }).click();
   URL.revokeObjectURL(url);
+}
+
+/** Nút "Xuất CSV" nhỏ đặt ở góc khối báo cáo. */
+export function NutCsv({ onClick, disabled }) {
+  return (
+    <button type="button" disabled={disabled} onClick={onClick} className="nut nut-phu !h-9">
+      <Download className="size-4" aria-hidden /><span className="max-sm:sr-only">Xuất CSV</span></button>
+  );
 }
 
 /** Bảng theo người / khu vực / nguồn (bản vẽ 05): đầu bảng nền nhạt, số căn phải, quá hạn thành huy hiệu, dòng tổng nền nhạt; thứ tự do API (chốt giảm dần). */

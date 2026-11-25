@@ -25,7 +25,13 @@ test('báo cáo module: gọi đúng RPC, chặn dữ liệu sai', async (t) => 
   assert.deepStrictEqual(goi.at(-1), ['bao_cao_nhan_vien', P_KY]);
 
   await lay(`/the?${KY}&chi_so=chot&nguoi=${NV}`);
-  assert.deepStrictEqual(goi.at(-1), ['bao_cao_ds_the', { ...P_KY, p_chi_so: 'chot', p_nguoi: NV }]);
+  assert.deepStrictEqual(goi.at(-1), ['bao_cao_ds_the', { ...P_KY, p_chi_so: 'chot', p_nguoi: NV, p_khu_vuc: null }]);
+  await lay(`/khu-vuc?${KY}`);
+  assert.deepStrictEqual(goi.at(-1), ['bao_cao_khu_vuc', P_KY]);
+  await lay(`/the?${KY}&chi_so=lead_nhan&khu_vuc=${NV}`);
+  assert.strictEqual(goi.at(-1)[1].p_khu_vuc, NV);
+  await lay(`/the?${KY}&chi_so=lead_nhan&khu_vuc=chua_co`);
+  assert.strictEqual(goi.at(-1)[1].p_khu_vuc, 'chua_co');
   await lay(`/the?${KY}&chi_so=lead_nhan&nguoi=chua_giao`);
   assert.strictEqual(goi.at(-1)[1].p_nguoi, 'chua_giao');
   await lay(`/the?${KY}&chi_so=thua`);
@@ -40,7 +46,7 @@ test('báo cáo module: gọi đúng RPC, chặn dữ liệu sai', async (t) => 
   assert.deepStrictEqual(goi.at(-1)[1], { p_cong_ty: CT, p_module: MD, p_dung_ngay: 30, p_sap: 7, p_gia_tri_tu: 50000000 });
 
   const truoc = goi.length;
-  for (const sai of [`/the?${KY}&chi_so=xoa`, `/the?${KY}&chi_so=chot&nguoi=ai-do`, `/nhan-vien?cong_ty_id=${CT}&module_id=${MD}`,
+  for (const sai of [`/the?${KY}&chi_so=xoa`, `/the?${KY}&chi_so=chot&nguoi=ai-do`, `/the?${KY}&chi_so=chot&khu_vuc=ai-do`, `/khu-vuc?cong_ty_id=${CT}&module_id=${MD}`, `/nhan-vien?cong_ty_id=${CT}&module_id=${MD}`,
     '/to-chuc?module_id=x&tu=2026-11-01&den=2026-11-25', `/rui-ro?cong_ty_id=${CT}&module_id=${MD}&dung_ngay=0`,
     `/rui-ro?cong_ty_id=${CT}&module_id=${MD}&sap=61`, `/rui-ro?cong_ty_id=${CT}&module_id=${MD}&gia_tri_tu=-1`]) {
     assert.strictEqual((await lay(sai)).status, 400, sai);
