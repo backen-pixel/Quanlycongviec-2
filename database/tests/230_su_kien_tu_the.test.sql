@@ -1,7 +1,7 @@
 -- Kiểm 230: tao_su_kien_tu_the — nhân viên tạo lịch hẹn cho mình từ deal xem được (đúng module, ngày, trường, liên kết, bỏ gia_tri);
 --   QUYỀN: nhân viên không tạo cho người khác (su_kien.tao phạm vi cá nhân), mất su_kien.tao thì không tạo được, người không xem
 --   được deal không tạo và không đọc được danh sách; quản trị giao cho người khác thì người đó được thông báo, mở được sự kiện
---   nhưng không đọc được deal. Chặn: thiếu ngày, tạo từ chính thẻ sự kiện, lựa chọn ngoài danh sách. anon không gọi được. ROLLBACK.
+--   nhưng không đọc được deal; trường của sự kiện không mở được chỉ lộ khi sự kiện tạo từ thẻ (không phải luồng bàn giao). Chặn: thiếu ngày, tạo từ chính thẻ sự kiện, lựa chọn ngoài danh sách. anon không gọi được. ROLLBACK.
 begin;
 
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
@@ -129,6 +129,28 @@ exception when insufficient_privilege then null; end $$;
 do $$ begin
   if public.co_quyen_ban_ghi(pg_temp.v('sk2'), 'xem') then raise exception 'Giả định sai: NV1 mở được sự kiện của NV2'; end if;
   if jsonb_array_length(public.ds_su_kien_the(pg_temp.v('deal'))) <> 2 then raise exception 'Người xem deal phải thấy tóm tắt cả hai sự kiện'; end if;
+end $$;
+
+-- 7. QUYỀN: sự kiện tạo từ thẻ → người xem deal thấy trường dù không mở được; sự kiện do luồng bàn giao (canh_id khác) → chỉ thấy dòng
+reset role;
+update public.ban_ghi set truong = jsonb_build_object(pg_temp.v('dia_diem')::text, '99 Nội Bộ') where id = pg_temp.v('sk2');
+select pg_temp.la('00000000-0000-0000-0000-000000230002');
+do $$ declare v jsonb; begin
+  select x -> 'truong' into v from jsonb_array_elements(public.ds_su_kien_the(pg_temp.v('deal'))) x where x ->> 'id' = pg_temp.v('sk2')::text;
+  if v -> 0 ->> 'gia_tri' is distinct from '99 Nội Bộ' then raise exception 'Sự kiện tạo từ thẻ phải hiện trường cho người xem deal: %', v; end if;
+end $$;
+reset role;
+update public.ban_ghi_lien_ket set canh_id = 'canh-luong-230' where dich_id = pg_temp.v('sk2');
+select pg_temp.la('00000000-0000-0000-0000-000000230002');
+do $$ declare v jsonb; begin
+  select x -> 'truong' into v from jsonb_array_elements(public.ds_su_kien_the(pg_temp.v('deal'))) x where x ->> 'id' = pg_temp.v('sk2')::text;
+  if v is distinct from '[]'::jsonb then raise exception 'LỌT: trường của sự kiện luồng bàn giao lộ cho người không mở được: %', v; end if;
+end $$;
+-- quản trị mở được sự kiện → vẫn thấy trường dù liên kết do luồng tạo
+select pg_temp.la('00000000-0000-0000-0000-000000230001');
+do $$ declare v jsonb; begin
+  select x -> 'truong' into v from jsonb_array_elements(public.ds_su_kien_the(pg_temp.v('deal'))) x where x ->> 'id' = pg_temp.v('sk2')::text;
+  if v -> 0 ->> 'gia_tri' is distinct from '99 Nội Bộ' then raise exception 'Người mở được sự kiện phải thấy trường: %', v; end if;
 end $$;
 
 reset role;

@@ -88,8 +88,12 @@ test('lịch hẹn từ thẻ (230): gọi tao_su_kien_tu_the, ngày bắt buộ
     assert.strictEqual(x.status, 400, JSON.stringify(sai));
   }
   assert.strictEqual((await (await gui(`/h/${ID}/su-kien`, 'POST', { tieu_de: 'x' })).json()).loi, 'Chọn ngày diễn ra');
+  assert.strictEqual((await (await gui(`/h/${ID}/su-kien`, 'POST', { tieu_de: 'x', han_chot: null })).json()).loi, 'Chọn ngày diễn ra');
+  assert.strictEqual((await (await gui(`/h/${ID}/su-kien`, 'POST', { han_chot: '2030-01-05' })).json()).loi, 'Nhập tiêu đề lịch hẹn');
   assert.strictEqual((await gui('/h/abc/su-kien', 'POST', { tieu_de: 'x', han_chot: '2030-01-05' })).status, 404);
   assert.strictEqual(goi.length, 1);
+  // trường chọn nhiều (mảng) đi qua được — form lịch hẹn hiện mọi trường của module Sự kiện
+  assert.strictEqual((await gui(`/h/${ID}/su-kien`, 'POST', { tieu_de: 'x', han_chot: '2030-01-05', truong: { [LOAI]: ['A', 'B'] } })).status, 201);
   await gui(`/h/${ID}/su-kien`);
   assert.deepStrictEqual(goi.at(-1), ['ds_su_kien_the', { p_nguon: ID }]);
   assert.strictEqual((await gui('/h/abc/su-kien')).status, 404);

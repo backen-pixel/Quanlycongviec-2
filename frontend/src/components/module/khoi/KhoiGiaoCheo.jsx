@@ -31,7 +31,7 @@ function Form({ the, kgc, cau, dau, nguoiDs, xong, huy }) {
   const truong = useTruong(kgc.id).filter(cau.locTruong);
   const [f, setF] = useState({ ...F0, tieu_de: dau.tieu_de || '' });
   // ô chưa đụng tới thì lấy gợi ý (địa điểm = địa chỉ khách); đã xoá trắng thì thôi
-  const giaTri = (x) => (x.id in f.truong ? f.truong[x.id] : dau.dia_diem && /địa điểm/i.test(x.ten) ? dau.dia_diem : undefined);
+  const giaTri = (x) => (x.id in f.truong ? f.truong[x.id] : dau.dia_diem && x.kieu === 'chu' && /địa điểm/i.test(x.ten) ? dau.dia_diem : undefined);
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState('');
   const gui = async (e) => {
@@ -56,8 +56,9 @@ function Form({ the, kgc, cau, dau, nguoiDs, xong, huy }) {
         <label className="block"><span className="nhan-truong">{cau.nhanNgay}{cau.canNgay && ' *'}</span>
           <ONgay value={f.han_chot} required={cau.canNgay} onChange={(e) => setF({ ...f, han_chot: e.target.value })} className="o-nhap !h-9 text-[13px]" /></label>
         {truong.map((x) => (
-          <label key={x.id} className="block"><span className="nhan-truong">{x.ten}{x.bat_buoc && ' *'}</span>
-            <OTruong f={x} value={giaTri(x)} nho onDoi={(v) => setF((y) => ({ ...y, truong: { ...y.truong, [x.id]: v } }))} /></label>))}
+          // div chứ không label: trường chọn nhiều là nhóm nút, label sẽ bấm hộ nút đầu; OTruong tự có aria-label
+          <div key={x.id} className={clsx(x.kieu === 'chon_nhieu' && 'sm:col-span-2')}><span className="nhan-truong">{x.ten}{x.bat_buoc && ' *'}</span>
+            <OTruong f={x} value={giaTri(x)} nho onDoi={(v) => setF((y) => ({ ...y, truong: { ...y.truong, [x.id]: v } }))} /></div>))}
       </div>
       <div className="flex justify-end gap-2">
         <button type="button" onClick={huy} className="nut nut-phu !h-9">Thôi</button>
@@ -100,7 +101,7 @@ export default function KhoiGiaoCheo({ the, module, nguoiDs, xong, ma = 'khong_g
               <span className="block truncate font-medium text-slate-900">#{x.so} {x.tieu_de}</span>
               <span className="text-slate-500"><b className={clsx(x.buoc_loai === 'thang' ? 'text-emerald-700' : x.buoc_loai === 'huy' ? 'text-rose-600' : 'text-slate-700')}>{x.buoc}</b>
                 {x.phu_trach && ` · ${x.phu_trach}`}{x.han_chot && ` · hẹn ${ngayVN(x.han_chot)}`}</span>
-              {them[x.id]?.length > 0 && <span className="block text-slate-500">{them[x.id].map(hienTruong).join(' · ')}</span>}
+              {them[x.id]?.length > 0 && <span className="block break-words text-slate-500">{them[x.id].map(hienTruong).join(' · ')}</span>}
             </>;
             return <li key={x.id} className="py-2 text-[13px]">
               {x.mo_duoc ? <Link to={`/modules/${ma}?record=${x.id}`} className="block hover:text-accent-700">{noiDung}</Link> : <div>{noiDung}</div>}</li>;

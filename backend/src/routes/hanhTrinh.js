@@ -33,12 +33,12 @@ const GiaoCheo = z.object({
   phu_trach_id: Uuid.nullish(),
   han_chot: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ').nullish(),
   uu_tien: z.enum(['thap', 'thuong', 'cao']).optional(),
-  truong: z.record(Uuid, z.union([z.string().max(1000), z.number(), z.null()])).optional(),
+  truong: z.record(Uuid, z.union([z.string().max(1000), z.number(), z.array(z.string().max(100)).max(50), z.null()])).optional(),   // mảng = trường chọn nhiều, như banGhi.js
 }).strict();
 // Lịch hẹn / sự kiện từ thẻ (230): tạo thẻ module Sự kiện cùng công ty, nối với thẻ này — ngày diễn ra bắt buộc. Quyền: xem thẻ nguồn + su_kien.tao.
 const SuKien = GiaoCheo.extend({
-  tieu_de: z.string().trim().min(1, 'Nhập tiêu đề lịch hẹn').max(300),
-  han_chot: z.string({ required_error: 'Chọn ngày diễn ra' }).regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ'),
+  tieu_de: z.string({ required_error: 'Nhập tiêu đề lịch hẹn', invalid_type_error: 'Nhập tiêu đề lịch hẹn' }).trim().min(1, 'Nhập tiêu đề lịch hẹn').max(300),
+  han_chot: z.string({ required_error: 'Chọn ngày diễn ra', invalid_type_error: 'Chọn ngày diễn ra' }).regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ'),
 });
 for (const [duong, ham, Khuon] of [['giao-cheo', 'tao_viec_giao_cheo', GiaoCheo], ['su-kien', 'tao_su_kien_tu_the', SuKien]]) {
   router.post(`/:id/${duong}`, async (req, res) => {

@@ -4,8 +4,10 @@
 --     Quyền: xem được thẻ nguồn + quyền su_kien.tao ở vị trí người phụ trách (tao_ban_ghi kiểm; nhân viên mặc định chỉ tạo cho mình).
 --     Ngày diễn ra (han_chot) bắt buộc — sự kiện không ngày thì không lên lịch được.
 --   ds_su_kien_the(thẻ nguồn) — phần TRƯỜNG (loại, giờ, địa điểm…) của các sự kiện đã tạo từ thẻ, để khối trên chi tiết thẻ hiện
---     "loại" cạnh ngày / trạng thái mà chi_tiet_ban_ghi.lien_ket không có. Cùng luật xem với lien_ket: xem được thẻ nguồn, liên kết
---     cho xem tóm tắt hoặc mở được sự kiện. Không trả trường kiểu tiền.
+--     "loại" cạnh ngày / trạng thái mà chi_tiet_ban_ghi.lien_ket không có. Dòng nào hiện thì theo luật của lien_ket (xem được thẻ nguồn,
+--     liên kết cho xem tóm tắt hoặc mở được sự kiện); TRƯỜNG thì chỉ trả khi mở được sự kiện hoặc sự kiện do tao_su_kien_tu_the tạo
+--     (cùng công ty với thẻ nguồn) — sự kiện do luồng liên module bàn giao sang công ty khác chỉ có tóm tắt như lien_ket.
+--     Không trả trường kiểu tiền.
 --   Không sửa tao_viec_giao_cheo, chi_tiet_ban_ghi.
 --   Hoàn tác: 230_su_kien_tu_the_rollback.sql.
 begin;
@@ -43,7 +45,8 @@ begin
     select coalesce(jsonb_agg(jsonb_build_object('id', d.id,
         'truong', (select coalesce(jsonb_agg(jsonb_build_object('ten', f.ten, 'kieu', f.kieu, 'gia_tri', d.truong -> f.id::text) order by f.thu_tu, f.ten), '[]')
                    from public.module_truong f
-                   where f.module_id = d.module_id and f.kieu <> 'tien' and (d.truong ->> f.id::text) is not null))), '[]')
+                   where f.module_id = d.module_id and f.kieu <> 'tien' and (d.truong ->> f.id::text) is not null
+                     and (starts_with(lk.canh_id, 'tay:su_kien:') or public.co_quyen_ban_ghi(d.id, 'xem'))))), '[]')
     from public.ban_ghi_lien_ket lk join public.ban_ghi d on d.id = lk.dich_id
     join public.module m on m.id = d.module_id and m.ma = 'su_kien'
     where lk.nguon_id = p_nguon and (lk.nguon_duoc_xem = 'tom_tat' or public.co_quyen_ban_ghi(d.id, 'xem')));
