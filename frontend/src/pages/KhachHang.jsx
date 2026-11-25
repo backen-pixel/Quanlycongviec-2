@@ -4,12 +4,13 @@
  */
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Loader2, Merge, MessagesSquare, Plus, Save, Search, UserRound, Users } from 'lucide-react';
+import { Layers, Loader2, Merge, MessagesSquare, Plus, Save, Search, Users } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useModules, TEN_PIPELINE } from '../lib/module';
-import { gioNgayVN, ngayCuaLuc } from '../lib/dinhDang';
-import { BaoLoi, DauTrang, HopThoai, Nhan } from '../components/HuyHieu';
+import { chuCaiDau, gioNgayVN, ngayCuaLuc } from '../lib/dinhDang';
+import { BaoLoi, ChuCai, DauTrang, HopThoai, Nhan, TheSo } from '../components/HuyHieu';
+import { Khoi } from '../components/module/Khoi';
 import HopLoc from '../components/HopLoc';
 import PhanTrang from '../components/PhanTrang';
 import { NGUON } from '../components/module/KhoiKhach';
@@ -32,14 +33,14 @@ function useModuleTrang() {
 }
 
 /** Ô nhập thông tin khách (dùng chung cho thêm và sửa). */
-function OKhach({ gt, doi, khoa }) {
+function OKhach({ gt, doi, khoa, motCot }) {
   return (
-    <fieldset disabled={khoa} className="grid gap-3 sm:grid-cols-2">
+    <fieldset disabled={khoa} className={motCot ? 'grid gap-3' : 'grid gap-3 sm:grid-cols-2'}>
       {O_KHACH.map(([f, nhan, kieu, max]) => (
         <label key={f} className="block"><span className="nhan-truong">{nhan}</span>
           <input type={kieu} value={gt[f] || ''} maxLength={max} onChange={(e) => doi({ ...gt, [f]: e.target.value })} className="o-nhap disabled:bg-slate-50" /></label>
       ))}
-      <label className="block sm:col-span-2"><span className="nhan-truong">Ghi chú về khách</span>
+      <label className={motCot ? 'block' : 'block sm:col-span-2'}><span className="nhan-truong">Ghi chú về khách</span>
         <textarea rows={3} value={gt.ghi_chu || ''} maxLength={2000} onChange={(e) => doi({ ...gt, ghi_chu: e.target.value })} className="o-nhap !h-auto py-2 disabled:bg-slate-50" /></label>
     </fieldset>
   );
@@ -100,11 +101,11 @@ export default function KhachHang() {
         <button onClick={() => setMoThem(true)} className="nut nut-chinh"><Plus className="size-4" aria-hidden />Thêm khách</button>
       </DauTrang>
 
-      <div className="the mb-4 flex flex-wrap items-start gap-3 p-4">
-        <label className="relative min-w-[220px] flex-1">
+      <div className="mb-6 flex flex-wrap items-start gap-3">
+        <label className="relative min-w-[220px] flex-1 sm:max-w-md">
           <span className="sr-only">Tìm khách</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
-          <input value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm theo tên, số điện thoại, email…" className="o-nhap !h-9 !bg-slate-50 pl-9" />
+          <input value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm theo tên, số điện thoại, email…" className="o-nhap pl-9" />
         </label>
         <HopLoc khoa="khach-hang" tieuDe="Bộ lọc khách" onXoa={() => { setLoc(LOC_TRONG); setTrang(1); }} chip={chip}>
           <label className="block"><span className="nhan-truong">Nguồn</span>
@@ -127,22 +128,26 @@ export default function KhachHang() {
           <p className="py-10 text-center text-[13px] text-slate-500">
             {timTre || chip.length ? 'Không có khách khớp tìm kiếm / bộ lọc. Thử bỏ bớt bộ lọc.' : 'Chưa có khách nào bạn xem được. Khách từ Facebook / Zalo tự vào đây; bấm “Thêm khách” để nhập tay.'}</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
-            {kq.ds.map((k) => (
-              <li key={k.id}>
-                <Link to={k.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-slate-50 sm:flex-nowrap">
-                  <span className="flex min-w-0 flex-1 basis-full items-center gap-2 sm:basis-auto">
-                    <UserRound className="size-4 shrink-0 text-slate-400" aria-hidden />
-                    <span className="truncate font-semibold">{k.ten}</span>
-                    {k.so_trung > 0 && <Nhan mau="vang">Trùng SĐT</Nhan>}
-                  </span>
-                  <span className="so w-32 text-[13px] text-slate-600">{k.sdt || '—'}</span>
-                  <span className="w-24 text-[13px] text-slate-500">{tenNguon(k.nguon)}</span>
-                  <span className="so w-16 text-[13px] text-slate-500">{k.so_the} thẻ</span>
-                  <span className="so hidden w-24 text-right text-xs text-slate-500 md:block" title="Cập nhật">{ngayCuaLuc(k.cap_nhat_luc)}</span>
-                </Link>
-              </li>))}
-          </ul>
+          // bản vẽ 07: bảng, cột tên rộng nhất có avatar; cả dòng bấm được, tên là liên kết cho bàn phím
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-[13px]">
+              <thead><tr className="border-b border-slate-200 text-left [&>th]:nhan-nho [&>th]:px-4 [&>th]:py-3.5">
+                <th>Khách</th><th>Số điện thoại</th><th>Nguồn</th><th>Số thẻ</th><th className="text-right">Cập nhật</th></tr></thead>
+              <tbody className="divide-y divide-slate-100">
+                {kq.ds.map((k) => (
+                  <tr key={k.id} onClick={() => di(k.id)} className="cursor-pointer hover:bg-slate-50">
+                    <td className="px-4 py-3"><span className="flex min-w-0 items-center gap-3">
+                      <ChuCai chu={chuCaiDau(k.ten)} />
+                      <Link to={k.id} onClick={(e) => e.stopPropagation()} className="truncate text-sm font-semibold hover:text-accent-700 hover:underline">{k.ten}</Link>
+                      {k.so_trung > 0 && <Nhan mau="vang">Trùng SĐT</Nhan>}</span></td>
+                    <td className="so whitespace-nowrap px-4 py-3 text-slate-700">{k.sdt || '—'}</td>
+                    <td className="px-4 py-3 text-slate-600">{tenNguon(k.nguon)}</td>
+                    <td className="px-4 py-3"><Nhan mau={k.so_the ? 'lam' : 'xam'}>{k.so_the} thẻ</Nhan></td>
+                    <td className="so whitespace-nowrap px-4 py-3 text-right text-xs text-slate-500">{ngayCuaLuc(k.cap_nhat_luc)}</td>
+                  </tr>))}
+              </tbody>
+            </table>
+          </div>
         )}
         {kq?.tong > 0 && <PhanTrang trang={trang} tong={kq.tong} soDong={kq.co} doiTrang={setTrang} nhan="khách" />}
       </div>
@@ -205,62 +210,72 @@ export function ChiTietKhach() {
       </DauTrang>
       <div className="mb-4 space-y-2"><ThongBao>{tb}</ThongBao><BaoLoi>{loi}</BaoLoi></div>
 
+      {/* bản vẽ 07b: hàng số liệu (chỉ số có thật — chưa có số tiền mua / công nợ theo khách), cột trái thẻ + hội thoại, cột phải thông tin liên hệ */}
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
+        <TheSo nhan="Số thẻ" so={d.the.length + (d.an_the || 0)} icon={Layers} tong="lam" phu={d.an_the > 0 ? `${d.an_the} thẻ bạn không xem được` : null} phuMau="text-slate-500" />
+        <TheSo nhan="Hội thoại" so={d.hoi_thoai.length} icon={MessagesSquare} tong="tim" />
+        <TheSo nhan="Khách trùng SĐT" so={d.trung.length} icon={Merge} tong={d.trung.length ? 'vang' : 'xanh'} />
+      </div>
+
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
         <div className="space-y-6">
-          <section className="the space-y-4 p-5">
-            <div className="flex items-center justify-between gap-2"><h2 className="text-lg font-semibold">Thông tin khách</h2>
-              <span className="text-xs text-slate-500">Tạo {ngayCuaLuc(k.tao_luc)}</span></div>
-            <OKhach gt={gt} doi={setGt} khoa={!d.duoc_sua} />
-            {d.duoc_sua ? (
-              <div className="flex justify-end">
-                <button onClick={luu} disabled={dang || !doi.length || !(gt.ten || '').trim()} className="nut nut-chinh">
-                  {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Save className="size-4" aria-hidden />}Lưu thông tin</button>
-              </div>
-            ) : <p className="text-[13px] text-slate-500">Chỉ xem: cần quyền sửa một thẻ của khách này để sửa thông tin.</p>}
-          </section>
-
-          <section className="the">
-            <h2 className="border-b border-slate-200 px-5 py-4 text-lg font-semibold">Thẻ của khách <span className="so text-slate-500">({d.the.length})</span></h2>
+          <Khoi tieuDe="Các thẻ của khách" phai={<Nhan mau="lam">{d.the.length} thẻ</Nhan>}
+            chan={d.an_the > 0 && <span className="text-xs">Còn {d.an_the} thẻ bạn không có quyền xem.</span>}>
             {!d.the.length ? <p className="py-8 text-center text-[13px] text-slate-500">Khách chưa có thẻ nào bạn xem được. Gắn khách từ khối “Khách hàng” trong thẻ.</p> : (
-              <ul className="divide-y divide-slate-100">
-                {d.the.map((b) => (
-                  <li key={b.id}>
-                    <Link to={`/modules/${b.module_ma}?record=${b.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 hover:bg-slate-50">
-                      <Nhan mau={b.loai === 'thang' ? 'xanh' : b.loai === 'huy' ? 'do' : 'lam'}>{b.nhom ? TEN_PIPELINE[b.nhom] : b.module_ten}</Nhan>
-                      <span className="min-w-0 flex-1 truncate font-semibold"><span className="so text-slate-500">#{b.so}</span> {b.tieu_de}</span>
-                      <span className="text-[13px] text-slate-600">{b.buoc}</span>
-                      <span className="w-full text-xs text-slate-500 sm:w-auto">{b.phu_trach || 'Chưa giao'} · {ngayCuaLuc(b.tao_luc)}</span>
-                    </Link>
-                  </li>))}
-              </ul>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[560px] text-[13px]">
+                  <thead><tr className="bg-slate-50 text-left [&>th]:nhan-nho [&>th]:px-3 [&>th]:py-3">
+                    <th className="rounded-l-lg">Thẻ</th><th>Pipeline</th><th>Giai đoạn</th><th>Phụ trách</th><th className="rounded-r-lg text-right">Ngày tạo</th></tr></thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {d.the.map((b) => (
+                      <tr key={b.id} className="hover:bg-slate-50">
+                        <td className="max-w-[260px] px-3 py-3"><Link to={`/modules/${b.module_ma}?record=${b.id}`} className="block truncate font-semibold hover:text-accent-700 hover:underline">
+                          <span className="so font-normal text-slate-500">#{b.so}</span> {b.tieu_de}</Link></td>
+                        <td className="px-3 py-3"><Nhan mau={b.loai === 'thang' ? 'xanh' : b.loai === 'huy' ? 'do' : 'lam'}>{b.nhom ? TEN_PIPELINE[b.nhom] : b.module_ten}</Nhan></td>
+                        <td className="px-3 py-3 text-slate-700">{b.buoc}</td>
+                        <td className="px-3 py-3 text-slate-600">{b.phu_trach || 'Chưa giao'}</td>
+                        <td className="so whitespace-nowrap px-3 py-3 text-right text-xs text-slate-500">{ngayCuaLuc(b.tao_luc)}</td>
+                      </tr>))}
+                  </tbody>
+                </table>
+              </div>
             )}
-            {d.an_the > 0 && <p className="border-t border-slate-100 px-5 py-2.5 text-xs text-slate-500">Còn {d.an_the} thẻ bạn không có quyền xem.</p>}
-          </section>
+          </Khoi>
 
-          <section className="the">
-            <h2 className="flex items-center gap-2 border-b border-slate-200 px-5 py-4 text-lg font-semibold"><MessagesSquare className="size-5 text-slate-400" aria-hidden />Hội thoại</h2>
+          <Khoi tieuDe="Hội thoại" phu={d.hoi_thoai.length ? `${d.hoi_thoai.length} hội thoại` : null}>
             {!d.hoi_thoai.length ? <p className="py-8 text-center text-[13px] text-slate-500">Chưa có hội thoại Facebook / Zalo nào bạn xem được.</p> : (
-              <ul className="divide-y divide-slate-100">
+              <ul className="space-y-2.5">
                 {d.hoi_thoai.map((h) => {
                   const { Icon, ten } = kenhCua(h.kenh);
                   const toi = h.ban_ghi_id && h.module_ma ? `/modules/${h.module_ma}?record=${h.ban_ghi_id}` : `/modules/marketing/social?channel=${h.kenh}&conversation=${h.id}`;
                   return (
                     <li key={h.id}>
-                      <Link to={toi} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 hover:bg-slate-50">
-                        <Icon className="size-4 shrink-0 text-slate-400" aria-hidden />
-                        <span className="min-w-0 flex-1 truncate font-semibold" title={`${ten} · ${h.trang}`}>{h.trang}</span>
-                        <span className="so text-[13px] text-slate-500">{h.so_tin} tin</span>
-                        <span className="so text-xs text-slate-500">{h.tin_cuoi_luc ? `Tin cuối ${gioNgayVN(h.tin_cuoi_luc)}` : ''}</span>
+                      <Link to={toi} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-slate-50 px-4 py-3 text-[13px] hover:bg-slate-100">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-50 text-accent-700"><Icon className="size-4" aria-hidden /></span>
+                        <span className="min-w-0 flex-1"><span className="block truncate font-semibold" title={`${ten} · ${h.trang}`}>{h.trang}</span>
+                          <span className="so text-xs text-slate-500">{h.so_tin} tin{h.tin_cuoi_luc ? ` · tin cuối ${gioNgayVN(h.tin_cuoi_luc)}` : ''}</span></span>
                         <span className="text-xs font-semibold text-accent-700">{h.ban_ghi_id ? 'Mở thẻ' : 'Mở hộp thư'}</span>
                       </Link>
                     </li>);
                 })}
               </ul>
             )}
-          </section>
+          </Khoi>
         </div>
 
         <aside className="space-y-6">
+          <Khoi tieuDe="Thông tin liên hệ" phu={`Tạo ${ngayCuaLuc(k.tao_luc)}`}>
+            <div className="space-y-4">
+              <OKhach gt={gt} doi={setGt} khoa={!d.duoc_sua} motCot />
+              {d.duoc_sua ? (
+                <div className="flex justify-end">
+                  <button onClick={luu} disabled={dang || !doi.length || !(gt.ten || '').trim()} className="nut nut-chinh">
+                    {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Save className="size-4" aria-hidden />}Lưu thông tin</button>
+                </div>
+              ) : <p className="text-[13px] text-slate-500">Chỉ xem: cần quyền sửa một thẻ của khách này để sửa thông tin.</p>}
+            </div>
+          </Khoi>
+
           <section className="the p-5">
             <h2 className="mb-1 flex items-center gap-2 font-semibold"><Merge className="size-4 text-slate-400" aria-hidden />Khách trùng SĐT</h2>
             {!d.trung.length ? <p className="text-[13px] text-slate-500">Không có khách nào khác cùng số điện thoại{k.sdt ? '' : ' (khách chưa có số)'}.</p> : (<>
