@@ -65,6 +65,21 @@ router.post('/:id/viec', async (req, res) => {
   res.status(201).json({ id: data });
 });
 
+// Mẫu việc của giai đoạn hiện tại (140): số việc mẫu còn thiếu, và bù cho đủ
+router.get('/:id/viec-mau-thieu', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const { data, error } = await req.db.rpc('dem_viec_mau_thieu', { p_ban_ghi: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json({ thieu: data });
+});
+
+router.post('/:id/viec-mau-thieu', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const { data, error } = await req.db.rpc('bu_viec_mau', { p_ban_ghi: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json({ them: data });
+});
+
 router.patch('/:id/viec/:viec', async (req, res) => {
   if (sai(req)) return khong(res);
   const p = Viec.safeParse(req.body);

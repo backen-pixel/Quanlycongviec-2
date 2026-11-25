@@ -1,7 +1,7 @@
 /** Khối Việc của thẻ (061) — hiện khi module bật "viec". Việc: tên, người làm, hạn, xong/chưa, checklist con. */
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
-import { ChevronDown, ListChecks, Loader2, Plus, Trash2, X } from 'lucide-react';
+import { ChevronDown, CopyPlus, ListChecks, Loader2, Plus, Trash2, X } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { homNay, ngayVN } from '../../../lib/dinhDang';
 import ONgay from '../../ONgay';
@@ -74,9 +74,11 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi }) {
   const [moi, setMoi] = useState('');
   const [dang, setDang] = useState(false);
   const [xoa, setXoa] = useState(null);
+  const [thieu, setThieu] = useState(0);   // việc mẫu (140) của giai đoạn hiện tại còn thiếu
 
-  const tai = () => api.get(`/ban-ghi/${id}/viec`).then((r) => setDs(r.data)).catch((e) => { setDs((x) => x || []); setLoi(loiCua(e)); });
-  useEffect(() => { setDs(null); setLoi(''); tai(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tai = () => Promise.all([api.get(`/ban-ghi/${id}/viec`).then((r) => setDs(r.data)).catch((e) => { setDs((x) => x || []); setLoi(loiCua(e)); }),
+    api.get(`/ban-ghi/${id}/viec-mau-thieu`).then((r) => setThieu(r.data.thieu)).catch(() => setThieu(0))]);
+  useEffect(() => { setDs(null); setLoi(''); setThieu(0); tai(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function goi(fn) {
     setLoi(''); setDang(true);
@@ -97,6 +99,10 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi }) {
         <ul className="divide-y divide-slate-100">
           {ds.map((v) => <Viec key={v.id} v={v} duocSua={duocSua && !dang} nguoiDs={nguoiDs} luu={luu} xoa={setXoa} />)}
         </ul>
+      )}
+      {duocSua && thieu > 0 && (
+        <button onClick={() => goi(() => api.post(`/ban-ghi/${id}/viec-mau-thieu`)).then((ok) => ok && doiNguoi?.())} disabled={dang} className="nut nut-phu !h-9 w-full text-[13px]">
+          <CopyPlus className="size-4" aria-hidden />Bù việc còn thiếu ({thieu}) theo mẫu giai đoạn</button>
       )}
       {duocSua && (
         <form onSubmit={async (e) => { e.preventDefault(); if (moi.trim() && await goi(() => api.post(`/ban-ghi/${id}/viec`, { tieu_de: moi }))) setMoi(''); }} className="flex gap-2">
