@@ -39,4 +39,12 @@ export function csvThanhNhanVien(text) {
   });
 }
 
+/** Tải bảng (mảng các hàng, hàng đầu là tiêu đề) thành CSV: BOM UTF-8 để Excel đọc đúng dấu, dấu phẩy, bọc "" khi cần. */
+export function taiCsv(tenFile, dong) {
+  const o = (v) => { const s = v == null ? '' : String(v); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const url = URL.createObjectURL(new Blob([`﻿${dong.map((r) => r.map(o).join(',')).join('\r\n')}`], { type: 'text/csv;charset=utf-8' }));
+  Object.assign(document.createElement('a'), { href: url, download: tenFile }).click();
+  URL.revokeObjectURL(url);
+}
+
 export const MAU_CSV = '﻿Họ và tên,Email,Số điện thoại,Ngày vào,Phòng ban,Khu vực,Chức danh\r\nNguyễn Văn An,an.nguyen@congty.vn,0901234567,01/12/2026,Kinh doanh,Hà Nội,Nhân viên kinh doanh\r\n';

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { CalendarClock, CalendarDays, ChevronDown, ChevronUp, Columns3, Eye, EyeOff, LayoutDashboard, List, Loader2, Plus, Search, Share2, X } from 'lucide-react';
+import { CalendarClock, CalendarDays, ChevronDown, ChevronUp, Columns3, Download, Eye, EyeOff, LayoutDashboard, List, Loader2, Plus, Search, Share2, X } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { chuCaiDau, gioCuaLuc, homNay, ngayCuaLuc, ngayVN } from '../lib/dinhDang';
@@ -20,6 +20,7 @@ import ONgay from '../components/ONgay';
 import { OTruong, useTruong } from '../components/module/KhoiTruong';
 import { KENH } from '../components/mxh/kenh';
 import { ymd } from '../lib/lich';
+import { taiCsv } from '../lib/csv';
 
 const KIEU = [['overview', 'Tổng quan', LayoutDashboard], ['kanban', 'Kanban', Columns3], ['list', 'Danh sách', List], ['activity', 'Hoạt động', CalendarClock], ['lich', 'Lịch', CalendarDays]];
 const LOC = [['tat_ca', 'Đang mở'], ['cua_toi', 'Của tôi'], ['qua_han', 'Quá hạn'], ['hom_nay', 'Đến hạn hôm nay'], ['khong_han', 'Chưa có hạn'],
@@ -76,17 +77,26 @@ function DaiSoLieu({ o, gon, doiGon }) {
   );
 }
 
-function TaoMoi({ module, congTyId, nguoiDs, toiId, coTien, dong, xong }) {
-  const [f, setF] = useState({ tieu_de: '', phu_trach_id: toiId, han_chot: '', uu_tien: 'thuong', gia_tri: '', mo_ta: '' });
+// SĐT so bằng chữ số, +84 / 84 đầu đổi về 0
+const chuanSdt = (t) => so_(t).replace(/^84(?=\d{9}$)/, '0');
+
+/** Hộp tạo thẻ. `dsMo` = thẻ đang tải (đã theo quyền xem của người dùng) để báo trùng SĐT với thẻ còn mở. */
+function TaoMoi({ module, congTyId, nguoiDs, toiId, coTien, dong, xong, dsMo, tenBuoc, moThe }) {
+  const [f, setF] = useState({ tieu_de: '', sdt: '', phu_trach_id: toiId, han_chot: '', uu_tien: 'thuong', gia_tri: '', mo_ta: '' });
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   const batBuoc = useTruong(module.id).filter((t) => t.bat_buoc);   // 075: chỉ hỏi trường bắt buộc, trường khác điền trong chi tiết
   const [truong, setTruong] = useState({});
   const doi = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const sdt = chuanSdt(f.sdt);
+  const trung = sdt.length < 9 ? [] : (dsMo || []).filter((b) => !b.ket_thuc_luc
+    && [b.khach_sdt, tachSdt(b.tieu_de).sdt].some((x) => x && chuanSdt(x) === sdt)).slice(0, 3);
   async function gui(e) {
     e.preventDefault(); setDang(true); setLoi('');
+    // SĐT theo quy ước tiêu đề lead "Tên — SĐT" (tachSdt đọc lại), trừ khi tiêu đề đã có số đó
+    const tieuDe = f.sdt.trim() && !so_(f.tieu_de).includes(so_(f.sdt)) ? `${f.tieu_de.trim()} — ${f.sdt.trim()}` : f.tieu_de;
     try {
-      const r = await api.post('/ban-ghi', { cong_ty_id: congTyId, module_id: module.id, tieu_de: f.tieu_de, uu_tien: f.uu_tien,
+      const r = await api.post('/ban-ghi', { cong_ty_id: congTyId, module_id: module.id, tieu_de: tieuDe, uu_tien: f.uu_tien,
         phu_trach_id: f.phu_trach_id || null, han_chot: f.han_chot || null, mo_ta: f.mo_ta.trim() || null,
         ...(coTien && f.gia_tri !== '' && { gia_tri: Number(f.gia_tri) }),
         ...(batBuoc.length > 0 && { truong: Object.fromEntries(Object.entries(truong).filter(([, v]) => v != null)) }) });
@@ -100,6 +110,16 @@ function TaoMoi({ module, congTyId, nguoiDs, toiId, coTien, dong, xong }) {
         <div className="flex items-center"><h2 className="flex-1 text-lg font-bold">Tạo mới · {module.ten}</h2>
           <button type="button" onClick={dong} className="rounded p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Đóng"><X className="size-5" /></button></div>
         <label className="block"><span className="nhan-truong">Tiêu đề *</span><input autoFocus required maxLength={300} value={f.tieu_de} onChange={doi('tieu_de')} className="o-nhap" /></label>
+        <label className="block"><span className="nhan-truong">SĐT khách</span>
+          <input type="tel" inputMode="tel" maxLength={20} value={f.sdt} onChange={doi('sdt')} placeholder="vd 0903 948 706" className="o-nhap so" /></label>
+        {trung.length > 0 && (
+          <div role="status" className="space-y-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[13px] text-amber-900">
+            {trung.map((b) => (
+              <p key={b.id} className="flex items-center gap-2">
+                <span className="min-w-0 flex-1">Khách này đang có thẻ <b className="so">#{b.so}</b> ({tenBuoc[b.buoc_id]?.ten || '—'}, {b.phu_trach || 'chưa giao'})</span>
+                <button type="button" onClick={() => moThe(b.id)} className="shrink-0 font-semibold text-accent-700 hover:underline">Mở thẻ</button></p>))}
+            <p className="text-[12px] text-amber-700">Vẫn tạo thẻ mới được nếu đây là nhu cầu khác.</p>
+          </div>)}
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block sm:col-span-2"><span className="nhan-truong">Người phụ trách</span>
             <select value={f.phu_trach_id} onChange={doi('phu_trach_id')} className="o-nhap"><option value="">— Chưa giao —</option>
@@ -145,12 +165,16 @@ export default function ModulePage() {
   useEffect(() => { if (doiCt) chonCongTy(ctMuon); }, [doiCt, ctMuon, chonCongTy]);
   const moBg = useCallback((id) => setTham((t) => { const x = new URLSearchParams(t); if (id) x.set('record', id); else x.delete('record'); return x; }), [setTham]);
 
+  // 195: mặc định không tải thẻ đã kết thúc (trừ tab Khách và thẻ kết thúc tháng này — dải số liệu cần); soAn = số thẻ bỏ ra.
+  // Chọn "Đã kết thúc" mới tải đủ.
+  const xemDong = loc === 'ket_thuc';
+  const [soAn, setSoAn] = useState(0);
   const tai = useCallback(() => {
     if (!module || !congTy) return;
-    api.get('/ban-ghi', { params: { cong_ty_id: congTy.id, module_id: module.id } })
-      .then((r) => { setDs(r.data); setCapNhat(gioCuaLuc(new Date())); })
+    api.get('/ban-ghi', { params: { cong_ty_id: congTy.id, module_id: module.id, ...(!xemDong && { chi_mo: '1' }) } })
+      .then((r) => { setDs(r.data.ds ?? r.data); setSoAn(r.data.so_an || 0); setCapNhat(gioCuaLuc(new Date())); })
       .catch((e) => setLoi(loiCua(e)));
-  }, [module, congTy]);
+  }, [module, congTy, xemDong]);
   const [capNhat, setCapNhat] = useState('');
   useEffect(() => { setDs(null); setLoi(''); tai(); }, [tai]);
   useEffect(() => { if (congTy) api.get('/ban-ghi/nguoi', { params: { cong_ty_id: congTy.id } }).then((r) => setNguoiDs(r.data)).catch(() => {}); }, [congTy]);
@@ -170,11 +194,11 @@ export default function ModulePage() {
   const dem = useMemo(() => {
     const x = ds || [];
     const mo_ = x.filter((b) => !b.ket_thuc_luc);
-    const d = { tat_ca: mo_.length, ket_thuc: x.length - mo_.length };
+    const d = { tat_ca: mo_.length, ket_thuc: x.length - mo_.length + soAn };
     for (const [k, f] of Object.entries(DIEU_KIEN)) d[k] = mo_.filter((b) => f(b, toiId)).length;
     d.chua_doc = mo_.filter((b) => b.tin_chua_doc > 0).length;
     return d;
-  }, [ds, toiId, homnay]);
+  }, [ds, soAn, toiId, homnay]);
   // Trang / OA có trong dữ liệu; module không có lead từ kênh thì ẩn hẳn phần lọc marketing
   const trangDs = useMemo(() => [...new Set((ds || []).flatMap((b) => b.trang || []))].sort(), [ds]);
   const nhanDs = useMemo(() => [...new Map((ds || []).flatMap((b) => b.nhan || []).map((n) => [n.id, n])).values()], [ds]);   // 077: nhãn có trên thẻ
@@ -220,6 +244,11 @@ export default function ModulePage() {
     };
   }, [coBo, module, homnay]);
   const [gonSo, setGonSo] = useState(() => { try { return localStorage.getItem('module.so_lieu') === 'gon'; } catch { return false; } });
+  // Danh sách: cột người dùng tắt (lưu theo mã module) + trường tự thêm của module (075) làm cột
+  const truongDs = useTruong(module?.id);
+  const [cotAn, setCotAn] = useState([]);
+  useEffect(() => { try { setCotAn(JSON.parse(localStorage.getItem(`module.cot_an.${ma}`)) || []); } catch { setCotAn([]); } }, [ma]);
+  const doiCot = (k) => setCotAn((x) => { const m = x.includes(k) ? x.filter((y) => y !== k) : [...x, k]; ghi(`module.cot_an.${ma}`, JSON.stringify(m)); return m; });
 
   if (doiCt) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
   if (dsModule && !module) return <Navigate to="/dashboard" replace />;
@@ -269,6 +298,31 @@ export default function ModulePage() {
     try { await api.post('/ban-ghi', { cong_ty_id: congTy.id, module_id: module.id, tieu_de: tieuDe, buoc_id: buocId }); tai(); return true; }
     catch (e) { setLoi(loiCua(e)); return false; }
   }
+
+  // Cột Danh sách (sau "Tên thẻ"): o = ô trên bảng, csv = giá trị khi xuất. Ngày trong CSV cũng dd/mm/yyyy (docs/05).
+  const soNgay = (b) => (b.ket_thuc_luc || !b.vao_buoc_luc ? null : Math.round((new Date(homnay) - new Date(ymd(new Date(b.vao_buoc_luc)))) / 864e5));
+  const giaTriTruong = (b, t) => { const v = b.truong?.[t.id]; return v == null || v === '' ? '' : Array.isArray(v) ? v.join(', ') : t.kieu === 'tien' ? tien(v) : t.kieu === 'ngay' ? ngayVN(v) : String(v); };
+  const hanCua = (b) => (!b.ket_thuc_luc && b.han_chot ? nhomHan(b.han_chot) : null);
+  const COT = [
+    { k: 'buoc', t: 'Giai đoạn', csv: (b) => tenBuoc[b.buoc_id]?.ten, o: (b) => { const g = tenBuoc[b.buoc_id]; return <Nhan mau={g?.loai === 'thang' ? 'xanh' : g?.loai === 'huy' ? 'do' : 'lam'}>{g?.ten || '—'}</Nhan>; } },
+    { k: 'so_ngay', t: 'Số ngày ở giai đoạn', phai: true, csv: soNgay, o: (b) => { const n = soNgay(b); return n == null ? <span className="text-slate-400">—</span> : <span className={clsx('so', n >= 7 ? 'font-semibold text-amber-600' : 'text-slate-600')} title={`Vào giai đoạn ${ngayCuaLuc(b.vao_buoc_luc)}`}>{n}</span>; } },
+    coKenh && { k: 'nguon', t: 'Nguồn', csv: (b) => (b.trang || []).join(', ') || b.nguon, o: (b) => <span className="text-slate-600"><NguonLead b={b} /></span> },
+    coKenh && { k: 'khach_nhan', t: 'Khách nhắn', csv: (b) => b.tin_cuoi_khach && ngayCuaLuc(b.tin_cuoi_khach), o: (b) => <span className="so text-slate-500">{b.tin_cuoi_khach ? ngayCuaLuc(b.tin_cuoi_khach) : '—'}</span> },
+    khuVuc && { k: 'khu_vuc', t: 'Khu vực', csv: (b) => khuVuc[b.khu_vuc_id], o: (b) => <span className="text-slate-500">{khuVuc[b.khu_vuc_id] || '—'}</span> },
+    nhanDs.length > 0 && { k: 'nhan', t: 'Nhãn', csv: (b) => (b.nhan || []).map((n) => n.ten).join(', '), o: (b) => <span className="flex flex-wrap gap-1">{(b.nhan || []).map((n) => <Nhan key={n.id} mau={n.mau}>{n.ten}</Nhan>)}</span> },
+    { k: 'phu_trach', t: 'Phụ trách', csv: (b) => b.phu_trach, o: (b) => (b.phu_trach
+      ? <span className="flex items-center gap-2"><ChuCai chu={chuCaiDau(b.phu_trach)} co="ti" />{b.phu_trach}</span>
+      : <span className="flex items-center gap-1.5 text-amber-600"><span className="size-1.5 rounded-full bg-amber-500" aria-hidden />Chưa giao</span>) },
+    { k: 'han', t: 'Hạn', csv: (b) => b.han_chot && ngayVN(b.han_chot), o: (b) => { const han = hanCua(b); return <span className="so">{!b.han_chot ? <span className="text-slate-400">—</span>
+      : han === 'qua_han' ? <Nhan mau="do">{ngayVN(b.han_chot)}</Nhan> : han === 'hom_nay' ? <Nhan mau="vang">Hôm nay</Nhan>
+      : <span className="text-slate-600">{ngayVN(b.han_chot)}</span>}</span>; } },
+    coTien && { k: 'gia_tri', t: 'Giá trị', phai: true, csv: (b) => b.gia_tri, o: (b) => <span className="so font-semibold">{tien(b.gia_tri)}</span> },
+    ...truongDs.map((t) => ({ k: `truong.${t.id}`, t: t.ten, csv: (b) => giaTriTruong(b, t), o: (b) => <span className="text-slate-600">{giaTriTruong(b, t) || '—'}</span> })),
+    { k: 'cap_nhat', t: 'Cập nhật', csv: (b) => ngayCuaLuc(b.cap_nhat_luc), o: (b) => <span className="text-slate-500">{ngayCuaLuc(b.cap_nhat_luc)}</span> },
+  ].filter(Boolean);
+  const cotHien = COT.filter((c) => !cotAn.includes(c.k));
+  const xuat = () => taiCsv(`${ma}-${homnay}.csv`, [['Số', 'Tên thẻ', 'SĐT', ...cotHien.map((c) => c.t)],
+    ...loc_.map((b) => { const { ten, sdt } = tachSdt(b.tieu_de); return [b.so, ten, b.khach_sdt || sdt, ...cotHien.map((c) => c.csv(b))]; })]);
 
   const datMk = (x) => setMk((m) => ({ ...m, ...x }));
   const xoaLoc = () => { setLoc('tat_ca'); setMk(MK0); };
@@ -420,10 +474,22 @@ export default function ModulePage() {
         <div className="min-w-0 flex-1">
           {che === 'kanban' && <Kanban buoc={buocPl} ds={dsKanban} hienKetThuc={loc === 'ket_thuc' || pl === 'khach'} onMo={moBg} onChuyen={chuyenNhanh} onTao={taoNhanh}
             coTao={coTao && loc === 'tat_ca' && (!pl || pl === 'lead')} khuVuc={khuVuc}
-            onLam={lamMot} coSua={coQuyen(`${ma}.sua`)} onGhim={ghim} />}
+            onLam={lamMot} coSua={coQuyen(`${ma}.sua`)} onGhim={ghim} tim={tim.trim()} />}
 
           {che === 'list' && (
             <>
+            {/* chọn cột (bảng máy tính) + xuất CSV đúng các cột đang hiện, theo bộ lọc đang áp */}
+            <div className="mb-2 flex items-center justify-end gap-2">
+              <details className="relative hidden md:block">
+                <summary className="nut nut-phu !h-9 cursor-pointer list-none text-[13px]"><Columns3 className="size-4" aria-hidden />Cột</summary>
+                <div className="the absolute right-0 z-20 mt-1 max-h-80 w-60 space-y-0.5 overflow-y-auto p-2" role="group" aria-label="Cột hiện trên bảng">
+                  {COT.map((c) => (
+                    <label key={c.k} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-[13px] text-slate-700 hover:bg-slate-50">
+                      <input type="checkbox" checked={!cotAn.includes(c.k)} onChange={() => doiCot(c.k)} className="size-4 accent-accent-600" />{c.t}</label>))}
+                </div>
+              </details>
+              <button type="button" onClick={xuat} disabled={!loc_.length} className="nut nut-phu !h-9 text-[13px]"><Download className="size-4" aria-hidden /><span className="max-sm:sr-only">Xuất CSV</span></button>
+            </div>
             {/* điện thoại (bản vẽ m3): mỗi thẻ một ô — ô chọn, tên #số, SĐT · nguồn, chân hạn + phụ trách */}
             <ul className="space-y-2 md:hidden" aria-label="Danh sách thẻ">
               {loc_.map((b) => {
@@ -458,15 +524,11 @@ export default function ModulePage() {
                 <thead className="text-left">
                   <tr><th className={clsx(TH, 'w-10 pl-4')}><input type="checkbox" aria-label="Chọn tất cả" className="size-4 accent-accent-600"
                     checked={loc_.length > 0 && chon.length === loc_.length} onChange={(e) => setChon(e.target.checked ? loc_.map((b) => b.id) : [])} /></th>
-                    <th className={clsx(TH, 'min-w-[260px] px-3')}>Tên thẻ</th><th className={clsx(TH, 'px-3')}>Giai đoạn</th>
-                    {coKenh && <th className={clsx(TH, 'px-3')}>Nguồn</th>}{coKenh && <th className={clsx(TH, 'px-3')}>Khách nhắn</th>}
-                    {khuVuc && <th className={clsx(TH, 'px-3')}>Khu vực</th>}{nhanDs.length > 0 && <th className={clsx(TH, 'px-3')}>Nhãn</th>}
-                    <th className={clsx(TH, 'px-3')}>Phụ trách</th><th className={clsx(TH, 'px-3')}>Hạn</th>{coTien && <th className={clsx(TH, 'px-3 text-right')}>Giá trị</th>}
-                    <th className={clsx(TH, 'pl-3 pr-4')}>Cập nhật</th></tr></thead>
+                    <th className={clsx(TH, 'min-w-[260px] px-3')}>Tên thẻ</th>
+                    {cotHien.map((c) => <th key={c.k} className={clsx(TH, 'whitespace-nowrap px-3 last:pr-4', c.phai && 'text-right')}>{c.t}</th>)}</tr></thead>
                 <tbody className="divide-y divide-slate-100">
                   {loc_.map((b) => {
-                    const g = tenBuoc[b.buoc_id]; const { ten, sdt } = tachSdt(b.tieu_de); const sdtKhach = b.khach_sdt || sdt;
-                    const han = !b.ket_thuc_luc && b.han_chot ? nhomHan(b.han_chot) : null;
+                    const { ten, sdt } = tachSdt(b.tieu_de); const sdtKhach = b.khach_sdt || sdt;
                     return (
                     <tr key={b.id} onClick={() => moBg(b.id)} className={clsx('group cursor-pointer align-middle hover:bg-accent-50/40', chon.includes(b.id) && 'bg-accent-50/60')}>
                       <td className="pl-4" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Chọn #${b.so}`} className="size-4 accent-accent-600"
@@ -480,19 +542,7 @@ export default function ModulePage() {
                             {b.tin_chua_doc > 0 && <span className="so rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white" title="Tin khách chưa đọc">{b.tin_chua_doc}</span>}</span>
                           <span className="so mt-0.5 block whitespace-nowrap text-[12px] text-slate-500">#{b.so}{sdtKhach && ` · ${sdtKhach}`}</span>
                         </span></span></td>
-                      <td className="whitespace-nowrap px-3 py-3"><Nhan mau={g?.loai === 'thang' ? 'xanh' : g?.loai === 'huy' ? 'do' : 'lam'}>{g?.ten || '—'}</Nhan></td>
-                      {coKenh && <td className="px-3 py-3 text-slate-600"><NguonLead b={b} /></td>}
-                      {coKenh && <td className="so whitespace-nowrap px-3 py-3 text-slate-500">{b.tin_cuoi_khach ? ngayCuaLuc(b.tin_cuoi_khach) : '—'}</td>}
-                      {khuVuc && <td className="whitespace-nowrap px-3 py-3 text-slate-500">{khuVuc[b.khu_vuc_id] || '—'}</td>}
-                      {nhanDs.length > 0 && <td className="px-3 py-3"><span className="flex flex-wrap gap-1">{(b.nhan || []).map((n) => <Nhan key={n.id} mau={n.mau}>{n.ten}</Nhan>)}</span></td>}
-                      <td className="whitespace-nowrap px-3 py-3">{b.phu_trach
-                        ? <span className="flex items-center gap-2"><ChuCai chu={chuCaiDau(b.phu_trach)} co="ti" />{b.phu_trach}</span>
-                        : <span className="flex items-center gap-1.5 text-amber-600"><span className="size-1.5 rounded-full bg-amber-500" aria-hidden />Chưa giao</span>}</td>
-                      <td className="so whitespace-nowrap px-3 py-3">{!b.han_chot ? <span className="text-slate-400">—</span>
-                        : han === 'qua_han' ? <Nhan mau="do">{ngayVN(b.han_chot)}</Nhan> : han === 'hom_nay' ? <Nhan mau="vang">Hôm nay</Nhan>
-                        : <span className="text-slate-600">{ngayVN(b.han_chot)}</span>}</td>
-                      {coTien && <td className="so whitespace-nowrap px-3 py-3 text-right font-semibold">{tien(b.gia_tri)}</td>}
-                      <td className="whitespace-nowrap py-3 pl-3 pr-4 text-slate-500">{ngayCuaLuc(b.cap_nhat_luc)}</td>
+                      {cotHien.map((c) => <td key={c.k} className={clsx('px-3 py-3 last:pr-4', c.k !== 'nhan' && c.k !== 'nguon' && 'whitespace-nowrap', c.phai && 'text-right')}>{c.o(b)}</td>)}
                     </tr>); })}
                 </tbody>
               </table>
@@ -526,11 +576,12 @@ export default function ModulePage() {
         </div>
       )}
 
-      {loc !== 'ket_thuc' && che === 'kanban' && dem.ket_thuc > 0 && (
+      {loc !== 'ket_thuc' && (che === 'kanban' || che === 'list') && dem.ket_thuc > 0 && (
         <button onClick={() => setLoc('ket_thuc')} className="mt-2 flex items-center gap-1.5 self-start text-[12.5px] font-semibold text-slate-500 hover:text-accent-700"><Eye className="size-4" aria-hidden />Xem {dem.ket_thuc} bản ghi đã kết thúc</button>)}
       {loc === 'ket_thuc' && <button onClick={() => setLoc('tat_ca')} className="mt-2 flex items-center gap-1.5 self-start text-[12.5px] font-semibold text-slate-500 hover:text-accent-700"><EyeOff className="size-4" aria-hidden />Ẩn bản ghi đã kết thúc</button>}
 
       {tao && <TaoMoi module={module} congTyId={congTy.id} nguoiDs={nguoiDs} toiId={toiId} coTien={coTien} dong={() => setTao(false)}
+        dsMo={ds} tenBuoc={tenBuoc} moThe={(id) => { setTao(false); moBg(id); }}
         xong={(id) => { setTao(false); tai(); moBg(id); }} />}
       {mo && <ChiTietBanGhi id={mo} module={module} nguoiDs={nguoiDs} dong={() => moBg(null)} daDoi={tai} />}
     </div>

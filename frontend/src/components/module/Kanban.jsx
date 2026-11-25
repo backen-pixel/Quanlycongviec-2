@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { ArrowRight, CalendarClock, CheckCircle2, Clock, Flag, MapPin, MessageSquare, MessagesSquare, Pencil, Pin, Plus, UserPlus, X, XCircle } from 'lucide-react';
 import api from '../../lib/api';
@@ -55,7 +55,7 @@ function HuyHieuKenh({ kenh, chuaDoc }) {
 
 /** Thẻ bản ghi dùng chung cho Kanban / Hoạt động. Bố cục theo bản vẽ Stitch 01-kanban: kênh · MỚI · #số · ghim → tiêu đề → SĐT → Trang → nhãn → địa chỉ → giá trị → chân (hạn, bình luận, lúc, phụ trách).
  *  Có onLam (chỉ Kanban) thì thêm sửa giá trị nhanh + nút Chuyển giai đoạn / Bình luận khi rê chuột. */
-export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGhim }) {
+export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGhim, sang }) {
   const [moRa, setMoRa] = useState(null);   // 'gia' | 'buoc' | 'bl'
   const [nhap, setNhap] = useState('');
   const han = nhomHan(b.han_chot);
@@ -72,10 +72,10 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
   const dong = () => { setMoRa(null); setNhap(''); };
   const luu = async (goi) => { if (await onLam(goi)) dong(); };
   return (
-    <div draggable={!!keo && !moRa} onDragStart={keo ? (e) => { e.dataTransfer.setData('text/plain', b.id); keo(b.id); } : undefined}
+    <div id={`the-${b.id}`} draggable={!!keo && !moRa} onDragStart={keo ? (e) => { e.dataTransfer.setData('text/plain', b.id); keo(b.id); } : undefined}
       onDragEnd={keo ? () => keo(null) : undefined}
       className={clsx('group relative w-full rounded-xl border border-slate-200 bg-white p-4 text-left shadow-[0_1px_2px_rgba(15,23,42,.04)] transition hover:shadow-[0_6px_16px_-4px_rgba(15,23,42,.12)] has-[:focus-visible]:border-accent-600 has-[:focus-visible]:ring-1 has-[:focus-visible]:ring-accent-600',
-        thaoTac ? 'hover:border-accent-600 hover:ring-1 hover:ring-accent-600' : 'hover:border-slate-300')}>
+        thaoTac ? 'hover:border-accent-600 hover:ring-1 hover:ring-accent-600' : 'hover:border-slate-300', sang && '!border-amber-400 ring-2 ring-amber-300')}>
       <div className="mb-2.5 flex min-h-7 items-center gap-1.5">
         {kenh.length > 0 && <HuyHieuKenh kenh={kenh} chuaDoc={b.tin_chua_doc || 0} />}
         {moi && <Nhan mau="lam">MỚI</Nhan>}
@@ -174,10 +174,17 @@ function TaoNhanh({ onTao }) {
   );
 }
 
-export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, coTao, khuVuc, onLam, coSua, onGhim }) {
+export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, coTao, khuVuc, onLam, coSua, onGhim, tim }) {
   const [keo, setKeo] = useState(null);
   const [tren, setTren] = useState(null);
   const cot = buoc.filter((b) => hienKetThuc || !ketThuc(b));
+  // đang tìm: thẻ khớp đầu tiên (cột trái nhất, trên cùng) được cuộn tới và tô sáng
+  const dau = tim ? cot.map((g) => ds.find((b) => b.buoc_id === g.id)).find(Boolean)?.id : null;
+  useEffect(() => {
+    if (!dau) return;
+    const giam = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById(`the-${dau}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: giam ? 'auto' : 'smooth' });
+  }, [dau, tim]);
   const cuoi = buoc.filter(ketThuc);
   const tha = (buocId) => (e) => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); setTren(null); setKeo(null); if (id) onChuyen(id, buocId); };
   const vung = (buocId) => ({ onDragOver: (e) => { e.preventDefault(); setTren(buocId); }, onDragLeave: () => setTren(null), onDrop: tha(buocId) });
@@ -207,7 +214,7 @@ export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, c
               {i === 0 && coTao && !ketThuc(g) && <div className="mb-2"><TaoNhanh onTao={(t) => onTao(t, g.id)} /></div>}
               <div className="flex min-h-[80px] flex-1 flex-col gap-2">
                 {dsCot.map((b) => <TheBanGhi key={b.id} b={b} onMo={onMo} keo={setKeo} kv={khuVuc?.[b.khu_vuc_id]}
-                  buoc={buoc} onChuyen={onChuyen} onLam={onLam} coSua={coSua} onGhim={onGhim} />)}
+                  buoc={buoc} onChuyen={onChuyen} onLam={onLam} coSua={coSua} onGhim={onGhim} sang={b.id === dau} />)}
                 {!dsCot.length && <p className="rounded-xl border border-dashed border-slate-300/80 py-8 text-center text-[12px] text-slate-400">Thả thẻ vào đây</p>}
               </div>
             </section>

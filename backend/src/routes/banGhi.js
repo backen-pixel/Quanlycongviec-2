@@ -62,9 +62,10 @@ router.get('/khu-vuc', async (req, res) => {
 });
 
 router.get('/', async (req, res) => {
-  const p = z.object({ cong_ty_id: Uuid, module_id: Uuid }).safeParse(req.query);
+  const p = z.object({ cong_ty_id: Uuid, module_id: Uuid, chi_mo: z.literal('1').optional() }).safeParse(req.query);
   if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty hoặc module' });
-  const { data, error } = await req.db.rpc('ds_ban_ghi', { p_cong_ty: p.data.cong_ty_id, p_module: p.data.module_id });
+  // 195: chi_mo=1 → { ds, so_an }: bỏ thẻ đã kết thúc trước tháng này (trừ pipeline Khách); không có → mảng mọi thẻ như cũ
+  const { data, error } = await req.db.rpc('ds_ban_ghi', { p_cong_ty: p.data.cong_ty_id, p_module: p.data.module_id, ...(p.data.chi_mo && { p_chi_mo: true }) });
   if (error) return traLoi(res, error);
   res.json(data);
 });

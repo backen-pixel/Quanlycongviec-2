@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { tienGon } from '../../../lib/module';
 import { chuCaiDau } from '../../../lib/dinhDang';
+import { taiCsv } from '../../../lib/csv';
 import { ChuCai, Nhan } from '../../HuyHieu';
 
 const NGUON = { facebook: 'Facebook', zalo: 'Zalo', khac: 'Nhập tay / khác' };
@@ -17,12 +18,8 @@ export function cotBang(xemTien) {
 
 /** Tạo CSV (BOM UTF-8, dấu phẩy, bọc "" khi cần) từ bảng đang xem và tải về ngay tại trình duyệt. */
 export function xuatCsv({ tenFile, nhanDau, ds, tong, xemTien }) {
-  const o = (v) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const cot = cotBang(xemTien);
-  const dong = [[nhanDau, ...cot.map(([, t]) => t)], ...ds.map((d) => [d.ten, ...cot.map(([k]) => d[k] ?? '')]), ['Tổng', ...cot.map(([k]) => tong[k] ?? '')]];
-  const url = URL.createObjectURL(new Blob([`﻿${dong.map((r) => r.map(o).join(',')).join('\r\n')}`], { type: 'text/csv;charset=utf-8' }));
-  Object.assign(document.createElement('a'), { href: url, download: tenFile }).click();
-  URL.revokeObjectURL(url);
+  taiCsv(tenFile, [[nhanDau, ...cot.map(([, t]) => t)], ...ds.map((d) => [d.ten, ...cot.map(([k]) => d[k] ?? '')]), ['Tổng', ...cot.map(([k]) => tong[k] ?? '')]]);
 }
 
 /** Bảng theo người / khu vực / nguồn (bản vẽ 05): đầu bảng nền nhạt, số căn phải, quá hạn thành huy hiệu, dòng tổng nền nhạt; thứ tự do API (chốt giảm dần). */

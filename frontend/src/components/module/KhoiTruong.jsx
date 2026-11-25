@@ -47,6 +47,7 @@ export function useTruong(moduleId) {
   const [ds, setDs] = useState([]);
   useEffect(() => {
     let bo = false;
+    if (!moduleId) return undefined;
     api.get('/cai-dat-module/truong', { params: { module_id: moduleId } }).then((r) => { if (!bo) setDs(r.data); }).catch(() => {});
     return () => { bo = true; };
   }, [moduleId]);
