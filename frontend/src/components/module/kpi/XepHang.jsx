@@ -3,7 +3,9 @@ import clsx from 'clsx';
 import { CheckCircle2, Loader2, MapPin, Pencil, Plus, Target, Trophy, Users } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { danhMucCua, useCay } from '../../../lib/useCay';
-import { BaoLoi, HopThoai, TheSo } from '../../HuyHieu';
+import { BaoLoi, ChuCai, HopThoai, TheSo } from '../../HuyHieu';
+import { chuCaiDau } from '../../../lib/dinhDang';
+import { useAuth } from '../../../lib/auth';
 import HopLoc from '../../HopLoc';
 import { soDiem } from './kpi';
 
@@ -27,6 +29,7 @@ export default function XepHang({ congTy, module, thang, lan, quanLy, xemNguoi, 
   const [loi, setLoi] = useState('');
   const [sua, setSua] = useState(null);       // { nhan_vien_id | khu_vuc_id, ten, diem, so_chot } | { moi: true }
   const { cay } = useCay();
+  const toiId = useAuth().toi?.nhan_vien?.id; // tô dòng của chính mình như bản vẽ 12
   const dsKv = danhMucCua(cay, congTy.id).khuVuc;
 
   useEffect(() => {
@@ -64,8 +67,9 @@ export default function XepHang({ congTy, module, thang, lan, quanLy, xemNguoi, 
             <TheSo nhan="Số chốt" so={d.nguoi.reduce((a, x) => a + x.so_chot, 0)} icon={CheckCircle2} tong="xanh" />
             <TheSo nhan="Đạt mục tiêu" so={datDuoc} icon={Target} tong="vang" phu={coMucTieu ? `trên ${coMucTieu} người có mục tiêu` : 'Chưa đặt mục tiêu'} phuMau="text-slate-500" />
           </div>
-          <section className="the p-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <section className="the p-5 sm:p-6">
+            <h2 className="mb-4 text-lg font-semibold">Bảng xếp hạng tháng {thang.slice(5)}/{thang.slice(0, 4)}</h2>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5" role="tablist" aria-label="Xếp hạng theo">
                 {[['nguoi', 'Theo người', Users], ['khu_vuc', 'Theo khu vực', MapPin]].map(([k, t, Icon]) => (
                   <button key={k} role="tab" aria-selected={nhom === k} onClick={() => setNhom(k)}
@@ -77,27 +81,28 @@ export default function XepHang({ congTy, module, thang, lan, quanLy, xemNguoi, 
             {!ds.length ? <p className="py-10 text-center text-[13px] text-slate-500">Tháng này chưa có điểm hay mục tiêu nào{kv ? ' ở khu vực này' : ''}.</p> : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[620px] text-[13px]">
-                  <thead><tr className="text-left text-[11px] uppercase tracking-wide text-slate-500">
-                    <th className="w-10 py-2 font-medium">#</th><th className="py-2 font-medium">{nhom === 'nguoi' ? 'Nhân viên' : 'Khu vực'}</th>
-                    <th className="py-2 pl-3 text-right font-medium">Điểm</th><th className="py-2 pl-3 text-right font-medium">Mục tiêu</th>
-                    <th className="py-2 pl-3 text-right font-medium">Đạt</th><th className="py-2 pl-3 text-right font-medium">Chốt</th>
-                    {nhom === 'nguoi' && <><th className="py-2 pl-3 text-right font-medium">Mới</th><th className="py-2 pl-3 text-right font-medium">Deal</th>
-                      <th className="py-2 pl-3 text-right font-medium">Thua</th></>}
+                  <thead><tr className="bg-slate-50 text-left [&>th]:nhan-nho [&>th]:py-3">
+                    <th className="w-14 rounded-l-lg pl-3">Hạng</th><th>{nhom === 'nguoi' ? 'Nhân viên' : 'Khu vực'}</th>
+                    <th className="pl-3 text-right">Điểm</th><th className="pl-3 text-right">Mục tiêu</th>
+                    <th className="pl-3 text-right">Đạt</th><th className="pl-3 text-right">Chốt</th>
+                    {nhom === 'nguoi' && <><th className="pl-3 text-right">Mới</th><th className="pl-3 text-right">Deal</th>
+                      <th className="pl-3 text-right">Thua</th></>}
                     {quanLy && <th className="w-10" />}
                   </tr></thead>
                   <tbody className="divide-y divide-slate-100">
                     {ds.map((x, i) => (
-                      <tr key={x.id || 'chua_gan'} className="hover:bg-slate-50">
-                        <td className="so py-2 text-slate-500">{i + 1}</td>
-                        <td className="py-2 font-semibold">{nhom === 'nguoi'
-                          ? <button className="text-left hover:text-accent-700 hover:underline" onClick={() => xemNguoi(x.id)}>{x.ten}</button> : x.ten}</td>
-                        <td className="so py-2 pl-3 text-right font-semibold">{soDiem(x.diem)}</td>
-                        <td className="so py-2 pl-3 text-right text-slate-500">{x.muc_tieu_diem == null ? '—' : soDiem(x.muc_tieu_diem)}</td>
-                        <td className="py-2 pl-3 text-right"><TienDo tiLe={x.ti_le} /></td>
-                        <td className="so py-2 pl-3 text-right">{x.so_chot}{x.muc_tieu_chot != null && <span className="text-slate-400"> / {x.muc_tieu_chot}</span>}</td>
-                        {nhom === 'nguoi' && <><td className="so py-2 pl-3 text-right">{x.so_moi}</td><td className="so py-2 pl-3 text-right">{x.so_deal}</td>
-                          <td className="so py-2 pl-3 text-right">{x.so_thua}</td></>}
-                        {quanLy && <td className="py-2 pl-2 text-right">{x.id && (
+                      <tr key={x.id || 'chua_gan'} className={clsx('hover:bg-slate-50', nhom === 'nguoi' && x.id && x.id === toiId && 'bg-accent-50/60')}>
+                        <td className={clsx('so border-l-4 border-transparent py-3 pl-3 text-base font-bold', nhom === 'nguoi' && x.id && x.id === toiId && '!border-accent-600', i < 3 ? 'text-accent-600' : 'text-slate-500')}>{i + 1}</td>
+                        <td className="py-3 font-semibold">{nhom === 'nguoi'
+                          ? <button className="flex items-center gap-2.5 text-left hover:text-accent-700 hover:underline" onClick={() => xemNguoi(x.id)}>
+                            {x.id && <ChuCai chu={chuCaiDau(x.ten)} co="ti" toi={x.id === toiId} />}{x.ten}</button> : x.ten}</td>
+                        <td className="so py-3 pl-3 text-right font-semibold">{soDiem(x.diem)}</td>
+                        <td className="so py-3 pl-3 text-right text-slate-500">{x.muc_tieu_diem == null ? '—' : soDiem(x.muc_tieu_diem)}</td>
+                        <td className="py-3 pl-3 text-right"><TienDo tiLe={x.ti_le} /></td>
+                        <td className="so py-3 pl-3 text-right">{x.so_chot}{x.muc_tieu_chot != null && <span className="text-slate-400"> / {x.muc_tieu_chot}</span>}</td>
+                        {nhom === 'nguoi' && <><td className="so py-3 pl-3 text-right">{x.so_moi}</td><td className="so py-3 pl-3 text-right">{x.so_deal}</td>
+                          <td className="so py-3 pl-3 text-right">{x.so_thua}</td></>}
+                        {quanLy && <td className="py-3 pl-2 text-right">{x.id && (
                           <button className="rounded p-1.5 text-slate-500 hover:bg-slate-200" aria-label={`Đặt mục tiêu cho ${x.ten}`}
                             onClick={() => setSua({ [nhom === 'nguoi' ? 'nhan_vien_id' : 'khu_vuc_id']: x.id, ten: x.ten, diem: x.muc_tieu_diem, so_chot: x.muc_tieu_chot })}>
                             <Pencil className="size-4" /></button>)}</td>}

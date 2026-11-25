@@ -10,7 +10,9 @@ import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { tienGon, useModules } from '../lib/module';
 import { BaoLoi, DauTrang, Nhan, TheSo } from '../components/HuyHieu';
-import { CotNgay } from '../components/BieuDoCot';
+import { CotNgang, CotNgay } from '../components/BieuDoCot';
+import { Khoi } from '../components/module/Khoi';
+import { gioNgayVN } from '../lib/dinhDang';
 import ChonKy, { kyMacDinh } from '../components/module/ChonKy';
 import BangNhom, { tenNguon, xuatCsv } from '../components/module/baoCao/BangNhom';
 
@@ -32,7 +34,7 @@ export default function ModuleBaoCao() {
     let bo = false;
     setD(null); setLoi('');
     api.get('/bao-cao-module', { params: { cong_ty_id: congTy.id, module_id: module.id, tu: ky.tu, den: ky.den } })
-      .then((r) => { if (!bo) setD(r.data); }).catch((e) => { if (!bo) { setD(false); setLoi(loiCua(e)); } });
+      .then((r) => { if (!bo) setD({ ...r.data, luc_tai: new Date() }); }).catch((e) => { if (!bo) { setD(false); setLoi(loiCua(e)); } });
     return () => { bo = true; };
   }, [congTy?.id, module?.id, ky.tu, ky.den, kyHopLe]);
 
@@ -49,6 +51,9 @@ export default function ModuleBaoCao() {
     <div className="p-4 md:p-8">
       <DauTrang duong={[module.ten, 'Báo cáo']} tieuDe={`Báo cáo ${module.ten}`} phu={<Nhan mau="lam">{congTy.ten}</Nhan>}>
         <ChonKy tu={ky.tu} den={ky.den} onChange={setKy} />
+        <button disabled={!ds.length} className="nut nut-phu"
+          onClick={() => xuatCsv({ tenFile: `bao-cao-${ma}-${tab.replace('theo_', '')}-${ky.tu}-${ky.den}.csv`, nhanDau, ds, tong: d.tong, xemTien: d.xem_tien })}>
+          <Download className="size-4" aria-hidden /><span className="max-sm:sr-only">Xuất CSV</span></button>
       </DauTrang>
       {!kyHopLe && <BaoLoi>Chọn đủ từ ngày và đến ngày, từ ngày không sau đến ngày.</BaoLoi>}
       {kyHopLe && d === false && <BaoLoi>{loi}</BaoLoi>}
@@ -59,7 +64,7 @@ export default function ModuleBaoCao() {
         </div>
       )}
       {d && (
-        <div className="space-y-4">
+        <div className="space-y-6">
           <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <TheSo nhan="Thẻ mới" so={d.tong.moi} icon={UserPlus} tong="lam" phu={`${d.tong.dang_mo} đang mở`} phuMau="text-slate-500" />
             <TheSo nhan="Đã chốt" so={d.tong.chot} icon={CheckCircle2} tong="xanh" phu={tien(d.tong.gia_tri)} />
@@ -67,30 +72,31 @@ export default function ModuleBaoCao() {
             <TheSo nhan="Tỉ lệ chốt" so={d.tong.ti_le_chot ?? '—'} donVi={d.tong.ti_le_chot != null ? '%' : ''} icon={Percent} tong="tim" />
           </div>
 
-          <section className="the p-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex max-w-full overflow-x-auto rounded-lg border border-slate-200 bg-white p-0.5" role="tablist" aria-label="Nhóm báo cáo">
-                {TAB.map(([k, t, Icon]) => (
-                  <button key={k} role="tab" aria-selected={tab === k} aria-label={t} onClick={() => setTab(k)}
-                    className={clsx('flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-semibold', tab === k ? 'bg-accent-600 text-white' : 'text-slate-600 hover:bg-slate-50')}>
-                    <Icon className="size-4" aria-hidden /><span className="hidden sm:inline">{t}</span></button>))}
-              </div>
-              <button disabled={!ds.length} className="nut nut-phu !h-9"
-                onClick={() => xuatCsv({ tenFile: `bao-cao-${ma}-${tab.replace('theo_', '')}-${ky.tu}-${ky.den}.csv`, nhanDau, ds, tong: d.tong, xemTien: d.xem_tien })}>
-                <Download className="size-4" aria-hidden /><span className="max-sm:sr-only">Xuất CSV</span></button>
-            </div>
-            <BangNhom nhanDau={nhanDau} ds={ds} tong={d.tong} xemTien={d.xem_tien} tienMotPhan={d.tien_mot_phan} />
-          </section>
+          <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Nhóm báo cáo">
+            {TAB.map(([k, t, Icon, ngan]) => (
+              <button key={k} role="tab" aria-selected={tab === k} aria-label={t} onClick={() => setTab(k)}
+                className={clsx('flex items-center gap-1.5 rounded-lg px-4 py-2 text-[13px] font-semibold transition', tab === k ? 'bg-accent-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white')}>
+                <Icon className="size-4 sm:hidden" aria-hidden /><span className="max-sm:sr-only">{ngan}</span></button>))}
+          </div>
 
-          <section className="the p-5">
-            <h3 className="mb-4 font-semibold">Theo ngày <span className="font-normal text-slate-500">{d.theo_ngay.length} ngày</span></h3>
+          <Khoi tieuDe={TAB.find(([k]) => k === tab)[1]} phu="Số thẻ đã chốt trong kỳ"
+            chan={<span>Số liệu tính đến {gioNgayVN(d.luc_tai)}</span>}>
+            {ds.length > 0 && (
+              <div className="mb-6 border-b border-slate-100 pb-6">
+                <CotNgang ds={ds.map((x) => ({ ten: x.ten, so: x.chot || 0 }))} donVi="Chốt" tieuDe={`Thẻ chốt ${TAB.find(([k]) => k === tab)[1].toLowerCase()}`} />
+              </div>
+            )}
+            <BangNhom nhanDau={nhanDau} ds={ds} tong={d.tong} xemTien={d.xem_tien} tienMotPhan={d.tien_mot_phan} avatar={tab === 'theo_nguoi'} />
+          </Khoi>
+
+          <Khoi tieuDe="Theo ngày" phu={`${d.theo_ngay.length} ngày`}>
             <div className="grid gap-6 lg:grid-cols-2">
-              <div><h4 className="mb-2 text-xs font-semibold text-slate-500">Thẻ mới</h4>
+              <div><h3 className="nhan-nho mb-3">Thẻ mới</h3>
                 <CotNgay ds={d.theo_ngay.map((x) => ({ ngay: x.ngay, so: x.moi }))} donVi="thẻ" tieuDe="Thẻ mới theo ngày" /></div>
-              <div><h4 className="mb-2 text-xs font-semibold text-slate-500">Đã chốt</h4>
+              <div><h3 className="nhan-nho mb-3">Đã chốt</h3>
                 <CotNgay ds={d.theo_ngay.map((x) => ({ ngay: x.ngay, so: x.chot }))} donVi="thẻ" tieuDe="Thẻ chốt theo ngày" /></div>
             </div>
-          </section>
+          </Khoi>
         </div>
       )}
     </div>

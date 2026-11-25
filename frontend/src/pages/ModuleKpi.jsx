@@ -11,11 +11,12 @@ import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useModules } from '../lib/module';
 import { BaoLoi, DauTrang, Nhan } from '../components/HuyHieu';
+import ONgay from '../components/ONgay';
 import XepHang from '../components/module/kpi/XepHang';
 import Scorecard from '../components/module/kpi/Scorecard';
 import { thangNay } from '../components/module/kpi/kpi';
 
-const TAB = [['xep_hang', 'Xếp hạng', ListOrdered], ['scorecard', 'Scorecard', UserRound]];
+const TAB = [['xep_hang', 'Bảng xếp hạng', ListOrdered], ['scorecard', 'Phiếu điểm tháng', UserRound]];
 
 export default function ModuleKpi() {
   const { ma } = useParams();
@@ -50,18 +51,18 @@ export default function ModuleKpi() {
   return (
     <div className="p-4 md:p-8">
       <DauTrang duong={[module.ten, 'KPI']} tieuDe={`KPI ${module.ten}`} phu={<Nhan mau="lam">{congTy.ten}</Nhan>}>
-        <input type="month" className="o-nhap !h-9 w-40" value={thang} aria-label="Tháng" max={thangNay()}
+        <ONgay thang className="o-nhap !w-36" value={thang} aria-label="Tháng" max={thangNay()}
           onChange={(e) => e.target.value && dat('thang', e.target.value)} />
-        {quanLy && <button className="nut nut-phu !h-9" disabled={tinh.dang} onClick={tinhLai} title="Đọc lại lịch sử thẻ của tháng theo quy tắc điểm hiện hành">
+        {quanLy && <button className="nut nut-phu" disabled={tinh.dang} onClick={tinhLai} title="Đọc lại lịch sử thẻ của tháng theo quy tắc điểm hiện hành">
           {tinh.dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <RefreshCw className="size-4" aria-hidden />}<span className="max-sm:sr-only">Tính lại</span></button>}
-        <Link to={`/modules/${ma}/settings?tab=kpi`} className="nut nut-phu !h-9" aria-label="Quy tắc điểm"><Settings className="size-4" aria-hidden /><span className="max-sm:sr-only">Quy tắc điểm</span></Link>
+        <Link to={`/modules/${ma}/settings?tab=kpi`} className="nut nut-phu" aria-label="Quy tắc điểm"><Settings className="size-4" aria-hidden /><span className="max-sm:sr-only">Quy tắc điểm</span></Link>
       </DauTrang>
       {tinh.loi && <div className="mb-4"><BaoLoi>{tinh.loi}</BaoLoi></div>}
       {tinh.tb && <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800">{tinh.tb}</p>}
-      <div className="mb-4 inline-flex max-w-full overflow-x-auto rounded-lg border border-slate-200 bg-white p-0.5" role="tablist" aria-label="Mục KPI">
+      <div className="mb-6 inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Mục KPI">
         {TAB.map(([k, t, Icon]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => dat('tab', k === 'xep_hang' ? '' : k)}
-            className={clsx('flex shrink-0 items-center gap-1.5 rounded-md px-3 py-2 text-[13px] font-semibold', tab === k ? 'bg-accent-600 text-white' : 'text-slate-600 hover:bg-slate-50')}>
+            className={clsx('flex shrink-0 items-center gap-1.5 rounded-lg px-4 py-2 text-[13px] font-semibold transition', tab === k ? 'bg-accent-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white')}>
             <Icon className="size-4" aria-hidden />{t}</button>))}
       </div>
       {tab === 'xep_hang'

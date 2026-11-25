@@ -36,10 +36,12 @@ export default function ModuleCaiDat() {
     <div className="p-4 md:p-8">
       <DauTrang duong={[module.ten, 'Cài đặt']} tieuDe={`Cài đặt ${module.ten}`}
         phu={<Nhan mau={sua ? 'lam' : 'xam'}>{sua ? 'Toàn hệ sinh thái' : 'Chỉ xem'}</Nhan>} />
-      <div className="mb-4 inline-flex max-w-full overflow-x-auto rounded-lg border border-slate-200 bg-white p-0.5" role="tablist" aria-label="Mục cài đặt">
+      {/* bản vẽ 06: tab gạch chân, không nền */}
+      <div className="mb-6 flex max-w-full gap-1 overflow-x-auto border-b border-slate-200" role="tablist" aria-label="Mục cài đặt">
         {TAB.map(([k, t, Icon]) => (
           <button key={k} role="tab" aria-selected={tab[0] === k} onClick={() => setTham({ tab: k })}
-            className={clsx('flex shrink-0 items-center gap-1.5 rounded-md px-3 py-2 text-[13px] font-semibold', tab[0] === k ? 'bg-accent-600 text-white' : 'text-slate-600 hover:bg-slate-50')}>
+            className={clsx('-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-3 text-sm font-semibold transition',
+              tab[0] === k ? 'border-accent-600 text-accent-600' : 'border-transparent text-slate-500 hover:text-navy-900')}>
             <Icon className="size-4" aria-hidden />{t}</button>))}
       </div>
       <Noi key={tab[0]} module={module} hst={congTy.he_sinh_thai_id} sua={sua} />

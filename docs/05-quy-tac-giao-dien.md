@@ -105,6 +105,7 @@ nội dung chính  |  cột phải 360–380px (xl trở lên)
 | Ô thông tin nhãn + giá trị | `O` | `components/hoSo/TheHoSo.jsx` |
 | Biểu đồ cột | `CotNgang`, `CotNgay` | `components/BieuDoCot.jsx` |
 | Kanban | `Kanban` | `components/module/Kanban.jsx` |
+| Khối có tiêu đề + ghi chú phải + chân (trang CRM), lớp đầu cột bảng `TH` | `Khoi`, `TH` | `components/module/Khoi.jsx` |
 | Chọn khoảng ngày / lịch | `ChonKhoangNgay`, `LichNghi` | `components/nghiPhep/` |
 
 Class CSS dùng chung (`index.css`): `the`, `the-noi`, `nut` + `nut-chinh|nut-nhan|nut-phu|nut-huy`, `o-nhap`, `nhan-truong`, `nhan-nho`, `chu-nhan`, `so`, và các class hoạt họa ở mục 10.
