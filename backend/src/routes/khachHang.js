@@ -1,5 +1,6 @@
 /**
- * Khách hàng (doi_tac) — trang Khách của CRM (070), gộp khách trùng SĐT (071), số điện thoại chặn (072), gắn khách vào thẻ (029).
+ * Khách hàng (doi_tac) — trang Khách của CRM (070), gộp khách trùng SĐT (071), số điện thoại chặn (072), gắn khách vào thẻ (029),
+ * MST / tên công ty khách (190), chứng từ + công nợ của khách (192).
  * Quyền do hàm SQL quyết (xem_duoc_doi_tac / sua_duoc_doi_tac / quản trị HST); ở đây chỉ kiểm hình dạng dữ liệu.
  */
 const express = require('express');
@@ -17,6 +18,9 @@ const Khach = z.object({
   email: z.string().trim().email('Email không hợp lệ').max(200).nullable().or(z.literal('').transform(() => null)),
   dia_chi: z.string().trim().max(500).nullable(),
   ghi_chu: z.string().trim().max(2000).nullable(),
+  ma_so_thue: z.string().trim().regex(/^(\d{10}(-\d{3})?|\d{12})$/, 'MST gồm 10 số, 10 số-3 số (chi nhánh) hoặc 12 số').nullable()
+    .or(z.literal('').transform(() => null)),
+  ten_cong_ty: z.string().trim().max(200).nullable(),
 });
 
 const Loc = z.object({
@@ -85,7 +89,7 @@ router.delete('/sdt-chan/:id', async (req, res) => {
 
 // Thêm khách; có ban_ghi_id thì gắn luôn vào thẻ đó
 router.post('/', async (req, res) => {
-  const p = Khach.partial({ sdt: true, email: true, dia_chi: true, ghi_chu: true })
+  const p = Khach.partial({ sdt: true, email: true, dia_chi: true, ghi_chu: true, ma_so_thue: true, ten_cong_ty: true })
     .extend({ cong_ty_id: Uuid, ban_ghi_id: Uuid.optional() }).strict().safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   const { cong_ty_id, ban_ghi_id, ...du } = p.data;
@@ -101,6 +105,15 @@ router.post('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   if (id404(req, res)) return;
   const { data, error } = await req.db.rpc('chi_tiet_doi_tac', { p_id: req.params.id });
+  if (error) return traLoi(res, error);
+  if (!data) return res.status(404).json({ loi: 'Không tìm thấy khách' });
+  res.json(data);
+});
+
+// Báo giá / đơn / hoá đơn + công nợ của khách (192) — chỉ thẻ mình được xem tiền; không quyền tiền → { xem_tien: false }
+router.get('/:id/chung-tu', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('chung_tu_doi_tac', { p_doi_tac: req.params.id });
   if (error) return traLoi(res, error);
   if (!data) return res.status(404).json({ loi: 'Không tìm thấy khách' });
   res.json(data);

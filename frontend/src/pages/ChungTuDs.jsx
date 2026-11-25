@@ -1,6 +1,6 @@
 /**
  * Danh sách Báo giá / Đơn hàng / Hoá đơn / Công nợ của CRM (086) cho công ty đang chọn — chỉ thẻ mình được xem tiền (lọc ở SQL).
- * Công nợ = hoá đơn còn nợ. Lọc trạng thái, khoảng ngày qua HopLoc; tìm theo số, tên thẻ, khách (gửi lên server).
+ * Công nợ = hoá đơn còn nợ. Lọc trạng thái, khoảng ngày, báo giá hết hạn (191, tính lúc đọc) qua HopLoc; tìm theo số, tên thẻ, khách (gửi lên server).
  */
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
@@ -25,11 +25,11 @@ export default function ChungTuDs({ loai: kieu }) {
   const [ds, setDs] = useState(null);
   const [loi, setLoi] = useState('');
   const [tim, setTim] = useState('');
-  const [loc, setLoc] = useState({ trang_thai: '', tu: '', den: '' });
+  const [loc, setLoc] = useState({ trang_thai: '', tu: '', den: '', het_han: '' });
   const [trang, setTrang] = useState(1);
   const [soDong, setSoDong] = useState(20);
 
-  useEffect(() => { setLoc({ trang_thai: '', tu: '', den: '' }); setTim(''); }, [kieu]);
+  useEffect(() => { setLoc({ trang_thai: '', tu: '', den: '', het_han: '' }); setTim(''); }, [kieu]);
   useEffect(() => {
     if (!congTy) return;
     const h = setTimeout(() => {
@@ -46,6 +46,7 @@ export default function ChungTuDs({ loai: kieu }) {
     loc.trang_thai && { khoa: 'tt', nhan: TT[loc.trang_thai]?.[0], bo: () => datLoc('trang_thai', '') },
     loc.tu && { khoa: 'tu', nhan: `Từ ${ngayVN(loc.tu)}`, bo: () => datLoc('tu', '') },
     loc.den && { khoa: 'den', nhan: `Đến ${ngayVN(loc.den)}`, bo: () => datLoc('den', '') },
+    loc.het_han && { khoa: 'het_han', nhan: 'Hết hạn', bo: () => datLoc('het_han', '') },
   ].filter(Boolean);
   const hien = (ds || []).slice((trang - 1) * soDong, trang * soDong);
   const tong = (ds || []).reduce((a, x) => [a[0] + Number(x.tong_tien), a[1] + Number(x.con_no || 0)], [0, 0]);
@@ -75,10 +76,13 @@ export default function ChungTuDs({ loai: kieu }) {
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
           <input value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm theo số, tên thẻ, khách…" className="o-nhap pl-9" />
         </label>
-        <HopLoc khoa={`chung-tu-${kieu}`} onXoa={() => setLoc({ trang_thai: '', tu: '', den: '' })} chip={chip}>
+        <HopLoc khoa={`chung-tu-${kieu}`} onXoa={() => setLoc({ trang_thai: '', tu: '', den: '', het_han: '' })} chip={chip}>
           {!congNo && <label className="block"><span className="nhan-truong">Trạng thái</span>
             <select value={loc.trang_thai} onChange={(e) => datLoc('trang_thai', e.target.value)} className="o-nhap !h-9">
               <option value="">Tất cả</option>{TT_THEO_LOAI[loai].map((k) => <option key={k} value={k}>{TT[k][0]}</option>)}</select></label>}
+          {loai === 'bao_gia' && <label className="flex items-center gap-2 text-[13px]">
+            <input type="checkbox" checked={!!loc.het_han} onChange={(e) => datLoc('het_han', e.target.checked ? '1' : '')} />
+            Chỉ báo giá hết hạn (quá hạn hiệu lực, còn nháp / đã gửi)</label>}
           <label className="block"><span className="nhan-truong">Từ ngày</span>
             <ONgay value={loc.tu} onChange={(e) => datLoc('tu', e.target.value || '')} className="o-nhap !h-9" /></label>
           <label className="block"><span className="nhan-truong">Đến ngày</span>
@@ -111,7 +115,7 @@ export default function ChungTuDs({ loai: kieu }) {
                       <td className="px-4 py-3">{x.khach && <span className="block font-semibold">{x.khach}</span>}
                         <span className={`block max-w-[18rem] truncate ${x.khach ? 'text-xs text-accent-700' : 'font-semibold'}`}>#{x.the_so} {x.tieu_de}</span></td>
                       <td className="px-4 py-3">{x.phu_trach || '—'}</td>
-                      <td className="px-4 py-3"><TrangThai ma={x.trang_thai} /></td>
+                      <td className="whitespace-nowrap px-4 py-3"><TrangThai ma={x.trang_thai} hetHan={x.het_han} /></td>
                       {coNo && <td className={`px-4 py-3 ${x.han && x.con_no > 0 && x.han < new Date().toISOString().slice(0, 10) ? 'font-semibold text-rose-600' : ''}`}>{x.han ? ngayVN(x.han) : '—'}</td>}
                       <td className="so whitespace-nowrap px-4 py-3 text-right text-sm font-semibold">{tienVN(x.tong_tien)}</td>
                       {coNo && <td className="so px-4 py-3 text-right font-semibold">{x.con_no == null ? '—' : tienVN(x.con_no)}</td>}

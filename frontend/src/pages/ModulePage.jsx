@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import { CalendarClock, CalendarDays, ChevronDown, ChevronUp, Columns3, Eye, EyeOff, LayoutDashboard, List, Loader2, Plus, Search, Share2, X } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
@@ -76,8 +76,9 @@ function DaiSoLieu({ o, gon, doiGon }) {
   );
 }
 
-function TaoMoi({ module, congTyId, nguoiDs, toiId, coTien, dong, xong }) {
-  const [f, setF] = useState({ tieu_de: '', phu_trach_id: toiId, han_chot: '', uu_tien: 'thuong', gia_tri: '', mo_ta: '' });
+/** khach ({id, ten}): mở từ hồ sơ khách ("Tạo thẻ cho khách này") — tạo xong gắn khách vào thẻ. */
+function TaoMoi({ module, congTyId, nguoiDs, toiId, coTien, khach, dong, xong }) {
+  const [f, setF] = useState({ tieu_de: khach?.ten || '', phu_trach_id: toiId, han_chot: '', uu_tien: 'thuong', gia_tri: '', mo_ta: '' });
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   const batBuoc = useTruong(module.id).filter((t) => t.bat_buoc);   // 075: chỉ hỏi trường bắt buộc, trường khác điền trong chi tiết
@@ -90,6 +91,10 @@ function TaoMoi({ module, congTyId, nguoiDs, toiId, coTien, dong, xong }) {
         phu_trach_id: f.phu_trach_id || null, han_chot: f.han_chot || null, mo_ta: f.mo_ta.trim() || null,
         ...(coTien && f.gia_tri !== '' && { gia_tri: Number(f.gia_tri) }),
         ...(batBuoc.length > 0 && { truong: Object.fromEntries(Object.entries(truong).filter(([, v]) => v != null)) }) });
+      if (khach) {
+        await api.put('/khach-hang/gan', { ban_ghi_id: r.data.id, doi_tac_id: khach.id })
+          .catch((er) => window.alert(`Đã tạo thẻ nhưng chưa gắn được khách: ${loiCua(er)}. Gắn lại trong khối Khách hàng của thẻ.`));
+      }
       xong(r.data.id);
     } catch (err) { setLoi(loiCua(err)); setDang(false); }
   }
@@ -97,7 +102,7 @@ function TaoMoi({ module, congTyId, nguoiDs, toiId, coTien, dong, xong }) {
     <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto p-4 pt-[8vh]" role="dialog" aria-modal="true" aria-label={`Tạo mới ${module.ten}`}>
       <div className="hien-mo absolute inset-0 bg-navy-900/40 backdrop-blur-[2px]" onClick={dong} />
       <form onSubmit={gui} className="the hop-vao relative w-full max-w-lg space-y-4 p-6">
-        <div className="flex items-center"><h2 className="flex-1 text-lg font-bold">Tạo mới · {module.ten}</h2>
+        <div className="flex items-center"><h2 className="flex-1 text-lg font-bold">Tạo mới · {module.ten}{khach && <span className="block text-[13px] font-normal text-slate-500">Cho khách: {khach.ten}</span>}</h2>
           <button type="button" onClick={dong} className="rounded p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Đóng"><X className="size-5" /></button></div>
         <label className="block"><span className="nhan-truong">Tiêu đề *</span><input autoFocus required maxLength={300} value={f.tieu_de} onChange={doi('tieu_de')} className="o-nhap" /></label>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -135,7 +140,9 @@ export default function ModulePage() {
   const [loc, setLoc] = useState('tat_ca');
   const [mk, setMk] = useState(MK0);
   const [tim, setTim] = useState('');
-  const [tao, setTao] = useState(false);
+  const [tao, setTao] = useState(false);          // true | { id, ten } khách (mở từ hồ sơ khách, router state taoChoKhach)
+  const viTri = useLocation();
+  const diToi = useNavigate();
   const [chon, setChon] = useState([]);          // id bản ghi đang chọn ở Danh sách (thao tác hàng loạt)
   const [tbLoat, setTbLoat] = useState('');        // kết quả thao tác hàng loạt (120)
   const mo = tham.get('record');
@@ -220,6 +227,13 @@ export default function ModulePage() {
     };
   }, [coBo, module, homnay]);
   const [gonSo, setGonSo] = useState(() => { try { return localStorage.getItem('module.so_lieu') === 'gon'; } catch { return false; } });
+  // Mở từ hồ sơ khách ("Tạo thẻ cho khách này"): router state taoChoKhach = { id, ten } → mở hộp tạo thẻ gắn sẵn khách
+  const taoChoKhach = viTri.state?.taoChoKhach;
+  useEffect(() => {
+    if (!taoChoKhach || !module) return;
+    if (coQuyen(`${ma}.tao`)) setTao(taoChoKhach);
+    diToi({ search: viTri.search }, { replace: true, state: null });   // bỏ state để quay lại / tải lại không mở lần nữa
+  }, [taoChoKhach, module]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (doiCt) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
   if (dsModule && !module) return <Navigate to="/dashboard" replace />;
@@ -530,7 +544,7 @@ export default function ModulePage() {
         <button onClick={() => setLoc('ket_thuc')} className="mt-2 flex items-center gap-1.5 self-start text-[12.5px] font-semibold text-slate-500 hover:text-accent-700"><Eye className="size-4" aria-hidden />Xem {dem.ket_thuc} bản ghi đã kết thúc</button>)}
       {loc === 'ket_thuc' && <button onClick={() => setLoc('tat_ca')} className="mt-2 flex items-center gap-1.5 self-start text-[12.5px] font-semibold text-slate-500 hover:text-accent-700"><EyeOff className="size-4" aria-hidden />Ẩn bản ghi đã kết thúc</button>}
 
-      {tao && <TaoMoi module={module} congTyId={congTy.id} nguoiDs={nguoiDs} toiId={toiId} coTien={coTien} dong={() => setTao(false)}
+      {tao && <TaoMoi module={module} congTyId={congTy.id} nguoiDs={nguoiDs} toiId={toiId} coTien={coTien} khach={tao === true ? null : tao} dong={() => setTao(false)}
         xong={(id) => { setTao(false); tai(); moBg(id); }} />}
       {mo && <ChiTietBanGhi id={mo} module={module} nguoiDs={nguoiDs} dong={() => moBg(null)} daDoi={tai} />}
     </div>

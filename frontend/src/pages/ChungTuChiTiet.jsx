@@ -1,6 +1,8 @@
 /**
  * Một chứng từ bán hàng (086): tờ in (In / Lưu PDF bằng trình duyệt), đổi trạng thái, chuyển tiếp báo giá → đơn → hoá đơn,
  * ghi / xoá khoản thu của hoá đơn. Thanh công cụ và khung thu tiền không in (print:hidden). Quyền do hàm SQL quyết.
+ * 191: hộp thoại khi chuyển (hạn, ghi chú, điều khoản), xoá báo giá nháp, tờ in có MST khách, diễn giải dòng, chiết khấu tổng,
+ * điều khoản, số tiền bằng chữ.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -9,7 +11,8 @@ import api, { loiCua } from '../lib/api';
 import { homNay, ngayVN, tienVN } from '../lib/dinhDang';
 import { BaoLoi } from '../components/HuyHieu';
 import ONgay from '../components/ONgay';
-import { HINH_THUC, TT, TT_THEO_LOAI, TrangThai } from '../components/module/khoi/KhoiChungTu';
+import { HINH_THUC, HopChungTu, TT, TT_THEO_LOAI, TrangThai } from '../components/module/khoi/KhoiChungTu';
+import { tienBangChu } from '../lib/tienChu';
 
 const TEN_IN = { bao_gia: 'BÁO GIÁ', don_hang: 'ĐƠN HÀNG', hoa_don: 'HOÁ ĐƠN BÁN HÀNG' };
 const soVN = (v) => Number(v).toLocaleString('vi-VN');
@@ -67,6 +70,7 @@ export default function ChungTuChiTiet() {
   const [c, setC] = useState(null);
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
+  const [hop, setHop] = useState(false);
   const tai = useCallback(() => api.get(`/chung-tu/${id}`).then((r) => setC(r.data)).catch((e) => setLoi(loiCua(e))), [id]);
   useEffect(() => { setC(null); setLoi(''); tai(); }, [tai]);
   async function lam(fn) {
@@ -84,7 +88,7 @@ export default function ChungTuChiTiet() {
     <div className="p-4 md:p-8 print:p-0">
       <div className="mx-auto mb-4 flex max-w-4xl flex-wrap items-center gap-2 print:hidden">
         <Link to={`/modules/${c.the.module}?record=${c.the.id}`} className="nut nut-phu"><ArrowLeft className="size-4" aria-hidden />Thẻ #{c.the.so}</Link>
-        <TrangThai ma={c.trang_thai} />
+        <TrangThai ma={c.trang_thai} hetHan={c.het_han} />
         {dang && <Loader2 className="size-4 animate-spin text-accent-600" aria-hidden />}
         <div className="ml-auto flex flex-wrap gap-2">
           {duocDoi && c.loai !== 'hoa_don' && (
@@ -95,12 +99,19 @@ export default function ChungTuChiTiet() {
             <button onClick={() => window.confirm('Huỷ hoá đơn này?') && lam(() => api.patch(`/chung-tu/${c.id}`, { trang_thai: 'huy' }))} className="nut nut-huy">
               <XCircle className="size-4" aria-hidden />Huỷ hoá đơn</button>)}
           {c.loai !== 'hoa_don' && c.quyen.chot && !conTiep && !['tu_choi', 'huy'].includes(c.trang_thai) && (
-            <button disabled={dang} onClick={() => lam(async () => { const r = await api.post(`/chung-tu/${c.id}/chuyen`, {}); dieuHuong(`/modules/crm/docs/${r.data}`); })} className="nut nut-chinh">
+            <button disabled={dang} onClick={() => setHop(true)} className="nut nut-chinh">
               <ArrowRight className="size-4" aria-hidden />{c.loai === 'bao_gia' ? 'Lập đơn hàng' : 'Lập hoá đơn'}</button>)}
+          {c.xoa_duoc && (
+            <button disabled={dang} onClick={() => window.confirm(`Xoá báo giá nháp ${c.ma}? Không khôi phục được.`)
+              && api.delete(`/chung-tu/${c.id}`).then(() => dieuHuong(`/modules/${c.the.module}?record=${c.the.id}`)).catch((e) => setLoi(loiCua(e)))} className="nut nut-huy">
+              <Trash2 className="size-4" aria-hidden />Xoá báo giá nháp</button>)}
           <button onClick={() => window.print()} className="nut nut-phu"><Printer className="size-4" aria-hidden />In / Lưu PDF</button>
         </div>
       </div>
       <BaoLoi>{loi}</BaoLoi>
+      {hop && <HopChungTu den={c.loai === 'bao_gia' ? 'don_hang' : 'hoa_don'} goc={c.ma} dong={() => setHop(false)} gui={async (body) => {
+        const r = await api.post(`/chung-tu/${c.id}/chuyen`, body); setHop(false); dieuHuong(`/modules/crm/docs/${r.data}`);
+      }} />}
       {(c.goc || conTiep) && (
         <p className="mx-auto mb-3 max-w-4xl text-[13px] text-slate-500 print:hidden">
           {c.goc && <>Lập từ <Link to={`/modules/crm/docs/${c.goc.id}`} className="font-mono font-semibold text-accent-700 hover:underline">{c.goc.ma}</Link>. </>}
@@ -120,6 +131,8 @@ export default function ChungTuChiTiet() {
         <section className="grid gap-1 py-4 sm:grid-cols-2">
           <div><span className="text-slate-500">Khách hàng: </span><b>{c.khach?.ten || '—'}</b></div>
           <div><span className="text-slate-500">Điện thoại: </span>{c.khach?.sdt || '—'}</div>
+          {c.khach?.ten_cong_ty && <div><span className="text-slate-500">Đơn vị: </span>{c.khach.ten_cong_ty}</div>}
+          {c.khach?.ma_so_thue && <div><span className="text-slate-500">Mã số thuế: </span>{c.khach.ma_so_thue}</div>}
           <div className="sm:col-span-2"><span className="text-slate-500">Địa chỉ: </span>{c.khach?.dia_chi || '—'}</div>
           <div className="sm:col-span-2"><span className="text-slate-500">Nội dung: </span>{c.the.tieu_de}{c.the.phu_trach && <span className="text-slate-500"> · Phụ trách: {c.the.phu_trach}</span>}</div>
         </section>
@@ -130,7 +143,8 @@ export default function ChungTuChiTiet() {
               <th className="px-2 text-right">Đơn giá</th><th className="px-2 text-right">CK</th><th className="px-2 text-right">Thuế</th><th className="px-2 text-right">Thành tiền</th></tr></thead>
             <tbody>{c.dong.map((d, i) => (
               <tr key={i} className="border-b border-slate-200">
-                <td className="px-2 py-1.5">{i + 1}</td><td className="px-2">{d.ten}{d.ma && <span className="ml-1 font-mono text-[11px] text-slate-400">{d.ma}</span>}</td>
+                <td className="px-2 py-1.5">{i + 1}</td><td className="px-2">{d.ten}{d.ma && <span className="ml-1 font-mono text-[11px] text-slate-400">{d.ma}</span>}
+                  {d.mo_ta && <div className="whitespace-pre-wrap text-[11.5px] text-slate-500">{d.mo_ta}</div>}</td>
                 <td className="px-2">{d.don_vi}</td><td className="so px-2 text-right">{soVN(d.so_luong)}</td><td className="so px-2 text-right">{soVN(d.don_gia)}</td>
                 <td className="so px-2 text-right">{Number(d.chiet_khau) ? `${soVN(d.chiet_khau)}%` : ''}</td><td className="so px-2 text-right">{Number(d.thue) ? `${soVN(d.thue)}%` : ''}</td>
                 <td className="so px-2 text-right">{soVN(d.thanh_tien)}</td></tr>))}</tbody>
@@ -138,12 +152,16 @@ export default function ChungTuChiTiet() {
         </div>
         <dl className="ml-auto mt-3 grid max-w-xs grid-cols-2 gap-x-4 gap-y-0.5">
           <dt className="text-slate-500">Cộng tiền hàng</dt><dd className="so text-right">{tienVN(c.tong_truoc_thue)}</dd>
+          {Number(c.tien_chiet_khau) > 0 && <><dt className="text-slate-500">Chiết khấu{c.chiet_khau_kieu === 'phan_tram' && ` ${soVN(c.chiet_khau)}%`}</dt>
+            <dd className="so text-right">−{tienVN(c.tien_chiet_khau)}</dd></>}
           <dt className="text-slate-500">Thuế</dt><dd className="so text-right">{tienVN(c.tien_thue)}</dd>
           <dt className="font-bold">Tổng cộng</dt><dd className="so text-right text-base font-bold text-navy-900">{tienVN(c.tong_tien)}</dd>
           {c.loai === 'hoa_don' && <><dt className="text-slate-500">Đã thu</dt><dd className="so text-right">{tienVN(c.da_thu)}</dd>
             <dt className="font-semibold">Còn phải thu</dt><dd className="so text-right font-semibold">{tienVN(conNo)}</dd></>}
         </dl>
-        {c.ghi_chu && <p className="mt-4 whitespace-pre-wrap"><span className="text-slate-500">Ghi chú: </span>{c.ghi_chu}</p>}
+        <p className="mt-3 text-right italic"><span className="text-slate-500">Bằng chữ: </span>{tienBangChu(c.tong_tien)}.</p>
+        {c.dieu_khoan && <p className="mt-4 whitespace-pre-wrap"><span className="text-slate-500">Điều khoản thanh toán: </span>{c.dieu_khoan}</p>}
+        {c.ghi_chu && <p className="mt-2 whitespace-pre-wrap"><span className="text-slate-500">Ghi chú: </span>{c.ghi_chu}</p>}
         <footer className="mt-10 grid grid-cols-2 text-center text-[12.5px]">
           <div><b>Khách hàng</b><div className="text-slate-500">(Ký, ghi rõ họ tên)</div></div>
           <div><b>Người lập</b><div className="text-slate-500">(Ký, ghi rõ họ tên)</div><div className="mt-14">{c.nguoi_tao_ten}</div></div>

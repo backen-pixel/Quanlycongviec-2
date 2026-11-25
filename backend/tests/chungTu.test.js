@@ -25,10 +25,10 @@ function chay(t, loi) {
 
 test('dòng hàng: PUT gọi luu_dong_ban_ghi; số lượng 0, chiết khấu > 100, dòng không tên không hàng → 400', async (t) => {
   const { goi, gui } = chay(t);
-  const ds = [{ ten: 'Tủ', so_luong: 2, don_gia: 1000, chiet_khau: 10, thue: 8 }];
+  const ds = [{ ten: 'Tủ', mo_ta: 'Gỗ MDF', so_luong: 2, don_gia: 1000, chiet_khau: 10, thue: 8 }];
   assert.strictEqual((await gui(`/ban-ghi/${ID}/dong`, 'PUT', { ds })).status, 200);
   assert.deepStrictEqual(goi.at(-1), ['luu_dong_ban_ghi', { p_ban_ghi: ID, p_ds: ds }]);
-  for (const sai of [{ ten: 'x', so_luong: 0 }, { ten: 'x', so_luong: 1, chiet_khau: 101 }, { so_luong: 1 }, { ten: 'x', so_luong: 1, la: 1 }]) {
+  for (const sai of [{ ten: 'x', so_luong: 0 }, { ten: 'x', so_luong: 1, chiet_khau: 101 }, { so_luong: 1 }, { ten: 'x', so_luong: 1, la: 1 }, { ten: 'x', so_luong: 1, mo_ta: 'a'.repeat(1001) }]) {
     assert.strictEqual((await gui(`/ban-ghi/${ID}/dong`, 'PUT', { ds: [sai] })).status, 400, JSON.stringify(sai));
   }
   assert.strictEqual((await gui('/ban-ghi/khong-phai-uuid/dong')).status, 404);
@@ -38,9 +38,19 @@ test('dòng hàng: PUT gọi luu_dong_ban_ghi; số lượng 0, chiết khấu >
 test('báo giá / chuyển / trạng thái / thu / xoá thu gọi đúng hàm', async (t) => {
   const { goi, gui } = chay(t);
   assert.strictEqual((await gui(`/ban-ghi/${ID}/bao-gia`, 'POST', { han: '2026-12-31' })).status, 201);
-  assert.deepStrictEqual(goi.at(-1), ['tao_bao_gia', { p_ban_ghi: ID, p_han: '2026-12-31', p_ghi_chu: null }]);
+  assert.deepStrictEqual(goi.at(-1), ['tao_bao_gia', { p_ban_ghi: ID, p_han: '2026-12-31', p_ghi_chu: null, p_dieu_khoan: null, p_chiet_khau: 0, p_chiet_khau_kieu: 'tien' }]);
+  await gui(`/ban-ghi/${ID}/bao-gia`, 'POST', { ghi_chu: 'g', dieu_khoan: 'Cọc 50%', chiet_khau: 10, chiet_khau_kieu: 'phan_tram' });
+  assert.deepStrictEqual(goi.at(-1), ['tao_bao_gia', { p_ban_ghi: ID, p_han: null, p_ghi_chu: 'g', p_dieu_khoan: 'Cọc 50%', p_chiet_khau: 10, p_chiet_khau_kieu: 'phan_tram' }]);
+  for (const sai of [{ chiet_khau: 120, chiet_khau_kieu: 'phan_tram' }, { chiet_khau: -1 }, { chiet_khau_kieu: 'usd' }, { dieu_khoan: 'x'.repeat(2001) }]) {
+    assert.strictEqual((await gui(`/ban-ghi/${ID}/bao-gia`, 'POST', sai)).status, 400, JSON.stringify(sai));
+  }
   assert.strictEqual((await gui(`/${ID}/chuyen`, 'POST', {})).status, 201);
-  assert.deepStrictEqual(goi.at(-1), ['chuyen_chung_tu', { p_id: ID, p_han: null }]);
+  assert.deepStrictEqual(goi.at(-1), ['chuyen_chung_tu', { p_id: ID, p_han: null, p_ghi_chu: null, p_dieu_khoan: null }]);
+  await gui(`/${ID}/chuyen`, 'POST', { han: '2027-01-15', ghi_chu: 'CK trước', dieu_khoan: 'Một lần' });
+  assert.deepStrictEqual(goi.at(-1), ['chuyen_chung_tu', { p_id: ID, p_han: '2027-01-15', p_ghi_chu: 'CK trước', p_dieu_khoan: 'Một lần' }]);
+  await gui(`/${ID}`, 'DELETE');
+  assert.deepStrictEqual(goi.at(-1), ['xoa_bao_gia_nhap', { p_id: ID }]);
+  assert.strictEqual((await gui('/khong-phai-uuid', 'DELETE')).status, 404);
   await gui(`/${ID}`, 'PATCH', { trang_thai: 'da_gui' });
   assert.deepStrictEqual(goi.at(-1), ['doi_trang_thai_chung_tu', { p_id: ID, p_trang_thai: 'da_gui' }]);
   assert.strictEqual((await gui(`/${ID}/thu`, 'POST', { so_tien: 5000, hinh_thuc: 'tien_mat' })).status, 201);
@@ -53,10 +63,12 @@ test('báo giá / chuyển / trạng thái / thu / xoá thu gọi đúng hàm', 
   assert.deepStrictEqual([r.status, await r.json()], [200, { ok: true }]);
 });
 
-test('danh sách: loại bắt buộc, con_no → true, tham số lạ bị chặn', async (t) => {
+test('danh sách: loại bắt buộc, con_no / het_han → true, tham số lạ bị chặn', async (t) => {
   const { goi, gui } = chay(t);
   assert.strictEqual((await gui(`/?cong_ty_id=${CT}&loai=hoa_don&con_no=1&tim=chị`)).status, 200);
   assert.deepStrictEqual(goi.at(-1), ['ds_chung_tu', { p_cong_ty: CT, p_loai: 'hoa_don', p_loc: { tim: 'chị', con_no: true } }]);
+  await gui(`/?cong_ty_id=${CT}&loai=bao_gia&het_han=1`);
+  assert.deepStrictEqual(goi.at(-1), ['ds_chung_tu', { p_cong_ty: CT, p_loai: 'bao_gia', p_loc: { het_han: true } }]);
   assert.strictEqual((await gui(`/?cong_ty_id=${CT}&loai=phieu_chi`)).status, 400);
   assert.strictEqual((await gui(`/?cong_ty_id=${CT}&loai=bao_gia&tu=hom-nay`)).status, 400);
 });
