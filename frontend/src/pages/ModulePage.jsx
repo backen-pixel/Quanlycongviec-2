@@ -16,6 +16,7 @@ import LichThang from '../components/module/LichThang';
 import { useCongTyChon } from '../layouts/AppLayout';
 import TongQuan from '../components/module/TongQuan';
 import ThanhHangLoat from '../components/module/ThanhHangLoat';
+import { useHoiLyDo } from '../components/module/HopLyDo';
 import ONgay from '../components/ONgay';
 import { OTruong, useTruong } from '../components/module/KhoiTruong';
 import { KENH } from '../components/mxh/kenh';
@@ -243,6 +244,7 @@ export default function ModulePage() {
       chot: tong(chot), soChot: chot.length, tyLe: ketThang.length ? Math.round((chot.length * 100) / ketThang.length) : null,
     };
   }, [coBo, module, homnay]);
+  const [hoiLyDo, hopLyDo] = useHoiLyDo(module?.id);
   const [gonSo, setGonSo] = useState(() => { try { return localStorage.getItem('module.so_lieu') === 'gon'; } catch { return false; } });
   // Danh sách: cột người dùng tắt (lưu theo mã module) + trường tự thêm của module (075) làm cột
   const truongDs = useTruong(module?.id);
@@ -285,7 +287,8 @@ export default function ModulePage() {
     const b = ds.find((x) => x.id === id); const g = tenBuoc[buocId];
     if (!b || b.buoc_id === buocId) return;
     let ly;
-    if (g.loai === 'huy') { ly = window.prompt(`Lý do chuyển "${b.tieu_de}" sang "${g.ten}":`); if (!ly) return; }
+    if (g.loai === 'huy') { ly = await hoiLyDo(`Lý do chuyển "${b.tieu_de}" sang "${g.ten}"`); if (!ly) return; }
+    else if (g.thu_tu < tenBuoc[b.buoc_id]?.thu_tu && !window.confirm(`Đưa "${b.tieu_de}" lùi về giai đoạn "${g.ten}"?`)) return;
     setDs((x) => x.map((y) => (y.id === id ? { ...y, buoc_id: buocId } : y)));   // hiện ngay, lỗi thì tải lại
     try { await api.post(`/ban-ghi/${id}/chuyen-buoc`, { buoc_id: buocId, ly_do: ly }); setLoi(''); } catch (e) { setLoi(loiCua(e)); }
     tai();
@@ -551,7 +554,7 @@ export default function ModulePage() {
             </div>
             </>
           )}
-          {che === 'list' && chon.length > 0 && <ThanhHangLoat chon={chon} nguoiDs={nguoiDs} buoc={buocKv} toiId={toiId} boChon={() => setChon([])}
+          {che === 'list' && chon.length > 0 && <ThanhHangLoat chon={chon} nguoiDs={nguoiDs} buoc={buocKv} toiId={toiId} hoiLyDo={hoiLyDo} boChon={() => setChon([])}
             xong={({ tb, loi: l }) => { setTbLoat(tb); setLoi(l); setChon([]); tai(); }} />}
 
           {che === 'lich' && <LichThang ds={loc_} tenBuoc={tenBuoc} onMo={moBg} />}
@@ -583,6 +586,7 @@ export default function ModulePage() {
       {tao && <TaoMoi module={module} congTyId={congTy.id} nguoiDs={nguoiDs} toiId={toiId} coTien={coTien} dong={() => setTao(false)}
         dsMo={ds} tenBuoc={tenBuoc} moThe={(id) => { setTao(false); moBg(id); }}
         xong={(id) => { setTao(false); tai(); moBg(id); }} />}
+      {hopLyDo}
       {mo && <ChiTietBanGhi id={mo} module={module} nguoiDs={nguoiDs} dong={() => moBg(null)} daDoi={tai} />}
     </div>
   );

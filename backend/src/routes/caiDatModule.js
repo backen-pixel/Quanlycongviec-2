@@ -1,5 +1,5 @@
 /**
- * Cài đặt module (CRM dùng trước): nguồn lead, hạn xử lý theo giai đoạn (054), trường tự thêm (075), bộ nhãn (076), người mặc định theo giai đoạn (120), mẫu việc theo giai đoạn (140). Giai đoạn vẫn đi qua /luong/module.
+ * Cài đặt module (CRM dùng trước): nguồn lead, hạn xử lý theo giai đoạn (054), trường tự thêm (075), bộ nhãn (076), người mặc định theo giai đoạn (120), mẫu việc theo giai đoạn (140), lý do thua (181). Giai đoạn vẫn đi qua /luong/module.
  * Đọc: thành viên HST (RLS); ghi: RPC chỉ quản trị HST (hàm SQL kiểm). Ở đây chỉ kiểm hình dạng dữ liệu.
  */
 const express = require('express');
@@ -167,7 +167,7 @@ router.put('/nguoi-mac-dinh', async (req, res) => {
 router.get('/viec-mau', async (req, res) => {
   const m = Uuid.safeParse(req.query.module_id);
   if (!m.success) return res.status(400).json({ loi: 'Thiếu module' });
-  const { data, error } = await req.db.from('module_viec_mau').select('id, ma_chuan, tieu_de, mo_ta, han_ngay, nguoi_lam_id, checklist, thu_tu')
+  const { data, error } = await req.db.from('module_viec_mau').select('id, ma_chuan, tieu_de, mo_ta, han_ngay, nguoi_lam_id, checklist, chan_chuyen, thu_tu')
     .eq('module_id', m.data).order('thu_tu');
   if (error) return traLoi(res, error);
   res.json(data);
@@ -181,6 +181,7 @@ const ViecMau = z.object({
   han_ngay: z.number().int().min(0).max(365, 'Hạn tối đa 365 ngày').nullable().optional(),
   nguoi_lam_id: Uuid.nullable().optional(),
   checklist: z.array(z.string().trim().min(1, 'Mục checklist trống').max(300)).max(50, 'Checklist tối đa 50 mục').optional(),
+  chan_chuyen: z.boolean().optional(),   // 180: việc phải xong mới chuyển tiếp / chốt được
 }).strict();
 const luuViecMau = async (req, res, id) => {
   const p = ViecMau.safeParse(req.body);
@@ -217,6 +218,28 @@ router.put('/phat-sinh-loai', async (req, res) => {
   const p = DsPhatSinhLoai.safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   const { error } = await req.db.rpc('luu_module_phat_sinh_loai', { p_module: p.data.module_id, p_ds: p.data.ds });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
+// ── Lý do thua / huỷ (181): danh mục gợi ý khi đưa thẻ vào cột huỷ; thay cả danh sách như loại phát sinh ──
+router.get('/ly-do', async (req, res) => {
+  const m = Uuid.safeParse(req.query.module_id);
+  if (!m.success) return res.status(400).json({ loi: 'Thiếu module' });
+  const { data, error } = await req.db.from('module_ly_do').select('id, ten, dang_dung, thu_tu').eq('module_id', m.data).order('thu_tu');
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+const DsLyDo = z.object({
+  module_id: Uuid,
+  ds: z.array(z.object({ id: Uuid.optional(), ten: z.string().trim().min(1, 'Nhập lý do').max(100), dang_dung: z.boolean().optional() }).strict())
+    .max(50, 'Tối đa 50 lý do'),
+});
+router.put('/ly-do', async (req, res) => {
+  const p = DsLyDo.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('luu_module_ly_do', { p_module: p.data.module_id, p_ds: p.data.ds });
   if (error) return traLoi(res, error);
   res.json({ ok: true });
 });

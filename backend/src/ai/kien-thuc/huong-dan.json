@@ -108,7 +108,7 @@
       "buoc": ["Bấm Tạo mới", "Nhập tiêu đề (và giai đoạn đầu nếu cần)", "Bấm Tạo, rồi mở thẻ để điền thêm"] },
     { "ma": "chuyen_giai_doan", "module": true, "viec": "Chuyển giai đoạn / chốt / huỷ việc trong {ten}", "tu_khoa": ["chuyển giai đoạn", "kéo thẻ", "chốt", "thắng", "huỷ việc", "đổi trạng thái", "kanban"],
       "duong_dan": "/modules/{ma}?view=kanban", "menu": "App Hub → {ten} → Bảng Kanban", "quyen": "{ma}.chuyen_buoc",
-      "buoc": ["Kéo thẻ sang cột giai đoạn khác", "Hoặc mở thẻ và bấm giai đoạn trên thanh giai đoạn", "Huỷ phải ghi lý do"] },
+      "buoc": ["Kéo thẻ sang cột giai đoạn khác (kéo lùi cột sẽ được hỏi lại)", "Hoặc mở thẻ và bấm giai đoạn trên thanh giai đoạn", "Thua / huỷ: chọn lý do trong danh mục hoặc gõ lý do khác (quản trị sửa danh mục ở Cài đặt → Lý do thua)", "Không chuyển tiếp / chốt được khi thẻ còn việc có nhãn Chặn chưa xong: làm xong việc đó trong khối Việc (quản trị đặt việc chặn ở Cài đặt → Mẫu việc)"] },
     { "ma": "phan_cong_hang_loat", "module": true, "viec": "Giao việc / chuyển giai đoạn / đặt hạn cho nhiều thẻ một lúc trong {ten}",
       "tu_khoa": ["phân công hàng loạt", "giao nhiều", "chọn nhiều", "hàng loạt", "chia lead", "giao người phụ trách", "thêm người tham gia", "đặt hạn nhiều"],
       "duong_dan": "/modules/{ma}?view=list", "menu": "App Hub → {ten} → Danh sách", "nut": "giao-hang-loat", "quyen": "{ma}.sua",
