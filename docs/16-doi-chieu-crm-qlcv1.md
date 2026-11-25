@@ -27,6 +27,18 @@ Chỗ hở gom thành sáu nhóm:
 | IV. Danh sách & Kanban | Chọn cột, xuất CSV, cột số ngày ở giai đoạn và lý do kết thúc; Kanban không tải thẻ đã đóng; báo trùng khi tạo thẻ | 195–199 |
 | V. Báo cáo & KPI | Kỳ có sẵn thêm Hôm nay / Tuần / Năm, giữ kỳ trên URL; xuất CSV mọi tab; drill bảng tổ chức; so với kỳ trước; khoá kỳ KPI; sổ điểm KPI trên thẻ | 200–204 |
 
+## Trạng thái 25/11/2026 — đã gộp vào `viec/pkmax-bit`, đã áp DB dev
+
+Migration 180–183, 185–189, 190–192, 195, 200–202 (184, 193–194, 196–199, 203–204 bỏ trống). 48/48 test SQL từ 046 đạt, backend 126/126, build xanh, đã mở trên trình duyệt (Kanban, Danh sách, chi tiết thẻ, tờ in hoá đơn, Khách hàng, KPI, Theo dõi, Việc của tôi, Cài đặt Lý do thua; 375px không tràn ngang).
+
+| Nhánh | Còn hở |
+|---|---|
+| I | đường tự chuyển sang 'thang' không qua `chuyen_buoc` (037/110) không kiểm việc chặn; cột tự chuyển pipeline chỉ kiểm bước đầu; HST tạo sau 181 chưa có lý do mẫu; hỏi kéo lùi dùng `window.confirm` |
+| II | nhắc hạn gọi 5 phút một lần, mỗi mốc nhắc một lần (không nhắc lại hằng ngày); phân công hàng loạt gửi mỗi thẻ một thông báo; `nv_xem_ban_ghi` chép luật `pham_vi_ban_ghi` — sửa hàm kia phải sửa cả hàm này; tích xong ở Việc của tôi cần quyền sửa thẻ |
+| III | xoá báo giá nháp số lớn nhất thì số đó có thể dùng lại; ghi chú / điều khoản để trống khi chuyển thì giữ của chứng từ gốc; hoá đơn từ phát sinh không có chiết khấu tổng |
+| IV | báo trùng chỉ so trên thẻ đang tải của module; tab Khách vẫn tải mọi thẻ khách; SĐT trong CSV mở bằng Excel có thể mất số 0 |
+| V | "kỳ trước" = cùng số ngày lùi lại, không phải tháng lịch; tab đang mở của Báo cáo chưa nằm trên URL |
+
 ## Để sau — cần quyết định
 
 - **Quy cách, kích thước, giá vốn trên dòng hàng** (báo giá tủ bếp): cần anh Hùng chọn phạm vi.
