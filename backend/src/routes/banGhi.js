@@ -17,15 +17,30 @@ router.get('/module', async (req, res) => {
   if (c.error) return traLoi(res, c.error);
   if (!c.data) return res.status(404).json({ loi: 'Không tìm thấy công ty' });
   const hoi = (cot) => req.db.from('module')
-    .select(`id, ma, ten, mo_ta, mau, thu_tu${cot}, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong, nhom, chuyen_sang), cong_ty_module!inner(cong_ty_id)`)
+    .select(`id, ma, ten, mo_ta, mau, thu_tu${cot}, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong, nhom, chuyen_sang, pipeline_id, ma_chuan),
+      pipeline:module_pipeline!module_pipeline_module_id_he_sinh_thai_id_fkey(id, ten, cong_ty_id, khu_vuc_id, dang_hoat_dong), cong_ty_module!inner(cong_ty_id)`)
     .eq('he_sinh_thai_id', c.data.he_sinh_thai_id).eq('dang_hoat_dong', true).eq('cong_ty_module.cong_ty_id', ct.data)
     .order('thu_tu').order('ten');
   let { data, error } = await hoi(', chuc_nang');
   // shortcut: DB chưa áp 029 (thiếu cột chuc_nang) thì trả như cũ — bỏ khi mọi DB đã qua 029
   if (error?.code === '42703') ({ data, error } = await hoi(''));
   if (error) return traLoi(res, error);
-  res.json(data.map(({ cong_ty_module: _, ...m }) => ({ ...m, buoc: m.buoc.filter((b) => b.dang_hoat_dong).sort((a, b) => a.thu_tu - b.thu_tu) })));
+  res.json(data.map(({ cong_ty_module: _, pipeline, ...m }) => {
+    const pl = pipelineCuaCongTy(pipeline, ct.data);
+    const co = new Set(pl.map((p) => p.id));
+    return { ...m, pipeline: pl, buoc: m.buoc.filter((b) => b.dang_hoat_dong && co.has(b.pipeline_id)).sort((a, b) => a.thu_tu - b.thu_tu) };
+  }));
 });
+
+/** Pipeline công ty dùng (110): riêng của công ty / khu vực + pipeline "chung" (của công ty nếu có, không thì mặc định HST).
+ *  Chung đứng đầu. Bước của pipeline khác (công ty khác) không trả về. */
+function pipelineCuaCongTy(ds, congTyId) {
+  const dung = ds.filter((p) => p.dang_hoat_dong && (!p.cong_ty_id || p.cong_ty_id === congTyId));
+  const chung = dung.find((p) => p.cong_ty_id && !p.khu_vuc_id) || dung.find((p) => !p.cong_ty_id);
+  return [chung, ...dung.filter((p) => p.khu_vuc_id).sort((a, b) => a.ten.localeCompare(b.ten, 'vi'))]
+    .filter(Boolean).map(({ id, ten, khu_vuc_id }) => ({ id, ten, khu_vuc_id }));
+}
+router.pipelineCuaCongTy = pipelineCuaCongTy;
 
 // Người chọn được làm phụ trách / tham gia: đồng nghiệp mình xem được (RLS nhan_vien.xem) còn làm việc ở công ty.
 router.get('/nguoi', async (req, res) => {

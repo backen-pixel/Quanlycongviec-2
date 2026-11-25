@@ -31,13 +31,56 @@ router.put('/nguon', async (req, res) => {
   res.json({ ok: true });
 });
 
+// Giai đoạn của MỘT pipeline (110): ?pipeline_id=…, không có thì pipeline mặc định của module — không bao giờ trộn nhiều pipeline.
 router.get('/han', async (req, res) => {
+  const p = z.object({ module_id: Uuid, pipeline_id: Uuid.optional() }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu module' });
+  let q = req.db.from('module_buoc').select('id, ten, loai, thu_tu, han_ngay, nhom, chuyen_sang, ma_chuan, pipeline:module_pipeline!inner(id, cong_ty_id)')
+    .eq('module_id', p.data.module_id).eq('dang_hoat_dong', true).order('thu_tu');
+  q = p.data.pipeline_id ? q.eq('pipeline_id', p.data.pipeline_id) : q.is('pipeline.cong_ty_id', null);
+  const { data, error } = await q;
+  if (error) return traLoi(res, error);
+  res.json(data.map(({ pipeline: _, ...b }) => b));
+});
+
+// ── Pipeline theo công ty / khu vực (110): danh sách; tạo = chép pipeline đang áp cho chỗ đó; sửa giai đoạn của một pipeline ──
+router.get('/pipeline', async (req, res) => {
   const m = Uuid.safeParse(req.query.module_id);
   if (!m.success) return res.status(400).json({ loi: 'Thiếu module' });
-  const { data, error } = await req.db.from('module_buoc').select('id, ten, loai, thu_tu, han_ngay, nhom, chuyen_sang')
-    .eq('module_id', m.data).eq('dang_hoat_dong', true).order('thu_tu');
+  const { data, error } = await req.db.from('module_pipeline')
+    .select('id, ten, cong_ty_id, khu_vuc_id, cong_ty:cong_ty(ten), khu_vuc:khu_vuc(ten)').eq('module_id', m.data).eq('dang_hoat_dong', true);
   if (error) return traLoi(res, error);
-  res.json(data);
+  const ds = data.map(({ cong_ty: c, khu_vuc: k, ...p }) => ({ ...p, cong_ty_ten: c?.ten || null, khu_vuc_ten: k?.ten || null }));
+  // mặc định trước, rồi theo công ty, chung công ty trước khu vực
+  ds.sort((a, b) => (!!a.cong_ty_id - !!b.cong_ty_id) || (a.cong_ty_ten || '').localeCompare(b.cong_ty_ten || '', 'vi')
+    || (!!a.khu_vuc_id - !!b.khu_vuc_id) || (a.khu_vuc_ten || '').localeCompare(b.khu_vuc_ten || '', 'vi'));
+  res.json(ds);
+});
+
+router.post('/pipeline', async (req, res) => {
+  const p = z.object({ module_id: Uuid, cong_ty_id: Uuid, khu_vuc_id: Uuid.nullable().optional(), ten: z.string().trim().max(120).optional() })
+    .strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const d = p.data;
+  const { data, error } = await req.db.rpc('tao_pipeline', { p_module: d.module_id, p_cong_ty: d.cong_ty_id, p_khu_vuc: d.khu_vuc_id ?? null, p_ten: d.ten || null });
+  if (error) return traLoi(res, error);
+  res.status(201).json({ id: data });
+});
+
+const BuocPipeline = z.object({
+  ten: z.string().trim().max(120).optional(),
+  buoc: z.array(z.object({ id: Uuid.optional(), ten: z.string().trim().min(1, 'Nhập tên giai đoạn').max(120),
+    loai: z.enum(['bat_dau', 'thuong', 'thang', 'huy']), nhom: z.enum(['lead', 'deal', 'khach']).nullable().optional(),
+    chuyen_sang: z.enum(['deal', 'khach']).nullable().optional(),
+    ma_chuan: z.string().regex(/^[a-z0-9_]{1,40}$/, 'Mã chuẩn chỉ gồm chữ thường a–z, số và _ (tối đa 40)').optional() }).strict()).min(1).max(30),
+}).strict();
+router.put('/pipeline/:id', async (req, res) => {
+  if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });
+  const p = BuocPipeline.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('luu_pipeline', { p_pipeline: req.params.id, p_ten: p.data.ten || null, p_buoc: p.data.buoc });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
 });
 
 const DsHan = z.object({
