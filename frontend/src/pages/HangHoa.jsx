@@ -103,7 +103,7 @@ export default function HangHoa() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[720px] text-left text-[13px]">
-                <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase text-slate-500">
+                <thead className="border-b border-slate-200 bg-slate-50/80 whitespace-nowrap text-[11px] font-semibold uppercase text-slate-500">
                   <tr>
                     <th className="sticky left-0 bg-slate-50 px-4 py-3">Mã</th><th className="px-4 py-3">Tên hàng</th><th className="px-4 py-3">Nhóm</th>
                     <th className="px-4 py-3">Đơn vị</th><th className="px-4 py-3 text-right">Giá bán</th><th className="px-4 py-3">Phạm vi</th>
@@ -116,11 +116,11 @@ export default function HangHoa() {
                     const duocSua = h.cong_ty_id ? ghiRieng : ghiChung;
                     return (
                       <tr key={h.id} className={h.dang_dung ? 'hover:bg-slate-50' : 'text-slate-500 hover:bg-slate-50'}>
-                        <td className="sticky left-0 bg-white px-4 py-3 font-mono font-semibold text-navy-800">{h.ma}</td>
+                        <td className="sticky left-0 whitespace-nowrap bg-white px-4 py-3 font-mono font-semibold text-navy-800">{h.ma}</td>
                         <td className="px-4 py-3"><span className="block font-semibold">{h.ten}</span>{h.mo_ta && <span className="block max-w-[28rem] truncate text-xs text-slate-500">{h.mo_ta}</span>}</td>
                         <td className="px-4 py-3">{h.nhom?.ten || '—'}</td>
                         <td className="px-4 py-3">{h.don_vi}</td>
-                        <td className="so px-4 py-3 text-right">{tienVN(h.gia_ban)}</td>
+                        <td className="so whitespace-nowrap px-4 py-3 text-right">{tienVN(h.gia_ban)}</td>
                         <td className="px-4 py-3"><Nhan mau={h.cong_ty_id ? 'lam' : 'xam'}>{h.cong_ty_id ? 'Riêng' : 'Chung'}</Nhan></td>
                         <td className="px-4 py-3"><Nhan mau={h.dang_dung ? 'xanh' : 'xam'}>{h.dang_dung ? 'Đang dùng' : 'Ngừng'}</Nhan></td>
                         <td className="px-2 py-1">{duocSua && (
@@ -138,7 +138,7 @@ export default function HangHoa() {
         </div>
       )}
 
-      {sua && <SuaHang hang={sua} hst={hst} congTy={congTy} ghiChung={ghiChung} ghiRieng={ghiRieng} dsNhom={dsNhom} dong={() => setSua(null)}
+      {sua && <SuaHang hang={sua} hst={hst} congTy={congTy} ghiChung={ghiChung} ghiRieng={ghiRieng} dsNhom={dsNhom} ds={ds} dong={() => setSua(null)}
         xong={() => xong(sua.id ? `Đã lưu ${sua.ma}.` : 'Đã thêm hàng.')} />}
       {moNhap && <NhapHang hst={hst} congTy={congTy} ghiChung={ghiChung} dong={() => setMoNhap(false)}
         xong={(n) => { setMoNhap(false); xong(`Đã nhập ${n} dòng hàng.`); }} />}
@@ -157,7 +157,7 @@ function ChonPhamVi({ value, onChange, ghiChung, congTy }) {
   );
 }
 
-function SuaHang({ hang, hst, congTy, ghiChung, dsNhom, dong, xong }) {
+function SuaHang({ hang, hst, congTy, ghiChung, dsNhom, ds, dong, xong }) {
   const moi = !hang.id;
   const [f, setF] = useState({ ma: hang.ma || '', ten: hang.ten || '', nhom: hang.nhom?.ten || '', don_vi: hang.don_vi || 'cái',
     gia_ban: hang.gia_ban ?? '', mo_ta: hang.mo_ta || '', dang_dung: hang.dang_dung ?? true });
@@ -168,10 +168,13 @@ function SuaHang({ hang, hst, congTy, ghiChung, dsNhom, dong, xong }) {
 
   async function luu(e) {
     e.preventDefault();
+    const ctId = phamVi === 'chung' ? null : congTy.id;
+    // Thêm: RPC nhập theo mã sẽ ghi đè hàng cũ cùng mã — chặn ở đây, ghi đè chỉ dành cho nhập file
+    if (moi && ds?.some((h) => h.cong_ty_id === ctId && h.ma.toLowerCase() === f.ma.trim().toLowerCase())) return setLoi(`Mã ${f.ma.trim()} đã có trong phạm vi này. Sửa hàng đó thay vì thêm mới.`);
     setDangGui(true); setLoi('');
     const dongHang = { ...f, gia_ban: f.gia_ban === '' ? 0 : Number(f.gia_ban), ...(moi ? {} : { id: hang.id }) };
     try {
-      await api.put('/hang-hoa', { he_sinh_thai_id: hst, cong_ty_id: phamVi === 'chung' ? null : congTy.id, ds: [dongHang] });
+      await api.put('/hang-hoa', { he_sinh_thai_id: hst, cong_ty_id: ctId, ds: [dongHang] });
       xong();
     } catch (er) { setLoi(loiCua(er)); setDangGui(false); }
   }
@@ -184,7 +187,7 @@ function SuaHang({ hang, hst, congTy, ghiChung, dsNhom, dong, xong }) {
         {moi && <ChonPhamVi value={phamVi} onChange={setPhamVi} ghiChung={ghiChung} congTy={congTy} />}
         <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
           <label className="block"><span className="nhan-truong">Mã *</span>
-            <input value={f.ma} onChange={dat('ma')} required maxLength={50} pattern="[A-Za-z0-9._/\-]+" title="Chữ không dấu, số và . _ / -" className="o-nhap font-mono" /></label>
+            <input value={f.ma} onChange={dat('ma')} required maxLength={50} pattern="[A-Za-z0-9._\/\-]+" title="Chữ không dấu, số và . _ / -" className="o-nhap font-mono" /></label>
           <label className="block"><span className="nhan-truong">Tên hàng *</span><input value={f.ten} onChange={dat('ten')} required maxLength={255} className="o-nhap" /></label>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
