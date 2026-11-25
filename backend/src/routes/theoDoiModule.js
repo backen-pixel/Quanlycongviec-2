@@ -1,5 +1,6 @@
 /**
- * Theo dõi module (CRM dùng trước, phiên E docs/14 #6): hạn theo giai đoạn (082), chăm sóc sau bán (081), ghim thẻ (080).
+ * Theo dõi module (CRM dùng trước, phiên E docs/14 #6): hạn theo giai đoạn (082), chăm sóc sau bán (081), ghim thẻ (080),
+ * nhắc người phụ trách (186), việc của tôi (189).
  * Quyền do hàm SQL kiểm (xem thẻ / quản trị HST); ở đây chỉ kiểm hình dạng dữ liệu.
  */
 const express = require('express');
@@ -55,6 +56,25 @@ router.put('/ghim/:id', async (req, res) => {
   const { error } = await req.db.rpc('ghim_ban_ghi', { p_id: id.data, p_ghim: p.data.ghim });
   if (error) return traLoi(res, error);
   res.json({ ok: true });
+});
+
+// Nút "Nhắc" ở Theo dõi hạn (186): hàm SQL kiểm quyền xem từng thẻ
+const Nhac = z.object({ ids: z.array(Uuid).min(1, 'Chọn ít nhất một thẻ').max(100, 'Nhắc tối đa 100 thẻ một lần') }).strict();
+router.post('/nhac', async (req, res) => {
+  const p = Nhac.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('nhac_the', { p_ids: [...new Set(p.data.ids)] });
+  if (error) return traLoi(res, error);
+  res.json({ so: data });
+});
+
+// Việc của tôi (189): việc chưa xong tôi làm, trên thẻ còn mở của công ty đang chọn
+router.get('/viec-cua-toi', async (req, res) => {
+  const p = z.object({ cong_ty_id: Uuid }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty' });
+  const { data, error } = await req.db.rpc('viec_cua_toi', { p_cong_ty: p.data.cong_ty_id });
+  if (error) return traLoi(res, error);
+  res.json(data);
 });
 
 module.exports = router;

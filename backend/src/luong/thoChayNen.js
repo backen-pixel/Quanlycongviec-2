@@ -23,11 +23,22 @@ function taoGuiEmail(env = process.env) {
 // DB (025) còn tạo link kiểu cũ /m/<module>?mo=<id> → đổi sang đường tiếng Anh trước khi gửi email
 const duongMoi = (d) => String(d || '').replace(/^\/m\/([^?]*)\?mo=/, '/modules/$1?record=').replace(/^\/m\//, '/modules/');
 
+const NHAC_MOI_MS = 5 * 60 * 1000;
+const nhacLuc = new WeakMap(); // lần gọi nhắc hạn gần nhất, theo client DB
+
 async function chayMotLuot({ db, guiEmail, appUrl }) {
   // Báo cáo hằng ngày (027): tới giờ chốt của mẫu thì điền số tự động — lỗi ở đây không chặn phần quy trình
   const bcn = await db.rpc('bcn_chot_den_han');
   if (bcn.error) console.error('Thợ chạy nền: chốt báo cáo ngày lỗi:', bcn.error.message);
   else if (bcn.data) console.log(`Thợ chạy nền: đã chốt ${bcn.data} phiếu báo cáo ngày`);
+
+  // Tự nhắc hạn thẻ CRM / việc / chăm sóc (185): hàm quét cả kho thẻ nên chỉ gọi 5 phút một lần; tự chống gửi trùng; lỗi không chặn phần sau
+  if (Date.now() - (nhacLuc.get(db) || 0) >= NHAC_MOI_MS) {
+    nhacLuc.set(db, Date.now());
+    const nhac = await db.rpc('nhac_han_crm');
+    if (nhac.error) console.error('Thợ chạy nền: nhắc hạn lỗi:', nhac.error.message);
+    else if (nhac.data) console.log(`Thợ chạy nền: đã gửi ${nhac.data} lời nhắc hạn`);
+  }
 
   // Tin từ Facebook / Zalo (030) — lỗi ở đây cũng không chặn phần quy trình
   try { await xuLyTinVao({ db }); } catch (e) { console.error('Thợ chạy nền: tin vào lỗi:', e.message); }

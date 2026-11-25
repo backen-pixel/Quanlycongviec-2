@@ -1,12 +1,12 @@
 /**
  * Theo dõi của một module (CRM dùng trước, docs/14 #6): tab Hạn — thẻ quá hạn / sắp hạn theo giai đoạn, nhóm theo người phụ trách (082);
  * tab Chăm sóc — thẻ ở pipeline Khách lâu chưa có hoạt động, đánh dấu "đã chăm sóc" (081). Như CrmSlaWatchlistPage / CrmFollowUpCarePage QLCV1.
- * Chưa gửi nhắc tự động. Mở thẻ: sang trang module (?record=).
+ * Nhắc: chọn thẻ → báo người phụ trách (186); thợ chạy nền còn tự nhắc hạn / chăm sóc, mỗi mốc một lần (185). Mở thẻ: sang trang module (?record=).
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { AlarmClock, CheckCircle2, HeartHandshake, Loader2 } from 'lucide-react';
+import { AlarmClock, BellRing, CheckCircle2, HeartHandshake, Loader2 } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { chuCaiDau, gioNgayVN, ngayCuaLuc, ngayVN } from '../lib/dinhDang';
@@ -81,6 +81,17 @@ function TabHan({ ma, congTyId, module }) {
   const [sap, setSap] = useState(7);
   const [loc, setLoc] = useState({ loai: '', nguoi: '', pipeline: '', buoc: '' });
   const [d, loi] = useTai('/theo-doi-module/han', { cong_ty_id: congTyId, module_id: module.id, sap });
+  const [chon, setChon] = useState(() => new Set());   // id thẻ đã chọn để nhắc (chỉ thẻ đã giao)
+  const [nhac, setNhac] = useState({ dang: false, loi: '', xong: '' });
+  const doiChon = (ids, co) => setChon((c) => { const x = new Set(c); ids.forEach((i) => (co ? x.add(i) : x.delete(i))); return x; });
+  async function guiNhac() {
+    setNhac({ dang: true, loi: '', xong: '' });
+    try {
+      const r = await api.post('/theo-doi-module/nhac', { ids: [...chon] });
+      setNhac({ dang: false, loi: '', xong: r.data.so ? `Đã gửi ${r.data.so} lời nhắc tới người phụ trách.` : 'Không gửi lời nhắc nào — các thẻ đã chọn do chính bạn phụ trách.' });
+      setChon(new Set());
+    } catch (e) { setNhac({ dang: false, loi: loiCua(e), xong: '' }); }
+  }
   const coPipeline = module.buoc.some((g) => g.nhom);
   const datLoc = (x) => setLoc((l) => ({ ...l, ...x }));
   const ds = useMemo(() => (d || []).filter((b) => (!loc.loai || (loc.loai === 'qua_han' ? b.tre > 0 : b.tre <= 0))
@@ -118,7 +129,12 @@ function TabHan({ ma, congTyId, module }) {
             </div>
           </div>
         </HopLoc>
+        <button onClick={guiNhac} disabled={!chon.size || nhac.dang} className="nut nut-chinh ml-auto" title="Gửi thông báo cho người phụ trách các thẻ đã chọn">
+          {nhac.dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <BellRing className="size-4" aria-hidden />}
+          Nhắc{chon.size > 0 && <span className="so">({chon.size})</span>}</button>
       </div>
+      {nhac.xong && <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-[13px] text-emerald-700">{nhac.xong}</p>}
+      <BaoLoi>{nhac.loi}</BaoLoi>
       {d === false && <BaoLoi>{loi}</BaoLoi>}
       {d === null && <div className="h-72 animate-pulse rounded-2xl bg-slate-100" />}
       {d && (
@@ -133,15 +149,20 @@ function TabHan({ ma, congTyId, module }) {
           {/* nhóm theo người phụ trách (082) như cũ; viền trái đỏ khi nhóm có thẻ quá hạn, vàng khi chỉ sắp hạn (màu nhóm của bản vẽ 09) */}
           {nhomNguoi(ds).map((n) => {
             const tre = n.ds.filter((b) => b.tre > 0).length;
+            const idNhom = n.k ? n.ds.map((b) => b.id) : [];
             return (
               <section key={n.k} className={clsx('the overflow-hidden border-l-4', tre ? '!border-l-rose-500' : '!border-l-amber-400')} aria-label={n.ten}>
                 <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-slate-100 bg-slate-50/60 px-5 py-3.5 text-[16px] font-semibold">
+                  {n.k && <input type="checkbox" className="size-4 accent-accent-600" aria-label={`Chọn mọi thẻ của ${n.ten}`}
+                    checked={idNhom.every((i) => chon.has(i))} onChange={(e) => doiChon(idNhom, e.target.checked)} />}
                   <span className={clsx(!n.k && 'text-amber-700')}>{n.ten}</span>
                   <span className="so text-[13px] font-normal text-slate-500">({n.ds.length} thẻ)</span>
                   {tre > 0 && <span className="so ml-auto text-[13px] font-medium text-rose-600">{tre} quá hạn</span>}</h3>
                 <ul className="divide-y divide-slate-100">
                   {n.ds.map((b) => (
                     <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3.5 hover:bg-accent-50/30">
+                      {n.k && <input type="checkbox" className="size-4 accent-accent-600" aria-label={`Chọn thẻ #${b.so} để nhắc`}
+                        checked={chon.has(b.id)} onChange={(e) => doiChon([b.id], e.target.checked)} />}
                       <div className="min-w-0 flex-1 basis-64">
                         <Link to={moThe(ma, b.id)} className="text-[14.5px] font-semibold text-slate-900 hover:text-accent-700 hover:underline">{b.tieu_de}</Link>
                         {b.uu_tien === 'cao' && <span className="ml-1.5 text-[11px] font-bold text-rose-600">Ưu tiên cao</span>}

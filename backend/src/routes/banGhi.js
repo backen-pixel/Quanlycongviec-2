@@ -144,11 +144,20 @@ router.post('/:id/chuyen-buoc', async (req, res) => {
 
 router.post('/:id/binh-luan', async (req, res) => {
   if (id404(req, res)) return;
-  const p = z.object({ noi_dung: z.string().trim().min(1, 'Nhập nội dung').max(5000) }).safeParse(req.body);
+  // nhac: id người được @nhắc (188) — hàm SQL bỏ người không xem được thẻ rồi gửi thông báo
+  const p = z.object({ noi_dung: z.string().trim().min(1, 'Nhập nội dung').max(5000), nhac: z.array(Uuid).max(20).default([]) }).safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
-  const { error } = await req.db.rpc('binh_luan_ban_ghi', { p_id: req.params.id, p_noi_dung: p.data.noi_dung });
+  const { error } = await req.db.rpc('binh_luan_ban_ghi', { p_id: req.params.id, p_noi_dung: p.data.noi_dung, p_nhac: p.data.nhac });
   if (error) return traLoi(res, error);
   res.status(201).json({ ok: true });
+});
+
+// Gợi ý khi gõ @ trong bình luận (188): người cùng công ty xem được thẻ, trừ mình
+router.get('/:id/nguoi-nhac', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('nguoi_nhac_ban_ghi', { p_id: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
 });
 
 router.put('/:id/nguoi', async (req, res) => {

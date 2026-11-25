@@ -12,7 +12,7 @@ test('theo dõi module: gọi đúng RPC, chặn dữ liệu sai', async (t) => 
   const goi = [];
   const app = express();
   app.use(express.json());
-  app.use((req, _r, next) => { req.db = { rpc: async (ten, p) => { goi.push([ten, p]); return { data: ten === 'danh_dau_cham_soc' ? 'id1' : [] }; } }; next(); });
+  app.use((req, _r, next) => { req.db = { rpc: async (ten, p) => { goi.push([ten, p]); return { data: ten === 'danh_dau_cham_soc' ? 'id1' : ten === 'nhac_the' ? 2 : [] }; } }; next(); });
   app.use('/t', theoDoi);
   const may = app.listen(0);
   t.after(() => may.close());
@@ -45,5 +45,15 @@ test('theo dõi module: gọi đúng RPC, chặn dữ liệu sai', async (t) => 
   const truoc = goi.length;
   assert.strictEqual((await gui('/ghim/khong-phai-uuid', 'PUT', { ghim: true })).status, 400);
   assert.strictEqual((await gui(`/ghim/${BG}`, 'PUT', { ghim: 'co' })).status, 400);
+  assert.strictEqual((await gui('/nhac', 'POST', { ids: [] })).status, 400);
+  assert.strictEqual((await gui('/nhac', 'POST', { ids: ['x'] })).status, 400);
+  assert.strictEqual((await gui('/nhac', 'POST', { ids: Array(101).fill(BG) })).status, 400);
+  assert.strictEqual((await fetch(`${url}/viec-cua-toi`)).status, 400);
   assert.strictEqual(goi.length, truoc, 'dữ liệu sai không gọi DB');
+
+  const n = await gui('/nhac', 'POST', { ids: [BG, BG, MD] });
+  assert.deepStrictEqual(await n.json(), { so: 2 });
+  assert.deepStrictEqual(goi.at(-1), ['nhac_the', { p_ids: [BG, MD] }], 'bỏ id trùng');
+  await fetch(`${url}/viec-cua-toi?cong_ty_id=${CT}`);
+  assert.deepStrictEqual(goi.at(-1), ['viec_cua_toi', { p_cong_ty: CT }]);
 });
