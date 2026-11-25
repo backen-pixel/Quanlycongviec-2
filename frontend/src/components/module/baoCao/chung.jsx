@@ -25,7 +25,7 @@ export const COT_CHI_SO = [
  * Bảng chỉ số theo dòng (người hoặc công ty). `onO(dong, khoa)` có thì ô số bấm được (dong = null là dòng tổng).
  * Giá trị chỉ hiện khi được xem tiền; thấy một phần thì ghi rõ.
  */
-export function BangChiSo({ nhanDau, ds, tong, xemTien, tienMotPhan, onO, avatar }) {
+export function BangChiSo({ nhanDau, ds, tong, xemTien, tienMotPhan, onO, onDong, avatar }) {
   const cot = COT_CHI_SO.filter(([k]) => k !== 'gia_tri' || xemTien);
   if (!ds.length) return <p className="py-10 text-center text-[13px] text-slate-500">Chưa có thẻ nào trong kỳ này. Đổi kỳ ở góc trên để xem kỳ khác.</p>;
   const o = (dong, k, bam) => {
@@ -48,7 +48,9 @@ export function BangChiSo({ nhanDau, ds, tong, xemTien, tienMotPhan, onO, avatar
           {ds.map((d) => (
             <tr key={d.id ?? 'trong'} className="hover:bg-accent-50/40">
               <td className={clsx('py-3 pr-3 font-medium', d.id == null && 'text-amber-700')}>
-                <span className="flex items-center gap-2.5">{avatar && d.id != null && <ChuCai chu={chuCaiDau(d.ten)} co="ti" />}{d.ten}</span></td>
+                {onDong && d.id != null
+                  ? <button type="button" onClick={() => onDong(d)} className="text-left font-semibold text-accent-700 hover:underline">{d.ten}</button>
+                  : <span className="flex items-center gap-2.5">{avatar && d.id != null && <ChuCai chu={chuCaiDau(d.ten)} co="ti" />}{d.ten}</span>}</td>
               {cot.map(([k, , bam]) => <td key={k} className="so px-3 py-3 text-right">{o(d, k, bam)}</td>)}
             </tr>
           ))}
@@ -92,7 +94,7 @@ export function BangThe({ ma, ds, them = [], onMo, trong = 'Không có thẻ nà
 }
 
 /** Hộp danh sách thẻ của một ô báo cáo (GET /bao-cao-module/the). `thamSo` giữ trong state của trang (không đổi giữa các lần vẽ). */
-export function DrillThe({ ma, thamSo, tieuDe, dong }) {
+export function DrillThe({ ma, thamSo, tieuDe, dong, onMo }) {
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
   useEffect(() => {
@@ -107,7 +109,7 @@ export function DrillThe({ ma, thamSo, tieuDe, dong }) {
       chan={<button type="button" onClick={dong} className="nut nut-phu">Đóng</button>}>
       {d === false && <BaoLoi>{loi}</BaoLoi>}
       {d === null && <div className="h-40 animate-pulse rounded-lg bg-slate-100" />}
-      {d && <BangThe ma={ma} ds={d.the} them={them} trong="Không có thẻ nào bạn được xem." />}
+      {d && <BangThe ma={ma} ds={d.the} them={them} onMo={onMo} trong="Không có thẻ nào bạn được xem." />}
     </HopThoai>
   );
 }

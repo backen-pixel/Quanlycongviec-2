@@ -13,8 +13,10 @@ import { BaoLoi, Nhan, TheSo } from '../../HuyHieu';
 import HopLoc from '../../HopLoc';
 import { Khoi } from '../Khoi';
 import { BangThe } from './chung';
+import { NutCsv, xuatCsv } from './BangNhom';
 
 const PHAN = ['dung_lau', 'deal_sap_han', 'chua_giao', 'chua_lien_he'];
+const TEN_PHAN = { dung_lau: 'Đứng lâu', deal_sap_han: 'Deal sắp / quá hạn', chua_giao: 'Chưa giao', chua_lien_he: 'Lead chưa liên hệ' };
 const MAC_DINH = { kv: '', nguoi: '', dung: 14, sap: 3, giaTri: '' };
 
 export default function BaoCaoRuiRo({ ma, moduleId, dsCongTy }) {
@@ -58,8 +60,17 @@ export default function BaoCaoRuiRo({ ma, moduleId, dsCongTy }) {
   const onMo = () => { if (ct !== congTy.id) chonCongTy(ct); };
   const tienDeal = (b) => (b.gia_tri != null ? <span className="font-semibold text-emerald-700">{tienGon(b.gia_tri)} đ</span> : '—');
 
+  const csv = () => xuatCsv({
+    tenFile: `bao-cao-${ma}-rui-ro-${homNay()}.csv`, nhanDau: 'Nhóm', ten: (b) => TEN_PHAN[b.phan],
+    ds: PHAN.flatMap((p) => ds[p].map((b) => ({ ...b, phan: p }))),
+    cot: [['so', 'Số'], ['tieu_de', 'Thẻ'], ['khu_vuc', 'Khu vực'], ['buoc', 'Giai đoạn'], ['phu_trach', 'Phụ trách'],
+      [(b) => (b.tao_luc ? ngayCuaLuc(b.tao_luc) : ''), 'Tạo ngày'], ['so_ngay', 'Ngày ở giai đoạn'], [(b) => (b.han ? ngayVN(b.han) : ''), 'Hạn'],
+      ...(d?.xem_tien ? [['gia_tri', 'Giá trị']] : [])],
+  });
+
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-2">
       <HopLoc khoa="bao-cao-rui-ro" tieuDe="Bộ lọc" chip={chip} onXoa={() => { setCt(congTy.id); setLoc(MAC_DINH); }}>
         {dsCongTy.length > 1 && (
           <label className="block"><span className="nhan-truong">Công ty</span>
@@ -87,6 +98,8 @@ export default function BaoCaoRuiRo({ ma, moduleId, dsCongTy }) {
             <input type="number" min={0} step={1000000} className="o-nhap so w-full" placeholder="Mọi giá trị" value={loc.giaTri} onChange={(e) => datLoc({ giaTri: e.target.value })} /></label>)}
         <p className="text-xs text-slate-500">Giai đoạn có đặt hạn (Cài đặt → Giai đoạn) dùng hạn đó; giai đoạn không đặt hạn dùng số ngày đứng yên ở trên.</p>
       </HopLoc>
+      {d && <NutCsv disabled={!PHAN.some((p) => ds[p].length)} onClick={csv} />}
+      </div>
 
       {d === false && <BaoLoi>{loi}</BaoLoi>}
       {d === null && <div className="h-72 animate-pulse rounded-2xl bg-slate-100" />}

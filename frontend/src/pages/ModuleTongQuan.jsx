@@ -2,14 +2,13 @@
  * Trang Tổng quan (dashboard) của một module — mục menu riêng như "Dashboard CRM" của QLCV1.
  * Dùng chung component TongQuan với kiểu xem Tổng quan trên trang module (047); thêm chọn kỳ (052) — số của kỳ và chênh lệch với kỳ trước.
  */
-import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Columns3 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { useModules } from '../lib/module';
 import { BaoLoi, DauTrang, Nhan } from '../components/HuyHieu';
 import TongQuan from '../components/module/TongQuan';
-import ChonKy, { kyMacDinh } from '../components/module/ChonKy';
+import ChonKy, { useKyUrl } from '../components/module/ChonKy';
 
 export default function ModuleTongQuan() {
   const { ma } = useParams();
@@ -17,7 +16,7 @@ export default function ModuleTongQuan() {
   const { congTy, coQuyen } = useAuth();
   const dsModule = useModules(congTy?.id);
   const module = dsModule?.find((m) => m.ma === ma);
-  const [ky, setKy] = useState(kyMacDinh);
+  const [ky, setKy] = useKyUrl();
   if (dsModule && !module) return <Navigate to="/dashboard" replace />;
   if (!module) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
   if (!coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem module {module.ten}.</BaoLoi></div>;

@@ -10,6 +10,7 @@ import { tienGon } from '../../../lib/module';
 import { BaoLoi, TheSo } from '../../HuyHieu';
 import { Khoi } from '../Khoi';
 import { BangChiSo, COT_CHI_SO, DrillThe } from './chung';
+import { NutCsv, xuatCsv } from './BangNhom';
 
 export default function BaoCaoNhanVien({ ma, congTyId, moduleId, ky }) {
   const [d, setD] = useState(null);
@@ -43,6 +44,8 @@ export default function BaoCaoNhanVien({ ma, congTyId, moduleId, ky }) {
           phu={t.ti_le_khach != null ? `Deal → Khách ${t.ti_le_khach}%` : null} phuMau="text-slate-500" />
       </div>
       <Khoi tieuDe="Nhân viên Lead / Deal" phu="Bấm một số để xem danh sách thẻ"
+        phai={<NutCsv disabled={!d.nguoi.length} onClick={() => xuatCsv({ tenFile: `bao-cao-${ma}-nhan-vien-${ky.tu}-${ky.den}.csv`, nhanDau: 'Nhân viên',
+          ds: d.nguoi, tong: t, cot: COT_CHI_SO.filter(([k]) => k !== 'gia_tri' || d.xem_tien) })} />}
         chan={<span>Người = người đang phụ trách thẻ. Tỉ lệ tính trên lead nhận trong kỳ (đã lên Deal / Khách tới nay).</span>}>
         <BangChiSo nhanDau="Nhân viên" ds={d.nguoi} tong={t} xemTien={d.xem_tien} tienMotPhan={d.tien_mot_phan} onO={moO} avatar />
       </Khoi>

@@ -13,7 +13,8 @@ import { BaoLoi, DauTrang, Nhan, TheSo } from '../components/HuyHieu';
 import { CotNgang, CotNgay } from '../components/BieuDoCot';
 import { Khoi } from '../components/module/Khoi';
 import { gioNgayVN } from '../lib/dinhDang';
-import ChonKy, { kyMacDinh } from '../components/module/ChonKy';
+import ChonKy, { kyTruoc, useKyUrl } from '../components/module/ChonKy';
+import { lech } from '../components/module/TongQuan';
 import BangNhom, { tenNguon, xuatCsv } from '../components/module/baoCao/BangNhom';
 import BaoCaoNhanVien from '../components/module/baoCao/BaoCaoNhanVien';
 import BaoCaoRuiRo from '../components/module/baoCao/BaoCaoRuiRo';
@@ -29,7 +30,7 @@ export default function ModuleBaoCao() {
   const { congTy, coQuyen, toi } = useAuth();
   const dsModule = useModules(congTy?.id);
   const module = dsModule?.find((m) => m.ma === ma);
-  const [ky, setKy] = useState(kyMacDinh);
+  const [ky, setKy] = useKyUrl();
   const [tab, setTab] = useState('theo_nguoi');
   const [man, setMan] = useState('tong_hop');
   const [d, setD] = useState(null);
@@ -40,8 +41,10 @@ export default function ModuleBaoCao() {
     if (!congTy?.id || !module?.id || !kyHopLe || man !== 'tong_hop') return undefined;
     let bo = false;
     setD(null); setLoi('');
-    api.get('/bao-cao-module', { params: { cong_ty_id: congTy.id, module_id: module.id, tu: ky.tu, den: ky.den } })
-      .then((r) => { if (!bo) setD({ ...r.data, luc_tai: new Date() }); }).catch((e) => { if (!bo) { setD(false); setLoi(loiCua(e)); } });
+    const lay = (k) => api.get('/bao-cao-module', { params: { cong_ty_id: congTy.id, module_id: module.id, tu: k.tu, den: k.den } });
+    // kỳ liền trước (cùng số ngày) chỉ để hiện chênh lệch — lỗi thì bỏ qua, không chặn số kỳ này
+    Promise.all([lay(ky), lay(kyTruoc(ky)).then((r) => r.data.tong).catch(() => null)])
+      .then(([r, truoc]) => { if (!bo) setD({ ...r.data, truoc, luc_tai: new Date() }); }).catch((e) => { if (!bo) { setD(false); setLoi(loiCua(e)); } });
     return () => { bo = true; };
   }, [congTy?.id, module?.id, ky.tu, ky.den, kyHopLe, man]);
 
@@ -56,6 +59,12 @@ export default function ModuleBaoCao() {
   const ds = d ? (d[tab] || []).map((x) => (tab === 'theo_nguon' ? { ...x, ten: tenNguon(x.ten) } : x)) : [];
   // chỉ thấy tiền một phần thẻ (vd quản lý: tiền của mình, thẻ của cả nhóm) → ghi rõ, không để tưởng là tổng đủ
   const tien = (v) => (d?.xem_tien && v != null ? `${tienGon(v)} đ${d.tien_mot_phan ? ' (một phần)' : ''}` : null);
+  // dòng phụ của ô số: chữ cũ (nếu có) + chênh lệch so với kỳ liền trước (chữ + mũi tên như trang Tổng quan)
+  const phuSoSanh = (k, cu, tuyChon, mauCu = 'text-slate-500') => {
+    const [l, m] = lech(d?.tong[k], d?.truoc?.[k], tuyChon);
+    if (!l && !cu) return null;
+    return <span className="flex flex-col gap-0.5">{cu && <span className={mauCu}>{cu}</span>}{l && <span className={m}>{l}</span>}</span>;
+  };
 
   return (
     <div className="p-4 md:p-8">
@@ -72,7 +81,7 @@ export default function ModuleBaoCao() {
       </div>
       {man !== 'tong_hop' && man !== 'rui_ro' && !kyHopLe && <BaoLoi>Chọn đủ từ ngày và đến ngày, từ ngày không sau đến ngày.</BaoLoi>}
       {man === 'nhan_vien' && kyHopLe && <BaoCaoNhanVien ma={ma} congTyId={congTy.id} moduleId={module.id} ky={ky} />}
-      {man === 'to_chuc' && kyHopLe && <BaoCaoToChuc moduleId={module.id} ky={ky} />}
+      {man === 'to_chuc' && kyHopLe && <BaoCaoToChuc ma={ma} moduleId={module.id} ky={ky} />}
       {man === 'rui_ro' && <BaoCaoRuiRo key={congTy.id} ma={ma} moduleId={module.id} dsCongTy={dsCongTy} />}
       {man === 'tong_hop' && <>
       {!kyHopLe && <BaoLoi>Chọn đủ từ ngày và đến ngày, từ ngày không sau đến ngày.</BaoLoi>}
@@ -86,10 +95,12 @@ export default function ModuleBaoCao() {
       {d && (
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            <TheSo nhan="Thẻ mới" so={d.tong.moi} icon={UserPlus} tong="lam" phu={`${d.tong.dang_mo} đang mở`} phuMau="text-slate-500" />
-            <TheSo nhan="Đã chốt" so={d.tong.chot} icon={CheckCircle2} tong="xanh" phu={tien(d.tong.gia_tri)} />
-            <TheSo nhan="Thua / huỷ" so={d.tong.thua} icon={XCircle} tong="do" phu={d.tong.qua_han ? `${d.tong.qua_han} quá hạn` : null} />
-            <TheSo nhan="Tỉ lệ chốt" so={d.tong.ti_le_chot ?? '—'} donVi={d.tong.ti_le_chot != null ? '%' : ''} icon={Percent} tong="tim" />
+            <TheSo nhan="Thẻ mới" so={d.tong.moi} icon={UserPlus} tong="lam" phu={phuSoSanh('moi', `${d.tong.dang_mo} đang mở`)} phuMau="text-slate-500" />
+            <TheSo nhan="Đã chốt" so={d.tong.chot} icon={CheckCircle2} tong="xanh" phu={phuSoSanh('chot', tien(d.tong.gia_tri), {}, 'text-emerald-600')} phuMau="text-slate-500" />
+            <TheSo nhan="Thua / huỷ" so={d.tong.thua} icon={XCircle} tong="do" phu={phuSoSanh('thua', d.tong.qua_han ? `${d.tong.qua_han} quá hạn` : null, { nguoc: true }, 'text-rose-600')}
+              phuMau="text-slate-500" />
+            <TheSo nhan="Tỉ lệ chốt" so={d.tong.ti_le_chot ?? '—'} donVi={d.tong.ti_le_chot != null ? '%' : ''} icon={Percent} tong="tim"
+              phu={phuSoSanh('ti_le_chot', null, { donVi: ' điểm' })} phuMau="text-slate-500" />
           </div>
 
           <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Nhóm báo cáo">

@@ -15,6 +15,7 @@ import { ChiaLead, KhoiHoiThoai, KhoiKhach } from './KhoiKhach';
 import KhoiChungTu from './khoi/KhoiChungTu';
 import KhoiGiaoCheo from './khoi/KhoiGiaoCheo';
 import KhoiHanhTrinh from './khoi/KhoiHanhTrinh';
+import KhoiKpi from './khoi/KhoiKpi';
 import KhoiTruong from './KhoiTruong';
 import KhoiTep from './khoi/KhoiTep';
 import KhoiViec from './khoi/KhoiViec';
@@ -282,6 +283,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                 <KhoiGiaoCheo the={d} module={module} nguoiDs={nguoiDs} xong={tai} />
                 <QuyTrinh d={d} goi={goi} dong={dong} />
                 <NhatKyQuyTrinh id={id} lanTai={d.cap_nhat_luc} />
+                <KhoiKpi id={id} lanTai={d.cap_nhat_luc} />
               </section>
 
               {/* cột phải: Khách hàng → Người tham gia → Dòng thời gian */}

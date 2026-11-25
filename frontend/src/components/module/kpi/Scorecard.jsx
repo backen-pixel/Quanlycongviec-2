@@ -9,6 +9,7 @@ import { TienDo } from './XepHang';
 import { Khoi } from '../Khoi';
 import { gioNgayVN } from '../../../lib/dinhDang';
 import { soDiem, TEN_SU_KIEN } from './kpi';
+import { NutCsv, xuatCsv } from '../baoCao/BangNhom';
 
 // ngày giờ theo docs/05 mục 7 (HH:mm dd/mm/yyyy), không dùng toLocaleString
 const gio = gioNgayVN;
@@ -70,7 +71,12 @@ export default function Scorecard({ congTy, module, thang, lan, nv, chonNguoi })
             </Khoi>
           </div>
           <section className="the p-5 sm:p-6">
-            <h2 className="mb-4 text-lg font-semibold">Sổ điểm <span className="text-xs font-normal text-slate-500">{d.dong.length} dòng gần nhất</span></h2>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold">Sổ điểm <span className="text-xs font-normal text-slate-500">{d.dong.length} dòng gần nhất</span></h2>
+              <NutCsv disabled={!d.dong.length} onClick={() => xuatCsv({ tenFile: `kpi-${module.ma}-phieu-diem-${thang}-${d.nguoi?.ten || nv}.csv`, nhanDau: 'Lúc',
+                ten: (x) => gio(x.luc), ds: d.dong,
+                cot: [[(x) => TEN_SU_KIEN[x.su_kien], 'Sự kiện'], ['buoc', 'Giai đoạn'], [(x) => (x.tieu_de ? `#${x.so} ${x.tieu_de}` : ''), 'Thẻ'], ['diem', 'Điểm']] })} />
+            </div>
             {!d.dong.length ? <p className="py-6 text-center text-[13px] text-slate-500">Chưa có dòng nào.</p> : (
               <ul className="divide-y divide-slate-100 text-[13px]">
                 {d.dong.map((x, i) => (

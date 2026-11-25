@@ -36,7 +36,7 @@ function Thanh({ nhan, so, toiDa, tong, phu, mau = 'bg-accent-600', dam }) {
 }
 
 /** Chênh lệch so với kỳ trước: chữ + mũi tên (không chỉ màu). `nguoc`: giảm là tốt (thua). `dinhDang`: cách hiện số chênh. */
-function lech(nay, truoc, { nguoc, dinhDang = String, donVi = '' } = {}) {
+export function lech(nay, truoc, { nguoc, dinhDang = String, donVi = '' } = {}) {
   if (nay == null || truoc == null) return [null, ''];
   const d = Number(nay) - Number(truoc);
   if (!d) return [<span key="b" className="inline-flex items-center gap-1"><Minus className="size-3.5" aria-hidden />bằng kỳ trước</span>, 'text-slate-500'];
