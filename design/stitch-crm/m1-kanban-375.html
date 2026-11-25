@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=375, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>CRM — Kanban</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f5f7fb;
+      color: #0f172a;
+      font-size: 14px;
+      line-height: 1.45;
+      width: 375px;
+      min-height: 812px;
+      margin: 0 auto;
+      position: relative;
+      padding-bottom: 74px;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top App Bar */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background-color: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 12px 16px 8px 16px;
+    }
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 40px;
+    }
+    .app-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+    }
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #0f172a;
+      cursor: pointer;
+    }
+
+    /* Segment tabs */
+    .segment-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 10px 0 6px 0;
+      scrollbar-width: none;
+    }
+    .segment-scroll::-webkit-scrollbar {
+      display: none;
+    }
+    .segment-tab {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      background-color: #f1f5f9;
+      color: #64748b;
+      border: none;
+      cursor: pointer;
+    }
+    .segment-tab.active {
+      background-color: #2563eb;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .segment-count {
+      font-size: 12px;
+      padding: 1px 6px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.25);
+      color: inherit;
+    }
+    .segment-tab:not(.active) .segment-count {
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    /* Filter strip */
+    .filter-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background-color: #f5f7fb;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .filter-strip::-webkit-scrollbar {
+      display: none;
+    }
+    .filter-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #0f172a;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .filter-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      background-color: #2563eb;
+      color: #ffffff;
+      border-radius: 9px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 10px 0 12px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #0f172a;
+      white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .filter-chip-close {
+      color: #64748b;
+      font-size: 14px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    /* Pager Dots */
+    .column-dots {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 5px;
+      padding: 8px 16px 4px 16px;
+    }
+    .column-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: #cbd5e1;
+    }
+    .column-dot.active {
+      width: 18px;
+      border-radius: 3px;
+      background-color: #2563eb;
+    }
+
+    /* Kanban viewport & scroll track */
+    .kanban-viewport {
+      display: flex;
+      gap: 12px;
+      padding: 8px 16px 16px 16px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+    .kanban-viewport::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Column */
+    .kanban-column {
+      flex: 0 0 318px;
+      width: 318px;
+      scroll-snap-align: start;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .kanban-column.peek {
+      flex: 0 0 318px;
+      width: 318px;
+    }
+
+    .column-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px;
+    }
+    .column-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .column-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #2563eb;
+    }
+    .column-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .column-total {
+      font-size: 13px;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    /* Peek column styling */
+    .peek-header {
+      background: #ffffff;
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 12px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    .peek-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .peek-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #2563eb;
+      background-color: #eff6ff;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-top: 4px;
+    }
+
+    /* Lead Card */
+    .card {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04);
+    }
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .channel-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .channel-icon {
+      position: relative;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .channel-fb {
+      background-color: #1877f2;
+    }
+    .channel-zalo {
+      background-color: #0068ff;
+    }
+    .channel-badge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      background-color: #ef4444;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      border-radius: 10px;
+      padding: 1px 4px;
+      line-height: 1;
+      border: 2px solid #ffffff;
+    }
+    .source-meta {
+      display: flex;
+      flex-direction: column;
+    }
+    .source-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .card-actions-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pin-icon {
+      color: #2563eb;
+      font-size: 13px;
+    }
+    .badge-new {
+      background-color: #eff6ff;
+      color: #2563eb;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      letter-spacing: 0.02em;
+    }
+
+    /* Card title & phone */
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #0f172a;
+      line-height: 1.35;
+    }
+    .card-phone {
+      font-size: 13px;
+      color: #64748b;
+      margin-top: 1px;
+    }
+
+    /* Tags / Chips row */
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tag-chip {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      font-weight: 500;
+    }
+    .tag-chip-vip {
+      background-color: #fef3c7;
+      color: #b45309;
+      font-weight: 600;
+    }
+
+    /* Price */
+    .card-price {
+      font-size: 17px;
+      font-weight: 700;
+      color: #2563eb;
+      letter-spacing: -0.01em;
+      padding: 2px 0;
+    }
+
+    .card-divider {
+      height: 1px;
+      background-color: #f1f5f9;
+      margin: 2px 0;
+    }
+
+    /* Card footer */
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .footer-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .due-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .due-amber {
+      background-color: #fef3c7;
+      color: #b45309;
+    }
+    .due-red {
+      background-color: #fee2e2;
+      color: #b91c1c;
+    }
+    .area-text {
+      color: #64748b;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .staff-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background-color: #0f172a;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .staff-avatar.blue {
+      background-color: #2563eb;
+    }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 375px;
+      height: 64px;
+      background-color: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 4px 6px 4px;
+      z-index: 50;
+      box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.05);
+    }
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      width: 62px;
+      height: 50px;
+      text-decoration: none;
+      color: #64748b;
+      font-size: 11px;
+      font-weight: 500;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    .nav-item.active {
+      color: #2563eb;
+      font-weight: 600;
+    }
+    .nav-icon {
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .nav-icon svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Center Add Button with blue->indigo gradient */
+    .nav-center-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2563eb, #6366f1);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.35);
+      margin-top: -14px;
+      cursor: pointer;
+      gap: 1px;
+    }
+    .nav-center-btn svg {
+      width: 22px;
+      height: 22px;
+      stroke: #ffffff;
+      stroke-width: 2.2;
+      fill: none;
+    }
+    .nav-center-btn span {
+      font-size: 9px;
+      font-weight: 600;
+      line-height: 1;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top App Bar -->
+  <header class="top-bar">
+    <div class="header-row">
+      <h1 class="app-title">CRM</h1>
+      <button class="icon-btn" aria-label="Tìm kiếm">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Segment tabs -->
+    <div class="segment-scroll">
+      <button class="segment-tab active">
+        <span>Lead</span>
+        <span class="segment-count tabular">42</span>
+      </button>
+      <button class="segment-tab">
+        <span>Deal</span>
+        <span class="segment-count tabular">17</span>
+      </button>
+      <button class="segment-tab">
+        <span>Khách hàng</span>
+        <span class="segment-count tabular">63</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Filter Strip -->
+  <div class="filter-strip">
+    <button class="filter-btn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+      </svg>
+      <span>Bộ lọc</span>
+      <span class="filter-badge tabular">2</span>
+    </button>
+    <div class="filter-chip">
+      <span>Facebook</span>
+      <span class="filter-chip-close">×</span>
+    </div>
+  </div>
+
+  <!-- Pager Dots (indicates current column in horizontal scroll) -->
+  <div class="column-dots">
+    <div class="column-dot active"></div>
+    <div class="column-dot"></div>
+    <div class="column-dot"></div>
+    <div class="column-dot"></div>
+  </div>
+
+  <!-- Kanban Horizontal Viewport (Column with peek edge) -->
+  <main class="kanban-viewport">
+    
+    <!-- Primary Column: Mới -->
+    <section class="kanban-column">
+      <div class="column-header">
+        <div class="column-title-wrap">
+          <span class="column-indicator"></span>
+          <span class="column-title">Mới</span>
+          <span class="badge-new tabular">8</span>
+        </div>
+        <span class="column-total tabular">96.000.000 ₫</span>
+      </div>
+
+      <!-- Card 1: Chị Lan -->
+      <article class="card">
+        <div class="card-top">
+          <div class="channel-wrap">
+            <div class="channel-icon channel-fb">
+              f
+              <span class="channel-badge tabular">2</span>
+            </div>
+            <div class="source-meta">
+              <span class="source-tag">BẾP VẠN PHÚ THÀNH</span>
+            </div>
+          </div>
+          <div class="card-actions-top">
+            <span class="pin-icon" title="Đã ghim">📌</span>
+            <span class="badge-new">MỚI</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="card-title">Chị Lan — Bếp chữ L</div>
+          <div class="card-phone tabular">0901 234 567</div>
+        </div>
+
+        <div class="card-tags">
+          <span class="tag-chip tag-chip-vip">Khách VIP</span>
+          <span class="tag-chip">Cần gọi lại</span>
+        </div>
+
+        <div class="card-price tabular">48.000.000 ₫</div>
+
+        <div class="card-divider"></div>
+
+        <div class="card-footer">
+          <div class="footer-left">
+            <span class="due-chip due-amber">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              <span>Hôm nay 14:00</span>
+            </span>
+            <span class="area-text">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                <circle cx="12" cy="10" r="3"></circle>
+              </svg>
+              <span>Hà Nội</span>
+            </span>
+          </div>
+          <div class="staff-avatar blue" title="Hoàng Tiến">HT</div>
+        </div>
+      </article>
+
+      <!-- Card 2: Bác Tuấn -->
+      <article class="card">
+        <div class="card-top">
+          <div class="channel-wrap">
+            <div class="channel-icon channel-zalo">
+              Z
+              <span class="channel-badge tabular">1</span>
+            </div>
+            <div class="source-meta">
+              <span class="source-tag">OA VẠN PHÚ THÀNH</span>
+            </div>
+          </div>
+          <div class="card-actions-top">
+            <span class="pin-icon" title="Đã ghim">📌</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="card-title">Bác Tuấn — Biệt thự Vinhomes</div>
+          <div class="card-phone tabular">0983 221 456</div>
+        </div>
+
+        <div class="card-tags">
+          <span class="tag-chip tag-chip-vip">Khách VIP</span>
+          <span class="tag-chip">Khảo sát thực tế</span>
+        </div>
+
+        <div class="card-price tabular">115.000.000 ₫</div>
+
+        <div class="card-divider"></div>
+
+        <div class="card-footer">
+          <div class="footer-left">
+            <span class="due-chip due-red">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              <span class="tabular">Quá hạn 1 ngày</span>
+            </span>
+            <span class="area-text">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                <circle cx="12" cy="10" r="3"></circle>
+              </svg>
+              <span>Hà Nội</span>
+            </span>
+          </div>
+          <div class="staff-avatar" title="Nguyễn Tâm">NT</div>
+        </div>
+      </article>
+
+      <!-- Card 3: Anh Dũng -->
+      <article class="card">
+        <div class="card-top">
+          <div class="channel-wrap">
+            <div class="channel-icon channel-zalo">
+              Z
+              <span class="channel-badge tabular">3</span>
+            </div>
+            <div class="source-meta">
+              <span class="source-tag">OA VẠN PHÚ THÀNH</span>
+            </div>
+          </div>
+          <div class="card-actions-top">
+            <span class="badge-new">MỚI</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="card-title">Anh Dũng — Tủ rượu &amp; tủ bếp Laminate</div>
+          <div class="card-phone tabular">0915 773 999</div>
+        </div>
+
+        <div class="card-tags">
+          <span class="tag-chip">Chưa báo giá</span>
+        </div>
+
+        <div class="card-price tabular">42.000.000 ₫</div>
+
+        <div class="card-divider"></div>
+
+        <div class="card-footer">
+          <div class="footer-left">
+            <span class="due-chip due-amber">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              <span class="tabular">Hạn 28/11/2026</span>
+            </span>
+            <span class="area-text">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                <circle cx="12" cy="10" r="3"></circle>
+              </svg>
+              <span>Hà Nội</span>
+            </span>
+          </div>
+          <div class="staff-avatar blue" title="Hoàng Tiến">HT</div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Peek Edge of Next Column: Đủ điều kiện -->
+    <section class="kanban-column peek">
+      <div class="peek-header">
+        <div class="peek-label">Đủ điều kiện</div>
+        <span class="peek-badge">→ Deal</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="bottom-nav">
+    <button class="nav-item">
+      <div class="nav-icon">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+      </div>
+      <span>Trang chủ</span>
+    </button>
+
+    <button class="nav-item active">
+      <div class="nav-icon">
+        <svg viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+          <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+          <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+          <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+        </svg>
+      </div>
+      <span>CRM</span>
+    </button>
+
+    <!-- Centered Gradient Action Button -->
+    <button class="nav-center-btn" aria-label="Thêm">
+      <svg viewBox="0 0 24 24">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      <span>Thêm</span>
+    </button>
+
+    <button class="nav-item">
+      <div class="nav-icon">
+        <svg viewBox="0 0 24 24">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+      </div>
+      <span>Thông báo</span>
+    </button>
+
+    <button class="nav-item">
+      <div class="nav-icon">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="1"></circle>
+          <circle cx="19" cy="12" r="1"></circle>
+          <circle cx="5" cy="12" r="1"></circle>
+        </svg>
+      </div>
+      <span>Thêm</span>
+    </button>
+  </nav>
+
+</body>
+</html>

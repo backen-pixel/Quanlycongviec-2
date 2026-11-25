@@ -2,7 +2,25 @@
  "projectId": "7724459392567524340",
  "designSystem": "assets/12019258000370328294",
  "screens": {
+  "01-kanban": "830d71b622a14607b0a193b4e16b9009",
+  "02-chi-tiet-the": "79fcf995d14d4c52b38a2f894c8bbb80",
+  "03-danh-sach": "e5fb4e2662394a669726cc1d92757f4f",
+  "04-tong-quan": "d41be6e681fc46e3a625a0c56a1f37c4",
+  "05-bao-cao": "8e7bc3adff2b4417a75a476d33c374fe",
+  "06-cai-dat": "bfd3e646d75f433fbad5ff521f0e578c",
+  "06b-cai-dat-tab-khac": "4d9a1033b0904f9fb0e815fe21f42060",
+  "07-khach-hang": "a550265725fc4d66a01bd910064398f3",
+  "07b-chi-tiet-khach": "e9b5635644604b40af1fbab2f6926fb5",
+  "08-hang-hoa": "52f2a698ed064149aaaa157ad59d3b3c",
+  "09-theo-doi-han": "fa7d2174b0ef42b683491ec99c1ade5f",
+  "09b-cham-soc": "9a2ee3a382354869bd0f5fce1db72abd",
   "1-kanban-lead": "519e11a9112443eeb4065f6d6acd4209",
+  "10-bao-gia": "bdae754b1b3a4333b6f3685adbf5750e",
+  "10b-soan-bao-gia": "6bd694b6006b48268e8bd8e114da12ba",
+  "10c-don-hang": "96e48ea011eb48788b187ea862ed2695",
+  "10d-hoa-don-cong-no": "c82d3dbb94434e0f8b7da8832dfc028b",
+  "11-bao-cao-ngay": "030e0dc2673444d6a68e7338abc0b04e",
+  "12-kpi": "0bdb238a4c96498ca8f60814165d51c8",
   "2-chi-tiet-lead": "adb4fdd9bae94cdc989a89bda942395b",
   "3-danh-sach-lead": "ea323c68814c4626822494c271d2faa7",
   "4-tong-quan-crm": "930b96d852204a088c1d36d4aaf05745",
@@ -10,11 +28,14 @@
   "6-kanban-lead-marketing": "b61aaf4f03054c968d97ae3b49c4f2c9",
   "7-kanban-the-day-du": "b7fba54bb8d742fcb1f9b8c04a04d8e9",
   "8a-kanban-dai-so-lieu": "9f48f3e2c75a4d198a7fcfb0fdc8b2f5",
-  "8b-kanban-dai-so-lieu": "0eaffaff34114fa68c323e2a504c4382"
+  "8b-kanban-dai-so-lieu": "0eaffaff34114fa68c323e2a504c4382",
+  "m1-kanban-375": "1684dfd0c093497fa7f42900295a1702",
+  "m2-chi-tiet-375": "9529688373954d74b99483a190c99014",
+  "m3-danh-sach-375": "1f52f0e3fe06410fb5cc02f95b319e5c"
  },
  "ban_nhap_cu": [
+  "05f86f611e9843309ff91fd89c3ece34",
   "1c3784a6ad9348c298a6b40f287631d6",
-  "2e55c79422784135ba279f2b968b92d4",
-  "05f86f611e9843309ff91fd89c3ece34"
+  "2e55c79422784135ba279f2b968b92d4"
  ]
 }
