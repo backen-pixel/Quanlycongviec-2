@@ -25,6 +25,7 @@
     "/modules/:ma": { "ten": "Module nghiệp vụ", "phan_he": "Module", "mo_ta": "Bảng Kanban / danh sách / hoạt động của một module (CRM, sản xuất, lắp đặt…)" },
     "/modules/:ma/dashboard": { "ten": "Tổng quan module (dashboard CRM)", "phan_he": "{ma}", "mo_ta": "Số liệu, phễu giai đoạn, nguồn lead, người phụ trách, quá hạn của module — CRM dùng trước", "quyen": "{ma}.xem" },
     "/modules/:ma/reports": { "ten": "Báo cáo module", "phan_he": "{ma}", "mo_ta": "Báo cáo theo nhân viên, khu vực, nguồn, thời gian trong một kỳ", "quyen": "{ma}.xem" },
+    "/modules/:ma/kpi": { "ten": "KPI module", "phan_he": "{ma}", "mo_ta": "Bảng xếp hạng điểm KPI theo kỳ và scorecard tháng từng người; điểm tính từ chuyển giai đoạn theo quy tắc trong Cài đặt", "quyen": "{ma}.xem" },
     "/modules/:ma/settings": { "ten": "Cài đặt module", "phan_he": "{ma}", "mo_ta": "Giai đoạn, nguồn lead, hạn xử lý của module — chỉ quản trị hệ sinh thái sửa", "quyen": "quan_tri_hst" }
   },
   "viec": [
