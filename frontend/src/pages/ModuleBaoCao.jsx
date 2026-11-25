@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { CheckCircle2, Download, MapPin, Megaphone, Percent, UserPlus, Users, XCircle } from 'lucide-react';
+import { CheckCircle2, Download, Layers, MapPin, Megaphone, Percent, UserPlus, Users, XCircle } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { tienGon, useModules } from '../lib/module';
@@ -15,33 +15,43 @@ import { Khoi } from '../components/module/Khoi';
 import { gioNgayVN } from '../lib/dinhDang';
 import ChonKy, { kyMacDinh } from '../components/module/ChonKy';
 import BangNhom, { tenNguon, xuatCsv } from '../components/module/baoCao/BangNhom';
+import BaoCaoNhanVien from '../components/module/baoCao/BaoCaoNhanVien';
+import BaoCaoRuiRo from '../components/module/baoCao/BaoCaoRuiRo';
+import BaoCaoToChuc from '../components/module/baoCao/BaoCaoToChuc';
 
-const TAB = [['theo_nguoi', 'Theo nhân viên', Users, 'Nhân viên'], ['theo_khu_vuc', 'Theo khu vực', MapPin, 'Khu vực'], ['theo_nguon', 'Theo nguồn', Megaphone, 'Nguồn']];
+const TAB = [['theo_nguoi', 'Theo nhân viên', Users, 'Nhân viên'], ['theo_khu_vuc', 'Theo khu vực', MapPin, 'Khu vực'], ['theo_nguon', 'Theo nguồn', Megaphone, 'Nguồn'],
+  ['theo_giai_doan', 'Theo giai đoạn', Layers, 'Giai đoạn']];
+// các màn của Báo cáo (160): tổng hợp theo kỳ (053), nhân viên Lead/Deal, rủi ro, tổng quan tổ chức (chỉ khi xem được nhiều công ty)
+const MAN = [['tong_hop', 'Tổng hợp'], ['nhan_vien', 'Nhân viên Lead/Deal'], ['rui_ro', 'Rủi ro'], ['to_chuc', 'Tổng quan tổ chức']];
 
 export default function ModuleBaoCao() {
   const { ma } = useParams();
-  const { congTy, coQuyen } = useAuth();
+  const { congTy, coQuyen, toi } = useAuth();
   const dsModule = useModules(congTy?.id);
   const module = dsModule?.find((m) => m.ma === ma);
   const [ky, setKy] = useState(kyMacDinh);
   const [tab, setTab] = useState('theo_nguoi');
+  const [man, setMan] = useState('tong_hop');
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
   const kyHopLe = ky.tu && ky.den && ky.tu <= ky.den;
 
   useEffect(() => {
-    if (!congTy?.id || !module?.id || !kyHopLe) return undefined;
+    if (!congTy?.id || !module?.id || !kyHopLe || man !== 'tong_hop') return undefined;
     let bo = false;
     setD(null); setLoi('');
     api.get('/bao-cao-module', { params: { cong_ty_id: congTy.id, module_id: module.id, tu: ky.tu, den: ky.den } })
       .then((r) => { if (!bo) setD({ ...r.data, luc_tai: new Date() }); }).catch((e) => { if (!bo) { setD(false); setLoi(loiCua(e)); } });
     return () => { bo = true; };
-  }, [congTy?.id, module?.id, ky.tu, ky.den, kyHopLe]);
+  }, [congTy?.id, module?.id, ky.tu, ky.den, kyHopLe, man]);
 
   if (dsModule && !module) return <Navigate to="/dashboard" replace />;
   if (!module) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
   if (!coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem module {module.ten}.</BaoLoi></div>;
 
+  // công ty cùng HST mà người xem được xem module — trên 1 thì có màn Tổng quan tổ chức và lọc công ty ở Rủi ro
+  const dsCongTy = (toi?.cong_ty || []).filter((c) => c.he_sinh_thai_id === congTy.he_sinh_thai_id && coQuyen(`${ma}.xem`, c.id));
+  const dsMan = MAN.filter(([k]) => k !== 'to_chuc' || dsCongTy.length > 1);
   const [, , , nhanDau] = TAB.find(([k]) => k === tab);
   const ds = d ? (d[tab] || []).map((x) => (tab === 'theo_nguon' ? { ...x, ten: tenNguon(x.ten) } : x)) : [];
   // chỉ thấy tiền một phần thẻ (vd quản lý: tiền của mình, thẻ của cả nhóm) → ghi rõ, không để tưởng là tổng đủ
@@ -50,11 +60,21 @@ export default function ModuleBaoCao() {
   return (
     <div className="p-4 md:p-8">
       <DauTrang duong={[module.ten, 'Báo cáo']} tieuDe={`Báo cáo ${module.ten}`} phu={<Nhan mau="lam">{congTy.ten}</Nhan>}>
-        <ChonKy tu={ky.tu} den={ky.den} onChange={setKy} />
-        <button disabled={!ds.length} className="nut nut-phu"
+        {man !== 'rui_ro' && <ChonKy tu={ky.tu} den={ky.den} onChange={setKy} />}
+        {man === 'tong_hop' && <button disabled={!ds.length} className="nut nut-phu"
           onClick={() => xuatCsv({ tenFile: `bao-cao-${ma}-${tab.replace('theo_', '')}-${ky.tu}-${ky.den}.csv`, nhanDau, ds, tong: d.tong, xemTien: d.xem_tien })}>
-          <Download className="size-4" aria-hidden /><span className="max-sm:sr-only">Xuất CSV</span></button>
+          <Download className="size-4" aria-hidden /><span className="max-sm:sr-only">Xuất CSV</span></button>}
       </DauTrang>
+      <div className="mb-6 flex gap-1 overflow-x-auto border-b border-slate-200" role="tablist" aria-label="Loại báo cáo">
+        {dsMan.map(([k, t]) => (
+          <button key={k} role="tab" aria-selected={man === k} onClick={() => setMan(k)}
+            className={clsx('-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-[13px] font-semibold transition', man === k ? 'border-accent-600 text-accent-700' : 'border-transparent text-slate-500 hover:text-slate-900')}>{t}</button>))}
+      </div>
+      {man !== 'tong_hop' && man !== 'rui_ro' && !kyHopLe && <BaoLoi>Chọn đủ từ ngày và đến ngày, từ ngày không sau đến ngày.</BaoLoi>}
+      {man === 'nhan_vien' && kyHopLe && <BaoCaoNhanVien ma={ma} congTyId={congTy.id} moduleId={module.id} ky={ky} />}
+      {man === 'to_chuc' && kyHopLe && <BaoCaoToChuc moduleId={module.id} ky={ky} />}
+      {man === 'rui_ro' && <BaoCaoRuiRo key={congTy.id} ma={ma} moduleId={module.id} dsCongTy={dsCongTy} />}
+      {man === 'tong_hop' && <>
       {!kyHopLe && <BaoLoi>Chọn đủ từ ngày và đến ngày, từ ngày không sau đến ngày.</BaoLoi>}
       {kyHopLe && d === false && <BaoLoi>{loi}</BaoLoi>}
       {kyHopLe && d === null && (
@@ -79,11 +99,14 @@ export default function ModuleBaoCao() {
                 <Icon className="size-4 sm:hidden" aria-hidden /><span className="max-sm:sr-only">{ngan}</span></button>))}
           </div>
 
-          <Khoi tieuDe={TAB.find(([k]) => k === tab)[1]} phu="Số thẻ đã chốt trong kỳ"
+          <Khoi tieuDe={TAB.find(([k]) => k === tab)[1]} phu={tab === 'theo_giai_doan' ? 'Giai đoạn hiện tại, gộp theo mã chuẩn' : 'Số thẻ đã chốt trong kỳ'}
             chan={<span>Số liệu tính đến {gioNgayVN(d.luc_tai)}</span>}>
             {ds.length > 0 && (
               <div className="mb-6 border-b border-slate-100 pb-6">
-                <CotNgang ds={ds.map((x) => ({ ten: x.ten, so: x.chot || 0 }))} donVi="Chốt" tieuDe={`Thẻ chốt ${TAB.find(([k]) => k === tab)[1].toLowerCase()}`} />
+                {tab === 'theo_giai_doan'
+                  // theo giai đoạn: thẻ đứng ở giai đoạn nào lúc này (gộp mọi pipeline khu vực theo mã chuẩn)
+                  ? <CotNgang ds={ds.map((x) => ({ ten: x.ten, so: x.dang_mo || 0 }))} donVi="Đang mở" tieuDe="Thẻ đang mở theo giai đoạn" />
+                  : <CotNgang ds={ds.map((x) => ({ ten: x.ten, so: x.chot || 0 }))} donVi="Chốt" tieuDe={`Thẻ chốt ${TAB.find(([k]) => k === tab)[1].toLowerCase()}`} />}
               </div>
             )}
             <BangNhom nhanDau={nhanDau} ds={ds} tong={d.tong} xemTien={d.xem_tien} tienMotPhan={d.tien_mot_phan} avatar={tab === 'theo_nguoi'} />
@@ -99,6 +122,7 @@ export default function ModuleBaoCao() {
           </Khoi>
         </div>
       )}
+      </>}
     </div>
   );
 }

@@ -78,10 +78,11 @@ Báo cáo ngày, KPI, báo cáo quản trị sâu, liên kết Sản xuất (#12
 | 8 | Dòng hàng, báo giá, đơn, hoá đơn, thu tiền, công nợ | 085, 086 | chưa MISA, email, nhập Excel báo giá |
 | 9 | Mẫu việc theo giai đoạn | 140 | qua cột có cờ sinh việc cả hai cột; hạn khi Bù tính từ hôm bấm |
 | 10 | Phân công hàng loạt, người mặc định theo giai đoạn | 120 | |
-| 11 | Pipeline theo công ty / khu vực (ADR 0001) | 110, 111 | chưa tắt/xoá pipeline, báo cáo theo `ma_chuan`, xem trước khi đổi khu vực |
+| 11 | Pipeline theo công ty / khu vực (ADR 0001) | 110, 111 | chưa tắt/xoá pipeline, xem trước khi đổi khu vực |
 | 12 | Báo cáo ngày CRM | 150 | quản lý thấy tiêu đề thẻ, bình luận của nhân viên trong phạm vi — cần anh Hùng duyệt |
 | 13 | KPI | 100 | bỏ giờ làm / ngày lễ riêng KPI, KPI B, executive |
+| 14 | Báo cáo quản trị: nhân viên Lead/Deal + drill, rủi ro, tổng quan tổ chức, theo giai đoạn (`ma_chuan`) | 160 | "người" = người đang phụ trách; "chưa liên hệ" chưa tính tin nhắn kênh; chưa drill ở bảng tổ chức |
 | 15 | Hành trình deal CRM → SX → Lắp đặt, phát sinh | 130 | khối Chứng từ chưa tự làm mới sau khi ghi phát sinh có phí |
 | — | Giao diện Stitch (docs/15) | — | đã áp mọi màn CRM; số liệu API chưa trả thì chưa vẽ |
 
-Còn lại (chưa làm): #14 báo cáo quản trị sâu (drill nhân viên, rủi ro, tổng quan tổ chức), #16 không gian chung / kế hoạch phòng ban / sự kiện lắp đặt, và các mục ngoài phạm vi.
+Còn lại (chưa làm): #16 không gian chung / kế hoạch phòng ban / sự kiện lắp đặt, và các mục ngoài phạm vi.
