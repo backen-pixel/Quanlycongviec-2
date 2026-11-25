@@ -5,7 +5,7 @@ import { useAuth } from '../../../lib/auth';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import { Cho, DaLuu, useDs } from './TabCaiDat';
 
-const TRONG = { tieu_de: '', mo_ta: '', han_ngay: '', nguoi_lam_id: '', checklist: [] };
+const TRONG = { tieu_de: '', mo_ta: '', han_ngay: '', nguoi_lam_id: '', checklist: [], chan_chuyen: false };
 
 /** Tab Mẫu việc (140): mẫu gắn giai đoạn theo mã chuẩn (dùng chung mọi pipeline khu vực). Thẻ vào giai đoạn → tự sinh việc
  *  một lần; hạn = số ngày kể từ lúc vào giai đoạn; người làm mặc định là người phụ trách thẻ hoặc một người cụ thể. Chỉ quản trị HST sửa. */
@@ -29,7 +29,7 @@ export function TabViecMau({ module, sua }) {
   }
   const luu = () => {
     const body = { module_id: module.id, ma_chuan: mo.ma_chuan, tieu_de: mo.tieu_de, mo_ta: mo.mo_ta || null,
-      han_ngay: mo.han_ngay === '' || mo.han_ngay === null ? null : Number(mo.han_ngay), nguoi_lam_id: mo.nguoi_lam_id || null, checklist: mo.checklist };
+      han_ngay: mo.han_ngay === '' || mo.han_ngay === null ? null : Number(mo.han_ngay), nguoi_lam_id: mo.nguoi_lam_id || null, checklist: mo.checklist, chan_chuyen: !!mo.chan_chuyen };
     return goi(() => (mo.id ? api.put(`/cai-dat-module/viec-mau/${mo.id}`, body) : api.post('/cai-dat-module/viec-mau', body)), 'Đã lưu mẫu việc.')
       .then((ok) => ok && setMo(null));
   };
@@ -63,6 +63,7 @@ export function TabViecMau({ module, sua }) {
                       <ListChecks className="size-4 shrink-0 text-slate-400" aria-hidden />
                       <span className="min-w-0 flex-1 font-medium">{m.tieu_de}</span>
                       {m.checklist.length > 0 && <span className="text-[11.5px] text-slate-500">{m.checklist.length} mục</span>}
+                      {m.chan_chuyen && <Nhan mau="vang">Chặn chuyển</Nhan>}
                       <Nhan mau="xam">{m.han_ngay === null ? 'Không hạn' : `Hạn +${m.han_ngay} ngày`}</Nhan>
                       <Nhan mau={m.nguoi_lam_id ? 'lam' : 'xam'}>{m.nguoi_lam_id ? (ten[m.nguoi_lam_id] || 'Người cụ thể') : 'Người phụ trách'}</Nhan>
                       {sua && <>
@@ -95,6 +96,11 @@ export function TabViecMau({ module, sua }) {
                   {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select></label>
             </div>
             <p className="text-[12px] text-slate-500">Người cụ thể không thuộc công ty của thẻ thì việc giao cho người phụ trách.</p>
+            <label className="flex items-start gap-2 text-[13px]">
+              <input type="checkbox" checked={!!mo.chan_chuyen} onChange={(e) => dat('chan_chuyen', e.target.checked)} className="mt-0.5" />
+              <span><span className="font-semibold">Chặn chuyển giai đoạn</span>
+                <span className="block text-slate-500">Thẻ chưa làm xong việc này thì không chuyển tiếp hoặc chốt được (vẫn chuyển sang cột thua / huỷ được).</span></span>
+            </label>
             <div>
               <span className="nhan-truong">Checklist</span>
               <ul className="space-y-1">

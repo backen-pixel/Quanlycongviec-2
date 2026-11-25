@@ -7,7 +7,7 @@ import ONgay from '../ONgay';
  * Thanh hành động hàng loạt của Danh sách (120): giao phụ trách, thêm người tham gia, chuyển giai đoạn, đặt hạn cho các thẻ đang chọn.
  * Một lệnh POST /ban-ghi/hang-loat; máy chủ kiểm quyền từng thẻ, trả số thành công / bị từ chối → báo qua xong({ tb, loi }).
  */
-export default function ThanhHangLoat({ chon, nguoiDs, buoc, toiId, xong, boChon }) {
+export default function ThanhHangLoat({ chon, nguoiDs, buoc, toiId, hoiLyDo, xong, boChon }) {
   const [dang, setDang] = useState(false);
   const [han, setHan] = useState('');
   async function lam(viec, du_lieu) {
@@ -21,10 +21,10 @@ export default function ThanhHangLoat({ chon, nguoiDs, buoc, toiId, xong, boChon
       setHan('');
     } catch (e) { xong({ tb: '', loi: loiCua(e) }); } finally { setDang(false); }
   }
-  function chuyen(id) {
+  async function chuyen(id) {
     const g = buoc.find((x) => x.id === id);
     let ly_do;
-    if (g.loai === 'huy') { ly_do = window.prompt(`Lý do chuyển ${chon.length} thẻ sang "${g.ten}":`)?.trim(); if (!ly_do) return; }
+    if (g.loai === 'huy') { ly_do = await hoiLyDo(`Lý do chuyển ${chon.length} thẻ sang "${g.ten}"`); if (!ly_do) return; }
     lam('buoc', { buoc_id: id, ...(ly_do && { ly_do }) });
   }
   const nguoi = nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}{n.id === toiId ? ' (tôi)' : ''}</option>);

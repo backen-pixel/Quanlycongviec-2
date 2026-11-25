@@ -47,6 +47,8 @@ const Viec = z.object({
   han: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ').nullable(),
   xong: z.boolean(),
   checklist: z.array(z.object({ ten: z.string().trim().min(1, 'Mục checklist trống').max(300), xong: z.boolean() }).strict()).max(50, 'Checklist tối đa 50 mục'),
+  mo_ta: z.string().trim().max(2000, 'Ghi chú tối đa 2000 ký tự').nullable(),
+  chan_chuyen: z.boolean(),   // 180
 }).partial().strict();
 
 router.get('/:id/viec', async (req, res) => {

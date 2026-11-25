@@ -60,3 +60,27 @@ test('/ban-ghi/:id/viec-mau-thieu: GET đếm, POST bù', async (t) => {
   assert.deepStrictEqual(goi.at(-1), ['bu_viec_mau', { p_ban_ghi: ID }]);
   assert.strictEqual((await gui('GET', '/b/abc/viec-mau-thieu')).status, 404);
 });
+
+// 180: cờ chặn chuyển trên mẫu và trên việc; ghi chú việc
+test('chan_chuyen trên mẫu, mo_ta + chan_chuyen trên việc đi thẳng tới RPC', async (t) => {
+  const { goi, gui } = mo(t);
+  let r = await gui('POST', '/c/viec-mau', { module_id: MD, ma_chuan: 'b2', tieu_de: 'Gọi khách', chan_chuyen: true });
+  assert.strictEqual(r.status, 201);
+  assert.strictEqual(goi.at(-1)[1].p_du_lieu.chan_chuyen, true);
+  r = await gui('PATCH', `/b/${ID}/viec/${NV}`, { mo_ta: '  Gửi khách ký ', chan_chuyen: false });
+  assert.strictEqual(r.status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['luu_viec_ban_ghi', { p_ban_ghi: ID, p_id: NV, p_du_lieu: { mo_ta: 'Gửi khách ký', chan_chuyen: false } }]);
+  assert.strictEqual((await gui('PATCH', `/b/${ID}/viec/${NV}`, { mo_ta: 'x'.repeat(2001) })).status, 400);
+  assert.strictEqual((await gui('PATCH', `/b/${ID}/viec/${NV}`, { chan_chuyen: 'co' })).status, 400);
+});
+
+// 181: danh mục lý do thua
+test('PUT /ly-do gọi luu_module_ly_do; tên trống, khoá lạ → 400', async (t) => {
+  const { goi, gui } = mo(t);
+  const r = await gui('PUT', '/c/ly-do', { module_id: MD, ds: [{ id: ID, ten: ' Giá cao ', dang_dung: false }, { ten: 'Khác' }] });
+  assert.strictEqual(r.status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['luu_module_ly_do', { p_module: MD, p_ds: [{ id: ID, ten: 'Giá cao', dang_dung: false }, { ten: 'Khác' }] }]);
+  assert.strictEqual((await gui('PUT', '/c/ly-do', { module_id: MD, ds: [{ ten: ' ' }] })).status, 400);
+  assert.strictEqual((await gui('PUT', '/c/ly-do', { module_id: MD, ds: [{ ten: 'x', la: 1 }] })).status, 400);
+  assert.strictEqual(goi.length, 1);
+});

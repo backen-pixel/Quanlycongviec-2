@@ -1,11 +1,11 @@
-/** Khối Việc của thẻ (061) — hiện khi module bật "viec". Việc: tên, người làm, hạn, xong/chưa, checklist con. */
+/** Khối Việc của thẻ (061) — hiện khi module bật "viec". Việc: tên, ghi chú, người làm, hạn, xong/chưa, checklist con, cờ chặn chuyển giai đoạn (180). */
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
-import { ChevronDown, CopyPlus, ListChecks, Loader2, Plus, Trash2, X } from 'lucide-react';
+import { ChevronDown, CopyPlus, ListChecks, Loader2, Plus, StickyNote, Trash2, X } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { homNay, ngayVN } from '../../../lib/dinhDang';
 import ONgay from '../../ONgay';
-import { BaoLoi, HopThoai } from '../../HuyHieu';
+import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 
 // giống TIEU_DE_KHOI trong ../Khoi (bản vẽ 02)
 const tieuDe = 'flex items-center gap-2 text-[17px] font-semibold text-slate-900 [&>svg]:size-[18px] [&>svg]:shrink-0 [&>svg]:text-slate-500';
@@ -23,6 +23,8 @@ function Viec({ v, duocSua, nguoiDs, luu, xoa }) {
           className="size-4 shrink-0 accent-accent-600" aria-label={`Đánh dấu xong: ${v.tieu_de}`} />
         <button onClick={() => setMo(!mo)} className="flex min-w-0 flex-1 items-center gap-2 text-left text-[13px]" aria-expanded={mo}>
           <span className={clsx('min-w-0 flex-1 truncate font-medium', v.xong && 'text-slate-400 line-through')}>{v.tieu_de}</span>
+          {v.chan_chuyen && !v.xong && <span title="Phải xong việc này mới chuyển tiếp / chốt được thẻ"><Nhan mau="vang">Chặn</Nhan></span>}
+          {v.mo_ta && <StickyNote className="size-3.5 shrink-0 text-slate-500" aria-label="Có ghi chú" />}
           {v.checklist.length > 0 && <span className="shrink-0 text-[11.5px] text-slate-500">{xongMuc}/{v.checklist.length}</span>}
           {v.han && <span className={clsx('shrink-0 text-[11.5px]', quaHan ? 'font-semibold text-rose-600' : 'text-slate-500')}>{ngayVN(v.han)}</span>}
           {v.nguoi_lam && <span className="max-w-[96px] shrink-0 truncate text-[11.5px] text-slate-500">{v.nguoi_lam}</span>}
@@ -35,6 +37,9 @@ function Viec({ v, duocSua, nguoiDs, luu, xoa }) {
             <label className="block sm:col-span-2"><span className="nhan-truong">Tên việc *</span>
               <input defaultValue={v.tieu_de} key={v.tieu_de} maxLength={300} className="o-nhap !h-9 text-[13px]"
                 onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== v.tieu_de && luu(v, { tieu_de: e.target.value })} /></label>
+            <label className="block sm:col-span-2"><span className="nhan-truong">Ghi chú</span>
+              <textarea defaultValue={v.mo_ta || ''} key={v.mo_ta || ''} maxLength={2000} rows={2} className="o-nhap !h-auto py-2 text-[13px]"
+                onBlur={(e) => e.target.value.trim() !== (v.mo_ta || '') && luu(v, { mo_ta: e.target.value.trim() || null })} /></label>
             <label className="block"><span className="nhan-truong">Người làm</span>
               <select value={v.nguoi_lam_id || ''} onChange={(e) => luu(v, { nguoi_lam_id: e.target.value || null })} className="o-nhap !h-9 text-[13px]">
                 <option value="">— Chưa giao —</option>
@@ -42,6 +47,9 @@ function Viec({ v, duocSua, nguoiDs, luu, xoa }) {
                 {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select></label>
             <label className="block"><span className="nhan-truong">Hạn</span>
               <ONgay value={v.han || ''} onChange={(e) => (e.target.value || null) !== v.han && luu(v, { han: e.target.value || null })} className="o-nhap !h-9 text-[13px]" /></label>
+            <label className="flex items-center gap-2 text-[13px] sm:col-span-2">
+              <input type="checkbox" checked={!!v.chan_chuyen} onChange={(e) => luu(v, { chan_chuyen: e.target.checked })} className="size-4 accent-accent-600" />
+              Chặn chuyển giai đoạn <span className="text-slate-500">— chưa xong thì thẻ không chuyển tiếp / chốt được</span></label>
           </fieldset>
           <div>
             <span className="nhan-truong">Checklist</span>

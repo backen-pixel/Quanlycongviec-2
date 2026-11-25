@@ -18,6 +18,7 @@ import KhoiHanhTrinh from './khoi/KhoiHanhTrinh';
 import KhoiTruong from './KhoiTruong';
 import KhoiTep from './khoi/KhoiTep';
 import KhoiViec from './khoi/KhoiViec';
+import { useHoiLyDo } from './HopLyDo';
 
 const TEN_COT = { tieu_de: 'tiêu đề', mo_ta: 'mô tả', phu_trach_id: 'người phụ trách', han_chot: 'hạn chót', uu_tien: 'ưu tiên',
   phong_ban_id: 'phòng ban', khu_vuc_id: 'khu vực', truong: 'trường thông tin' };
@@ -158,6 +159,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
   const [bl, setBl] = useState('');
   const [dang, setDang] = useState(false);
   const [suaTen, setSuaTen] = useState(false);
+  const [hoiLyDo, hopLyDo] = useHoiLyDo(module.id);
   const { congTy } = useAuth();
   const aiSan = useTinhTrangAi(congTy?.id)?.san_sang;
   const [ai, setAi] = useState({}); // { dang: 'tom_tat' | 'binh_luan', tom_tat, loi }
@@ -180,9 +182,11 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
     try { await fn(); await tai(); daDoi(); return true; } catch (e) { setLoi(loiCua(e)); return false; } finally { setDang(false); }
   }
   const sua = (body) => goi(() => api.patch(`/ban-ghi/${id}`, body));
-  const chuyen = (b) => {
+  const chuyen = async (b) => {
     let ly;
-    if (b.loai === 'huy') { ly = window.prompt(`Lý do chuyển sang "${b.ten}":`); if (!ly) return; }
+    const cu = module.buoc.find((g) => g.id === d?.buoc_id);
+    if (b.loai === 'huy') { ly = await hoiLyDo(`Lý do chuyển sang "${b.ten}"`); if (!ly) return; }
+    else if (b.thu_tu < cu?.thu_tu && !window.confirm(`Đưa thẻ lùi về giai đoạn "${b.ten}"?`)) return;
     goi(() => api.post(`/ban-ghi/${id}/chuyen-buoc`, { buoc_id: b.id, ly_do: ly }));
   };
   const q = d?.quyen || {};
@@ -221,6 +225,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                 {d.ket_thuc_luc && <Nhan mau="xam">Kết thúc {ngayVN(d.ket_thuc_luc.slice(0, 10))}</Nhan>}
               </div>
             )}
+            {d?.ly_do_ket_thuc && <p className="mt-1.5 text-[13px] text-slate-600"><span className="font-semibold">Lý do {ht?.loai === 'huy' ? 'thua / huỷ' : 'kết thúc'}:</span> {d.ly_do_ket_thuc}</p>}
           </div>
           {dang && <Loader2 className="mt-2 size-5 animate-spin text-accent-600" aria-hidden />}
           {dich && q.chuyen_buoc && (
@@ -347,6 +352,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
           )}
         </div>
       </div>
+      {hopLyDo}
     </div>
   );
 }

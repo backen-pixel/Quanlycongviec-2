@@ -1,10 +1,10 @@
 /**
- * Cài đặt của một module (CRM dùng trước): giai đoạn, nguồn lead, hạn xử lý, người mặc định theo giai đoạn (120) — tương đương nhóm "Cài đặt" CRM của QLCV1.
+ * Cài đặt của một module (CRM dùng trước): giai đoạn, nguồn lead, hạn xử lý, người mặc định theo giai đoạn (120), lý do thua (181) — tương đương nhóm "Cài đặt" CRM của QLCV1.
  * Chỉ quản trị hệ sinh thái sửa; người khác xem chỉ đọc. API: /cai-dat-module (054) + hộp SuaModule của /luong/module.
  */
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { CalendarClock, ClipboardList, Layers, ListPlus, Megaphone, PhoneOff, Receipt, Tag, Trophy, UserCheck } from 'lucide-react';
+import { CalendarClock, ClipboardList, Layers, ListPlus, Megaphone, PhoneOff, Receipt, Tag, ThumbsDown, Trophy, UserCheck } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { useModules } from '../lib/module';
 import { BaoLoi, DauTrang, Nhan } from '../components/HuyHieu';
@@ -16,9 +16,10 @@ import { TabSoChan } from '../components/module/caiDat/TabSoChan';
 import { TabNguoiMacDinh } from '../components/module/caiDat/TabNguoiMacDinh';
 import { TabPhatSinh } from '../components/module/caiDat/TabPhatSinh';
 import { TabViecMau } from '../components/module/caiDat/TabViecMau';
+import { TabLyDo } from '../components/module/caiDat/TabLyDo';
 
 const TAB = [['stages', 'Giai đoạn', Layers, TabGiaiDoan], ['sources', 'Nguồn lead', Megaphone, TabNguon], ['deadlines', 'Hạn xử lý', CalendarClock, TabHan], ['assignees', 'Người mặc định', UserCheck, TabNguoiMacDinh],
-  ['tasks', 'Mẫu việc', ClipboardList, TabViecMau],
+  ['tasks', 'Mẫu việc', ClipboardList, TabViecMau], ['lost', 'Lý do thua', ThumbsDown, TabLyDo],
   ['fields', 'Trường', ListPlus, TabTruong], ['tags', 'Nhãn', Tag, TabNhan], ['kpi', 'KPI', Trophy, TabKpi], ['blocked', 'Số chặn', PhoneOff, TabSoChan],
   ['extras', 'Phát sinh', Receipt, TabPhatSinh]];
 
