@@ -97,4 +97,26 @@ router.put('/nhan', async (req, res) => {
   res.json({ ok: true });
 });
 
+// ── Loại phát sinh (130): thay cả danh sách; dòng có id là sửa, không id là thêm ──
+router.get('/phat-sinh-loai', async (req, res) => {
+  const m = Uuid.safeParse(req.query.module_id);
+  if (!m.success) return res.status(400).json({ loi: 'Thiếu module' });
+  const { data, error } = await req.db.from('module_phat_sinh_loai').select('id, ten, co_phi, dang_dung, thu_tu').eq('module_id', m.data).order('thu_tu');
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+const DsPhatSinhLoai = z.object({
+  module_id: Uuid,
+  ds: z.array(z.object({ id: Uuid.optional(), ten: z.string().trim().min(1, 'Nhập tên loại phát sinh').max(60),
+    co_phi: z.boolean().optional(), dang_dung: z.boolean().optional() }).strict()).max(50, 'Tối đa 50 loại'),
+});
+router.put('/phat-sinh-loai', async (req, res) => {
+  const p = DsPhatSinhLoai.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('luu_module_phat_sinh_loai', { p_module: p.data.module_id, p_ds: p.data.ds });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
 module.exports = router;

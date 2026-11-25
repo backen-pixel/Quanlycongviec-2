@@ -29,7 +29,7 @@
     "/modules/:ma/customers": { "ten": "Khách hàng", "phan_he": "{ma}", "mo_ta": "Danh sách khách (đối tác) của module: tìm theo tên / SĐT, mở chi tiết khách xem các thẻ và hội thoại, gộp khách trùng SĐT", "quyen": "{ma}.xem" },
     "/modules/:ma/customers/:id": { "ten": "Chi tiết khách hàng", "phan_he": "{ma}", "mo_ta": "Thông tin một khách, các thẻ CRM (lead / deal / khách) và hội thoại của khách; sửa thông tin", "quyen": "{ma}.xem" },
     "/modules/:ma/kpi": { "ten": "KPI module", "phan_he": "{ma}", "mo_ta": "Bảng xếp hạng điểm KPI theo kỳ và scorecard tháng từng người; điểm tính từ chuyển giai đoạn theo quy tắc trong Cài đặt", "quyen": "{ma}.xem" },
-    "/modules/:ma/settings": { "ten": "Cài đặt module", "phan_he": "{ma}", "mo_ta": "Giai đoạn, nguồn lead, hạn xử lý của module — chỉ quản trị hệ sinh thái sửa", "quyen": "quan_tri_hst" },
+    "/modules/:ma/settings": { "ten": "Cài đặt module", "phan_he": "{ma}", "mo_ta": "Giai đoạn, nguồn lead, hạn xử lý, trường, nhãn, KPI, số chặn, loại phát sinh của module — chỉ quản trị hệ sinh thái sửa", "quyen": "quan_tri_hst" },
     "/modules/crm/quotes": { "ten": "Báo giá", "phan_he": "CRM", "mo_ta": "Danh sách báo giá của các thẻ CRM (số, phiên bản, khách, trạng thái, tổng tiền); lọc theo trạng thái, ngày; mở để in hoặc chuyển thành đơn", "quyen": "crm.xem_nhay_cam" },
     "/modules/crm/orders": { "ten": "Đơn hàng", "phan_he": "CRM", "mo_ta": "Danh sách đơn hàng lập từ báo giá; đổi trạng thái, lập hoá đơn", "quyen": "crm.xem_nhay_cam" },
     "/modules/crm/invoices": { "ten": "Hoá đơn", "phan_he": "CRM", "mo_ta": "Danh sách hoá đơn lập từ đơn hàng, số đã thu, còn nợ; ghi khoản thu", "quyen": "crm.xem_nhay_cam" },
@@ -104,6 +104,12 @@
       "buoc": ["Bấm Tạo mới", "Nhập tiêu đề (và giai đoạn đầu nếu cần)", "Bấm Tạo, rồi mở thẻ để điền thêm"] },
     { "ma": "chuyen_giai_doan", "module": true, "viec": "Chuyển giai đoạn / chốt / huỷ việc trong {ten}", "tu_khoa": ["chuyển giai đoạn", "kéo thẻ", "chốt", "thắng", "huỷ việc", "đổi trạng thái", "kanban"],
       "duong_dan": "/modules/{ma}?view=kanban", "menu": "App Hub → {ten} → Bảng Kanban", "quyen": "{ma}.chuyen_buoc",
-      "buoc": ["Kéo thẻ sang cột giai đoạn khác", "Hoặc mở thẻ và bấm giai đoạn trên thanh giai đoạn", "Huỷ phải ghi lý do"] }
+      "buoc": ["Kéo thẻ sang cột giai đoạn khác", "Hoặc mở thẻ và bấm giai đoạn trên thanh giai đoạn", "Huỷ phải ghi lý do"] },
+    { "ma": "hanh_trinh_deal", "viec": "Xem deal đã sang Sản xuất / Lắp đặt tới đâu, tạo thẻ Sản xuất từ deal", "tu_khoa": ["hành trình deal", "sản xuất tới đâu", "lắp đặt tới đâu", "tạo lệnh sản xuất", "chuyển sản xuất", "dự án sản xuất"],
+      "duong_dan": "/modules/crm", "menu": "App Hub → CRM → mở thẻ → khối Hành trình deal", "quyen": "crm.xem",
+      "buoc": ["Mở thẻ deal trong CRM", "Khối Hành trình deal hiện CRM → Sản xuất → Lắp đặt: giai đoạn, hạn, người phụ trách từng bên", "Chưa có thẻ Sản xuất thì bấm Tạo thẻ Sản xuất (cần quyền sửa deal)"] },
+    { "ma": "ghi_phat_sinh", "viec": "Ghi phát sinh trên deal (có phí / không phí)", "tu_khoa": ["phát sinh", "ghi phát sinh", "phát sinh có phí", "chi phí phát sinh", "loại phát sinh"],
+      "duong_dan": "/modules/crm", "menu": "App Hub → CRM → mở thẻ → khối Phát sinh", "quyen": "crm.sua",
+      "buoc": ["Mở thẻ deal, bấm Ghi phát sinh", "Chọn loại (quản trị thêm loại ở CRM → Cài đặt → Phát sinh), ngày, ghi chú", "Có phí: nhập số tiền — hệ thống lập hoá đơn và cộng vào công nợ (cần quyền xem tiền + chốt)", "Bấm Lưu phát sinh"] }
   ]
 }

@@ -1,0 +1,67 @@
+// Hành trình + phát sinh (130): route gọi đúng hàm SQL; dữ liệu sai → 400; id sai → 404; lỗi quyền SQL → 403.
+const test = require('node:test');
+const assert = require('node:assert');
+const express = require('express');
+const hanhTrinh = require('../src/routes/hanhTrinh');
+const caiDat = require('../src/routes/caiDatModule');
+
+const ID = '10000000-0000-0000-0000-000000000001';
+const LOAI = '20000000-0000-0000-0000-000000000002';
+
+function chay(t, loi) {
+  const goi = [];
+  const app = express();
+  app.use(express.json());
+  app.use((req, _r, next) => {
+    req.db = { rpc: async (ten, p) => (goi.push([ten, p]), loi ? { error: loi } : { data: ten === 'tao_the_san_xuat' ? ID : null }) };
+    next();
+  });
+  app.use('/h', hanhTrinh);
+  app.use('/c', caiDat);
+  const may = app.listen(0);
+  t.after(() => may.close());
+  const url = `http://127.0.0.1:${may.address().port}`;
+  const gui = (duong, method = 'GET', body) => fetch(url + duong, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+  return { goi, gui };
+}
+
+test('hành trình + tạo thẻ Sản xuất', async (t) => {
+  const { goi, gui } = chay(t);
+  await gui(`/h/${ID}`);
+  assert.deepStrictEqual(goi.at(-1), ['hanh_trinh_ban_ghi', { p_id: ID }]);
+  const r = await gui(`/h/${ID}/san-xuat`, 'POST');
+  assert.deepStrictEqual([r.status, await r.json()], [201, { id: ID }]);
+  assert.deepStrictEqual(goi.at(-1), ['tao_the_san_xuat', { p_deal: ID }]);
+  assert.strictEqual((await gui('/h/abc/san-xuat', 'POST')).status, 404);
+  assert.strictEqual(goi.length, 2);
+});
+
+test('phát sinh: có phí cần tiền, không phí bỏ tiền, khoá lạ bị chặn', async (t) => {
+  const { goi, gui } = chay(t);
+  assert.strictEqual((await gui(`/h/${ID}/phat-sinh`, 'POST', { loai_id: LOAI, co_phi: true, so_tien: 500000, ghi_chu: ' Kính ' })).status, 201);
+  assert.deepStrictEqual(goi.at(-1), ['ghi_phat_sinh', { p_ban_ghi: ID, p_du_lieu: { loai_id: LOAI, co_phi: true, so_tien: 500000, ghi_chu: 'Kính' } }]);
+  await gui(`/h/${ID}/phat-sinh`, 'POST', { loai_id: LOAI, co_phi: false, so_tien: 9 });
+  assert.deepStrictEqual(goi.at(-1), ['ghi_phat_sinh', { p_ban_ghi: ID, p_du_lieu: { loai_id: LOAI, co_phi: false } }]);
+  for (const sai of [{ loai_id: LOAI, co_phi: true }, { loai_id: LOAI, co_phi: true, so_tien: -5 }, { co_phi: false }, { loai_id: LOAI, co_phi: false, la: 1 },
+    { loai_id: LOAI, co_phi: false, ngay: 'mai' }]) {
+    assert.strictEqual((await gui(`/h/${ID}/phat-sinh`, 'POST', sai)).status, 400, JSON.stringify(sai));
+  }
+  await gui(`/h/${ID}/phat-sinh`);
+  assert.deepStrictEqual(goi.at(-1), ['ds_phat_sinh_ban_ghi', { p_ban_ghi: ID }]);
+  await gui(`/h/phat-sinh/${ID}`, 'DELETE');
+  assert.deepStrictEqual(goi.at(-1), ['xoa_phat_sinh', { p_id: ID }]);
+});
+
+test('loại phát sinh (Cài đặt): PUT gọi luu_module_phat_sinh_loai, tên trống → 400', async (t) => {
+  const { goi, gui } = chay(t);
+  const ds = [{ id: LOAI, ten: 'Thêm kính', co_phi: true }, { ten: 'Sửa lỗi', co_phi: false }];
+  assert.strictEqual((await gui('/c/phat-sinh-loai', 'PUT', { module_id: ID, ds })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['luu_module_phat_sinh_loai', { p_module: ID, p_ds: ds }]);
+  assert.strictEqual((await gui('/c/phat-sinh-loai', 'PUT', { module_id: ID, ds: [{ ten: ' ' }] })).status, 400);
+});
+
+test('lỗi quyền từ SQL → 403 giữ câu', async (t) => {
+  const { gui } = chay(t, { code: '42501', message: 'Cần quyền sửa deal để tạo thẻ Sản xuất' });
+  const r = await gui(`/h/${ID}/san-xuat`, 'POST');
+  assert.deepStrictEqual([r.status, (await r.json()).loi], [403, 'Cần quyền sửa deal để tạo thẻ Sản xuất']);
+});

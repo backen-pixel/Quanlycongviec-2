@@ -1,0 +1,163 @@
+/**
+ * Khối Hành trình deal + Phát sinh (130) — module bật "hanh_trinh" / "phat_sinh" (CRM).
+ * Hành trình: dải CRM → Sản xuất → Lắp đặt với các thẻ liên kết (giai đoạn, hạn, người phụ trách); chưa có thẻ Sản xuất thì tạo từ deal.
+ *   Chỉ tóm tắt, không có tiền của bên kia; thẻ mình không có quyền xem thì không mở được.
+ * Phát sinh: có phí sinh một hoá đơn (vào công nợ, thu tiền ở khối Chứng từ); số tiền chỉ người xem được tiền thấy.
+ */
+import { Fragment, useEffect, useState } from 'react';
+import clsx from 'clsx';
+import { Link } from 'react-router-dom';
+import { ChevronRight, Factory, Loader2, Plus, Receipt, Route, Trash2, Truck } from 'lucide-react';
+import api, { loiCua } from '../../../lib/api';
+import { homNay, ngayVN, tienVN } from '../../../lib/dinhDang';
+import { BaoLoi, Nhan } from '../../HuyHieu';
+import ONgay from '../../ONgay';
+import { TrangThai } from './KhoiChungTu';
+
+const tieuDe = 'flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-slate-500';
+const CHANG = [['crm', 'CRM', Route], ['san_xuat', 'Sản xuất', Factory], ['ldvc', 'Lắp đặt', Truck]];
+const MAU_BUOC = { thang: 'xanh', huy: 'do', bat_dau: 'lam' };
+
+function TheNho({ x, dong }) {
+  const noiDung = <>
+    <span className="block truncate font-semibold text-navy-900">#{x.so} {x.tieu_de}</span>
+    <span className="mt-1 flex flex-wrap items-center gap-1"><Nhan mau={MAU_BUOC[x.buoc_loai] || 'xam'}>{x.buoc || '—'}</Nhan>
+      {x.han_chot && <span className={clsx('text-xs', x.qua_han ? 'font-semibold text-rose-600' : 'text-slate-500')}>{x.qua_han ? 'Quá hạn ' : 'Hạn '}{ngayVN(x.han_chot)}</span>}</span>
+    <span className="mt-0.5 block truncate text-xs text-slate-500">{x.phu_trach || 'Chưa giao'}{x.cong_ty && ` · ${x.cong_ty}`}</span>
+  </>;
+  return x.mo_duoc
+    ? <Link to={`/modules/${x.module_ma}?record=${x.id}`} onClick={dong} className="block rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] hover:border-accent-600/50 hover:bg-accent-50/40">{noiDung}</Link>
+    : <div className="rounded-lg border border-dashed border-slate-200 bg-white px-3 py-2 text-[13px]" title="Bạn chỉ xem được tóm tắt thẻ này">{noiDung}</div>;
+}
+
+function HanhTrinh({ the, dong, xong }) {
+  const [d, setD] = useState(null);
+  const [loi, setLoi] = useState('');
+  const [dang, setDang] = useState(false);
+  const tai = () => api.get(`/hanh-trinh/${the.id}`).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e)));
+  useEffect(() => { setLoi(''); tai(); }, [the.id, the.buoc_id]); // eslint-disable-line react-hooks/exhaustive-deps
+  async function taoSx() {
+    if (!window.confirm('Tạo thẻ Sản xuất cho deal này? Thẻ mới vào giai đoạn đầu của Sản xuất, giao cho người phụ trách deal.')) return;
+    setLoi(''); setDang(true);
+    try { await api.post(`/hanh-trinh/${the.id}/san-xuat`); await tai(); xong(); } catch (e) { setLoi(loiCua(e)); } finally { setDang(false); }
+  }
+  if (!d) return loi ? <BaoLoi>{loi}</BaoLoi> : <div className="the h-28 animate-pulse" />;
+  // cột: CRM (thẻ gốc) → Sản xuất → Lắp đặt → module khác nếu luồng đi tiếp
+  const khac = [...new Map(d.the.filter((x) => !CHANG.some(([m]) => m === x.module_ma)).map((x) => [x.module_ma, [x.module_ma, x.module, Route]])).values()];
+  const cot = [...CHANG, ...khac].map(([ma, ten, Icon]) => [ma, ten, Icon, ma === d.goc.module_ma ? [d.goc] : d.the.filter((x) => x.module_ma === ma)]);
+  return (
+    <div className="the space-y-3 p-4">
+      <h3 className={tieuDe}><Route className="size-3.5" aria-hidden />Hành trình deal</h3>
+      <BaoLoi>{loi}</BaoLoi>
+      <ol className="flex flex-col gap-2 md:flex-row md:items-stretch">
+        {cot.map(([ma, ten, Icon, ds], i) => (
+          <Fragment key={ma}>
+            {i > 0 && <li aria-hidden className="flex justify-center text-slate-300 md:items-center"><ChevronRight className="size-4 rotate-90 md:rotate-0" /></li>}
+            <li className="min-w-0 flex-1 rounded-xl bg-slate-50 p-2">
+              <div className="mb-1.5 flex items-center gap-1.5 px-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><Icon className="size-3.5" aria-hidden />{ten}</div>
+              <div className="space-y-1.5">
+                {ds.map((x) => <TheNho key={x.id} x={x} dong={dong} />)}
+                {!ds.length && (ma === 'san_xuat' && d.tao_sx
+                  ? <button onClick={taoSx} disabled={dang} className="nut nut-phu !h-9 w-full text-[13px]">
+                      {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Plus className="size-4" aria-hidden />}Tạo thẻ Sản xuất</button>
+                  : <p className="px-1 py-2 text-[13px] text-slate-400">Chưa có</p>)}
+              </div>
+            </li>
+          </Fragment>))}
+      </ol>
+    </div>
+  );
+}
+
+function PhatSinh({ the, module, xong }) {
+  const [d, setD] = useState(null);
+  const [loai, setLoai] = useState([]);
+  const [mo, setMo] = useState(false);
+  const [f, setF] = useState({});
+  const [loi, setLoi] = useState('');
+  const [dang, setDang] = useState(false);
+  const tai = () => api.get(`/hanh-trinh/${the.id}/phat-sinh`).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e)));
+  useEffect(() => { setLoi(''); tai(); }, [the.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const q = d?.quyen || {};
+  const coPhiDuoc = q.xem_tien && q.chot;
+  useEffect(() => {
+    if (!mo) return;
+    api.get('/cai-dat-module/phat-sinh-loai', { params: { module_id: module.id } }).then((r) => setLoai(r.data.filter((x) => x.dang_dung))).catch(() => setLoai([]));
+  }, [mo, module.id]);
+  const chonLoai = (id) => { const l = loai.find((x) => x.id === id); setF((x) => ({ ...x, loai_id: id, co_phi: !!(l?.co_phi && coPhiDuoc) })); };
+
+  async function luu(e) {
+    e.preventDefault(); setLoi(''); setDang(true);
+    try {
+      await api.post(`/hanh-trinh/${the.id}/phat-sinh`, { loai_id: f.loai_id, co_phi: !!f.co_phi, ...(f.co_phi && { so_tien: Number(f.so_tien) }),
+        ...(f.ngay && { ngay: f.ngay }), ghi_chu: f.ghi_chu?.trim() || null });
+      setF({}); setMo(false); await tai(); xong();
+    } catch (e2) { setLoi(loiCua(e2)); } finally { setDang(false); }
+  }
+  async function xoa(p) {
+    if (!window.confirm(`Xoá phát sinh "${p.loai}"?${p.hoa_don ? ` Hoá đơn ${p.hoa_don.ma} sẽ bị huỷ.` : ''}`)) return;
+    setLoi('');
+    try { await api.delete(`/hanh-trinh/phat-sinh/${p.id}`); await tai(); xong(); } catch (e) { setLoi(loiCua(e)); }
+  }
+  if (!d) return loi ? <BaoLoi>{loi}</BaoLoi> : null;
+
+  return (
+    <div className="the space-y-3 p-4">
+      <div className="flex items-center gap-2">
+        <h3 className={clsx(tieuDe, 'flex-1')}><Receipt className="size-3.5" aria-hidden />Phát sinh ({d.ds.length})</h3>
+        {q.xem_tien && d.tong_co_phi > 0 && <span className="so text-[13px] text-slate-500">Có phí: <b className="text-navy-900">{tienVN(d.tong_co_phi)}</b></span>}
+        {q.sua && !mo && <button onClick={() => setMo(true)} className="nut nut-phu !h-8 text-[13px]"><Plus className="size-4" aria-hidden />Ghi phát sinh</button>}
+      </div>
+      <BaoLoi>{loi}</BaoLoi>
+      {mo && (
+        <form onSubmit={luu} className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
+          <label className="block"><span className="nhan-truong">Loại phát sinh</span>
+            <select required value={f.loai_id || ''} onChange={(e) => chonLoai(e.target.value)} className="o-nhap">
+              <option value="">{loai.length ? '— Chọn loại —' : 'Chưa có loại — thêm ở Cài đặt → Phát sinh'}</option>
+              {loai.map((l) => <option key={l.id} value={l.id}>{l.ten}</option>)}</select></label>
+          <label className="block"><span className="nhan-truong">Ngày</span>
+            <ONgay value={f.ngay || homNay()} onChange={(e) => setF({ ...f, ngay: e.target.value })} className="o-nhap" /></label>
+          <fieldset className="sm:col-span-2">
+            <legend className="nhan-truong">Tính phí</legend>
+            <div className="flex flex-wrap gap-4 text-[13px]">
+              <label className="flex items-center gap-1.5"><input type="radio" checked={!f.co_phi} onChange={() => setF({ ...f, co_phi: false })} />Không phí</label>
+              <label className={clsx('flex items-center gap-1.5', !coPhiDuoc && 'text-slate-400')}><input type="radio" disabled={!coPhiDuoc} checked={!!f.co_phi} onChange={() => setF({ ...f, co_phi: true })} />Có phí — lập hoá đơn, cộng vào công nợ</label>
+            </div>
+            {!coPhiDuoc && <p className="mt-1 text-xs text-slate-500">Ghi phát sinh có phí cần quyền "Xem giá trị tiền" và "Chốt / thắng" của thẻ.</p>}
+          </fieldset>
+          {f.co_phi && <label className="block"><span className="nhan-truong">Số tiền (đ)</span>
+            <input type="number" required min="1" step="1000" value={f.so_tien || ''} onChange={(e) => setF({ ...f, so_tien: e.target.value })} className="o-nhap so" /></label>}
+          <label className={clsx('block', !f.co_phi && 'sm:col-span-2')}><span className="nhan-truong">Ghi chú</span>
+            <input value={f.ghi_chu || ''} onChange={(e) => setF({ ...f, ghi_chu: e.target.value })} maxLength={1000} className="o-nhap" placeholder="Thêm 2 tấm kính 8 ly…" /></label>
+          <div className="flex justify-end gap-2 sm:col-span-2">
+            <button type="button" onClick={() => { setMo(false); setF({}); }} className="nut nut-phu !h-9">Huỷ</button>
+            <button disabled={dang || !f.loai_id} className="nut nut-chinh !h-9">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu phát sinh</button>
+          </div>
+        </form>
+      )}
+      {!d.ds.length && !mo && <p className="text-[13px] text-slate-500">Chưa có phát sinh.</p>}
+      <ul className="divide-y divide-slate-100">
+        {d.ds.map((p) => (
+          <li key={p.id} className="flex items-start gap-2 py-2 text-[13px]">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5"><span className="font-semibold text-navy-900">{p.loai}</span>
+                <Nhan mau={p.co_phi ? 'vang' : 'xam'}>{p.co_phi ? 'Có phí' : 'Không phí'}</Nhan>
+                {p.so_tien != null && <span className="so font-semibold">{tienVN(p.so_tien)}</span>}
+                {p.hoa_don && <Link to={`/modules/crm/docs/${p.hoa_don.id}`} className="text-accent-700 hover:underline">{p.hoa_don.ma}</Link>}
+                {p.hoa_don && <TrangThai ma={p.hoa_don.trang_thai} />}</div>
+              {p.ghi_chu && <p className="mt-0.5 text-slate-600">{p.ghi_chu}</p>}
+              <p className="text-xs text-slate-500">{ngayVN(p.ngay)} · {p.nguoi || '—'}</p>
+            </div>
+            {q.sua && (!p.co_phi || coPhiDuoc) && <button onClick={() => xoa(p)} className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Xoá phát sinh ${p.loai}`}><Trash2 className="size-3.5" /></button>}
+          </li>))}
+      </ul>
+    </div>
+  );
+}
+
+export default function KhoiHanhTrinh({ the, module, dong, xong }) {
+  return <>
+    {module.chuc_nang?.hanh_trinh && <HanhTrinh the={the} dong={dong} xong={xong} />}
+    {module.chuc_nang?.phat_sinh && <PhatSinh the={the} module={module} xong={xong} />}
+  </>;
+}
