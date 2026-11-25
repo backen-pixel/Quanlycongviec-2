@@ -73,8 +73,11 @@ const Truong = {
   uu_tien: z.enum(['thap', 'thuong', 'cao']),
   gia_tri: z.number().int().min(0).max(1e15).nullable(),
 };
+// Trường tự thêm (075): { id trường: giá trị }. Ở đây chỉ kiểm hình dạng; kiểu theo từng trường do chuan_truong kiểm.
+const GiaTriTruong = z.record(Uuid, z.union([z.string().max(1000), z.number(), z.array(z.string().max(100)).max(50), z.null()]))
+  .refine((o) => Object.keys(o).length <= 50, 'Tối đa 50 trường');
 router.post('/', async (req, res) => {
-  const p = z.object({ cong_ty_id: Uuid, module_id: Uuid, buoc_id: Uuid.optional(), ...Truong })
+  const p = z.object({ cong_ty_id: Uuid, module_id: Uuid, buoc_id: Uuid.optional(), truong: GiaTriTruong.optional(), ...Truong })
     .partial({ mo_ta: true, phu_trach_id: true, han_chot: true, uu_tien: true, gia_tri: true }).strict().safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   const { cong_ty_id, module_id, ...du } = p.data;
@@ -122,6 +125,33 @@ router.put('/:id/nguoi', async (req, res) => {
   const p = z.object({ nguoi: z.array(Uuid).max(50) }).safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   const { error } = await req.db.rpc('dat_nguoi_ban_ghi', { p_id: req.params.id, p_nguoi: p.data.nguoi });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
+// ── Trường tự thêm (075) + nhãn (076) ──
+router.put('/:id/truong', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ truong: GiaTriTruong }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('dat_truong_ban_ghi', { p_id: req.params.id, p_truong: p.data.truong });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
+// Id nhãn đang gắn thẻ (RLS ban_ghi_nhan: xem được thẻ thì xem được).
+router.get('/:id/nhan', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.from('ban_ghi_nhan').select('nhan_id').eq('ban_ghi_id', req.params.id);
+  if (error) return traLoi(res, error);
+  res.json(data.map((x) => x.nhan_id));
+});
+
+router.put('/:id/nhan', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ nhan: z.array(Uuid).max(20, 'Tối đa 20 nhãn mỗi thẻ') }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('dat_nhan_ban_ghi', { p_id: req.params.id, p_nhan: p.data.nhan });
   if (error) return traLoi(res, error);
   res.json({ ok: true });
 });

@@ -8,11 +8,11 @@ import { PIPELINE, TEN_PIPELINE } from '../../../lib/module';
 import { LOAI_BUOC } from '../../luong/mau';
 
 const MAU_LOAI = { bat_dau: 'lam', thuong: 'xam', thang: 'xanh', huy: 'do' };
-const DaLuu = ({ tb }) => (tb ? <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800">{tb}</p> : null);
-const Cho = () => <div className="h-40 animate-pulse rounded-lg bg-slate-100" />;
+export const DaLuu = ({ tb }) => (tb ? <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800">{tb}</p> : null);
+export const Cho = () => <div className="h-40 animate-pulse rounded-lg bg-slate-100" />;
 
 /** Tải danh sách theo đường dẫn; trả [ds, setDs, loi, taiLai]. */
-function useDs(duong, moduleId) {
+export function useDs(duong, moduleId) {
   const [ds, setDs] = useState(null);
   const [loi, setLoi] = useState('');
   const [lan, setLan] = useState(0);
