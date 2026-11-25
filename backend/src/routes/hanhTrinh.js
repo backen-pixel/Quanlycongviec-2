@@ -26,7 +26,25 @@ router.post('/:id/san-xuat', async (req, res) => {
   res.status(201).json({ id: data });
 });
 
-router.get('/:id/phat-sinh', (req, res) => (sai(req) ? khong(res) : goi(res, 'ds_phat_sinh_ban_ghi', { p_ban_ghi: req.params.id })));
+// Việc giao chéo (170): tạo thẻ Không gian chung cùng công ty, nối với thẻ này. Quyền: xem thẻ nguồn + khong_gian_chung.tao.
+const GiaoCheo = z.object({
+  tieu_de: z.string().trim().min(1, 'Nhập việc cần làm').max(300),
+  mo_ta: z.string().trim().max(5000).nullish(),
+  phu_trach_id: Uuid.nullish(),
+  han_chot: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ').nullish(),
+  uu_tien: z.enum(['thap', 'thuong', 'cao']).optional(),
+  truong: z.record(Uuid, z.union([z.string().max(1000), z.number(), z.null()])).optional(),
+}).strict();
+router.post('/:id/giao-cheo', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = GiaoCheo.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('tao_viec_giao_cheo', { p_nguon: req.params.id, p_du_lieu: p.data });
+  if (error) return traLoi(res, error);
+  res.status(201).json({ id: data });
+});
+
+router.get('/:id/phat-sinh',(req, res) => (sai(req) ? khong(res) : goi(res, 'ds_phat_sinh_ban_ghi', { p_ban_ghi: req.params.id })));
 
 const PhatSinh = z.object({
   loai_id: Uuid,

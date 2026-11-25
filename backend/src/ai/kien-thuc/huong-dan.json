@@ -118,6 +118,15 @@
       "buoc": ["Mở thẻ deal trong CRM", "Khối Hành trình deal hiện CRM → Sản xuất → Lắp đặt: giai đoạn, hạn, người phụ trách từng bên", "Chưa có thẻ Sản xuất thì bấm Tạo thẻ Sản xuất (cần quyền sửa deal)"] },
     { "ma": "ghi_phat_sinh", "viec": "Ghi phát sinh trên deal (có phí / không phí)", "tu_khoa": ["phát sinh", "ghi phát sinh", "phát sinh có phí", "chi phí phát sinh", "loại phát sinh"],
       "duong_dan": "/modules/crm", "menu": "App Hub → CRM → mở thẻ → khối Phát sinh", "quyen": "crm.sua",
-      "buoc": ["Mở thẻ deal, bấm Ghi phát sinh", "Chọn loại (quản trị thêm loại ở CRM → Cài đặt → Phát sinh), ngày, ghi chú", "Có phí: nhập số tiền — hệ thống lập hoá đơn và cộng vào công nợ (cần quyền xem tiền + chốt)", "Bấm Lưu phát sinh"] }
+      "buoc": ["Mở thẻ deal, bấm Ghi phát sinh", "Chọn loại (quản trị thêm loại ở CRM → Cài đặt → Phát sinh), ngày, ghi chú", "Có phí: nhập số tiền — hệ thống lập hoá đơn và cộng vào công nợ (cần quyền xem tiền + chốt)", "Bấm Lưu phát sinh"] },
+    { "ma": "giao_viec_cheo", "viec": "Giao việc chéo cho phòng ban khác (không gian chung), gắn với deal", "tu_khoa": ["không gian chung", "giao việc chéo", "việc giao chéo", "giao việc phòng khác", "loại lỗi", "báo lỗi nhân viên"],
+      "duong_dan": "/modules/khong_gian_chung", "menu": "App Hub → Không gian chung (hoặc CRM → mở thẻ → khối Việc giao chéo)", "quyen": "khong_gian_chung.tao",
+      "buoc": ["Từ deal: mở thẻ CRM, khối Việc giao chéo → Giao việc; nhập việc, người nhận, hạn / lịch hẹn, loại lỗi → Giao việc", "Hoặc vào module Không gian chung, bấm Tạo như thẻ thường", "Người nhận được thông báo; kéo thẻ qua các cột (quản trị sửa cột ở Cài đặt module); xem theo tháng ở kiểu xem Lịch"] },
+    { "ma": "lich_su_kien", "viec": "Xem lịch sự kiện / lịch lắp đặt theo tháng", "tu_khoa": ["sự kiện", "lịch lắp đặt", "lịch sự kiện", "lịch hẹn", "xem lịch tháng"],
+      "duong_dan": "/modules/su_kien", "menu": "App Hub → Sự kiện – Lịch lắp đặt → kiểu xem Lịch", "quyen": "su_kien.xem",
+      "buoc": ["Mở module Sự kiện – Lịch lắp đặt", "Chọn kiểu xem Lịch: thẻ xếp theo hạn chót (ngày sự kiện)", "Tạo sự kiện: đặt hạn chót là ngày diễn ra, thêm người tham gia, giờ / địa điểm / loại ở phần trường"] },
+    { "ma": "ke_hoach_phong_ban", "viec": "Lập kế hoạch tuần của phòng ban, theo dõi tiến độ", "tu_khoa": ["kế hoạch phòng ban", "kế hoạch tuần", "kế hoạch", "tiến độ kế hoạch"],
+      "duong_dan": "/modules/ke_hoach", "menu": "App Hub → Kế hoạch phòng ban", "quyen": "ke_hoach.tao",
+      "buoc": ["Mở module Kế hoạch phòng ban, bấm Tạo: mỗi thẻ là một việc kế hoạch", "Chọn phòng ban, người thực hiện, hạn (ngày kết thúc); điền Tuần (thứ Hai), ngày bắt đầu, KPI, tiến độ %", "Lọc theo phòng ban / kỳ ở Danh sách; xem theo tháng ở kiểu xem Lịch; kéo thẻ Kế hoạch → Đang làm → Hoàn thành"] }
   ]
 }
