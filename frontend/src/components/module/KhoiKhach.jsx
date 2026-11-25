@@ -10,7 +10,7 @@ import { BaoLoi, HopThoai, Nhan } from '../HuyHieu';
 import { kenhCua } from '../mxh/kenh';
 
 export const NGUON = { facebook: 'Facebook', zalo: 'Zalo', nhap_tay: 'Nhập tay' };
-import { TIEU_DE_KHOI, TIEU_DE_NHO as tieuDe } from './Khoi';
+import { DongXem, NUT_CHU, roiO, TIEU_DE_KHOI, TIEU_DE_NHO as tieuDe } from './Khoi';
 // Khung trả lời của nền tảng, giờ (033: Facebook 24 giờ, Zalo 7 ngày). Hiện cho người dùng biết trước;
 // chặn thật vẫn là han_tra_loi trong DB lúc gửi.
 const KHUNG_GIO = { facebook: 24, zalo: 168 };
@@ -24,7 +24,7 @@ function lau(ms) {
   return `${Math.floor(gio / 24)} ngày`;
 }
 
-/** Khách của thẻ: tên, SĐT, email, địa chỉ, ghi chú — sửa tại chỗ (lưu khi rời ô) nếu có quyền sửa thẻ. */
+/** Khách của thẻ (mục ở cột thông tin, không khung): xem dạng chữ; bấm Sửa mới thành ô nhập (lưu khi rời ô) nếu có quyền sửa thẻ. */
 export function KhoiKhach({ id, duocSua, lanTai }) {
   const [k, setK] = useState(undefined); // undefined = đang tải, null = chưa gắn khách
   const [loi, setLoi] = useState('');
@@ -39,45 +39,66 @@ export function KhoiKhach({ id, duocSua, lanTai }) {
   }
 
   const { ma } = useParams();
-  const [doi, setDoi] = useState(false);   // đang chọn khách khác để gắn
+  const [doiMo, setDoi] = useState(false);   // đang chọn khách khác để gắn
   const [hoiGo, setHoiGo] = useState(false);
+  const [suaMo, setSua] = useState(false);   // false = xem dạng chữ
+  const [sua, doi] = [suaMo && duocSua, doiMo && duocSua];   // mất quyền sửa giữa chừng → về dạng xem, không kẹt ở ô nhập / nút Đổi, Gỡ
+  useEffect(() => { setSua(false); setDoi(false); }, [id]);   // ngăn không gắn lại khi đổi thẻ (ModulePage không đặt key)
   async function go() {
-    setHoiGo(false); setLoi('');
+    setHoiGo(false); setSua(false); setLoi('');
     try { await api.put('/khach-hang/gan', { ban_ghi_id: id, doi_tac_id: null }); await tai(); } catch (e) { setLoi(loiCua(e)); }
   }
+  const chip = k && (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <Nhan mau="lam">{NGUON[k.nguon] || k.nguon}</Nhan>
+      {k.kenh?.map((c) => <Nhan key={c.kenh} mau="xam">{NGUON[c.kenh] || c.kenh}{c.ten_hien_thi && `: ${c.ten_hien_thi}`}</Nhan>)}
+    </div>
+  );
 
   return (
-    <div className="the space-y-3 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className={tieuDe}><UserRound className="size-3.5" aria-hidden />Khách hàng</h3>
-        {k && (
-          <div className="flex items-center gap-1">
-            <Link to={`/modules/${ma}/customers/${k.id}`} className="rounded px-2 py-1 text-xs font-semibold text-accent-700 hover:bg-accent-50">Hồ sơ khách</Link>
-            {duocSua && <button onClick={() => setDoi(!doi)} className="rounded px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100">{doi ? 'Thôi đổi' : 'Đổi khách'}</button>}
-            {duocSua && <button onClick={() => setHoiGo(true)} className="rounded p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600" aria-label="Gỡ khách khỏi thẻ" title="Gỡ khách khỏi thẻ"><Unlink className="size-3.5" /></button>}
-          </div>
-        )}
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className={tieuDe}><UserRound className="size-4" aria-hidden />Khách hàng</h3>
+        <div className="flex items-center">
+          {k && <Link to={`/modules/${ma}/customers/${k.id}`} className={NUT_CHU}>Hồ sơ</Link>}
+          {k && duocSua && !doi && <button type="button" onClick={(e) => { roiO(e); setSua(!sua); }} className={NUT_CHU}>{sua ? 'Xong' : 'Sửa'}</button>}
+          {doi && <button type="button" onClick={() => setDoi(false)} className={NUT_CHU}>Thôi</button>}
+        </div>
       </div>
       <BaoLoi>{loi}</BaoLoi>
-      {k === undefined ? <div className="h-24 animate-pulse rounded-lg bg-slate-100" /> : !k || doi ? (
-        duocSua ? <ChonKhach banGhiId={id} xong={() => { setDoi(false); tai(); }} />
-          : <p className="py-4 text-center text-[13px] text-slate-500">Thẻ này chưa gắn khách.</p>
-      ) : (
-        <>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Nhan mau="lam">{NGUON[k.nguon] || k.nguon}</Nhan>
-            {k.kenh?.map((c) => <Nhan key={c.kenh} mau="xam">{NGUON[c.kenh] || c.kenh}{c.ten_hien_thi && `: ${c.ten_hien_thi}`}</Nhan>)}
-          </div>
-          <fieldset disabled={!duocSua} key={k.id + k.ten + k.sdt} className="grid gap-3 sm:grid-cols-2">
-            {[['ten', 'Tên khách *', 'text', 200], ['sdt', 'Số điện thoại', 'tel', 30], ['email', 'Email', 'email', 200], ['dia_chi', 'Địa chỉ', 'text', 500]].map(([f, nhan, kieu, max]) => (
-              <label key={f} className="block"><span className="nhan-truong">{nhan}</span>
-                <input type={kieu} defaultValue={k[f] || ''} maxLength={max} onBlur={(e) => luu(f, e.target.value)} className="o-nhap disabled:bg-slate-50" /></label>
-            ))}
-            <label className="block sm:col-span-2"><span className="nhan-truong">Ghi chú về khách</span>
-              <textarea rows={2} defaultValue={k.ghi_chu || ''} maxLength={2000} onBlur={(e) => luu('ghi_chu', e.target.value)} className="o-nhap !h-auto py-2 disabled:bg-slate-50" /></label>
-          </fieldset>
-        </>
-      )}
+      {k === undefined ? <div className="h-16 animate-pulse rounded-lg bg-slate-100" />
+        : doi ? <ChonKhach banGhiId={id} xong={() => { setDoi(false); setSua(false); tai(); }} />
+        : !k ? (
+          <p className="flex items-center justify-between gap-2 text-[13px] text-slate-500">Chưa gắn khách
+            {duocSua && <button type="button" onClick={() => setDoi(true)} className="nut nut-phu !h-9 !px-3 text-[13px]"><Plus className="size-4" aria-hidden />Gắn khách</button>}</p>
+        ) : sua ? (
+          <>
+            {chip}
+            <fieldset disabled={!duocSua} key={k.id + k.ten + k.sdt} className="grid gap-3">
+              {[['ten', 'Tên khách *', 'text', 200], ['sdt', 'Số điện thoại', 'tel', 30], ['email', 'Email', 'email', 200], ['dia_chi', 'Địa chỉ', 'text', 500]].map(([f, nhan, kieu, max]) => (
+                <label key={f} className="block"><span className="nhan-truong">{nhan}</span>
+                  <input type={kieu} defaultValue={k[f] || ''} maxLength={max} onBlur={(e) => luu(f, e.target.value)} className="o-nhap disabled:bg-slate-50" /></label>
+              ))}
+              <label className="block"><span className="nhan-truong">Ghi chú về khách</span>
+                <textarea rows={2} defaultValue={k.ghi_chu || ''} maxLength={2000} onBlur={(e) => luu('ghi_chu', e.target.value)} className="o-nhap !h-auto py-2 disabled:bg-slate-50" /></label>
+            </fieldset>
+            <div className="flex gap-1">
+              <button type="button" onClick={() => setDoi(true)} className={NUT_CHU}>Đổi khách</button>
+              <button type="button" onClick={() => setHoiGo(true)} className={clsx(NUT_CHU, '!text-rose-700 hover:!bg-rose-50')}><Unlink className="mr-1 size-4" aria-hidden />Gỡ khách</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="text-sm font-semibold text-slate-900">{k.ten}</p>
+            {chip}
+            <dl>
+              <DongXem nhan="SĐT">{k.sdt && <a href={`tel:${k.sdt}`} className="so text-accent-700 hover:underline">{k.sdt}</a>}</DongXem>
+              <DongXem nhan="Email">{k.email && <a href={`mailto:${k.email}`} className="text-accent-700 hover:underline">{k.email}</a>}</DongXem>
+              <DongXem nhan="Địa chỉ">{k.dia_chi}</DongXem>
+              <DongXem nhan="Ghi chú">{k.ghi_chu && <span className="whitespace-pre-wrap font-normal">{k.ghi_chu}</span>}</DongXem>
+            </dl>
+          </>
+        )}
       {hoiGo && (
         <HopThoai tieuDe="Gỡ khách khỏi thẻ" moTa={`Thẻ không còn gắn “${k.ten}”. Hồ sơ khách vẫn giữ, gắn lại được.`} dong={() => setHoiGo(false)}
           chan={<><button onClick={() => setHoiGo(false)} className="nut nut-phu">Huỷ</button>

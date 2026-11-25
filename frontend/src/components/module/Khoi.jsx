@@ -20,9 +20,24 @@ export function Khoi({ tieuDe, phu, phai, chan, className, children, id }) {
   );
 }
 
-/** Tiêu đề khối trên chi tiết thẻ (bản vẽ 02): cột trái chữ 17px có biểu tượng xám; cột phải nhãn nhỏ in hoa. */
+/** Tiêu đề khối trên chi tiết thẻ: khối làm việc chữ 17px có biểu tượng xám; mục ở cột thông tin nhãn nhỏ in hoa. */
 export const TIEU_DE_KHOI = 'flex items-center gap-2 text-[17px] font-semibold text-slate-900 [&>svg]:size-[18px] [&>svg]:shrink-0 [&>svg]:text-slate-500';
 export const TIEU_DE_NHO = 'nhan-nho flex items-center gap-1.5';
+
+/** Dòng xem "nhãn: giá trị" ở cột thông tin chi tiết thẻ. Không có giá trị thì không hiện dòng. */
+export function DongXem({ nhan, children }) {
+  if (children == null || children === '' || children === false) return null;
+  return (
+    <div className="flex gap-3 py-1 text-[13px]">
+      <dt className="w-24 shrink-0 break-words text-slate-500">{nhan}</dt>
+      <dd className="min-w-0 flex-1 break-words font-medium text-slate-900">{children}</dd>
+    </div>
+  );
+}
+/** Nút chữ đầu mục (Sửa / Xong / Hồ sơ): cao 40px trên điện thoại, 32px từ lg. */
+export const NUT_CHU = 'inline-flex min-h-10 items-center rounded px-2 text-xs font-semibold text-accent-700 hover:bg-accent-50 lg:min-h-8';
+/** Gọi đầu onClick của nút Sửa / Xong: ô đang gõ rời tiêu điểm để kịp lưu (onBlur) trước khi bị gỡ — máy cảm ứng có thể không tự rời ô khi chạm nút. */
+export const roiO = (e) => { const o = document.activeElement; if (o && o !== e.currentTarget) o.blur(); };
 
 /** Lớp ô đầu cột bảng theo bản vẽ: chữ nhỏ in hoa, vạch dưới. */
 export const TH = 'nhan-nho border-b border-slate-200 py-2.5 font-bold';

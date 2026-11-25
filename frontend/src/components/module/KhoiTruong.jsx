@@ -6,8 +6,11 @@ import { useCallback, useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { Check, Tag } from 'lucide-react';
 import api from '../../lib/api';
+import { ngayVN } from '../../lib/dinhDang';
+import { tien } from '../../lib/module';
 import { Nhan } from '../HuyHieu';
 import ONgay from '../ONgay';
+import { DongXem, NUT_CHU, roiO, TIEU_DE_NHO } from './Khoi';
 
 export const KIEU_TRUONG = { chu: 'Chữ', so: 'Số', tien: 'Tiền (đ)', ngay: 'Ngày', chon_mot: 'Chọn một', chon_nhieu: 'Chọn nhiều' };
 export const MAU_NHAN = { xanh: 'Xanh lá', lam: 'Xanh dương', vang: 'Vàng', do: 'Đỏ', xam: 'Xám', den: 'Đen' };
@@ -54,13 +57,18 @@ export function useTruong(moduleId) {
   return ds;
 }
 
-/** Khối trong chi tiết thẻ: nhãn (bấm để gắn / gỡ) + các trường. Module chưa có trường lẫn nhãn thì không hiện. */
+/**
+ * Mục ở cột thông tin chi tiết thẻ (không khung): nhãn (bấm để gắn / gỡ) + các trường dạng chữ, bấm Sửa mới thành ô nhập.
+ * Dạng xem chỉ hiện trường đã điền và trường bắt buộc còn trống. Module chưa có trường lẫn nhãn thì không hiện.
+ */
 export default function KhoiTruong({ id, module, giaTri, duocSua, goi }) {
   const [truong, setTruong] = useState(null);
   const [boNhan, setBoNhan] = useState([]);
   const [nhan, setNhan] = useState([]);
   const [nhap, setNhap] = useState({});
   const [suaNhan, setSuaNhan] = useState(false);
+  const [sua, setSua] = useState(false);
+  useEffect(() => { setSua(false); setSuaNhan(false); }, [id]);   // ngăn không gắn lại khi đổi thẻ
   useEffect(() => {
     const p = { params: { module_id: module.id } };
     Promise.all([api.get('/cai-dat-module/truong', p), api.get('/cai-dat-module/nhan', p)])
@@ -77,13 +85,16 @@ export default function KhoiTruong({ id, module, giaTri, duocSua, goi }) {
     if (await goi(() => api.put(`/ban-ghi/${id}/nhan`, { nhan: moi }))) taiNhan();
   };
   const dangGan = boNhan.filter((n) => nhan.includes(n.id));
+  const hien = (f, v) => (v == null || v.length === 0 ? null : f.kieu === 'chon_nhieu' ? [].concat(v).join(', ') : f.kieu === 'ngay' ? ngayVN(v) : f.kieu === 'tien' ? tien(v) : String(v));
+  const dongXem = truong.filter((f) => hien(f, nhap[f.id]) != null || f.bat_buoc);
   return (
-    <div className="the space-y-4 p-5">
+    <div className="space-y-3">
       {boNhan.length > 0 && (
         <div>
           <div className="mb-1.5 flex items-center gap-2">
-            <h3 className="flex flex-1 items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-slate-500"><Tag className="size-3.5" aria-hidden />Nhãn</h3>
-            {duocSua && <button type="button" onClick={() => setSuaNhan(!suaNhan)} className="text-[12px] font-semibold text-accent-700 hover:underline">{suaNhan ? 'Xong' : 'Gắn nhãn'}</button>}
+            <h3 className={clsx(TIEU_DE_NHO, 'flex-1')}><Tag className="size-4" aria-hidden />Nhãn</h3>
+            {/* "|| suaNhan": duocSua tắt trong lúc đang lưu, nút không được biến mất làm nhảy hàng */}
+            {(duocSua || suaNhan) && <button type="button" onClick={() => setSuaNhan(!suaNhan)} className={NUT_CHU}>{suaNhan ? 'Xong' : 'Gắn nhãn'}</button>}
           </div>
           {suaNhan ? (
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Chọn nhãn cho thẻ">
@@ -97,21 +108,31 @@ export default function KhoiTruong({ id, module, giaTri, duocSua, goi }) {
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {dangGan.map((n) => <Nhan key={n.id} mau={n.mau}>{n.ten}</Nhan>)}
-              {!dangGan.length && <span className="text-[12.5px] text-slate-400">Chưa gắn nhãn</span>}
+              {!dangGan.length && <span className="text-[13px] text-slate-500">Chưa gắn nhãn</span>}
             </div>
           )}
         </div>
       )}
       {truong.length > 0 && (
-        <fieldset disabled={!duocSua} className={clsx('grid gap-3 sm:grid-cols-2', boNhan.length > 0 && 'border-t border-slate-100 pt-3')}>
-          <legend className="sr-only">Trường thông tin</legend>
-          {truong.map((f) => (
-            <div key={f.id} className={clsx('block', (f.kieu === 'chon_nhieu' || f.kieu === 'chu') && 'sm:col-span-2')}>
-              <span className="nhan-truong">{f.ten}{f.bat_buoc && ' *'}</span>
-              <OTruong f={f} value={nhap[f.id]} onXong={() => luu(f.id, nhap[f.id] ?? null)}
-                onDoi={(v) => { setNhap((x) => ({ ...x, [f.id]: v })); if (!['chu', 'so', 'tien'].includes(f.kieu)) luu(f.id, v); }} />
-            </div>))}
-        </fieldset>
+        <div className={clsx(boNhan.length > 0 && 'border-t border-slate-100 pt-3')}>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className={TIEU_DE_NHO}>Thông tin thêm</h3>
+            {(duocSua || sua) && <button type="button" onClick={(e) => { roiO(e); setSua(!sua); }} className={NUT_CHU}>{sua ? 'Xong' : 'Sửa'}</button>}
+          </div>
+          {sua ? (
+            <fieldset disabled={!duocSua} className="mt-2 grid gap-3">
+              <legend className="sr-only">Trường thông tin</legend>
+              {truong.map((f) => (
+                <div key={f.id} className="block">
+                  <span className="nhan-truong">{f.ten}{f.bat_buoc && ' *'}</span>
+                  <OTruong f={f} value={nhap[f.id]} onXong={() => luu(f.id, nhap[f.id] ?? null)}
+                    onDoi={(v) => { setNhap((x) => ({ ...x, [f.id]: v })); if (!['chu', 'so', 'tien'].includes(f.kieu)) luu(f.id, v); }} />
+                </div>))}
+            </fieldset>
+          ) : dongXem.length ? (
+            <dl className="mt-1">{dongXem.map((f) => <DongXem key={f.id} nhan={f.ten + (f.bat_buoc ? ' *' : '')}>{hien(f, nhap[f.id]) ?? <span className="font-normal text-rose-700">Chưa điền</span>}</DongXem>)}</dl>
+          ) : <p className="mt-1 text-[13px] text-slate-500">Chưa điền trường nào.</p>}
+        </div>
       )}
     </div>
   );

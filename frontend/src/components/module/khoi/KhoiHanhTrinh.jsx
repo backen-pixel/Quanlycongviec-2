@@ -135,8 +135,7 @@ function PhatSinh({ the, module, xong }) {
           </div>
         </form>
       )}
-      {!d.ds.length && !mo && <p className="text-[13px] text-slate-500">Chưa có phát sinh.</p>}
-      <ul className="divide-y divide-slate-100">
+      {d.ds.length > 0 && <ul className="divide-y divide-slate-100">
         {d.ds.map((p) => (
           <li key={p.id} className="flex items-start gap-2 py-2 text-[13px]">
             <div className="min-w-0 flex-1">
@@ -150,7 +149,7 @@ function PhatSinh({ the, module, xong }) {
             </div>
             {q.sua && (!p.co_phi || coPhiDuoc) && <button onClick={() => xoa(p)} className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Xoá phát sinh ${p.loai}`}><Trash2 className="size-3.5" /></button>}
           </li>))}
-      </ul>
+      </ul>}
     </div>
   );
 }

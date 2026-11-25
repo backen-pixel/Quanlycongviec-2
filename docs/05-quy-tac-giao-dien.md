@@ -88,6 +88,7 @@ nội dung chính  |  cột phải 360–380px (xl trở lên)
 - Mỗi trang một H1. Nút trên `DauTrang` tối đa 3; quá thì gom vào menu "Thao tác".
 - Lưới số liệu: `grid-cols-2 xl:grid-cols-4`.
 - Cột phải chỉ cho thông tin phụ (chỉ số, dòng thời gian, nhật ký). Tiêu đề cột phải ngắn để không gãy dòng.
+- Ngăn chi tiết thẻ (`ChiTietBanGhi`) là ngoại lệ: cột thông tin 320px bên TRÁI ở dạng chữ, bấm Sửa mới thành ô nhập; vùng làm việc theo tab bên phải; dưới lg cột thông tin là tab "Thông tin".
 
 ## 5. Thành phần dùng chung — dùng, đừng viết lại
 
@@ -106,6 +107,7 @@ nội dung chính  |  cột phải 360–380px (xl trở lên)
 | Biểu đồ cột | `CotNgang`, `CotNgay` | `components/BieuDoCot.jsx` |
 | Kanban | `Kanban` | `components/module/Kanban.jsx` |
 | Khối có tiêu đề + ghi chú phải + chân (trang CRM), lớp đầu cột bảng `TH` | `Khoi`, `TH` | `components/module/Khoi.jsx` |
+| Dòng xem nhãn: giá trị không khung, nút chữ đầu mục (Sửa / Xong gọi `roiO` trước khi gỡ ô nhập) | `DongXem`, `NUT_CHU`, `roiO` | `components/module/Khoi.jsx` |
 | Chọn khoảng ngày / lịch | `ChonKhoangNgay`, `LichNghi` | `components/nghiPhep/` |
 
 Class CSS dùng chung (`index.css`): `the`, `the-noi`, `nut` + `nut-chinh|nut-nhan|nut-phu|nut-huy`, `o-nhap`, `nhan-truong`, `nhan-nho`, `chu-nhan`, `so`, và các class hoạt họa ở mục 10.

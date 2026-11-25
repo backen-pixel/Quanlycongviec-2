@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Link } from 'react-router-dom';
-import { AlarmClock, ArrowLeft, ArrowRight, Check, ChevronRight, CircleDollarSign, Flag, Info, ListChecks, Loader2, MessageSquare, Pencil, Plus, Receipt, Send, ShieldCheck, Sparkles, Users, WandSparkles, Workflow, X, XCircle } from 'lucide-react';
+import { AlarmClock, ArrowLeft, ArrowRight, Check, ChevronRight, CircleDollarSign, Flag, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Pencil, Plus, Receipt, Send, ShieldCheck, Sparkles, Users, WandSparkles, Workflow, X, XCircle } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { useTinhTrangAi } from '../../lib/ai';
 import { DongChay } from '../luong/LanChay';
@@ -10,7 +10,7 @@ import { chuCaiDau, gioNgayVN, ngayVN } from '../../lib/dinhDang';
 import ONgay from '../ONgay';
 import { ketThuc, nhomHan, TEN_PIPELINE, tien, UU_TIEN } from '../../lib/module';
 import { BaoLoi, ChuCai, Nhan } from '../HuyHieu';
-import { TIEU_DE_KHOI, TIEU_DE_NHO } from './Khoi';
+import { DongXem, NUT_CHU, roiO, TIEU_DE_KHOI, TIEU_DE_NHO } from './Khoi';
 import { ChiaLead, KhoiHoiThoai, KhoiKhach } from './KhoiKhach';
 import KhoiChungTu from './khoi/KhoiChungTu';
 import KhoiGiaoCheo from './khoi/KhoiGiaoCheo';
@@ -139,19 +139,16 @@ function QuyTrinh({ d, goi, dong }) {
   );
 }
 
-/** Nhật ký quy trình của việc này (025): các bước luồng đã chạy — để biết vì sao chưa bàn giao / chưa nhắc. Ẩn khi trống. */
+/** Nhật ký quy trình của việc này (025): các bước luồng đã chạy — để biết vì sao chưa bàn giao / chưa nhắc. Ẩn khi trống; đóng sẵn vì ít dùng. */
 function NhatKyQuyTrinh({ id, lanTai }) {
   const [ds, setDs] = useState([]);
-  const [mo, setMo] = useState(false);
   useEffect(() => { api.get('/luong/nhat-ky', { params: { ban_ghi_id: id } }).then((r) => setDs(r.data)).catch(() => setDs([])); }, [id, lanTai]);
   if (!ds.length) return null;
-  const hien = mo ? ds : ds.slice(0, 3);
   return (
-    <div className="the p-5">
-      <h3 className={clsx(TIEU_DE_KHOI, 'mb-3')}><Workflow aria-hidden />Nhật ký quy trình</h3>
-      <ul className="space-y-1.5">{hien.map((r) => <DongChay key={r.id} r={r} />)}</ul>
-      {ds.length > 3 && <button onClick={() => setMo(!mo)} className="mt-2 text-[12px] font-semibold text-accent-700 hover:underline">{mo ? 'Thu gọn' : `Xem cả ${ds.length} bước`}</button>}
-    </div>
+    <details className="the p-4">
+      <summary className="-m-4 p-4 text-[13px] font-semibold text-slate-700">Nhật ký quy trình ({ds.length} bước)</summary>
+      <ul className="mt-3 space-y-1.5">{ds.map((r) => <DongChay key={r.id} r={r} />)}</ul>
+    </details>
   );
 }
 
@@ -161,7 +158,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
   const [bl, setBl] = useState('');
   const [dang, setDang] = useState(false);
   const [suaTen, setSuaTen] = useState(false);
-  const [tab, setTab] = useState('tong_quan');
+  const [tab, setTab] = useState(null);       // null = tab làm việc đầu tiên của module
+  const [suaTt, setSuaTt] = useState(false);  // mục Thông tin: false = xem dạng chữ
   const [hoiLyDo, hopLyDo] = useHoiLyDo(module.id);
   // @nhắc tên trong bình luận (188, như chat 018): danh sách người xem được thẻ tải khi gõ @ lần đầu
   const [nguoiNhac, setNguoiNhac] = useState(null);
@@ -182,7 +180,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
   }
 
   const tai = useCallback(() => api.get(`/ban-ghi/${id}`).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e))), [id]);
-  useEffect(() => { setD(null); setLoi(''); setNguoiNhac(null); tai(); }, [tai]);
+  useEffect(() => { setD(null); setLoi(''); setNguoiNhac(null); setSuaTt(false); tai(); }, [tai]);
   useEffect(() => { const f = (e) => e.key === 'Escape' && dong(); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [dong]);
 
   async function goi(fn) {
@@ -225,10 +223,20 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
   const han = d && !d.ket_thuc_luc && d.han_chot ? nhomHan(d.han_chot) : null;
 
   const coChungTu = !!module.chuc_nang?.chung_tu && !!q.xem_tien;
-  const dsTab = [['tong_quan', 'Tổng quan', Info],
+  const soBl = d?.dong_thoi_gian.filter((x) => x.loai === 'binh_luan').length;
+  const dsTab = [['thong_tin', 'Thông tin', Info, 'lg:hidden'],
     (module.chuc_nang?.viec || module.chuc_nang?.tep) && ['viec', 'Việc & tệp', ListChecks],
     coChungTu && ['ban_hang', 'Bán hàng', Receipt],
-    ['quy_trinh', 'Hành trình & quy trình', Workflow]].filter(Boolean);
+    module.chuc_nang?.hoi_thoai && ['hoi_thoai', 'Hội thoại', MessagesSquare],
+    ['binh_luan', `Bình luận${soBl ? ` (${soBl})` : ''}`, MessageSquare],
+    ['quy_trinh', 'Quy trình', Workflow]].filter(Boolean);
+  const macDinh = dsTab[1][0];   // tab làm việc đầu tiên
+  // tab đang nhớ có thể không còn (đổi thẻ / đổi quyền xem tiền) → về mặc định
+  const tabHien = dsTab.some(([k]) => k === tab) ? tab : macDinh;
+  // 'thong_tin' chỉ là tab ở điện thoại; từ lg cột trái luôn hiện nên cột phải rơi về panel mặc định
+  const an = (k) => ({ hidden: tabHien !== k && !(tabHien === 'thong_tin' && k === macDinh),
+    className: clsx('space-y-5', tabHien === 'thong_tin' && 'max-lg:hidden') });
+  const chuaCo = (t) => <span className="font-normal text-slate-500">{t}</span>;
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end" role="dialog" aria-modal="true" aria-label="Chi tiết bản ghi">
@@ -266,14 +274,14 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
           <button onClick={dong} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Đóng"><X className="size-5" /></button>
         </header>
 
-        {/* lg trở lên: hai cột cuộn riêng (nội dung theo tab | khách + dòng thời gian luôn thấy); nhỏ hơn: cuộn một cột */}
+        {/* lg trở lên: dải giai đoạn, rồi hai cột cuộn riêng (thông tin để xem 320px | vùng làm việc theo tab); nhỏ hơn: cuộn một cột, thông tin là một tab */}
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden">
           {d && (
-            <div className="shrink-0 px-5 pt-5 sm:px-6 lg:pb-4">
-              <div className="the flex flex-wrap items-center gap-3 p-3">
+            <div className="shrink-0 border-b border-slate-200 bg-white px-5 py-3 sm:px-6">
+              <div className="flex flex-wrap items-center gap-3">
                 <div className="min-w-0 flex-1 basis-[28rem]"><ThanhGiaiDoan buoc={dsBuoc} hienTai={d.buoc_id} duoc={q.chuyen_buoc && !dang} chuyen={chuyen} /></div>
                 {d.han_chot && (
-                  <span className={clsx('so flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[12.5px] font-semibold',
+                  <span className={clsx('so flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-semibold',
                     han === 'qua_han' ? 'bg-rose-50 text-rose-700' : han === 'hom_nay' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600')}>
                     <AlarmClock className="size-4" aria-hidden />Hạn: {han === 'hom_nay' ? 'hôm nay' : ngayVN(d.han_chot)}{han === 'qua_han' && ' · quá hạn'}</span>)}
               </div>
@@ -282,82 +290,64 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                   Chuyển sang {TEN_PIPELINE[dich.chuyen_sang]}<ArrowRight className="size-4" aria-hidden /></button>)}
             </div>
           )}
-          {loi && <div className="px-5 pt-3 sm:px-6"><BaoLoi>{loi}</BaoLoi></div>}
+          {loi && <div className="px-5 pt-3 sm:px-6 lg:pb-3"><BaoLoi>{loi}</BaoLoi></div>}
           {d && (
-            <div className="grid gap-5 p-5 sm:p-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[minmax(0,1fr)] lg:gap-0 lg:border-t lg:border-slate-200 lg:p-0">
-              {/* cột trái: các khối chia theo tab; khối của tab ẩn vẫn gắn (hidden) để không mất dữ liệu đang gõ */}
-              <section className="min-w-0 space-y-5 lg:overflow-y-auto lg:px-6 lg:pb-6">
-                <div className="sticky top-0 z-10 -mx-1 bg-slate-50 px-1 py-2 lg:pt-4">
-                  <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Phần của thẻ">
-                    {dsTab.map(([k, t, Icon]) => (
-                      <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-                        className={clsx('flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-[13px] font-semibold transition', tab === k ? 'bg-white text-accent-700 shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
-                        <Icon className="size-4" aria-hidden />{t}</button>))}
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-5 p-5 sm:p-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[320px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-0 lg:p-0">
+              {/* cột trái: thông tin để xem — không thẻ con, dạng chữ, bấm Sửa mới thành ô nhập. Dưới lg là tab "Thông tin" (một thẻ trắng dưới thanh tab) */}
+              <aside className={clsx(tabHien !== 'thong_tin' && 'max-lg:hidden',
+                'min-w-0 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white px-4 *:py-4 max-lg:order-last lg:overflow-y-auto lg:rounded-none lg:border-0 lg:border-r lg:px-5')}>
+                {module.chuc_nang?.doi_tac && <KhoiKhach id={id} duocSua={q.sua} lanTai={d.cap_nhat_luc} />}
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className={TIEU_DE_NHO}><Info className="size-4" aria-hidden />Thông tin</h3>
+                    {q.sua && <button type="button" onClick={(e) => { roiO(e); setSuaTt(!suaTt); }} className={NUT_CHU}>{suaTt ? 'Xong' : 'Sửa'}</button>}
                   </div>
-                </div>
-                <div hidden={tab !== 'tong_quan'} className="space-y-5">
-                {module.ma === 'marketing' && q.chot && !d.ket_thuc_luc && <ChiaLead id={id} xong={() => { tai(); daDoi(); }} />}
-                <div className="the space-y-4 p-5">
-                  <h3 className={TIEU_DE_KHOI}><Info aria-hidden />Thông tin</h3>
-                  <fieldset disabled={!q.sua || dang} className="grid gap-x-5 gap-y-3 sm:grid-cols-2">
-                    <label className="block sm:col-span-2"><span className="nhan-truong">Người phụ trách</span>
-                      <select value={d.phu_trach_id || ''} onChange={(e) => sua({ phu_trach_id: e.target.value || null })} className="o-nhap">
-                        <option value="">— Chưa giao —</option>
-                        {!nguoiDs.some((n) => n.id === d.phu_trach_id) && d.phu_trach_id && <option value={d.phu_trach_id}>{d.phu_trach}</option>}
-                        {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select></label>
-                    <label className="block"><span className="nhan-truong">Hạn chót</span>
-                      <ONgay value={d.han_chot || ''} onChange={(e) => (e.target.value || null) !== d.han_chot && sua({ han_chot: e.target.value || null })} className="o-nhap" /></label>
-                    <label className="block"><span className="nhan-truong">Ưu tiên</span>
-                      <select value={d.uu_tien} onChange={(e) => sua({ uu_tien: e.target.value })} className="o-nhap">
-                        {Object.entries(UU_TIEN).map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}</select></label>
-                    {q.xem_tien && <label className="block sm:col-span-2"><span className="nhan-truong">Giá trị dự kiến (đ)</span>
-                      <input type="number" min="0" step="1000" defaultValue={d.gia_tri ?? ''} key={d.gia_tri} className="o-nhap so"
-                        onBlur={(e) => { const v = e.target.value === '' ? null : Number(e.target.value); if (v !== (d.gia_tri == null ? null : Number(d.gia_tri))) sua({ gia_tri: v }); }} />
-                      {d.gia_tri != null && <span className="mt-1 block text-[11.5px] text-slate-500">{tien(d.gia_tri)} · chỉ người có quyền "Xem giá trị tiền" thấy, mỗi lần mở được ghi nhật ký</span>}</label>}
-                    <label className="block sm:col-span-2"><span className="nhan-truong">Mô tả</span>
-                      <textarea rows={4} defaultValue={d.mo_ta || ''} key={d.mo_ta} maxLength={5000} className="o-nhap !h-auto py-2"
-                        onBlur={(e) => (e.target.value.trim() || null) !== d.mo_ta && sua({ mo_ta: e.target.value.trim() || null })} /></label>
-                  </fieldset>
-                  <p className="border-t border-slate-100 pt-3 text-[12px] text-slate-500">Tạo bởi {d.nguoi_tao_ten || '—'} · <span className="so">{luc(d.tao_luc)}</span>{d.ket_thuc_luc && <> · Kết thúc <span className="so">{ngayVN(d.ket_thuc_luc.slice(0, 10))}</span></>}</p>
+                  {suaTt && q.sua ? (
+                    <fieldset disabled={!q.sua || dang} className="mt-2 grid gap-3">
+                      <label className="block"><span className="nhan-truong">Người phụ trách</span>
+                        <select value={d.phu_trach_id || ''} onChange={(e) => sua({ phu_trach_id: e.target.value || null })} className="o-nhap">
+                          <option value="">— Chưa giao —</option>
+                          {!nguoiDs.some((n) => n.id === d.phu_trach_id) && d.phu_trach_id && <option value={d.phu_trach_id}>{d.phu_trach}</option>}
+                          {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select></label>
+                      <label className="block"><span className="nhan-truong">Hạn chót</span>
+                        <ONgay value={d.han_chot || ''} onChange={(e) => (e.target.value || null) !== d.han_chot && sua({ han_chot: e.target.value || null })} className="o-nhap" /></label>
+                      <label className="block"><span className="nhan-truong">Ưu tiên</span>
+                        <select value={d.uu_tien} onChange={(e) => sua({ uu_tien: e.target.value })} className="o-nhap">
+                          {Object.entries(UU_TIEN).map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}</select></label>
+                      {q.xem_tien && <label className="block"><span className="nhan-truong">Giá trị dự kiến (đ)</span>
+                        <input type="number" min="0" step="1000" defaultValue={d.gia_tri ?? ''} key={d.gia_tri} className="o-nhap so"
+                          onBlur={(e) => { const v = e.target.value === '' ? null : Number(e.target.value); if (v !== (d.gia_tri == null ? null : Number(d.gia_tri))) sua({ gia_tri: v }); }} />
+                        {d.gia_tri != null && <span className="mt-1 block text-xs text-slate-500">{tien(d.gia_tri)} · chỉ người có quyền "Xem giá trị tiền" thấy, mỗi lần mở được ghi nhật ký</span>}</label>}
+                      <label className="block"><span className="nhan-truong">Mô tả</span>
+                        <textarea rows={4} defaultValue={d.mo_ta || ''} key={d.mo_ta} maxLength={5000} className="o-nhap !h-auto py-2"
+                          onBlur={(e) => (e.target.value.trim() || null) !== d.mo_ta && sua({ mo_ta: e.target.value.trim() || null })} /></label>
+                    </fieldset>
+                  ) : (
+                    <dl className="mt-1">
+                      <DongXem nhan="Phụ trách">{d.phu_trach || chuaCo('Chưa giao')}</DongXem>
+                      <DongXem nhan="Hạn chót">{d.han_chot
+                        ? <span className={clsx('so', han === 'qua_han' && 'text-rose-700', han === 'hom_nay' && 'text-amber-700')}>{ngayVN(d.han_chot)}{han === 'qua_han' && ' · quá hạn'}{han === 'hom_nay' && ' · hôm nay'}</span>
+                        : chuaCo('Chưa đặt')}</DongXem>
+                      <DongXem nhan="Ưu tiên">{UU_TIEN[d.uu_tien]?.[0]}</DongXem>
+                      {q.xem_tien && <DongXem nhan="Giá trị">{d.gia_tri != null ? <span className="so">{tien(d.gia_tri)}</span> : chuaCo('Chưa nhập')}</DongXem>}
+                      <DongXem nhan="Mô tả">{d.mo_ta && <span className="whitespace-pre-wrap font-normal">{d.mo_ta}</span>}</DongXem>
+                    </dl>
+                  )}
                 </div>
                 <KhoiTruong id={id} module={module} giaTri={d.truong} duocSua={q.sua && !dang} goi={goi} />
-                {module.chuc_nang?.hoi_thoai && <KhoiHoiThoai id={id} lanTai={d.cap_nhat_luc} />}
-                </div>
-                <div hidden={tab !== 'viec'} className="space-y-5">
-                {module.chuc_nang?.viec && <KhoiViec id={id} duocSua={q.sua} nguoiDs={nguoiDs} doiNguoi={tai} />}
-                {module.chuc_nang?.tep && <KhoiTep id={id} duocSua={q.sua} />}
-                </div>
-                {coChungTu && <div hidden={tab !== 'ban_hang'} className="space-y-5"><KhoiChungTu the={d} lanTai={lanCt} xong={() => { tai(); daDoi(); }} /></div>}
-                <div hidden={tab !== 'quy_trinh'} className="space-y-5">
-                <KhoiHanhTrinh the={d} module={module} dong={dong} xong={() => { tai(); daDoi(); setLanCt((x) => x + 1); }} />
-                <KhoiGiaoCheo the={d} module={module} nguoiDs={nguoiDs} xong={tai} />
-                <QuyTrinh d={d} goi={goi} dong={dong} />
-                <NhatKyQuyTrinh id={id} lanTai={d.cap_nhat_luc} />
-                <KhoiKpi id={id} lanTai={d.cap_nhat_luc} />
-                </div>
-              </section>
-
-              {/* cột phải: Khách hàng → Người tham gia → Dòng thời gian */}
-              <aside className="min-w-0 space-y-5 lg:overflow-y-auto lg:border-l lg:border-slate-200 lg:bg-white lg:p-5">
-                {module.chuc_nang?.doi_tac && <KhoiKhach id={id} duocSua={q.sua} lanTai={d.cap_nhat_luc} />}
-                <div className="the p-4">
-                  <h3 className={clsx(TIEU_DE_NHO, 'mb-3')}>Người tham gia</h3>
+                <div>
+                  <h3 className={clsx(TIEU_DE_NHO, 'mb-2')}><Users className="size-4" aria-hidden />Người tham gia</h3>
                   <ul className="space-y-1">
-                    {d.phu_trach_id && (
-                      <li className="flex items-center gap-2.5 rounded-lg px-1 py-1.5 text-[13.5px]">
-                        <ChuCai chu={chuCaiDau(d.phu_trach)} co="ti" /><span className="min-w-0 flex-1 truncate font-semibold">{d.phu_trach}</span>
-                        <Nhan mau="lam">Phụ trách</Nhan></li>)}
                     {thamGia.map((n) => (
-                      <li key={n.id} className="group flex items-center gap-2.5 rounded-lg px-1 py-1.5 text-[13.5px]">
+                      <li key={n.id} className="flex items-center gap-2.5 py-1 text-sm">
                         <ChuCai chu={chuCaiDau(n.ho_ten)} co="ti" /><span className="min-w-0 flex-1 truncate">{n.ho_ten}</span>
-                        <span className="text-[12px] text-slate-400">Tham gia</span>
                         {q.sua && <button onClick={() => goi(() => api.put(`/ban-ghi/${id}/nguoi`, { nguoi: thamGia.filter((x) => x.id !== n.id).map((x) => x.id) }))}
-                          className="rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Bỏ ${n.ho_ten}`}><X className="size-3.5" /></button>}
+                          className="rounded p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600" aria-label={`Bỏ ${n.ho_ten}`}><X className="size-3.5" /></button>}
                       </li>))}
-                    {!d.phu_trach_id && !thamGia.length && <li className="px-1 py-1.5 text-[12.5px] text-slate-400">Chưa có ai</li>}
+                    {!thamGia.length && <li className="text-[13px] text-slate-500">{d.phu_trach_id ? 'Chưa có ai ngoài người phụ trách.' : 'Chưa có ai.'}</li>}
                   </ul>
                   {q.sua && (
-                    <label className="relative mt-3 block"><Plus className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden /><span className="sr-only">Thêm người tham gia</span>
+                    <label className="relative mt-2 block"><Plus className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden /><span className="sr-only">Thêm người tham gia</span>
                       <select value="" onChange={(e) => e.target.value && goi(() => api.put(`/ban-ghi/${id}/nguoi`, { nguoi: [...thamGia.map((x) => x.id), e.target.value] }))}
                         className="o-nhap !h-9 pl-9 text-[13px]">
                         <option value="">Thêm người tham gia…</option>
@@ -365,52 +355,82 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                       </select></label>
                   )}
                 </div>
-
-                <section className="the flex min-h-[320px] flex-col p-4">
-                  <div className="mb-3 flex items-center gap-2">
-                    <h3 className={clsx(TIEU_DE_NHO, 'flex-1')}>Dòng thời gian</h3>
-                    {aiSan && <button onClick={() => vietAi('tom_tat')} disabled={!!ai.dang}
-                      className="flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-[12px] font-semibold text-violet-700 hover:bg-violet-100 disabled:opacity-50">
-                      {ai.dang === 'tom_tat' ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Sparkles className="size-3.5" aria-hidden />}Tóm tắt</button>}
-                  </div>
-                  {ai.loi && <p className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-[12.5px] text-rose-700">{ai.loi}</p>}
-                  {ai.tom_tat && (
-                    <div className="mb-4 rounded-xl border border-violet-200 bg-violet-50/60 p-3 text-[13px]">
-                      <div className="mb-1 flex items-center gap-1.5 text-[11.5px] font-semibold text-violet-700"><Sparkles className="size-3.5" aria-hidden />Tóm tắt bởi AI — có thể sai, kiểm lại
-                        <button onClick={() => setAi((x) => ({ ...x, tom_tat: null }))} className="ml-auto rounded p-0.5 hover:bg-violet-100" aria-label="Đóng tóm tắt"><X className="size-3.5" /></button></div>
-                      <p className="whitespace-pre-wrap leading-relaxed text-slate-700">{ai.tom_tat}</p>
-                    </div>
-                  )}
-                  <form onSubmit={guiBl} className="mb-4 space-y-2">
-                    <div className="relative">
-                    <textarea ref={oBl} rows={2} value={bl} onChange={(e) => doiBl(e.target.value, e.target.selectionStart)} maxLength={5000} placeholder="Bình luận — gõ @ để nhắc tên"
-                      onKeyDown={(e) => {
-                        if (goiYDs.length && (e.key === 'Enter' || e.key === 'Tab')) { e.preventDefault(); chonNhac(goiYDs[0]); return; }
-                        if (e.key === 'Escape' && goiY !== null) { e.stopPropagation(); setGoiY(null); return; }
-                        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form.requestSubmit();
-                      }}
-                      onBlur={() => setGoiY(null)}
-                      className="o-nhap !h-auto py-2" aria-label="Bình luận" />
-                    {goiYDs.length > 0 && (
-                      <ul className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg" role="listbox" aria-label="Nhắc tên">
-                        {goiYDs.map((m, i) => (
-                          <li key={m.id}><button type="button" role="option" aria-selected={i === 0}
-                            onMouseDown={(e) => { e.preventDefault(); chonNhac(m); }}
-                            className={clsx('flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-slate-50', i === 0 && 'bg-slate-50')}>
-                            <ChuCai chu={chuCaiDau(m.ho_ten)} co="ti" />{m.ho_ten}</button></li>))}
-                      </ul>
-                    )}
-                    </div>
-                    <div className="flex justify-end gap-2">
-                      {aiSan && <button type="button" onClick={() => vietAi('binh_luan')} disabled={!!ai.dang} title={bl.trim() ? 'AI viết lại ý bạn đã gõ cho rõ ràng' : 'AI soạn nháp bình luận từ tình hình việc'}
-                        className="nut nut-phu !h-9 !px-3 text-violet-700" aria-label="Soạn bình luận bằng AI">
-                        {ai.dang === 'binh_luan' ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <WandSparkles className="size-4" aria-hidden />}</button>}
-                      <button disabled={dang || !bl.trim()} className="nut nut-chinh !h-9"><Send className="size-4" aria-hidden />Gửi</button>
-                    </div>
-                  </form>
-                  <DongThoiGian ds={d.dong_thoi_gian} />
-                </section>
+                <p className="text-xs text-slate-500">Tạo bởi {d.nguoi_tao_ten || '—'} · <span className="so">{luc(d.tao_luc)}</span>{d.ket_thuc_luc && <> · Kết thúc <span className="so">{ngayVN(d.ket_thuc_luc.slice(0, 10))}</span></>}</p>
               </aside>
+
+              {/* cột phải: vùng làm việc theo tab; panel của tab ẩn vẫn gắn (hidden) để không mất chữ đang gõ.
+                  Dưới lg là "contents": thanh tab thành ô lưới nên dính suốt cả khi xem tab Thông tin (aside nằm ngoài section) */}
+              <section className="min-w-0 max-lg:contents lg:space-y-5 lg:overflow-y-auto lg:px-6 lg:pb-6">
+                <div className="sticky top-0 z-10 -mx-1 bg-slate-50 px-1 py-2 lg:pt-4">
+                  <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Phần của thẻ">
+                    {dsTab.map(([k, t, Icon, lop]) => (
+                      <button key={k} role="tab" aria-selected={tabHien === k} onClick={() => setTab(k)}
+                        className={clsx('flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-[13px] font-semibold transition', lop, tabHien === k ? 'bg-white text-accent-700 shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
+                        <Icon className="size-4" aria-hidden />{t}</button>))}
+                  </div>
+                </div>
+                {module.ma === 'marketing' && q.chot && !d.ket_thuc_luc && <ChiaLead id={id} xong={() => { tai(); daDoi(); }} />}
+                <div {...an('viec')}>
+                  {module.chuc_nang?.viec && <KhoiViec id={id} duocSua={q.sua} nguoiDs={nguoiDs} doiNguoi={tai} />}
+                  {module.chuc_nang?.tep && <KhoiTep id={id} duocSua={q.sua} />}
+                </div>
+                {coChungTu && <div {...an('ban_hang')}><KhoiChungTu the={d} lanTai={lanCt} xong={() => { tai(); daDoi(); }} /></div>}
+                {module.chuc_nang?.hoi_thoai && <div {...an('hoi_thoai')}><KhoiHoiThoai id={id} lanTai={d.cap_nhat_luc} /></div>}
+                <div {...an('binh_luan')}>
+                  <div className="the p-5">
+                    <div className="mb-3 flex items-center gap-2">
+                      <h3 className={clsx(TIEU_DE_KHOI, 'flex-1')}><MessageSquare aria-hidden />Bình luận & dòng thời gian</h3>
+                      {aiSan && <button onClick={() => vietAi('tom_tat')} disabled={!!ai.dang}
+                        className="flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700 hover:bg-violet-100 disabled:opacity-50">
+                        {ai.dang === 'tom_tat' ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Sparkles className="size-3.5" aria-hidden />}Tóm tắt</button>}
+                    </div>
+                    {ai.loi && <p className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-[13px] text-rose-700">{ai.loi}</p>}
+                    {ai.tom_tat && (
+                      <div className="mb-4 rounded-xl border border-violet-200 bg-violet-50/60 p-3 text-[13px]">
+                        <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-violet-700"><Sparkles className="size-3.5" aria-hidden />Tóm tắt bởi AI — có thể sai, kiểm lại
+                          <button onClick={() => setAi((x) => ({ ...x, tom_tat: null }))} className="ml-auto rounded p-0.5 hover:bg-violet-100" aria-label="Đóng tóm tắt"><X className="size-3.5" /></button></div>
+                        <p className="whitespace-pre-wrap leading-relaxed text-slate-700">{ai.tom_tat}</p>
+                      </div>
+                    )}
+                    <form onSubmit={guiBl} className="mb-4 space-y-2">
+                      <div className="relative">
+                      <textarea ref={oBl} rows={3} value={bl} onChange={(e) => doiBl(e.target.value, e.target.selectionStart)} maxLength={5000} placeholder="Bình luận — gõ @ để nhắc tên"
+                        onKeyDown={(e) => {
+                          if (goiYDs.length && (e.key === 'Enter' || e.key === 'Tab')) { e.preventDefault(); chonNhac(goiYDs[0]); return; }
+                          if (e.key === 'Escape' && goiY !== null) { e.stopPropagation(); setGoiY(null); return; }
+                          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form.requestSubmit();
+                        }}
+                        onBlur={() => setGoiY(null)}
+                        className="o-nhap !h-auto py-2" aria-label="Bình luận" />
+                      {goiYDs.length > 0 && (
+                        <ul className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg" role="listbox" aria-label="Nhắc tên">
+                          {goiYDs.map((m, i) => (
+                            <li key={m.id}><button type="button" role="option" aria-selected={i === 0}
+                              onMouseDown={(e) => { e.preventDefault(); chonNhac(m); }}
+                              className={clsx('flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-slate-50', i === 0 && 'bg-slate-50')}>
+                              <ChuCai chu={chuCaiDau(m.ho_ten)} co="ti" />{m.ho_ten}</button></li>))}
+                        </ul>
+                      )}
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        {aiSan && <button type="button" onClick={() => vietAi('binh_luan')} disabled={!!ai.dang} title={bl.trim() ? 'AI viết lại ý bạn đã gõ cho rõ ràng' : 'AI soạn nháp bình luận từ tình hình việc'}
+                          className="nut nut-phu !h-9 !px-3 text-violet-700" aria-label="Soạn bình luận bằng AI">
+                          {ai.dang === 'binh_luan' ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <WandSparkles className="size-4" aria-hidden />}</button>}
+                        <button disabled={dang || !bl.trim()} className="nut nut-chinh !h-9"><Send className="size-4" aria-hidden />Gửi</button>
+                      </div>
+                    </form>
+                    <DongThoiGian ds={d.dong_thoi_gian} />
+                  </div>
+                </div>
+                <div {...an('quy_trinh')}>
+                  <KhoiHanhTrinh the={d} module={module} dong={dong} xong={() => { tai(); daDoi(); setLanCt((x) => x + 1); }} />
+                  <KhoiGiaoCheo the={d} module={module} nguoiDs={nguoiDs} xong={tai} />
+                  <QuyTrinh d={d} goi={goi} dong={dong} />
+                  <NhatKyQuyTrinh id={id} lanTai={d.cap_nhat_luc} />
+                  <KhoiKpi id={id} lanTai={d.cap_nhat_luc} />
+                  <p className="hidden py-10 text-center text-[13px] text-slate-500 only:block">Thẻ này chưa có hành trình, quy trình hay điểm KPI.</p>
+                </div>
+              </section>
             </div>
           )}
         </div>

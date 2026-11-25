@@ -103,7 +103,7 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi }) {
         {dang && <Loader2 className="size-3.5 animate-spin text-accent-600" aria-hidden />}</h3>
       <BaoLoi>{loi}</BaoLoi>
       {ds === null ? <div className="h-16 animate-pulse rounded-lg bg-slate-100" /> : !ds.length ? (
-        <p className="py-4 text-center text-[13px] text-slate-500">Chưa có việc nào.{duocSua && ' Thêm việc cần làm cho thẻ này ở dưới.'}</p>
+        <p className="text-center text-[13px] text-slate-500">Chưa có việc nào.{duocSua && ' Thêm việc cần làm cho thẻ này ở dưới.'}</p>
       ) : (
         <ul className="divide-y divide-slate-100">
           {ds.map((v) => <Viec key={v.id} v={v} duocSua={duocSua && !dang} nguoiDs={nguoiDs} luu={luu} xoa={setXoa} />)}

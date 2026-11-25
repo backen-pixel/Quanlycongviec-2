@@ -56,7 +56,7 @@ export default function KhoiTep({ id, duocSua }) {
       <h3 className={tieuDe}><Paperclip className="size-3.5" aria-hidden />Tệp{ds?.length ? ` (${ds.length})` : ''}</h3>
       <BaoLoi>{loi}</BaoLoi>
       {ds === null ? <div className="h-16 animate-pulse rounded-lg bg-slate-100" /> : !ds.length ? (
-        <p className="py-4 text-center text-[13px] text-slate-500">Chưa có tệp.{duocSua && ' Tải lên báo giá, bản vẽ, ảnh hiện trạng…'}</p>
+        <p className="text-center text-[13px] text-slate-500">Chưa có tệp.{duocSua && ' Tải lên báo giá, bản vẽ, ảnh hiện trạng…'}</p>
       ) : (
         <ul className="divide-y divide-slate-100">
           {ds.map((t) => (

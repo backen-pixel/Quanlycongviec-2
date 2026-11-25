@@ -4,10 +4,8 @@
  */
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
-import { Trophy } from 'lucide-react';
 import api from '../../../lib/api';
 import { gioNgayVN } from '../../../lib/dinhDang';
-import { TIEU_DE_KHOI } from '../Khoi';
 import { soDiem, TEN_SU_KIEN } from '../kpi/kpi';
 
 export default function KhoiKpi({ id, lanTai }) {
@@ -21,10 +19,9 @@ export default function KhoiKpi({ id, lanTai }) {
   if (!ds.length) return null;
   const tong = ds.reduce((a, x) => a + Number(x.diem), 0);
   return (
-    <div className="the p-5">
-      <h3 className={clsx(TIEU_DE_KHOI, 'mb-3')}><Trophy aria-hidden />Điểm KPI
-        <span className="so ml-auto text-[13px] font-semibold text-slate-500">Tổng {tong > 0 ? '+' : ''}{soDiem(tong)}</span></h3>
-      <ul className="divide-y divide-slate-100 text-[13px]">
+    <details className="the p-4">
+      <summary className="-m-4 p-4 text-[13px] font-semibold text-slate-700">Điểm KPI ({ds.length}) · <span className="so">Tổng {tong > 0 ? '+' : ''}{soDiem(tong)}</span></summary>
+      <ul className="mt-3 divide-y divide-slate-100 text-[13px]">
         {ds.map((x, i) => (
           <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2">
             <span className="min-w-0 flex-1">{TEN_SU_KIEN[x.su_kien] || x.su_kien}{x.buoc && <span className="text-slate-500"> · {x.buoc}</span>}
@@ -32,6 +29,6 @@ export default function KhoiKpi({ id, lanTai }) {
             <span className={clsx('so font-semibold', Number(x.diem) < 0 && 'text-rose-600')}>{Number(x.diem) > 0 ? '+' : ''}{soDiem(x.diem)}</span>
           </li>))}
       </ul>
-    </div>
+    </details>
   );
 }
