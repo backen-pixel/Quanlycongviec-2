@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { CalendarClock, ChevronDown, ChevronUp, Columns3, Eye, EyeOff, LayoutDashboard, List, Loader2, Plus, Search, Share2, X } from 'lucide-react';
+import { CalendarClock, CalendarDays, ChevronDown, ChevronUp, Columns3, Eye, EyeOff, LayoutDashboard, List, Loader2, Plus, Search, Share2, X } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { chuCaiDau, gioCuaLuc, homNay, ngayCuaLuc, ngayVN } from '../lib/dinhDang';
@@ -12,6 +12,7 @@ import { cheHienTai } from '../lib/phanHe';
 import Kanban, { NguonLead, NutGhim, tachSdt, TheBanGhi } from '../components/module/Kanban';
 import { TH } from '../components/module/Khoi';
 import ChiTietBanGhi from '../components/module/ChiTietBanGhi';
+import LichThang from '../components/module/LichThang';
 import { useCongTyChon } from '../layouts/AppLayout';
 import TongQuan from '../components/module/TongQuan';
 import ThanhHangLoat from '../components/module/ThanhHangLoat';
@@ -20,7 +21,7 @@ import { OTruong, useTruong } from '../components/module/KhoiTruong';
 import { KENH } from '../components/mxh/kenh';
 import { ymd } from '../lib/lich';
 
-const KIEU = [['overview', 'Tổng quan', LayoutDashboard], ['kanban', 'Kanban', Columns3], ['list', 'Danh sách', List], ['activity', 'Hoạt động', CalendarClock]];
+const KIEU = [['overview', 'Tổng quan', LayoutDashboard], ['kanban', 'Kanban', Columns3], ['list', 'Danh sách', List], ['activity', 'Hoạt động', CalendarClock], ['lich', 'Lịch', CalendarDays]];
 const LOC = [['tat_ca', 'Đang mở'], ['cua_toi', 'Của tôi'], ['qua_han', 'Quá hạn'], ['hom_nay', 'Đến hạn hôm nay'], ['khong_han', 'Chưa có hạn'],
   ['chua_giao', 'Chưa giao'], ['ket_thuc', 'Đã kết thúc']];
 // điều kiện của từng bộ lọc trên bản ghi đang mở (tat_ca / ket_thuc xử lý riêng)
@@ -291,7 +292,7 @@ export default function ModulePage() {
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3">
         <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-[-0.02em] sm:text-[30px]"><span className={clsx('size-3 shrink-0 rounded-full', mau.cham)} aria-hidden />{module.ten}</h1>
         <div className="inline-flex rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Kiểu xem">
-          {KIEU.map(([k, t, Icon]) => (
+          {KIEU.filter(([k]) => k !== 'lich' || module.chuc_nang?.lich).map(([k, t, Icon]) => (
             <button key={k} role="tab" aria-selected={che === k} aria-label={t} onClick={() => doiChe(k)}
               className={clsx('flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[13.5px] font-semibold transition', che === k ? 'bg-accent-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900')}>
               <Icon className="size-4 sm:hidden" aria-hidden /><span className="hidden sm:inline">{t}</span></button>))}
@@ -503,6 +504,7 @@ export default function ModulePage() {
           {che === 'list' && chon.length > 0 && <ThanhHangLoat chon={chon} nguoiDs={nguoiDs} buoc={buocKv} toiId={toiId} boChon={() => setChon([])}
             xong={({ tb, loi: l }) => { setTbLoat(tb); setLoi(l); setChon([]); tai(); }} />}
 
+          {che === 'lich' && <LichThang ds={loc_} tenBuoc={tenBuoc} onMo={moBg} />}
           {che === 'activity' && (
             <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 sm:snap-none">
               {NHOM_HAN.map(([k, t, m]) => {

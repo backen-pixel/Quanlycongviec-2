@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router-dom';
 import {
-  AlarmClock, BarChart3, Boxes, CalendarCheck, CalendarDays, CalendarOff, ClipboardList, Contact, Factory, FileText, Handshake, History,
+  AlarmClock, ArrowLeftRight, BarChart3, Boxes, CalendarCheck, CalendarDays, CalendarOff, ClipboardList, Contact, Factory, FileText, Handshake, History,
   Landmark, LayoutDashboard, LogIn, Megaphone, Network, Package, Receipt, Settings, Share2, ShieldCheck, ShoppingCart, Store,
   Trophy, Truck, UserPlus, Users, Wallet, Workflow,
 } from 'lucide-react';
@@ -53,8 +53,9 @@ const HE_THONG = {
   ],
 };
 // Biểu tượng module nghiệp vụ có sẵn; module tự tạo dùng Boxes.
-export const ICON_MODULE = { marketing: Megaphone, crm: Handshake, san_xuat: Factory, ldvc: Truck };
-const KIEU_XEM = ['overview', 'kanban', 'list', 'activity'];
+export const ICON_MODULE = { marketing: Megaphone, crm: Handshake, san_xuat: Factory, ldvc: Truck,
+  khong_gian_chung: ArrowLeftRight, su_kien: CalendarDays, ke_hoach: ClipboardList };
+const KIEU_XEM = ['overview', 'kanban', 'list', 'activity', 'lich'];
 const KIEU_CU = { ds: 'list', hoat_dong: 'activity' };   // giá trị đã lưu trong trình duyệt từ trước
 export const SAP_CO = [
   { ten: 'Tài chính & Kế toán', icon: Landmark },

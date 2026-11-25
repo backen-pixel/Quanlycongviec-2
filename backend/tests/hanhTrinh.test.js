@@ -65,3 +65,15 @@ test('lỗi quyền từ SQL → 403 giữ câu', async (t) => {
   const r = await gui(`/h/${ID}/san-xuat`, 'POST');
   assert.deepStrictEqual([r.status, (await r.json()).loi], [403, 'Cần quyền sửa deal để tạo thẻ Sản xuất']);
 });
+
+test('việc giao chéo (170): gọi tao_viec_giao_cheo, cắt khoảng trắng, chặn khoá lạ / thiếu tiêu đề / id sai', async (t) => {
+  const { goi, gui } = chay(t);
+  const r = await gui(`/h/${ID}/giao-cheo`, 'POST', { tieu_de: ' Đo lại ', phu_trach_id: LOAI, han_chot: '2030-01-05', truong: { [LOAI]: 'Lỗi nhân viên' } });
+  assert.strictEqual(r.status, 201);
+  assert.deepStrictEqual(goi.at(-1), ['tao_viec_giao_cheo', { p_nguon: ID, p_du_lieu: { tieu_de: 'Đo lại', phu_trach_id: LOAI, han_chot: '2030-01-05', truong: { [LOAI]: 'Lỗi nhân viên' } } }]);
+  for (const sai of [{}, { tieu_de: ' ' }, { tieu_de: 'x', gia_tri: 5 }, { tieu_de: 'x', han_chot: 'mai' }, { tieu_de: 'x', module_id: ID }]) {
+    assert.strictEqual((await gui(`/h/${ID}/giao-cheo`, 'POST', sai)).status, 400, JSON.stringify(sai));
+  }
+  assert.strictEqual((await gui('/h/abc/giao-cheo', 'POST', { tieu_de: 'x' })).status, 404);
+  assert.strictEqual(goi.length, 1);
+});

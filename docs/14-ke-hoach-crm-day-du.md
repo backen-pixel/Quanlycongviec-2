@@ -82,6 +82,7 @@ Báo cáo ngày, KPI, báo cáo quản trị sâu, liên kết Sản xuất (#12
 | 12 | Báo cáo ngày CRM | 150 | quản lý thấy tiêu đề thẻ, bình luận của nhân viên trong phạm vi — cần anh Hùng duyệt |
 | 13 | KPI | 100 | bỏ giờ làm / ngày lễ riêng KPI, KPI B, executive |
 | 15 | Hành trình deal CRM → SX → Lắp đặt, phát sinh | 130 | khối Chứng từ chưa tự làm mới sau khi ghi phát sinh có phí |
+| 16 | Không gian chung (việc giao chéo), Sự kiện – lịch lắp đặt, Kế hoạch phòng ban — ba module mẫu trên khung chung, kiểu xem Lịch, khối Việc giao chéo trên thẻ | 170 | chưa nhập Excel kế hoạch; chưa giờ bắt đầu/kết thúc thật cho sự kiện (trường chữ); việc giao chéo hiện cả trong Quy trình / Hành trình deal |
 | — | Giao diện Stitch (docs/15) | — | đã áp mọi màn CRM; số liệu API chưa trả thì chưa vẽ |
 
-Còn lại (chưa làm): #14 báo cáo quản trị sâu (drill nhân viên, rủi ro, tổng quan tổ chức), #16 không gian chung / kế hoạch phòng ban / sự kiện lắp đặt, và các mục ngoài phạm vi.
+Còn lại (chưa làm): #14 báo cáo quản trị sâu (drill nhân viên, rủi ro, tổng quan tổ chức), và các mục ngoài phạm vi.

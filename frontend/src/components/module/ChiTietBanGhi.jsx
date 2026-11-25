@@ -13,6 +13,7 @@ import { BaoLoi, ChuCai, Nhan } from '../HuyHieu';
 import { TIEU_DE_KHOI, TIEU_DE_NHO } from './Khoi';
 import { ChiaLead, KhoiHoiThoai, KhoiKhach } from './KhoiKhach';
 import KhoiChungTu from './khoi/KhoiChungTu';
+import KhoiGiaoCheo from './khoi/KhoiGiaoCheo';
 import KhoiHanhTrinh from './khoi/KhoiHanhTrinh';
 import KhoiTruong from './KhoiTruong';
 import KhoiTep from './khoi/KhoiTep';
@@ -278,6 +279,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                 {module.chuc_nang?.tep && <KhoiTep id={id} duocSua={q.sua} />}
                 {module.chuc_nang?.chung_tu && q.xem_tien && <KhoiChungTu the={d} xong={() => { tai(); daDoi(); }} />}
                 <KhoiHanhTrinh the={d} module={module} dong={dong} xong={() => { tai(); daDoi(); }} />
+                <KhoiGiaoCheo the={d} module={module} nguoiDs={nguoiDs} xong={tai} />
                 <QuyTrinh d={d} goi={goi} dong={dong} />
                 <NhatKyQuyTrinh id={id} lanTai={d.cap_nhat_luc} />
               </section>
