@@ -1,8 +1,8 @@
 import { useLocation } from 'react-router-dom';
 import {
-  BarChart3, Boxes, CalendarCheck, CalendarDays, CalendarOff, ClipboardList, Factory, FileText, Handshake, History, Landmark,
-  LayoutDashboard, LogIn, Megaphone, Network, Package, Receipt, Settings, Share2, ShieldCheck, ShoppingCart, Store, Trophy, Truck,
-  UserPlus, Users, Wallet, Workflow,
+  BarChart3, Boxes, CalendarCheck, CalendarDays, CalendarOff, ClipboardList, Contact, Factory, FileText, Handshake, History,
+  Landmark, LayoutDashboard, LogIn, Megaphone, Network, Package, Receipt, Settings, Share2, ShieldCheck, ShoppingCart, Store,
+  Trophy, Truck, UserPlus, Users, Wallet, Workflow,
 } from 'lucide-react';
 import { useAuth } from './auth';
 import { useModules, useModulesNhieu } from './module';
@@ -99,6 +99,7 @@ export function usePhanHe() {
           // CRM như QLCV1: Dashboard riêng trên menu; Kanban / Danh sách là trang module
           ...(m.ma === 'crm' ? [{ to: `/modules/${m.ma}/dashboard`, nhan: 'Tổng quan', icon: LayoutDashboard, chinh: true }] : []),
           { to: `/modules/${m.ma}`, nhan: m.ten, icon: ICON_MODULE[m.ma] || Boxes, end: true, chinh: true },
+          ...(m.ma === 'crm' ? [{ to: `/modules/${m.ma}/customers`, nhan: 'Khách hàng', icon: Contact }] : []),
         ] },
         ...(m.ma === 'crm' ? [
           { ten: 'Bán hàng', muc: [

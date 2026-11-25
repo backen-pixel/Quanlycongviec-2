@@ -27,6 +27,7 @@ import ModuleKpi from './pages/ModuleKpi';
 import HangHoa from './pages/HangHoa';
 import ChungTuDs from './pages/ChungTuDs';
 import ChungTuChiTiet from './pages/ChungTuChiTiet';
+import KhachHang, { ChiTietKhach } from './pages/KhachHang';
 import MangXaHoi from './pages/MangXaHoi';
 import ThietKeLuong from './pages/ThietKeLuong';
 import KetNoiClaude, { ChoPhepKetNoi } from './pages/KetNoiClaude';
@@ -94,6 +95,8 @@ export default function App() {
             <Route path="/modules/crm/invoices" element={<ChungTuDs loai="hoa_don" />} />
             <Route path="/modules/crm/debts" element={<ChungTuDs loai="cong_no" />} />
             <Route path="/modules/crm/docs/:id" element={<ChungTuChiTiet />} />
+            <Route path="/modules/:ma/customers" element={<KhachHang />} />
+            <Route path="/modules/:ma/customers/:id" element={<ChiTietKhach />} />
             <Route path="/modules/:ma" element={<ModulePage />} />
             <Route path="/workflows/:id" element={<ThietKeLuong />} />
             <Route path="/integrations/claude" element={<KetNoiClaude />} />
