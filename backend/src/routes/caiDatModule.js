@@ -116,6 +116,10 @@ router.put('/nguoi-mac-dinh', async (req, res) => {
   const p = DsNguoiMacDinh.safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   const { error } = await req.db.rpc('luu_nguoi_mac_dinh', { p_module: p.data.module_id, p_cong_ty: p.data.cong_ty_id, p_ds: p.data.ds });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
 // ── Loại phát sinh (130): thay cả danh sách; dòng có id là sửa, không id là thêm ──
 router.get('/phat-sinh-loai', async (req, res) => {
   const m = Uuid.safeParse(req.query.module_id);
