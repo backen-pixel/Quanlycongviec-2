@@ -117,7 +117,7 @@ begin
   if p_chuc_nang is null or jsonb_typeof(p_chuc_nang) <> 'object' then raise exception 'Dữ liệu chức năng không hợp lệ'; end if;
   for v_k in select jsonb_object_keys(p_chuc_nang) loop
     -- khoá chỉ thêm vào đây khi khối đó đã có thật
-    if v_k <> all (array['doi_tac', 'hoi_thoai', 'tep', 'viec']) then raise exception 'Không có chức năng "%"', v_k; end if;
+    if v_k <> all (array['doi_tac', 'hoi_thoai', 'tep', 'viec', 'chung_tu', 'hanh_trinh', 'phat_sinh']) then raise exception 'Không có chức năng "%"', v_k; end if;
     if jsonb_typeof(p_chuc_nang -> v_k) <> 'boolean' then raise exception 'Chức năng "%" chỉ bật hoặc tắt', v_k; end if;
   end loop;
   update public.module set chuc_nang = chuc_nang || p_chuc_nang where id = p_module;

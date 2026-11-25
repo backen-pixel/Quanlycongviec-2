@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router-dom';
 import {
-  BarChart3, Boxes, CalendarCheck, CalendarDays, CalendarOff, ClipboardList, Contact, Factory, FileText, Handshake, History,
+  AlarmClock, BarChart3, Boxes, CalendarCheck, CalendarDays, CalendarOff, ClipboardList, Contact, Factory, FileText, Handshake, History,
   Landmark, LayoutDashboard, LogIn, Megaphone, Network, Package, Receipt, Settings, Share2, ShieldCheck, ShoppingCart, Store,
   Trophy, Truck, UserPlus, Users, Wallet, Workflow,
 } from 'lucide-react';
@@ -110,7 +110,8 @@ export function usePhanHe() {
           ] },
           { ten: 'Danh mục', muc: [{ to: '/modules/crm/products', nhan: 'Hàng hoá', icon: Package }] },
           { ten: 'Báo cáo', muc: [{ to: `/modules/${m.ma}/reports`, nhan: 'Báo cáo', icon: BarChart3, chinh: true },
-            { to: `/modules/${m.ma}/kpi`, nhan: 'KPI', icon: Trophy }] },
+            { to: `/modules/${m.ma}/kpi`, nhan: 'KPI', icon: Trophy },
+            { to: `/modules/${m.ma}/watch`, nhan: 'Theo dõi hạn & chăm sóc', icon: AlarmClock, nhanNgan: 'Theo dõi' }] },
           { ten: 'Cài đặt', muc: [{ to: `/modules/${m.ma}/settings`, nhan: 'Cài đặt CRM', icon: Settings }] },
         ] : []),
         // Marketing (khối chung): trang nối Facebook / Zalo lấy lead về
