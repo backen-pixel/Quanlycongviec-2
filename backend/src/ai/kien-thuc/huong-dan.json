@@ -25,7 +25,7 @@
     "/oauth/consent": { "ten": "Cho phép ứng dụng kết nối", "phan_he": "Tài khoản", "mo_ta": "Trang đồng ý khi Claude xin đọc QLCV2 bằng tài khoản của bạn" },
     "/modules/:ma": { "ten": "Module nghiệp vụ", "phan_he": "Module", "mo_ta": "Bảng Kanban / danh sách / hoạt động của một module (CRM, sản xuất, lắp đặt…)" },
     "/modules/:ma/dashboard": { "ten": "Tổng quan module (dashboard CRM)", "phan_he": "{ma}", "mo_ta": "Số liệu, phễu giai đoạn, nguồn lead, người phụ trách, quá hạn của module — CRM dùng trước", "quyen": "{ma}.xem" },
-    "/modules/:ma/reports": { "ten": "Báo cáo module", "phan_he": "{ma}", "mo_ta": "Báo cáo theo nhân viên, khu vực, nguồn, thời gian trong một kỳ", "quyen": "{ma}.xem" },
+    "/modules/:ma/reports": { "ten": "Báo cáo module", "phan_he": "{ma}", "mo_ta": "Báo cáo theo nhân viên, khu vực, nguồn, giai đoạn, thời gian trong một kỳ; tab Nhân viên Lead/Deal (lead nhận, chuyển Deal, chốt, tỉ lệ, bấm số xem thẻ), Rủi ro (thẻ đứng lâu, deal sắp hạn, chưa giao, chưa liên hệ), Tổng quan tổ chức (nhiều công ty)", "quyen": "{ma}.xem" },
     "/modules/:ma/customers": { "ten": "Khách hàng", "phan_he": "{ma}", "mo_ta": "Danh sách khách (đối tác) của module: tìm theo tên / SĐT, mở chi tiết khách xem các thẻ và hội thoại, gộp khách trùng SĐT", "quyen": "{ma}.xem" },
     "/modules/:ma/customers/:id": { "ten": "Chi tiết khách hàng", "phan_he": "{ma}", "mo_ta": "Thông tin một khách, các thẻ CRM (lead / deal / khách) và hội thoại của khách; sửa thông tin", "quyen": "{ma}.xem" },
     "/modules/:ma/kpi": { "ten": "KPI module", "phan_he": "{ma}", "mo_ta": "Bảng xếp hạng điểm KPI theo kỳ và scorecard tháng từng người; điểm tính từ chuyển giai đoạn theo quy tắc trong Cài đặt", "quyen": "{ma}.xem" },
