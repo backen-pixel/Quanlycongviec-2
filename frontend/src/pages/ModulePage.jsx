@@ -323,6 +323,8 @@ export default function ModulePage() {
   const COT = [
     { k: 'buoc', t: 'Giai đoạn', csv: (b) => tenBuoc[b.buoc_id]?.ten, o: (b) => { const g = tenBuoc[b.buoc_id]; return <Nhan mau={g?.loai === 'thang' ? 'xanh' : g?.loai === 'huy' ? 'do' : 'lam'}>{g?.ten || '—'}</Nhan>; } },
     { k: 'so_ngay', t: 'Số ngày ở giai đoạn', phai: true, csv: soNgay, o: (b) => { const n = soNgay(b); return n == null ? <span className="text-slate-400">—</span> : <span className={clsx('so', n >= 7 ? 'font-semibold text-amber-600' : 'text-slate-600')} title={`Vào giai đoạn ${ngayCuaLuc(b.vao_buoc_luc)}`}>{n}</span>; } },
+    // 181/183: chỉ hiện khi đang xem thẻ đã thua có lý do (lọc "Đã kết thúc")
+    loc_.some((b) => b.ly_do_ket_thuc) && { k: 'ly_do', t: 'Lý do kết thúc', csv: (b) => b.ly_do_ket_thuc, o: (b) => <span className="text-slate-600">{b.ly_do_ket_thuc || '—'}</span> },
     coKenh && { k: 'nguon', t: 'Nguồn', csv: (b) => (b.trang || []).join(', ') || b.nguon, o: (b) => <span className="text-slate-600"><NguonLead b={b} /></span> },
     coKenh && { k: 'khach_nhan', t: 'Khách nhắn', csv: (b) => b.tin_cuoi_khach && ngayCuaLuc(b.tin_cuoi_khach), o: (b) => <span className="so text-slate-500">{b.tin_cuoi_khach ? ngayCuaLuc(b.tin_cuoi_khach) : '—'}</span> },
     khuVuc && { k: 'khu_vuc', t: 'Khu vực', csv: (b) => khuVuc[b.khu_vuc_id], o: (b) => <span className="text-slate-500">{khuVuc[b.khu_vuc_id] || '—'}</span> },
