@@ -4,13 +4,15 @@
  */
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { CalendarClock, Layers, Megaphone } from 'lucide-react';
+import { CalendarClock, Layers, Megaphone, Trophy } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { useModules } from '../lib/module';
 import { BaoLoi, DauTrang, Nhan } from '../components/HuyHieu';
 import { TabGiaiDoan, TabHan, TabNguon } from '../components/module/caiDat/TabCaiDat';
+import { TabKpi } from '../components/module/caiDat/TabKpi';
 
-const TAB = [['stages', 'Giai đoạn', Layers, TabGiaiDoan], ['sources', 'Nguồn lead', Megaphone, TabNguon], ['deadlines', 'Hạn xử lý', CalendarClock, TabHan]];
+const TAB = [['stages', 'Giai đoạn', Layers, TabGiaiDoan], ['sources', 'Nguồn lead', Megaphone, TabNguon], ['deadlines', 'Hạn xử lý', CalendarClock, TabHan],
+  ['kpi', 'KPI', Trophy, TabKpi]];
 
 export default function ModuleCaiDat() {
   const { ma } = useParams();
