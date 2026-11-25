@@ -86,6 +86,21 @@ router.post('/', async (req, res) => {
   res.status(201).json({ id: data });
 });
 
+// Thao tác hàng loạt (120): mỗi thẻ đi qua hàm một-thẻ nên quyền kiểm từng thẻ. Trả { thanh_cong, tu_choi, loi: [{ id, loi }] }.
+const HangLoat = z.discriminatedUnion('viec', [
+  z.object({ viec: z.literal('phu_trach'), du_lieu: z.object({ phu_trach_id: Uuid.nullable() }).strict() }),
+  z.object({ viec: z.literal('tham_gia'), du_lieu: z.object({ nguoi: z.array(Uuid).min(1, 'Chọn người tham gia').max(20) }).strict() }),
+  z.object({ viec: z.literal('buoc'), du_lieu: z.object({ buoc_id: Uuid, ly_do: z.string().trim().max(500).optional() }).strict() }),
+  z.object({ viec: z.literal('han'), du_lieu: z.object({ han_chot: ngay.nullable() }).strict() }),
+]).and(z.object({ ids: z.array(Uuid).min(1, 'Chưa chọn thẻ nào').max(200, 'Tối đa 200 thẻ một lần') }));
+router.post('/hang-loat', async (req, res) => {
+  const p = HangLoat.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('thao_tac_hang_loat', { p_ids: p.data.ids, p_viec: p.data.viec, p_du_lieu: p.data.du_lieu });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
 router.get('/:id', async (req, res) => {
   if (id404(req, res)) return;
   const { data, error } = await req.db.rpc('chi_tiet_ban_ghi', { p_id: req.params.id });
