@@ -71,13 +71,13 @@ export default function HangHoa() {
         {ghiRieng && <button onClick={() => { setBao(''); setSua({}); }} className="nut nut-chinh"><Plus className="size-4" aria-hidden /> Thêm hàng</button>}
       </DauTrang>
 
-      {bao && <p role="status" className="mb-4 rounded border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-2.5 text-[13px] text-[#065f46]">{bao}</p>}
+      {bao && <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800">{bao}</p>}
 
-      <div className="the mb-4 flex flex-wrap items-start gap-3 p-4">
-        <label className="relative min-w-[220px] flex-1">
+      <div className="mb-6 flex flex-wrap items-start gap-3">
+        <label className="relative min-w-[220px] flex-1 sm:max-w-md">
           <span className="sr-only">Tìm hàng</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
-          <input value={tuKhoa} onChange={(e) => setTuKhoa(e.target.value)} placeholder="Tìm theo mã hoặc tên hàng…" className="o-nhap !h-9 !bg-slate-50 pl-9" />
+          <input value={tuKhoa} onChange={(e) => setTuKhoa(e.target.value)} placeholder="Tìm theo mã hoặc tên hàng…" className="o-nhap pl-9" />
         </label>
         <HopLoc khoa="hang-hoa" onXoa={() => setLoc({ nhom: '', pham_vi: '', trang_thai: '' })} chip={chip}>
           <label className="block"><span className="nhan-truong">Nhóm hàng</span>
@@ -103,24 +103,24 @@ export default function HangHoa() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[720px] text-left text-[13px]">
-                <thead className="border-b border-slate-200 bg-slate-50/80 whitespace-nowrap text-[11px] font-semibold uppercase text-slate-500">
+                <thead className="border-b border-slate-200 whitespace-nowrap [&_th]:nhan-nho">
                   <tr>
-                    <th className="sticky left-0 bg-slate-50 px-4 py-3">Mã</th><th className="px-4 py-3">Tên hàng</th><th className="px-4 py-3">Nhóm</th>
+                    <th className="sticky left-0 bg-white px-4 py-3.5">Mã</th><th className="px-4 py-3">Tên hàng</th><th className="px-4 py-3">Nhóm</th>
                     <th className="px-4 py-3">Đơn vị</th><th className="px-4 py-3 text-right">Giá bán</th><th className="px-4 py-3">Phạm vi</th>
                     <th className="px-4 py-3">Trạng thái</th><th className="w-12 px-4 py-3"><span className="sr-only">Sửa</span></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-slate-100">
                   {!ds && [...Array(6)].map((_, i) => <tr key={i}><td colSpan={8} className="px-4 py-3"><div className="h-6 animate-pulse rounded bg-slate-100" /></td></tr>)}
                   {hien.map((h) => {
                     const duocSua = h.cong_ty_id ? ghiRieng : ghiChung;
                     return (
                       <tr key={h.id} className={h.dang_dung ? 'hover:bg-slate-50' : 'text-slate-500 hover:bg-slate-50'}>
-                        <td className="sticky left-0 whitespace-nowrap bg-white px-4 py-3 font-mono font-semibold text-navy-800">{h.ma}</td>
-                        <td className="px-4 py-3"><span className="block font-semibold">{h.ten}</span>{h.mo_ta && <span className="block max-w-[28rem] truncate text-xs text-slate-500">{h.mo_ta}</span>}</td>
+                        <td className="sticky left-0 whitespace-nowrap bg-white px-4 py-4 font-semibold text-navy-800">{h.ma}</td>
+                        <td className="px-4 py-4"><span className="block text-sm font-semibold">{h.ten}</span>{h.mo_ta && <span className="mt-0.5 line-clamp-2 block max-w-[28rem] text-xs text-slate-500">{h.mo_ta}</span>}</td>
                         <td className="px-4 py-3">{h.nhom?.ten || '—'}</td>
                         <td className="px-4 py-3">{h.don_vi}</td>
-                        <td className="so whitespace-nowrap px-4 py-3 text-right">{tienVN(h.gia_ban)}</td>
+                        <td className={`so whitespace-nowrap px-4 py-3 text-right font-semibold ${h.dang_dung ? 'text-emerald-700' : ''}`}>{tienVN(h.gia_ban)}</td>
                         <td className="px-4 py-3"><Nhan mau={h.cong_ty_id ? 'lam' : 'xam'}>{h.cong_ty_id ? 'Riêng' : 'Chung'}</Nhan></td>
                         <td className="px-4 py-3"><Nhan mau={h.dang_dung ? 'xanh' : 'xam'}>{h.dang_dung ? 'Đang dùng' : 'Ngừng'}</Nhan></td>
                         <td className="px-2 py-1">{duocSua && (
