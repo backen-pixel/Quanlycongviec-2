@@ -9,10 +9,11 @@ import clsx from 'clsx';
 import { AlarmClock, CheckCircle2, HeartHandshake, Loader2 } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { gioNgayVN, ngayVN } from '../lib/dinhDang';
+import { chuCaiDau, gioNgayVN, ngayCuaLuc, ngayVN } from '../lib/dinhDang';
 import { PIPELINE, TEN_PIPELINE, useModules } from '../lib/module';
-import { BaoLoi, DauTrang, Nhan, TheSo } from '../components/HuyHieu';
+import { BaoLoi, ChuCai, DauTrang, HopThoai, Nhan, TheSo } from '../components/HuyHieu';
 import HopLoc from '../components/HopLoc';
+import { TH } from '../components/module/Khoi';
 
 const TAB = [['han', 'Hạn xử lý', AlarmClock], ['cham_soc', 'Chăm sóc sau bán', HeartHandshake]];
 const SAP = [0, 1, 3, 7, 14, 30];
@@ -39,11 +40,12 @@ export default function ModuleTheoDoi() {
 
   return (
     <div className="p-4 md:p-8">
-      <DauTrang duong={[module.ten, 'Theo dõi']} tieuDe={`Theo dõi ${module.ten}`} phu={<Nhan mau="lam">{congTy.ten}</Nhan>} />
-      <div className="mb-4 inline-flex max-w-full overflow-x-auto rounded-xl border border-slate-200 bg-white p-1" role="tablist" aria-label="Theo dõi">
+      <DauTrang duong={[module.ten, 'Theo dõi hạn']} tieuDe="Theo dõi hạn" phu={<Nhan mau="lam">{congTy.ten}</Nhan>} />
+      <p className="-mt-3 mb-5 text-[14px] text-slate-500">Thẻ quá hạn, sắp hạn giai đoạn và khách cần chăm sóc sau bán.</p>
+      <div className="mb-4 inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Theo dõi">
         {TAB.map(([k, t, Icon]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTham({ tab: k }, { replace: true })}
-            className={clsx('flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[13px] font-semibold', tab === k ? 'bg-navy-900 text-white' : 'text-slate-600 hover:bg-slate-50')}>
+            className={clsx('flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[13.5px] font-semibold transition', tab === k ? 'bg-accent-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900')}>
             <Icon className="size-4" aria-hidden />{t}</button>))}
       </div>
       {tab === 'han'
@@ -121,32 +123,39 @@ function TabHan({ ma, congTyId, module }) {
       {d === null && <div className="h-72 animate-pulse rounded-2xl bg-slate-100" />}
       {d && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          {/* bản vẽ 09: ba ô đếm Quá hạn / Hôm nay / Sắp hạn; "Đã ghim" của bản vẽ chưa có dữ liệu ở API này nên bỏ */}
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
             <TheSo nhan="Quá hạn" so={ds.filter((b) => b.tre > 0).length} icon={AlarmClock} tong="do" />
-            <TheSo nhan={sap ? `Sắp hạn (${sap} ngày)` : 'Đến hạn hôm nay'} so={ds.filter((b) => b.tre <= 0).length} icon={AlarmClock} tong="vang" />
+            <TheSo nhan="Hôm nay" so={ds.filter((b) => b.tre === 0).length} icon={AlarmClock} tong="vang" />
+            {sap > 0 && <TheSo nhan={`Trong ${sap} ngày tới`} so={ds.filter((b) => b.tre < 0).length} icon={AlarmClock} tong="xam" />}
           </div>
           {!ds.length && <p className="the p-10 text-center text-[13px] text-slate-500">Không có thẻ nào quá hạn hay sắp hạn.</p>}
-          {nhomNguoi(ds).map((n) => (
-            <section key={n.k} className="the overflow-x-auto" aria-label={n.ten}>
-              <h3 className={clsx('flex items-center gap-2 border-b border-slate-100 px-4 py-2.5 text-[13.5px] font-semibold', !n.k && 'text-amber-700')}>{n.ten}
-                <span className="so rounded-full bg-slate-100 px-2 text-[11.5px] text-slate-600">{n.ds.length}</span></h3>
-              <table className="w-full min-w-[640px] text-[13px]">
-                <tbody className="divide-y divide-slate-100">
+          {/* nhóm theo người phụ trách (082) như cũ; viền trái đỏ khi nhóm có thẻ quá hạn, vàng khi chỉ sắp hạn (màu nhóm của bản vẽ 09) */}
+          {nhomNguoi(ds).map((n) => {
+            const tre = n.ds.filter((b) => b.tre > 0).length;
+            return (
+              <section key={n.k} className={clsx('the overflow-hidden border-l-4', tre ? '!border-l-rose-500' : '!border-l-amber-400')} aria-label={n.ten}>
+                <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-slate-100 bg-slate-50/60 px-5 py-3.5 text-[16px] font-semibold">
+                  <span className={clsx(!n.k && 'text-amber-700')}>{n.ten}</span>
+                  <span className="so text-[13px] font-normal text-slate-500">({n.ds.length} thẻ)</span>
+                  {tre > 0 && <span className="so ml-auto text-[13px] font-medium text-rose-600">{tre} quá hạn</span>}</h3>
+                <ul className="divide-y divide-slate-100">
                   {n.ds.map((b) => (
-                    <tr key={b.id} className="hover:bg-accent-50/40">
-                      <td className="so w-14 px-4 py-2.5 text-slate-400">{b.so}</td>
-                      <td className="px-4 py-2.5 font-medium"><Link to={moThe(ma, b.id)} className="hover:text-accent-700 hover:underline">{b.tieu_de}</Link>
-                        {b.uu_tien === 'cao' && <span className="ml-1.5 text-[11px] font-bold text-rose-600">Ưu tiên cao</span>}</td>
-                      <td className="px-4 py-2.5"><Nhan mau="lam">{b.buoc}</Nhan>{b.nhom && <span className="ml-1.5 text-[11.5px] text-slate-400">{TEN_PIPELINE[b.nhom]}</span>}</td>
-                      <td className="so px-4 py-2.5 text-slate-600" title={b.han_buoc === b.han ? `Hạn giai đoạn: vào ${gioNgayVN(b.vao_buoc_luc)} + ${b.han_ngay} ngày` : 'Hạn chót của thẻ'}>
-                        {ngayVN(b.han)}<span className="ml-1 text-[11.5px] text-slate-400">{b.han_buoc === b.han ? 'giai đoạn' : 'thẻ'}</span></td>
-                      <td className={clsx('so whitespace-nowrap px-4 py-2.5 text-right font-semibold', b.tre > 0 ? 'text-rose-600' : 'text-amber-600')}>
-                        {b.tre > 0 ? `Trễ ${b.tre} ngày` : b.tre === 0 ? 'Hôm nay' : `Còn ${-b.tre} ngày`}</td>
-                    </tr>))}
-                </tbody>
-              </table>
-            </section>
-          ))}
+                    <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3.5 hover:bg-accent-50/30">
+                      <div className="min-w-0 flex-1 basis-64">
+                        <Link to={moThe(ma, b.id)} className="text-[14.5px] font-semibold text-slate-900 hover:text-accent-700 hover:underline">{b.tieu_de}</Link>
+                        {b.uu_tien === 'cao' && <span className="ml-1.5 text-[11px] font-bold text-rose-600">Ưu tiên cao</span>}
+                        <p className="so mt-0.5 text-[13px] text-slate-500">#{b.so}{b.vao_buoc_luc && ` · Vào giai đoạn ${ngayCuaLuc(b.vao_buoc_luc)}`}{b.nhom && ` · ${TEN_PIPELINE[b.nhom]}`}</p>
+                      </div>
+                      <Nhan mau="lam">{b.buoc}</Nhan>
+                      <span title={b.han_buoc === b.han ? `Hạn giai đoạn: vào ${gioNgayVN(b.vao_buoc_luc)} + ${b.han_ngay} ngày — ${ngayVN(b.han)}` : `Hạn chót của thẻ — ${ngayVN(b.han)}`}>
+                        <Nhan mau={b.tre > 0 ? 'do' : b.tre === 0 ? 'vang' : 'xam'}>{b.tre > 0 ? `Quá ${b.tre} ngày` : b.tre === 0 ? 'Hôm nay' : `Đến hạn ${ngayVN(b.han)}`}</Nhan></span>
+                      <Link to={moThe(ma, b.id)} className="nut nut-phu !h-9 !px-3.5">Mở thẻ</Link>
+                    </li>))}
+                </ul>
+              </section>
+            );
+          })}
         </div>
       )}
     </>
@@ -202,35 +211,47 @@ function TabChamSoc({ ma, congTyId, module, sua }) {
       {d && (
         <div className="the overflow-x-auto">
           <table className="w-full min-w-[820px] text-[13px]">
-            <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500">
-              <tr><th className="px-4 py-2.5">#</th><th className="px-4 py-2.5">Khách</th><th className="px-4 py-2.5">Giai đoạn</th><th className="px-4 py-2.5">Phụ trách</th>
-                <th className="px-4 py-2.5">Không hoạt động</th><th className="px-4 py-2.5">Chăm sóc gần nhất</th><th className="px-4 py-2.5" /></tr></thead>
+            <thead className="text-left">
+              <tr><th className={clsx(TH, 'pl-5 pr-3')}>Khách</th><th className={clsx(TH, 'px-3')}>Giai đoạn</th><th className={clsx(TH, 'px-3')}>Phụ trách</th>
+                <th className={clsx(TH, 'px-3')}>Không hoạt động</th><th className={clsx(TH, 'px-3')}>Chăm sóc gần nhất</th><th className={clsx(TH, 'pl-3 pr-5 text-right')}>Thao tác</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {ds.map((b) => (
                 <tr key={b.id} className="align-top hover:bg-accent-50/40">
-                  <td className="so px-4 py-2.5 text-slate-400">{b.so}</td>
-                  <td className="px-4 py-2.5"><Link to={moThe(ma, b.id)} className="font-medium hover:text-accent-700 hover:underline">{b.khach_ten || b.tieu_de}</Link>
-                    {b.khach_sdt && <a href={`tel:${b.khach_sdt}`} className="so block text-[12.5px] text-accent-700 hover:underline">{b.khach_sdt}</a>}</td>
-                  <td className="px-4 py-2.5"><Nhan mau="xanh">{b.buoc}</Nhan></td>
-                  <td className="px-4 py-2.5">{b.phu_trach || <span className="text-amber-700">Chưa giao</span>}</td>
-                  <td className={clsx('so px-4 py-2.5 font-semibold', b.so_ngay >= d.nguong ? 'text-rose-600' : 'text-slate-500')} title={`Hoạt động cuối ${gioNgayVN(b.hoat_dong_cuoi)}`}>{b.so_ngay} ngày</td>
-                  <td className="max-w-[260px] px-4 py-2.5 text-slate-600">{b.cham_soc
-                    ? <><span className="text-[12.5px]">{b.cham_soc.nguoi} · {gioNgayVN(b.cham_soc.luc)}</span>{b.cham_soc.ghi_chu && <p className="line-clamp-2 text-[12.5px] text-slate-500">{b.cham_soc.ghi_chu}</p>}</>
+                  <td className="py-3.5 pl-5 pr-3"><Link to={moThe(ma, b.id)} className="font-semibold text-slate-900 hover:text-accent-700 hover:underline">{b.khach_ten || b.tieu_de}</Link>
+                    <span className="so block text-[12.5px] text-slate-500">#{b.so}{b.khach_sdt && <> · <a href={`tel:${b.khach_sdt}`} className="hover:text-accent-700 hover:underline">{b.khach_sdt}</a></>}</span></td>
+                  <td className="whitespace-nowrap px-3 py-3.5"><Nhan mau="xanh">{b.buoc}</Nhan></td>
+                  <td className="whitespace-nowrap px-3 py-3.5">{b.phu_trach
+                    ? <span className="flex items-center gap-2"><ChuCai chu={chuCaiDau(b.phu_trach)} co="ti" />{b.phu_trach}</span>
+                    : <span className="text-amber-700">Chưa giao</span>}</td>
+                  <td className="whitespace-nowrap px-3 py-3.5" title={`Hoạt động cuối ${gioNgayVN(b.hoat_dong_cuoi)}`}>
+                    <Nhan mau={b.so_ngay >= d.nguong ? 'do' : 'xam'}><span className="so">{b.so_ngay} ngày</span></Nhan></td>
+                  <td className="max-w-[280px] px-3 py-3.5 text-slate-600">{b.cham_soc
+                    ? <><span className="so text-[12.5px] text-slate-500">{gioNgayVN(b.cham_soc.luc)} · {b.cham_soc.nguoi}</span>{b.cham_soc.ghi_chu && <p className="line-clamp-2 text-[13px]">{b.cham_soc.ghi_chu}</p>}</>
                     : <span className="text-slate-400">Chưa có</span>}</td>
-                  <td className="px-4 py-2.5 text-right">{dang === b.id
-                    ? <form onSubmit={(e) => danhDau(e, b.id)} className="flex min-w-[240px] flex-col gap-1.5">
-                        <textarea autoFocus rows={2} maxLength={1000} value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} placeholder="Ghi chú (không bắt buộc)"
-                          onKeyDown={(e) => e.key === 'Escape' && setDang(null)} className="o-nhap !h-auto resize-none py-2 text-[13px]" aria-label="Ghi chú chăm sóc" />
-                        <div className="flex justify-end gap-1.5"><button type="button" onClick={() => setDang(null)} className="nut nut-phu !h-8">Huỷ</button>
-                          <button disabled={ban} className="nut nut-chinh !h-8">{ban && <Loader2 className="size-3.5 animate-spin" aria-hidden />}Lưu</button></div>
-                      </form>
-                    : <button onClick={() => { setDang(b.id); setGhiChu(''); }} className="nut nut-phu !h-8 whitespace-nowrap"><CheckCircle2 className="size-4" aria-hidden />Đã chăm sóc</button>}</td>
+                  <td className="py-3.5 pl-3 pr-5 text-right">
+                    <button onClick={() => { setDang(b.id); setGhiChu(''); setLoiGhi(''); }} className="nut nut-chinh !h-9 whitespace-nowrap"><CheckCircle2 className="size-4" aria-hidden />Ghi lần chăm sóc</button></td>
                 </tr>))}
             </tbody>
           </table>
           {!ds.length && <p className="p-10 text-center text-[13px] text-slate-500">{tat.length ? 'Khách nào cũng mới được chăm sóc gần đây.' : 'Chưa có khách nào ở pipeline Khách hàng.'}</p>}
         </div>
       )}
+      {/* bản vẽ 09b: ghi chăm sóc trong hộp thoại; API chỉ nhận ghi chú nên bỏ "Kết quả" và "Hẹn lần sau" của bản vẽ */}
+      {dang && (() => {
+        const b = tat.find((x) => x.id === dang);
+        return (
+          <HopThoai tieuDe={`Ghi lần chăm sóc — ${b?.khach_ten || b?.tieu_de || ''}`} dong={() => setDang(null)}
+            chan={<><button type="button" onClick={() => setDang(null)} className="nut nut-phu">Huỷ</button>
+              <button form="ghi-cham-soc" disabled={ban} className="nut nut-chinh">{ban && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu lần chăm sóc</button></>}>
+            <form id="ghi-cham-soc" onSubmit={(e) => danhDau(e, dang)} className="space-y-3">
+              <label className="block"><span className="nhan-truong">Ghi chú</span>
+                <textarea autoFocus rows={4} maxLength={1000} value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} placeholder="Không bắt buộc — vd khách hài lòng, hẹn gọi lại sau 30 ngày"
+                  onKeyDown={(e) => e.key === 'Escape' && setDang(null)} className="o-nhap !h-auto resize-none py-2" /></label>
+              <BaoLoi>{loiGhi}</BaoLoi>
+            </form>
+          </HopThoai>
+        );
+      })()}
     </>
   );
 }
