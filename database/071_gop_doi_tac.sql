@@ -74,4 +74,5 @@ end $$;
 revoke execute on function public.gop_doi_tac(uuid, uuid[]) from public, anon;
 grant execute on function public.gop_doi_tac(uuid, uuid[]) to authenticated;
 
+insert into public.schema_migrations (ten) values ('071_gop_doi_tac');
 commit;

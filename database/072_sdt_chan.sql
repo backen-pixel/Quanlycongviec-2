@@ -123,4 +123,5 @@ revoke execute on function public.sdt_bi_chan(uuid, text) from public, anon, aut
 revoke execute on function public.chan_sdt(uuid, text, text), public.bo_chan_sdt(uuid) from public, anon;
 grant execute on function public.chan_sdt(uuid, text, text), public.bo_chan_sdt(uuid) to authenticated;
 
+insert into public.schema_migrations (ten) values ('072_sdt_chan');
 commit;

@@ -79,4 +79,5 @@ end $$;
 revoke execute on function public.ds_doi_tac(uuid, text, jsonb, int, int), public.chi_tiet_doi_tac(uuid) from public, anon;
 grant execute on function public.ds_doi_tac(uuid, text, jsonb, int, int), public.chi_tiet_doi_tac(uuid) to authenticated;
 
+insert into public.schema_migrations (ten) values ('070_khach_hang');
 commit;

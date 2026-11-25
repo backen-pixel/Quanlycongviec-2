@@ -61,4 +61,5 @@ drop function if exists public.bo_chan_sdt(uuid);
 drop function if exists public.chan_sdt(uuid, text, text);
 drop function if exists public.sdt_bi_chan(uuid, text);
 drop table if exists public.sdt_chan;
+delete from public.schema_migrations where ten = '072_sdt_chan';
 commit;
