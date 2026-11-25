@@ -45,6 +45,7 @@ app.use('/api/lich', canDangNhap, require('./routes/lich'));
 app.use('/api/nghi-phep', canDangNhap, require('./routes/nghiPhep'));
 app.use('/api/bang-luong', canDangNhap, require('./routes/bangLuong'));
 app.use('/api/ban-ghi', canDangNhap, require('./routes/banGhi'));
+app.use('/api/ban-ghi', canDangNhap, require('./routes/banGhiKhoi'));
 // Facebook chuyển về sau đăng nhập: không có phiên → gắn TRƯỚC canDangNhap; tự kiểm state ký + cookie
 const { DUONG_NGOAI } = require('./routes/ketNoi');
 app.get(DUONG_NGOAI.fbCallback, require('./routes/ketNoi').taoGoiLai());

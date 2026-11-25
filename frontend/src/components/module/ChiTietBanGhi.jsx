@@ -14,6 +14,8 @@ import { ChiaLead, KhoiHoiThoai, KhoiKhach } from './KhoiKhach';
 import KhoiChungTu from './khoi/KhoiChungTu';
 import KhoiHanhTrinh from './khoi/KhoiHanhTrinh';
 import KhoiTruong from './KhoiTruong';
+import KhoiTep from './khoi/KhoiTep';
+import KhoiViec from './khoi/KhoiViec';
 
 const TEN_COT = { tieu_de: 'tiêu đề', mo_ta: 'mô tả', phu_trach_id: 'người phụ trách', han_chot: 'hạn chót', uu_tien: 'ưu tiên',
   phong_ban_id: 'phòng ban', khu_vuc_id: 'khu vực', truong: 'trường thông tin' };
@@ -208,6 +210,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                 {module.chuc_nang?.chung_tu && q.xem_tien && <KhoiChungTu the={d} xong={() => { tai(); daDoi(); }} />}
                 <KhoiHanhTrinh the={d} module={module} dong={dong} xong={() => { tai(); daDoi(); }} />
                 <KhoiTruong id={id} module={module} giaTri={d.truong} duocSua={q.sua && !dang} goi={goi} />
+                {module.chuc_nang?.viec && <KhoiViec id={id} duocSua={q.sua} nguoiDs={nguoiDs} doiNguoi={tai} />}
+                {module.chuc_nang?.tep && <KhoiTep id={id} duocSua={q.sua} />}
                 <div className="the space-y-3 p-4">
                   <h3 className="text-[12px] font-bold uppercase tracking-wide text-slate-500">Thông tin</h3>
                   <fieldset disabled={!q.sua || dang} className="grid gap-3 sm:grid-cols-2">
