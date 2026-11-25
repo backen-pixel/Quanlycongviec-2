@@ -32,8 +32,18 @@ test('Tệp: liệt kê, ghi, xoá kèm đối tượng kho; id sai → 404', as
   assert.strictEqual((await gui(`/${ID}/tep`)).status, 200);
   assert.deepStrictEqual(goi.at(-1), ['ds_tep_ban_ghi', { p_ban_ghi: ID }]);
   assert.strictEqual((await gui(`/${ID}/tep`, 'POST', { duong: `${ID}/x/a.pdf`, ten: ' a.pdf ' })).status, 201);
-  assert.deepStrictEqual(goi.at(-1), ['them_tep_ban_ghi', { p_ban_ghi: ID, p_duong: `${ID}/x/a.pdf`, p_ten: 'a.pdf', p_ghi_chu: null }]);
+  assert.deepStrictEqual(goi.at(-1), ['them_tep_ban_ghi', { p_ban_ghi: ID, p_duong: `${ID}/x/a.pdf`, p_ten: 'a.pdf', p_ghi_chu: null, p_nhom: null }]);
   assert.strictEqual((await gui(`/${ID}/tep`, 'POST', { duong: 'x', ten: 'a', la: 1 })).status, 400);
+  // 220: nhóm tệp
+  assert.strictEqual((await gui(`/${ID}/tep`, 'POST', { duong: `${ID}/x/a.pdf`, ten: 'a.pdf', nhom: 'hop_dong' })).status, 201);
+  assert.strictEqual(goi.at(-1)[1].p_nhom, 'hop_dong');
+  assert.strictEqual((await gui(`/${ID}/tep`, 'POST', { duong: 'x', ten: 'a', nhom: 'la' })).status, 400);
+  assert.strictEqual((await gui(`/${ID}/tep/${VIEC}`, 'PATCH', { nhom: 'ban_ve' })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['sua_tep_ban_ghi', { p_id: VIEC, p_du_lieu: { nhom: 'ban_ve' } }]);
+  assert.strictEqual((await gui(`/${ID}/tep/${VIEC}`, 'PATCH', { ghi_chu: null })).status, 200);
+  assert.strictEqual((await gui(`/${ID}/tep/${VIEC}`, 'PATCH', {})).status, 400);
+  assert.strictEqual((await gui(`/${ID}/tep/${VIEC}`, 'PATCH', { nhom: 'la' })).status, 400);
+  assert.strictEqual((await gui(`/${ID}/tep/${VIEC}`, 'PATCH', { ten: 'x' })).status, 400);
   assert.strictEqual((await gui(`/${ID}/tep/${VIEC}`, 'DELETE')).status, 200);
   assert.deepStrictEqual(xoaKho, [['ban_ghi', [`${ID}/x/a.pdf`]]]);
   assert.strictEqual((await gui('/khong/tep')).status, 404);
