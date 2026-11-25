@@ -4,12 +4,13 @@ import clsx from 'clsx';
 import { CalendarClock, ChevronDown, ChevronUp, Columns3, Eye, EyeOff, LayoutDashboard, List, Loader2, Plus, Search, Share2, X } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { gioCuaLuc, homNay, ngayCuaLuc, ngayVN } from '../lib/dinhDang';
+import { chuCaiDau, gioCuaLuc, homNay, ngayCuaLuc, ngayVN } from '../lib/dinhDang';
 import { MAU, NHOM_HAN, nhomHan, PIPELINE, tien, tienGon, UU_TIEN, useModules } from '../lib/module';
-import { BaoLoi, Nhan } from '../components/HuyHieu';
+import { BaoLoi, ChuCai, Nhan } from '../components/HuyHieu';
 import HopLoc from '../components/HopLoc';
 import { cheHienTai } from '../lib/phanHe';
-import Kanban, { NguonLead, NutGhim, TheBanGhi } from '../components/module/Kanban';
+import Kanban, { NguonLead, NutGhim, tachSdt, TheBanGhi } from '../components/module/Kanban';
+import { TH } from '../components/module/Khoi';
 import ChiTietBanGhi from '../components/module/ChiTietBanGhi';
 import { useCongTyChon } from '../layouts/AppLayout';
 import TongQuan from '../components/module/TongQuan';
@@ -112,7 +113,6 @@ function TaoMoi({ module, congTyId, nguoiDs, toiId, coTien, dong, xong }) {
             <OTruong f={t} value={truong[t.id]} onDoi={(v) => setTruong((x) => ({ ...x, [t.id]: v }))} /></div>))}</div>}
         <label className="block"><span className="nhan-truong">Mô tả</span><textarea rows={3} maxLength={5000} value={f.mo_ta} onChange={doi('mo_ta')} className="o-nhap !h-auto py-2" /></label>
         <BaoLoi>{loi}</BaoLoi>
-      {tbLoat && <p role="status" className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800">{tbLoat}</p>}
         <div className="flex justify-end gap-2"><button type="button" onClick={dong} className="nut nut-phu">Huỷ</button>
           <button disabled={dang} className="nut nut-chinh">{dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Plus className="size-4" aria-hidden />}Tạo</button></div>
       </form>
@@ -287,30 +287,41 @@ export default function ModulePage() {
 
   return (
     <div className="flex min-h-full flex-col p-4 md:p-6">
-      {/* Hàng 1: tên module + công ty · giờ tải; nút tạo bên phải */}
-      <div className="mb-4 flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-[-0.02em] sm:text-[30px]"><span className={clsx('size-3 shrink-0 rounded-full', mau.cham)} aria-hidden />{module.ten}</h1>
-          <p className="mt-1 truncate text-[13px] text-slate-500">{congTy.ten}{capNhat && <> · cập nhật <span className="so">{capNhat}</span></>}</p>
+      {/* Hàng 1 (bản vẽ 01/03): ● tên module · kiểu xem · ô tìm · nút tạo */}
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3">
+        <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-[-0.02em] sm:text-[30px]"><span className={clsx('size-3 shrink-0 rounded-full', mau.cham)} aria-hidden />{module.ten}</h1>
+        <div className="inline-flex rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Kiểu xem">
+          {KIEU.map(([k, t, Icon]) => (
+            <button key={k} role="tab" aria-selected={che === k} aria-label={t} onClick={() => doiChe(k)}
+              className={clsx('flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[13.5px] font-semibold transition', che === k ? 'bg-accent-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900')}>
+              <Icon className="size-4 sm:hidden" aria-hidden /><span className="hidden sm:inline">{t}</span></button>))}
         </div>
-        <div className="flex shrink-0 gap-2">
+        <div className="flex min-w-0 flex-1 basis-full items-center justify-end gap-2 sm:basis-auto">
+          {che !== 'overview' && <label className="relative min-w-0 flex-1 sm:max-w-80">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
+            <input type="search" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm tên khách, SĐT, #số, người phụ trách" aria-label="Tìm bản ghi" className="o-nhap pl-9 text-[13px]" />
+          </label>}
           {ma === 'marketing' && <Link to="/modules/marketing/social" className="nut nut-phu" aria-label="Mạng xã hội"><Share2 className="size-4" aria-hidden /><span className="max-sm:sr-only">Mạng xã hội</span></Link>}
-          {coTao && <button onClick={() => setTao(true)} data-huong-dan="tao-ban-ghi" className="nut nut-chinh"><Plus className="size-4" aria-hidden />Tạo thẻ</button>}
+          {coTao && <button onClick={() => setTao(true)} data-huong-dan="tao-ban-ghi" className="nut nut-chinh shrink-0"><Plus className="size-4" aria-hidden />Tạo thẻ</button>}
         </div>
       </div>
-      {/* Hàng 2: kiểu xem */}
-      <div className="mb-4 inline-flex self-start rounded-xl border border-slate-200 bg-white p-1" role="tablist" aria-label="Kiểu xem">
-        {KIEU.map(([k, t, Icon]) => (
-          <button key={k} role="tab" aria-selected={che === k} aria-label={t} onClick={() => doiChe(k)}
-            className={clsx('flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[13px] font-semibold', che === k ? 'bg-accent-600 text-white' : 'text-slate-600 hover:bg-slate-50')}>
-            <Icon className="size-4" aria-hidden /><span className="hidden sm:inline">{t}</span></button>))}
-      </div>
-      {/* Hàng 3: tìm + bộ lọc + chip */}
-      {che !== 'overview' && <div className="mb-4 flex flex-wrap items-center gap-2">
-        <label className="relative w-full sm:w-80">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
-          <input type="search" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm tên khách, SĐT, #số, người phụ trách" aria-label="Tìm bản ghi" className="o-nhap !h-9 pl-9 text-[13px]" />
-        </label>
+      {/* Hàng 2: một thẻ gom khu vực · pipeline (đổi cột, không phải lọc) | bộ lọc + chip | công ty · giờ tải */}
+      {che !== 'overview' && <div className="the mb-4 flex flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3">
+        {che === 'kanban' && plKv && (
+          <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Khu vực">
+            {plDs.map((p) => (
+              <button key={p.id} role="tab" aria-selected={plKv.id === p.id} onClick={() => doiKv(p)} title={`Cột theo pipeline "${p.ten}"`}
+                className={clsx('shrink-0 rounded-lg px-3.5 py-1.5 text-[13px] font-semibold', plKv.id === p.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
+                {p.khu_vuc_id ? (khuVucDs.find((k) => k.id === p.khu_vuc_id)?.ten || p.ten) : 'Chung'}</button>))}
+          </div>)}
+        {che === 'kanban' && pl && (
+          <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Pipeline">
+            {PIPELINE.map(([k, t]) => (
+              <button key={k} role="tab" aria-selected={pl === k} onClick={() => doiPl(k)}
+                className={clsx('flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-1.5 text-[13.5px] font-semibold', pl === k ? 'bg-navy-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
+                {t}<span className={clsx('so rounded-full px-1.5 text-[11.5px]', pl === k ? 'bg-white/20' : 'bg-white text-slate-500')}>{trongPl(k).length}</span></button>))}
+          </div>)}
+        {che === 'kanban' && (plKv || pl) && <span className="hidden h-6 w-px bg-slate-200 sm:block" aria-hidden />}
         <HopLoc khoa={`module.${ma}`} tieuDe="Bộ lọc" rong={360} onXoa={xoaLoc} chip={chips}>
           <div className="space-y-2.5">
             {/* công ty không phải lọc trên dữ liệu đã tải: đổi là đổi công ty đang chọn (như ô trên thanh đầu trang) */}
@@ -388,6 +399,7 @@ export default function ModulePage() {
             )}
           </div>
         </HopLoc>
+        <p className="ml-auto truncate text-[12px] text-slate-400">{congTy.ten}{capNhat && <> · cập nhật <span className="so">{capNhat}</span></>}</p>
       </div>}
       {che !== 'overview' && ds && <DaiSoLieu gon={gonSo} doiGon={() => { ghi('module.so_lieu', gonSo ? 'mo' : 'gon'); setGonSo(!gonSo); }} o={[
         { nhan: 'Thẻ đang mở', so: soLieu.mo, ghiChu: soLieu.moi ? `+${soLieu.moi} thẻ mới hôm nay` : 'chưa có thẻ mới hôm nay', mauGhi: soLieu.moi && 'text-emerald-600', bam: () => setLoc('tat_ca') },
@@ -401,71 +413,109 @@ export default function ModulePage() {
         ] : []),
       ]} />}
       <BaoLoi>{loi}</BaoLoi>
+      {tbLoat && <p role="status" className="mb-2 rounded-lg bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800">{tbLoat}</p>}
 
       {che === 'overview' ? <TongQuan congTyId={congTy.id} moduleId={module.id} laCrm={ma === 'crm'} onMo={moBg} /> : !ds ? <div className="h-72 animate-pulse rounded-xl bg-slate-100" /> : (
-        <div className="mt-2 min-w-0 flex-1">
-          {che === 'kanban' && plKv && (
-            <div className="mb-3 mr-2 inline-flex max-w-full overflow-x-auto rounded-xl border border-slate-200 bg-white p-1" role="tablist" aria-label="Khu vực">
-              {plDs.map((p) => (
-                <button key={p.id} role="tab" aria-selected={plKv.id === p.id} onClick={() => doiKv(p)} title={`Cột theo pipeline "${p.ten}"`}
-                  className={clsx('shrink-0 rounded-lg px-3.5 py-1.5 text-[13px] font-semibold', plKv.id === p.id ? 'bg-accent-600 text-white' : 'text-slate-600 hover:bg-slate-50')}>
-                  {p.khu_vuc_id ? (khuVucDs.find((k) => k.id === p.khu_vuc_id)?.ten || p.ten) : 'Chung'}</button>))}
-            </div>)}
-          {che === 'kanban' && pl && (
-            <div className="mb-3 inline-flex max-w-full overflow-x-auto rounded-xl border border-slate-200 bg-white p-1" role="tablist" aria-label="Pipeline">
-              {PIPELINE.map(([k, t]) => (
-                <button key={k} role="tab" aria-selected={pl === k} onClick={() => doiPl(k)}
-                  className={clsx('flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-1.5 text-[13px] font-semibold', pl === k ? 'bg-navy-900 text-white' : 'text-slate-600 hover:bg-slate-50')}>
-                  {t}<span className={clsx('so rounded-full px-1.5 text-[11.5px]', pl === k ? 'bg-white/20' : 'bg-slate-100 text-slate-500')}>{trongPl(k).length}</span></button>))}
-            </div>)}
+        <div className="min-w-0 flex-1">
           {che === 'kanban' && <Kanban buoc={buocPl} ds={dsKanban} hienKetThuc={loc === 'ket_thuc' || pl === 'khach'} onMo={moBg} onChuyen={chuyenNhanh} onTao={taoNhanh}
             coTao={coTao && loc === 'tat_ca' && (!pl || pl === 'lead')} khuVuc={khuVuc}
             onLam={lamMot} coSua={coQuyen(`${ma}.sua`)} onGhim={ghim} />}
 
           {che === 'list' && (
-            <div className="the overflow-x-auto">
-              <table className="w-full min-w-[940px] text-[13px]">
-                <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500">
-                  <tr><th className="w-10 pl-4"><input type="checkbox" aria-label="Chọn tất cả" className="size-4 accent-accent-600"
+            <>
+            {/* điện thoại (bản vẽ m3): mỗi thẻ một ô — ô chọn, tên #số, SĐT · nguồn, chân hạn + phụ trách */}
+            <ul className="space-y-2 md:hidden" aria-label="Danh sách thẻ">
+              {loc_.map((b) => {
+                const g = tenBuoc[b.buoc_id]; const { ten, sdt } = tachSdt(b.tieu_de); const sdtKhach = b.khach_sdt || sdt;
+                const han = !b.ket_thuc_luc && b.han_chot ? nhomHan(b.han_chot) : null; const chonRoi = chon.includes(b.id);
+                return (
+                  <li key={b.id} className={clsx('the relative overflow-hidden', chonRoi && '!border-accent-200 !bg-accent-50/60')}>
+                    <div className="flex items-start gap-3 px-4 pb-2.5 pt-3.5">
+                      <input type="checkbox" aria-label={`Chọn #${b.so}`} className="relative z-10 mt-0.5 size-5 shrink-0 accent-accent-600"
+                        checked={chonRoi} onChange={(e) => setChon((c) => (e.target.checked ? [...c, b.id] : c.filter((x) => x !== b.id)))} />
+                      <div className="min-w-0 flex-1">
+                        <button type="button" onClick={() => moBg(b.id)} title={b.tieu_de}
+                          className="block w-full truncate text-left text-[15px] font-semibold text-slate-900 after:absolute after:inset-0">{ten} <span className="so font-normal text-slate-400">#{b.so}</span></button>
+                        <p className="so mt-0.5 truncate text-[13px] text-slate-600">{sdtKhach}{sdtKhach && (b.trang?.length || b.nguon) && <span className="text-slate-300"> · </span>}
+                          <span className="text-slate-500">{b.trang?.join(', ') || (b.nguon && <NguonLead b={b} />)}</span></p>
+                      </div>
+                      <Nhan mau={g?.loai === 'thang' ? 'xanh' : g?.loai === 'huy' ? 'do' : 'lam'}>{g?.ten || '—'}</Nhan>
+                    </div>
+                    <div className="ml-12 flex items-center gap-2 rounded-tl-xl bg-slate-50 px-4 py-2 text-[13px]">
+                      <span className={clsx('so flex-1', han === 'qua_han' ? 'font-semibold text-rose-600' : han === 'hom_nay' ? 'font-semibold text-amber-600' : 'text-slate-500')}>
+                        {!b.han_chot ? 'Chưa có hạn' : han === 'hom_nay' ? 'Hôm nay' : ngayVN(b.han_chot)}</span>
+                      {b.phu_trach ? <span className="flex min-w-0 items-center gap-1.5 text-slate-700"><ChuCai chu={chuCaiDau(b.phu_trach)} co="ti" /><span className="truncate">{b.phu_trach}</span></span>
+                        : <span className="flex items-center gap-1.5 text-amber-600"><span className="size-1.5 rounded-full bg-amber-500" aria-hidden />Chưa giao</span>}
+                    </div>
+                  </li>);
+              })}
+              {!loc_.length && <li className="the p-10 text-center text-[13px] text-slate-500">Không có bản ghi nào.</li>}
+            </ul>
+            <div className="the hidden overflow-x-auto md:block">
+              {/* bản vẽ 03: cột Tên thẻ rộng nhất (#số · SĐT dòng dưới), các cột khác một dòng */}
+              <table className="w-full min-w-[1040px] text-[13px]">
+                <thead className="text-left">
+                  <tr><th className={clsx(TH, 'w-10 pl-4')}><input type="checkbox" aria-label="Chọn tất cả" className="size-4 accent-accent-600"
                     checked={loc_.length > 0 && chon.length === loc_.length} onChange={(e) => setChon(e.target.checked ? loc_.map((b) => b.id) : [])} /></th>
-                    <th className="px-4 py-2.5">#</th><th className="px-4 py-2.5">Tiêu đề</th>{coKenh && <th className="px-4 py-2.5">Nguồn</th>}{coKenh && <th className="px-4 py-2.5">Khách nhắn</th>}<th className="px-4 py-2.5">Giai đoạn</th><th className="px-4 py-2.5">Phụ trách</th>
-                    <th className="px-4 py-2.5">Hạn chót</th>{coTien && <th className="px-4 py-2.5 text-right">Giá trị</th>}<th className="px-4 py-2.5">Cập nhật</th></tr></thead>
+                    <th className={clsx(TH, 'min-w-[260px] px-3')}>Tên thẻ</th><th className={clsx(TH, 'px-3')}>Giai đoạn</th>
+                    {coKenh && <th className={clsx(TH, 'px-3')}>Nguồn</th>}{coKenh && <th className={clsx(TH, 'px-3')}>Khách nhắn</th>}
+                    {khuVuc && <th className={clsx(TH, 'px-3')}>Khu vực</th>}{nhanDs.length > 0 && <th className={clsx(TH, 'px-3')}>Nhãn</th>}
+                    <th className={clsx(TH, 'px-3')}>Phụ trách</th><th className={clsx(TH, 'px-3')}>Hạn</th>{coTien && <th className={clsx(TH, 'px-3 text-right')}>Giá trị</th>}
+                    <th className={clsx(TH, 'pl-3 pr-4')}>Cập nhật</th></tr></thead>
                 <tbody className="divide-y divide-slate-100">
-                  {loc_.map((b) => { const g = tenBuoc[b.buoc_id]; return (
-                    <tr key={b.id} onClick={() => moBg(b.id)} className={clsx('group cursor-pointer hover:bg-accent-50/40', chon.includes(b.id) && 'bg-accent-50/60')}>
+                  {loc_.map((b) => {
+                    const g = tenBuoc[b.buoc_id]; const { ten, sdt } = tachSdt(b.tieu_de); const sdtKhach = b.khach_sdt || sdt;
+                    const han = !b.ket_thuc_luc && b.han_chot ? nhomHan(b.han_chot) : null;
+                    return (
+                    <tr key={b.id} onClick={() => moBg(b.id)} className={clsx('group cursor-pointer align-middle hover:bg-accent-50/40', chon.includes(b.id) && 'bg-accent-50/60')}>
                       <td className="pl-4" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Chọn #${b.so}`} className="size-4 accent-accent-600"
                         checked={chon.includes(b.id)} onChange={(e) => setChon((c) => (e.target.checked ? [...c, b.id] : c.filter((x) => x !== b.id)))} /></td>
-                      <td className="so px-4 py-2.5 text-slate-400">{b.so}</td>
-                      <td className="px-4 py-2.5 font-medium"><span className="flex items-start gap-1"><span className="min-w-0 flex-1">{b.tieu_de}{b.uu_tien === 'cao' && <span className="ml-1.5 text-[11px] font-bold text-rose-600">Ưu tiên cao</span>}
-                        {b.tin_chua_doc > 0 && <span className="so ml-1.5 rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white" title="Tin khách chưa đọc">{b.tin_chua_doc}</span>}</span>
-                        <NutGhim ghim={b.ghim} onClick={() => ghim(b.id, !b.ghim)} className={clsx('shrink-0', !b.ghim && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100')} /></span></td>
-                      {coKenh && <td className="px-4 py-2.5 text-slate-600"><NguonLead b={b} /></td>}
-                      {coKenh && <td className="so px-4 py-2.5 text-slate-500">{b.tin_cuoi_khach ? ngayCuaLuc(b.tin_cuoi_khach) : '—'}</td>}
-                      <td className="px-4 py-2.5"><Nhan mau={g?.loai === 'thang' ? 'xanh' : g?.loai === 'huy' ? 'do' : 'lam'}>{g?.ten || '—'}</Nhan></td>
-                      <td className="px-4 py-2.5">{b.phu_trach || <span className="text-amber-700">Chưa giao</span>}</td>
-                      <td className={clsx('so px-4 py-2.5', !b.ket_thuc_luc && b.han_chot && b.han_chot < homnay && 'font-semibold text-rose-600')}>{b.han_chot ? ngayVN(b.han_chot) : '—'}</td>
-                      {coTien && <td className="so px-4 py-2.5 text-right">{tien(b.gia_tri)}</td>}
-                      <td className="px-4 py-2.5 text-slate-500">{ngayCuaLuc(b.cap_nhat_luc)}</td>
+                      <td className="px-3 py-3"><span className="flex items-start gap-1.5">
+                        <NutGhim ghim={b.ghim} onClick={() => ghim(b.id, !b.ghim)} className={clsx('-ml-1 shrink-0', !b.ghim && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100')} />
+                        <span className="min-w-0 flex-1">
+                          <span className="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900" title={b.tieu_de}>{ten}
+                            {!b.ket_thuc_luc && ymd(new Date(b.tao_luc)) === homnay && <Nhan mau="do">MỚI</Nhan>}
+                            {b.uu_tien === 'cao' && <span className="text-[11px] font-bold text-rose-600">Ưu tiên cao</span>}
+                            {b.tin_chua_doc > 0 && <span className="so rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white" title="Tin khách chưa đọc">{b.tin_chua_doc}</span>}</span>
+                          <span className="so mt-0.5 block whitespace-nowrap text-[12px] text-slate-500">#{b.so}{sdtKhach && ` · ${sdtKhach}`}</span>
+                        </span></span></td>
+                      <td className="whitespace-nowrap px-3 py-3"><Nhan mau={g?.loai === 'thang' ? 'xanh' : g?.loai === 'huy' ? 'do' : 'lam'}>{g?.ten || '—'}</Nhan></td>
+                      {coKenh && <td className="px-3 py-3 text-slate-600"><NguonLead b={b} /></td>}
+                      {coKenh && <td className="so whitespace-nowrap px-3 py-3 text-slate-500">{b.tin_cuoi_khach ? ngayCuaLuc(b.tin_cuoi_khach) : '—'}</td>}
+                      {khuVuc && <td className="whitespace-nowrap px-3 py-3 text-slate-500">{khuVuc[b.khu_vuc_id] || '—'}</td>}
+                      {nhanDs.length > 0 && <td className="px-3 py-3"><span className="flex flex-wrap gap-1">{(b.nhan || []).map((n) => <Nhan key={n.id} mau={n.mau}>{n.ten}</Nhan>)}</span></td>}
+                      <td className="whitespace-nowrap px-3 py-3">{b.phu_trach
+                        ? <span className="flex items-center gap-2"><ChuCai chu={chuCaiDau(b.phu_trach)} co="ti" />{b.phu_trach}</span>
+                        : <span className="flex items-center gap-1.5 text-amber-600"><span className="size-1.5 rounded-full bg-amber-500" aria-hidden />Chưa giao</span>}</td>
+                      <td className="so whitespace-nowrap px-3 py-3">{!b.han_chot ? <span className="text-slate-400">—</span>
+                        : han === 'qua_han' ? <Nhan mau="do">{ngayVN(b.han_chot)}</Nhan> : han === 'hom_nay' ? <Nhan mau="vang">Hôm nay</Nhan>
+                        : <span className="text-slate-600">{ngayVN(b.han_chot)}</span>}</td>
+                      {coTien && <td className="so whitespace-nowrap px-3 py-3 text-right font-semibold">{tien(b.gia_tri)}</td>}
+                      <td className="whitespace-nowrap py-3 pl-3 pr-4 text-slate-500">{ngayCuaLuc(b.cap_nhat_luc)}</td>
                     </tr>); })}
                 </tbody>
               </table>
               {!loc_.length && <p className="p-10 text-center text-[13px] text-slate-500">Không có bản ghi nào.</p>}
+              {loc_.length > 0 && <p className="border-t border-slate-100 px-4 py-3 text-[13px] text-slate-500">Đang hiển thị <b className="so text-slate-900">{loc_.length}</b> thẻ</p>}
             </div>
+            </>
           )}
           {che === 'list' && chon.length > 0 && <ThanhHangLoat chon={chon} nguoiDs={nguoiDs} buoc={buocKv} toiId={toiId} boChon={() => setChon([])}
             xong={({ tb, loi: l }) => { setTbLoat(tb); setLoi(l); setChon([]); tai(); }} />}
 
           {che === 'activity' && (
-            <div className="flex gap-3 overflow-x-auto pb-3">
+            <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 sm:snap-none">
               {NHOM_HAN.map(([k, t, m]) => {
                 const x = loc_.filter((b) => !b.ket_thuc_luc && nhomHan(b.han_chot) === k);
                 return (
-                  <section key={k} className="flex w-72 shrink-0 flex-col rounded-xl bg-slate-100/70 p-2" aria-label={t}>
-                    <header className="mb-2 flex items-center rounded-lg bg-white px-3 py-2"><h3 className={clsx('flex-1 text-[13px] font-bold', m)}>{t}</h3>
-                      <span className="so rounded-full bg-slate-100 px-2 text-[11.5px] font-semibold text-slate-600">{x.length}</span></header>
+                  <section key={k} className="flex w-[85vw] max-w-[300px] shrink-0 snap-start flex-col rounded-2xl border border-slate-200/80 bg-slate-50 p-2.5 sm:w-[300px]" aria-label={t}>
+                    <header className="mb-2.5 flex items-center gap-2 border-b border-slate-200/80 px-1.5 pb-2.5 pt-1">
+                      <span className={clsx('size-2 shrink-0 rounded-full bg-current', m)} aria-hidden />
+                      <h3 className={clsx('text-[15px] font-semibold', m)}>{t}</h3>
+                      <span className="so rounded-full bg-slate-200/70 px-2 py-px text-[12px] font-semibold text-slate-600">{x.length}</span></header>
                     <div className="flex flex-col gap-2">{x.map((b) => (
-                      <div key={b.id}><div className="mb-0.5 px-1 text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">{tenBuoc[b.buoc_id]?.ten}</div><TheBanGhi b={b} onMo={moBg} kv={khuVuc?.[b.khu_vuc_id]} /></div>))}
-                      {!x.length && <p className="py-6 text-center text-[12px] text-slate-400">Trống</p>}</div>
+                      <div key={b.id}><div className="mb-1 px-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{tenBuoc[b.buoc_id]?.ten}</div><TheBanGhi b={b} onMo={moBg} kv={khuVuc?.[b.khu_vuc_id]} /></div>))}
+                      {!x.length && <p className="rounded-xl border border-dashed border-slate-300/80 py-8 text-center text-[12px] text-slate-400">Trống</p>}</div>
                   </section>
                 );
               })}

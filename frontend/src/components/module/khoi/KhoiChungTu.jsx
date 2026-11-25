@@ -24,7 +24,7 @@ export const TT_THEO_LOAI = {
 };
 export const HINH_THUC = { chuyen_khoan: 'Chuyển khoản', tien_mat: 'Tiền mặt', khac: 'Khác' };
 export const TrangThai = ({ ma }) => <Nhan mau={TT[ma]?.[1]}>{TT[ma]?.[0] || ma}</Nhan>;
-const tieuDe = 'flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-slate-500';
+import { TIEU_DE_KHOI as tieuDe } from '../Khoi';
 const NHAN_O = { so_luong: 'Số lượng', don_gia: 'Đơn giá', chiet_khau: 'Chiết khấu %', thue: 'Thuế %' };
 const so = (v) => (v === '' || v == null ? null : Number(v));
 // cùng công thức với cột sinh của ban_ghi_dong
@@ -61,7 +61,7 @@ function DongHang({ the, xong }) {
   const o = 'o-nhap !h-8 !px-2 text-[12.5px] disabled:bg-slate-50';
 
   return (
-    <div className="the space-y-3 p-4">
+    <div className="the space-y-4 p-5">
       <h3 className={tieuDe}><Package className="size-3.5" aria-hidden />Dòng hàng</h3>
       <BaoLoi>{loi}</BaoLoi>
       {ds === null ? <div className="h-20 animate-pulse rounded-lg bg-slate-100" /> : (
@@ -168,10 +168,10 @@ function ChungTu({ the, lanTai, xong }) {
     setLoi(''); setDang(true);
     try { await fn(); await tai(); xong(); } catch (e) { setLoi(loiCua(e)); } finally { setDang(false); }
   }
-  if (!c) return <div className="the p-4"><BaoLoi>{loi}</BaoLoi>{!loi && <div className="h-16 animate-pulse rounded-lg bg-slate-100" />}</div>;
+  if (!c) return <div className="the p-5"><BaoLoi>{loi}</BaoLoi>{!loi && <div className="h-16 animate-pulse rounded-lg bg-slate-100" />}</div>;
   const conNo = Number(c.tong_hoa_don) - Number(c.da_thu);
   return (
-    <div className="the space-y-3 p-4">
+    <div className="the space-y-4 p-5">
       <div className="flex items-center gap-2">
         <h3 className={`${tieuDe} flex-1`}><FileText className="size-3.5" aria-hidden />Báo giá · Đơn · Hoá đơn</h3>
         {c.quyen.sua && <button onClick={() => lam(() => api.post(`/chung-tu/ban-ghi/${the.id}/bao-gia`, {}))} disabled={dang} className="nut nut-phu !h-8 text-[12.5px]">

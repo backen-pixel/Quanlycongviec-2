@@ -8,7 +8,7 @@ import { gioNgayVN } from '../../../lib/dinhDang';
 import { BaoLoi, HopThoai } from '../../HuyHieu';
 
 const KHO = 'ban_ghi';
-const tieuDe = 'flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-slate-500';
+import { TIEU_DE_KHOI as tieuDe } from '../Khoi';
 
 export default function KhoiTep({ id, duocSua }) {
   const [ds, setDs] = useState(null);
@@ -52,7 +52,7 @@ export default function KhoiTep({ id, duocSua }) {
   }
 
   return (
-    <div className="the space-y-3 p-4">
+    <div className="the space-y-4 p-5">
       <h3 className={tieuDe}><Paperclip className="size-3.5" aria-hidden />Tệp{ds?.length ? ` (${ds.length})` : ''}</h3>
       <BaoLoi>{loi}</BaoLoi>
       {ds === null ? <div className="h-16 animate-pulse rounded-lg bg-slate-100" /> : !ds.length ? (

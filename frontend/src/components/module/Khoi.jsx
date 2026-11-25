@@ -20,5 +20,9 @@ export function Khoi({ tieuDe, phu, phai, chan, className, children, id }) {
   );
 }
 
+/** Tiêu đề khối trên chi tiết thẻ (bản vẽ 02): cột trái chữ 17px có biểu tượng xám; cột phải nhãn nhỏ in hoa. */
+export const TIEU_DE_KHOI = 'flex items-center gap-2 text-[17px] font-semibold text-slate-900 [&>svg]:size-[18px] [&>svg]:shrink-0 [&>svg]:text-slate-500';
+export const TIEU_DE_NHO = 'nhan-nho flex items-center gap-1.5';
+
 /** Lớp ô đầu cột bảng theo bản vẽ: chữ nhỏ in hoa, vạch dưới. */
 export const TH = 'nhan-nho border-b border-slate-200 py-2.5 font-bold';
