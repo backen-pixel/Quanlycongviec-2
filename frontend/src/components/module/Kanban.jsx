@@ -53,7 +53,7 @@ function HuyHieuKenh({ kenh, chuaDoc }) {
   );
 }
 
-/** Thẻ bản ghi dùng chung cho Kanban / Hoạt động. Bố cục theo bản vẽ Stitch 7-kanban-the-day-du: mã · ngày → tiêu đề → khu vực → giá trị → chân.
+/** Thẻ bản ghi dùng chung cho Kanban / Hoạt động. Bố cục theo bản vẽ Stitch 01-kanban: kênh · MỚI · #số · ghim → tiêu đề → SĐT → Trang → nhãn → địa chỉ → giá trị → chân (hạn, bình luận, lúc, phụ trách).
  *  Có onLam (chỉ Kanban) thì thêm sửa giá trị nhanh + nút Chuyển giai đoạn / Bình luận khi rê chuột. */
 export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGhim }) {
   const [moRa, setMoRa] = useState(null);   // 'gia' | 'buoc' | 'bl'
@@ -76,54 +76,50 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
       onDragEnd={keo ? () => keo(null) : undefined}
       className={clsx('group relative w-full rounded-xl border border-slate-200 bg-white p-4 text-left shadow-[0_1px_2px_rgba(15,23,42,.04)] transition hover:shadow-[0_6px_16px_-4px_rgba(15,23,42,.12)] has-[:focus-visible]:border-accent-600 has-[:focus-visible]:ring-1 has-[:focus-visible]:ring-accent-600',
         thaoTac ? 'hover:border-accent-600 hover:ring-1 hover:ring-accent-600' : 'hover:border-slate-300')}>
-      <div className="mb-2 flex items-center gap-1.5 font-mono text-[11px] text-slate-400">
-        <span>#{b.so}</span>
-        <span aria-hidden>·</span><span title={`Tạo ${gioNgayVN(b.tao_luc)}`}>{ngayCuaLuc(b.tao_luc)}</span>
-        <span className="ml-auto flex items-center gap-1.5">
-          {b.uu_tien === 'cao' && mo && <Flag className="size-3.5 shrink-0 text-rose-500" aria-label="Ưu tiên cao" />}
-          {moi && <span className="rounded bg-rose-600 px-1.5 py-0.5 font-sans text-[10px] font-bold uppercase text-white">Mới</span>}
-          {onGhim && <NutGhim ghim={b.ghim} onClick={() => onGhim(b.id, !b.ghim)} className={clsx('relative z-10', !b.ghim && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100')} />}
-        </span>
-      </div>
-      <div className="flex items-start gap-2.5">
+      <div className="mb-2.5 flex min-h-7 items-center gap-1.5">
         {kenh.length > 0 && <HuyHieuKenh kenh={kenh} chuaDoc={b.tin_chua_doc || 0} />}
-        {/* nút mở trải lớp ::after phủ cả thẻ; các nút khác nằm z-10 bên trên */}
-        <button type="button" onClick={() => onMo(b.id)} title={b.tieu_de}
-          className="line-clamp-2 min-w-0 flex-1 text-left text-[14px] font-semibold leading-5 text-slate-900 outline-none after:absolute after:inset-0 after:rounded-xl">{ten}</button>
+        {moi && <Nhan mau="lam">MỚI</Nhan>}
+        {b.uu_tien === 'cao' && mo && <Flag className="size-3.5 shrink-0 text-rose-500" aria-label="Ưu tiên cao" />}
+        <span className="so ml-auto text-[11px] text-slate-400" title={`Tạo ${gioNgayVN(b.tao_luc)}`}>#{b.so}</span>
+        {onGhim && <NutGhim ghim={b.ghim} onClick={() => onGhim(b.id, !b.ghim)} className={clsx('relative z-10 -mr-1', !b.ghim && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100')} />}
       </div>
-      {b.nhan?.length > 0 && <div className="mt-2 flex flex-wrap gap-1" aria-label="Nhãn">{b.nhan.map((n) => <Nhan key={n.id} mau={n.mau}>{n.ten}</Nhan>)}</div>}
-      {(khach || sdt) && <p className="mt-1.5 truncate text-[12.5px] text-slate-600">
+      {/* nút mở trải lớp ::after phủ cả thẻ; các nút khác nằm z-10 bên trên */}
+      <button type="button" onClick={() => onMo(b.id)} title={b.tieu_de}
+        className="line-clamp-2 w-full text-left text-[15px] font-semibold leading-5 text-slate-900 outline-none after:absolute after:inset-0 after:rounded-xl">{ten}</button>
+      {(khach || sdt) && <p className="so mt-1 truncate text-[13px] text-slate-600">
         {khach}{khach && sdt && ' · '}
-        {sdt && <a href={`tel:${sdt.replace(/[ .]/g, '')}`} className="relative z-10 font-medium text-accent-700 hover:underline" title="Gọi khách">{sdt}</a>}</p>}
+        {sdt && <a href={`tel:${sdt.replace(/[ .]/g, '')}`} className="relative z-10 hover:text-accent-700 hover:underline" title="Gọi khách">{sdt}</a>}</p>}
       {b.trang?.length > 0
-        ? <p className="mt-1.5 truncate text-[12px] text-slate-400" title={`Lead từ ${b.trang.join(', ')}`}>{b.trang.join(', ')}</p>
-        : b.nguon && <p className="mt-1.5 truncate text-[12px] text-slate-400">Nguồn: {NGUON_TEN[b.nguon] || b.nguon}</p>}
+        ? <p className="mt-1.5 truncate text-[11px] font-medium uppercase tracking-wide text-slate-400" title={`Lead từ ${b.trang.join(', ')}`}>{b.trang.join(', ')}</p>
+        : b.nguon && <p className="mt-1.5 truncate text-[11px] font-medium uppercase tracking-wide text-slate-400">{NGUON_TEN[b.nguon] || b.nguon}</p>}
+      {b.nhan?.length > 0 && <div className="mt-2 flex flex-wrap gap-1" aria-label="Nhãn">{b.nhan.map((n) => <Nhan key={n.id} mau={n.mau}>{n.ten}</Nhan>)}</div>}
       {diaChi && <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[12px] text-slate-500" title={diaChi}>
-        <MapPin className="size-3.5 shrink-0 text-rose-500" aria-hidden /><span className="truncate">{diaChi}</span></p>}
+        <MapPin className="size-3.5 shrink-0 text-slate-400" aria-hidden /><span className="truncate">{diaChi}</span></p>}
       {b.xem_tien && (moRa === 'gia'
         ? <form className="relative z-10 mt-3" onSubmit={(e) => { e.preventDefault(); luu(() => api.patch(`/ban-ghi/${b.id}`, { gia_tri: nhap ? Number(nhap) : null })); }}>
             <input autoFocus inputMode="numeric" value={nhap ? Number(nhap).toLocaleString('vi-VN') : ''} onChange={(e) => setNhap(e.target.value.replace(/\D/g, '').slice(0, 15))}
               onKeyDown={(e) => e.key === 'Escape' && dong()} onBlur={dong} placeholder="Giá trị (đ) — Enter lưu, Esc huỷ" className="o-nhap so !h-9 text-[13px]" aria-label="Giá trị thẻ" />
           </form>
-        : <div className="relative mt-3">
+        : <div className="mt-3 flex items-center">
             {b.gia_tri != null
-              ? <span className="block rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 pr-10 font-mono text-[14px] font-bold text-emerald-700">{Number(b.gia_tri).toLocaleString('vi-VN')} <span className="text-[11px] font-medium text-emerald-600/70">đ</span></span>
-              : <span className="block rounded-lg border border-dashed border-slate-300 bg-slate-50/70 px-3 py-2 text-[12.5px] italic text-slate-400">Chưa định giá</span>}
+              ? <span className="so text-[17px] font-bold text-slate-900">{Number(b.gia_tri).toLocaleString('vi-VN')} đ</span>
+              : <span className="text-[13px] italic text-slate-400">Chưa định giá</span>}
             {thaoTac && coSua && <button type="button" onClick={() => { setNhap(b.gia_tri != null ? String(b.gia_tri) : ''); setMoRa('gia'); }}
-              className={clsx('absolute right-1.5 top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-md transition hover:bg-white', b.gia_tri != null ? 'text-emerald-600 hover:text-emerald-800' : 'text-slate-400 hover:text-accent-700')}
+              className="relative z-10 ml-1 flex size-7 items-center justify-center rounded-md text-slate-400 opacity-0 transition hover:bg-slate-100 hover:text-accent-700 focus-visible:opacity-100 group-hover:opacity-100"
               aria-label="Sửa giá trị" title="Sửa giá trị"><Pencil className="size-3.5" aria-hidden /></button>}
           </div>)}
       <div className="mt-3 flex items-center gap-2.5 border-t border-slate-100 pt-3 text-[12px] text-slate-500">
-        {b.phu_trach
-          ? <span className="flex min-w-0 items-center gap-1.5" title={`Phụ trách: ${b.phu_trach}`}><ChuCai chu={chuCaiDau(b.phu_trach)} co="ti" /><span className="truncate font-medium text-slate-700">{b.phu_trach}</span></span>
-          : <span className="flex items-center gap-1.5 text-amber-600" title="Chưa giao"><span className="flex size-6 items-center justify-center rounded-full border border-dashed border-amber-400 text-amber-500"><UserPlus className="size-3.5" aria-hidden /></span>Chưa giao</span>}
-        <span className="ml-auto flex shrink-0 items-center gap-2.5">
-          {b.han_chot && <span className={clsx('so inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium', mauHan)} title="Hạn chót">
-            <CalendarClock className="size-3.5" aria-hidden />{mo && han === 'hom_nay' ? 'Hôm nay' : ngayVN(b.han_chot)}</span>}
-          <span className="so inline-flex items-center gap-1" title="Bình luận"><MessageSquare className="size-3.5 text-slate-400" aria-hidden />{b.so_binh_luan || 0}</span>
-          <span className="so inline-flex items-center gap-1" title={b.tin_cuoi_khach ? `Khách nhắn lần cuối ${gioNgayVN(b.tin_cuoi_khach)}` : `Cập nhật ${ngayCuaLuc(b.cap_nhat_luc)}`}>
-            {b.tin_cuoi_khach ? <MessagesSquare className="size-3.5 text-slate-400" aria-hidden /> : <Clock className="size-3.5 text-slate-400" aria-hidden />}
-            {truoc(b.tin_cuoi_khach || b.cap_nhat_luc)}</span>
+        {b.han_chot && <span className={clsx('so inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 font-medium', mauHan)} title="Hạn chót">
+          <CalendarClock className="size-3.5" aria-hidden />{mo && han === 'hom_nay' ? 'Hôm nay' : ngayVN(b.han_chot)}</span>}
+        <span className="so inline-flex shrink-0 items-center gap-1" title="Bình luận"><MessageSquare className="size-3.5 text-slate-400" aria-hidden />{b.so_binh_luan || 0}</span>
+        <span className="so inline-flex min-w-0 items-center gap-1" title={b.tin_cuoi_khach ? `Khách nhắn lần cuối ${gioNgayVN(b.tin_cuoi_khach)}` : `Cập nhật ${ngayCuaLuc(b.cap_nhat_luc)}`}>
+          {b.tin_cuoi_khach ? <MessagesSquare className="size-3.5 shrink-0 text-slate-400" aria-hidden /> : <Clock className="size-3.5 shrink-0 text-slate-400" aria-hidden />}
+          <span className="truncate">{truoc(b.tin_cuoi_khach || b.cap_nhat_luc)}</span></span>
+        {/* bản vẽ 01: phụ trách chỉ còn avatar ở góc phải chân thẻ; tên ở tooltip */}
+        <span className="ml-auto shrink-0" title={b.phu_trach ? `Phụ trách: ${b.phu_trach}` : 'Chưa giao'} role="img" aria-label={b.phu_trach ? `Phụ trách: ${b.phu_trach}` : 'Chưa giao'}>
+          {b.phu_trach
+            ? <ChuCai chu={chuCaiDau(b.phu_trach)} co="ti" />
+            : <span className="flex size-6 items-center justify-center rounded-full border border-dashed border-amber-400 text-amber-500"><UserPlus className="size-3.5" aria-hidden /></span>}
         </span>
       </div>
       {/* rê chuột / tab tới: hai thao tác nhanh phủ lên chân thẻ */}
@@ -188,28 +184,31 @@ export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, c
 
   return (
     <div className="relative">
-      <div className="hien-dan flex gap-3 overflow-x-auto pb-3">
+      {/* điện thoại: mỗi cột gần đủ màn, vuốt ngang dừng đúng cột (bản vẽ m1) */}
+      <div className="hien-dan flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 sm:snap-none">
         {cot.map((g, i) => {
           const dsCot = ds.filter((b) => b.buoc_id === g.id);
           const tong = dsCot.reduce((a, b) => a + Number(b.gia_tri || 0), 0);
           return (
             <section key={g.id} {...vung(g.id)} aria-label={`Giai đoạn ${g.ten}`}
-              className={clsx('flex w-[300px] shrink-0 flex-col rounded-2xl bg-slate-100/70 p-2 transition', tren === g.id && 'bg-accent-50 ring-2 ring-accent-600/40')}>
-              <header className="mb-1.5 px-2 pb-2 pt-1.5">
+              className={clsx('flex w-[85vw] max-w-[300px] shrink-0 snap-start flex-col rounded-2xl border border-slate-200/80 bg-slate-50 p-2.5 transition sm:w-[300px]',
+                tren === g.id && 'border-accent-600/40 bg-accent-50 ring-2 ring-accent-600/40')}>
+              <header className="mb-2.5 border-b border-slate-200/80 px-1.5 pb-2.5 pt-1">
                 <div className="flex items-center gap-2">
                   <span className={clsx('size-2 shrink-0 rounded-full', g.loai === 'thang' ? 'bg-emerald-500' : g.loai === 'huy' ? 'bg-rose-500' : 'bg-accent-600')} aria-hidden />
-                  <h3 className="min-w-0 flex-1 truncate text-[13px] font-semibold text-slate-800">{g.ten}</h3>
+                  <h3 className="min-w-0 truncate text-[15px] font-semibold text-slate-900">{g.ten}</h3>
+                  <span className="so shrink-0 rounded-full bg-slate-200/70 px-2 py-px text-[12px] font-semibold text-slate-600">{dsCot.length}</span>
+                  <span className="flex-1" />
                   {g.chuyen_sang && <span className="shrink-0 rounded-md bg-accent-50 px-1.5 py-0.5 text-[11px] font-semibold text-accent-700"
-                    title={`Thẻ tới cột này tự sang ${TEN_PIPELINE[g.chuyen_sang]}`}>→ {TEN_PIPELINE[g.chuyen_sang]}</span>}
-                  <span className="so rounded-full bg-white px-2 py-px text-[11.5px] font-semibold text-slate-500 shadow-[0_1px_1px_rgba(15,23,42,.05)]">{dsCot.length}</span>
-                </div>
-                <p className="so mt-1 pl-4 text-[12px] text-slate-500">{tong > 0 ? `${tong.toLocaleString('vi-VN')} đ` : ' '}</p>
+                    title={`Thẻ tới cột này tự sang ${TEN_PIPELINE[g.chuyen_sang]}`}>→ {TEN_PIPELINE[g.chuyen_sang]}</span>}                </div>
+                {g.chuyen_sang && <p className="mt-1 pl-4 text-[12px] italic text-slate-500">Thẻ thả vào đây tự sang pipeline {TEN_PIPELINE[g.chuyen_sang]}</p>}
+                <p className="so mt-1 pl-4 text-[13px] text-slate-500">{tong > 0 ? `${tong.toLocaleString('vi-VN')} đ` : ' '}</p>
               </header>
               {i === 0 && coTao && !ketThuc(g) && <div className="mb-2"><TaoNhanh onTao={(t) => onTao(t, g.id)} /></div>}
               <div className="flex min-h-[80px] flex-1 flex-col gap-2">
                 {dsCot.map((b) => <TheBanGhi key={b.id} b={b} onMo={onMo} keo={setKeo} kv={khuVuc?.[b.khu_vuc_id]}
                   buoc={buoc} onChuyen={onChuyen} onLam={onLam} coSua={coSua} onGhim={onGhim} />)}
-                {!dsCot.length && <p className="rounded-xl border border-dashed border-slate-300/80 py-8 text-center text-[12px] text-slate-400">Kéo thẻ vào đây</p>}
+                {!dsCot.length && <p className="rounded-xl border border-dashed border-slate-300/80 py-8 text-center text-[12px] text-slate-400">Thả thẻ vào đây</p>}
               </div>
             </section>
           );
