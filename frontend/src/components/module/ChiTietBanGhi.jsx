@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Link } from 'react-router-dom';
-import { AlarmClock, ArrowLeft, ArrowRight, Check, ChevronRight, CircleDollarSign, Flag, Info, Loader2, MessageSquare, Pencil, Plus, Send, ShieldCheck, Sparkles, Users, WandSparkles, Workflow, X, XCircle } from 'lucide-react';
+import { AlarmClock, ArrowLeft, ArrowRight, Check, ChevronRight, CircleDollarSign, Flag, Info, ListChecks, Loader2, MessageSquare, Pencil, Plus, Receipt, Send, ShieldCheck, Sparkles, Users, WandSparkles, Workflow, X, XCircle } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { useTinhTrangAi } from '../../lib/ai';
 import { DongChay } from '../luong/LanChay';
@@ -161,6 +161,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
   const [bl, setBl] = useState('');
   const [dang, setDang] = useState(false);
   const [suaTen, setSuaTen] = useState(false);
+  const [tab, setTab] = useState('tong_quan');
   const [hoiLyDo, hopLyDo] = useHoiLyDo(module.id);
   // @nhắc tên trong bình luận (188, như chat 018): danh sách người xem được thẻ tải khi gõ @ lần đầu
   const [nguoiNhac, setNguoiNhac] = useState(null);
@@ -223,6 +224,12 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
   const dich = ht && !ketThuc(ht) ? dsBuoc.slice(dsBuoc.indexOf(ht) + 1).find((g) => g.chuyen_sang && !ketThuc(g)) : null;
   const han = d && !d.ket_thuc_luc && d.han_chot ? nhomHan(d.han_chot) : null;
 
+  const coChungTu = !!module.chuc_nang?.chung_tu && !!q.xem_tien;
+  const dsTab = [['tong_quan', 'Tổng quan', Info],
+    (module.chuc_nang?.viec || module.chuc_nang?.tep) && ['viec', 'Việc & tệp', ListChecks],
+    coChungTu && ['ban_hang', 'Bán hàng', Receipt],
+    ['quy_trinh', 'Hành trình & quy trình', Workflow]].filter(Boolean);
+
   return (
     <div className="fixed inset-0 z-40 flex justify-end" role="dialog" aria-modal="true" aria-label="Chi tiết bản ghi">
       <div className="hien-mo absolute inset-0 bg-navy-900/40 backdrop-blur-[2px]" onClick={dong} />
@@ -259,9 +266,10 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
           <button onClick={dong} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Đóng"><X className="size-5" /></button>
         </header>
 
-        <div className="flex-1 overflow-y-auto">
+        {/* lg trở lên: hai cột cuộn riêng (nội dung theo tab | khách + dòng thời gian luôn thấy); nhỏ hơn: cuộn một cột */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden">
           {d && (
-            <div className="px-5 pt-5 sm:px-6">
+            <div className="shrink-0 px-5 pt-5 sm:px-6 lg:pb-4">
               <div className="the flex flex-wrap items-center gap-3 p-3">
                 <div className="min-w-0 flex-1 basis-[28rem]"><ThanhGiaiDoan buoc={dsBuoc} hienTai={d.buoc_id} duoc={q.chuyen_buoc && !dang} chuyen={chuyen} /></div>
                 {d.han_chot && (
@@ -276,9 +284,18 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
           )}
           {loi && <div className="px-5 pt-3 sm:px-6"><BaoLoi>{loi}</BaoLoi></div>}
           {d && (
-            <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-              {/* cột trái (bản vẽ 02): Thông tin → Hội thoại → Việc → Tệp → Dòng hàng → các khối quy trình */}
-              <section className="min-w-0 space-y-5">
+            <div className="grid gap-5 p-5 sm:p-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[minmax(0,1fr)] lg:gap-0 lg:border-t lg:border-slate-200 lg:p-0">
+              {/* cột trái: các khối chia theo tab; khối của tab ẩn vẫn gắn (hidden) để không mất dữ liệu đang gõ */}
+              <section className="min-w-0 space-y-5 lg:overflow-y-auto lg:px-6 lg:pb-6">
+                <div className="sticky top-0 z-10 -mx-1 bg-slate-50 px-1 py-2 lg:pt-4">
+                  <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Phần của thẻ">
+                    {dsTab.map(([k, t, Icon]) => (
+                      <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+                        className={clsx('flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-[13px] font-semibold transition', tab === k ? 'bg-white text-accent-700 shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
+                        <Icon className="size-4" aria-hidden />{t}</button>))}
+                  </div>
+                </div>
+                <div hidden={tab !== 'tong_quan'} className="space-y-5">
                 {module.ma === 'marketing' && q.chot && !d.ket_thuc_luc && <ChiaLead id={id} xong={() => { tai(); daDoi(); }} />}
                 <div className="the space-y-4 p-5">
                   <h3 className={TIEU_DE_KHOI}><Info aria-hidden />Thông tin</h3>
@@ -305,18 +322,23 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                 </div>
                 <KhoiTruong id={id} module={module} giaTri={d.truong} duocSua={q.sua && !dang} goi={goi} />
                 {module.chuc_nang?.hoi_thoai && <KhoiHoiThoai id={id} lanTai={d.cap_nhat_luc} />}
+                </div>
+                <div hidden={tab !== 'viec'} className="space-y-5">
                 {module.chuc_nang?.viec && <KhoiViec id={id} duocSua={q.sua} nguoiDs={nguoiDs} doiNguoi={tai} />}
                 {module.chuc_nang?.tep && <KhoiTep id={id} duocSua={q.sua} />}
-                {module.chuc_nang?.chung_tu && q.xem_tien && <KhoiChungTu the={d} lanTai={lanCt} xong={() => { tai(); daDoi(); }} />}
+                </div>
+                {coChungTu && <div hidden={tab !== 'ban_hang'} className="space-y-5"><KhoiChungTu the={d} lanTai={lanCt} xong={() => { tai(); daDoi(); }} /></div>}
+                <div hidden={tab !== 'quy_trinh'} className="space-y-5">
                 <KhoiHanhTrinh the={d} module={module} dong={dong} xong={() => { tai(); daDoi(); setLanCt((x) => x + 1); }} />
                 <KhoiGiaoCheo the={d} module={module} nguoiDs={nguoiDs} xong={tai} />
                 <QuyTrinh d={d} goi={goi} dong={dong} />
                 <NhatKyQuyTrinh id={id} lanTai={d.cap_nhat_luc} />
                 <KhoiKpi id={id} lanTai={d.cap_nhat_luc} />
+                </div>
               </section>
 
               {/* cột phải: Khách hàng → Người tham gia → Dòng thời gian */}
-              <aside className="min-w-0 space-y-5">
+              <aside className="min-w-0 space-y-5 lg:overflow-y-auto lg:border-l lg:border-slate-200 lg:bg-white lg:p-5">
                 {module.chuc_nang?.doi_tac && <KhoiKhach id={id} duocSua={q.sua} lanTai={d.cap_nhat_luc} />}
                 <div className="the p-4">
                   <h3 className={clsx(TIEU_DE_NHO, 'mb-3')}>Người tham gia</h3>
