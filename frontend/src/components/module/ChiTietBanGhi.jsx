@@ -19,6 +19,9 @@ const TEN_COT = { tieu_de: 'tiêu đề', mo_ta: 'mô tả', phu_trach_id: 'ngư
 const luc = gioNgayVN;
 
 /** Thanh giai đoạn: bấm để chuyển. Giai đoạn đã qua tô đậm; thắng / huỷ ở cuối. */
+// 110: chỉ giai đoạn cùng pipeline với bước thẻ đang đứng (module có pipeline theo khu vực)
+const buocCuaThe = (ds, id) => { const pl = ds.find((b) => b.id === id)?.pipeline_id; return pl ? ds.filter((b) => b.pipeline_id === pl) : ds; };
+
 function ThanhGiaiDoan({ buoc, hienTai, duoc, chuyen }) {
   const thuong = buoc.filter((b) => !ketThuc(b));
   const cuoi = buoc.filter(ketThuc);
@@ -193,7 +196,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
         </header>
 
         <div className="flex-1 overflow-y-auto">
-          {d && <div className="border-b border-slate-200 bg-white px-5 py-3"><ThanhGiaiDoan buoc={module.buoc} hienTai={d.buoc_id} duoc={q.chuyen_buoc && !dang} chuyen={chuyen} /></div>}
+          {d && <div className="border-b border-slate-200 bg-white px-5 py-3"><ThanhGiaiDoan buoc={buocCuaThe(module.buoc, d.buoc_id)} hienTai={d.buoc_id} duoc={q.chuyen_buoc && !dang} chuyen={chuyen} /></div>}
           <div className="px-5 pt-3"><BaoLoi>{loi}</BaoLoi></div>
           {d && (
             <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">

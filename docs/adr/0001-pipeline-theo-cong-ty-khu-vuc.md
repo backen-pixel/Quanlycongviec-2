@@ -1,6 +1,6 @@
 # ADR 0001 — Pipeline theo công ty và khu vực
 
-- **Trạng thái:** ĐÃ CHỐT HƯỚNG (20/11/2026, cả 4 điểm mục 6 theo nháp) — chưa có mã
+- **Trạng thái:** ĐÃ CHỐT HƯỚNG (20/11/2026, cả 4 điểm mục 6 theo nháp) — bước 1–3 đã làm ở migration 110 (xem mục 7)
 - **Ngày:** 20/11/2026
 - **Phạm vi:** khung module (mọi module, không riêng CRM) — `module`, `module_buoc`, `ban_ghi`, luồng (canvas)
 
@@ -140,3 +140,16 @@ Bước 1 áp lên DB thật trước khi deploy bước 2–3. Riêng bước 1
    khi KPI cần so giữa các HST thì mở ADR mới.
 4. **Đổi khu vực của thẻ đã kết thúc** (`thang` / `huy`): ánh xạ theo `ma_chuan` như thẻ đang mở, giữ nguyên `ket_thuc_luc`;
    pipeline mới không có bước kết thúc cùng mã thì **chặn đổi** — không mở lại thẻ đã đóng, cũng không để thẻ nằm ở bước của pipeline khác.
+
+## 7. Đã làm — migration 110 (25/11/2026)
+
+- Bảng, chuyển dữ liệu, `pipeline_cua` / `buoc_bat_dau`, thay chỗ chọn `bat_dau` (trên DB lúc làm chỉ còn 4 hàm: `tao_ban_ghi`,
+  `tao_the_khach`, `chuyen_lead_noi_bo`, `luong_den`), `chuyen_buoc`, trigger luồng, KPI `vao_buoc` theo `ma_chuan`.
+- Thêm **trigger `ban_ghi_dung_pipeline`** làm lưới an toàn: hàm nào còn tự chọn `bat_dau` theo module (vd 130 `tao_the_san_xuat`)
+  thẻ vẫn vào đúng pipeline; đổi công ty / khu vực ánh xạ theo `ma_chuan` ngay trong trigger.
+- Khác nháp mục 2.3: thẻ **đang mở** không bao giờ bị ánh xạ vào bước kết thúc — rơi về cột bắt đầu (không cần kiểm quyền chốt / huỷ).
+- `tao_pipeline` chép pipeline đang áp và **chuyển luôn thẻ đang ở chỗ đó** sang bước cùng mã (cùng mã → luồng không chạy lại, KPI không tính lại).
+- Giao diện: Cài đặt module › Giai đoạn chọn / tạo pipeline, ô mã chuẩn trong `SuaPipeline`; Kanban có dải tab khu vực khi công ty có ≥ 2 pipeline.
+- Chưa làm: cảnh báo khi bỏ `ma_chuan` đang là cổng ra của luồng; tắt / xoá pipeline; `module_buoc_mau.ma_chuan` (mẫu vẫn `b1…`);
+  Tổng quan / báo cáo nhóm theo `ma_chuan`; tab Hạn xử lý chỉ sửa pipeline mặc định (pipeline riêng chép hạn lúc tạo);
+  màn đổi khu vực của thẻ hiện trước bước sẽ rơi vào (bước 4).

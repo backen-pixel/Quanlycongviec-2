@@ -229,11 +229,18 @@ export default function ModulePage() {
   const tenBuoc = Object.fromEntries(module.buoc.map((b) => [b.id, b]));
   // CRM ba pipeline (056): Kanban hiện cột của MỘT pipeline (?pipeline=lead|deal|khach). Khách là thẻ đã chốt (cột Hoàn thành) nên
   // tab Khách lấy cả thẻ đã kết thúc; tạo nhanh chỉ ở Lead (thẻ mới luôn bắt đầu từ Lead)
-  const coPipeline = module.buoc.some((g) => g.nhom);
+  // 110: công ty có ≥ 2 pipeline (khu vực có giai đoạn riêng) → Kanban bắt chọn một khu vực (?khu_vuc=<id>|chung), không gộp cột.
+  // Tab đổi cột chứ không lọc thẻ nên nằm ngoài HopLoc (docs/05 §9); thẻ ở pipeline khác không có cột nên không hiện.
+  const plDs = module.pipeline || [];
+  const plKv = plDs.length > 1 ? (plDs.find((p) => (p.khu_vuc_id || 'chung') === tham.get('khu_vuc')) || plDs[0]) : null;
+  const buocKv = plKv ? module.buoc.filter((g) => g.pipeline_id === plKv.id) : module.buoc;
+  const idKv = new Set(buocKv.map((g) => g.id));
+  const doiKv = (p) => setTham((t) => { const x = new URLSearchParams(t); x.set('khu_vuc', p.khu_vuc_id || 'chung'); return x; }, { replace: true });
+  const coPipeline = buocKv.some((g) => g.nhom);
   const pl = coPipeline ? (PIPELINE.some(([k]) => k === tham.get('pipeline')) ? tham.get('pipeline') : 'lead') : null;
-  const buocPl = pl ? module.buoc.filter((g) => g.nhom === pl) : module.buoc;
-  const trongPl = (k) => { const id = new Set(module.buoc.filter((g) => g.nhom === k).map((g) => g.id)); return (k === 'khach' ? coBo : loc_).filter((b) => id.has(b.buoc_id)); };
-  const dsKanban = pl ? trongPl(pl) : loc_;
+  const buocPl = pl ? buocKv.filter((g) => g.nhom === pl) : buocKv;
+  const trongPl = (k) => { const id = new Set(buocKv.filter((g) => g.nhom === k).map((g) => g.id)); return (k === 'khach' ? coBo : loc_).filter((b) => id.has(b.buoc_id)); };
+  const dsKanban = pl ? trongPl(pl) : loc_.filter((b) => idKv.has(b.buoc_id));
   const doiPl = (k) => setTham((t) => { const x = new URLSearchParams(t); x.set('pipeline', k); return x; }, { replace: true });
   const doiChe = (k) => { ghi(`module.che.${ma}`, k); setTham((t) => { const x = new URLSearchParams(t); x.set('view', k); return x; }, { replace: true }); };
   async function chuyenNhanh(id, buocId) {
@@ -397,6 +404,13 @@ export default function ModulePage() {
 
       {che === 'overview' ? <TongQuan congTyId={congTy.id} moduleId={module.id} laCrm={ma === 'crm'} onMo={moBg} /> : !ds ? <div className="h-72 animate-pulse rounded-xl bg-slate-100" /> : (
         <div className="mt-2 min-w-0 flex-1">
+          {che === 'kanban' && plKv && (
+            <div className="mb-3 mr-2 inline-flex max-w-full overflow-x-auto rounded-xl border border-slate-200 bg-white p-1" role="tablist" aria-label="Khu vực">
+              {plDs.map((p) => (
+                <button key={p.id} role="tab" aria-selected={plKv.id === p.id} onClick={() => doiKv(p)} title={`Cột theo pipeline "${p.ten}"`}
+                  className={clsx('shrink-0 rounded-lg px-3.5 py-1.5 text-[13px] font-semibold', plKv.id === p.id ? 'bg-accent-600 text-white' : 'text-slate-600 hover:bg-slate-50')}>
+                  {p.khu_vuc_id ? (khuVucDs.find((k) => k.id === p.khu_vuc_id)?.ten || p.ten) : 'Chung'}</button>))}
+            </div>)}
           {che === 'kanban' && pl && (
             <div className="mb-3 inline-flex max-w-full overflow-x-auto rounded-xl border border-slate-200 bg-white p-1" role="tablist" aria-label="Pipeline">
               {PIPELINE.map(([k, t]) => (
@@ -448,7 +462,7 @@ export default function ModulePage() {
               <select value="" disabled={dangLoat} aria-label="Chuyển giai đoạn" className="o-nhap !h-9 !w-auto text-[13px]"
                 onChange={(e) => { const v = e.target.value; lamLoat((id) => api.post(`/ban-ghi/${id}/chuyen-buoc`, { buoc_id: v })); }}>
                 <option value="" disabled>Chuyển giai đoạn…</option>
-                {module.buoc.filter((g) => !ketThuc(g)).map((g) => <option key={g.id} value={g.id}>{g.ten}</option>)}</select>
+                {buocKv.filter((g) => !ketThuc(g)).map((g) => <option key={g.id} value={g.id}>{g.ten}</option>)}</select>
               {dangLoat && <Loader2 className="size-4 animate-spin text-slate-400" aria-label="Đang lưu" />}
               <button onClick={() => setChon([])} className="nut nut-phu ml-auto">Bỏ chọn</button>
             </div>
