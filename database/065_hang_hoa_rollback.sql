@@ -9,5 +9,6 @@ drop function public.quan_ly_hang_hoa(uuid, uuid);
 delete from public.vai_tro_quyen where quyen = 'hang_hoa.quan_ly';
 delete from public.vai_tro_quyen_mau where quyen = 'hang_hoa.quan_ly';
 delete from public.quyen where ma = 'hang_hoa.quan_ly';
+delete from public.schema_migrations where ten = '065_hang_hoa';
 
 commit;

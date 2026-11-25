@@ -118,4 +118,6 @@ grant execute on function public.luu_hang_hoa(uuid, uuid, jsonb) to authenticate
 revoke execute on function public.quan_ly_hang_hoa(uuid, uuid) from public, anon;
 grant execute on function public.quan_ly_hang_hoa(uuid, uuid) to authenticated;
 
+insert into public.schema_migrations (ten) values ('065_hang_hoa');
+
 commit;
