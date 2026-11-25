@@ -371,7 +371,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                 </div>
                 {module.ma === 'marketing' && q.chot && !d.ket_thuc_luc && <ChiaLead id={id} xong={() => { tai(); daDoi(); }} />}
                 <div {...an('viec')}>
-                  {module.chuc_nang?.viec && <KhoiViec id={id} duocSua={q.sua} nguoiDs={nguoiDs} doiNguoi={tai} />}
+                  {module.chuc_nang?.viec && <KhoiViec id={id} duocSua={q.sua} nguoiDs={nguoiDs} doiNguoi={tai} giaiDoan={module.buoc} buocId={d.buoc_id} />}
                   {module.chuc_nang?.tep && <KhoiTep id={id} duocSua={q.sua} />}
                 </div>
                 {coChungTu && <div {...an('ban_hang')}><KhoiChungTu the={d} lanTai={lanCt} xong={() => { tai(); daDoi(); }} /></div>}

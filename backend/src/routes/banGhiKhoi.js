@@ -49,6 +49,7 @@ const Viec = z.object({
   checklist: z.array(z.object({ ten: z.string().trim().min(1, 'Mục checklist trống').max(300), xong: z.boolean() }).strict()).max(50, 'Checklist tối đa 50 mục'),
   mo_ta: z.string().trim().max(2000, 'Ghi chú tối đa 2000 ký tự').nullable(),
   chan_chuyen: z.boolean(),   // 180
+  uu_tien: z.enum(['thap', 'thuong', 'cao'], { message: 'Ưu tiên không hợp lệ' }),   // 215
 }).partial().strict();
 
 router.get('/:id/viec', async (req, res) => {
