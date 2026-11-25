@@ -166,6 +166,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
   const [nguoiNhac, setNguoiNhac] = useState(null);
   const [goiY, setGoiY] = useState(null); // chữ đang gõ sau "@"
   const oBl = useRef(null);
+  const [lanCt, setLanCt] = useState(0);   // tăng khi khối Hành trình ghi / xoá phát sinh → khối Chứng từ tải lại (phát sinh có phí sinh hoá đơn)
   const { congTy } = useAuth();
   const aiSan = useTinhTrangAi(congTy?.id)?.san_sang;
   const [ai, setAi] = useState({}); // { dang: 'tom_tat' | 'binh_luan', tom_tat, loi }
@@ -306,8 +307,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                 {module.chuc_nang?.hoi_thoai && <KhoiHoiThoai id={id} lanTai={d.cap_nhat_luc} />}
                 {module.chuc_nang?.viec && <KhoiViec id={id} duocSua={q.sua} nguoiDs={nguoiDs} doiNguoi={tai} />}
                 {module.chuc_nang?.tep && <KhoiTep id={id} duocSua={q.sua} />}
-                {module.chuc_nang?.chung_tu && q.xem_tien && <KhoiChungTu the={d} xong={() => { tai(); daDoi(); }} />}
-                <KhoiHanhTrinh the={d} module={module} dong={dong} xong={() => { tai(); daDoi(); }} />
+                {module.chuc_nang?.chung_tu && q.xem_tien && <KhoiChungTu the={d} lanTai={lanCt} xong={() => { tai(); daDoi(); }} />}
+                <KhoiHanhTrinh the={d} module={module} dong={dong} xong={() => { tai(); daDoi(); setLanCt((x) => x + 1); }} />
                 <KhoiGiaoCheo the={d} module={module} nguoiDs={nguoiDs} xong={tai} />
                 <QuyTrinh d={d} goi={goi} dong={dong} />
                 <NhatKyQuyTrinh id={id} lanTai={d.cap_nhat_luc} />

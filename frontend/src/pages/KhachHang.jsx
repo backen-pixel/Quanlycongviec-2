@@ -1,24 +1,27 @@
 /**
  * Khách hàng của module (CRM dùng trước, docs/14 #4): danh sách doi_tac (tìm, lọc HopLoc, trùng SĐT) và chi tiết một khách
  * kèm các thẻ Lead / Deal / Khách, hội thoại, sửa thông tin, gộp khách trùng SĐT. API: /khach-hang (070, 071).
+ * 190–192: MST + tên công ty khách; cột "Còn nợ" và khối chứng từ / công nợ (chỉ người được xem tiền — SQL lọc từng thẻ); nút tạo thẻ cho khách.
  */
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Layers, Loader2, Merge, MessagesSquare, Plus, Save, Search, Users } from 'lucide-react';
+import { FileText, Layers, Loader2, Merge, MessagesSquare, Plus, Save, Search, Users } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useModules, TEN_PIPELINE } from '../lib/module';
-import { chuCaiDau, gioNgayVN, ngayCuaLuc } from '../lib/dinhDang';
+import { chuCaiDau, gioNgayVN, ngayCuaLuc, ngayVN, tienVN } from '../lib/dinhDang';
 import { BaoLoi, ChuCai, DauTrang, HopThoai, Nhan, TheSo } from '../components/HuyHieu';
 import { Khoi } from '../components/module/Khoi';
 import HopLoc from '../components/HopLoc';
 import PhanTrang from '../components/PhanTrang';
 import { NGUON } from '../components/module/KhoiKhach';
 import { kenhCua } from '../components/mxh/kenh';
+import { TEN_LOAI, TrangThai } from '../components/module/khoi/KhoiChungTu';
 
 const tenNguon = (ma) => NGUON[ma] || ma || 'Chưa rõ';
 const ThongBao = ({ children }) => (children ? <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800">{children}</p> : null);
-const O_KHACH = [['ten', 'Tên khách *', 'text', 200], ['sdt', 'Số điện thoại', 'tel', 30], ['email', 'Email', 'email', 200], ['dia_chi', 'Địa chỉ', 'text', 500]];
+const O_KHACH = [['ten', 'Tên khách *', 'text', 200], ['sdt', 'Số điện thoại', 'tel', 30], ['email', 'Email', 'email', 200], ['dia_chi', 'Địa chỉ', 'text', 500],
+  ['ten_cong_ty', 'Tên công ty (xuất hoá đơn)', 'text', 200], ['ma_so_thue', 'Mã số thuế', 'text', 14]];
 
 /** Module theo :ma + kiểm quyền xem; trả [module, chặn] — chặn là phần tử hiện thay trang khi chưa sẵn sàng / không quyền. */
 function useModuleTrang() {
@@ -132,7 +135,7 @@ export default function KhachHang() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-[13px]">
               <thead><tr className="border-b border-slate-200 text-left [&>th]:nhan-nho [&>th]:px-4 [&>th]:py-3.5">
-                <th>Khách</th><th>Số điện thoại</th><th>Nguồn</th><th>Số thẻ</th><th className="text-right">Cập nhật</th></tr></thead>
+                <th>Khách</th><th>Số điện thoại</th><th>Nguồn</th><th>Số thẻ</th>{kq.xem_tien && <th className="text-right">Còn nợ</th>}<th className="text-right">Cập nhật</th></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {kq.ds.map((k) => (
                   <tr key={k.id} onClick={() => di(k.id)} className="cursor-pointer hover:bg-slate-50">
@@ -143,6 +146,8 @@ export default function KhachHang() {
                     <td className="so whitespace-nowrap px-4 py-3 text-slate-700">{k.sdt || '—'}</td>
                     <td className="px-4 py-3 text-slate-600">{tenNguon(k.nguon)}</td>
                     <td className="px-4 py-3"><Nhan mau={k.so_the ? 'lam' : 'xam'}>{k.so_the} thẻ</Nhan></td>
+                    {kq.xem_tien && <td className={`so whitespace-nowrap px-4 py-3 text-right ${Number(k.con_no) > 0 ? 'font-semibold text-rose-600' : 'text-slate-500'}`}>
+                      {k.con_no == null ? '—' : tienVN(k.con_no)}</td>}
                     <td className="so whitespace-nowrap px-4 py-3 text-right text-xs text-slate-500">{ngayCuaLuc(k.cap_nhat_luc)}</td>
                   </tr>))}
               </tbody>
@@ -168,6 +173,15 @@ export function ChiTietKhach() {
   const [dang, setDang] = useState(false);
   const [chon, setChon] = useState([]);
   const [hoiGop, setHoiGop] = useState(false);
+  const [ct, setCt] = useState(null);   // chứng từ + công nợ (192); null = đang tải / lỗi / không quyền tiền → không hiện khối
+  const { coQuyen } = useAuth();
+  const di = useNavigate();
+  useEffect(() => {
+    let bo = false;
+    setCt(null);
+    api.get(`/khach-hang/${id}/chung-tu`).then((r) => { if (!bo) setCt(r.data?.xem_tien ? r.data : null); }).catch(() => {});
+    return () => { bo = true; };
+  }, [id, lan]);
   useEffect(() => {
     let bo = false;
     setLoi('');
@@ -207,10 +221,12 @@ export function ChiTietKhach() {
         phu={<span className="flex flex-wrap gap-1.5"><Nhan mau="lam">{tenNguon(k.nguon)}</Nhan>
           {k.kenh.map((c) => <Nhan key={c.kenh + c.ten_hien_thi} mau="xam">{tenNguon(c.kenh)}{c.ten_hien_thi && `: ${c.ten_hien_thi}`}</Nhan>)}</span>}>
         <Link to=".." relative="path" className="nut nut-phu"><Users className="size-4" aria-hidden /><span className="max-sm:sr-only">Danh sách khách</span></Link>
+        {coQuyen(`${module.ma}.tao`) && <button onClick={() => di(`/modules/${module.ma}`, { state: { taoChoKhach: { id: k.id, ten: k.ten } } })} className="nut nut-chinh">
+          <Plus className="size-4" aria-hidden />Tạo thẻ cho khách này</button>}
       </DauTrang>
       <div className="mb-4 space-y-2"><ThongBao>{tb}</ThongBao><BaoLoi>{loi}</BaoLoi></div>
 
-      {/* bản vẽ 07b: hàng số liệu (chỉ số có thật — chưa có số tiền mua / công nợ theo khách), cột trái thẻ + hội thoại, cột phải thông tin liên hệ */}
+      {/* bản vẽ 07b: hàng số liệu, cột trái thẻ + chứng từ / công nợ (chỉ người xem được tiền) + hội thoại, cột phải thông tin liên hệ */}
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
         <TheSo nhan="Số thẻ" so={d.the.length + (d.an_the || 0)} icon={Layers} tong="lam" phu={d.an_the > 0 ? `${d.an_the} thẻ bạn không xem được` : null} phuMau="text-slate-500" />
         <TheSo nhan="Hội thoại" so={d.hoi_thoai.length} icon={MessagesSquare} tong="tim" />
@@ -241,6 +257,36 @@ export function ChiTietKhach() {
               </div>
             )}
           </Khoi>
+
+          {ct && (
+            <Khoi tieuDe="Báo giá · Đơn · Hoá đơn" phai={<FileText className="size-4 text-slate-400" aria-hidden />}
+              chan={<span className="text-xs">Chỉ chứng từ của thẻ bạn được xem giá trị tiền{ct.an_the > 0 ? ` — còn ${ct.an_the} thẻ có chứng từ bạn không xem được` : ''}.</span>}>
+              <dl className="mb-4 grid grid-cols-3 gap-3 text-[13px]">
+                <div className="rounded-lg bg-slate-50 px-3 py-2"><dt className="text-slate-500">Tổng hoá đơn</dt><dd className="so text-base font-bold">{tienVN(ct.tong_hoa_don)}</dd></div>
+                <div className="rounded-lg bg-slate-50 px-3 py-2"><dt className="text-slate-500">Đã thu</dt><dd className="so text-base font-bold text-emerald-700">{tienVN(ct.da_thu)}</dd></div>
+                <div className="rounded-lg bg-slate-50 px-3 py-2"><dt className="text-slate-500">Còn nợ</dt>
+                  <dd className={`so text-base font-bold ${Number(ct.con_no) > 0 ? 'text-rose-600' : ''}`}>{tienVN(ct.con_no)}</dd></div>
+              </dl>
+              {!ct.chung_tu.length ? <p className="py-4 text-center text-[13px] text-slate-500">Khách chưa có báo giá, đơn hay hoá đơn nào bạn xem được. Lập từ khối “Báo giá · Đơn · Hoá đơn” trong thẻ.</p> : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[560px] text-[13px]">
+                    <thead><tr className="bg-slate-50 text-left [&>th]:nhan-nho [&>th]:px-3 [&>th]:py-3">
+                      <th className="rounded-l-lg">Số</th><th>Loại</th><th>Ngày</th><th>Trạng thái</th><th className="text-right">Tổng tiền</th><th className="rounded-r-lg text-right">Còn nợ</th></tr></thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {ct.chung_tu.map((x) => (
+                        <tr key={x.id} className="hover:bg-slate-50">
+                          <td className="px-3 py-3"><Link to={`/modules/crm/docs/${x.id}`} className="so whitespace-nowrap font-semibold text-accent-700 hover:underline">{x.ma}</Link>
+                            <Link to={`/modules/${x.module}?record=${x.ban_ghi_id}`} className="so block text-xs text-slate-500 hover:underline">Thẻ #{x.the_so}</Link></td>
+                          <td className="px-3 py-3">{TEN_LOAI[x.loai]}</td>
+                          <td className="so whitespace-nowrap px-3 py-3">{ngayVN(x.ngay)}</td>
+                          <td className="whitespace-nowrap px-3 py-3"><TrangThai ma={x.trang_thai} hetHan={x.het_han} /></td>
+                          <td className="so whitespace-nowrap px-3 py-3 text-right font-semibold">{tienVN(x.tong_tien)}</td>
+                          <td className="so whitespace-nowrap px-3 py-3 text-right">{x.con_no == null ? '—' : tienVN(x.con_no)}</td>
+                        </tr>))}
+                    </tbody>
+                  </table>
+                </div>)}
+            </Khoi>)}
 
           <Khoi tieuDe="Hội thoại" phu={d.hoi_thoai.length ? `${d.hoi_thoai.length} hội thoại` : null}>
             {!d.hoi_thoai.length ? <p className="py-8 text-center text-[13px] text-slate-500">Chưa có hội thoại Facebook / Zalo nào bạn xem được.</p> : (

@@ -76,6 +76,25 @@ test('PATCH /:id lấy công ty của khách; PUT /gan; POST /:id/gop; lỗi quy
   assert.deepStrictEqual(goi.at(-1), ['gop_doi_tac', { p_giu: KH, p_bo: [KH2] }]);
 });
 
+test('MST khách: PATCH nhận MST / tên công ty, "" → null, sai dạng → 400', async (t) => {
+  const { goi, gui } = chay(t);
+  assert.strictEqual((await gui(`/${KH}`, 'PATCH', { ma_so_thue: '0312345678-001', ten_cong_ty: 'Công ty D' })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['luu_doi_tac', { p_cong_ty: CT, p_id: KH, p_du_lieu: { ma_so_thue: '0312345678-001', ten_cong_ty: 'Công ty D' } }]);
+  await gui(`/${KH}`, 'PATCH', { ma_so_thue: '' });
+  assert.deepStrictEqual(goi.at(-1)[1].p_du_lieu, { ma_so_thue: null });
+  for (const sai of ['12AB', '031234567', '0312345678-1']) assert.strictEqual((await gui(`/${KH}`, 'PATCH', { ma_so_thue: sai })).status, 400, sai);
+});
+
+test('GET /:id/chung-tu gọi chung_tu_doi_tac; null → 404; lỗi quyền → 403', async (t) => {
+  const { goi, gui } = chay(t, () => ({ data: { xem_tien: false } }));
+  const r = await gui(`/${KH}/chung-tu`);
+  assert.deepStrictEqual([r.status, await r.json()], [200, { xem_tien: false }]);
+  assert.deepStrictEqual(goi.at(-1), ['chung_tu_doi_tac', { p_doi_tac: KH }]);
+  assert.strictEqual((await gui('/abc/chung-tu')).status, 404);
+  const { gui: gui2 } = chay(t, () => ({ data: null }));
+  assert.strictEqual((await gui2(`/${KH}/chung-tu`)).status, 404);
+});
+
 test('POST /sdt-chan, DELETE /sdt-chan/:id', async (t) => {
   const { goi, gui } = chay(t, () => ({ data: KH }));
   assert.strictEqual((await gui('/sdt-chan', 'POST', { he_sinh_thai_id: CT, sdt: '0903123456' })).status, 201);
