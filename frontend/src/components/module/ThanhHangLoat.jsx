@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import api, { loiCua } from '../../lib/api';
 import ONgay from '../ONgay';
 
@@ -29,8 +29,9 @@ export default function ThanhHangLoat({ chon, nguoiDs, buoc, toiId, xong, boChon
   }
   const nguoi = nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}{n.id === toiId ? ' (tôi)' : ''}</option>);
   return (
-    <div className="the sticky bottom-3 z-10 mt-3 flex flex-wrap items-center gap-2 px-4 py-2.5 shadow-lg" role="toolbar" aria-label="Thao tác hàng loạt">
-      <span className="text-[13px] font-semibold">Đã chọn <span className="so">{chon.length}</span></span>
+    // bản vẽ 03 / m3: thanh navy nổi ở đáy, ô chọn trắng trên nền tối
+    <div className="sticky bottom-3 z-10 mt-3 flex flex-wrap items-center gap-2 rounded-2xl bg-navy-900 px-4 py-2.5 text-white shadow-[0_20px_25px_-5px_rgba(15,23,42,.3)]" role="toolbar" aria-label="Thao tác hàng loạt">
+      <span className="flex items-center gap-2 text-[13px] font-semibold"><span className="size-2 rounded-full bg-accent-400" aria-hidden />Đã chọn <span className="so">{chon.length}</span> thẻ</span>
       <select value="" disabled={dang} aria-label="Giao người phụ trách" data-huong-dan="giao-hang-loat" className="o-nhap !h-9 !w-auto text-[13px]"
         onChange={(e) => lam('phu_trach', { phu_trach_id: e.target.value === '-' ? null : e.target.value })}>
         <option value="" disabled>Giao cho…</option><option value="-">— Bỏ giao —</option>{nguoi}</select>
@@ -44,8 +45,8 @@ export default function ThanhHangLoat({ chon, nguoiDs, buoc, toiId, xong, boChon
         <ONgay value={han} onChange={(e) => setHan(e.target.value)} disabled={dang} aria-label="Hạn chót mới" className="o-nhap !h-9 !w-40 text-[13px]" />
         <button type="button" onClick={() => lam('han', { han_chot: han })} disabled={dang || !han} className="nut nut-phu">Đặt hạn</button>
       </span>
-      {dang && <Loader2 className="size-4 animate-spin text-slate-400" aria-label="Đang lưu" />}
-      <button type="button" onClick={boChon} className="nut nut-phu ml-auto">Bỏ chọn</button>
+      {dang && <Loader2 className="size-4 animate-spin text-slate-300" aria-label="Đang lưu" />}
+      <button type="button" onClick={boChon} className="ml-auto flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold text-slate-200 hover:bg-white/10"><X className="size-4" aria-hidden />Bỏ chọn</button>
     </div>
   );
 }

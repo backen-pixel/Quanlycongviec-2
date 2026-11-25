@@ -9,7 +9,7 @@ import { ChuCai, Nhan } from '../HuyHieu';
 import { kenhCua } from '../mxh/kenh';
 
 // Lead tự tạo có tiêu đề "Tên — SĐT[ tin đầu]": tên khách làm tiêu đề, SĐT xuống dòng riêng, tin đầu không hiện trên thẻ (xem trong chi tiết).
-const tachSdt = (t) => {
+export const tachSdt = (t) => {
   const m = /^(.+?)\s+—\s+(?:s[đd]t:?\s*)?(\+?\d[\d .]{6,13}\d)(?:[\s,]+\D.*)?$/i.exec(t);
   return m ? { ten: m[1], sdt: m[2] } : { ten: t };
 };
