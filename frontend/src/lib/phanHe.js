@@ -1,7 +1,8 @@
 import { useLocation } from 'react-router-dom';
 import {
-  Boxes, CalendarCheck, CalendarDays, CalendarOff, ClipboardList, Factory, Handshake, History, Landmark, LogIn, Megaphone, Network,
-  BarChart3, LayoutDashboard, Receipt, Settings, Share2, ShieldCheck, Store, Trophy, Truck, UserPlus, Users, Wallet, Workflow,
+  BarChart3, Boxes, CalendarCheck, CalendarDays, CalendarOff, ClipboardList, Factory, Handshake, History, Landmark,
+  LayoutDashboard, LogIn, Megaphone, Network, Package, Receipt, Settings, Share2, ShieldCheck, Store, Trophy, Truck, UserPlus,
+  Users, Wallet, Workflow,
 } from 'lucide-react';
 import { useAuth } from './auth';
 import { useModules, useModulesNhieu } from './module';
@@ -100,6 +101,7 @@ export function usePhanHe() {
           { to: `/modules/${m.ma}`, nhan: m.ten, icon: ICON_MODULE[m.ma] || Boxes, end: true, chinh: true },
         ] },
         ...(m.ma === 'crm' ? [
+          { ten: 'Danh mục', muc: [{ to: '/modules/crm/products', nhan: 'Hàng hoá', icon: Package }] },
           { ten: 'Báo cáo', muc: [{ to: `/modules/${m.ma}/reports`, nhan: 'Báo cáo', icon: BarChart3, chinh: true },
             { to: `/modules/${m.ma}/kpi`, nhan: 'KPI', icon: Trophy }] },
           { ten: 'Cài đặt', muc: [{ to: `/modules/${m.ma}/settings`, nhan: 'Cài đặt CRM', icon: Settings }] },

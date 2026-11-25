@@ -59,6 +59,7 @@ app.use('/api/bao-cao-ngay', canDangNhap, require('./routes/baoCaoNgay'));
 app.use('/api/bao-cao-module', canDangNhap, require('./routes/baoCaoModule'));
 app.use('/api/cai-dat-module', canDangNhap, require('./routes/caiDatModule'));
 app.use('/api/kpi', canDangNhap, require('./routes/kpiModule'));
+app.use('/api/hang-hoa', canDangNhap, require('./routes/hangHoa'));
 app.use('/api', canDangNhap, require('./routes/nhatKy'));
 // Cổng MCP (/mcp + /.well-known/…) — tự xác thực bằng token OAuth, ngoài /api
 app.use(require('./mcp/congMcp'));

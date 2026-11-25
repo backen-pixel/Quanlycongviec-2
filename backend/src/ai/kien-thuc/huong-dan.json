@@ -17,6 +17,7 @@
     "/settings": { "ten": "Cấu hình công ty", "phan_he": "Hệ thống", "mo_ta": "Thông tin công ty, hệ sinh thái, bật / tắt trợ lý AI và hạn mức" },
     "/workflows": { "ten": "Quy trình liên module", "phan_he": "Hệ thống", "mo_ta": "Danh sách quy trình kéo thả nối các module (CRM → sản xuất → lắp đặt); quản lý khối: công ty thuộc khối nào thì dùng module của khối đó" },
     "/modules/marketing/social": { "ten": "Mạng xã hội", "phan_he": "Marketing", "mo_ta": "Nối Trang Facebook / Zalo OA vào Marketing chung, hộp thư trả lời khách, danh bạ, tự động, cài đặt kênh" },
+    "/modules/crm/products": { "ten": "Hàng hoá", "phan_he": "CRM", "mo_ta": "Danh mục hàng hoá dùng chung cả hệ sinh thái hoặc riêng công ty: mã, tên, nhóm, đơn vị, giá bán; thêm, sửa, ngừng dùng, nhập / xuất CSV", "quyen": "crm.xem" },
     "/workflows/:id": { "ten": "Thiết kế quy trình", "phan_he": "Hệ thống", "mo_ta": "Canvas kéo thả: nút module, duyệt, thông báo, rẽ nhánh; phát hành" },
     "/signup": { "ten": "Đăng ký Workspace mới", "phan_he": "Hệ thống", "mo_ta": "Tạo hệ sinh thái / công ty mới" },
     "/change-password": { "ten": "Đổi mật khẩu", "phan_he": "Tài khoản", "mo_ta": "Đổi mật khẩu đăng nhập của chính mình" },
