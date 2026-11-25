@@ -5,7 +5,7 @@ import clsx from 'clsx';
 import { ChevronLeft, ChevronRight, Download, FileText, Loader2, Paperclip, Play, Trash2, Upload, X } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { layClient } from '../../../lib/chat';
-import { coTep, laAnh, tenAnToan, TOI_DA } from '../../../lib/chatTep';
+import { coTep, tenAnToan, TOI_DA } from '../../../lib/chatTep';
 import { gioNgayVN } from '../../../lib/dinhDang';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import { TIEU_DE_KHOI as tieuDe } from '../Khoi';
@@ -14,7 +14,9 @@ const KHO = 'ban_ghi';
 const NHOM = [['yeu_cau', 'Yêu cầu KH'], ['ban_ve', 'Bản vẽ'], ['hinh_anh', 'Hình ảnh'], ['hop_dong', 'Hợp đồng'], ['so_do', 'Số đo'], ['khac', 'Khác']];
 const TEN_NHOM = Object.fromEntries(NHOM);
 // cùng luật với them_tep_ban_ghi (220) khi không gửi nhóm
-const goiYNhom = (f) => (f.type.startsWith('image/') ? 'hinh_anh' : /\.(dwg|dxf)$/i.test(f.name) ? 'ban_ve' : 'khac');
+const goiYNhom = (f) => (/\.(dwg|dxf)$/i.test(f.name) ? 'ban_ve' : f.type.startsWith('image/') ? 'hinh_anh' : 'khac');
+// chỉ ảnh trình duyệt vẽ được: image/vnd.dwg, heic, tiff, psd… là tệp thường (mở / tải về), không vào hộp xem
+const laAnh = (t) => /^image\/(jpeg|png|gif|webp|avif|bmp|svg\+xml)$/.test(t.loai || '');
 const laVideo = (t) => (t.loai || '').startsWith('video/');
 // kho trả Content-Disposition: attachment với đúng tên gốc (có dấu) khi link ký có &download=<tên>
 const linkTaiVe = (url, ten) => url && `${url}&download=${encodeURIComponent(ten)}`;
@@ -82,7 +84,8 @@ export default function KhoiTep({ id, duocSua }) {
   useEffect(() => { setDs(null); setLoi(''); setLoc(''); setXem(null); tai(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function taiLen(files) {
-    if (!files.length || dang) return;
+    if (!files.length) return;
+    if (dang) { setLoi('Đang tải tệp khác lên — chờ xong rồi thả / dán lại.'); return; } // nút bị khoá, nhưng dán và kéo thả vẫn tới đây
     setLoi('');
     const sb = await layClient();
     for (const f of files) {

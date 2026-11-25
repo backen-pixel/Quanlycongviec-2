@@ -1,6 +1,7 @@
 -- 220: PHÂN NHÓM TỆP CỦA THẺ (docs/17 dòng "Tệp — Phân loại tài liệu").
---   · ban_ghi_tep.nhom: yeu_cau / ban_ve / hinh_anh / hop_dong / so_do / khac (mặc định khac). Tệp ảnh đã có → hinh_anh.
---   · them_tep_ban_ghi thêm p_nhom ở CUỐI, mặc định null: không gửi thì tự xếp (ảnh → hinh_anh, .dwg/.dxf → ban_ve, còn lại khac)
+--   · ban_ghi_tep.nhom: yeu_cau / ban_ve / hinh_anh / hop_dong / so_do / khac (mặc định khac). Tệp đã có: .dwg/.dxf → ban_ve, ảnh → hinh_anh.
+--   · them_tep_ban_ghi thêm p_nhom ở CUỐI, mặc định null: không gửi thì tự xếp (.dwg/.dxf → ban_ve, ảnh → hinh_anh, còn lại khac —
+--     xét đuôi TRƯỚC loại: máy có AutoCAD gửi .dwg với loại image/vnd.dwg, kho cho phép loại này mà không phải ảnh xem được)
 --     nên nơi gọi cũ (4 tham số theo tên) vẫn chạy. Chữ ký đổi → drop bản 4 tham số (để PostgREST không gặp hai bản trùng tên) + grant lại.
 --   · ds_tep_ban_ghi trả thêm nhom.
 --   · sua_tep_ban_ghi(p_id, p_du_lieu): sửa nhom và / hoặc ghi_chu của một tệp — cần quyền SỬA thẻ chứa tệp.
@@ -9,7 +10,7 @@ begin;
 
 alter table public.ban_ghi_tep add column nhom text not null default 'khac'
   constraint ban_ghi_tep_nhom_check check (nhom in ('yeu_cau', 'ban_ve', 'hinh_anh', 'hop_dong', 'so_do', 'khac'));
-update public.ban_ghi_tep set nhom = 'hinh_anh' where loai like 'image/%';
+update public.ban_ghi_tep set nhom = case when duong ~* '\.(dwg|dxf)$' then 'ban_ve' else 'hinh_anh' end where loai like 'image/%' or duong ~* '\.(dwg|dxf)$';
 
 drop function public.them_tep_ban_ghi(uuid, text, text, text);
 create function public.them_tep_ban_ghi(p_ban_ghi uuid, p_duong text, p_ten text, p_ghi_chu text default null, p_nhom text default null)
@@ -29,7 +30,7 @@ begin
   values (p_ban_ghi, o.name, left(coalesce(nullif(trim(p_ten), ''), storage.filename(o.name)), 200),
     v_loai, coalesce((o.metadata ->> 'size')::bigint, 0),
     nullif(trim(left(p_ghi_chu, 1000)), ''), public.toi(),
-    coalesce(p_nhom, case when v_loai like 'image/%' then 'hinh_anh' when o.name ~* '\.(dwg|dxf)$' then 'ban_ve' else 'khac' end))
+    coalesce(p_nhom, case when o.name ~* '\.(dwg|dxf)$' then 'ban_ve' when v_loai like 'image/%' then 'hinh_anh' else 'khac' end))
   returning id into v;
   return v;
 end $function$;

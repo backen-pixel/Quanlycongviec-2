@@ -9,7 +9,8 @@ create function pg_temp.la(p_uid uuid) returns void language sql as $$
 $$;
 
 insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-000000220001', 'u220a@t.local'), ('00000000-0000-0000-0000-000000220002', 'u220b@t.local');
+  ('00000000-0000-0000-0000-000000220001', 'u220a@t.local'), ('00000000-0000-0000-0000-000000220002', 'u220b@t.local'),
+  ('00000000-0000-0000-0000-000000220003', 'u220c@t.local');
 insert into public.he_sinh_thai (id, ma, ten) values ('30000000-0000-0000-0000-000000220a01', 'h-220', 'H220');
 insert into public.cong_ty (id, he_sinh_thai_id, ma, ten) values ('10000000-0000-0000-0000-000000220c01', '30000000-0000-0000-0000-000000220a01', 'ct220', 'Công ty 220');
 insert into public.cong_ty_khoi (cong_ty_id, khoi_id, he_sinh_thai_id)
@@ -46,7 +47,7 @@ reset role;
 insert into public.ban_ghi_tep (ban_ghi_id, duong, ten, loai, co) values (pg_temp.v('a'), pg_temp.v('a') || '/x0/cu.pdf', 'cu.pdf', 'application/pdf', 1);
 insert into storage.objects (bucket_id, name, owner, owner_id, metadata)
 select 'ban_ghi', pg_temp.v('a') || d, '00000000-0000-0000-0000-000000220001', '00000000-0000-0000-0000-000000220001', jsonb_build_object('size', 10, 'mimetype', m)
-from (values ('/x1/hien_trang.jpg', 'image/jpeg'), ('/x2/Mat_bang.DWG', 'application/octet-stream'), ('/x3/bao_gia.pdf', 'application/pdf'),
+from (values ('/x1/hien_trang.jpg', 'image/jpeg'), ('/x2/Mat_bang.DWG', 'image/vnd.dwg'), ('/x3/bao_gia.pdf', 'application/pdf'),
              ('/x4/hd.pdf', 'application/pdf'), ('/x5/la.pdf', 'application/pdf')) x(d, m);
 
 select pg_temp.la('00000000-0000-0000-0000-000000220001');
@@ -98,8 +99,19 @@ do $$ begin
 end $$;
 reset role;
 
+-- C: có tài khoản nhưng không là nhân viên của hệ sinh thái nào — gọi thẳng RPC cũng không được
+select pg_temp.la('00000000-0000-0000-0000-000000220003');
 do $$ begin
-  assert (select nhom from public.ban_ghi_tep where id = pg_temp.v('tep')) = 'so_do', 'B không đổi được gì';
+  begin perform public.sua_tep_ban_ghi(pg_temp.v('tep'), '{"nhom": "khac"}'); assert false, 'C không sửa được tệp';
+  exception when insufficient_privilege then null; end;
+  begin perform public.ds_tep_ban_ghi(pg_temp.v('a')); assert false, 'C không xem được danh sách';
+  exception when insufficient_privilege then null; end;
+  assert (select count(*) from public.ban_ghi_tep) = 0, 'C không đọc bảng';
+end $$;
+reset role;
+
+do $$ begin
+  assert (select nhom from public.ban_ghi_tep where id = pg_temp.v('tep')) = 'so_do', 'B, C không đổi được gì';
   begin insert into public.ban_ghi_tep (ban_ghi_id, duong, ten, loai, co, nhom) values (pg_temp.v('a'), 'x', 'x', 'x', 1, 'la'); assert false, 'check chặn nhóm lạ';
   exception when check_violation then null; end;
 end $$;
