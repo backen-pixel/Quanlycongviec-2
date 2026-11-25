@@ -46,6 +46,11 @@ test('Việc: thêm cần tên, sửa từng phần, checklist hợp lệ, xoá'
   assert.deepStrictEqual(goi.at(-1), ['luu_viec_ban_ghi', { p_ban_ghi: ID, p_id: null, p_du_lieu: { tieu_de: 'Đo', han: '2026-12-01' } }]);
   assert.strictEqual((await gui(`/${ID}/viec/${VIEC}`, 'PATCH', { xong: true })).status, 200);
   assert.deepStrictEqual(goi.at(-1)[1].p_du_lieu, { xong: true });
+  assert.strictEqual((await gui(`/${ID}/viec/${VIEC}`, 'PATCH', { uu_tien: 'cao' })).status, 200);   // 215
+  assert.deepStrictEqual(goi.at(-1)[1].p_du_lieu, { uu_tien: 'cao' });
+  const saiUuTien = await gui(`/${ID}/viec/${VIEC}`, 'PATCH', { uu_tien: 'gap' });
+  assert.strictEqual(saiUuTien.status, 400);
+  assert.strictEqual((await saiUuTien.json()).loi, 'Ưu tiên không hợp lệ');
   assert.strictEqual((await gui(`/${ID}/viec/${VIEC}`, 'PATCH', {})).status, 400);
   assert.strictEqual((await gui(`/${ID}/viec/${VIEC}`, 'PATCH', { checklist: [{ ten: '', xong: false }] })).status, 400);
   assert.strictEqual((await gui(`/${ID}/viec/${VIEC}`, 'DELETE')).status, 200);

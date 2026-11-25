@@ -51,8 +51,8 @@ function ThanhTienDo({ xong, tong, nhan, lop }) {
   );
 }
 
-function Viec({ v, duocSua, nguoiDs, toiId, luu, xoa }) {
-  const [mo, setMo] = useState(false);
+// mo / doiMo do KhoiViec giữ: việc đổi hạn / người làm / xong là nhảy sang nhóm khác (remount) — không được tự gập lại
+function Viec({ v, duocSua, nguoiDs, toiId, luu, xoa, mo, doiMo }) {
   const [muc, setMuc] = useState('');
   const quaHan = !v.xong && v.han && v.han < homNay();
   const xongMuc = v.checklist.filter((m) => m.xong).length;
@@ -62,7 +62,7 @@ function Viec({ v, duocSua, nguoiDs, toiId, luu, xoa }) {
       <div className="flex items-start gap-2">
         <input type="checkbox" checked={v.xong} disabled={!duocSua} onChange={(e) => luu(v, { xong: e.target.checked })}
           className="mt-0.5 size-4 shrink-0 accent-accent-600" aria-label={`Đánh dấu xong: ${v.tieu_de}`} />
-        <button onClick={() => setMo(!mo)} className="min-w-0 flex-1 text-left" aria-expanded={mo}>
+        <button onClick={doiMo} className="min-w-0 flex-1 text-left" aria-expanded={mo}>
           <span className="flex items-center gap-2">
             <span className={clsx('min-w-0 flex-1 truncate text-[13px] font-medium', v.xong && 'text-slate-500 line-through')}>{v.tieu_de}</span>
             <ChevronDown className={clsx('size-4 shrink-0 text-slate-400 transition', mo && 'rotate-180')} aria-hidden />
@@ -139,11 +139,12 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
   const [thieu, setThieu] = useState(0);   // việc mẫu (140) của giai đoạn hiện tại còn thiếu
   const [kieu, setKieu] = useState('giai_doan');
   const [moNhom, setMoNhom] = useState({});   // `${kieu}:${khoa}` → người dùng đã tự mở / đóng nhóm
+  const [moViec, setMoViec] = useState({});   // id việc → đang mở chi tiết
   const [xongHet, setXongHet] = useState(null);   // { ten, ds: việc chưa xong của nhóm }
 
   const tai = () => Promise.all([api.get(`/ban-ghi/${id}/viec`).then((r) => setDs(r.data)).catch((e) => { setDs((x) => x || []); setLoi(loiCua(e)); }),
     api.get(`/ban-ghi/${id}/viec-mau-thieu`).then((r) => setThieu(r.data.thieu)).catch(() => setThieu(0))]);
-  useEffect(() => { setDs(null); setLoi(''); setThieu(0); setMoNhom({}); tai(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setDs(null); setLoi(''); setThieu(0); setMoNhom({}); setMoViec({}); tai(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function goi(fn) {
     setLoi(''); setDang(true);
@@ -185,7 +186,8 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
           {nhom.map((n) => {
             const con = n.ds.filter((v) => !v.xong);
             const khoa = `${kieu}:${n.khoa}`;
-            const mo = moNhom[khoa] ?? (n.hienTai || con.length > 0);   // mặc định: đóng nhóm đã xong hết, trừ giai đoạn đang đứng
+            // mặc định: đóng nhóm đã xong hết, trừ giai đoạn đang đứng và nhóm có việc đang mở chi tiết (vừa tích xong việc đang sửa thì không bị giấu)
+            const mo = moNhom[khoa] ?? (n.hienTai || con.length > 0 || n.ds.some((v) => moViec[v.id]));
             return (
               <section key={khoa} className="rounded-lg border border-slate-200">
                 <div className="flex items-center gap-2 px-3 py-1.5">
@@ -197,13 +199,14 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
                   </button>
                   <ThanhTienDo xong={n.ds.length - con.length} tong={n.ds.length} nhan={`Tiến độ nhóm ${n.ten}`} lop="w-14 shrink-0 max-sm:hidden" />
                   {duocSua && con.length > 0 && (
-                    <button onClick={() => setXongHet({ ten: n.ten, ds: con })} disabled={dang} className="nut nut-phu !h-9 shrink-0 !px-2.5 text-xs">
-                      <CheckCheck className="size-4" aria-hidden />Xong hết</button>
+                    <button onClick={() => setXongHet({ ten: n.ten, ds: con })} disabled={dang} title={`Đánh dấu xong hết nhóm ${n.ten}`} className="nut nut-phu !h-9 shrink-0 !px-2.5 text-xs">
+                      <CheckCheck className="size-4" aria-hidden /><span className="max-sm:sr-only">Xong hết</span></button>
                   )}
                 </div>
                 {mo && (
                   <ul className="divide-y divide-slate-100 border-t border-slate-100 px-3">
-                    {n.ds.map((v) => <Viec key={v.id} v={v} duocSua={duocSua && !dang} nguoiDs={nguoiDs} toiId={toiId} luu={luu} xoa={setXoa} />)}
+                    {n.ds.map((v) => <Viec key={v.id} v={v} duocSua={duocSua && !dang} nguoiDs={nguoiDs} toiId={toiId} luu={luu} xoa={setXoa}
+                      mo={!!moViec[v.id]} doiMo={() => setMoViec((x) => ({ ...x, [v.id]: !x[v.id] }))} />)}
                   </ul>
                 )}
               </section>
