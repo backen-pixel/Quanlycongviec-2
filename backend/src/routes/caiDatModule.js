@@ -1,5 +1,5 @@
 /**
- * Cài đặt module (CRM dùng trước): nguồn lead, hạn xử lý theo giai đoạn (054), trường tự thêm (075), bộ nhãn (076). Giai đoạn vẫn đi qua /luong/module.
+ * Cài đặt module (CRM dùng trước): nguồn lead, hạn xử lý theo giai đoạn (054), trường tự thêm (075), bộ nhãn (076), người mặc định theo giai đoạn (120). Giai đoạn vẫn đi qua /luong/module.
  * Đọc: thành viên HST (RLS); ghi: RPC chỉ quản trị HST (hàm SQL kiểm). Ở đây chỉ kiểm hình dạng dữ liệu.
  */
 const express = require('express');
@@ -93,6 +93,29 @@ router.put('/nhan', async (req, res) => {
   const p = DsNhan.safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   const { error } = await req.db.rpc('luu_module_nhan', { p_module: p.data.module_id, p_ds: p.data.ds });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
+// ── Người mặc định theo giai đoạn (120), theo công ty: thẻ vào giai đoạn chưa có phụ trách thì giao người đầu, người còn lại tham gia ──
+router.get('/nguoi-mac-dinh', async (req, res) => {
+  const p = z.object({ module_id: Uuid, cong_ty_id: Uuid }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu module hoặc công ty' });
+  const { data, error } = await req.db.from('module_buoc_nguoi').select('buoc_id, nhan_vien_id, thu_tu, module_buoc!inner(module_id)')
+    .eq('cong_ty_id', p.data.cong_ty_id).eq('module_buoc.module_id', p.data.module_id).order('thu_tu');
+  if (error) return traLoi(res, error);
+  res.json(data.map(({ module_buoc: _, ...d }) => d));
+});
+
+const DsNguoiMacDinh = z.object({
+  module_id: Uuid,
+  cong_ty_id: Uuid,
+  ds: z.array(z.object({ buoc_id: Uuid, nguoi: z.array(Uuid).max(10, 'Tối đa 10 người mỗi giai đoạn') }).strict()).max(30),
+});
+router.put('/nguoi-mac-dinh', async (req, res) => {
+  const p = DsNguoiMacDinh.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('luu_nguoi_mac_dinh', { p_module: p.data.module_id, p_cong_ty: p.data.cong_ty_id, p_ds: p.data.ds });
   if (error) return traLoi(res, error);
   res.json({ ok: true });
 });

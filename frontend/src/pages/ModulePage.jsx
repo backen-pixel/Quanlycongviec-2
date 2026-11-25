@@ -5,7 +5,7 @@ import { CalendarClock, ChevronDown, ChevronUp, Columns3, Eye, EyeOff, LayoutDas
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { gioCuaLuc, homNay, ngayCuaLuc, ngayVN } from '../lib/dinhDang';
-import { ketThuc, MAU, NHOM_HAN, nhomHan, PIPELINE, tien, tienGon, UU_TIEN, useModules } from '../lib/module';
+import { MAU, NHOM_HAN, nhomHan, PIPELINE, tien, tienGon, UU_TIEN, useModules } from '../lib/module';
 import { BaoLoi, Nhan } from '../components/HuyHieu';
 import HopLoc from '../components/HopLoc';
 import { cheHienTai } from '../lib/phanHe';
@@ -13,6 +13,7 @@ import Kanban, { NguonLead, TheBanGhi } from '../components/module/Kanban';
 import ChiTietBanGhi from '../components/module/ChiTietBanGhi';
 import { useCongTyChon } from '../layouts/AppLayout';
 import TongQuan from '../components/module/TongQuan';
+import ThanhHangLoat from '../components/module/ThanhHangLoat';
 import ONgay from '../components/ONgay';
 import { OTruong, useTruong } from '../components/module/KhoiTruong';
 import { KENH } from '../components/mxh/kenh';
@@ -111,6 +112,7 @@ function TaoMoi({ module, congTyId, nguoiDs, toiId, coTien, dong, xong }) {
             <OTruong f={t} value={truong[t.id]} onDoi={(v) => setTruong((x) => ({ ...x, [t.id]: v }))} /></div>))}</div>}
         <label className="block"><span className="nhan-truong">Mô tả</span><textarea rows={3} maxLength={5000} value={f.mo_ta} onChange={doi('mo_ta')} className="o-nhap !h-auto py-2" /></label>
         <BaoLoi>{loi}</BaoLoi>
+      {tbLoat && <p role="status" className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800">{tbLoat}</p>}
         <div className="flex justify-end gap-2"><button type="button" onClick={dong} className="nut nut-phu">Huỷ</button>
           <button disabled={dang} className="nut nut-chinh">{dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Plus className="size-4" aria-hidden />}Tạo</button></div>
       </form>
@@ -134,7 +136,7 @@ export default function ModulePage() {
   const [tim, setTim] = useState('');
   const [tao, setTao] = useState(false);
   const [chon, setChon] = useState([]);          // id bản ghi đang chọn ở Danh sách (thao tác hàng loạt)
-  const [dangLoat, setDangLoat] = useState(false);
+  const [tbLoat, setTbLoat] = useState('');        // kết quả thao tác hàng loạt (120)
   const mo = tham.get('record');
   // ?company=<id>: mở thẻ của công ty khác (vd lead đã chuyển sang CRM công ty sở hữu) → đổi công ty đang chọn trước, nếu được vào
   const ctMuon = tham.get('company');
@@ -161,7 +163,7 @@ export default function ModulePage() {
   const dsCongTy = useCongTyChon();
   useEffect(() => { setLoc('tat_ca'); setMk(MK0); setTim(''); }, [ma]);
   useEffect(() => { setMk((m) => ({ ...m, khu_vuc: '', nguoi: '' })); }, [congTy?.id]);   // khu vực, người thuộc công ty cũ
-  useEffect(() => { setChon([]); }, [ma, loc, mk, tim, che, congTy?.id]);   // đổi công ty: bỏ chọn (không thao tác nhầm thẻ công ty cũ)
+  useEffect(() => { setChon([]); setTbLoat(''); }, [ma, loc, mk, tim, che, congTy?.id]);   // đổi công ty: bỏ chọn (không thao tác nhầm thẻ công ty cũ)
 
   const homnay = homNay();
   const dem = useMemo(() => {
@@ -244,14 +246,6 @@ export default function ModulePage() {
     setDs((x) => x.map((y) => (y.id === id ? { ...y, buoc_id: buocId } : y)));   // hiện ngay, lỗi thì tải lại
     try { await api.post(`/ban-ghi/${id}/chuyen-buoc`, { buoc_id: buocId, ly_do: ly }); setLoi(''); } catch (e) { setLoi(loiCua(e)); }
     tai();
-  }
-  // Gọi từng bản ghi qua API sẵn có; máy chủ vẫn kiểm quyền từng bản ghi, bản nào lỗi thì báo số lượng.
-  async function lamLoat(goi) {
-    setDangLoat(true);
-    const kq = await Promise.allSettled(chon.map(goi));
-    const hong = kq.filter((x) => x.status === 'rejected');
-    setLoi(hong.length ? `${hong.length}/${chon.length} bản ghi không đổi được: ${loiCua(hong[0].reason)}` : '');
-    setChon([]); setDangLoat(false); tai();
   }
   // Thao tác nhanh trên thẻ Kanban (sửa giá trị, bình luận): lỗi thì báo, xong thì tải lại.
   async function lamMot(goi) {
@@ -437,22 +431,8 @@ export default function ModulePage() {
               {!loc_.length && <p className="p-10 text-center text-[13px] text-slate-500">Không có bản ghi nào.</p>}
             </div>
           )}
-          {che === 'list' && chon.length > 0 && (
-            <div className="the sticky bottom-3 z-10 mt-3 flex flex-wrap items-center gap-2 px-4 py-2.5 shadow-lg" role="toolbar" aria-label="Thao tác hàng loạt">
-              <span className="text-[13px] font-semibold">Đã chọn <span className="so">{chon.length}</span></span>
-              <select value="" disabled={dangLoat} aria-label="Giao cho" className="o-nhap !h-9 !w-auto text-[13px]"
-                onChange={(e) => { const v = e.target.value; lamLoat((id) => api.patch(`/ban-ghi/${id}`, { phu_trach_id: v === '-' ? null : v })); }}>
-                <option value="" disabled>Giao cho…</option><option value="-">— Bỏ giao —</option>
-                {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}{n.id === toiId ? ' (tôi)' : ''}</option>)}</select>
-              {/* shortcut: chỉ chuyển sang giai đoạn đang mở; chốt/thua cần lý do nên vẫn làm từng thẻ */}
-              <select value="" disabled={dangLoat} aria-label="Chuyển giai đoạn" className="o-nhap !h-9 !w-auto text-[13px]"
-                onChange={(e) => { const v = e.target.value; lamLoat((id) => api.post(`/ban-ghi/${id}/chuyen-buoc`, { buoc_id: v })); }}>
-                <option value="" disabled>Chuyển giai đoạn…</option>
-                {module.buoc.filter((g) => !ketThuc(g)).map((g) => <option key={g.id} value={g.id}>{g.ten}</option>)}</select>
-              {dangLoat && <Loader2 className="size-4 animate-spin text-slate-400" aria-label="Đang lưu" />}
-              <button onClick={() => setChon([])} className="nut nut-phu ml-auto">Bỏ chọn</button>
-            </div>
-          )}
+          {che === 'list' && chon.length > 0 && <ThanhHangLoat chon={chon} nguoiDs={nguoiDs} buoc={module.buoc} toiId={toiId} boChon={() => setChon([])}
+            xong={({ tb, loi: l }) => { setTbLoat(tb); setLoi(l); setChon([]); tai(); }} />}
 
           {che === 'activity' && (
             <div className="flex gap-3 overflow-x-auto pb-3">
