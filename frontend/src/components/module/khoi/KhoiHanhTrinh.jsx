@@ -14,7 +14,7 @@ import { BaoLoi, Nhan } from '../../HuyHieu';
 import ONgay from '../../ONgay';
 import { TrangThai } from './KhoiChungTu';
 
-const tieuDe = 'flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-slate-500';
+import { TIEU_DE_KHOI as tieuDe } from '../Khoi';
 const CHANG = [['crm', 'CRM', Route], ['san_xuat', 'Sản xuất', Factory], ['ldvc', 'Lắp đặt', Truck]];
 const MAU_BUOC = { thang: 'xanh', huy: 'do', bat_dau: 'lam' };
 
@@ -46,7 +46,7 @@ function HanhTrinh({ the, dong, xong }) {
   const khac = [...new Map(d.the.filter((x) => !CHANG.some(([m]) => m === x.module_ma)).map((x) => [x.module_ma, [x.module_ma, x.module, Route]])).values()];
   const cot = [...CHANG, ...khac].map(([ma, ten, Icon]) => [ma, ten, Icon, ma === d.goc.module_ma ? [d.goc] : d.the.filter((x) => x.module_ma === ma)]);
   return (
-    <div className="the space-y-3 p-4">
+    <div className="the space-y-4 p-5">
       <h3 className={tieuDe}><Route className="size-3.5" aria-hidden />Hành trình deal</h3>
       <BaoLoi>{loi}</BaoLoi>
       <ol className="flex flex-col gap-2 md:flex-row md:items-stretch">
@@ -102,7 +102,7 @@ function PhatSinh({ the, module, xong }) {
   if (!d) return loi ? <BaoLoi>{loi}</BaoLoi> : null;
 
   return (
-    <div className="the space-y-3 p-4">
+    <div className="the space-y-4 p-5">
       <div className="flex items-center gap-2">
         <h3 className={clsx(tieuDe, 'flex-1')}><Receipt className="size-3.5" aria-hidden />Phát sinh ({d.ds.length})</h3>
         {q.xem_tien && d.tong_co_phi > 0 && <span className="so text-[13px] text-slate-500">Có phí: <b className="text-navy-900">{tienVN(d.tong_co_phi)}</b></span>}

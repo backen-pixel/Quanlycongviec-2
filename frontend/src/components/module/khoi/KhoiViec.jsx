@@ -7,7 +7,8 @@ import { homNay, ngayVN } from '../../../lib/dinhDang';
 import ONgay from '../../ONgay';
 import { BaoLoi, HopThoai } from '../../HuyHieu';
 
-const tieuDe = 'flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-slate-500';
+// giống TIEU_DE_KHOI trong ../Khoi (bản vẽ 02)
+const tieuDe = 'flex items-center gap-2 text-[17px] font-semibold text-slate-900 [&>svg]:size-[18px] [&>svg]:shrink-0 [&>svg]:text-slate-500';
 
 function Viec({ v, duocSua, nguoiDs, luu, xoa }) {
   const [mo, setMo] = useState(false);
@@ -87,7 +88,7 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi }) {
   const xong = ds?.filter((v) => v.xong).length || 0;
 
   return (
-    <div className="the space-y-3 p-4">
+    <div className="the space-y-4 p-5">
       <h3 className={tieuDe}><ListChecks className="size-3.5" aria-hidden />Việc{ds?.length ? ` (${xong}/${ds.length})` : ''}
         {dang && <Loader2 className="size-3.5 animate-spin text-accent-600" aria-hidden />}</h3>
       <BaoLoi>{loi}</BaoLoi>

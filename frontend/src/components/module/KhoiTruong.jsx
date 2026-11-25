@@ -77,7 +77,7 @@ export default function KhoiTruong({ id, module, giaTri, duocSua, goi }) {
   };
   const dangGan = boNhan.filter((n) => nhan.includes(n.id));
   return (
-    <div className="the space-y-3 p-4">
+    <div className="the space-y-4 p-5">
       {boNhan.length > 0 && (
         <div>
           <div className="mb-1.5 flex items-center gap-2">

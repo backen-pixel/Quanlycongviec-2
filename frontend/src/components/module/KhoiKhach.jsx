@@ -10,7 +10,7 @@ import { BaoLoi, HopThoai, Nhan } from '../HuyHieu';
 import { kenhCua } from '../mxh/kenh';
 
 export const NGUON = { facebook: 'Facebook', zalo: 'Zalo', nhap_tay: 'Nhập tay' };
-const tieuDe = 'flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-slate-500';
+import { TIEU_DE_KHOI, TIEU_DE_NHO as tieuDe } from './Khoi';
 // Khung trả lời của nền tảng, giờ (033: Facebook 24 giờ, Zalo 7 ngày). Hiện cho người dùng biết trước;
 // chặn thật vẫn là han_tra_loi trong DB lúc gửi.
 const KHUNG_GIO = { facebook: 24, zalo: 168 };
@@ -163,8 +163,8 @@ export function ChiaLead({ id, xong }) {
     try { await api.post(`/ban-ghi/${id}/chuyen-cong-ty`, { cong_ty_id: chon }); xong(); } catch (e) { setLoi(loiCua(e)); setDang(false); }
   }
   return (
-    <div className="the space-y-3 p-4">
-      <h3 className={tieuDe}><Send className="size-3.5" aria-hidden />Chia lead cho công ty</h3>
+    <div className="the space-y-4 p-5">
+      <h3 className={TIEU_DE_KHOI}><Send aria-hidden />Chia lead cho công ty</h3>
       <BaoLoi>{loi}</BaoLoi>
       {ds === null ? <div className="h-10 animate-pulse rounded-lg bg-slate-100" /> : !ds.length ? (
         <p className="text-[13px] text-slate-500">Chưa có công ty nào thuộc khối có CRM để nhận lead.</p>
@@ -216,8 +216,8 @@ export function KhoiHoiThoai({ id, lanTai }) {
   const KenhIcon = dau ? kenhCua(dau.kenh).Icon : null;
 
   return (
-    <div className="the p-4">
-      <h3 className={clsx(tieuDe, 'mb-3')}><MessagesSquare className="size-3.5" aria-hidden />Hội thoại với khách{ds?.length > 0 && ` (${ds.length})`}</h3>
+    <div className="the p-5">
+      <h3 className={clsx(TIEU_DE_KHOI, 'mb-4')}><MessagesSquare aria-hidden />Hội thoại với khách{ds?.length > 0 && ` (${ds.length})`}</h3>
       {dau && (
         <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg bg-slate-50 px-3 py-2 text-[12.5px] text-slate-600">
           <span className="flex min-w-0 items-center gap-1.5 font-semibold text-slate-700">
