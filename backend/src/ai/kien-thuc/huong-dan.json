@@ -27,7 +27,12 @@
     "/modules/:ma/dashboard": { "ten": "Tổng quan module (dashboard CRM)", "phan_he": "{ma}", "mo_ta": "Số liệu, phễu giai đoạn, nguồn lead, người phụ trách, quá hạn của module — CRM dùng trước", "quyen": "{ma}.xem" },
     "/modules/:ma/reports": { "ten": "Báo cáo module", "phan_he": "{ma}", "mo_ta": "Báo cáo theo nhân viên, khu vực, nguồn, thời gian trong một kỳ", "quyen": "{ma}.xem" },
     "/modules/:ma/kpi": { "ten": "KPI module", "phan_he": "{ma}", "mo_ta": "Bảng xếp hạng điểm KPI theo kỳ và scorecard tháng từng người; điểm tính từ chuyển giai đoạn theo quy tắc trong Cài đặt", "quyen": "{ma}.xem" },
-    "/modules/:ma/settings": { "ten": "Cài đặt module", "phan_he": "{ma}", "mo_ta": "Giai đoạn, nguồn lead, hạn xử lý của module — chỉ quản trị hệ sinh thái sửa", "quyen": "quan_tri_hst" }
+    "/modules/:ma/settings": { "ten": "Cài đặt module", "phan_he": "{ma}", "mo_ta": "Giai đoạn, nguồn lead, hạn xử lý của module — chỉ quản trị hệ sinh thái sửa", "quyen": "quan_tri_hst" },
+    "/modules/crm/quotes": { "ten": "Báo giá", "phan_he": "CRM", "mo_ta": "Danh sách báo giá của các thẻ CRM (số, phiên bản, khách, trạng thái, tổng tiền); lọc theo trạng thái, ngày; mở để in hoặc chuyển thành đơn", "quyen": "crm.xem_nhay_cam" },
+    "/modules/crm/orders": { "ten": "Đơn hàng", "phan_he": "CRM", "mo_ta": "Danh sách đơn hàng lập từ báo giá; đổi trạng thái, lập hoá đơn", "quyen": "crm.xem_nhay_cam" },
+    "/modules/crm/invoices": { "ten": "Hoá đơn", "phan_he": "CRM", "mo_ta": "Danh sách hoá đơn lập từ đơn hàng, số đã thu, còn nợ; ghi khoản thu", "quyen": "crm.xem_nhay_cam" },
+    "/modules/crm/debts": { "ten": "Công nợ", "phan_he": "CRM", "mo_ta": "Hoá đơn còn nợ: tổng còn phải thu, khách, hạn thanh toán", "quyen": "crm.xem_nhay_cam" },
+    "/modules/crm/docs/:id": { "ten": "Chứng từ bán hàng", "phan_he": "CRM", "mo_ta": "Một báo giá / đơn hàng / hoá đơn: dòng hàng, tổng tiền, in hoặc lưu PDF bằng trình duyệt, chuyển tiếp, khoản thu", "quyen": "crm.xem_nhay_cam" }
   },
   "viec": [
     { "ma": "xin_nghi_phep", "viec": "Gửi đơn xin nghỉ phép", "tu_khoa": ["xin nghỉ", "nghỉ phép", "đơn nghỉ", "xin phép", "nghỉ ốm", "nghỉ không lương"],
