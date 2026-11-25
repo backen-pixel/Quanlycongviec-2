@@ -51,7 +51,7 @@ export function TabTruong({ module, sua }) {
               <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                 <input value={t.ten} onChange={(e) => doi(i, { ten: e.target.value })} maxLength={60} aria-label={`Tên trường ${i + 1}`} className="o-nhap !h-9 min-w-0 flex-1 text-[13px]" placeholder="Loại lead" />
                 <select value={t.kieu} onChange={(e) => doi(i, { kieu: e.target.value })} disabled={!!t.id} aria-label={`Kiểu trường ${i + 1}`}
-                  title={t.id ? 'Trường đã lưu không đổi kiểu' : undefined} className="o-nhap !h-9 !w-32 text-[13px] disabled:bg-slate-50">
+                  title={t.id ? 'Trường đã lưu không đổi kiểu' : undefined} className="o-nhap !h-9 !w-32 text-[13px] disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500">
                   {Object.entries(KIEU_TRUONG).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
                 <label className="flex items-center gap-1.5 whitespace-nowrap"><input type="checkbox" checked={!!t.bat_buoc} onChange={(e) => doi(i, { bat_buoc: e.target.checked })} />Bắt buộc</label>
                 <NutDong i={i} ds={ds} setDs={setDs} ten={t.ten || 'trường'} />
