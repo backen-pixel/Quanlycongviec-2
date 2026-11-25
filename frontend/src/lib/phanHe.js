@@ -1,7 +1,7 @@
 import { useLocation } from 'react-router-dom';
 import {
   Boxes, CalendarCheck, CalendarDays, CalendarOff, ClipboardList, Factory, Handshake, History, Landmark, LogIn, Megaphone, Network, Package,
-  BarChart3, LayoutDashboard, Receipt, Settings, Share2, ShieldCheck, Store, Truck, UserPlus, Users, Wallet, Workflow,
+  BarChart3, FileText, LayoutDashboard, Receipt, ShoppingCart, Settings, Share2, ShieldCheck, Store, Truck, UserPlus, Users, Wallet, Workflow,
 } from 'lucide-react';
 import { useAuth } from './auth';
 import { useModules, useModulesNhieu } from './module';
@@ -100,6 +100,12 @@ export function usePhanHe() {
           { to: `/modules/${m.ma}`, nhan: m.ten, icon: ICON_MODULE[m.ma] || Boxes, end: true, chinh: true },
         ] },
         ...(m.ma === 'crm' ? [
+          { ten: 'Bán hàng', muc: [
+            { to: '/modules/crm/quotes', nhan: 'Báo giá', icon: FileText },
+            { to: '/modules/crm/orders', nhan: 'Đơn hàng', icon: ShoppingCart },
+            { to: '/modules/crm/invoices', nhan: 'Hoá đơn', icon: Receipt },
+            { to: '/modules/crm/debts', nhan: 'Công nợ', icon: Wallet },
+          ] },
           { ten: 'Danh mục', muc: [{ to: '/modules/crm/products', nhan: 'Hàng hoá', icon: Package }] },
           { ten: 'Báo cáo', muc: [{ to: `/modules/${m.ma}/reports`, nhan: 'Báo cáo', icon: BarChart3, chinh: true }] },
           { ten: 'Cài đặt', muc: [{ to: `/modules/${m.ma}/settings`, nhan: 'Cài đặt CRM', icon: Settings }] },

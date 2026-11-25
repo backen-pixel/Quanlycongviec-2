@@ -1,0 +1,103 @@
+/**
+ * Dòng hàng thẻ (085) + chứng từ bán hàng (086): báo giá → đơn → hoá đơn, đợt thanh toán, khoản thu, công nợ.
+ * Tiền là dữ liệu nhạy cảm: mọi quyền (xem_nhay_cam / sua / chot của thẻ) do hàm SQL quyết. Ở đây chỉ kiểm hình dạng.
+ */
+const express = require('express');
+const { z } = require('zod');
+const { traLoi } = require('../helpers/loiSupabase');
+
+const router = express.Router();
+const Uuid = z.string().uuid();
+const Ngay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ');
+const Tien = z.number().min(0).max(1e14);
+const loiDau = (p) => p.error?.issues[0]?.message || 'Dữ liệu không hợp lệ';
+const sai = (req) => Object.values(req.params).some((x) => !Uuid.safeParse(x).success);
+const khong = (res) => res.status(404).json({ loi: 'Không tìm thấy' });
+
+async function goi(res, ten, thamSo, ma = 200) {
+  const { data, error } = await res.req.db.rpc(ten, thamSo);
+  if (error) return traLoi(res, error);
+  res.status(ma).json(data ?? { ok: true });
+}
+
+// ── Theo thẻ ──
+const Dong = z.object({
+  hang_hoa_id: Uuid.nullish(),
+  ten: z.string().trim().max(255).nullish(),
+  don_vi: z.string().trim().max(30).nullish(),
+  so_luong: z.number().positive('Số lượng phải lớn hơn 0').max(1e10),
+  don_gia: Tien.nullish(),
+  chiet_khau: z.number().min(0).max(100, 'Chiết khấu 0–100%').optional(),
+  thue: z.number().min(0).max(100, 'Thuế 0–100%').optional(),
+}).strict().refine((d) => d.hang_hoa_id || d.ten, 'Mỗi dòng cần chọn hàng hoặc nhập tên');
+
+router.get('/ban-ghi/:id/dong', (req, res) => (sai(req) ? khong(res) : goi(res, 'ds_dong_ban_ghi', { p_ban_ghi: req.params.id })));
+
+router.put('/ban-ghi/:id/dong', (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = z.object({ ds: z.array(Dong).max(200, 'Tối đa 200 dòng hàng') }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  return goi(res, 'luu_dong_ban_ghi', { p_ban_ghi: req.params.id, p_ds: p.data.ds });
+});
+
+router.get('/ban-ghi/:id', (req, res) => (sai(req) ? khong(res) : goi(res, 'ds_chung_tu_ban_ghi', { p_ban_ghi: req.params.id })));
+
+router.post('/ban-ghi/:id/bao-gia', (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = z.object({ han: Ngay.nullish(), ghi_chu: z.string().max(2000).nullish() }).strict().safeParse(req.body || {});
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  return goi(res, 'tao_bao_gia', { p_ban_ghi: req.params.id, p_han: p.data.han ?? null, p_ghi_chu: p.data.ghi_chu ?? null }, 201);
+});
+
+const Dot = z.object({ id: Uuid.optional(), ten: z.string().trim().min(1, 'Nhập tên đợt').max(100),
+  so_tien: z.number().positive('Số tiền đợt phải lớn hơn 0').max(1e14), han: Ngay.nullish() }).strict();
+router.put('/ban-ghi/:id/dot', (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = z.object({ ds: z.array(Dot).max(20, 'Tối đa 20 đợt') }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  return goi(res, 'luu_dot_tt', { p_ban_ghi: req.params.id, p_ds: p.data.ds });
+});
+
+// ── Danh sách theo công ty (trang Báo giá / Đơn / Hoá đơn / Công nợ) ──
+const Loc = z.object({
+  cong_ty_id: Uuid, loai: z.enum(['bao_gia', 'don_hang', 'hoa_don']),
+  trang_thai: z.string().regex(/^[a-z_]{1,20}$/).optional(), tu: Ngay.optional(), den: Ngay.optional(),
+  tim: z.string().max(100).optional(), con_no: z.enum(['1', 'true']).optional(),
+});
+router.get('/', (req, res) => {
+  const p = Loc.safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { cong_ty_id, loai, con_no, ...loc } = p.data;
+  return goi(res, 'ds_chung_tu', { p_cong_ty: cong_ty_id, p_loai: loai, p_loc: { ...loc, ...(con_no && { con_no: true }) } });
+});
+
+// ── Một chứng từ ──
+router.get('/:id', (req, res) => (sai(req) ? khong(res) : goi(res, 'chi_tiet_chung_tu', { p_id: req.params.id })));
+
+router.post('/:id/chuyen', (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = z.object({ han: Ngay.nullish() }).strict().safeParse(req.body || {});
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  return goi(res, 'chuyen_chung_tu', { p_id: req.params.id, p_han: p.data.han ?? null }, 201);
+});
+
+router.patch('/:id', (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = z.object({ trang_thai: z.string().regex(/^[a-z_]{1,20}$/, 'Trạng thái không hợp lệ') }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  return goi(res, 'doi_trang_thai_chung_tu', { p_id: req.params.id, p_trang_thai: p.data.trang_thai });
+});
+
+router.post('/:id/thu', (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = z.object({
+    so_tien: z.number().positive('Số tiền thu phải lớn hơn 0').max(1e14), ngay: Ngay.optional(),
+    hinh_thuc: z.enum(['tien_mat', 'chuyen_khoan', 'khac']).optional(), dot_id: Uuid.nullish(), ghi_chu: z.string().max(1000).nullish(),
+  }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  return goi(res, 'ghi_khoan_thu', { p_hoa_don: req.params.id, p_du_lieu: p.data }, 201);
+});
+
+router.delete('/thu/:id', (req, res) => (sai(req) ? khong(res) : goi(res, 'xoa_khoan_thu', { p_id: req.params.id })));
+
+module.exports = router;
