@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { TabViecMau } from './TabViecMau';
 import clsx from 'clsx';
 import { ArrowDown, ArrowRight, ArrowUp, Info, Loader2, Pencil, Plus, X } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
@@ -133,6 +134,8 @@ export function TabGiaiDoan({ module, hst, sua }) {
         ? <SuaPipeline pipeline={pipeline} module={module} buoc={ds} dong={() => setHop(false)} xong={xong} />
         : <SuaModule hst={hst} module={{ ...module, buoc: ds }} dong={() => setHop(false)} xong={xong} />)}
       {tao && <TaoPipeline module={module} hst={hst} dong={() => setTao(false)} xong={(id) => { setTao(false); taiPl(); setPlId(id); }} />}
+      {/* bộ nhiệm vụ Lead / Deal theo công ty / khu vực — cùng chỗ với pipeline (như QLCV1 CRMTemplatesPage) */}
+      {module.chuc_nang?.viec && <TabViecMau module={module} sua={sua} />}
     </div>
   );
 }

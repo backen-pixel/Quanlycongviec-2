@@ -17,10 +17,20 @@ export const TU_DONG = { lead: 'Tự tạo khi có lead về', deal: 'Tự tạo
 /** Bộ nhiệm vụ (140 + 235): mẫu gắn giai đoạn theo mã chuẩn (dùng chung mọi pipeline khu vực), chia hai bộ Lead / Deal.
  *  Thẻ vào pipeline → sinh cả bộ một lần; việc của giai đoạn sau chờ tới khi thẻ vào giai đoạn đó mới có hạn và người làm.
  *  Hạn = số ngày kể từ lúc vào giai đoạn; người làm mặc định là người phụ trách thẻ hoặc một người cụ thể. Chỉ quản trị HST sửa.
- *  Dùng ở Cài đặt → Mẫu việc và hộp "Bộ nhiệm vụ" trong khối Việc của thẻ (boDau = bộ mở sẵn). */
-export function TabViecMau({ module, sua, boDau }) {
+ *  Dùng ở Cài đặt → Pipeline & nhiệm vụ và hộp "Bộ nhiệm vụ" trong khối Việc của thẻ (boDau = bộ mở sẵn). */
+export function TabViecMau({ module, sua, boDau, choDau }) {
   const { congTy } = useAuth();
-  const [buoc, , loiBuoc] = useDs('/cai-dat-module/han', module.id);
+  // 237: chỗ áp dụng — công ty / khu vực ('' = dùng chung / cả công ty). Giai đoạn lấy theo pipeline đang áp cho chỗ đó (như pipeline_cua 110).
+  const [ct, setCt] = useState(choDau?.cong_ty_id || '');
+  const [kv, setKv] = useState(choDau?.khu_vuc_id || '');
+  const [ctDs, setCtDs] = useState([]);
+  const [kvDs, setKvDs] = useState([]);
+  useEffect(() => { api.get('/luong/khoi', { params: { he_sinh_thai_id: congTy.he_sinh_thai_id } }).then((r) => setCtDs(r.data.cong_ty || [])).catch(() => {}); }, [congTy.he_sinh_thai_id]);
+  useEffect(() => { setKvDs([]); if (ct) api.get('/ban-ghi/khu-vuc', { params: { cong_ty_id: ct } }).then((r) => setKvDs(r.data)).catch(() => {}); }, [ct]);
+  const [plDs] = useDs('/cai-dat-module/pipeline', module.id);
+  const pl = plDs && ((kv && plDs.find((p) => p.cong_ty_id === ct && p.khu_vuc_id === kv))
+    || (ct && plDs.find((p) => p.cong_ty_id === ct && !p.khu_vuc_id)) || plDs.find((p) => !p.cong_ty_id));
+  const [buoc, , loiBuoc] = useDs('/cai-dat-module/han', module.id, pl?.cong_ty_id ? { pipeline_id: pl.id } : undefined);
   const [mau, , loiMau, taiMau] = useDs('/cai-dat-module/viec-mau', module.id);
   const [dsBo, , loiBo, taiBo] = useDs('/cai-dat-module/viec-bo', module.id);
   const taiLai = () => { taiMau(); taiBo(); };
@@ -51,7 +61,7 @@ export function TabViecMau({ module, sua, boDau }) {
   };
   const dat = (k, v) => setMo((m) => ({ ...m, [k]: v }));
   const luuBo = () => {
-    const body = { module_id: module.id, ten: suaBo.ten, mac_dinh: !!suaBo.mac_dinh, ...(!suaBo.id && { loai: suaBo.loai }) };
+    const body = { module_id: module.id, ten: suaBo.ten, mac_dinh: !!suaBo.mac_dinh, ...(!suaBo.id && { loai: suaBo.loai, cong_ty_id: ct || null, khu_vuc_id: kv || null }) };
     return goi(async () => {
       const r = await (suaBo.id ? api.put(`/cai-dat-module/viec-bo/${suaBo.id}`, body) : api.post('/cai-dat-module/viec-bo', body));
       setBoId(r.data.id);
@@ -69,8 +79,13 @@ export function TabViecMau({ module, sua, boDau }) {
     .forEach((b) => tatCa.push({ ma: b.ma_chuan, ten: `${b.ten} (cột thua / huỷ)`, bo: boCua(b.nhom) }));
   const nhom = chiaBo ? tatCa.filter((b) => !b.bo || b.bo === bo) : tatCa;
   const loaiHt = chiaBo ? bo : 'chung';
-  const boDs = dsBo.filter((x) => x.loai === loaiHt);
+  const cung = (x) => (x.cong_ty_id || '') === ct && (x.khu_vuc_id || '') === kv;
+  const boDs = dsBo.filter((x) => x.loai === loaiHt && cung(x));
   const boHt = boDs.find((x) => x.id === boId) || boDs.find((x) => x.mac_dinh) || boDs[0];
+  // bộ thẻ ở chỗ này thật sự nhận: khu vực > công ty > dùng chung (237 bo_tu_dong)
+  const tuDong = dsBo.filter((x) => x.loai === loaiHt && x.mac_dinh);
+  const apDung = (kv && tuDong.find((x) => x.cong_ty_id === ct && x.khu_vuc_id === kv)) || (ct && tuDong.find((x) => x.cong_ty_id === ct && !x.khu_vuc_id)) || tuDong.find((x) => !x.cong_ty_id);
+  const tenCho = (x) => (!x.cong_ty_id ? 'dùng chung' : x.khu_vuc_id ? 'của khu vực' : 'của công ty');
   const dem = (k) => dsBo.filter((x) => x.loai === k).length;
   return (
     // trong hộp thoại (boDau có giá trị) hộp đã có tiêu đề và khung → bỏ khung, tiêu đề lặp
@@ -79,6 +94,18 @@ export function TabViecMau({ module, sua, boDau }) {
         <p className="text-[13px] text-slate-500">Mỗi loại có thể có nhiều bộ. Bộ đánh dấu <b>tự động</b> được tạo ngay khi có lead về (bộ Lead) hoặc khi thẻ chuyển
           sang Deal (bộ Deal, dùng chung cho các giai đoạn Khách hàng); bộ khác gắn tay trên thẻ bằng "Gắn thêm bộ" trong khối Việc.
           Việc của giai đoạn sau ở trạng thái chờ — tới giai đoạn đó mới tính hạn và báo người làm. Mỗi mẫu sinh một lần mỗi thẻ.</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <label className="block"><span className="nhan-truong">Công ty</span>
+            <select value={ct} onChange={(e) => { setCt(e.target.value); setKv(''); setBoId(null); }} className="o-nhap">
+              <option value="">Dùng chung mọi công ty</option>
+              {ctDs.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>
+          <label className="block"><span className="nhan-truong">Khu vực</span>
+            <select value={kv} onChange={(e) => { setKv(e.target.value); setBoId(null); }} disabled={!ct} className="o-nhap">
+              <option value="">{ct ? 'Cả công ty' : '— chọn công ty trước —'}</option>
+              {kvDs.map((k) => <option key={k.id} value={k.id}>{k.ten}</option>)}</select></label>
+        </div>
+        <p className="text-xs text-slate-500">Giai đoạn theo pipeline: <b className="font-semibold text-slate-700">{pl ? (pl.cong_ty_id ? pl.ten : 'Mặc định') : '…'}</b>.
+          Thẻ nhận bộ tự động của khu vực, không có thì của công ty, không có nữa thì bộ dùng chung.</p>
         {chiaBo && (
           <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Bộ nhiệm vụ">
             {BO.map(([k, t]) => (
@@ -110,7 +137,9 @@ export function TabViecMau({ module, sua, boDau }) {
               <button onClick={() => setXoaBo(boHt)} className="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-rose-600" aria-label={`Xoá bộ ${boHt.ten}`} title="Xoá bộ"><Trash2 className="size-4" /></button>
             </>}
           </div>
-        ) : <p className="text-[13px] text-slate-500">Chưa có bộ nào cho loại này.{sua ? ' Bấm "Tạo bộ" để bắt đầu.' : ''}</p>}
+        ) : <p className="text-[13px] text-slate-500">Chưa có bộ nào ở chỗ này.{sua ? ' Bấm "Tạo bộ" để bắt đầu.' : ''}</p>}
+        {apDung && !cung(apDung) && !boDs.some((x) => x.mac_dinh) && (
+          <p className="text-[13px] text-slate-600">Thẻ ở chỗ này đang nhận bộ tự động <b>"{apDung.ten}"</b> ({tenCho(apDung)}). Tạo bộ tự động riêng ở đây để thay.</p>)}
       </div>
       <div className="space-y-3 px-5 pt-4"><BaoLoi>{loi}</BaoLoi><DaLuu tb={tb} /></div>
       {boHt && <ul className="divide-y divide-slate-100">

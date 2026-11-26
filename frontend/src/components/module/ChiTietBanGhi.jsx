@@ -360,7 +360,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                 </div>
                 {module.ma === 'marketing' && q.chot && !d.ket_thuc_luc && <ChiaLead id={id} xong={() => { tai(); daDoi(); }} />}
                 {module.chuc_nang?.viec && <div {...an('cong_viec')}>
-                  <KhoiViec id={id} duocSua={q.sua} nguoiDs={nguoiDs} doiNguoi={tai} giaiDoan={module.buoc} buocId={d.buoc_id} moduleId={module.id} />
+                  <KhoiViec id={id} duocSua={q.sua} nguoiDs={nguoiDs} doiNguoi={tai} giaiDoan={module.buoc} buocId={d.buoc_id} moduleId={module.id} congTyId={d.cong_ty_id} khuVucId={d.khu_vuc_id} />
                 </div>}
                 {/* Phát sinh (QLCV1 "shared workspace"): hành trình CRM → SX → Lắp đặt, phát sinh, việc giao chéo, lịch hẹn */}
                 <div {...an('phat_sinh')}>

@@ -198,7 +198,7 @@ router.post('/viec-mau', (req, res) => luuViecMau(req, res, null));
 router.get('/viec-bo', async (req, res) => {
   const m = Uuid.safeParse(req.query.module_id);
   if (!m.success) return res.status(400).json({ loi: 'Thiếu module' });
-  const { data, error } = await req.db.from('module_viec_bo').select('id, loai, ten, mac_dinh, thu_tu').eq('module_id', m.data).order('thu_tu');
+  const { data, error } = await req.db.from('module_viec_bo').select('id, loai, ten, mac_dinh, thu_tu, cong_ty_id, khu_vuc_id').eq('module_id', m.data).order('thu_tu');
   if (error) return traLoi(res, error);
   res.json(data);
 });
@@ -207,6 +207,8 @@ const ViecBo = z.object({
   ten: z.string().trim().min(1, 'Nhập tên bộ').max(120, 'Tên bộ tối đa 120 ký tự'),
   loai: z.enum(['lead', 'deal', 'chung'], { message: 'Loại bộ không hợp lệ' }).optional(),
   mac_dinh: z.boolean().optional(),
+  cong_ty_id: Uuid.nullable().optional(),   // 237: chỗ áp dụng (chỉ khi thêm); trống = dùng chung mọi công ty
+  khu_vuc_id: Uuid.nullable().optional(),
 }).strict();
 const luuViecBo = async (req, res, id) => {
   const p = ViecBo.safeParse(req.body);

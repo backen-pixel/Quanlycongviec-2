@@ -131,7 +131,7 @@ function Viec({ v, duocSua, nguoiDs, toiId, luu, xoa, mo, doiMo }) {
   );
 }
 
-export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = [], buocId, moduleId }) {
+export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = [], buocId, moduleId, congTyId, khuVucId }) {
   const { toi, laQuanTriHst } = useAuth();
   const toiId = toi?.nhan_vien?.id;
   const [boMo, setBoMo] = useState(false);   // hộp Bộ nhiệm vụ (235)
@@ -167,7 +167,9 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
   const nhomHt = giaiDoan.find((b) => b.id === buocId)?.nhom;
   const loaiHt = nhomHt === 'lead' ? 'lead' : nhomHt === 'deal' || nhomHt === 'khach' ? 'deal' : 'chung';
   const boDung = dsBo.filter((x) => daGan.includes(x.id));
-  const boChua = dsBo.filter((x) => x.loai === loaiHt && !daGan.includes(x.id));
+  // 237: chỉ bộ cùng chỗ hoặc rộng hơn chỗ của thẻ (dùng chung / công ty / khu vực)
+  const hopCho = (x) => !x.cong_ty_id || (x.cong_ty_id === congTyId && (!x.khu_vuc_id || x.khu_vuc_id === khuVucId));
+  const boChua = dsBo.filter((x) => x.loai === loaiHt && hopCho(x) && !daGan.includes(x.id));
   const xong = ds?.filter((v) => v.xong).length || 0;
   const quaHan = ds?.filter((v) => !v.xong && v.han && v.han < homNay()).length || 0;
   const nhom = ds?.length ? chiaNhom(ds, kieu, giaiDoan, buocId) : [];
@@ -262,7 +264,7 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
         <HopThoai tieuDe="Bộ nhiệm vụ" rong="max-w-3xl" dong={() => { setBoMo(false); tai(); }}
           moTa={laQuanTriHst() ? 'Sửa ở đây áp cho mọi thẻ của module từ nay; thẻ đang có bấm "Bù việc còn thiếu".' : 'Chỉ quản trị hệ sinh thái sửa được bộ nhiệm vụ.'}
           chan={<button onClick={() => { setBoMo(false); tai(); }} className="nut nut-chinh">Xong</button>}>
-          <TabViecMau module={{ id: moduleId }} sua={laQuanTriHst()}
+          <TabViecMau module={{ id: moduleId }} sua={laQuanTriHst()} choDau={{ cong_ty_id: congTyId, khu_vuc_id: khuVucId }}
             boDau={['deal', 'khach'].includes(giaiDoan.find((b) => b.id === buocId)?.nhom) ? 'deal' : 'lead'} />
         </HopThoai>
       )}
