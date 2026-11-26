@@ -22,9 +22,9 @@ const TAT_CA = { id: 'tat_ca', ho_ten: 'Tất cả' };
 const luc = gioNgayVN;
 const boDau = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
 
-const khoaNhap = (id) => `nhap-binh-luan:${id}`;
-const docNhap = (id) => { try { return localStorage.getItem(khoaNhap(id)) || ''; } catch { return ''; } };
-const ghiNhap = (id, v) => { try { if (v) localStorage.setItem(khoaNhap(id), v); else localStorage.removeItem(khoaNhap(id)); } catch { /* chế độ riêng tư */ } };
+// khoá nháp = `nhap-binh-luan:<nhân viên>:<thẻ>` — theo người, để máy dùng chung không lộ nháp của người đăng nhập trước
+const docNhap = (khoa) => { try { return localStorage.getItem(khoa) || ''; } catch { return ''; } };
+const ghiNhap = (khoa, v) => { try { if (v) localStorage.setItem(khoa, v); else localStorage.removeItem(khoa); } catch { /* chế độ riêng tư */ } };
 
 /** Biểu thức bắt link http(s) và @tên (tên dài xét trước để "@Nguyễn Văn An" không dừng ở "@Nguyễn Văn"). */
 function reNoiDung(dsTen) {
@@ -103,7 +103,7 @@ function DongThoiGian({ ds, re, link, sua, datSua, luuSua, hoiXoa, dang }) {
               ) : (
                 <div className="mt-1 rounded-lg bg-slate-50 px-3 py-2">
                   <p className="whitespace-pre-wrap break-words"><NoiDung chu={x.noi_dung} re={re} /></p>
-                  {x.ket_qua && <p className="mt-1 text-slate-600"><span className="font-semibold">Kết quả:</span> {x.ket_qua}</p>}
+                  {x.ket_qua && <p className="mt-1 break-words text-slate-600"><span className="font-semibold">Kết quả:</span> {x.ket_qua}</p>}
                   <TepDinhKem ds={x.tep} link={link} />
                 </div>
               ))}
@@ -125,7 +125,9 @@ function DongThoiGian({ ds, re, link, sua, datSua, luuSua, hoiXoa, dang }) {
 /** ds = dong_thoi_gian của chi_tiet_ban_ghi; nguoiDs = đồng nghiệp (để tô @tên); duocTep = có quyền sửa thẻ (tải tệp cần quyền này);
  *  goi(fn) → true khi xong và thẻ đã tải lại. Gắn kèm key={id} để đổi thẻ là đổi nháp. */
 export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang }) {
-  const [bl, setBl] = useState(() => docNhap(id));
+  const { congTy, toi } = useAuth();
+  const khoaNhap = `nhap-binh-luan:${toi?.nhan_vien?.id}:${id}`;
+  const [bl, setBl] = useState(() => docNhap(khoaNhap));
   const [loai, setLoai] = useState('ghi_chu');
   const [ketQua, setKetQua] = useState('');
   const [tep, setTep] = useState([]);        // tệp đã tải lên thẻ, chờ gắn vào bình luận: { id, ten }
@@ -140,11 +142,10 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang }) {
   const [goiY, setGoiY] = useState(null); // chữ đang gõ sau "@"
   const oBl = useRef(null);
   const oTep = useRef(null);
-  const { congTy } = useAuth();
   const aiSan = useTinhTrangAi(congTy?.id)?.san_sang;
   const [ai, setAi] = useState({}); // { dang: 'tom_tat' | 'binh_luan', tom_tat, loi }
 
-  const datBl = (v) => { setBl(v); ghiNhap(id, v); };
+  const datBl = (v) => { setBl(v); ghiNhap(khoaNhap, v); };
   // AI viết hộ: chỉ trả chữ — tóm tắt hiện trong khung, bình luận điền vào ô để người dùng sửa rồi tự bấm gửi
   async function vietAi(kieu) {
     setAi((x) => ({ ...x, dang: kieu, loi: '' }));
@@ -186,6 +187,7 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang }) {
 
   // Tệp đi qua khối Tệp sẵn có: tải lên kho "ban_ghi/<thẻ>/…", ghi dòng bằng POST /ban-ghi/:id/tep, giữ id để gửi kèm bình luận
   async function taiLen(files) {
+    if (dangTai) { setLoiTep('Đang tải tệp khác lên — chờ xong rồi dán lại.'); return; } // nút bị khoá nhưng dán vẫn tới đây
     setLoiTep('');
     if (tep.length + files.length > TEP_TOI_DA) { setLoiTep(`Mỗi bình luận tối đa ${TEP_TOI_DA} tệp`); return; }
     const sb = await layClient();
@@ -202,6 +204,7 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang }) {
 
   const guiBl = async (e) => {
     e.preventDefault();
+    if (dang || dangTai) return;   // Ctrl+Enter không qua nút Gửi đang khoá: chặn gửi đôi và gửi khi tệp chưa tải xong
     const noiDung = bl.trim() || tep.map((t) => t.ten).join(', ');   // chỉ gửi tệp thì lấy tên tệp làm nội dung
     if (!noiDung) return;
     // nháp khôi phục có sẵn "@tên" mà chưa gõ @ lần nào trong phiên này → vẫn phải tra id người được nhắc
@@ -213,6 +216,7 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang }) {
   };
   const luuSua = async (e) => {
     e.preventDefault();
+    if (dang || !sua.noi_dung.trim()) return;
     if (await goi(() => api.patch(`/ban-ghi/${id}/binh-luan/${sua.id}`, { noi_dung: sua.noi_dung, ket_qua: sua.ket_qua.trim() || null }))) setSua(null);
   };
   const xacNhanXoa = async () => { await goi(() => api.delete(`/ban-ghi/${id}/binh-luan/${xoa.id}`)); setXoa(null); };
@@ -239,7 +243,7 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang }) {
         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Loại hoạt động">
           {Object.entries(LOAI_HD).map(([k, [ten, Icon]]) => (
             <button key={k} type="button" role="radio" aria-checked={loai === k} onClick={() => setLoai(k)}
-              className={clsx('flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition',
+              className={clsx('flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition lg:min-h-9',
                 loai === k ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900')}>
               <Icon className="size-3.5" aria-hidden />{ten}</button>))}
         </div>
@@ -251,7 +255,8 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang }) {
               if (e.key === 'Escape' && goiY !== null) { e.stopPropagation(); setGoiY(null); return; }
               if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form.requestSubmit();
             }}
-            onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length && duocTep) { e.preventDefault(); taiLen(f); } }}
+            // chép ô từ Excel / Word: bảng tạm có cả chữ lẫn ảnh chụp vùng chép → có chữ thì để dán chữ như thường
+            onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length && duocTep && !e.clipboardData.getData('text/plain')) { e.preventDefault(); taiLen(f); } }}
             onBlur={() => setGoiY(null)}
             className="o-nhap !h-auto py-2" aria-label="Bình luận" />
           {goiYDs.length > 0 && (
@@ -275,7 +280,7 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang }) {
             {tep.map((t) => (
               <li key={t.id} className="flex max-w-full items-center gap-1 rounded-lg bg-slate-100 py-1 pl-2.5 pr-1 text-xs font-medium text-slate-700">
                 <Paperclip className="size-3.5 shrink-0 text-slate-500" aria-hidden /><span className="truncate">{t.ten}</span>
-                <button type="button" onClick={() => setTep((x) => x.filter((y) => y.id !== t.id))} className="rounded p-1 text-slate-500 hover:bg-slate-200"
+                <button type="button" onClick={() => setTep((x) => x.filter((y) => y.id !== t.id))} className="rounded p-2 text-slate-500 hover:bg-slate-200 lg:p-1"
                   aria-label={`Bỏ ${t.ten} khỏi bình luận`} title="Bỏ khỏi bình luận — tệp vẫn nằm ở khối Tệp của thẻ"><X className="size-3.5" /></button>
               </li>))}
           </ul>)}
@@ -297,7 +302,7 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang }) {
       <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Xem dòng thời gian">
         {[['binh_luan', 'Bình luận'], ['thay_doi', 'Thay đổi']].map(([k, t]) => (
           <button key={k} type="button" aria-pressed={loc === k} onClick={() => setLoc(loc === k ? null : k)}
-            className={clsx('min-h-9 rounded-full border px-3 text-xs font-semibold transition',
+            className={clsx('min-h-10 rounded-full border px-3 text-xs font-semibold transition lg:min-h-9',
               loc === k ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900')}>
             {t} <span className="so font-medium opacity-70">{ds.filter((x) => (x.loai === 'binh_luan') === (k === 'binh_luan')).length}</span></button>))}
       </div>
@@ -305,7 +310,7 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang }) {
         ? <DongThoiGian ds={dsLoc} re={re} link={link} sua={sua} datSua={setSua} luuSua={luuSua} hoiXoa={setXoa} dang={dang} />
         : <p className="py-10 text-center text-[13px] text-slate-500">{loc === 'binh_luan' ? 'Chưa có bình luận nào. Viết bình luận đầu tiên ở ô phía trên.' : 'Chưa có thay đổi nào được ghi lại.'}</p>}
       {xoa && (
-        <HopThoai tieuDe="Xoá bình luận?" moTa={xoa.noi_dung.length > 120 ? `${xoa.noi_dung.slice(0, 120)}…` : xoa.noi_dung} dong={() => setXoa(null)}
+        <HopThoai tieuDe="Xoá bình luận?" moTa={<span className="break-words">{xoa.noi_dung.length > 120 ? `${xoa.noi_dung.slice(0, 120)}…` : xoa.noi_dung}</span>} dong={() => setXoa(null)}
           chan={<><button onClick={() => setXoa(null)} className="nut nut-phu">Huỷ</button>
             <button onClick={xacNhanXoa} disabled={dang} className="nut nut-huy">{dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Trash2 className="size-4" aria-hidden />}Xoá bình luận</button></>}>
           <p className="text-[13px] text-slate-600">Bình luận bị xoá hẳn, không khôi phục được.{xoa.tep?.length > 0 && ' Tệp đính kèm vẫn nằm ở khối Tệp của thẻ.'}</p>

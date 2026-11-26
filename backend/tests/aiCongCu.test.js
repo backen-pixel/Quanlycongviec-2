@@ -26,7 +26,9 @@ test('viec_dang_mo: bỏ giá trị tiền và mã nội bộ, che SĐT trong b�
     cong_ty_id: 'ct1', so: 7, tieu_de: 'Tủ bếp chị Lan', mo_ta: 'Gọi 0912345678', gia_tri: 150000000, phu_trach: 'An', han_chot: '2026-12-01',
     nguoi: [{ id: 'n1', ho_ten: 'Bình', vai: 'tham_gia' }], quyen: { sua: true, chuyen_buoc: false, xem_tien: true },
     lien_ket: [{ id: 'x', module_ma: 'sx', mo_duoc: true, chieu: 'di', module: 'Sản xuất', buoc: 'Cắt' }],
-    cho_duyet: [{ id: 'y', trang_thai: 'cho' }], dong_thoi_gian: [{ loai: 'binh_luan', noi_dung: 'sđt khách 0987 654 321' }],
+    cho_duyet: [{ id: 'y', trang_thai: 'cho' }],
+    dong_thoi_gian: [{ loai: 'binh_luan', noi_dung: 'sđt khách 0987 654 321', id: 'bl-ma-noi-bo', cua_toi: true, loai_hd: 'goi_dien', ket_qua: 'Hẹn đo',
+      tep: [{ id: 'tep-ma-noi-bo', ten: 'ban-ve.pdf', duong: 'b1/kho/ban-ve.pdf', loai: 'application/pdf' }] }],
   };
   const chuoi = { select: () => chuoi, eq: () => chuoi, in: () => chuoi,
     limit: async () => ({ data: [{ id: 'b1', so: 7, phu_trach_id: null, module: { ten: 'CRM', ma: 'crm' }, buoc: { ten: 'Báo giá' } }] }) };
@@ -35,6 +37,8 @@ test('viec_dang_mo: bỏ giá trị tiền và mã nội bộ, che SĐT trong b�
   const ra = await THEO_TEN.viec_dang_mo.chay({ db, banGhiId: 'b1', congTyId: 'ct1' }, {});
   assert.ok(!ra.includes('150000000') && !ra.includes('gia_tri') && !ra.includes('xem_tien'), 'không lộ tiền');
   assert.ok(!ra.includes('0912345678') && !ra.includes('0987 654 321') && ra.includes('[SĐT]'));
+  assert.ok(!ra.includes('ma-noi-bo') && !ra.includes('b1/kho') && !ra.includes('cua_toi'), 'dòng bình luận (226) không mang id / đường kho');
+  assert.ok(ra.includes('"tep":["ban-ve.pdf"]') && ra.includes('"loai_hd":"goi_dien"') && ra.includes('Hẹn đo'), 'giữ tên tệp, loại hoạt động, kết quả');
   assert.ok(ra.includes('"giai_doan":"Báo giá"') && ra.includes('"link":"/modules/crm?record=b1"'));
   assert.match(await THEO_TEN.viec_dang_mo.chay({ db }, {}), /không mở việc nào/);
 });

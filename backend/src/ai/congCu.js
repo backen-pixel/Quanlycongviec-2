@@ -59,7 +59,8 @@ async function docViec(ctx, id) {
       quyen_cua_nguoi_hoi: { sua: d.quyen.sua, chuyen_giai_doan: d.quyen.chuyen_buoc },
       quy_trinh: d.lien_ket.map(({ id: _i, module_ma: _m, mo_duoc: _o, ...x }) => x),
       cho_duyet: d.cho_duyet.map(({ id: _i, ...x }) => x),
-      dong_thoi_gian: d.dong_thoi_gian.slice(0, 30),
+      // 226: dòng bình luận có thêm id, cua_toi, tep { id, duong… } — mô hình chỉ cần tên tệp
+      dong_thoi_gian: d.dong_thoi_gian.slice(0, 30).map(({ id: _i, cua_toi: _c, tep, ...x }) => (tep?.length ? { ...x, tep: tep.map((t) => t.ten) } : x)),
     },
   };
 }
