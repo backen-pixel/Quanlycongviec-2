@@ -8,7 +8,7 @@ import clsx from 'clsx';
 import { CheckCircle2, Download, Layers, MapPin, Megaphone, Percent, UserPlus, Users, XCircle } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { tienGon, useModules } from '../lib/module';
+import { tienGon, useCongTyCoModule, useModules } from '../lib/module';
 import { BaoLoi, DauTrang, Nhan, TheSo } from '../components/HuyHieu';
 import { CotNgang, CotNgay } from '../components/BieuDoCot';
 import { Khoi } from '../components/module/Khoi';
@@ -48,12 +48,14 @@ export default function ModuleBaoCao() {
     return () => { bo = true; };
   }, [congTy?.id, module?.id, ky.tu, ky.den, kyHopLe, man]);
 
+  const ctCoModule = useCongTyCoModule(module?.id);
   if (dsModule && !module) return <Navigate to="/dashboard" replace />;
   if (!module) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
   if (!coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem module {module.ten}.</BaoLoi></div>;
 
   // công ty cùng HST mà người xem được xem module — trên 1 thì có màn Tổng quan tổ chức và lọc công ty ở Rủi ro
-  const dsCongTy = (toi?.cong_ty || []).filter((c) => c.he_sinh_thai_id === congTy.he_sinh_thai_id && coQuyen(`${ma}.xem`, c.id));
+  const dsCongTy = (toi?.cong_ty || []).filter((c) => c.he_sinh_thai_id === congTy.he_sinh_thai_id && coQuyen(`${ma}.xem`, c.id)
+    && (!ctCoModule || ctCoModule.some((x) => x.id === c.id)));
   const dsMan = MAN.filter(([k]) => k !== 'to_chuc' || dsCongTy.length > 1);
   const [, , , nhanDau] = TAB.find(([k]) => k === tab);
   const ds = d ? (d[tab] || []).map((x) => (tab === 'theo_nguon' ? { ...x, ten: tenNguon(x.ten) } : x)) : [];

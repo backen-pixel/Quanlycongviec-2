@@ -6,7 +6,7 @@ import api, { loiCua } from '../../../lib/api';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import SuaModule from '../../luong/SuaModule';
 import SuaPipeline from './SuaPipeline';
-import { PIPELINE, TEN_PIPELINE } from '../../../lib/module';
+import { PIPELINE, TEN_PIPELINE, useCongTyCoModule } from '../../../lib/module';
 import { LOAI_BUOC } from '../../luong/mau';
 
 const MAU_LOAI = { bat_dau: 'lam', thuong: 'xam', thang: 'xanh', huy: 'do' };
@@ -32,12 +32,11 @@ const tenPipeline = (p) => (!p.cong_ty_id ? 'Mặc định — cả hệ sinh th
 
 /** Tạo pipeline cho công ty / khu vực (110): máy chủ chép pipeline đang áp cho chỗ đó (giữ mã chuẩn), thẻ đang ở đó sang bước cùng mã. */
 function TaoPipeline({ module, hst, dong, xong }) {
-  const [ctDs, setCtDs] = useState([]);
+  const ctDs = useCongTyCoModule(module.id) || [];   // chỉ công ty đã bật module
   const [kvDs, setKvDs] = useState([]);
   const [f, setF] = useState({ cong_ty_id: '', khu_vuc_id: '', ten: '' });
   const [loi, setLoi] = useState('');
   const [dangGui, setDangGui] = useState(false);
-  useEffect(() => { api.get('/luong/khoi', { params: { he_sinh_thai_id: hst } }).then((r) => setCtDs(r.data.cong_ty)).catch((e) => setLoi(loiCua(e))); }, [hst]);
   useEffect(() => {
     setKvDs([]);
     if (f.cong_ty_id) api.get('/ban-ghi/khu-vuc', { params: { cong_ty_id: f.cong_ty_id } }).then((r) => setKvDs(r.data)).catch(() => {});

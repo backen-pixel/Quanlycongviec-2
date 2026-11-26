@@ -44,6 +44,15 @@ router.get('/han', async (req, res) => {
 });
 
 // ── Pipeline theo công ty / khu vực (110): danh sách; tạo = chép pipeline đang áp cho chỗ đó; sửa giai đoạn của một pipeline ──
+// Công ty đã bật module (cong_ty_module) — chỉ những công ty này hiện ở bộ lọc / chọn công ty của module (CRM, Xưởng…)
+router.get('/cong-ty', async (req, res) => {
+  const m = Uuid.safeParse(req.query.module_id);
+  if (!m.success) return res.status(400).json({ loi: 'Thiếu module' });
+  const { data, error } = await req.db.from('cong_ty_module').select('cong_ty:cong_ty!inner(id, ten)').eq('module_id', m.data);
+  if (error) return traLoi(res, error);
+  res.json(data.map((x) => x.cong_ty).sort((a, b) => a.ten.localeCompare(b.ten, 'vi')));
+});
+
 router.get('/pipeline', async (req, res) => {
   const m = Uuid.safeParse(req.query.module_id);
   if (!m.success) return res.status(400).json({ loi: 'Thiếu module' });
