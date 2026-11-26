@@ -49,7 +49,8 @@ begin
     'cong_ty', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'ten', c.ten) order by c.ten), '[]') from public.cong_ty c
                 where c.he_sinh_thai_id = k.he_sinh_thai_id and c.loai = 'cong_ty' and c.dang_hoat_dong),
     'nguoi', (select coalesce(jsonb_agg(jsonb_build_object('id', nv.id, 'ho_ten', nv.ho_ten) order by nv.ho_ten), '[]') from public.nhan_vien nv
-              where nv.he_sinh_thai_id = k.he_sinh_thai_id and public.la_thanh_vien_dang_lam(nv.id, coalesce(v_ct, k.cong_ty_id))),
+              where nv.he_sinh_thai_id = k.he_sinh_thai_id and public.la_thanh_vien_dang_lam(nv.id, coalesce(v_ct, k.cong_ty_id))
+                and (v_ct is null or v_ct = k.cong_ty_id or public.co_quyen_tren_nv_tai(nv.id, v_ct, 'nhan_vien.xem'))),   -- PR #26 Codex v1: công ty đích khác — từng người phải nằm trong phạm vi nhan_vien.xem của người gọi
     'khu_vuc', (select coalesce(jsonb_agg(jsonb_build_object('id', kv.id, 'ten', kv.ten) order by kv.ten), '[]') from public.khu_vuc kv
                 where kv.cong_ty_id = v_ct and kv.dang_hoat_dong));
 end $$;
