@@ -2,7 +2,7 @@
 const express = require('express');
 const { z } = require('zod');
 const { traLoi } = require('../helpers/loiSupabase');
-const { traMangCoTran } = require('../helpers/danhSach');
+const { traMangCoTran, catCoTran } = require('../helpers/danhSach');
 
 const router = express.Router();
 const Uuid = z.string().uuid();
@@ -70,7 +70,12 @@ router.get('/', async (req, res) => {
   // 195: chi_mo=1 → { ds, so_an }: bỏ thẻ đã kết thúc trước tháng này (trừ pipeline Khách); không có → mảng mọi thẻ như cũ
   const { data, error } = await req.db.rpc('ds_ban_ghi', { p_cong_ty: p.data.cong_ty_id, p_module: p.data.module_id, ...(p.data.chi_mo && { p_chi_mo: true }) });
   if (error) return traLoi(res, error);
-  res.json(data);
+  // 369: ds_ban_ghi trả tối đa trần + 1 thẻ (362). Không chi_mo → mảng; có chi_mo → { ds, so_an }: cắt ds, báo qua header như mảng
+  if (Array.isArray(data)) return traMangCoTran(res, data, TRAN_DS_BAN_GHI);
+  const { du_lieu, da_cat } = catCoTran(data.ds, TRAN_DS_BAN_GHI);
+  res.set('X-Tran-Dong', String(TRAN_DS_BAN_GHI));
+  if (da_cat) res.set('X-Da-Cat', '1');
+  res.json({ ...data, ds: du_lieu });
 });
 
 // Tổng quan module (047, 052): số liệu, phễu theo giai đoạn, nguồn, người phụ trách, quá hạn — chỉ thẻ người xem thấy.

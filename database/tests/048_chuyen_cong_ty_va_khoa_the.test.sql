@@ -176,8 +176,9 @@ do $$ declare v_id uuid; begin
   insert into t values ('bg', v_id);
   perform public.dat_nguoi_ban_ghi(v_id, array['20000000-0000-0000-0000-000000034a14'::uuid]);
   insert into t select 'b2', id from public.module_buoc where module_id = (select v from t where k = 'crm') and thu_tu = 2;
-  insert into t select 'thang', id from public.module_buoc where module_id = (select v from t where k = 'crm') and loai = 'thang';
-  insert into t select 'huy', id from public.module_buoc where module_id = (select v from t where k = 'crm') and loai = 'huy';
+  -- 369: module CRM của #22 (056) có 1 pipeline 9 cột Lead→Deal→Khách (nhiều cột thắng / huỷ) → lấy cột thắng cuối không tự chuyển tiếp, và cột huỷ đầu
+  insert into t select 'thang', id from public.module_buoc where module_id = (select v from t where k = 'crm') and loai = 'thang' and chuyen_sang is null order by thu_tu limit 1;
+  insert into t select 'huy', id from public.module_buoc where module_id = (select v from t where k = 'crm') and loai = 'huy' order by thu_tu limit 1;
 end $$;
 reset role;
 

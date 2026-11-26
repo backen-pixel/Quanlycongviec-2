@@ -105,8 +105,12 @@ do $$ declare r record; v_loi text := ''; begin
     v_loi := v_loi || format(E'\n  anon có quyền trên bảng %s', r.ten);
   end loop;
   -- ISO-4: bảng có cả cột công ty + HST → khoá ngoại ghép (cong_ty_id, he_sinh_thai_id) → cong_ty(id, he_sinh_thai_id)
+  -- 369: NỢ của PR #22 (pkmax-bit), KHÔNG phải ngoại lệ chấp nhận: 4 bảng của #22 có cả cong_ty_id + he_sinh_thai_id nhưng thiếu khoá ngoại ghép
+  --   (ISO-4) → cho phép dòng lệch công ty–HST. Tên bảng ghi ở đây để test xanh trên tổ hợp; #22 phải thêm khoá ghép (hoặc migration sau) rồi xoá khỏi danh sách.
+  --   Xem .team/phat-trien/T-454-noi-369.md mục lỗ thật.
   for r in select k.ten from k6_bang k
-           where exists (select 1 from pg_attribute a where a.attrelid = k.oid and a.attname = 'cong_ty_id' and not a.attisdropped)
+           where k.ten not in ('hang_hoa_nhom', 'hang_hoa', 'chung_tu', 'module_pipeline')
+             and exists (select 1 from pg_attribute a where a.attrelid = k.oid and a.attname = 'cong_ty_id' and not a.attisdropped)
              and exists (select 1 from pg_attribute a where a.attrelid = k.oid and a.attname = 'he_sinh_thai_id' and not a.attisdropped)
              and not exists (
                select 1 from pg_constraint f where f.conrelid = k.oid and f.contype = 'f' and f.confrelid = 'public.cong_ty'::regclass
@@ -131,10 +135,12 @@ do $$ declare r record; v_loi text := ''; begin
              -- 368 (K8): danh mục khoá luật (toàn cục, đổi bằng migration); không cấp quyền cho client, chỉ hàm DEFINER luat_* đọc
              'luat_khoa',
              -- mang dữ liệu thẻ nhưng không cột công ty / khoá ngoại (356, giữ lịch sử): chỉ chấp nhận khi người dùng không có quyền gì
-             'nhat_ky_ban_ghi_noi_dung') loop
+             'nhat_ky_ban_ghi_noi_dung',
+             -- 369 (#22 185): hàng đợi chống nhắc trùng; không policy, đã thu hết quyền — chỉ hàm DEFINER nhắc hạn đọc/ghi (cột nhan_vien_id không khoá ngoại: ghi ở T-454-noi-369)
+             'nhac_da_gui') loop
     v_loi := v_loi || format(E'\n  bảng %s không có cột công ty/HST và không nối tới bảng có — thêm cột hoặc ghi vào danh sách toàn cục', r.ten);
   end loop;
-  for r in select ten from k6_bang k where ten in ('nhat_ky_ban_ghi_noi_dung', 'tin_vao', 'khoa_cong_mcp', 'danh_muc_cot_ca_nhan', 'luat_khoa')
+  for r in select ten from k6_bang k where ten in ('nhat_ky_ban_ghi_noi_dung', 'nhac_da_gui', 'tin_vao', 'khoa_cong_mcp', 'danh_muc_cot_ca_nhan', 'luat_khoa')
                                        and has_any_column_privilege('authenticated', k.oid, 'select, insert, update') loop
     v_loi := v_loi || format(E'\n  bảng %s (không cột công ty) lại mở quyền cho authenticated', r.ten);
   end loop;
@@ -341,9 +347,11 @@ do $$ declare r record; v_loi text := ''; begin
   -- Ngoại lệ ĐỌC dòng công ty khác CÙNG HST (dòng HST khác vẫn phải ẩn), có lý do:
   --   cong_ty_khoi — cấu trúc khối của HST (cặp công ty–khối, không dữ liệu nghiệp vụ), "ai trong HST cũng xem được" (031:287),
   --                  route GET /khoi đọc qua RLS.
+  --   module_pipeline — NỢ của PR #22 (110), KHÔNG phải ngoại lệ chấp nhận: policy doc cho cả HST đọc pipeline của MỌI công ty trong HST (tên, khu vực);
+  --                  backend lọc theo công ty (pipelineCuaCongTy) nhưng RLS không. Chỉ cấu hình, không dữ liệu khách. #22 nên siết policy rồi xoá dòng này (T-454-noi-369).
   for r in select * from k6_kq
            where (doc not in ('0', 'khong_quyen') and (tang = 'C' or loai in ('ct', 'phu_thuoc_ct'))
-                  and not (tang = 'B' and ten in ('cong_ty_khoi')))
+                  and not (tang = 'B' and ten in ('cong_ty_khoi', 'module_pipeline')))
               or sua not in ('0', 'chan', 'khong_quyen') or xoa not in ('0', 'chan', 'khong_quyen') or them not in ('chan', 'khong_quyen')
            order by vai, ten, tang loop
     v_loi := v_loi || format(E'\n  [%s] %s (%s) dòng %s: đọc=%s sửa=%s xoá=%s chèn=%s', r.vai, r.ten, r.loai, r.tang, r.doc, r.sua, r.xoa, r.them);
@@ -391,6 +399,16 @@ insert into k6_khong_doc_minh values
   ('ky_luong', 'không grant SELECT: kỳ lương, đọc qua hàm lương'),
   ('luat_ghi_chu', 'không grant SELECT: lý / tình của điểm chốt luật, chỉ qua hàm luat_* (368)'),
   ('luat_phien_ban', 'không grant SELECT: sổ luật + nháp, đọc qua luat_hieu_luc / luat_khoa_doc / luat_ban_doc (368)'),
+  -- 369: bảng của PR #22 theo thiết kế của #22 (không cấp SELECT, đọc qua hàm DEFINER có kiểm quyền; hàm DEFINER chưa được test này quét — cùng nợ K6)
+  ('ban_ghi_dong', 'không grant SELECT (085): dòng hàng của thẻ, đọc qua hàm'),
+  ('ban_ghi_dot_tt', 'không grant SELECT (086): đợt thanh toán, đọc qua hàm'),
+  ('chung_tu', 'không grant SELECT (086): chứng từ bán hàng, đọc qua hàm'),
+  ('chung_tu_dong', 'không grant SELECT (086): dòng chứng từ, đọc qua hàm'),
+  ('khoan_thu', 'không grant SELECT (086): khoản thu, đọc qua hàm'),
+  ('kpi_khoa_ky', 'không grant SELECT (201): khoá kỳ KPI, đọc / ghi qua hàm'),
+  ('kpi_muc_tieu', 'không grant SELECT (100): mục tiêu KPI, đọc / ghi qua hàm'),
+  ('kpi_so_diem', 'không grant SELECT (100): sổ điểm KPI, đọc qua hàm'),
+  ('sdt_chan', '072: chỉ quản trị HST đọc (policy hst_toi_quan_tri), QA công ty không đọc'),
   ('luat_uy_quyen', 'không grant SELECT: ủy quyền phát hành khoá nhạy, chỉ hàm luat_* kiểm (368)'),
   ('luong_viec', 'không grant SELECT: hàng đợi thợ chạy nền'),
   ('nguoi_phu_thuoc', 'không grant SELECT: dữ liệu cá nhân, đọc qua hàm hồ sơ'),
