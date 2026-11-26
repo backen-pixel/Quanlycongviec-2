@@ -12,6 +12,8 @@ import { homNay, ngayCuaLuc, ngayVN } from '../../../lib/dinhDang';
 import ONgay from '../../ONgay';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import { TabViecMau } from '../caiDat/TabViecMau';
+import { ChonLoaiTep } from '../Khoi';
+import { acceptLoaiTep, tenLoaiTep } from '../../../lib/module';
 import LichThang from '../LichThang';
 import { kyLink, taiTepThe } from './KhoiTep';
 
@@ -109,7 +111,7 @@ function TepViec({ id, v, duocSua, taiLai, nhanDan }) {
 
   return (
     <div>
-      <span className="nhan-truong">Tệp minh chứng</span>
+      <span className="nhan-truong">Tệp minh chứng{v.loai_tep?.length > 0 && ` — cần: ${tenLoaiTep(v.loai_tep)}`}</span>
       <BaoLoi>{loi}</BaoLoi>
       {ds === null ? <div className="h-9 animate-pulse rounded-lg bg-slate-100" /> : ds.length > 0 && (
         <ul className="space-y-1">
@@ -125,7 +127,7 @@ function TepViec({ id, v, duocSua, taiLai, nhanDan }) {
         </ul>)}
       {duocSua && (
         <div className="mt-1 flex flex-wrap items-center gap-2">
-          <input ref={oTep} type="file" multiple hidden onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; taiLen(f); }} />
+          <input ref={oTep} type="file" multiple hidden accept={acceptLoaiTep(v.loai_tep)} onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; taiLen(f); }} />
           <button type="button" onClick={() => oTep.current.click()} disabled={dang} className="nut nut-phu !h-9 text-[13px]">
             {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Upload className="size-4" aria-hidden />}Tải tệp</button>
           <span className="text-xs text-slate-500">hoặc bấm vào việc này rồi dán ảnh (Ctrl+V). Tối đa 20 MB mỗi tệp.</span>
@@ -223,7 +225,7 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
             </button>
             {/* chức năng của việc, luôn hiện (như dòng nhiệm vụ QLCV1): tệp · checklist · ghi chú kết quả · xoá · mở */}
             <span className="flex shrink-0 items-center gap-0.5">
-              {duocSua && <input ref={oTep} type="file" multiple hidden onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; taiNhanh(f); }} />}
+              {duocSua && <input ref={oTep} type="file" multiple hidden accept={acceptLoaiTep(v.loai_tep)} onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; taiNhanh(f); }} />}
               {(duocSua || v.so_tep > 0) && (
                 <button type="button" onClick={() => (duocSua ? oTep.current.click() : doiMo())} disabled={dangTep}
                   title={duocSua ? `Tải tệp lên việc này${v.so_tep ? ` (đang có ${v.so_tep} tệp)` : ''} — hoặc kéo tệp thả vào dòng` : `${v.so_tep} tệp`}
@@ -254,6 +256,7 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
             {v.cho_giai_doan && !v.xong && <span title="Việc của giai đoạn sau: tới giai đoạn đó mới tính hạn và báo người làm"><Nhan mau="xam">Chờ giai đoạn</Nhan></span>}
             {v.cho_luot && !v.xong && <span title="Bộ việc tuần tự: xong việc trước mới tính hạn và báo người làm"><Nhan mau="xam">Chờ lượt</Nhan></span>}
             {v.can_minh_chung && !v.xong && <span title="Cần tệp hoặc ghi chú kết quả mới đánh dấu xong được"><Nhan mau="vang">Cần minh chứng</Nhan></span>}
+            {v.loai_tep?.length > 0 && !v.xong && <span title="Phải có ít nhất một tệp đúng loại gắn việc này mới đánh dấu xong được"><Nhan mau="vang">Cần: {tenLoaiTep(v.loai_tep)}</Nhan></span>}
             {v.xong && v.danh_gia && <Nhan mau={v.danh_gia === 'du' ? 'xanh' : 'vang'}>{v.danh_gia === 'du' ? 'Minh chứng đủ' : 'Minh chứng chưa đủ'}</Nhan>}
             {toiId && v.nguoi_lam_id === toiId && <Nhan mau="lam">Giao cho bạn</Nhan>}
             {laCung && <Nhan mau="lam">Bạn cùng làm</Nhan>}
@@ -317,6 +320,10 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
             <label className="flex items-center gap-2 text-[13px] sm:col-span-3">
               <input type="checkbox" checked={!!v.can_minh_chung} onChange={(e) => luu(v, { can_minh_chung: e.target.checked })} className="size-4 accent-accent-600" />
               Cần minh chứng <span className="text-slate-500">— phải có tệp hoặc ghi chú kết quả mới đánh dấu xong</span></label>
+            <div className="sm:col-span-3">
+              <span className="nhan-truong">Loại tệp minh chứng bắt buộc</span>
+              <ChonLoaiTep gt={v.loai_tep || []} doi={(x) => luu(v, { loai_tep: x })} tat={!duocSua} />
+            </div>
             <label className="block sm:col-span-3"><span className="nhan-truong">Ghi chú kết quả</span>
               <textarea defaultValue={v.ket_qua || ''} key={v.ket_qua || ''} maxLength={2000} rows={2} placeholder="Đã làm gì, kết quả ra sao" className="o-nhap !h-auto py-2 text-[13px]"
                 onBlur={(e) => e.target.value.trim() !== (v.ket_qua || '') && luu(v, { ket_qua: e.target.value.trim() || null })} /></label>

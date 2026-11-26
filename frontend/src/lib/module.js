@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from './api';
-import { homNay } from './dinhDang';
+import { homNay, ngayVN } from './dinhDang';
 import { ymd } from './lich';
 
 /** Màu module (module.mau) → lớp Tailwind tĩnh. */
@@ -25,15 +25,23 @@ export const tienGon = (v) => {
   return n.toLocaleString('vi-VN');
 };
 
-/** Nhóm theo hạn chót cho kiểu xem "Hoạt động". */
-export function nhomHan(han) {
+const gioNay = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+/** Nhóm theo hạn chót cho kiểu xem "Hoạt động". gio (241, "HH:MM" hoặc null = cả ngày): hôm nay đã qua giờ hạn là quá hạn. */
+export function nhomHan(han, gio) {
   if (!han) return 'khong_han';
   const h = homNay();
-  if (han < h) return 'qua_han';
+  if (han < h || (han === h && gio && gio.slice(0, 5) < gioNay())) return 'qua_han';
   if (han === h) return 'hom_nay';
   const d = new Date(`${h}T00:00`); d.setDate(d.getDate() + 7);
   return han <= ymd(d) ? 'tuan_nay' : 'sau';
 }
+/** Hạn chót thẻ dạng chữ: "28/11/2026 17:30" (ngan: "28/11 17:30"). */
+export const chuHanThe = (han, gio, ngan) => (han ? `${ngan ? ngayVN(han).slice(0, 5) : ngayVN(han)}${gio ? ` ${gio.slice(0, 5)}` : ''}` : '');
+/** Loại tệp minh chứng (241): [mã, nhãn, accept của ô chọn tệp] — đuôi khớp tep_dung_loai ở DB. */
+export const LOAI_TEP = [['anh', 'Ảnh', '.jpg,.jpeg,.png,.webp,.heic,.gif'], ['pdf', 'PDF', '.pdf'], ['excel', 'Excel', '.xls,.xlsx,.csv'],
+  ['ban_ve', 'Bản vẽ', '.dwg,.dxf,.skp,.pdf'], ['video', 'Video', '.mp4,.mov,.webm']];
+export const tenLoaiTep = (ds = []) => LOAI_TEP.filter(([k]) => ds.includes(k)).map(([, t]) => t).join(', ');
+export const acceptLoaiTep = (ds = []) => LOAI_TEP.filter(([k]) => ds.includes(k)).map(([, , a]) => a).join(',') || undefined;
 export const NHOM_HAN = [['qua_han', 'Quá hạn', 'text-rose-600'], ['hom_nay', 'Hôm nay', 'text-amber-600'], ['tuan_nay', '7 ngày tới', 'text-accent-700'],
   ['sau', 'Sau đó', 'text-slate-600'], ['khong_han', 'Chưa có hạn', 'text-slate-400']];
 

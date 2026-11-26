@@ -4,7 +4,7 @@ import { ArrowRight, CalendarClock, CheckCircle2, Clock, Flag, MapPin, MessageSq
 import api from '../../lib/api';
 import { chuCaiDau, gioNgayVN, homNay, ngayCuaLuc, ngayVN } from '../../lib/dinhDang';
 import { ymd } from '../../lib/lich';
-import { ketThuc, nhomHan, TEN_PIPELINE } from '../../lib/module';
+import { chuHanThe, ketThuc, nhomHan, TEN_PIPELINE } from '../../lib/module';
 import { ChuCai, Nhan } from '../HuyHieu';
 import { kenhCua } from '../mxh/kenh';
 
@@ -58,7 +58,7 @@ function HuyHieuKenh({ kenh, chuaDoc }) {
 export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGhim, sang }) {
   const [moRa, setMoRa] = useState(null);   // 'gia' | 'buoc' | 'bl'
   const [nhap, setNhap] = useState('');
-  const han = nhomHan(b.han_chot);
+  const han = nhomHan(b.han_chot, b.han_gio);
   const mo = !b.ket_thuc_luc;
   const { ten, sdt: sdtTieuDe } = tachSdt(b.tieu_de);
   // 055: khách gắn thẻ — tên (khi khác tiêu đề), SĐT, địa chỉ; thẻ cũ không có thì dùng SĐT trong tiêu đề
@@ -110,7 +110,7 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
           </div>)}
       <div className="mt-3 flex items-center gap-2.5 border-t border-slate-100 pt-3 text-[12px] text-slate-500">
         {b.han_chot && <span className={clsx('so inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 font-medium', mauHan)} title="Hạn chót">
-          <CalendarClock className="size-3.5" aria-hidden />{mo && han === 'hom_nay' ? 'Hôm nay' : ngayVN(b.han_chot)}</span>}
+          <CalendarClock className="size-3.5" aria-hidden />{mo && han === 'hom_nay' ? `Hôm nay${b.han_gio ? ` ${b.han_gio}` : ''}` : chuHanThe(b.han_chot, b.han_gio, true)}</span>}
         <span className="so inline-flex shrink-0 items-center gap-1" title="Bình luận"><MessageSquare className="size-3.5 text-slate-400" aria-hidden />{b.so_binh_luan || 0}</span>
         <span className="so inline-flex min-w-0 items-center gap-1" title={b.tin_cuoi_khach ? `Khách nhắn lần cuối ${gioNgayVN(b.tin_cuoi_khach)}` : `Cập nhật ${ngayCuaLuc(b.cap_nhat_luc)}`}>
           {b.tin_cuoi_khach ? <MessagesSquare className="size-3.5 shrink-0 text-slate-400" aria-hidden /> : <Clock className="size-3.5 shrink-0 text-slate-400" aria-hidden />}

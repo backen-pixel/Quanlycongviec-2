@@ -4,10 +4,11 @@
  * Luật (DB kiểm lại trong luu_buoc_pipeline): bắt đầu chỉ ở Lead; Khách chỉ gồm cột Hoàn thành / Huỷ; cờ chỉ đi tiếp, không đặt ở cột huỷ.
  * 110: sửa giai đoạn của MỘT pipeline (mặc định hoặc theo công ty / khu vực). Mã chuẩn nối giai đoạn giữa các pipeline
  * (đổi khu vực của thẻ, luồng, KPI): giai đoạn mới tự lấy mã từ tên, sửa được.
+ * 241: cờ giai đoạn dưới mỗi dòng — Bắt đặt hạn, Tự mở lịch hẹn, Cho trả về (Deal / Khách), Tính doanh thu (Deal / Khách).
  */
 import { useState } from 'react';
 import clsx from 'clsx';
-import { ArrowDown, ArrowRight, ArrowUp, ChevronRight, GripVertical, Loader2, Plus, Trash2 } from 'lucide-react';
+import { AlarmClock, ArrowDown, ArrowRight, ArrowUp, CalendarPlus, ChevronRight, GripVertical, Loader2, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { PIPELINE, TEN_PIPELINE } from '../../../lib/module';
 import { BaoLoi, HopThoai } from '../../HuyHieu';
@@ -24,11 +25,20 @@ const MO_TA = {
 };
 
 // "Chốt hợp đồng" → "chot_hop_dong"
+// cờ bật / tắt của giai đoạn (241): [khoá, nhãn, biểu tượng, gợi ý, chỉ Deal / Khách]
+const CO_BUOC = [
+  ['bat_han', 'Bắt hạn', AlarmClock, 'Thẻ phải có hạn chót mới vào được giai đoạn này (chuyển vào sẽ hỏi hạn)', false],
+  ['tao_lich_hen', 'Tự mở lịch hẹn', CalendarPlus, 'Vào giai đoạn này thì tự mở form tạo lịch hẹn của thẻ', false],
+  ['cho_tra_ve', 'Cho trả về', RotateCcw, 'Từ giai đoạn này được trả thẻ về pipeline trước (Deal → Lead, Khách → Deal)', true],
+];
+export const DOANH_THU = { du_kien: 'Dự kiến', da_ky: 'Đã ký', hoan_thanh: 'Hoàn thành' };
+
 const maTu = (ten) => ten.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase()
   .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
 
 export default function SuaPipeline({ pipeline, module: m, buoc, dong, xong }) {
-  const [ds, setDs] = useState(() => buoc.map(({ id, ten, loai, nhom, chuyen_sang, ma_chuan }) => ({ id, ten, loai, nhom: nhom || 'lead', chuyen_sang: chuyen_sang || null, ma_chuan: ma_chuan || '' })));
+  const [ds, setDs] = useState(() => buoc.map(({ id, ten, loai, nhom, chuyen_sang, ma_chuan, bat_han, tao_lich_hen, cho_tra_ve, doanh_thu }) => ({ id, ten, loai, nhom: nhom || 'lead',
+    chuyen_sang: chuyen_sang || null, ma_chuan: ma_chuan || '', bat_han: !!bat_han, tao_lich_hen: !!tao_lich_hen, cho_tra_ve: !!cho_tra_ve, doanh_thu: doanh_thu || null })));
   const [loi, setLoi] = useState('');
   const [dangGui, setDangGui] = useState(false);
   const [tab, setTab] = useState('lead');
@@ -56,7 +66,9 @@ export default function SuaPipeline({ pipeline, module: m, buoc, dong, xong }) {
     setDangGui(true); setLoi('');
     try {
       await api.put(`/cai-dat-module/pipeline/${pipeline.id}`, {
-        buoc: ds.map(({ id, ten, loai, nhom, chuyen_sang, ma_chuan }) => ({ ...(id && { id }), ten: ten.trim(), loai, nhom, chuyen_sang,
+        // cờ Cho trả về / Doanh thu chỉ có nghĩa ở Deal / Khách: giai đoạn bị dời sang Lead thì gửi tắt
+        buoc: ds.map(({ id, ten, loai, nhom, chuyen_sang, ma_chuan, bat_han, tao_lich_hen, cho_tra_ve, doanh_thu }) => ({ ...(id && { id }), ten: ten.trim(), loai, nhom, chuyen_sang,
+          bat_han, tao_lich_hen, cho_tra_ve: nhom !== 'lead' && cho_tra_ve, doanh_thu: nhom !== 'lead' ? doanh_thu : null,
           ...((ma_chuan || maTu(ten)) && { ma_chuan: ma_chuan || maTu(ten) }) })) });
       xong();
     } catch (e) { setLoi(loiCua(e)); setDangGui(false); }
@@ -126,6 +138,19 @@ export default function SuaPipeline({ pipeline, module: m, buoc, dong, xong }) {
                           title={b.loai === 'bat_dau' ? 'Không bỏ được cột bắt đầu' : 'Bỏ giai đoạn (ngừng dùng)'}><Trash2 className="size-4" /></button>
                       </span>
                     </div>
+                    {/* 241: cờ giai đoạn — nút bật / tắt nhỏ; Cho trả về và Doanh thu chỉ ở Deal / Khách */}
+                    <div className="ml-[3.25rem] mt-1.5 flex flex-wrap items-center gap-1.5 sm:ml-[5.25rem]">
+                      {CO_BUOC.filter(([, , , , chiSau]) => !chiSau || n !== 'lead').map(([k, nhan, Icon, goiY]) => (
+                        <button key={k} type="button" aria-pressed={b[k]} onClick={() => doi(n, i, k, !b[k])} title={goiY}
+                          className={clsx('flex h-9 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition',
+                            b[k] ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-dashed border-slate-300 text-slate-500 hover:border-accent-600 hover:text-accent-700')}>
+                          <Icon className="size-3.5" aria-hidden />{nhan}</button>))}
+                      {n !== 'lead' && (
+                        <select value={b.doanh_thu || ''} onChange={(e) => doi(n, i, 'doanh_thu', e.target.value || null)} title="Thẻ ở giai đoạn này tính vào doanh thu nào của báo cáo"
+                          aria-label={`Tính doanh thu của giai đoạn ${i + 1}`} className="o-nhap !h-9 !w-auto text-xs">
+                          <option value="">Doanh thu: —</option>
+                          {Object.entries(DOANH_THU).map(([k, t]) => <option key={k} value={k}>Doanh thu: {t}</option>)}</select>)}
+                    </div>
                     {hienMa && (
                       <label className="ml-[3.25rem] mt-1.5 flex items-center gap-2 text-xs text-slate-500 sm:ml-[5.25rem]">Mã chuẩn
                         <input value={b.ma_chuan} onChange={(e) => doi(n, i, 'ma_chuan', e.target.value.toLowerCase())} maxLength={40}
@@ -138,7 +163,7 @@ export default function SuaPipeline({ pipeline, module: m, buoc, dong, xong }) {
               </ol>
               {ds.length < 30 && (
                 <div className="border-t border-slate-100 px-3 py-2.5">
-                  <button type="button" onClick={() => datNhom(n, [...dsN, { ten: '', loai: n === 'khach' ? 'thang' : 'thuong', nhom: n, chuyen_sang: null, ma_chuan: '' }])}
+                  <button type="button" onClick={() => datNhom(n, [...dsN, { ten: '', loai: n === 'khach' ? 'thang' : 'thuong', nhom: n, chuyen_sang: null, ma_chuan: '', bat_han: false, tao_lich_hen: false, cho_tra_ve: false, doanh_thu: null }])}
                     className="nut nut-phu !h-9 text-[13px]"><Plus className="size-4" aria-hidden />Thêm giai đoạn {ten}</button>
                 </div>)}
             </section>

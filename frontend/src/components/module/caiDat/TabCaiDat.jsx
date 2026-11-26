@@ -6,7 +6,7 @@ import { ArrowDown, ArrowRight, ArrowUp, Building2, Copy, Info, ListChecks, Load
 import api, { loiCua } from '../../../lib/api';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import SuaModule from '../../luong/SuaModule';
-import SuaPipeline from './SuaPipeline';
+import SuaPipeline, { DOANH_THU } from './SuaPipeline';
 import { PIPELINE, TEN_PIPELINE, useCongTyCoModule } from '../../../lib/module';
 import { LOAI_BUOC } from '../../luong/mau';
 
@@ -237,6 +237,11 @@ function PipelineGiaiDoan({ module, hst, sua }) {
                   <span className="min-w-[8rem] flex-1 break-words font-medium">{b.ten}</span>
                   {b.chuyen_sang && <Nhan mau="lam"><ArrowRight className="size-3" aria-hidden />{TEN_PIPELINE[b.chuyen_sang]}</Nhan>}
                   {b.loai !== 'thuong' && <Nhan mau={MAU_LOAI[b.loai]}>{LOAI_BUOC[b.loai]}</Nhan>}
+                  {/* 241: cờ giai đoạn đang bật */}
+                  {b.bat_han && <Nhan mau="vang">Bắt hạn</Nhan>}
+                  {b.tao_lich_hen && <Nhan mau="lam">Tự mở lịch hẹn</Nhan>}
+                  {b.cho_tra_ve && <Nhan mau="xam">Cho trả về</Nhan>}
+                  {b.doanh_thu && <Nhan mau="xanh">Doanh thu: {DOANH_THU[b.doanh_thu]}</Nhan>}
                   <span className="so text-xs text-slate-500">{b.han_ngay == null ? 'Không hạn' : `${b.han_ngay} ngày`}</span>
                 </li>))}
               {!dsN.length && <li className="py-6 text-center text-[13px] text-slate-500">Chưa có giai đoạn.</li>}

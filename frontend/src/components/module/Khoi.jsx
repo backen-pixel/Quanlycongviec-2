@@ -3,6 +3,7 @@
  * chân khối có vạch chia (tổng cộng, liên kết). Dùng ở Tổng quan, Báo cáo, KPI, Khách hàng, Hàng hoá, Chứng từ.
  */
 import clsx from 'clsx';
+import { LOAI_TEP } from '../../lib/module';
 
 export function Khoi({ tieuDe, phu, phai, chan, className, children, id }) {
   return (
@@ -46,3 +47,18 @@ export const roiO = (e) => { const o = document.activeElement; if (o && o !== e.
 
 /** Lớp ô đầu cột bảng theo bản vẽ: chữ nhỏ in hoa, vạch dưới. */
 export const TH = 'nhan-nho border-b border-slate-200 py-2.5 font-bold';
+
+/** Chọn nhiều loại tệp minh chứng bắt buộc (241): nhóm nút bật / tắt Ảnh · PDF · Excel · Bản vẽ · Video. gt: mảng mã; doi(mảng mới). */
+export function ChonLoaiTep({ gt = [], doi, tat }) {
+  return (
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Loại tệp minh chứng bắt buộc">
+      {LOAI_TEP.map(([k, t]) => {
+        const bat = gt.includes(k);
+        return (
+          <button key={k} type="button" aria-pressed={bat} disabled={tat} onClick={() => doi(bat ? gt.filter((x) => x !== k) : [...gt, k])}
+            className={clsx('h-9 rounded-lg border px-3 text-[13px] font-semibold transition disabled:opacity-50',
+              bat ? 'border-accent-600 bg-accent-600 text-white' : 'border-dashed border-slate-300 bg-white text-slate-600 hover:border-accent-600 hover:text-accent-700')}>{t}</button>);
+      })}
+    </div>
+  );
+}

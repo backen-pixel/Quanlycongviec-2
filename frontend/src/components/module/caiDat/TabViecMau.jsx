@@ -3,12 +3,13 @@ import clsx from 'clsx';
 import { Flag, ListChecks, ListOrdered, Loader2, Pencil, Plus, Sparkles, Trash2, Users, X } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
-import { useCongTyCoModule } from '../../../lib/module';
+import { tenLoaiTep, useCongTyCoModule } from '../../../lib/module';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import { Cho, DaLuu, useDs } from './TabCaiDat';
+import { ChonLoaiTep } from '../Khoi';
 
 const TRONG = { tieu_de: '', mo_ta: '', han_ngay: '', han_gio: '', nguoi_lam_id: '', nguoi_cung_lam: [], checklist: [], chan_chuyen: false,
-  can_minh_chung: false, uu_tien: 'thuong' };   // 240: giờ hạn, người cùng làm, minh chứng, ưu tiên
+  can_minh_chung: false, uu_tien: 'thuong', loai_tep: [] };   // 240: giờ hạn, người cùng làm, minh chứng, ưu tiên · 241: loại tệp minh chứng
 const UU_TIEN = [['thap', 'Thấp'], ['thuong', 'Thường'], ['cao', 'Cao']];
 
 // bộ nhiệm vụ (235, như QLCV1): giai đoạn nhóm lead → bộ Lead; deal + khach → bộ Deal (Khách hàng dùng chung)
@@ -58,7 +59,7 @@ export function TabViecMau({ module, sua, boDau, choDau }) {
     const body = { module_id: module.id, ma_chuan: mo.ma_chuan, tieu_de: mo.tieu_de, mo_ta: mo.mo_ta || null,
       han_ngay: mo.han_ngay === '' || mo.han_ngay === null ? null : Number(mo.han_ngay), nguoi_lam_id: mo.nguoi_lam_id || null, checklist: mo.checklist, chan_chuyen: !!mo.chan_chuyen,
       han_gio: mo.han_ngay !== '' && mo.han_ngay !== null && mo.han_gio ? mo.han_gio : null, nguoi_cung_lam: mo.nguoi_cung_lam.filter((x) => x !== mo.nguoi_lam_id),
-      can_minh_chung: !!mo.can_minh_chung, uu_tien: mo.uu_tien, ...(mo.bo_id && { bo_id: mo.bo_id }) };
+      can_minh_chung: !!mo.can_minh_chung, uu_tien: mo.uu_tien, loai_tep: mo.loai_tep || [], ...(mo.bo_id && { bo_id: mo.bo_id }) };
     return goi(() => (mo.id ? api.put(`/cai-dat-module/viec-mau/${mo.id}`, body) : api.post('/cai-dat-module/viec-mau', body)), 'Đã lưu mẫu việc.')
       .then((ok) => ok && setMo(null));
   };
@@ -167,6 +168,7 @@ export function TabViecMau({ module, sua, boDau, choDau }) {
                       {m.uu_tien === 'cao' && <Nhan mau="do"><Flag className="mr-1 inline size-3" aria-hidden />Ưu tiên cao</Nhan>}
                       {m.chan_chuyen && <Nhan mau="vang">Chặn chuyển</Nhan>}
                       {m.can_minh_chung && <Nhan mau="vang">Cần minh chứng</Nhan>}
+                      {m.loai_tep?.length > 0 && <Nhan mau="vang">Cần tệp: {tenLoaiTep(m.loai_tep)}</Nhan>}
                       <Nhan mau="xam">{m.han_ngay === null ? 'Không hạn' : `Hạn +${m.han_ngay} ngày${m.han_gio ? `, ${m.han_gio.slice(0, 5)}` : ''}`}</Nhan>
                       <Nhan mau={m.nguoi_lam_id ? 'lam' : 'xam'}>{m.nguoi_lam_id ? (ten[m.nguoi_lam_id] || 'Người cụ thể') : 'Người phụ trách'}</Nhan>
                       {m.nguoi_cung_lam.length > 0 && <span className="flex items-center gap-1 text-xs text-slate-500"
@@ -233,6 +235,11 @@ export function TabViecMau({ module, sua, boDau, choDau }) {
               <span><span className="font-semibold">Cần minh chứng</span>
                 <span className="block text-slate-500">Phải tải tệp hoặc ghi chú kết quả mới đánh dấu xong được; người phụ trách thẻ / người giám sát đánh giá Đủ / Chưa đủ.</span></span>
             </label>
+            <div>
+              <span className="nhan-truong">Loại tệp minh chứng bắt buộc</span>
+              <ChonLoaiTep gt={mo.loai_tep || []} doi={(v) => dat('loai_tep', v)} />
+              <span className="mt-1 block text-xs text-slate-500">Chọn thì việc chỉ đánh dấu xong được khi có ít nhất một tệp đúng một trong các loại này.</span>
+            </div>
             <div>
               <span className="nhan-truong">Checklist</span>
               <ul className="space-y-1">

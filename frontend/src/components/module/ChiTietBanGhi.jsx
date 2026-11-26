@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AlarmClock, ArrowLeft, ArrowRight, CalendarPlus, Check, Flag, LayoutGrid, PanelLeftClose, PanelLeftOpen, Phone, Handshake, History, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Paperclip, Pencil, Plus, RotateCcw, ShieldCheck, UserRoundCog, Users, Workflow, X, XCircle } from 'lucide-react';
 import { DongChay } from '../luong/LanChay';
 import api, { loiCua } from '../../lib/api';
 import { chuCaiDau, gioNgayVN, homNay, ngayCuaLuc, ngayVN } from '../../lib/dinhDang';
 import { ymd } from '../../lib/lich';
 import ONgay from '../ONgay';
-import { ketThuc, PIPELINE, TEN_PIPELINE, tien, tienGon, useModules, UU_TIEN } from '../../lib/module';
+import { chuHanThe, ketThuc, PIPELINE, TEN_PIPELINE, tien, tienGon, useModules, UU_TIEN } from '../../lib/module';
 import { useAuth } from '../../lib/auth';
 import { BaoLoi, ChuCai, HopThoai, Nhan } from '../HuyHieu';
 import { NutGhim } from './Kanban';
@@ -21,22 +21,27 @@ import KhoiTruong from './KhoiTruong';
 import KhoiTep from './khoi/KhoiTep';
 import KhoiViec from './khoi/KhoiViec';
 import HopViecChan from './khoi/HopViecChan';
+import HopDatHan from './HopDatHan';
 import { useHoiLyDo } from './HopLyDo';
 
 const luc = gioNgayVN;
 
-/** Số ngày từ hôm nay tới ngày ISO (âm = đã quá hạn). */
-const conNgay = (iso) => Math.round((new Date(`${iso}T00:00`) - new Date(`${homNay()}T00:00`)) / 864e5);
-const demNguoc = (iso) => { const n = conNgay(iso); return n === 0 ? 'hôm nay' : n > 0 ? `còn ${n} ngày` : `quá ${-n} ngày`; };
+const gioNay = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+/** Số ngày từ hôm nay tới ngày ISO (âm = đã quá hạn). gio (241): hạn hôm nay mà đã qua giờ → -0.5 (quá hạn, chưa sang ngày). */
+const conNgay = (iso, gio) => {
+  const n = Math.round((new Date(`${iso}T00:00`) - new Date(`${homNay()}T00:00`)) / 864e5);
+  return n === 0 && gio && gio.slice(0, 5) < gioNay() ? -0.5 : n;
+};
+const demNguoc = (iso, gio) => { const n = conNgay(iso, gio); return n === 0 ? 'hôm nay' : n === -0.5 ? 'quá giờ' : n > 0 ? `còn ${n} ngày` : `quá ${-n} ngày`; };
 const congNgay = (thoiDiem, n) => { const x = new Date(thoiDiem); x.setDate(x.getDate() + n); return ymd(x); };
 
 /** Chip hạn cạnh dải giai đoạn: ngày + đếm ngược ("còn 3 ngày" / "quá 2 ngày"); thẻ đã kết thúc (dem = false) chỉ ghi ngày. */
-function ChipHan({ nhan, ngay, dem, title }) {
-  const n = dem ? conNgay(ngay) : null;
+function ChipHan({ nhan, ngay, gio, dem, title }) {
+  const n = dem ? conNgay(ngay, gio) : null;
   return (
     <span title={title} className={clsx('so flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px] font-semibold',   // không shrink-0: màn rất hẹp thì chữ xuống dòng, không tràn ngang
       n < 0 ? 'border-rose-200 bg-rose-50 text-rose-700' : n != null && n <= 3 ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-slate-200 bg-white text-slate-600')}>
-      <AlarmClock className="size-4" aria-hidden />{nhan}: {ngayVN(ngay)}{dem && ` · ${demNguoc(ngay)}`}</span>
+      <AlarmClock className="size-4" aria-hidden />{nhan}: {chuHanThe(ngay, gio)}{dem && ` · ${demNguoc(ngay, gio)}`}</span>
   );
 }
 
@@ -215,6 +220,11 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const [hoiMoLai, setHoiMoLai] = useState(false);
   const [hoiLui, setHoiLui] = useState(null);  // giai đoạn lùi về đang chờ xác nhận
   const [chan, setChan] = useState(null);      // { b, ly }: lần chuyển bị việc chặn → hộp việc chặn (240)
+  const [hopHan, setHopHan] = useState(null);  // { b, ly }: giai đoạn bắt đặt hạn mà thẻ chưa có hạn → hộp "Đặt hạn cho thẻ" (241)
+  // ?hen=1 (kéo thẻ trên Kanban vào giai đoạn "Tự mở tạo lịch hẹn"): đọc một lần rồi xoá khỏi URL
+  const [thamUrl, setThamUrl] = useSearchParams();
+  const [henCho, setHenCho] = useState(() => thamUrl.get('hen') === '1');
+  useEffect(() => { if (thamUrl.has('hen')) setThamUrl((t) => { const x = new URLSearchParams(t); x.delete('hen'); return x; }, { replace: true }); }, [thamUrl, setThamUrl]);
   const [lanViec, setLanViec] = useState(0);   // tăng → khối Việc tải lại
   const [hopGiao, setHopGiao] = useState(false);
   // cột thông tin (lg): thu gọn còn dải 104px chỉ thông tin cơ bản nhất (tên khách, tên người phụ trách hiện thẳng) — nhớ cho lần mở thẻ sau
@@ -244,10 +254,22 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const sua = (body) => goi(() => api.patch(`/ban-ghi/${id}`, body));
   const viTriPl = (g) => PIPELINE.findIndex(([k]) => k === g?.nhom);
   // chuyển thật; xong thì khối Việc tải lại (vào giai đoạn mới có thể sinh việc theo bộ)
-  const dayBuoc = async (b, ly) => {
+  const dayBuoc = async (b, ly, daDatHan) => {
+    // 241: giai đoạn bắt đặt hạn (không tự đặt theo số ngày) mà thẻ chưa có hạn → hỏi hạn trước, Huỷ thì không chuyển
+    if (!daDatHan && b.bat_han && !d?.han_chot && b.han_ngay == null) { setHopHan({ b, ly }); return false; }
     const ok = await goi(() => api.post(`/ban-ghi/${id}/chuyen-buoc`, { buoc_id: b.id, ly_do: ly }), { b, ly });
-    if (ok) setLanViec((x) => x + 1);
+    if (ok) {
+      setLanViec((x) => x + 1);
+      if (b.tao_lich_hen && coHen) { setTab('phat_sinh'); setLanHen((x) => x + 1); }   // 241: giai đoạn "Tự mở tạo lịch hẹn"
+    }
     return ok;
+  };
+  const datHanRoiChuyen = async (ngay, gio) => {
+    try { await api.patch(`/ban-ghi/${id}`, { han_chot: ngay, han_gio: gio }); } catch (e) { return loiCua(e); }
+    const { b, ly } = hopHan;
+    setHopHan(null);
+    dayBuoc(b, ly, true);
+    return '';
   };
   const chuyen = async (b) => {
     let ly;
@@ -265,7 +287,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const ht = dsBuoc.find((g) => g.id === d?.buoc_id);
   // nút "Chuyển sang Deal" (bản vẽ 02): giai đoạn kế tiếp có cờ tự chuyển pipeline — bấm như bấm giai đoạn đó trên thanh
   const dich = ht && !ketThuc(ht) ? dsBuoc.slice(dsBuoc.indexOf(ht) + 1).find((g) => g.chuyen_sang && !ketThuc(g)) : null;
-  const conHan = d && !d.ket_thuc_luc && d.han_chot ? conNgay(d.han_chot) : null;   // số ngày còn tới hạn thẻ; null = không đếm
+  const gioHan = d?.han_gio?.slice(0, 5) || null;   // 241: giờ của hạn chót (chi tiết trả "HH:MM:SS"); null = cả ngày
+  const conHan = d && !d.ket_thuc_luc && d.han_chot ? conNgay(d.han_chot, gioHan) : null;   // số ngày còn tới hạn thẻ; null = không đếm
   const { vao, truoc } = d ? lichSuBuoc(d, dsBuoc, ht) : { vao: {} };
   // hạn của giai đoạn đang đứng = ngày vào giai đoạn + số ngày cài ở Cài đặt → Hạn xử lý (054)
   const hanBuoc = d && !d.ket_thuc_luc && ht?.han_ngay != null && vao[ht.id] ? congNgay(vao[ht.id], ht.han_ngay) : null;
@@ -276,12 +299,13 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   // "Trả về Lead / Deal" (QLCV1): về giai đoạn của pipeline trước mà thẻ vào gần nhất, không dò được thì giai đoạn cuối (không cờ chuyển) của pipeline đó
   const plTruoc = ht?.nhom && viTriPl(ht) > 0 ? PIPELINE[viTriPl(ht) - 1][0] : null;
   const veTruoc = (() => {
-    if (!plTruoc || ketThuc(ht)) return null;
+    if (!plTruoc || ketThuc(ht) || !ht.cho_tra_ve) return null;   // 241: chỉ giai đoạn bật "Cho trả về"
     const ds = dsBuoc.filter((g) => g.nhom === plTruoc && !ketThuc(g));
     return ds.filter((g) => vao[g.id]).sort((x, y) => new Date(vao[y.id]) - new Date(vao[x.id]))[0]
       || ds.filter((g) => !g.chuyen_sang).at(-1) || null;
   })();
   const coHen = !!dsModCt?.some((m) => m.ma === 'su_kien') && module.ma !== 'su_kien' && d && coQuyen('su_kien.tao', d.cong_ty_id);
+  useEffect(() => { if (henCho && coHen) { setHenCho(false); setTab('phat_sinh'); setLanHen((x) => x + 1); } }, [henCho, coHen]);
   // thẻ thua / huỷ: "Mở lại" về giai đoạn thẻ đứng ngay trước đó (không dò ra được thì không có nút — vẫn bấm được giai đoạn trên thanh)
   const veLai = ht?.loai === 'huy' && q.chuyen_buoc && truoc && !ketThuc(truoc) ? truoc : null;
 
@@ -372,7 +396,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                   {ht?.loai === 'huy' && <Nhan mau="do">Đã dừng ở "{ht.ten}"</Nhan>}
                   <span className="ml-auto flex flex-wrap gap-1.5">
                     {hanBuoc && <ChipHan nhan="Hạn giai đoạn" ngay={hanBuoc} dem title={`Vào "${ht.ten}" ${ngayCuaLuc(vao[ht.id])}, hạn xử lý ${ht.han_ngay} ngày`} />}
-                    {d.han_chot && <ChipHan nhan="Hạn thẻ" ngay={d.han_chot} dem={conHan != null} />}
+                    {d.han_chot && <ChipHan nhan="Hạn thẻ" ngay={d.han_chot} gio={gioHan} dem={conHan != null} />}
                   </span>
                 </div>
                 <ThanhTienTrinh buoc={buocTt} hienTai={d.buoc_id} duoc={q.chuyen_buoc && !dang} chuyen={chuyen} vao={vao} />
@@ -402,12 +426,16 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                           {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select>),
                       o: d.phu_trach ? <span className="flex size-10 items-center justify-center rounded-full bg-slate-100 text-[13px] font-bold text-slate-700 ring-1 ring-slate-200">{chuCaiDau(d.phu_trach)}</span>
                         : <span className="flex size-10 items-center justify-center rounded-full border-2 border-dashed border-amber-300 text-amber-600"><Users className="size-4" aria-hidden /></span> },
-                    // hạn chót: bấm mở lịch chọn ngày (input ẩn + showPicker)
-                    (d.han_chot || q.sua) && { k: 'han', nhan: d.han_chot ? 'Hạn chót' : 'Đặt hạn', giaTri: d.han_chot ? `${ngayVN(d.han_chot)}${conHan != null ? ` · ${demNguoc(d.han_chot)}` : ''}` : 'Chưa đặt',
-                      mau: conHan < 0 ? 'text-rose-600' : conHan != null && conHan <= 3 ? 'text-amber-600' : undefined, goiY: q.sua ? 'Bấm để chọn hạn chót' : undefined,
+                    // hạn chót: bấm mở lịch chọn ngày + giờ (input datetime-local ẩn + showPicker); nhãn "28/11 17:30"
+                    (d.han_chot || q.sua) && { k: 'han', nhan: d.han_chot ? 'Hạn chót' : 'Đặt hạn', giaTri: d.han_chot ? chuHanThe(d.han_chot, gioHan, true) : 'Chưa đặt', hienTen: !!d.han_chot,
+                      mau: conHan < 0 ? 'text-rose-600' : conHan != null && conHan <= 3 ? 'text-amber-600' : undefined,
+                      goiY: [d.han_chot && conHan != null && demNguoc(d.han_chot, gioHan), q.sua && 'Bấm để chọn hạn chót'].filter(Boolean).join(' — ') || undefined,
                       bam: q.sua && (() => { try { oNgayNhanh.current?.showPicker(); } catch { oNgayNhanh.current?.focus(); } }),
-                      chon: q.sua && <input ref={oNgayNhanh} type="date" tabIndex={-1} aria-hidden value={d.han_chot || ''} className="pointer-events-none absolute inset-x-0 bottom-0 h-0 w-full opacity-0"
-                        onChange={(e) => (e.target.value || null) !== d.han_chot && sua({ han_chot: e.target.value || null })} />,
+                      // giờ 00:00 coi là "cả ngày" (datetime-local luôn bắt có giờ); bỏ giờ / bỏ hạn ở mục Thông tin
+                      chon: q.sua && <input ref={oNgayNhanh} type="datetime-local" tabIndex={-1} aria-hidden value={d.han_chot ? `${d.han_chot}T${gioHan || '00:00'}` : ''}
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-0 w-full opacity-0"
+                        onChange={(e) => { const [n, g] = e.target.value ? e.target.value.split('T') : [null, null]; const gio = g && g.slice(0, 5) !== '00:00' ? g.slice(0, 5) : null;
+                          if (n !== d.han_chot || gio !== gioHan) sua({ han_chot: n, han_gio: gio }); }} />,
                       o: d.han_chot ? <span className={clsx('so flex size-10 items-center justify-center rounded-full text-[11px] font-bold ring-1', conHan < 0 ? 'bg-rose-50 text-rose-700 ring-rose-100' : conHan != null && conHan <= 3 ? 'bg-amber-50 text-amber-700 ring-amber-100' : 'bg-slate-50 text-slate-600 ring-slate-200')}>{ngayVN(d.han_chot).slice(0, 5)}</span>
                         : <span className="flex size-10 items-center justify-center rounded-full border-2 border-dashed border-slate-300 text-slate-500"><AlarmClock className="size-4" aria-hidden /></span> },
                     // giá trị: bấm mở ô nhập nhỏ cạnh dải
@@ -463,8 +491,14 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                           <option value="">— Chưa gán —</option>
                           {khuVucDs.map((k) => <option key={k.id} value={k.id}>{k.ten}</option>)}</select>
                         {module.pipeline?.length > 1 && <span className="mt-1 block text-xs text-slate-500">Khu vực có pipeline riêng thì thẻ sang pipeline đó, về giai đoạn tương ứng.</span>}</label>}
-                      <label className="block"><span className="nhan-truong">Hạn chót</span>
-                        <ONgay value={d.han_chot || ''} onChange={(e) => (e.target.value || null) !== d.han_chot && sua({ han_chot: e.target.value || null })} className="o-nhap" /></label>
+                      <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-2">
+                        <label className="block"><span className="nhan-truong">Hạn chót</span>
+                          <ONgay value={d.han_chot || ''} onChange={(e) => (e.target.value || null) !== d.han_chot && sua({ han_chot: e.target.value || null })} className="o-nhap" /></label>
+                        <label className="block"><span className="nhan-truong">Giờ</span>
+                          <input type="time" defaultValue={gioHan || ''} key={`${d.han_chot}-${gioHan}`} disabled={!d.han_chot} className="o-nhap so"
+                            title={d.han_chot ? 'Bỏ trống = cả ngày' : 'Đặt ngày hạn trước'}
+                            onBlur={(e) => (e.target.value || null) !== gioHan && sua({ han_gio: e.target.value || null })} /></label>
+                      </div>
                       <label className="block"><span className="nhan-truong">Ưu tiên</span>
                         <select value={d.uu_tien} onChange={(e) => sua({ uu_tien: e.target.value })} className="o-nhap">
                           {Object.entries(UU_TIEN).map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}</select></label>
@@ -481,7 +515,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                       <DongXem nhan="Phụ trách">{d.phu_trach || chuaCo('Chưa giao')}</DongXem>
                       <DongXem nhan="Khu vực">{khuVucDs.find((k) => k.id === d.khu_vuc_id)?.ten}</DongXem>
                       <DongXem nhan="Hạn chót">{d.han_chot
-                        ? <span className={clsx('so', conHan < 0 && 'text-rose-700', conHan === 0 && 'text-amber-700')}>{ngayVN(d.han_chot)}{conHan != null && ` · ${demNguoc(d.han_chot)}`}</span>
+                        ? <span className={clsx('so', conHan < 0 && 'text-rose-700', conHan === 0 && 'text-amber-700')}>{chuHanThe(d.han_chot, gioHan)}{conHan != null && ` · ${demNguoc(d.han_chot, gioHan)}`}</span>
                         : chuaCo('Chưa đặt')}</DongXem>
                       <DongXem nhan="Ưu tiên">{UU_TIEN[d.uu_tien]?.[0]}</DongXem>
                       {q.xem_tien && <DongXem nhan="Giá trị">{d.gia_tri != null ? <span className="so">{tien(d.gia_tri)}</span> : chuaCo('Chưa nhập')}</DongXem>}
@@ -611,6 +645,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
           </HopThoai>
         </div>
       )}
+      {hopHan && <HopDatHan buoc={hopHan.b} han={d?.han_chot} gio={gioHan} dong={() => setHopHan(null)} luu={datHanRoiChuyen} />}
       {chan && (
         <HopViecChan id={id} buoc={chan.b} duocSua={!!q.sua} dong={() => setChan(null)} daDoi={() => setLanViec((x) => x + 1)}
           chuyenTiep={() => dayBuoc(chan.b, chan.ly)} />
