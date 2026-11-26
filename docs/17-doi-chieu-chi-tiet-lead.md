@@ -12,7 +12,7 @@ Lập 25/11/2026. Kiểm kê 948 mục từ `LeadDetail.jsx` và các component 
 | Đầu thẻ | Tạo sự kiện / lịch hẹn gắn thẻ (loại, ngày, giờ, địa điểm, người tham gia; gợi ý tiêu đề + địa điểm) | Thiếu | M | Gói E. Giờ vẫn là trường chữ như 170 |
 | Đầu thẻ | Nút hồi lại thẻ đã thua (về giai đoạn trước đó) | Một phần | S | Gói A: nút 'Mở lại' cạnh dòng lý do, về giai đoạn trước lấy từ dòng thời gian |
 | Giai đoạn | Tích ✓ theo lịch sử đã đi qua + ngày vào cột dưới mỗi bước | Một phần | S | Gói A: tính ở trình duyệt từ dong_thoi_gian, không cần SQL |
-| Giai đoạn | Hộp việc chặn chuyển cột: liệt kê, xử lý ngay trong hộp, tự chuyển khi hết việc chặn | Một phần | S | Gói A: gặp lỗi việc chặn thì tự mở tab Việc. Không làm hộp riêng |
+| Giai đoạn | Hộp việc chặn chuyển cột: liệt kê, xử lý ngay trong hộp, tự chuyển khi hết việc chặn | Có | S | 240: hộp việc chặn — tích xong / ghi kết quả / tải tệp trong hộp, hết việc chặn bấm "Chuyển tiếp" |
 | Khách hàng | Sửa Công ty (đơn vị) / Mã số thuế của khách tại thẻ | Một phần | S | Gói A: thêm hai cột vào select + zod + ô nhập; không cần SQL |
 | Thông tin | Deadline thẻ: đếm ngược 'còn X ngày' / 'quá hạn X ngày' | Một phần | S | Gói A: thêm số ngày vào chip hạn |
 | Thông tin | Lịch sử đổi deadline (hạn cũ → mới, ai, lúc nào) và lý do | Một phần | S | Gói D: chi_tiet_ban_ghi trả giá trị cũ → mới cho hạn chót và phụ trách. Không làm lý do bắt buộc |
@@ -43,8 +43,8 @@ Lập 25/11/2026. Kiểm kê 948 mục từ `LeadDetail.jsx` và các component 
 | Đầu thẻ | Gửi Zalo OA nhanh theo mẫu (ZNS) | Thiếu | L | ZNS đang để sau |
 | Đầu thẻ | Đơn hàng (deal) phát sinh: tạo deal con, danh sách đơn phát sinh, link deal nguồn | Một phần | M | Chốt: có cần deal con riêng không |
 | Đầu thẻ | Xoá lead/deal kèm lý do, chặn SĐT | Thiếu | M | QLCV2 dùng Huỷ + lý do, giữ nhật ký. Chốt: có cho xoá cứng không |
-| Việc | Gán nhiều nhân viên cho một việc, vai trò từng người | Một phần | M | Đổi mô hình một → nhiều người, ảnh hưởng nhắc hạn 185 và Việc của tôi 189 |
-| Việc | File theo việc / mục checklist, minh chứng bắt buộc, đánh giá Đủ/Chưa, dán ảnh vào việc | Thiếu | L | docs/16 để sau: tệp theo việc + bằng chứng hoàn thành |
+| Việc | Gán nhiều nhân viên cho một việc, vai trò từng người | Có | M | 240: người làm chính + người cùng làm (Việc của tôi, thông báo, nhắc hạn) + người giám sát |
+| Việc | File theo việc / mục checklist, minh chứng bắt buộc, đánh giá Đủ/Chưa, dán ảnh vào việc | Một phần | L | 240: tệp theo việc, cần minh chứng, ghi chú kết quả, đánh giá Đủ / Chưa đủ, dán ảnh. Chưa có tệp theo mục checklist |
 | Việc | Giao việc chéo sang công ty khác (tab Phát sinh) | Một phần | M | Chốt: có giao sang công ty khác không |
 | Việc | Tiện ích quản trị trên việc: nút Excel báo giá, nút điền form, tự đẩy Drive | Thiếu | L | Đi cùng nhập Excel, phiếu khảo sát, Drive |
 | Tệp | Tải tất cả tài liệu thành ZIP | Thiếu | M | docs/16 để sau |
@@ -100,14 +100,14 @@ Lập 25/11/2026. Kiểm kê 948 mục từ `LeadDetail.jsx` và các component 
 | Thông tin | Người phụ trách, mô tả | Có | S | Đã có |
 | Thông tin | Ô thống kê nhanh, huy hiệu số trên tab | Một phần | S | Số đã hiện ở tiêu đề khối |
 | Việc | Danh sách việc: tích xong, thêm, sửa, xoá | Có | S | Đã có |
-| Việc | Kiểu xem lịch tháng của việc trên thẻ | Thiếu | M | Việc của một thẻ ít, lịch tháng không thêm giá trị |
-| Việc | Hạn việc có giờ, sửa hạn ngay trên dòng | Một phần | S | Hạn theo ngày là đủ |
-| Việc | Người giám sát việc | Thiếu | S | Người phụ trách thẻ là người giám sát |
-| Việc | Kéo thả sắp xếp việc | Thiếu | M | Tự xếp theo hạn là đủ |
+| Việc | Kiểu xem lịch tháng của việc trên thẻ | Có | M | 240: kiểu xem Lịch tháng trong khối Việc |
+| Việc | Hạn việc có giờ, sửa hạn ngay trên dòng | Có | S | 240: giờ hạn (việc + mẫu), bấm hạn trên dòng để sửa; bộ mẫu có hạn tuần tự |
+| Việc | Người giám sát việc | Có | S | 240: báo khi việc xong, đánh giá minh chứng |
+| Việc | Kéo thả sắp xếp việc | Có | M | 240: kéo thả / Lên-Xuống trong một giai đoạn |
 | Việc | Gắn bộ mẫu việc, bổ sung việc thiếu theo mẫu | Có | S | Bù theo mẫu của giai đoạn đang đứng |
 | Việc | Việc chặn chuyển giai đoạn (ổ khoá) | Có | S | Đã có |
 | Việc | Checklist con: tích, thêm, xoá | Có | S | Đã có |
-| Việc | Mục checklist có người gán, ưu tiên, ghi chú, file, công ty thực hiện | Thiếu | L | Cần chi tiết thì tách thành việc riêng |
+| Việc | Mục checklist có người gán, ưu tiên, ghi chú, file, công ty thực hiện | Một phần | L | 240: người làm + ghi chú mục, khôi phục checklist theo mẫu. Ưu tiên / file / công ty theo mục: tách thành việc riêng |
 | Việc | Ghi chú và mô tả hướng dẫn của việc | Có | S | Đã có |
 | Việc | Thông báo khi giao việc, trang việc được giao | Có | S | Đã có |
 | Việc | Đồng bộ việc realtime giữa nhiều người | Thiếu | M | Ít người cùng sửa một thẻ |

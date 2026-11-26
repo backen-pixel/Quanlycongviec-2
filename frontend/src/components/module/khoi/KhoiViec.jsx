@@ -186,7 +186,8 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
   const tenNguoi = (nid) => ten[nid] || (nid === v.nguoi_lam_id && v.nguoi_lam) || 'Người khác';
   const cungIds = v.nguoi_cung.map((n) => n.id);
   const laCung = toiId && cungIds.includes(toiId);
-  const danhGiaDuoc = v.xong && toiId && (toiId === phuTrachId || toiId === v.giam_sat_id);
+  // như luu_viec_ban_ghi 240: phụ trách thẻ, hoặc giám sát không làm / cùng làm việc này
+  const danhGiaDuoc = v.xong && toiId && (toiId === phuTrachId || (toiId === v.giam_sat_id && toiId !== v.nguoi_lam_id && !laCung));
   const chonNguoi = (gt, nhan, doi, bo = []) => (
     <select value={gt || ''} onChange={(e) => doi(e.target.value || null)} className="o-nhap !h-9 text-[13px]" aria-label={nhan}>
       <option value="">— Chưa giao —</option>

@@ -70,6 +70,11 @@ do $$ begin
   assert (select han_gio = '17:30' and uu_tien = 'cao' and can_minh_chung and nguoi_cung_lam = array[pg_temp.v('nv3'), pg_temp.v('nv5')]
           from public.module_viec_mau where id = pg_temp.v('m1')) is not null, 'mẫu lưu trường mới';
   assert (select uu_tien = 'cao' and can_minh_chung from public.module_viec_mau where id = pg_temp.v('m1')), 'mẫu: ưu tiên + minh chứng';
+  begin   -- khối con tự huỷ: không để mẫu thử ảnh hưởng phần sau
+    assert (select han_gio from public.module_viec_mau where id = public.luu_viec_mau(pg_temp.v('crm'), null, jsonb_build_object('bo_id', pg_temp.v('ba'),
+      'ma_chuan', pg_temp.ma('b_1'), 'tieu_de', 'Không hạn', 'han_gio', '09:00'))) is null, 'mẫu không hạn thì không giờ';
+    raise exception 'huy_khoi';
+  exception when raise_exception then assert sqlerrm = 'huy_khoi', sqlerrm; end;
   begin perform public.luu_viec_mau(pg_temp.v('crm'), null, jsonb_build_object('bo_id', pg_temp.v('ba'), 'ma_chuan', pg_temp.ma('b_1'), 'tieu_de', 'x', 'uu_tien', 'gap'));
     raise exception 'LỖI'; exception when raise_exception then assert sqlerrm = 'Ưu tiên không hợp lệ', sqlerrm; end;
   begin perform public.luu_viec_mau(pg_temp.v('crm'), null, jsonb_build_object('bo_id', pg_temp.v('ba'), 'ma_chuan', pg_temp.ma('b_1'), 'tieu_de', 'x',
@@ -141,6 +146,11 @@ select pg_temp.la('00000000-0000-0000-0000-000000240004');   -- NV3 cùng làm: 
 do $$ begin
   begin perform public.luu_viec_ban_ghi(pg_temp.v('c'), pg_temp.v('vm'), '{"danh_gia": "du"}'); raise exception 'LỖI: người cùng làm đánh giá được';
     exception when insufficient_privilege then null; end;
+  -- tự đặt mình làm giám sát cũng không tự chấm được việc mình cùng làm
+  perform public.luu_viec_ban_ghi(pg_temp.v('c'), pg_temp.v('vm'), jsonb_build_object('giam_sat_id', pg_temp.v('nv3')));
+  begin perform public.luu_viec_ban_ghi(pg_temp.v('c'), pg_temp.v('vm'), '{"danh_gia": "du"}'); raise exception 'LỖI: giám sát tự chấm việc mình cùng làm';
+    exception when insufficient_privilege then null; end;
+  perform public.luu_viec_ban_ghi(pg_temp.v('c'), pg_temp.v('vm'), jsonb_build_object('giam_sat_id', pg_temp.v('nv2')));
 end $$;
 
 -- ── Giờ hạn, checklist chi tiết, khôi phục checklist, người cùng làm, xếp việc, việc chặn ──
@@ -266,6 +276,15 @@ do $$ begin
   assert (select tuan_tu from public.module_viec_bo where id = pg_temp.v('bt')), 'bộ không bị NV1 đổi';
   assert (select count(*) from public.ban_ghi_viec_nguoi where viec_id = pg_temp.v('v2')) = 1, 'không thêm người lén';
   assert (select danh_gia from public.ban_ghi_viec where id = pg_temp.v('vm')) = 'chua_du', 'đánh giá không bị đổi';
+  -- dựng lại việc 3 đang chờ lượt (việc 2 chưa xong) để thử tắt tuần tự
+  update public.ban_ghi_viec set xong_luc = null, xong_boi = null, cho_luot = true, han = null where id = pg_temp.v('s3');
+end $$;
+-- QT tắt tuần tự → việc chờ lượt mở ngay
+select pg_temp.la('00000000-0000-0000-0000-000000240001');
+do $$ begin
+  perform public.luu_viec_bo(pg_temp.v('crm'), pg_temp.v('bt'), '{"ten": "Lead tuần tự", "tuan_tu": false}');
+  assert (select not cho_luot and han = (now() at time zone 'Asia/Ho_Chi_Minh')::date + 3 from public.ban_ghi_viec where id = pg_temp.v('s3')), 'tắt tuần tự mở việc chờ';
+  assert pg_temp.tb('nv2', 'Bạn có việc mới: Bước 3%') = 1, 'báo người làm khi mở';
 end $$;
 
 rollback;

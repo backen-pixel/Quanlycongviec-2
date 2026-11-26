@@ -1,13 +1,14 @@
 -- 240: KHỐI VIỆC NGANG TAB "CÔNG VIỆC" QLCV1 (CRMTasksTab) — thân hàm dựng lại từ bản đang chạy trên DB dev (sau 237).
 --   1. Hộp việc chặn: viec_chan(thẻ, giai đoạn đích) đọc các việc đang chặn lần chuyển đó (cùng điều kiện chuyen_buoc 180, không đổi chuyen_buoc).
 --   2. Minh chứng: ban_ghi_viec.can_minh_chung / ket_qua; mẫu có can_minh_chung (sinh_viec_tu_mau chép sang). Việc cần minh chứng chỉ tích xong
---      khi có tệp gắn việc (ban_ghi_tep.viec_id) hoặc ghi chú kết quả. danh_gia 'du' | 'chua_du' cho việc đã xong — người phụ trách thẻ / người giám sát.
+--      khi có tệp gắn việc (ban_ghi_tep.viec_id) hoặc ghi chú kết quả. danh_gia 'du' | 'chua_du' cho việc đã xong — người phụ trách thẻ / người giám sát (giám sát không tự chấm việc mình làm / cùng làm).
 --   3. Hạn có giờ: han_gio (việc + mẫu). nhac_han_crm ghi giờ trong lời nhắc.
 --   4. Người giám sát: giam_sat_id — vào "tham gia" của thẻ, nhận thông báo khi việc được tích xong.
 --   5. Nhiều người cùng làm: ban_ghi_viec_nguoi; mẫu có nguoi_cung_lam (mảng). Người cùng làm vào "tham gia", thấy ở Việc của tôi,
 --      nhận thông báo giao việc (bao_giao_viec_nguoi + bao_giao_viec khi việc chờ tới lượt / tới giai đoạn) và nhắc hạn.
 --   6. Hạn tuần tự: module_viec_bo.tuan_tu. Bộ tuần tự: trong mỗi giai đoạn chỉ việc đầu tiên chưa xong có hạn; việc sau ở trạng thái
 --      cho_luot (không hạn, không báo, không vào Việc của tôi) tới khi việc trước xong → hạn = hôm nay + han_ngay của mẫu, báo người làm (mo_luot_viec).
+--      Tắt tuần tự ở bộ → việc đang chờ lượt của bộ mở ngay. Mẫu không có hạn ngày thì không lưu giờ hạn.
 --   7. thu_tu + xep_viec: kéo thả sắp xếp việc trong một nhóm (quyền sửa thẻ).
 --   8. Mục checklist có thêm nguoi_id, ghi_chu (giữ dạng jsonb {ten, xong}). 9. luu_viec_ban_ghi khoi_phuc_checklist: thêm lại mục mẫu đã xoá.
 --   11. Mẫu việc: han_gio, nguoi_cung_lam, can_minh_chung, uu_tien.
@@ -208,7 +209,9 @@ begin
   end if;
   if d ? 'danh_gia' then
     if v.xong_luc is null then raise exception 'Việc chưa xong — chưa đánh giá được'; end if;
-    if v_toi is null or (v_toi is distinct from b.phu_trach_id and v_toi is distinct from v.giam_sat_id) then
+    -- giám sát không tự chấm việc mình làm / cùng làm (tự đặt mình làm giám sát rồi tự chấm Đủ)
+    if v_toi is null or (v_toi is distinct from b.phu_trach_id and (v_toi is distinct from v.giam_sat_id or v_toi is not distinct from v.nguoi_lam_id
+        or exists (select 1 from public.ban_ghi_viec_nguoi n where n.viec_id = v.id and n.nhan_vien_id = v_toi))) then
       raise exception 'Chỉ người phụ trách thẻ hoặc người giám sát việc đánh giá được' using errcode = '42501';
     end if;
     v.danh_gia := d ->> 'danh_gia';
@@ -506,6 +509,7 @@ declare v_hst uuid; d jsonb := coalesce(p_du_lieu, '{}'); v_ma text := d ->> 'ma
   v_nguoi uuid := (d ->> 'nguoi_lam_id')::uuid; v_cl jsonb := coalesce(d -> 'checklist', '[]'); v_id uuid := p_id;
   v_chan boolean := coalesce((d ->> 'chan_chuyen')::boolean, false); v_bo uuid := (d ->> 'bo_id')::uuid; v_loai text;
   v_cung uuid[]; v_uu text := coalesce(d ->> 'uu_tien', 'thuong'); v_mc boolean := coalesce((d ->> 'can_minh_chung')::boolean, false);
+  v_gio time := case when d ->> 'han_ngay' is not null then (d ->> 'han_gio')::time end;   -- không hạn thì không giờ
 begin
   select he_sinh_thai_id into v_hst from public.module where id = p_module;
   if v_hst is null then raise exception 'Không có module này'; end if;
@@ -557,12 +561,12 @@ begin
       han_gio, nguoi_cung_lam, can_minh_chung, uu_tien)
     values (p_module, v_hst, v_ma, v_ten, nullif(trim(d ->> 'mo_ta'), ''), (d ->> 'han_ngay')::int, v_nguoi, v_cl,
       (select coalesce(max(thu_tu), 0) + 1 from public.module_viec_mau where bo_id = v_bo and ma_chuan = v_ma), v_chan, v_bo,
-      (d ->> 'han_gio')::time, v_cung, v_mc, v_uu)
+      v_gio, v_cung, v_mc, v_uu)
     returning id into v_id;
   else
     update public.module_viec_mau set ma_chuan = v_ma, tieu_de = v_ten, mo_ta = nullif(trim(d ->> 'mo_ta'), ''),
       han_ngay = (d ->> 'han_ngay')::int, nguoi_lam_id = v_nguoi, checklist = v_cl, chan_chuyen = v_chan, bo_id = v_bo,
-      han_gio = (d ->> 'han_gio')::time, nguoi_cung_lam = v_cung, can_minh_chung = v_mc, uu_tien = v_uu
+      han_gio = v_gio, nguoi_cung_lam = v_cung, can_minh_chung = v_mc, uu_tien = v_uu
     where id = p_id;
   end if;
   return v_id;
@@ -608,6 +612,11 @@ begin
     update public.module_viec_bo set ten = v_ten, mac_dinh = v_md,
       tuan_tu = case when d ? 'tuan_tu' then coalesce((d ->> 'tuan_tu')::boolean, false) else tuan_tu end
     where id = p_id;
+    -- tắt tuần tự: việc đang chờ lượt của bộ này mở ngay (tính hạn, báo người làm) — không đợi lần tích xong kế tiếp
+    if d ? 'tuan_tu' and not coalesce((d ->> 'tuan_tu')::boolean, false) then
+      perform public.mo_luot_viec(g.ban_ghi_id) from (select distinct v.ban_ghi_id from public.ban_ghi_viec v
+        join public.module_viec_mau m on m.id = v.mau_id where m.bo_id = p_id and v.cho_luot) g;
+    end if;
   end if;
   return v_id;
 end $$;
