@@ -2,6 +2,7 @@
 const express = require('express');
 const { z } = require('zod');
 const { traLoi } = require('../helpers/loiSupabase');
+const { Khach } = require('./khachHang');
 
 const router = express.Router();
 const Uuid = z.string().uuid();
@@ -17,7 +18,7 @@ router.get('/module', async (req, res) => {
   if (c.error) return traLoi(res, c.error);
   if (!c.data) return res.status(404).json({ loi: 'Không tìm thấy công ty' });
   const hoi = (cot) => req.db.from('module')
-    .select(`id, ma, ten, mo_ta, mau, thu_tu${cot}, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong, nhom, chuyen_sang, pipeline_id, ma_chuan),
+    .select(`id, ma, ten, mo_ta, mau, thu_tu${cot}, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong, nhom, chuyen_sang, pipeline_id, ma_chuan, han_ngay),
       pipeline:module_pipeline!module_pipeline_module_id_he_sinh_thai_id_fkey(id, ten, cong_ty_id, khu_vuc_id, dang_hoat_dong), cong_ty_module!inner(cong_ty_id)`)
     .eq('he_sinh_thai_id', c.data.he_sinh_thai_id).eq('dang_hoat_dong', true).eq('cong_ty_module.cong_ty_id', ct.data)
     .order('thu_tu').order('ten');
@@ -126,7 +127,8 @@ router.get('/:id', async (req, res) => {
 
 router.patch('/:id', async (req, res) => {
   if (id404(req, res)) return;
-  const p = z.object(Truong).partial().strict().safeParse(req.body);
+  // khu_vuc_id: sua_ban_ghi kiểm phạm vi của vị trí mới; khu vực có pipeline riêng thì trigger đưa thẻ sang giai đoạn tương ứng (110)
+  const p = z.object({ ...Truong, khu_vuc_id: Uuid.nullable() }).partial().strict().safeParse(req.body);
   if (!p.success || !Object.keys(p.data).length) return res.status(400).json({ loi: loiDau(p) });
   const { error } = await req.db.rpc('sua_ban_ghi', { p_id: req.params.id, p_du_lieu: p.data });
   if (error) return traLoi(res, error);
@@ -232,19 +234,14 @@ router.get('/:id/khach', async (req, res) => {
   if (!b.data) return res.status(404).json({ loi: 'Không tìm thấy' });
   if (!b.data.doi_tac_id) return res.json(null);
   const { data, error } = await req.db.from('doi_tac')
-    .select('id, cong_ty_id, loai, ten, sdt, email, dia_chi, ghi_chu, nguon, tao_luc, kenh:doi_tac_kenh(kenh, ten_hien_thi)')
+    .select('id, cong_ty_id, loai, ten, sdt, email, dia_chi, ghi_chu, ma_so_thue, ten_cong_ty, nguon, tao_luc, kenh:doi_tac_kenh(kenh, ten_hien_thi)')
     .eq('id', b.data.doi_tac_id).maybeSingle();
   if (error) return traLoi(res, error);
   res.json(data);
 });
 
-const KhachSua = z.object({
-  ten: z.string().trim().min(1, 'Nhập tên khách').max(200),
-  sdt: z.string().trim().max(30).nullable(),
-  email: z.string().trim().email('Email không hợp lệ').max(200).nullable().or(z.literal('').transform(() => null)),
-  dia_chi: z.string().trim().max(500).nullable(),
-  ghi_chu: z.string().trim().max(2000).nullable(),
-}).partial().strict();
+// cùng hình dạng với PATCH /khach-hang/:id: thêm tên công ty + MST (190), nguồn (210)
+const KhachSua = Khach.partial().strict();
 
 router.patch('/:id/khach', async (req, res) => {
   if (id404(req, res)) return;

@@ -343,6 +343,7 @@ export default function ModulePage() {
   const xuat = () => taiCsv(`${ma}-${homnay}.csv`, [['Số', 'Tên thẻ', 'SĐT', ...cotHien.map((c) => c.t)],
     ...loc_.map((b) => { const { ten, sdt } = tachSdt(b.tieu_de); return [b.so, ten, b.khach_sdt || sdt, ...cotHien.map((c) => c.csv(b))]; })]);
 
+  const theMo = mo && ds?.find((b) => b.id === mo);
   const datMk = (x) => setMk((m) => ({ ...m, ...x }));
   const xoaLoc = () => { setLoc('tat_ca'); setMk(MK0); };
   const chips = [
@@ -603,7 +604,10 @@ export default function ModulePage() {
         dsMo={ds} tenBuoc={tenBuoc} moThe={(id) => { setTao(false); moBg(id); }}
         xong={(id) => { setTao(false); tai(); moBg(id); }} />}
       {hopLyDo}
-      {mo && <ChiTietBanGhi id={mo} module={module} nguoiDs={nguoiDs} dong={() => moBg(null)} daDoi={tai} />}
+      {/* key theo id thẻ: đổi thẻ khi ngăn đang mở (link thẻ liên kết, thông báo) thì tab / nháp / tóm tắt của thẻ cũ không còn lại.
+          Ghim chỉ biết được khi thẻ nằm trong danh sách đang tải (thẻ đã kết thúc bị ẩn thì không có nút ghim trong chi tiết). */}
+      {mo && <ChiTietBanGhi key={mo} id={mo} module={module} nguoiDs={nguoiDs} khuVucDs={khuVucDs} dong={() => moBg(null)} daDoi={tai}
+        ghim={theMo?.ghim} onGhim={theMo && ((v) => ghim(mo, v))} />}
     </div>
   );
 }
