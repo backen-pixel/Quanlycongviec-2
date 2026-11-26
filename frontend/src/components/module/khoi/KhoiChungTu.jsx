@@ -7,11 +7,12 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, FileText, Loader2, Package, Plus, Search, Trash2, Wallet } from 'lucide-react';
+import { ArrowRight, FileSpreadsheet, FileText, Loader2, Package, Plus, Search, Trash2, Wallet } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { homNay, ngayVN, tienVN } from '../../../lib/dinhDang';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import ONgay from '../../ONgay';
+import HopNhapExcel from './HopNhapExcel';
 
 export const TEN_LOAI = { bao_gia: 'Báo giá', don_hang: 'Đơn hàng', hoa_don: 'Hoá đơn' };
 // [nhãn, màu Nhan] theo trạng thái
@@ -128,6 +129,7 @@ function DongHang({ the, xong }) {
   const [doi, setDoi] = useState(false);
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
+  const [nhapExcel, setNhapExcel] = useState(false);   // 244: hộp nhập báo giá từ Excel
   const tai = () => api.get(`/chung-tu/ban-ghi/${the.id}/dong`).then(({ data }) => { setDs(data.dong); setDuocSua(data.sua); setDoi(false); })
     .catch((e) => { setDs([]); setLoi(loiCua(e)); });
   useEffect(() => { setLoi(''); tai(); }, [the.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -195,9 +197,12 @@ function DongHang({ the, xong }) {
             <div className="flex flex-wrap items-center gap-2">
               <ChonHang hang={hang} chon={them} />
               <button onClick={() => them(null)} className="nut nut-phu !h-9 text-[13px]"><Plus className="size-4" aria-hidden />Dòng tự nhập</button>
+              <button onClick={() => setNhapExcel(true)} disabled={doi} title={doi ? 'Lưu dòng hàng đang sửa trước' : 'Đổ dòng hàng từ file Excel báo giá'}
+                className="nut nut-phu !h-9 text-[13px]"><FileSpreadsheet className="size-4" aria-hidden />Nhập từ Excel</button>
               <button onClick={luu} disabled={!doi || dang} className="nut nut-chinh !h-9 text-[13px]">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu dòng hàng</button>
             </div>
           )}
+          {nhapExcel && <HopNhapExcel theId={the.id} dong={() => setNhapExcel(false)} xong={async () => { setNhapExcel(false); await tai(); xong(); }} />}
           {doi && <p className="text-[11.5px] text-amber-700">Chưa lưu — giá trị thẻ và báo giá mới chỉ lấy dòng hàng đã lưu.</p>}
         </>
       )}

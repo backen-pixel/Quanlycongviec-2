@@ -31,6 +31,16 @@ router.put('/nguon', async (req, res) => {
   res.json({ ok: true });
 });
 
+// 244: điều kiện bắt buộc trước khi thẻ thành Deal (rỗng = không kiểm). Đọc qua GET /ban-ghi/module (dieu_kien_deal).
+router.put('/dieu-kien-deal', async (req, res) => {
+  const p = z.object({ module_id: Uuid, ds: z.array(z.enum(['khach', 'sdt', 'dia_chi', 'khu_vuc', 'phu_trach'], { message: 'Điều kiện không hợp lệ' })).max(5) })
+    .strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('dat_dieu_kien_deal', { p_module: p.data.module_id, p_ds: p.data.ds });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
 // Giai đoạn của MỘT pipeline (110): ?pipeline_id=…, không có thì pipeline mặc định của module — không bao giờ trộn nhiều pipeline.
 router.get('/han', async (req, res) => {
   const p = z.object({ module_id: Uuid, pipeline_id: Uuid.optional() }).safeParse(req.query);

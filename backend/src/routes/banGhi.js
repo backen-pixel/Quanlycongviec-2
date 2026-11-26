@@ -22,8 +22,9 @@ router.get('/module', async (req, res) => {
       pipeline:module_pipeline!module_pipeline_module_id_he_sinh_thai_id_fkey(id, ten, cong_ty_id, khu_vuc_id, dang_hoat_dong), cong_ty_module!inner(cong_ty_id)`)
     .eq('he_sinh_thai_id', c.data.he_sinh_thai_id).eq('dang_hoat_dong', true).eq('cong_ty_module.cong_ty_id', ct.data)
     .order('thu_tu').order('ten');
-  let { data, error } = await hoi(', chuc_nang');
-  // shortcut: DB chưa áp 029 (thiếu cột chuc_nang) thì trả như cũ — bỏ khi mọi DB đã qua 029
+  let { data, error } = await hoi(', chuc_nang, dieu_kien_deal');
+  // shortcut: DB chưa áp 244 (thiếu dieu_kien_deal) / 029 (thiếu chuc_nang) thì trả như cũ — bỏ khi mọi DB đã qua 244
+  if (error?.code === '42703') ({ data, error } = await hoi(', chuc_nang'));
   if (error?.code === '42703') ({ data, error } = await hoi(''));
   if (error) return traLoi(res, error);
   res.json(data.map(({ cong_ty_module: _, pipeline, ...m }) => {
@@ -137,8 +138,56 @@ router.post('/hang-loat', async (req, res) => {
 router.get('/:id', async (req, res) => {
   if (id404(req, res)) return;
   const { data, error } = await req.db.rpc('chi_tiet_ban_ghi', { p_id: req.params.id });
+  if (error?.code === '42501') {
+    // 244: thẻ đã xoá ngoài phạm vi mọi người; quản trị HST vẫn mở được bằng link (banner "Đã xoá" + Khôi phục)
+    const x = await req.db.rpc('the_da_xoa', { p_the: req.params.id });
+    if (!x.error && x.data) return res.json(x.data);
+  }
   if (error) return traLoi(res, error);
   res.json(data);
+});
+
+// ── Thao tác thẻ (244) ──
+// Điều kiện trước khi thành Deal: { dieu_kien: [...], thieu: [...] } — giao diện hỏi trước khi bấm "Sang Deal"
+router.get('/:id/dieu-kien-deal', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('kiem_dieu_kien_deal', { p_the: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+const LyDo = z.string().trim().min(3, 'Ghi lý do (ít nhất 3 ký tự)').max(500, 'Lý do tối đa 500 ký tự');
+// Công ty chọn được khi chuyển thẻ (cùng HST, đã dùng module, mình có quyền sửa ở đó)
+router.get('/:id/cong-ty-nhan', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('cong_ty_nhan_the', { p_the: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+router.post('/:id/chuyen-cong-ty-the', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ cong_ty_id: Uuid, khu_vuc_id: Uuid.nullish(), phu_trach_id: Uuid.nullish(), ly_do: LyDo }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('chuyen_cong_ty_the', { p_the: req.params.id, p_cong_ty: p.data.cong_ty_id,
+    p_khu_vuc: p.data.khu_vuc_id ?? null, p_phu_trach: p.data.phu_trach_id ?? null, p_ly_do: p.data.ly_do });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+// Xoá thẻ: không xoá cứng — đánh dấu đã xoá kèm lý do; chan_sdt = thêm SĐT khách vào danh sách Số chặn
+router.post('/:id/xoa', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ ly_do: LyDo, chan_sdt: z.boolean().default(false) }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('xoa_the', { p_the: req.params.id, p_ly_do: p.data.ly_do, p_chan_sdt: p.data.chan_sdt });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+router.post('/:id/khoi-phuc', async (req, res) => {
+  if (id404(req, res)) return;
+  const { error } = await req.db.rpc('khoi_phuc_the', { p_the: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
 });
 
 router.patch('/:id', async (req, res) => {

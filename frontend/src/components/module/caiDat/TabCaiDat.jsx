@@ -145,6 +145,38 @@ export function TabGiaiDoan({ module, hst, sua }) {
   );
 }
 
+// 244: điều kiện bắt buộc trước khi thẻ thành Deal (QLCV1 hộp "Chuyển Deal"); thứ tự như máy chủ lưu
+const DIEU_KIEN_DEAL = [['khach', 'Đã gắn khách'], ['sdt', 'Khách có SĐT'], ['dia_chi', 'Khách có địa chỉ'], ['khu_vuc', 'Có khu vực'], ['phu_trach', 'Có người phụ trách']];
+function DieuKienDeal({ module, sua }) {
+  const [ds, setDs] = useState(module.dieu_kien_deal || []);
+  const [loi, setLoi] = useState('');
+  const [tb, setTb] = useState('');
+  const [dang, setDang] = useState(false);
+  async function doi(k, bat) {
+    const moi = DIEU_KIEN_DEAL.map(([x]) => x).filter((x) => (x === k ? bat : ds.includes(x)));
+    setDang(true); setLoi(''); setTb('');
+    try {
+      await api.put('/cai-dat-module/dieu-kien-deal', { module_id: module.id, ds: moi });
+      setDs(moi); module.dieu_kien_deal = moi;   // shortcut: sửa thẳng module trong bộ nhớ đệm useModules để chi tiết thẻ dùng ngay, tải lại trang là lấy từ máy chủ
+      setTb('Đã lưu điều kiện sang Deal.');
+    } catch (e) { setLoi(loiCua(e)); } finally { setDang(false); }
+  }
+  return (
+    <div className="the space-y-3 p-5">
+      <div><h3 className="font-semibold">Điều kiện trước khi thành Deal</h3>
+        <p className="text-[13px] text-slate-500">Thẻ đi từ Lead sang Deal (bấm "Sang Deal", kéo thẻ, qua cột có cờ) phải đủ các điều kiện được tích. Không tích gì = không kiểm.</p></div>
+      <BaoLoi>{loi}</BaoLoi>
+      <DaLuu tb={tb} />
+      <fieldset disabled={!sua || dang} className="flex flex-wrap gap-x-5 gap-y-2">
+        <legend className="sr-only">Điều kiện sang Deal</legend>
+        {DIEU_KIEN_DEAL.map(([k, t]) => (
+          <label key={k} className="flex items-center gap-2 text-[13px]">
+            <input type="checkbox" checked={ds.includes(k)} onChange={(e) => doi(k, e.target.checked)} className="size-4" />{t}</label>))}
+      </fieldset>
+    </div>
+  );
+}
+
 function PipelineGiaiDoan({ module, hst, sua }) {
   const [plDs, , , taiPl] = useDs('/cai-dat-module/pipeline', module.id);
   // chọn công ty trước, rồi khu vực; pipeline hiện ra là pipeline đang áp cho chỗ đó (như pipeline_cua 110: khu vực > công ty > mặc định)
@@ -222,6 +254,7 @@ function PipelineGiaiDoan({ module, hst, sua }) {
           </p>
         </div>)}
     </div>
+      {coPipeline && <DieuKienDeal module={module} sua={sua} />}
       {/* bản vẽ 06: mỗi pipeline một cột thẻ, chấm màu theo loại giai đoạn, chip cờ chuyển đổi */}
       <div className={clsx('grid items-start gap-6', coPipeline && 'lg:grid-cols-3')}>
         {nhom.map(([ten, dsN]) => (

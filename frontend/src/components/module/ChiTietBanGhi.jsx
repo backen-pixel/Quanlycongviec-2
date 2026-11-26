@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Link, useSearchParams } from 'react-router-dom';
-import { AlarmClock, ArrowLeft, ArrowRight, CalendarPlus, Check, Flag, LayoutGrid, PanelLeftClose, PanelLeftOpen, Phone, Handshake, History, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Paperclip, Pencil, Plus, RotateCcw, ShieldCheck, UserRoundCog, Users, Workflow, X, XCircle } from 'lucide-react';
+import { AlarmClock, ArrowLeft, ArrowRight, Building2, CalendarPlus, Check, FileSpreadsheet, Flag, LayoutGrid, PanelLeftClose, PanelLeftOpen, Phone, Handshake, History, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Paperclip, Pencil, Plus, RotateCcw, ShieldCheck, Trash2, UserRoundCog, Users, Workflow, X, XCircle } from 'lucide-react';
 import { DongChay } from '../luong/LanChay';
 import api, { loiCua } from '../../lib/api';
 import { chuCaiDau, gioNgayVN, homNay, ngayCuaLuc, ngayVN } from '../../lib/dinhDang';
@@ -23,6 +23,8 @@ import KhoiViec from './khoi/KhoiViec';
 import HopViecChan from './khoi/HopViecChan';
 import HopDatHan from './HopDatHan';
 import { useHoiLyDo } from './HopLyDo';
+import { HopChuyenCongTy, HopThieuDeal, HopXoaThe } from './HopThaoTacThe';
+import HopNhapExcel from './khoi/HopNhapExcel';
 
 const luc = gioNgayVN;
 
@@ -227,6 +229,10 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   useEffect(() => { if (thamUrl.has('hen')) setThamUrl((t) => { const x = new URLSearchParams(t); x.delete('hen'); return x; }, { replace: true }); }, [thamUrl, setThamUrl]);
   const [lanViec, setLanViec] = useState(0);   // tăng → khối Việc tải lại
   const [hopGiao, setHopGiao] = useState(false);
+  // 244: thao tác thẻ — hộp chuyển công ty / xoá / nhập báo giá Excel, điều kiện sang Deal còn thiếu, thông báo xong
+  const [hopTt, setHopTt] = useState(null);       // 'cong_ty' | 'xoa' | 'excel'
+  const [thieuDeal, setThieuDeal] = useState(null);
+  const [tb, setTb] = useState('');
   // cột thông tin (lg): thu gọn còn dải 104px chỉ thông tin cơ bản nhất (tên khách, tên người phụ trách hiện thẳng) — nhớ cho lần mở thẻ sau
   const [oNhanh, setONhanh] = useState(null);   // ô sửa nhanh đang mở ở dải thu gọn ('gia_tri')
   const oNgayNhanh = useRef(null);
@@ -244,7 +250,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
 
   // chuyenDen = { b, ly }: lần chuyển giai đoạn — bị việc chặn (180) thì mở hộp việc chặn (240) thay vì báo lỗi
   async function goi(fn, chuyenDen) {
-    setLoi(''); setDang(true);
+    setLoi(''); setTb(''); setDang(true);
     try { await fn(); await tai(); daDoi(); return true; } catch (e) {
       const m = loiCua(e);
       if (chuyenDen && m.includes('cần làm xong việc')) setChan(chuyenDen); else setLoi(m);
@@ -274,6 +280,11 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const chuyen = async (b) => {
     let ly;
     const cu = module.buoc.find((g) => g.id === d?.buoc_id);
+    // 244: Lead → Deal / Khách (thẳng hoặc qua cột cờ) mà module đặt điều kiện: hỏi trước, thiếu thì mở hộp liệt kê cách sửa, không chuyển
+    if (module.dieu_kien_deal?.length && cu?.nhom === 'lead' && [b.nhom, b.chuyen_sang].some((x) => x === 'deal' || x === 'khach')) {
+      try { const r = await api.get(`/ban-ghi/${id}/dieu-kien-deal`); if (r.data.thieu.length) { setThieuDeal(r.data.thieu); return; } }
+      catch { /* hỏi không được thì để máy chủ chặn khi chuyển */ }
+    }
     if (b.loai === 'huy') { ly = await hoiLyDo(`Lý do chuyển sang "${b.ten}"`); if (!ly) return; }
     // trả thẻ về pipeline trước (Deal → Lead): bắt ghi lý do — hiện ở dòng thời gian cạnh lần chuyển
     else if (b.nhom && cu?.nhom && viTriPl(b) < viTriPl(cu)) { ly = await hoiLyDo(`Lý do trả thẻ về ${TEN_PIPELINE[b.nhom]} (giai đoạn "${b.ten}")`, true); if (!ly) return; }
@@ -281,6 +292,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
     dayBuoc(b, ly);
   };
   const q = d?.quyen || {};
+  const daXoa = !!d?.da_xoa_luc;   // 244: chỉ quản trị HST mở được (the_da_xoa) — banner + Khôi phục, không có vùng làm việc
   const thamGia = (d?.nguoi || []).filter((n) => n.vai === 'tham_gia');
 
   const dsBuoc = d ? buocCuaThe(module.buoc, d.buoc_id) : [];
@@ -370,7 +382,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
           </div>
           {dang && <Loader2 className="mt-2 size-5 animate-spin text-accent-600" aria-hidden />}
           {/* thao tác của thẻ (đầu chi tiết lead / deal QLCV1) gom vào một nút tròn — rê chuột để xoè vòng cung xuống dưới */}
-          {d && 
+          {d && !daXoa &&
                   <MenuTron tat={dang} nut={[
                     dich && q.chuyen_buoc && { k: 'sang', ten: `Sang ${TEN_PIPELINE[dich.chuyen_sang]}`, Icon: ArrowRight, kieu: 'chinh', bam: () => chuyen(dich),
                       goiY: `Chuyển sang giai đoạn "${dich.ten}" — thẻ tự sang pipeline ${TEN_PIPELINE[dich.chuyen_sang]}` },
@@ -379,7 +391,11 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                     q.sua && { k: 'giao', ten: 'Đổi phụ trách', Icon: UserRoundCog, bam: () => setHopGiao(true), goiY: 'Chuyển người phụ trách và khu vực của thẻ' },
                     coHen && { k: 'hen', ten: 'Lịch hẹn', Icon: CalendarPlus, bam: () => { setTab('phat_sinh'); setLanHen((x) => x + 1); },
                       goiY: 'Tạo lịch hẹn (khảo sát, lắp đặt, gặp khách) gắn với thẻ' },
+                    module.chuc_nang?.chung_tu && q.sua && q.xem_tien && { k: 'excel', ten: 'Báo giá Excel', Icon: FileSpreadsheet, bam: () => setHopTt('excel'),
+                      goiY: 'Nhập dòng hàng từ file Excel báo giá, lưu file gốc vào Tài liệu' },
+                    q.sua && { k: 'cong_ty', ten: 'Chuyển công ty', Icon: Building2, bam: () => setHopTt('cong_ty'), goiY: 'Chuyển thẻ sang công ty khác (khu vực, người phụ trách, lý do)' },
                     ...(q.chuyen_buoc ? buocHuy.map((g) => ({ k: g.id, ten: g.ten, Icon: XCircle, kieu: 'do', bam: () => chuyen(g), goiY: `Kết thúc thẻ ở "${g.ten}" — phải ghi lý do` })) : []),
+                    q.chot && { k: 'xoa', ten: 'Xoá thẻ', Icon: Trash2, kieu: 'do', bam: () => setHopTt('xoa'), goiY: 'Xoá thẻ kèm lý do, có thể chặn SĐT khách' },
                   ].filter(Boolean)} />}
           {d && onGhim && <NutGhim ghim={ghim} onClick={() => onGhim(!ghim)} className="mt-0.5 !size-9" />}
           <button onClick={dong} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Đóng"><X className="size-5" /></button>
@@ -387,7 +403,15 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
 
         {/* lg trở lên: dải giai đoạn, rồi hai cột cuộn riêng (thông tin để xem 320px | vùng làm việc theo tab); nhỏ hơn: cuộn một cột, thông tin là một tab */}
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden">
-          {d && (
+          {daXoa && (
+            <div role="status" className="m-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-[13px] text-rose-800 sm:m-6">
+              <p className="flex items-center gap-2 font-semibold"><Trash2 className="size-4" aria-hidden />Đã xoá <span className="so">{luc(d.da_xoa_luc)}</span>{d.da_xoa_boi_ten && ` · ${d.da_xoa_boi_ten}`}</p>
+              {d.ly_do_xoa && <p className="mt-1"><span className="font-semibold">Lý do:</span> {d.ly_do_xoa}</p>}
+              <p className="mt-1 text-rose-700">Thẻ bị ẩn khỏi Kanban, danh sách, tìm kiếm và báo cáo. SĐT đã chặn khi xoá (nếu có) bỏ ở Cài đặt CRM › Số chặn.</p>
+              {d.quyen?.khoi_phuc && <button type="button" onClick={() => goi(() => api.post(`/ban-ghi/${id}/khoi-phuc`))} disabled={dang} className="nut nut-phu mt-3">
+                <RotateCcw className="size-4" aria-hidden />Khôi phục thẻ</button>}
+            </div>)}
+          {d && !daXoa && (
             <div className="shrink-0 space-y-3 border-b border-slate-200 bg-white px-5 py-3 sm:px-6">
               {/* tiến trình nằm riêng một hàng, rộng hết ngăn; hạn giai đoạn / hạn thẻ ở dòng tiêu đề của nó */}
               <div className="rounded-2xl border border-accent-100 bg-gradient-to-br from-accent-50/80 via-white to-white px-3 pb-2 pt-3">
@@ -404,7 +428,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
             </div>
           )}
           {loi && <div className="px-5 pt-3 sm:px-6 lg:pb-3"><BaoLoi>{loi}</BaoLoi></div>}
-          {d && (
+          {tb && <div className="px-5 pt-3 sm:px-6 lg:pb-3"><p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800">{tb}</p></div>}
+          {d && !daXoa && (
             <div className={clsx('grid grid-cols-[minmax(0,1fr)] gap-5 p-5 sm:p-6 lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:gap-0 lg:p-0 lg:transition-[grid-template-columns] lg:duration-300', gonTt ? 'lg:grid-cols-[104px_minmax(0,1fr)]' : 'lg:grid-cols-[320px_minmax(0,1fr)]')}>
               {/* cột trái: thông tin để xem — không thẻ con, dạng chữ, bấm Sửa mới thành ô nhập. Dưới lg là tab "Thông tin" (một thẻ trắng dưới thanh tab) */}
               {gonTt && (
@@ -645,6 +670,14 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
           </HopThoai>
         </div>
       )}
+      {thieuDeal && <HopThieuDeal thieu={thieuDeal} dong={() => setThieuDeal(null)} moGiao={() => setHopGiao(true)}
+        moKhach={() => { setTab('thong_tin'); if (gonTt) doiGonTt(); }} />}
+      {hopTt === 'cong_ty' && <HopChuyenCongTy id={id} dong={() => setHopTt(null)} xong={() => { setHopTt(null); daDoi(); dong(); }} />}
+      {hopTt === 'xoa' && <HopXoaThe id={id} sdt={khach?.sdt} dong={() => setHopTt(null)} xong={() => { setHopTt(null); daDoi(); dong(); }} />}
+      {hopTt === 'excel' && <HopNhapExcel theId={id} taoBaoGia dong={() => setHopTt(null)} xong={(r) => {
+        setHopTt(null); tai(); daDoi();
+        setTb(`Đã nhập ${r.so} dòng hàng${r.baoGia ? ', tạo báo giá nháp (xem ở trang Báo giá)' : ''}. ${r.loiTep ? `Chưa lưu được file gốc: ${r.loiTep}` : 'File Excel gốc ở tab Tài liệu.'}`);
+      }} />}
       {hopHan && <HopDatHan buoc={hopHan.b} han={d?.han_chot} gio={gioHan} dong={() => setHopHan(null)} luu={datHanRoiChuyen} />}
       {chan && (
         <HopViecChan id={id} buoc={chan.b} duocSua={!!q.sua} dong={() => setChan(null)} daDoi={() => setLanViec((x) => x + 1)}
