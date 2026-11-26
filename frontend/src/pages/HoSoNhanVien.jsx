@@ -217,7 +217,7 @@ export default function HoSoNhanVien() {
         </div>
       </div>
 
-      {hop === 'nghi' && <ChoNghiViec nv={nv} dong={() => setHop(null)} xong={() => xong('Đã cho nghỉ việc')} />}
+      {hop === 'nghi' && <ChoNghiViec nv={nv} hienTai={hienTai} dong={() => setHop(null)} xong={() => xong('Đã cho nghỉ việc')} />}
       {hop === 'an_danh' && <AnDanhHoa nv={nv} dong={() => setHop(null)} xong={() => xong('Đã ẩn danh hoá hồ sơ')} />}
       {hop === 'chuyen' && <ChuyenCongTac nv={nv} hienTai={hienTai} dong={() => setHop(null)} xong={() => xong('Đã lưu điều chuyển')} />}
       {hop?.mat_khau_tam && <MatKhauTam kq={hop} dong={() => setHop(null)} />}

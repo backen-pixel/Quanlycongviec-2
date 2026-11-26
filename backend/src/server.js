@@ -53,6 +53,7 @@ app.use('/api/lich', canDangNhap, require('./routes/lich'));
 app.use('/api/nghi-phep', canDangNhap, require('./routes/nghiPhep'));
 app.use('/api/bang-luong', canDangNhap, require('./routes/bangLuong'));
 app.use('/api/ban-ghi', canDangNhap, require('./routes/banGhi'));
+app.use('/api/ban-ghi', canDangNhap, require('./routes/banGhiKhoi'));
 // Facebook chuyển về sau đăng nhập: không có phiên → gắn TRƯỚC canDangNhap; tự kiểm state ký + cookie
 const { DUONG_NGOAI } = require('./routes/ketNoi');
 app.get(DUONG_NGOAI.fbCallback, require('./routes/ketNoi').taoGoiLai());
@@ -64,6 +65,14 @@ app.use('/api/chat', canDangNhap, require('./routes/chat'));
 app.use('/api/ai', canDangNhap, rateLimit({ windowMs: 60_000, limit: 20, keyGenerator: (req) => req.user.id, message: { loi: 'Hỏi quá nhanh, đợi một phút' } }), require('./routes/ai'));
 app.use('/api/oauth', canDangNhap, require('./routes/oauth'));
 app.use('/api/bao-cao-ngay', canDangNhap, require('./routes/baoCaoNgay'));
+app.use('/api/bao-cao-module', canDangNhap, require('./routes/baoCaoModule'));
+app.use('/api/cai-dat-module', canDangNhap, require('./routes/caiDatModule'));
+app.use('/api/kpi', canDangNhap, require('./routes/kpiModule'));
+app.use('/api/hang-hoa', canDangNhap, require('./routes/hangHoa'));
+app.use('/api/chung-tu', canDangNhap, require('./routes/chungTu'));
+app.use('/api/hanh-trinh', canDangNhap, require('./routes/hanhTrinh'));
+app.use('/api/khach-hang', canDangNhap, require('./routes/khachHang'));
+app.use('/api/theo-doi-module', canDangNhap, require('./routes/theoDoiModule'));
 app.use('/api', canDangNhap, require('./routes/nhatKy'));
 // Cổng MCP (/mcp + /.well-known/…) — tự xác thực bằng token OAuth, ngoài /api
 app.use(require('./mcp/congMcp'));

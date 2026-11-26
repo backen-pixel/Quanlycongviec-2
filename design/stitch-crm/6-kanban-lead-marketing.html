@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRM — Kanban lead từ marketing</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    }
+    .custom-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-[#f5f7fb] text-slate-800 antialiased h-screen flex overflow-hidden">
+
+  <!-- SIDEBAR (260px) -->
+  <aside class="w-[260px] bg-[#0f172a] text-slate-300 flex-shrink-0 flex flex-col justify-between select-none z-20">
+    <div class="flex flex-col">
+      <!-- Tenant Selector -->
+      <div class="p-4 border-b border-slate-800/80">
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/50 cursor-pointer hover:bg-slate-800 transition">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-[#2563eb] text-white flex items-center justify-center font-bold text-sm tracking-wider shadow-sm">
+              VPT
+            </div>
+            <div class="flex flex-col text-left">
+              <span class="text-sm font-semibold text-white leading-tight">Bếp Vạn Phú Thành</span>
+              <span class="text-[11px] text-slate-400 mt-0.5">Nội thất & Bếp cao cấp</span>
+            </div>
+          </div>
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="p-3 space-y-1">
+        <a href="#" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 text-sm font-medium transition">
+          <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
+          <span>Trang chủ</span>
+        </a>
+
+        <a href="#" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 text-sm font-medium transition">
+          <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <span>Nhân sự</span>
+        </a>
+
+        <!-- Active Item CRM -->
+        <a href="#" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-[#2563eb] text-white text-sm font-medium shadow-sm transition">
+          <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+          <span>CRM</span>
+        </a>
+
+        <a href="#" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 text-sm font-medium transition">
+          <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+          </svg>
+          <span>Sản xuất</span>
+        </a>
+
+        <a href="#" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 text-sm font-medium transition">
+          <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
+          </svg>
+          <span>Marketing</span>
+        </a>
+
+        <a href="#" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 text-sm font-medium transition">
+          <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+          <span>Quy trình</span>
+        </a>
+      </nav>
+    </div>
+
+    <!-- User Profile Footer -->
+    <div class="p-4 border-t border-slate-800/80 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full bg-slate-700 text-slate-200 font-semibold text-xs flex items-center justify-center border border-slate-600">
+          HT
+        </div>
+        <div class="flex flex-col">
+          <span class="text-xs font-semibold text-white">Hoàng Tiến</span>
+          <span class="text-[11px] text-slate-400">Trưởng nhóm KD</span>
+        </div>
+      </div>
+      <button class="text-xs text-slate-400 hover:text-slate-200 transition" title="Đăng xuất">
+        Đăng xuất
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN VIEWPORT -->
+  <main class="flex-1 flex flex-col min-w-0 bg-[#f5f7fb] overflow-hidden">
+
+    <!-- TOP HEADER -->
+    <header class="bg-white border-b border-slate-200/80 px-6 py-3 flex-shrink-0">
+      <div class="flex items-center justify-between gap-4">
+        <!-- Title and View Tabs -->
+        <div class="flex items-center gap-6">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#2563eb]"></span>
+            <h1 class="text-xl font-bold text-slate-900 tracking-tight leading-none">CRM</h1>
+          </div>
+
+          <!-- Segmented Navigation -->
+          <div class="flex items-center p-1 bg-slate-100 rounded-lg text-sm font-medium text-slate-600">
+            <button class="px-3.5 py-1.5 rounded-md hover:text-slate-900 transition">Tổng quan</button>
+            <button class="px-3.5 py-1.5 rounded-md bg-[#2563eb] text-white shadow-sm font-semibold">Kanban</button>
+            <button class="px-3.5 py-1.5 rounded-md hover:text-slate-900 transition">Danh sách</button>
+            <button class="px-3.5 py-1.5 rounded-md hover:text-slate-900 transition">Hoạt động</button>
+          </div>
+        </div>
+
+        <!-- Search Bar & Action -->
+        <div class="flex items-center gap-3 flex-1 max-w-xl justify-end">
+          <div class="relative w-full max-w-md">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </span>
+            <input 
+              type="text" 
+              placeholder="Tìm tiêu đề, #số, người phụ trách" 
+              class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2563eb]/20 focus:border-[#2563eb] transition"
+              readonly
+            >
+          </div>
+
+          <button class="flex items-center gap-1.5 px-4 py-2 bg-[#0f172a] hover:bg-slate-800 text-white rounded-lg text-sm font-semibold shadow-sm transition flex-shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Tạo mới</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- FILTER SUB-BAR -->
+      <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 text-sm">
+        <div class="flex items-center gap-3">
+          <!-- Button Bộ lọc with counter badge 2 -->
+          <button class="flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-300 rounded-lg font-medium text-slate-700 hover:bg-slate-50 transition shadow-xs">
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+            </svg>
+            <span>Bộ lọc</span>
+            <span class="w-5 h-5 rounded-full bg-[#2563eb] text-white text-xs font-semibold flex items-center justify-center">2</span>
+          </button>
+
+          <!-- Active Filter Chips -->
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-medium shadow-xs">
+              Kênh: Zalo
+              <button class="text-slate-400 hover:text-slate-600">✕</button>
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-medium shadow-xs">
+              Khách đang chờ
+              <button class="text-slate-400 hover:text-slate-600">✕</button>
+            </span>
+            <button class="text-xs text-slate-500 hover:text-slate-800 underline ml-1">Xoá tất cả</button>
+          </div>
+
+          <!-- Alert Link -->
+          <div class="h-4 w-px bg-slate-200 mx-1"></div>
+          <a href="#" class="flex items-center gap-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700">
+            <span class="w-2 h-2 rounded-full bg-rose-600 animate-pulse"></span>
+            4 quá hạn
+          </a>
+        </div>
+
+        <!-- Total filtered metric -->
+        <div class="text-xs text-slate-500 font-medium">
+          Tổng đang lọc: <span class="text-slate-900 font-bold text-sm">486.000.000 đ</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- KANBAN BOARD WRAPPER -->
+    <div class="flex-1 overflow-x-auto overflow-y-hidden p-6 custom-scroll">
+      <div class="flex items-start gap-4 min-w-[1580px] h-full pb-4">
+
+        <!-- COLUMN 1: MỚI (8 — 96.000.000 đ) -->
+        <div class="w-[300px] flex-shrink-0 bg-[#f1f5f9] rounded-2xl flex flex-col max-h-full border border-slate-200/70 shadow-xs">
+          <!-- Column Header -->
+          <div class="p-3.5 border-b border-slate-200/80">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#2563eb]"></span>
+                <span class="font-bold text-slate-800 text-sm">Mới</span>
+                <span class="px-2 py-0.5 rounded-full bg-white text-slate-700 text-xs font-semibold border border-slate-200">8</span>
+              </div>
+              <button class="text-slate-400 hover:text-slate-600">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" /></svg>
+              </button>
+            </div>
+            <div class="text-xs text-slate-500 font-medium mt-1">96.000.000 đ</div>
+
+            <!-- Dòng mờ "+ Tạo nhanh" -->
+            <button class="w-full mt-2.5 py-1.5 px-3 rounded-lg border border-dashed border-slate-300 bg-white/60 hover:bg-white text-slate-500 text-xs font-medium flex items-center justify-center gap-1.5 transition">
+              <span>+ Tạo nhanh</span>
+            </button>
+          </div>
+
+          <!-- Cards list -->
+          <div class="p-3 space-y-3 overflow-y-auto flex-1 custom-scroll">
+            
+            <!-- Card 1 -->
+            <div class="bg-white rounded-xl p-3.5 border border-[#e2e8f0] shadow-sm hover:shadow-md transition cursor-pointer">
+              <div class="flex items-start gap-3">
+                <!-- Channel Icon with badge -->
+                <div class="relative flex-shrink-0">
+                  <div class="w-8 h-8 rounded-full bg-blue-50 text-[#1877F2] flex items-center justify-center border border-blue-100">
+                    <!-- Facebook Outline/Vector -->
+                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                    </svg>
+                  </div>
+                  <!-- Unread badge on the right edge -->
+                  <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white leading-none">2</span>
+                </div>
+
+                <!-- Info lines -->
+                <div class="flex-1 min-w-0">
+                  <div class="font-bold text-[13px] text-slate-900 leading-snug truncate">Chị Lan — Bếp chữ L</div>
+                  <div class="text-xs text-slate-500 font-medium leading-tight mt-0.5">0901 234 567</div>
+                  <div class="text-[11px] text-slate-400 font-medium leading-tight mt-0.5 truncate uppercase">BẾP VẠN PHÚ THÀNH</div>
+                </div>
+              </div>
+
+              <!-- Price -->
+              <div class="mt-2.5 font-bold text-[15px] text-slate-900">
+                48.000.000 <span class="text-xs text-slate-400 font-normal">đ</span>
+              </div>
+
+              <!-- Footer -->
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    24/11/2026
+                  </span>
+                  <span class="inline-flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                    1
+                  </span>
+                  <span class="inline-flex items-center gap-1 text-slate-600 font-medium">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"/></svg>
+                    12 ph
+                  </span>
+                </div>
+                <!-- Avatar H -->
+                <div class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center">
+                  H
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="bg-white rounded-xl p-3.5 border border-[#e2e8f0] shadow-sm hover:shadow-md transition cursor-pointer">
+              <div class="flex items-start gap-3">
+                <div class="relative flex-shrink-0">
+                  <div class="w-8 h-8 rounded-full bg-sky-50 text-[#0068FF] flex items-center justify-center border border-sky-100 font-bold text-[10px]">
+                    Zalo
+                  </div>
+                  <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white leading-none">5</span>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="font-bold text-[13px] text-slate-900 leading-snug truncate">Bác Tuấn — Biệt thự Vinhomes</div>
+                  <div class="text-xs text-slate-500 font-medium leading-tight mt-0.5">0983 221 456</div>
+                  <div class="text-[11px] text-slate-400 font-medium leading-tight mt-0.5 truncate uppercase">OA VẠN PHÚ THÀNH</div>
+                </div>
+              </div>
+
+              <div class="mt-2.5 font-bold text-[15px] text-slate-900">
+                115.000.000 <span class="text-xs text-slate-400 font-normal">đ</span>
+              </div>
+
+              <!-- Footer with unassigned (chưa giao) -->
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    28/11/2026
+                  </span>
+                  <span class="inline-flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                    4
+                  </span>
+                  <span class="inline-flex items-center gap-1 text-slate-600 font-medium">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"/></svg>
+                    45 ph
+                  </span>
+                </div>
+                <!-- Vòng tròn viền đứt nét hổ phách thêm người -->
+                <div class="w-5 h-5 rounded-full border border-dashed border-amber-500 bg-amber-50 text-amber-600 flex items-center justify-center text-[10px]" title="Chưa giao người phụ trách">
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 3 -->
+            <div class="bg-white rounded-xl p-3.5 border border-[#e2e8f0] shadow-sm hover:shadow-md transition cursor-pointer">
+              <div class="flex items-start gap-3">
+                <div class="relative flex-shrink-0">
+                  <div class="w-8 h-8 rounded-full bg-sky-50 text-[#0068FF] flex items-center justify-center border border-sky-100 font-bold text-[10px]">
+                    Zalo
+                  </div>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="font-bold text-[13px] text-slate-900 leading-snug truncate">Chị Thảo — Tủ bếp Inox 304</div>
+                  <div class="text-xs text-slate-500 font-medium leading-tight mt-0.5">0965 109 888</div>
+                  <div class="text-[11px] text-slate-400 font-medium leading-tight mt-0.5 truncate uppercase">OA VẠN PHÚ THÀNH</div>
+                </div>
+              </div>
+
+              <!-- Thẻ không có tiền (chưa báo giá) -->
+              <div class="mt-2.5 text-xs italic text-slate-400 font-normal">
+                Chưa báo giá
+              </div>
+
+              <!-- Footer with Hôm nay badge -->
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <div class="flex items-center gap-2">
+                  <!-- Đến hạn hôm nay nền hổ phách chữ nâu -->
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-semibold text-[11px]">
+                    <svg class="w-3 h-3 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    Hôm nay
+                  </span>
+                  <span class="inline-flex items-center gap-1 text-slate-600 font-medium">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"/></svg>
+                    3 giờ
+                  </span>
+                </div>
+                <div class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center">
+                  T
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- COLUMN 2: ĐANG TƯ VẤN (5 — 184.000.000 đ) -->
+        <div class="w-[300px] flex-shrink-0 bg-[#f1f5f9] rounded-2xl flex flex-col max-h-full border border-slate-200/70 shadow-xs">
+          <!-- Column Header -->
+          <div class="p-3.5 border-b border-slate-200/80">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#2563eb]"></span>
+                <span class="font-bold text-slate-800 text-sm">Đang tư vấn</span>
+                <span class="px-2 py-0.5 rounded-full bg-white text-slate-700 text-xs font-semibold border border-slate-200">5</span>
+              </div>
+              <button class="text-slate-400 hover:text-slate-600">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" /></svg>
+              </button>
+            </div>
+            <div class="text-xs text-slate-500 font-medium mt-1">184.000.000 đ</div>
+          </div>
+
+          <!-- Cards list -->
+          <div class="p-3 space-y-3 overflow-y-auto flex-1 custom-scroll">
+            
+            <!-- Card 1 -->
+            <div class="bg-white rounded-xl p-3.5 border border-[#e2e8f0] shadow-sm hover:shadow-md transition cursor-pointer">
+              <div class="flex items-start gap-3">
+                <div class="relative flex-shrink-0">
+                  <div class="w-8 h-8 rounded-full bg-blue-50 text-[#1877F2] flex items-center justify-center border border-blue-100">
+                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                  </div>
+                  <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white leading-none">1</span>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="font-bold text-[13px] text-slate-900 leading-snug truncate">Anh Dũng — Tủ áo phòng ngủ</div>
+                  <div class="text-xs text-slate-500 font-medium leading-tight mt-0.5">0912 884 990</div>
+                  <div class="text-[11px] text-slate-400 font-medium leading-tight mt-0.5 truncate uppercase">NỘI THẤT VPT HÀ NỘI</div>
+                </div>
+              </div>
+
+              <div class="mt-2.5 font-bold text-[15px] text-slate-900">
+                28.000.000 <span class="text-xs text-slate-400 font-normal">đ</span>
+              </div>
+
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    29/11/2026
+                  </span>
+                  <span class="inline-flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                    3
+                  </span>
+                  <span class="inline-flex items-center gap-1 text-slate-600 font-medium">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"/></svg>
+                    1 ngày
+                  </span>
+                </div>
+                <div class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center">
+                  M
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="bg-white rounded-xl p-3.5 border border-[#e2e8f0] shadow-sm hover:shadow-md transition cursor-pointer">
+              <div class="flex items-start gap-3">
+                <div class="relative flex-shrink-0">
+                  <div class="w-8 h-8 rounded-full bg-sky-50 text-[#0068FF] flex items-center justify-center border border-sky-100 font-bold text-[10px]">
+                    Zalo
+                  </div>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="font-bold text-[13px] text-slate-900 leading-snug truncate">Anh Minh — Tủ bếp Acrylic</div>
+                  <div class="text-xs text-slate-500 font-medium leading-tight mt-0.5">0977 445 123</div>
+                  <div class="text-[11px] text-slate-400 font-medium leading-tight mt-0.5 truncate uppercase">OA VẠN PHÚ THÀNH</div>
+                </div>
+              </div>
+
+              <div class="mt-2.5 font-bold text-[15px] text-slate-900">
+                72.000.000 <span class="text-xs text-slate-400 font-normal">đ</span>
+              </div>
+
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    22/11/2026
+                  </span>
+                  <span class="inline-flex items-center gap-1 text-slate-600 font-medium">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"/></svg>
+                    2 ngày
+                  </span>
+                </div>
+                <div class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center">
+                  H
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- COLUMN 3: GỬI BÁO GIÁ (4 — 126.000.000 đ) -->
+        <div class="w-[300px] flex-shrink-0 bg-[#f1f5f9] rounded-2xl flex flex-col max-h-full border border-slate-200/70 shadow-xs">
+          <!-- Column Header -->
+          <div class="p-3.5 border-b border-slate-200/80">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#2563eb]"></span>
+                <span class="font-bold text-slate-800 text-sm">Gửi báo giá</span>
+                <span class="px-2 py-0.5 rounded-full bg-white text-slate-700 text-xs font-semibold border border-slate-200">4</span>
+              </div>
+              <button class="text-slate-400 hover:text-slate-600">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" /></svg>
+              </button>
+            </div>
+            <div class="text-xs text-slate-500 font-medium mt-1">126.000.000 đ</div>
+          </div>
+
+          <!-- Cards list -->
+          <div class="p-3 space-y-3 overflow-y-auto flex-1 custom-scroll">
+            
+            <!-- Card 1 -->
+            <div class="bg-white rounded-xl p-3.5 border border-[#e2e8f0] shadow-sm hover:shadow-md transition cursor-pointer">
+              <div class="flex items-start gap-3">
+                <div class="relative flex-shrink-0">
+                  <div class="w-8 h-8 rounded-full bg-blue-50 text-[#1877F2] flex items-center justify-center border border-blue-100">
+                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                  </div>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="font-bold text-[13px] text-slate-900 leading-snug truncate">Anh Khánh — Combo phòng khách</div>
+                  <div class="text-xs text-slate-500 font-medium leading-tight mt-0.5">0934 567 890</div>
+                  <div class="text-[11px] text-slate-400 font-medium leading-tight mt-0.5 truncate uppercase">BẾP VẠN PHÚ THÀNH</div>
+                </div>
+              </div>
+
+              <div class="mt-2.5 font-bold text-[15px] text-slate-900">
+                69.000.000 <span class="text-xs text-slate-400 font-normal">đ</span>
+              </div>
+
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-semibold text-[11px]">
+                    <svg class="w-3 h-3 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    Hôm nay
+                  </span>
+                  <span class="inline-flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                    2
+                  </span>
+                  <span class="inline-flex items-center gap-1 text-slate-600 font-medium">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"/></svg>
+                    4 giờ
+                  </span>
+                </div>
+                <div class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center">
+                  T
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 2 (Quá hạn) -->
+            <div class="bg-white rounded-xl p-3.5 border border-[#e2e8f0] shadow-sm hover:shadow-md transition cursor-pointer">
+              <div class="flex items-start gap-3">
+                <div class="relative flex-shrink-0">
+                  <div class="w-8 h-8 rounded-full bg-sky-50 text-[#0068FF] flex items-center justify-center border border-sky-100 font-bold text-[10px]">
+                    Zalo
+                  </div>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="font-bold text-[13px] text-slate-900 leading-snug truncate">Chị Hương — Căn hộ Masteri</div>
+                  <div class="text-xs text-slate-500 font-medium leading-tight mt-0.5">0945 678 123</div>
+                  <div class="text-[11px] text-slate-400 font-medium leading-tight mt-0.5 truncate uppercase">OA VẠN PHÚ THÀNH</div>
+                </div>
+              </div>
+
+              <div class="mt-2.5 font-bold text-[15px] text-slate-900">
+                57.000.000 <span class="text-xs text-slate-400 font-normal">đ</span>
+              </div>
+
+              <!-- Footer with Quá hạn badge (nền đỏ rất nhạt, chữ đỏ) -->
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-semibold text-[11px]">
+                    <svg class="w-3 h-3 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    21/11/2026
+                  </span>
+                  <span class="inline-flex items-center gap-1 text-slate-600 font-medium">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"/></svg>
+                    5 giờ
+                  </span>
+                </div>
+                <div class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center">
+                  M
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- COLUMN 4: THƯƠNG LƯỢNG (2 — 80.000.000 đ) -->
+        <div class="w-[300px] flex-shrink-0 bg-[#f1f5f9] rounded-2xl flex flex-col max-h-full border border-slate-200/70 shadow-xs">
+          <!-- Column Header -->
+          <div class="p-3.5 border-b border-slate-200/80">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#2563eb]"></span>
+                <span class="font-bold text-slate-800 text-sm">Thương lượng</span>
+                <span class="px-2 py-0.5 rounded-full bg-white text-slate-700 text-xs font-semibold border border-slate-200">2</span>
+              </div>
+              <button class="text-slate-400 hover:text-slate-600">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" /></svg>
+              </button>
+            </div>
+            <div class="text-xs text-slate-500 font-medium mt-1">80.000.000 đ</div>
+          </div>
+
+          <!-- Cards list -->
+          <div class="p-3 space-y-3 overflow-y-auto flex-1 custom-scroll">
+            
+            <!-- Card 1 -->
+            <div class="bg-white rounded-xl p-3.5 border border-[#e2e8f0] shadow-sm hover:shadow-md transition cursor-pointer">
+              <div class="flex items-start gap-3">
+                <div class="relative flex-shrink-0">
+                  <div class="w-8 h-8 rounded-full bg-blue-50 text-[#1877F2] flex items-center justify-center border border-blue-100">
+                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                  </div>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="font-bold text-[13px] text-slate-900 leading-snug truncate">Anh Bách — Căn hộ Masteri Thảo Điền</div>
+                  <div class="text-xs text-slate-500 font-medium leading-tight mt-0.5">0915 773 999</div>
+                  <div class="text-[11px] text-slate-400 font-medium leading-tight mt-0.5 truncate uppercase">BẾP VẠN PHÚ THÀNH</div>
+                </div>
+              </div>
+
+              <div class="mt-2.5 font-bold text-[15px] text-slate-900">
+                80.000.000 <span class="text-xs text-slate-400 font-normal">đ</span>
+              </div>
+
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    30/11/2026
+                  </span>
+                  <span class="inline-flex items-center gap-1 text-slate-600 font-medium">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"/></svg>
+                    6 giờ
+                  </span>
+                </div>
+                <div class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center">
+                  H
+                </div>
+              </div>
+            </div>
+
+            <!-- Ô TRỐNG VIỀN ĐỨT NÉT VỚI CHỮ XÁM "Kéo thẻ vào đây" -->
+            <div class="h-28 rounded-xl border-2 border-dashed border-slate-300 bg-slate-200/40 flex flex-col items-center justify-center text-slate-400 select-none">
+              <svg class="w-5 h-5 mb-1.5 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+              </svg>
+              <span class="text-xs font-medium">Kéo thẻ vào đây</span>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- COLUMN 5: ĐÃ CHỐT (3 — 210.000.000 đ) (Chấm xanh lá) -->
+        <div class="w-[300px] flex-shrink-0 bg-[#f1f5f9] rounded-2xl flex flex-col max-h-full border border-slate-200/70 shadow-xs">
+          <!-- Column Header with Green Dot -->
+          <div class="p-3.5 border-b border-slate-200/80">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <!-- Chấm xanh lá -->
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <span class="font-bold text-slate-800 text-sm">Đã chốt</span>
+                <span class="px-2 py-0.5 rounded-full bg-white text-slate-700 text-xs font-semibold border border-slate-200">3</span>
+              </div>
+              <button class="text-slate-400 hover:text-slate-600">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" /></svg>
+              </button>
+            </div>
+            <div class="text-xs text-slate-500 font-medium mt-1">210.000.000 đ</div>
+          </div>
+
+          <!-- Cards list -->
+          <div class="p-3 space-y-3 overflow-y-auto flex-1 custom-scroll">
+            
+            <!-- Card 1 -->
+            <div class="bg-white rounded-xl p-3.5 border border-[#e2e8f0] shadow-sm hover:shadow-md transition cursor-pointer">
+              <div class="flex items-start gap-3">
+                <div class="relative flex-shrink-0">
+                  <div class="w-8 h-8 rounded-full bg-sky-50 text-[#0068FF] flex items-center justify-center border border-sky-100 font-bold text-[10px]">
+                    Zalo
+                  </div>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="font-bold text-[13px] text-slate-900 leading-snug truncate">Chị Phương — Biệt thự Ecopark</div>
+                  <div class="text-xs text-slate-500 font-medium leading-tight mt-0.5">0918 882 111</div>
+                  <div class="text-[11px] text-slate-400 font-medium leading-tight mt-0.5 truncate uppercase">OA VẠN PHÚ THÀNH</div>
+                </div>
+              </div>
+
+              <div class="mt-2.5 font-bold text-[15px] text-slate-900">
+                117.000.000 <span class="text-xs text-slate-400 font-normal">đ</span>
+              </div>
+
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    25/11/2026
+                  </span>
+                  <span class="inline-flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                    5
+                  </span>
+                  <span class="inline-flex items-center gap-1 text-slate-600 font-medium">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"/></svg>
+                    1 ngày
+                  </span>
+                </div>
+                <div class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center">
+                  T
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="bg-white rounded-xl p-3.5 border border-[#e2e8f0] shadow-sm hover:shadow-md transition cursor-pointer">
+              <div class="flex items-start gap-3">
+                <div class="relative flex-shrink-0">
+                  <div class="w-8 h-8 rounded-full bg-blue-50 text-[#1877F2] flex items-center justify-center border border-blue-100">
+                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                  </div>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="font-bold text-[13px] text-slate-900 leading-snug truncate">Cô Hạnh — Nội thất trọn gói 2PN</div>
+                  <div class="text-xs text-slate-500 font-medium leading-tight mt-0.5">0903 991 888</div>
+                  <div class="text-[11px] text-slate-400 font-medium leading-tight mt-0.5 truncate uppercase">BẾP VẠN PHÚ THÀNH</div>
+                </div>
+              </div>
+
+              <div class="mt-2.5 font-bold text-[15px] text-slate-900">
+                93.000.000 <span class="text-xs text-slate-400 font-normal">đ</span>
+              </div>
+
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    27/11/2026
+                  </span>
+                  <span class="inline-flex items-center gap-1 text-slate-600 font-medium">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"/></svg>
+                    3 ngày
+                  </span>
+                </div>
+                <div class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center">
+                  H
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+</body>
+</html>

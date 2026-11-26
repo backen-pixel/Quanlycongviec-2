@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"surface-container-highest":"#d3e4fe","secondary-fixed":"#dbe1ff","on-primary-container":"#edf0ff","on-tertiary":"#ffffff","on-secondary-fixed":"#00174b","on-primary-fixed":"#131b2e","on-primary":"#ffffff","error-container":"#ffdad6","surface-container":"#e5eeff","outline":"#737686","outline-variant":"#c3c6d7","on-error-container":"#93000a","inverse-surface":"#213145","surface-container-high":"#dce9ff","on-secondary-container":"#fefcff","surface-dim":"#cbdbf5","primary":"#4d556a","on-tertiary-fixed":"#07006c","secondary":"#0051d5","on-primary-fixed-variant":"#3f465c","on-surface":"#0b1c30","on-tertiary-container":"#f1eeff","tertiary":"#3e3fcc","surface-variant":"#d3e4fe","surface-container-low":"#eff4ff","tertiary-container":"#585be6","on-secondary-fixed-variant":"#003ea8","surface-tint":"#565e74","background":"#f8f9ff","on-error":"#ffffff","secondary-container":"#316bf3","secondary-fixed-dim":"#b4c5ff","error":"#ba1a1a","inverse-on-surface":"#eaf1ff","primary-fixed-dim":"#bec6e0","inverse-primary":"#bec6e0","on-surface-variant":"#434655","surface-bright":"#f8f9ff","tertiary-fixed-dim":"#c0c1ff","surface":"#f8f9ff","primary-fixed":"#dae2fd","on-background":"#0b1c30","primary-container":"#656d84","on-tertiary-fixed-variant":"#2f2ebe","surface-container-lowest":"#ffffff","tertiary-fixed":"#e1e0ff","on-secondary":"#ffffff"},borderRadius:{DEFAULT:"0.25rem",lg:"0.5rem",xl:"0.75rem",full:"9999px"},spacing:{},fontFamily:{headline:["Inter"],display:["Inter"],body:["Inter"],label:["Inter"]},fontSize:{}}}}</script></head><body class="bg-surface font-body text-on-surface min-h-screen"><aside class="fixed left-0 top-0 h-full w-[260px] bg-inverse-surface text-inverse-on-surface z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col"><div class="p-4"><button class="w-full flex items-center justify-between p-2.5 rounded-lg bg-surface-container-highest/10 hover:bg-surface-container-highest/20 transition-colors text-left" type="button"><div class="flex items-center gap-3 min-w-0"><div class="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center text-on-secondary font-headline font-bold text-sm shrink-0">VP</div><div class="truncate"><p class="text-xs font-semibold text-inverse-on-surface truncate leading-tight">Bếp Vạn Phú Thành</p><p class="text-[11px] text-outline-variant uppercase tracking-wider leading-tight">Nội thất cao cấp</p></div></div><span class="material-symbols-outlined text-outline-variant text-[18px] shrink-0">unfold_more</span></button></div><div class="px-4 py-2"><p class="text-[11px] font-semibold uppercase tracking-wider text-outline-variant px-2 pb-1.5">Phân hệ điều hành</p><nav class="flex flex-col gap-1" data-active-classes="bg-secondary text-on-secondary font-medium rounded-lg shadow-sm"><a class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-outline-variant hover:bg-surface-container-highest/10 hover:text-inverse-on-surface transition-colors" data-path="trang-chu" href="#"><span class="material-symbols-outlined text-[20px]">grid_view</span><span>Trang chủ</span></a><a class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-outline-variant hover:bg-surface-container-highest/10 hover:text-inverse-on-surface transition-colors" data-path="nhan-su" href="#"><span class="material-symbols-outlined text-[20px]">badge</span><span>Nhân sự</span></a><a class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-outline-variant hover:bg-surface-container-highest/10 hover:text-inverse-on-surface transition-colors" data-path="crm" href="#"><span class="material-symbols-outlined text-[20px]">group</span><span>CRM</span></a><a class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-outline-variant hover:bg-surface-container-highest/10 hover:text-inverse-on-surface transition-colors" data-path="san-xuat" href="#"><span class="material-symbols-outlined text-[20px]">precision_manufacturing</span><span>Sản xuất</span></a><a class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-outline-variant hover:bg-surface-container-highest/10 hover:text-inverse-on-surface transition-colors" data-path="marketing" href="#"><span class="material-symbols-outlined text-[20px]">campaign</span><span>Marketing</span></a><a class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-outline-variant hover:bg-surface-container-highest/10 hover:text-inverse-on-surface transition-colors" data-path="quy-trinh" href="#"><span class="material-symbols-outlined text-[20px]">account_tree</span><span>Quy trình</span></a></nav></div></div><div class="p-4 border-t border-surface-container-highest/10 flex flex-col gap-3"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2.5 min-w-0"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="truncate"><p class="text-xs font-semibold text-inverse-on-surface truncate leading-tight">Hoàng Tiến</p><p class="text-[11px] text-outline-variant truncate leading-tight">Trưởng nhóm KD</p></div></div><a class="p-1.5 rounded-lg text-outline-variant hover:bg-surface-container-highest/10 hover:text-error transition-colors flex items-center justify-center shrink-0" data-path="dang-nhap" href="#" title="Đăng xuất"><span class="material-symbols-outlined text-[18px]">logout</span></a></div></div></aside><div class="pl-[260px] min-h-screen flex flex-col bg-surface"><header class="fixed top-0 left-[260px] right-0 h-14 bg-surface/80 backdrop-blur-xl z-40 flex items-center justify-between px-8 shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex items-center gap-3 w-96"><div class="relative w-full"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">search</span><input class="w-full bg-surface-container-lowest text-sm text-on-surface pl-9 pr-4 py-1.5 rounded-lg border border-outline-variant/40 focus:outline-none focus:border-secondary transition-all" placeholder="Tìm kiếm nhanh đơn hàng, khách hàng..." type="text"/></div></div><div class="flex items-center gap-3"><button class="p-2 text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-colors relative" type="button"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error"></span></button><button class="p-2 text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">help</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="w-full pt-14 bg-surface flex-1 px-8 py-6"><div class="flex flex-col w-full font-body text-slate-900 antialiased pb-12">
+<!-- 1. HEADER SECTION -->
+<header class="flex flex-col gap-3 pb-6 border-b border-slate-200">
+<!-- Breadcrumb -->
+<nav class="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+<a class="hover:text-slate-800 transition-colors" href="#">CRM</a>
+<span class="text-slate-400">›</span>
+<a class="hover:text-slate-800 transition-colors" href="#">Lead</a>
+<span class="text-slate-400">›</span>
+<span class="text-slate-700 font-semibold">#L0142</span>
+</nav>
+<!-- Main Title & Actions Bar -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="flex flex-col gap-2">
+<h1 class="text-[30px] font-semibold leading-tight text-slate-900 tracking-tight">
+          Anh Dũng — Tủ áo phòng ngủ
+        </h1>
+<!-- Chips Bar -->
+<div class="flex flex-wrap items-center gap-2 text-xs">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-medium bg-[#eff6ff] text-[#2563eb] border border-[#bfdbfe]">
+            Lead
+          </span>
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-medium bg-[#fef3c7] text-[#d97706]">
+            Khách VIP
+          </span>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-[#eff6ff] text-[#2563eb]">
+            MỚI
+          </span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-slate-600 bg-slate-100 font-medium text-xs">
+<span class="material-symbols-outlined text-[15px] text-slate-500">push_pin</span>
+            Đã ghim
+          </span>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center gap-2.5 self-start md:self-auto shrink-0">
+<button class="h-10 px-3.5 border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-[10px] transition-colors flex items-center gap-1.5 bg-white shadow-sm" type="button">
+<span class="material-symbols-outlined text-[18px] text-slate-500">push_pin</span>
+<span>Ghim</span>
+</button>
+<!-- Highlight Button with Gradient -->
+<button class="h-10 px-4 bg-gradient-to-r from-[#2563eb] to-[#6366f1] hover:opacity-95 text-white text-sm font-medium rounded-[10px] shadow-sm transition-opacity flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+<span>Chuyển sang Deal</span>
+</button>
+<button class="h-10 w-10 flex items-center justify-center border border-slate-300 hover:bg-slate-50 text-slate-600 rounded-[10px] bg-white shadow-sm transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">more_horiz</span>
+</button>
+</div>
+</div>
+</header>
+<!-- 2. PIPELINE STAGE BAR -->
+<section class="mt-6 p-4 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+<!-- Pipeline Chevrons -->
+<div class="flex items-center flex-wrap sm:flex-nowrap gap-1.5 w-full max-w-3xl">
+<!-- Stage 1 -->
+<div class="flex-1 min-w-[130px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#eff6ff] text-[#2563eb] text-xs font-semibold">
+<span>Mới</span>
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<span class="material-symbols-outlined text-slate-300 text-sm hidden sm:block shrink-0">chevron_right</span>
+<!-- Stage 2 -->
+<div class="flex-1 min-w-[140px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#eff6ff] text-[#2563eb] text-xs font-semibold">
+<span>Đang tư vấn</span>
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<span class="material-symbols-outlined text-slate-300 text-sm hidden sm:block shrink-0">chevron_right</span>
+<!-- Stage 3 (Active) -->
+<div class="flex-1 min-w-[150px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#2563eb] text-white text-xs font-semibold shadow-sm">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span>Hẹn khảo sát</span>
+</div>
+<span class="material-symbols-outlined text-slate-300 text-sm hidden sm:block shrink-0">chevron_right</span>
+<!-- Stage 4 -->
+<div class="flex-1 min-w-[130px] flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-slate-50 text-slate-400 text-xs font-medium">
+<span>Đủ điều kiện</span>
+<span class="text-[11px] text-slate-400 font-normal">→ Deal</span>
+</div>
+</div>
+<!-- Deadline Alert -->
+<div class="flex items-center gap-2 text-xs font-medium text-[#d97706] bg-[#fffbeb] px-3 py-2 rounded-lg shrink-0">
+<span class="material-symbols-outlined text-[18px]">alarm</span>
+<span>Hạn giai đoạn: <strong class="tabular-nums">27/11/2026</strong> · còn 2 ngày</span>
+</div>
+</section>
+<!-- 3. MAIN WORKSPACE (2 Columns) -->
+<div class="mt-6 grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-6 items-start">
+<!-- LEFT MAIN COLUMN -->
+<div class="flex flex-col gap-6 min-w-0">
+<!-- Thẻ 1: Thông tin -->
+<section class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+<div class="flex items-center justify-between pb-4 border-b border-slate-100">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-slate-600">badge</span>
+<h2 class="text-[18px] font-semibold text-slate-900">Thông tin</h2>
+</div>
+<button class="text-xs font-medium text-slate-500 hover:text-slate-800 transition-colors" type="button">Chỉnh sửa</button>
+</div>
+<!-- 2 Column Fields -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-8 pt-4">
+<div>
+<div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">GIÁ TRỊ DỰ KIẾN</div>
+<div class="text-sm font-semibold tabular-nums text-slate-900">28.000.000 ₫</div>
+</div>
+<div>
+<div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">NGUỒN</div>
+<div class="text-sm text-slate-800">Facebook · Trang Nội thất VPT Hà Nội</div>
+</div>
+<div>
+<div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">KHU VỰC</div>
+<div class="text-sm text-slate-800">Hà Nội</div>
+</div>
+<div>
+<div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">LOẠI LEAD</div>
+<div class="text-sm text-slate-800">Khách lẻ</div>
+</div>
+<div>
+<div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">NGƯỜI GIỚI THIỆU</div>
+<div class="text-sm text-slate-400">—</div>
+</div>
+<div>
+<div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">NGÀY TẠO</div>
+<div class="text-sm tabular-nums text-slate-800">20/11/2026</div>
+</div>
+</div>
+<!-- Divider -->
+<div class="my-5 border-t border-slate-100"></div>
+<!-- Custom Fields -->
+<div>
+<div class="text-[11px] font-semibold uppercase tracking-wider text-[#64748b] mb-3">TRƯỜNG TỰ THÊM</div>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-y-4 gap-x-6">
+<div>
+<div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">DIỆN TÍCH PHÒNG</div>
+<div class="text-sm tabular-nums text-slate-800 font-medium">18 m²</div>
+</div>
+<div>
+<div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">MÀU GỖ</div>
+<div class="text-sm text-slate-800 font-medium">Óc chó</div>
+</div>
+<div>
+<div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">NGÂN SÁCH</div>
+<div class="text-sm text-slate-800 font-medium">Dưới 30 triệu</div>
+</div>
+</div>
+<div class="mt-4">
+<button class="inline-flex items-center gap-1 text-xs font-semibold text-[#2563eb] hover:underline" type="button">
+<span>+ Thêm trường</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Thẻ 2: Hội thoại -->
+<section class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col">
+<div class="flex items-center justify-between pb-4 border-b border-slate-100">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-slate-600">chat</span>
+<h2 class="text-[18px] font-semibold text-slate-900">Hội thoại</h2>
+</div>
+<span class="text-xs text-slate-400">3 tin nhắn gần nhất</span>
+</div>
+<!-- Chat History -->
+<div class="flex flex-col gap-3.5 py-4">
+<!-- Message 1 (Customer - Left) -->
+<div class="flex flex-col items-start max-w-[85%]">
+<div class="bg-[#f1f5f9] text-[#0f172a] p-3 rounded-2xl rounded-tl-sm text-sm leading-relaxed">
+              Chào shop, mình muốn đóng tủ áo kịch trần cho phòng ngủ 18m2, loại cánh lùa bằng gỗ chống ẩm thì giá khoảng bao nhiêu?
+            </div>
+<span class="text-[11px] text-slate-400 mt-1 ml-1 tabular-nums">Khách · 14:15</span>
+</div>
+<!-- Message 2 (Staff - Right) -->
+<div class="flex flex-col items-end self-end max-w-[85%]">
+<div class="bg-[#2563eb] text-white p-3 rounded-2xl rounded-tr-sm text-sm leading-relaxed shadow-sm">
+              Dạ chào anh Dũng, tủ áo cánh lùa MDF chống ẩm An Cường bên em tính theo mét vuông, dự kiến khoảng 25-28 triệu tuỳ phụ kiện. Em có thể qua khảo sát thực tế đo đạc cho anh được không ạ?
+            </div>
+<span class="text-[11px] text-slate-400 mt-1 mr-1 tabular-nums">Hoàng Tiến · 14:20</span>
+</div>
+<!-- Message 3 (Customer - Left) -->
+<div class="flex flex-col items-start max-w-[85%]">
+<div class="bg-[#f1f5f9] text-[#0f172a] p-3 rounded-2xl rounded-tl-sm text-sm leading-relaxed">
+              Được nhé, thứ 7 tuần này ghé khảo sát đo đạc thực tế giúp mình ở Cầu Giấy nhé.
+            </div>
+<span class="text-[11px] text-slate-400 mt-1 ml-1 tabular-nums">Khách · 14:26</span>
+</div>
+</div>
+<!-- Reply Input -->
+<div class="pt-3 border-t border-slate-100 flex items-center gap-2">
+<input class="flex-1 h-10 px-3.5 bg-slate-50 hover:bg-white focus:bg-white border border-[#e2e8f0] focus:border-[#2563eb] rounded-[10px] text-sm text-slate-900 outline-none transition-colors" placeholder="Nhập tin nhắn phản hồi cho khách..." type="text"/>
+<button class="h-10 px-5 bg-[#0f172a] hover:bg-slate-800 text-white text-sm font-medium rounded-[10px] shrink-0 transition-colors" type="button">
+            Gửi
+          </button>
+</div>
+</section>
+<!-- Thẻ 3: Việc 2/4 -->
+<section class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+<div class="flex items-center justify-between pb-4 border-b border-slate-100">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-slate-600">checklist</span>
+<h2 class="text-[18px] font-semibold text-slate-900">Việc</h2>
+<span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600 tabular-nums">2/4</span>
+</div>
+<button class="h-8 px-2.5 border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium rounded-[8px] transition-colors flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[15px]">add</span>
+<span>Thêm việc</span>
+</button>
+</div>
+<div class="flex flex-col divide-y divide-slate-100 pt-1">
+<!-- Task 1 -->
+<div class="py-3 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<input checked="" class="w-4 h-4 rounded text-[#2563eb] accent-[#2563eb] cursor-pointer" type="checkbox"/>
+<span class="text-sm text-slate-400 line-through truncate">Gọi điện xác nhận nhu cầu sơ bộ</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="text-xs text-slate-400 tabular-nums">21/11/2026</span>
+<div class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[10px] font-bold">HT</div>
+</div>
+</div>
+<!-- Task 2 (Nested checklist expanded) -->
+<div class="py-3 flex flex-col gap-2.5">
+<div class="flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<input class="w-4 h-4 rounded text-[#2563eb] accent-[#2563eb] cursor-pointer" type="checkbox"/>
+<span class="text-sm font-semibold text-slate-900 truncate">Khảo sát đo đạc mặt bằng thực tế</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="text-xs font-medium text-amber-600 tabular-nums">27/11/2026</span>
+<div class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[10px] font-bold">HT</div>
+</div>
+</div>
+<!-- Sub Checklist Container -->
+<div class="ml-7 pl-3.5 border-l-2 border-[#bfdbfe] flex flex-col gap-2 py-1 bg-slate-50/60 p-3 rounded-r-lg">
+<div class="flex items-center justify-between text-xs text-slate-600 mb-1">
+<span class="font-medium">Tiến độ chi tiết</span>
+<span class="font-semibold text-[#2563eb] tabular-nums">2/3</span>
+</div>
+<!-- Mini progress bar -->
+<div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden mb-1">
+<div class="bg-[#2563eb] h-full rounded-full" style="width: 66.6%;"></div>
+</div>
+<!-- Sub-item 1 -->
+<label class="flex items-center gap-2 text-xs text-slate-500 cursor-pointer">
+<input checked="" class="w-3.5 h-3.5 rounded text-[#2563eb] accent-[#2563eb]" type="checkbox"/>
+<span class="line-through">Đo kích thước chiều cao trần và góc tường</span>
+</label>
+<!-- Sub-item 2 -->
+<label class="flex items-center gap-2 text-xs text-slate-500 cursor-pointer">
+<input checked="" class="w-3.5 h-3.5 rounded text-[#2563eb] accent-[#2563eb]" type="checkbox"/>
+<span class="line-through">Chụp ảnh hiện trạng ổ điện và phào chỉ</span>
+</label>
+<!-- Sub-item 3 -->
+<label class="flex items-center gap-2 text-xs text-slate-800 font-medium cursor-pointer">
+<input class="w-3.5 h-3.5 rounded text-[#2563eb] accent-[#2563eb]" type="checkbox"/>
+<span>Mang mẫu bảng màu gỗ óc chó cho khách chọn</span>
+</label>
+</div>
+</div>
+<!-- Task 3 -->
+<div class="py-3 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<input class="w-4 h-4 rounded text-[#2563eb] accent-[#2563eb] cursor-pointer" type="checkbox"/>
+<span class="text-sm text-slate-800 truncate">Lập bản vẽ 2D và bảng dự toán</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="text-xs text-slate-500 tabular-nums">28/11/2026</span>
+<div class="w-6 h-6 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-[10px] font-bold">NT</div>
+</div>
+</div>
+<!-- Task 4 -->
+<div class="py-3 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<input class="w-4 h-4 rounded text-[#2563eb] accent-[#2563eb] cursor-pointer" type="checkbox"/>
+<span class="text-sm text-slate-800 truncate">Gửi báo giá chi tiết và ký hợp đồng</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="text-xs text-slate-500 tabular-nums">30/11/2026</span>
+<div class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[10px] font-bold">HT</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Thẻ 4: Tệp -->
+<section class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+<div class="flex items-center justify-between pb-4 border-b border-slate-100">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-slate-600">folder_open</span>
+<h2 class="text-[18px] font-semibold text-slate-900">Tệp</h2>
+<span class="text-xs text-slate-400 font-normal">(3 tệp)</span>
+</div>
+</div>
+<!-- File Grid -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-4">
+<!-- File 1: PDF -->
+<div class="bg-[#f8fafc] border border-[#e2e8f0] rounded-xl p-3 flex flex-col justify-between hover:border-slate-300 transition-colors">
+<div class="flex items-start gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-red-100 text-red-700 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>
+</div>
+<div class="min-w-0">
+<p class="text-xs font-semibold text-slate-800 truncate" title="Ban-ve-so-bo-mat-bang.pdf">Ban-ve-so-bo-mat-bang.pdf</p>
+<p class="text-[11px] text-slate-400 mt-0.5 tabular-nums">2,4 MB · 22/11/2026</p>
+</div>
+</div>
+<div class="mt-3 flex justify-end">
+<button class="text-slate-500 hover:text-slate-800 p-1" title="Tải xuống" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+</div>
+</div>
+<!-- File 2: JPG -->
+<div class="bg-[#f8fafc] border border-[#e2e8f0] rounded-xl p-3 flex flex-col justify-between hover:border-slate-300 transition-colors">
+<div class="flex items-start gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">image</span>
+</div>
+<div class="min-w-0">
+<p class="text-xs font-semibold text-slate-800 truncate" title="Hien-trang-phong-ngu.jpg">Hien-trang-phong-ngu.jpg</p>
+<p class="text-[11px] text-slate-400 mt-0.5 tabular-nums">4,1 MB · 22/11/2026</p>
+</div>
+</div>
+<div class="mt-3 flex justify-end">
+<button class="text-slate-500 hover:text-slate-800 p-1" title="Tải xuống" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+</div>
+</div>
+<!-- File 3: XLSX -->
+<div class="bg-[#f8fafc] border border-[#e2e8f0] rounded-xl p-3 flex flex-col justify-between hover:border-slate-300 transition-colors">
+<div class="flex items-start gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">table_chart</span>
+</div>
+<div class="min-w-0">
+<p class="text-xs font-semibold text-slate-800 truncate" title="Du-toan-vat-tu-v1.xlsx">Du-toan-vat-tu-v1.xlsx</p>
+<p class="text-[11px] text-slate-400 mt-0.5 tabular-nums">840 KB · 23/11/2026</p>
+</div>
+</div>
+<div class="mt-3 flex justify-end">
+<button class="text-slate-500 hover:text-slate-800 p-1" title="Tải xuống" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Drag & Drop Zone -->
+<div class="mt-4 border-2 border-dashed border-[#cbd5e1] rounded-xl bg-[#f8fafc] p-5 flex flex-col items-center justify-center text-center hover:bg-slate-50 cursor-pointer transition-colors">
+<span class="material-symbols-outlined text-slate-400 text-[28px] mb-1">cloud_upload</span>
+<span class="text-xs font-medium text-slate-600">Kéo tệp vào đây hoặc chọn tệp</span>
+</div>
+</section>
+<!-- Thẻ 5: Dòng hàng -->
+<section class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+<div class="flex items-center justify-between pb-4 border-b border-slate-100">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-slate-600">receipt_long</span>
+<h2 class="text-[18px] font-semibold text-slate-900">Dòng hàng</h2>
+</div>
+</div>
+<!-- Table -->
+<div class="overflow-x-auto pt-2">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-slate-200">
+<th class="py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">HÀNG HOÁ</th>
+<th class="py-2.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 text-center">SL</th>
+<th class="py-2.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 text-right">ĐƠN GIÁ</th>
+<th class="py-2.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 text-right">CHIẾT KHẤU</th>
+<th class="py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 text-right">THÀNH TIỀN</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-100 text-sm">
+<tr>
+<td class="py-3 pr-3">
+<p class="font-medium text-slate-900">Tủ áo cánh lùa MDF chống ẩm An Cường</p>
+<p class="text-xs text-slate-500">Kích thước tiêu chuẩn 2m4 × 2m6</p>
+</td>
+<td class="py-3 px-3 text-center text-slate-700 tabular-nums">1 bộ</td>
+<td class="py-3 px-3 text-right text-slate-700 tabular-nums">22.000.000 ₫</td>
+<td class="py-3 px-3 text-right text-slate-500 tabular-nums">0%</td>
+<td class="py-3 text-right font-medium text-slate-900 tabular-nums">22.000.000 ₫</td>
+</tr>
+<tr>
+<td class="py-3 pr-3">
+<p class="font-medium text-slate-900">Bản lề giảm chấn Blum + ray trượt êm</p>
+<p class="text-xs text-slate-500">Phụ kiện nhập khẩu chính hãng</p>
+</td>
+<td class="py-3 px-3 text-center text-slate-700 tabular-nums">4 bộ</td>
+<td class="py-3 px-3 text-right text-slate-700 tabular-nums">750.000 ₫</td>
+<td class="py-3 px-3 text-right text-slate-500 tabular-nums">0%</td>
+<td class="py-3 text-right font-medium text-slate-900 tabular-nums">3.000.000 ₫</td>
+</tr>
+<tr>
+<td class="py-3 pr-3">
+<p class="font-medium text-slate-900">Nhân công lắp đặt và phụ kiện phát sinh</p>
+<p class="text-xs text-slate-500">Bao gồm vận chuyển nội thành Hà Nội</p>
+</td>
+<td class="py-3 px-3 text-center text-slate-700 tabular-nums">1 gói</td>
+<td class="py-3 px-3 text-right text-slate-700 tabular-nums">3.000.000 ₫</td>
+<td class="py-3 px-3 text-right text-slate-500 tabular-nums">0%</td>
+<td class="py-3 text-right font-medium text-slate-900 tabular-nums">3.000.000 ₫</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Total row -->
+<div class="pt-4 border-t border-slate-200 flex justify-end items-baseline gap-2">
+<span class="text-sm font-semibold text-slate-600">Tổng cộng:</span>
+<span class="text-[18px] font-semibold text-slate-900 tabular-nums">28.000.000 ₫</span>
+</div>
+<!-- Bottom Action Buttons -->
+<div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
+<button class="h-10 px-3.5 border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-[10px] transition-colors flex items-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>Thêm dòng hàng</span>
+</button>
+<button class="h-10 px-5 bg-[#0f172a] hover:bg-slate-800 text-white text-sm font-medium rounded-[10px] shadow-sm transition-colors" type="button">
+            Tạo báo giá
+          </button>
+</div>
+</section>
+</div>
+<!-- RIGHT ASIDE COLUMN (380px) -->
+<aside class="flex flex-col gap-6 w-full xl:w-[380px]">
+<!-- Thẻ a: Khách -->
+<section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+<div class="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-3.5">
+<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">KHÁCH HÀNG</span>
+<a class="text-xs font-medium text-[#2563eb] hover:underline" href="#">Xem hồ sơ</a>
+</div>
+<div class="flex items-start gap-3.5">
+<div class="w-12 h-12 rounded-full bg-[#eff6ff] text-[#0f172a] font-bold text-base flex items-center justify-center shrink-0 border border-[#bfdbfe]">
+            VD
+          </div>
+<div class="min-w-0 flex-1">
+<h3 class="text-[16px] font-semibold text-slate-900 leading-snug">Nguyễn Văn Dũng</h3>
+<div class="flex items-center gap-1.5 text-xs text-slate-600 mt-1">
+<span class="material-symbols-outlined text-[15px] text-slate-400">call</span>
+<span class="tabular-nums font-medium text-slate-800">0912 345 678</span>
+</div>
+<div class="flex items-start gap-1.5 text-xs text-slate-500 mt-1">
+<span class="material-symbols-outlined text-[15px] text-slate-400 shrink-0">location_on</span>
+<span class="leading-relaxed">Số 18 ngõ 86 Cầu Giấy, Hà Nội</span>
+</div>
+</div>
+</div>
+<div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+<span class="text-slate-400">Liên kết</span>
+<span class="text-slate-600 bg-slate-100 px-2 py-0.5 rounded font-medium">3 thẻ khác trong hệ thống</span>
+</div>
+</section>
+<!-- Thẻ b: Người tham gia -->
+<section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+<div class="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-3.5">
+<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">NGƯỜI THAM GIA</span>
+</div>
+<div class="flex flex-col gap-3">
+<!-- Assignee -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-full bg-slate-200 text-slate-800 flex items-center justify-center text-xs font-bold">
+                HT
+              </div>
+<span class="text-sm font-semibold text-slate-900">Hoàng Tiến</span>
+</div>
+<span class="text-xs font-medium bg-[#eff6ff] text-[#2563eb] px-2 py-0.5 rounded-full">
+              Phụ trách
+            </span>
+</div>
+<!-- Watcher 1 -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center text-xs font-bold">
+                NT
+              </div>
+<span class="text-sm text-slate-800">Nguyễn Tâm</span>
+</div>
+<span class="text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+              Theo dõi
+            </span>
+</div>
+<!-- Watcher 2 -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center text-xs font-bold">
+                TM
+              </div>
+<span class="text-sm text-slate-800">Trần Mai</span>
+</div>
+<span class="text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+              Theo dõi
+            </span>
+</div>
+</div>
+<button class="w-full mt-4 h-9 border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium rounded-[10px] transition-colors flex items-center justify-center gap-1" type="button">
+<span class="material-symbols-outlined text-[16px]">person_add</span>
+<span>Thêm người</span>
+</button>
+</section>
+<!-- Thẻ c: Dòng thời gian -->
+<section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+<div class="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-3.5">
+<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">DÒNG THỜI GIAN</span>
+</div>
+<!-- Quick comment field -->
+<div class="mb-5 flex flex-col gap-2">
+<textarea class="w-full p-2.5 bg-slate-50 hover:bg-white focus:bg-white border border-[#e2e8f0] focus:border-[#2563eb] rounded-[10px] text-xs text-slate-900 outline-none resize-none transition-colors" placeholder="Ghi chú nhanh hoặc bình luận..." rows="2"></textarea>
+<div class="flex justify-end">
+<button class="h-8 px-4 bg-[#0f172a] hover:bg-slate-800 text-white text-xs font-medium rounded-[8px] transition-colors" type="button">
+              Gửi
+            </button>
+</div>
+</div>
+<!-- Vertical Timeline List -->
+<div class="relative pl-5 space-y-4 before:absolute before:left-[7px] before:top-2 before:bottom-2 before:w-[2px] before:bg-slate-200">
+<!-- Event 1 -->
+<div class="relative flex flex-col">
+<div class="absolute -left-[18px] top-1 w-2.5 h-2.5 rounded-full bg-[#2563eb] ring-4 ring-white"></div>
+<p class="text-xs text-slate-800">
+              Chuyển sang <strong class="text-slate-900">"Hẹn khảo sát"</strong> bởi Hoàng Tiến
+            </p>
+<span class="text-[11px] text-slate-400 mt-0.5 tabular-nums">14:30 · 24/11/2026</span>
+</div>
+<!-- Event 2 -->
+<div class="relative flex flex-col">
+<div class="absolute -left-[18px] top-1 w-2.5 h-2.5 rounded-full bg-slate-400 ring-4 ring-white"></div>
+<p class="text-xs text-slate-800">
+              Khách xác nhận có mặt tại nhà sáng thứ 7 bởi Hoàng Tiến
+            </p>
+<span class="text-[11px] text-slate-400 mt-0.5 tabular-nums">11:15 · 23/11/2026</span>
+</div>
+<!-- Event 3 -->
+<div class="relative flex flex-col">
+<div class="absolute -left-[18px] top-1 w-2.5 h-2.5 rounded-full bg-slate-400 ring-4 ring-white"></div>
+<p class="text-xs text-slate-800">
+              Tạo việc: <span class="font-medium text-slate-900">Khảo sát đo đạc mặt bằng thực tế</span> bởi Hoàng Tiến
+            </p>
+<span class="text-[11px] text-slate-400 mt-0.5 tabular-nums">16:00 · 22/11/2026</span>
+</div>
+<!-- Event 4 -->
+<div class="relative flex flex-col">
+<div class="absolute -left-[18px] top-1 w-2.5 h-2.5 rounded-full bg-slate-400 ring-4 ring-white"></div>
+<p class="text-xs text-slate-800">
+              Bình luận: "Khách thích gỗ tông trầm, đã gửi kèm bản vẽ sơ bộ" bởi Nguyễn Tâm
+            </p>
+<span class="text-[11px] text-slate-400 mt-0.5 tabular-nums">09:20 · 21/11/2026</span>
+</div>
+<!-- Event 5 -->
+<div class="relative flex flex-col">
+<div class="absolute -left-[18px] top-1 w-2.5 h-2.5 rounded-full bg-slate-300 ring-4 ring-white"></div>
+<p class="text-xs text-slate-800">
+              Tiếp nhận lead từ Facebook Marketing bởi Hệ thống
+            </p>
+<span class="text-[11px] text-slate-400 mt-0.5 tabular-nums">08:00 · 20/11/2026</span>
+</div>
+</div>
+</section>
+</aside>
+</div>
+</div></main></div></body></html>

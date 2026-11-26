@@ -7,19 +7,19 @@ import { homNay } from '../../lib/dinhDang';
 import { BaoLoi, HopThoai } from '../HuyHieu';
 import ONgay from '../ONgay';
 
-export function ChoNghiViec({ nv, dong, xong }) {
+export function ChoNghiViec({ nv, hienTai, dong, xong }) {
   const [ngay, setNgay] = useState(homNay());
   const [loi, setLoi] = useState('');
   const [dangGui, setDangGui] = useState(false);
   async function xacNhan() {
     setDangGui(true);
-    try { await api.post(`/nhan-vien/${nv.id}/nghi-viec`, { ngay }); xong(); } catch (e) { setLoi(loiCua(e)); setDangGui(false); }
+    try { await api.post(`/nhan-vien/${nv.id}/nghi-viec`, { ngay, cong_ty_id: hienTai?.cong_ty_id }); xong(); } catch (e) { setLoi(loiCua(e)); setDangGui(false); }
   }
   return (
-    <HopThoai tieuDe={`Cho ${nv.ho_ten} nghỉ việc?`} moTa="Hồ sơ và lịch sử vẫn giữ nguyên. Người này mất quyền vào hệ thống từ ngày nghỉ." dong={dong}
+    <HopThoai tieuDe={`Cho ${nv.ho_ten} nghỉ việc?`} moTa={`Nghỉ tại ${hienTai?.cong_ty?.ten || 'công ty hiện tại'}. Hồ sơ và lịch sử vẫn giữ nguyên; còn vị trí ở công ty khác thì vẫn đang làm ở đó.`} dong={dong}
       chan={<><button onClick={dong} className="nut nut-phu">Huỷ</button><button onClick={xacNhan} disabled={dangGui} className="nut nut-huy">Xác nhận cho nghỉ việc</button></>}>
       <label className="block"><span className="nhan-truong">Ngày nghỉ</span>
-        <ONgay value={ngay} min={nv.ngay_vao} onChange={(e) => setNgay(e.target.value)} className="o-nhap" /></label>
+        <ONgay value={ngay} min={nv.ngay_vao} max={homNay()} onChange={(e) => setNgay(e.target.value)} className="o-nhap" /></label>
       <div className="mt-3"><BaoLoi>{loi}</BaoLoi></div>
     </HopThoai>
   );

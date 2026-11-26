@@ -1,10 +1,11 @@
 import { useLocation } from 'react-router-dom';
 import {
-  Boxes, CalendarCheck, CalendarDays, CalendarOff, ClipboardList, Factory, Handshake, History, Landmark, LogIn, Megaphone, Network,
-  Receipt, Settings, Share2, ShieldCheck, Store, Truck, UserPlus, Users, Wallet, Workflow,
+  AlarmClock, ArrowLeftRight, BarChart3, Boxes, CalendarCheck, CalendarDays, CalendarOff, ClipboardList, Contact, Factory, FileText, Handshake, History,
+  Landmark, LayoutDashboard, ListTodo, LogIn, Megaphone, Network, Package, Receipt, Settings, Share2, ShieldCheck, ShoppingCart, Store,
+  Trophy, Truck, UserPlus, Users, Wallet, Workflow,
 } from 'lucide-react';
 import { useAuth } from './auth';
-import { useModules } from './module';
+import { useModules, useModulesNhieu } from './module';
 
 /**
  * Phân hệ = một "ứng dụng" riêng: có thanh bên, nút dưới đáy (điện thoại) của riêng nó.
@@ -52,8 +53,9 @@ const HE_THONG = {
   ],
 };
 // Biểu tượng module nghiệp vụ có sẵn; module tự tạo dùng Boxes.
-export const ICON_MODULE = { marketing: Megaphone, crm: Handshake, san_xuat: Factory, ldvc: Truck };
-const KIEU_XEM = ['kanban', 'list', 'activity'];
+export const ICON_MODULE = { marketing: Megaphone, crm: Handshake, san_xuat: Factory, ldvc: Truck,
+  khong_gian_chung: ArrowLeftRight, su_kien: CalendarDays, ke_hoach: ClipboardList };
+const KIEU_XEM = ['overview', 'kanban', 'list', 'activity', 'lich'];
 const KIEU_CU = { ds: 'list', hoat_dong: 'activity' };   // giá trị đã lưu trong trình duyệt từ trước
 export const SAP_CO = [
   { ten: 'Tài chính & Kế toán', icon: Landmark },
@@ -71,12 +73,21 @@ const thuoc = (path, ph) => ph.duong.some((p) => path === p || path.startsWith(`
 
 /** Danh sách phân hệ mình dùng được + phân hệ đang mở (theo URL; null = App Hub). */
 export function usePhanHe() {
-  const { congTyChon, congTyChung, coQuyen } = useAuth();
+  const { toi, congTyChon, congTyChung, coQuyen } = useAuth();
   const { pathname } = useLocation();
   // Marketing (khối chung) luôn đứng đầu nếu xem được đơn vị Marketing chung; sau đó là module của công ty đã chọn
   const chung = congTyChung && congTyChung.id !== congTyChon?.id ? congTyChung : null;
   const mkt = (useModules(chung?.id) || []).filter((m) => m.ma === 'marketing' && coQuyen('marketing.xem', chung.id));
   const dsModule = [...mkt, ...(useModules(congTyChon?.id) || []).filter((m) => !mkt.some((x) => x.ma === m.ma) && coQuyen(`${m.ma}.xem`, congTyChon?.id))];
+  // Công ty đang chọn không có CRM (vd chỉ thuộc khối Sản xuất) → vẫn MỘT mục CRM, không tách theo công ty: vào CRM của công ty
+  // đầu tiên cùng HST mình xem được, trang module tự đổi công ty theo ?company= (lead Marketing chuyển sang CRM công ty sở hữu Trang);
+  // muốn công ty khác thì đổi ở ô công ty trên thanh đầu
+  const khac = (toi?.cong_ty || []).filter((c) => c.loai !== 'chung' && c.id !== congTyChon?.id && c.he_sinh_thai_id === congTyChon?.he_sinh_thai_id);
+  const modKhac = useModulesNhieu(khac.map((c) => c.id));
+  const crmKhac = dsModule.some((m) => m.ma === 'crm') ? [] : khac.flatMap((c) => {
+    const m = (modKhac[c.id] || []).find((x) => x.ma === 'crm');
+    return m && coQuyen('crm.xem', c.id) ? [{ m, c }] : [];
+  }).slice(0, 1);
   const loc = (ph) => ({ ...ph, nhom: ph.nhom.map((n) => ({ ...n, muc: n.muc.filter((m) => !m.quyen || coQuyen(m.quyen)) })).filter((n) => n.muc.length) });
   const ds = [
     loc(NHAN_SU),
@@ -85,11 +96,35 @@ export function usePhanHe() {
       vao: `/modules/${m.ma}`, duong: [`/modules/${m.ma}`],
       nhom: [
         // kiểu xem (Kanban / danh sách / hoạt động) đổi ngay trên trang module, không đặt ở menu
-        { ten: 'Công việc', muc: [{ to: `/modules/${m.ma}`, nhan: m.ten, icon: ICON_MODULE[m.ma] || Boxes, end: true, chinh: true }] },
+        { ten: 'Công việc', muc: [
+          // CRM như QLCV1: Dashboard riêng trên menu; Kanban / Danh sách là trang module
+          ...(m.ma === 'crm' ? [{ to: `/modules/${m.ma}/dashboard`, nhan: 'Tổng quan', icon: LayoutDashboard, chinh: true }] : []),
+          { to: `/modules/${m.ma}`, nhan: m.ten, icon: ICON_MODULE[m.ma] || Boxes, end: true, chinh: true },
+          ...(m.ma === 'crm' ? [{ to: `/modules/${m.ma}/customers`, nhan: 'Khách hàng', icon: Contact },
+            { to: '/modules/crm/my-tasks', nhan: 'Việc của tôi', icon: ListTodo }] : []),
+        ] },
+        ...(m.ma === 'crm' ? [
+          { ten: 'Bán hàng', muc: [
+            { to: '/modules/crm/quotes', nhan: 'Báo giá', icon: FileText },
+            { to: '/modules/crm/orders', nhan: 'Đơn hàng', icon: ShoppingCart },
+            { to: '/modules/crm/invoices', nhan: 'Hoá đơn', icon: Receipt },
+            { to: '/modules/crm/debts', nhan: 'Công nợ', icon: Wallet },
+          ] },
+          { ten: 'Danh mục', muc: [{ to: '/modules/crm/products', nhan: 'Hàng hoá', icon: Package }] },
+          { ten: 'Báo cáo', muc: [{ to: `/modules/${m.ma}/reports`, nhan: 'Báo cáo', icon: BarChart3, chinh: true },
+            { to: `/modules/${m.ma}/kpi`, nhan: 'KPI', icon: Trophy },
+            { to: `/modules/${m.ma}/watch`, nhan: 'Theo dõi hạn & chăm sóc', icon: AlarmClock, nhanNgan: 'Theo dõi' }] },
+          { ten: 'Cài đặt', muc: [{ to: `/modules/${m.ma}/settings`, nhan: 'Cài đặt CRM', icon: Settings }] },
+        ] : []),
         // Marketing (khối chung): trang nối Facebook / Zalo lấy lead về
         ...(m.ma === 'marketing' ? [{ ten: 'Kênh', muc: [{ to: '/modules/marketing/social', nhan: 'Mạng xã hội', icon: Share2 }] }] : []),
       ],
     })),
+    ...crmKhac.map(({ m, c }) => {
+      const vao = `/modules/crm?company=${c.id}`;
+      return { ma: 'm:crm', maModule: 'crm', ten: m.ten, icon: ICON_MODULE.crm, mau: m.mau, vao, duong: ['/modules/crm'],
+        nhom: [{ ten: 'Công việc', muc: [{ to: vao, nhan: m.ten, icon: ICON_MODULE.crm, end: true, chinh: true }] }] };
+    }),
     loc(HE_THONG),
   ];
   return { ds, hienTai: ds.find((ph) => thuoc(pathname, ph)) || null };

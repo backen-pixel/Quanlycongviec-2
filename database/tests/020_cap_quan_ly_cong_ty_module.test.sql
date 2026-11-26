@@ -48,7 +48,7 @@ do $$ begin
           and vai_tro = 'quan_ly_khu_vuc' and quyen = 'crm.xem') = 'khu_vuc', 'QL khu vực: crm.xem phạm vi khu vực';
   assert not exists (select 1 from public.vai_tro_quyen where he_sinh_thai_id = '30000000-0000-0000-0000-000000020a01'
           and vai_tro like 'quan_ly_%' and quyen in ('nhan_vien.xem_rieng_tu', 'nhan_vien.sua', 'nhan_vien.tai_khoan')), 'quản lý không mặc định xem lương / sửa hồ sơ';
-  assert (select count(*) from public.cong_ty_module where cong_ty_id = '10000000-0000-0000-0000-000000020a01') = 3, 'công ty mới vào mọi khối chức năng: CRM, Sản xuất, LĐVC (031; Marketing ở khối chung)';
+  assert (select count(*) from public.cong_ty_module where cong_ty_id = '10000000-0000-0000-0000-000000020a01') = 6, 'công ty mới vào mọi khối chức năng: CRM, Sản xuất, LĐVC + Không gian chung, Sự kiện, Kế hoạch (170; Marketing ở khối chung)';
 end $$;
 
 -- ── Mỗi nhân viên tạo một cơ hội của mình (phòng ban / khu vực lấy theo vị trí) ──
@@ -98,7 +98,7 @@ do $$ begin
   begin perform public.dat_khoi((select v from t where k = 'kd'), null, array['10000000-0000-0000-0000-000000020b01'::uuid]);
     raise exception 'LỖI: gắn công ty HST khác'; exception when raise_exception then if sqlerrm like 'LỖI%' then raise; end if; end;
   perform public.dat_khoi((select v from t where k = 'kd'), null, '{}');
-  assert (select count(*) from public.cong_ty_module where cong_ty_id = '10000000-0000-0000-0000-000000020a01') = 2, 'rời Khối Kinh doanh: còn Sản xuất, LĐVC';
+  assert (select count(*) from public.cong_ty_module where cong_ty_id = '10000000-0000-0000-0000-000000020a01') = 3, 'rời Khối Kinh doanh: còn Sản xuất, LĐVC, Sự kiện (170, khối LĐVC)';
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000020005');
 do $$ begin
@@ -110,9 +110,9 @@ select pg_temp.la('00000000-0000-0000-0000-000000020008');
 select public.dat_khoi((select v from t where k = 'kd'), null, array['10000000-0000-0000-0000-000000020a01'::uuid]);
 reset role;
 do $$ begin
-  assert (select count(*) from public.cong_ty_module where cong_ty_id = '10000000-0000-0000-0000-000000020a01') = 3, 'vào lại Khối Kinh doanh: có lại CRM';
+  assert (select count(*) from public.cong_ty_module where cong_ty_id = '10000000-0000-0000-0000-000000020a01') = 6, 'vào lại Khối Kinh doanh: có lại CRM';
   assert (select count(*) from public.nhat_ky where bang = 'cong_ty_module' and cong_ty_id = '10000000-0000-0000-0000-000000020a01'
-          and hanh_dong = 'DELETE') = 1, 'bỏ module có nhật ký';
+          and hanh_dong = 'DELETE') = 3, 'bỏ module có nhật ký (CRM, Không gian chung, Kế hoạch — 170)';
 end $$;
 
 select 'TAT CA KIEM DAT' as ket_qua;

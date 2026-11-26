@@ -1,0 +1,80 @@
+/**
+ * Theo dõi module (CRM dùng trước, phiên E docs/14 #6): hạn theo giai đoạn (082), chăm sóc sau bán (081), ghim thẻ (080),
+ * nhắc người phụ trách (186), việc của tôi (189).
+ * Quyền do hàm SQL kiểm (xem thẻ / quản trị HST); ở đây chỉ kiểm hình dạng dữ liệu.
+ */
+const express = require('express');
+const { z } = require('zod');
+const { traLoi } = require('../helpers/loiSupabase');
+
+const router = express.Router();
+const Uuid = z.string().uuid();
+const Cap = z.object({ cong_ty_id: Uuid, module_id: Uuid });
+const loiDau = (p) => p.error?.issues[0]?.message || 'Dữ liệu không hợp lệ';
+
+const HoiHan = Cap.extend({ sap: z.coerce.number().int().min(0).max(60).default(7) });
+router.get('/han', async (req, res) => {
+  const p = HoiHan.safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty / module hoặc số ngày sắp hạn sai (0–60)' });
+  const { data, error } = await req.db.rpc('theo_doi_han', { p_cong_ty: p.data.cong_ty_id, p_module: p.data.module_id, p_sap: p.data.sap });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+router.get('/cham-soc', async (req, res) => {
+  const p = Cap.safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty / module' });
+  const { data, error } = await req.db.rpc('ds_cham_soc', { p_cong_ty: p.data.cong_ty_id, p_module: p.data.module_id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+const GhiChu = z.object({ ghi_chu: z.string().trim().max(1000, 'Ghi chú tối đa 1000 ký tự').optional() });
+router.post('/cham-soc/:id', async (req, res) => {
+  const id = Uuid.safeParse(req.params.id);
+  const p = GhiChu.safeParse(req.body ?? {});
+  if (!id.success || !p.success) return res.status(400).json({ loi: p.success ? 'Thẻ không hợp lệ' : loiDau(p) });
+  const { data, error } = await req.db.rpc('danh_dau_cham_soc', { p_id: id.data, p_ghi_chu: p.data.ghi_chu || null });
+  if (error) return traLoi(res, error);
+  res.json({ id: data });
+});
+
+const Nguong = z.object({ module_id: Uuid, ngay: z.number().int().min(1, 'Số ngày từ 1 đến 365').max(365, 'Số ngày từ 1 đến 365') });
+router.put('/cham-soc-ngay', async (req, res) => {
+  const p = Nguong.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('dat_cham_soc_ngay', { p_module: p.data.module_id, p_ngay: p.data.ngay });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
+const Ghim = z.object({ ghim: z.boolean() });
+router.put('/ghim/:id', async (req, res) => {
+  const id = Uuid.safeParse(req.params.id);
+  const p = Ghim.safeParse(req.body);
+  if (!id.success || !p.success) return res.status(400).json({ loi: 'Dữ liệu không hợp lệ' });
+  const { error } = await req.db.rpc('ghim_ban_ghi', { p_id: id.data, p_ghim: p.data.ghim });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
+// Nút "Nhắc" ở Theo dõi hạn (186): hàm SQL kiểm quyền xem từng thẻ
+const Nhac = z.object({ ids: z.array(Uuid).min(1, 'Chọn ít nhất một thẻ').max(100, 'Nhắc tối đa 100 thẻ một lần') }).strict();
+router.post('/nhac', async (req, res) => {
+  const p = Nhac.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('nhac_the', { p_ids: [...new Set(p.data.ids)] });
+  if (error) return traLoi(res, error);
+  res.json({ so: data });
+});
+
+// Việc của tôi (189): việc chưa xong tôi làm, trên thẻ còn mở của công ty đang chọn
+router.get('/viec-cua-toi', async (req, res) => {
+  const p = z.object({ cong_ty_id: Uuid }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty' });
+  const { data, error } = await req.db.rpc('viec_cua_toi', { p_cong_ty: p.data.cong_ty_id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+module.exports = router;

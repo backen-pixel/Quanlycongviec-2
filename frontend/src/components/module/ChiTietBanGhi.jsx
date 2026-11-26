@@ -1,42 +1,63 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, CircleDollarSign, Loader2, MessageSquare, Pencil, Plus, Send, ShieldCheck, Sparkles, Users, WandSparkles, Workflow, X, XCircle } from 'lucide-react';
+import { AlarmClock, ArrowLeft, ArrowRight, Check, ChevronRight, CircleDollarSign, Flag, Info, Loader2, MessageSquare, Pencil, Plus, Send, ShieldCheck, Sparkles, Users, WandSparkles, Workflow, X, XCircle } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { useTinhTrangAi } from '../../lib/ai';
 import { DongChay } from '../luong/LanChay';
 import api, { loiCua } from '../../lib/api';
 import { chuCaiDau, gioNgayVN, ngayVN } from '../../lib/dinhDang';
 import ONgay from '../ONgay';
-import { ketThuc, tien, UU_TIEN } from '../../lib/module';
-import { BaoLoi, ChuCai } from '../HuyHieu';
+import { ketThuc, nhomHan, TEN_PIPELINE, tien, UU_TIEN } from '../../lib/module';
+import { BaoLoi, ChuCai, Nhan } from '../HuyHieu';
+import { TIEU_DE_KHOI, TIEU_DE_NHO } from './Khoi';
 import { ChiaLead, KhoiHoiThoai, KhoiKhach } from './KhoiKhach';
+import KhoiChungTu from './khoi/KhoiChungTu';
+import KhoiGiaoCheo from './khoi/KhoiGiaoCheo';
+import KhoiHanhTrinh from './khoi/KhoiHanhTrinh';
+import KhoiKpi from './khoi/KhoiKpi';
+import KhoiTruong from './KhoiTruong';
+import KhoiTep from './khoi/KhoiTep';
+import KhoiViec from './khoi/KhoiViec';
+import { useHoiLyDo } from './HopLyDo';
 
 const TEN_COT = { tieu_de: 'tiêu đề', mo_ta: 'mô tả', phu_trach_id: 'người phụ trách', han_chot: 'hạn chót', uu_tien: 'ưu tiên',
-  phong_ban_id: 'phòng ban', khu_vuc_id: 'khu vực' };
+  phong_ban_id: 'phòng ban', khu_vuc_id: 'khu vực', truong: 'trường thông tin' };
 const luc = gioNgayVN;
+const boDau = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
 
 /** Thanh giai đoạn: bấm để chuyển. Giai đoạn đã qua tô đậm; thắng / huỷ ở cuối. */
+// 110: chỉ giai đoạn cùng pipeline với bước thẻ đang đứng (module có pipeline theo khu vực)
+const buocCuaThe = (ds, id) => { const pl = ds.find((b) => b.id === id)?.pipeline_id; return pl ? ds.filter((b) => b.pipeline_id === pl) : ds; };
+
+// bản vẽ 02: giai đoạn đã qua nền xanh nhạt có dấu ✓, giai đoạn hiện tại nền xanh đậm, chưa tới nền xám; ngăn bằng ›
 function ThanhGiaiDoan({ buoc, hienTai, duoc, chuyen }) {
   const thuong = buoc.filter((b) => !ketThuc(b));
   const cuoi = buoc.filter(ketThuc);
   const iHt = thuong.findIndex((b) => b.id === hienTai);
   const ht = buoc.find((b) => b.id === hienTai);
+  const daThang = ht?.loai === 'thang';
   return (
     <div className="flex flex-wrap gap-1.5">
-      <div className="flex min-w-0 flex-1 overflow-x-auto rounded-lg">
-        {thuong.map((b, i) => (
-          <button key={b.id} disabled={!duoc || b.id === hienTai} onClick={() => chuyen(b)} title={b.ten}
-            className={clsx('min-w-[104px] flex-1 truncate px-2 py-2 text-[12px] font-semibold transition first:rounded-l-lg last:rounded-r-lg disabled:cursor-default',
-              ht && !ketThuc(ht) && i <= iHt ? 'bg-accent-600 text-white' : ht?.loai === 'thang' ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-600 enabled:hover:bg-accent-50',
-              i > 0 && 'ml-0.5')}>
-            {b.ten}
-          </button>
-        ))}
+      <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+        {thuong.map((b, i) => {
+          const qua = daThang || (ht && !ketThuc(ht) && i < iHt);
+          return (
+            <span key={b.id} className="flex min-w-[112px] flex-1 items-center gap-1">
+              {i > 0 && <ChevronRight className="size-4 shrink-0 text-slate-300" aria-hidden />}
+              <button disabled={!duoc || b.id === hienTai} onClick={() => chuyen(b)} title={b.ten} aria-current={b.id === hienTai ? 'step' : undefined}
+                className={clsx('flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg px-2 text-[12.5px] font-semibold transition disabled:cursor-default',
+                  b.id === hienTai ? 'bg-accent-600 text-white shadow-sm' : qua ? 'bg-accent-50 text-accent-700 enabled:hover:bg-accent-100' : 'bg-slate-100 text-slate-500 enabled:hover:bg-accent-50 enabled:hover:text-accent-700')}>
+                <span className="truncate">{b.ten}</span>{qua && <Check className="size-3.5 shrink-0" aria-hidden />}
+                {b.chuyen_sang && <span className="shrink-0 text-[11px] font-medium opacity-70">→ {TEN_PIPELINE[b.chuyen_sang]}</span>}
+              </button>
+            </span>
+          );
+        })}
       </div>
       {cuoi.map((b) => (
         <button key={b.id} disabled={!duoc || b.id === hienTai} onClick={() => chuyen(b)}
-          className={clsx('flex items-center gap-1 rounded-lg px-3 py-2 text-[12px] font-bold disabled:cursor-default',
+          className={clsx('flex h-9 items-center gap-1 rounded-lg px-3 text-[12.5px] font-bold disabled:cursor-default',
             b.id === hienTai ? (b.loai === 'thang' ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white')
               : b.loai === 'thang' ? 'border border-emerald-300 text-emerald-700 enabled:hover:bg-emerald-50' : 'border border-rose-200 text-rose-600 enabled:hover:bg-rose-50')}>
           {b.loai === 'thang' ? <Check className="size-4" aria-hidden /> : <XCircle className="size-4" aria-hidden />}{b.ten}
@@ -81,8 +102,8 @@ function QuyTrinh({ d, goi, dong }) {
     goi(() => api.post(`/luong/cho-duyet/${r.id}`, { dong_y: dongY, ly_do: ly }));
   };
   return (
-    <div className="the p-4">
-      <h3 className="mb-2 flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-slate-500"><Workflow className="size-3.5" aria-hidden />Quy trình</h3>
+    <div className="the p-5">
+      <h3 className={clsx(TIEU_DE_KHOI, 'mb-3')}><Workflow aria-hidden />Quy trình</h3>
       <ul className="space-y-2">
         {d.cho_duyet.map((r) => (
           <li key={r.id} className={clsx('rounded-lg border px-3 py-2 text-[12.5px]', r.trang_thai === 'cho' ? 'border-violet-200 bg-violet-50' : r.trang_thai === 'dong_y' ? 'border-emerald-200 bg-emerald-50' : 'border-rose-200 bg-rose-50')}>
@@ -126,8 +147,8 @@ function NhatKyQuyTrinh({ id, lanTai }) {
   if (!ds.length) return null;
   const hien = mo ? ds : ds.slice(0, 3);
   return (
-    <div className="the p-4">
-      <h3 className="mb-2 flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-slate-500"><Workflow className="size-3.5" aria-hidden />Nhật ký quy trình</h3>
+    <div className="the p-5">
+      <h3 className={clsx(TIEU_DE_KHOI, 'mb-3')}><Workflow aria-hidden />Nhật ký quy trình</h3>
       <ul className="space-y-1.5">{hien.map((r) => <DongChay key={r.id} r={r} />)}</ul>
       {ds.length > 3 && <button onClick={() => setMo(!mo)} className="mt-2 text-[12px] font-semibold text-accent-700 hover:underline">{mo ? 'Thu gọn' : `Xem cả ${ds.length} bước`}</button>}
     </div>
@@ -140,6 +161,12 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
   const [bl, setBl] = useState('');
   const [dang, setDang] = useState(false);
   const [suaTen, setSuaTen] = useState(false);
+  const [hoiLyDo, hopLyDo] = useHoiLyDo(module.id);
+  // @nhắc tên trong bình luận (188, như chat 018): danh sách người xem được thẻ tải khi gõ @ lần đầu
+  const [nguoiNhac, setNguoiNhac] = useState(null);
+  const [goiY, setGoiY] = useState(null); // chữ đang gõ sau "@"
+  const oBl = useRef(null);
+  const [lanCt, setLanCt] = useState(0);   // tăng khi khối Hành trình ghi / xoá phát sinh → khối Chứng từ tải lại (phát sinh có phí sinh hoá đơn)
   const { congTy } = useAuth();
   const aiSan = useTinhTrangAi(congTy?.id)?.san_sang;
   const [ai, setAi] = useState({}); // { dang: 'tom_tat' | 'binh_luan', tom_tat, loi }
@@ -154,7 +181,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
   }
 
   const tai = useCallback(() => api.get(`/ban-ghi/${id}`).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e))), [id]);
-  useEffect(() => { setD(null); setLoi(''); tai(); }, [tai]);
+  useEffect(() => { setD(null); setLoi(''); setNguoiNhac(null); tai(); }, [tai]);
   useEffect(() => { const f = (e) => e.key === 'Escape' && dong(); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [dong]);
 
   async function goi(fn) {
@@ -162,46 +189,100 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
     try { await fn(); await tai(); daDoi(); return true; } catch (e) { setLoi(loiCua(e)); return false; } finally { setDang(false); }
   }
   const sua = (body) => goi(() => api.patch(`/ban-ghi/${id}`, body));
-  const chuyen = (b) => {
+  const chuyen = async (b) => {
     let ly;
-    if (b.loai === 'huy') { ly = window.prompt(`Lý do chuyển sang "${b.ten}":`); if (!ly) return; }
+    const cu = module.buoc.find((g) => g.id === d?.buoc_id);
+    if (b.loai === 'huy') { ly = await hoiLyDo(`Lý do chuyển sang "${b.ten}"`); if (!ly) return; }
+    else if (b.thu_tu < cu?.thu_tu && !window.confirm(`Đưa thẻ lùi về giai đoạn "${b.ten}"?`)) return;
     goi(() => api.post(`/ban-ghi/${id}/chuyen-buoc`, { buoc_id: b.id, ly_do: ly }));
+  };
+  const goiYDs = goiY === null || !nguoiNhac ? [] : nguoiNhac.filter((m) => boDau(m.ho_ten).includes(boDau(goiY))).slice(0, 6);
+  function doiBl(v, viTri) {
+    setBl(v);
+    const m = v.slice(0, viTri).match(/(?:^|\s)@([^\s@]{0,30})$/);
+    setGoiY(m ? m[1] : null);
+    if (m && !nguoiNhac) { setNguoiNhac([]); api.get(`/ban-ghi/${id}/nguoi-nhac`).then((r) => setNguoiNhac(r.data)).catch(() => setNguoiNhac(null)); }
+  }
+  function chonNhac(m) {
+    const el = oBl.current; const viTri = el.selectionStart;
+    const truoc = bl.slice(0, viTri).replace(/@([^\s@]{0,30})$/, `@${m.ho_ten} `);
+    setBl(truoc + bl.slice(viTri)); setGoiY(null);
+    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(truoc.length, truoc.length); });
+  }
+  const guiBl = async (e) => {
+    e.preventDefault();
+    const nhac = (nguoiNhac || []).filter((m) => bl.includes(`@${m.ho_ten}`)).map((m) => m.id);
+    if (bl.trim() && await goi(() => api.post(`/ban-ghi/${id}/binh-luan`, { noi_dung: bl, nhac }))) { setBl(''); setGoiY(null); }
   };
   const q = d?.quyen || {};
   const thamGia = (d?.nguoi || []).filter((n) => n.vai === 'tham_gia');
 
+  const dsBuoc = d ? buocCuaThe(module.buoc, d.buoc_id) : [];
+  const ht = dsBuoc.find((g) => g.id === d?.buoc_id);
+  // nút "Chuyển sang Deal" (bản vẽ 02): giai đoạn kế tiếp có cờ tự chuyển pipeline — bấm như bấm giai đoạn đó trên thanh
+  const dich = ht && !ketThuc(ht) ? dsBuoc.slice(dsBuoc.indexOf(ht) + 1).find((g) => g.chuyen_sang && !ketThuc(g)) : null;
+  const han = d && !d.ket_thuc_luc && d.han_chot ? nhomHan(d.han_chot) : null;
+
   return (
     <div className="fixed inset-0 z-40 flex justify-end" role="dialog" aria-modal="true" aria-label="Chi tiết bản ghi">
       <div className="hien-mo absolute inset-0 bg-navy-900/40 backdrop-blur-[2px]" onClick={dong} />
-      <div className="truot-phai relative flex h-full w-full max-w-5xl flex-col bg-slate-50 shadow-2xl">
-        <header className="flex items-start gap-3 border-b border-slate-200 bg-white px-5 py-4">
+      <div className="truot-phai relative flex h-full w-full max-w-6xl flex-col bg-slate-50 shadow-2xl">
+        {/* đầu ngăn (bản vẽ 02): đường dẫn · tiêu đề · chip trạng thái; nút chuyển pipeline + đóng bên phải */}
+        <header className="flex items-start gap-3 border-b border-slate-200 bg-white px-5 py-4 sm:px-6">
           <div className="min-w-0 flex-1">
-            <div className="text-[12px] font-semibold text-slate-500">{module.ten} · #{d?.so}</div>
-            {!d ? <div className="mt-1 h-7 w-64 animate-pulse rounded bg-slate-100" /> : suaTen ? (
+            <nav aria-label="Vị trí" className="flex flex-wrap items-center gap-1.5 text-[12.5px] text-slate-500">
+              <span>{module.ten}</span>
+              {ht?.nhom && <><span aria-hidden>›</span><span>{TEN_PIPELINE[ht.nhom]}</span></>}
+              <span aria-hidden>›</span><span className="so font-medium text-accent-600">#{d?.so}</span>
+            </nav>
+            {!d ? <div className="mt-1 h-8 w-64 animate-pulse rounded bg-slate-100" /> : suaTen ? (
               <form onSubmit={async (e) => { e.preventDefault(); if (await sua({ tieu_de: e.target.t.value })) setSuaTen(false); }} className="mt-1 flex gap-2">
                 <input name="t" autoFocus defaultValue={d.tieu_de} maxLength={300} className="o-nhap !h-9 font-semibold" aria-label="Tiêu đề" />
                 <button className="nut nut-chinh !h-9">Lưu</button><button type="button" onClick={() => setSuaTen(false)} className="nut nut-phu !h-9">Huỷ</button></form>
             ) : (
-              <h2 className="mt-0.5 flex items-center gap-2 text-xl font-bold">{d.tieu_de}
-                {q.sua && <button onClick={() => setSuaTen(true)} className="rounded p-1 text-slate-400 hover:bg-slate-100" aria-label="Sửa tiêu đề"><Pencil className="size-4" /></button>}</h2>
+              <h2 className="mt-1 flex items-start gap-2 text-xl font-bold leading-7 tracking-[-0.02em] sm:text-2xl sm:leading-8">{d.tieu_de}
+                {q.sua && <button onClick={() => setSuaTen(true)} className="mt-0.5 shrink-0 rounded p-1 text-slate-400 hover:bg-slate-100" aria-label="Sửa tiêu đề"><Pencil className="size-4" /></button>}</h2>
             )}
+            {d && (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                {ht && <Nhan mau={ht.loai === 'thang' ? 'xanh' : ht.loai === 'huy' ? 'do' : 'lam'}>{ht.ten}</Nhan>}
+                {d.uu_tien === 'cao' && !d.ket_thuc_luc && <Nhan mau="do"><Flag className="mr-1 inline size-3" aria-hidden />Ưu tiên cao</Nhan>}
+                {d.ket_thuc_luc && <Nhan mau="xam">Kết thúc {ngayVN(d.ket_thuc_luc.slice(0, 10))}</Nhan>}
+              </div>
+            )}
+            {d?.ly_do_ket_thuc && <p className="mt-1.5 text-[13px] text-slate-600"><span className="font-semibold">Lý do {ht?.loai === 'huy' ? 'thua / huỷ' : 'kết thúc'}:</span> {d.ly_do_ket_thuc}</p>}
           </div>
           {dang && <Loader2 className="mt-2 size-5 animate-spin text-accent-600" aria-hidden />}
+          {dich && q.chuyen_buoc && (
+            <button onClick={() => chuyen(dich)} disabled={dang} className="nut nut-nhan mt-1 hidden sm:inline-flex" title={`Chuyển sang giai đoạn "${dich.ten}" — thẻ tự sang pipeline ${TEN_PIPELINE[dich.chuyen_sang]}`}>
+              Chuyển sang {TEN_PIPELINE[dich.chuyen_sang]}<ArrowRight className="size-4" aria-hidden /></button>)}
           <button onClick={dong} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Đóng"><X className="size-5" /></button>
         </header>
 
         <div className="flex-1 overflow-y-auto">
-          {d && <div className="border-b border-slate-200 bg-white px-5 py-3"><ThanhGiaiDoan buoc={module.buoc} hienTai={d.buoc_id} duoc={q.chuyen_buoc && !dang} chuyen={chuyen} /></div>}
-          <div className="px-5 pt-3"><BaoLoi>{loi}</BaoLoi></div>
           {d && (
-            <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-              <section className="space-y-4">
+            <div className="px-5 pt-5 sm:px-6">
+              <div className="the flex flex-wrap items-center gap-3 p-3">
+                <div className="min-w-0 flex-1 basis-[28rem]"><ThanhGiaiDoan buoc={dsBuoc} hienTai={d.buoc_id} duoc={q.chuyen_buoc && !dang} chuyen={chuyen} /></div>
+                {d.han_chot && (
+                  <span className={clsx('so flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[12.5px] font-semibold',
+                    han === 'qua_han' ? 'bg-rose-50 text-rose-700' : han === 'hom_nay' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600')}>
+                    <AlarmClock className="size-4" aria-hidden />Hạn: {han === 'hom_nay' ? 'hôm nay' : ngayVN(d.han_chot)}{han === 'qua_han' && ' · quá hạn'}</span>)}
+              </div>
+              {dich && q.chuyen_buoc && (
+                <button onClick={() => chuyen(dich)} disabled={dang} className="nut nut-nhan mt-3 w-full sm:hidden">
+                  Chuyển sang {TEN_PIPELINE[dich.chuyen_sang]}<ArrowRight className="size-4" aria-hidden /></button>)}
+            </div>
+          )}
+          {loi && <div className="px-5 pt-3 sm:px-6"><BaoLoi>{loi}</BaoLoi></div>}
+          {d && (
+            <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+              {/* cột trái (bản vẽ 02): Thông tin → Hội thoại → Việc → Tệp → Dòng hàng → các khối quy trình */}
+              <section className="min-w-0 space-y-5">
                 {module.ma === 'marketing' && q.chot && !d.ket_thuc_luc && <ChiaLead id={id} xong={() => { tai(); daDoi(); }} />}
-                {module.chuc_nang?.hoi_thoai && <KhoiHoiThoai id={id} lanTai={d.cap_nhat_luc} />}
-                {module.chuc_nang?.doi_tac && <KhoiKhach id={id} duocSua={q.sua} lanTai={d.cap_nhat_luc} />}
-                <div className="the space-y-3 p-4">
-                  <h3 className="text-[12px] font-bold uppercase tracking-wide text-slate-500">Thông tin</h3>
-                  <fieldset disabled={!q.sua || dang} className="grid gap-3 sm:grid-cols-2">
+                <div className="the space-y-4 p-5">
+                  <h3 className={TIEU_DE_KHOI}><Info aria-hidden />Thông tin</h3>
+                  <fieldset disabled={!q.sua || dang} className="grid gap-x-5 gap-y-3 sm:grid-cols-2">
                     <label className="block sm:col-span-2"><span className="nhan-truong">Người phụ trách</span>
                       <select value={d.phu_trach_id || ''} onChange={(e) => sua({ phu_trach_id: e.target.value || null })} className="o-nhap">
                         <option value="">— Chưa giao —</option>
@@ -212,7 +293,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                     <label className="block"><span className="nhan-truong">Ưu tiên</span>
                       <select value={d.uu_tien} onChange={(e) => sua({ uu_tien: e.target.value })} className="o-nhap">
                         {Object.entries(UU_TIEN).map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}</select></label>
-                    {q.xem_tien && <label className="block sm:col-span-2"><span className="nhan-truong">Giá trị (đ)</span>
+                    {q.xem_tien && <label className="block sm:col-span-2"><span className="nhan-truong">Giá trị dự kiến (đ)</span>
                       <input type="number" min="0" step="1000" defaultValue={d.gia_tri ?? ''} key={d.gia_tri} className="o-nhap so"
                         onBlur={(e) => { const v = e.target.value === '' ? null : Number(e.target.value); if (v !== (d.gia_tri == null ? null : Number(d.gia_tri))) sua({ gia_tri: v }); }} />
                       {d.gia_tri != null && <span className="mt-1 block text-[11.5px] text-slate-500">{tien(d.gia_tri)} · chỉ người có quyền "Xem giá trị tiền" thấy, mỗi lần mở được ghi nhật ký</span>}</label>}
@@ -220,64 +301,99 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                       <textarea rows={4} defaultValue={d.mo_ta || ''} key={d.mo_ta} maxLength={5000} className="o-nhap !h-auto py-2"
                         onBlur={(e) => (e.target.value.trim() || null) !== d.mo_ta && sua({ mo_ta: e.target.value.trim() || null })} /></label>
                   </fieldset>
+                  <p className="border-t border-slate-100 pt-3 text-[12px] text-slate-500">Tạo bởi {d.nguoi_tao_ten || '—'} · <span className="so">{luc(d.tao_luc)}</span>{d.ket_thuc_luc && <> · Kết thúc <span className="so">{ngayVN(d.ket_thuc_luc.slice(0, 10))}</span></>}</p>
                 </div>
+                <KhoiTruong id={id} module={module} giaTri={d.truong} duocSua={q.sua && !dang} goi={goi} />
+                {module.chuc_nang?.hoi_thoai && <KhoiHoiThoai id={id} lanTai={d.cap_nhat_luc} />}
+                {module.chuc_nang?.viec && <KhoiViec id={id} duocSua={q.sua} nguoiDs={nguoiDs} doiNguoi={tai} />}
+                {module.chuc_nang?.tep && <KhoiTep id={id} duocSua={q.sua} />}
+                {module.chuc_nang?.chung_tu && q.xem_tien && <KhoiChungTu the={d} lanTai={lanCt} xong={() => { tai(); daDoi(); }} />}
+                <KhoiHanhTrinh the={d} module={module} dong={dong} xong={() => { tai(); daDoi(); setLanCt((x) => x + 1); }} />
+                <KhoiGiaoCheo the={d} module={module} nguoiDs={nguoiDs} xong={tai} />
+                <QuyTrinh d={d} goi={goi} dong={dong} />
+                <NhatKyQuyTrinh id={id} lanTai={d.cap_nhat_luc} />
+                <KhoiKpi id={id} lanTai={d.cap_nhat_luc} />
+              </section>
 
+              {/* cột phải: Khách hàng → Người tham gia → Dòng thời gian */}
+              <aside className="min-w-0 space-y-5">
+                {module.chuc_nang?.doi_tac && <KhoiKhach id={id} duocSua={q.sua} lanTai={d.cap_nhat_luc} />}
                 <div className="the p-4">
-                  <h3 className="mb-2 text-[12px] font-bold uppercase tracking-wide text-slate-500">Người tham gia ({thamGia.length})</h3>
-                  <ul className="mb-2 flex flex-wrap gap-1.5">
+                  <h3 className={clsx(TIEU_DE_NHO, 'mb-3')}>Người tham gia</h3>
+                  <ul className="space-y-1">
+                    {d.phu_trach_id && (
+                      <li className="flex items-center gap-2.5 rounded-lg px-1 py-1.5 text-[13.5px]">
+                        <ChuCai chu={chuCaiDau(d.phu_trach)} co="ti" /><span className="min-w-0 flex-1 truncate font-semibold">{d.phu_trach}</span>
+                        <Nhan mau="lam">Phụ trách</Nhan></li>)}
                     {thamGia.map((n) => (
-                      <li key={n.id} className="flex items-center gap-1.5 rounded-full bg-slate-100 py-0.5 pl-0.5 pr-2 text-[12.5px]">
-                        <ChuCai chu={chuCaiDau(n.ho_ten)} co="ti" />{n.ho_ten}
+                      <li key={n.id} className="group flex items-center gap-2.5 rounded-lg px-1 py-1.5 text-[13.5px]">
+                        <ChuCai chu={chuCaiDau(n.ho_ten)} co="ti" /><span className="min-w-0 flex-1 truncate">{n.ho_ten}</span>
+                        <span className="text-[12px] text-slate-400">Tham gia</span>
                         {q.sua && <button onClick={() => goi(() => api.put(`/ban-ghi/${id}/nguoi`, { nguoi: thamGia.filter((x) => x.id !== n.id).map((x) => x.id) }))}
-                          className="text-slate-400 hover:text-rose-600" aria-label={`Bỏ ${n.ho_ten}`}><X className="size-3.5" /></button>}
+                          className="rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Bỏ ${n.ho_ten}`}><X className="size-3.5" /></button>}
                       </li>))}
-                    {!thamGia.length && <li className="text-[12.5px] text-slate-400">Chưa có ai</li>}
+                    {!d.phu_trach_id && !thamGia.length && <li className="px-1 py-1.5 text-[12.5px] text-slate-400">Chưa có ai</li>}
                   </ul>
                   {q.sua && (
-                    <label className="flex items-center gap-2"><Plus className="size-4 text-slate-400" aria-hidden /><span className="sr-only">Thêm người tham gia</span>
+                    <label className="relative mt-3 block"><Plus className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden /><span className="sr-only">Thêm người tham gia</span>
                       <select value="" onChange={(e) => e.target.value && goi(() => api.put(`/ban-ghi/${id}/nguoi`, { nguoi: [...thamGia.map((x) => x.id), e.target.value] }))}
-                        className="o-nhap !h-9 text-[13px]">
+                        className="o-nhap !h-9 pl-9 text-[13px]">
                         <option value="">Thêm người tham gia…</option>
                         {nguoiDs.filter((n) => n.id !== d.phu_trach_id && !thamGia.some((x) => x.id === n.id)).map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}
                       </select></label>
                   )}
-                  <p className="mt-3 text-[11.5px] text-slate-500">Tạo bởi {d.nguoi_tao_ten || '—'} · {luc(d.tao_luc)}{d.ket_thuc_luc && ` · Kết thúc ${ngayVN(d.ket_thuc_luc.slice(0, 10))}`}</p>
                 </div>
-                <QuyTrinh d={d} goi={goi} dong={dong} />
-                <NhatKyQuyTrinh id={id} lanTai={d.cap_nhat_luc} />
-              </section>
 
-              <section className="the flex min-h-[320px] flex-col p-4">
-                <div className="mb-3 flex items-center gap-2">
-                  <h3 className="flex-1 text-[12px] font-bold uppercase tracking-wide text-slate-500">Dòng thời gian</h3>
-                  {aiSan && <button onClick={() => vietAi('tom_tat')} disabled={!!ai.dang}
-                    className="flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-[12px] font-semibold text-violet-700 hover:bg-violet-100 disabled:opacity-50">
-                    {ai.dang === 'tom_tat' ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Sparkles className="size-3.5" aria-hidden />}Tóm tắt</button>}
-                </div>
-                {ai.loi && <p className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-[12.5px] text-rose-700">{ai.loi}</p>}
-                {ai.tom_tat && (
-                  <div className="mb-4 rounded-xl border border-violet-200 bg-violet-50/60 p-3 text-[13px]">
-                    <div className="mb-1 flex items-center gap-1.5 text-[11.5px] font-semibold text-violet-700"><Sparkles className="size-3.5" aria-hidden />Tóm tắt bởi AI — có thể sai, kiểm lại
-                      <button onClick={() => setAi((x) => ({ ...x, tom_tat: null }))} className="ml-auto rounded p-0.5 hover:bg-violet-100" aria-label="Đóng tóm tắt"><X className="size-3.5" /></button></div>
-                    <p className="whitespace-pre-wrap leading-relaxed text-slate-700">{ai.tom_tat}</p>
+                <section className="the flex min-h-[320px] flex-col p-4">
+                  <div className="mb-3 flex items-center gap-2">
+                    <h3 className={clsx(TIEU_DE_NHO, 'flex-1')}>Dòng thời gian</h3>
+                    {aiSan && <button onClick={() => vietAi('tom_tat')} disabled={!!ai.dang}
+                      className="flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-[12px] font-semibold text-violet-700 hover:bg-violet-100 disabled:opacity-50">
+                      {ai.dang === 'tom_tat' ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Sparkles className="size-3.5" aria-hidden />}Tóm tắt</button>}
                   </div>
-                )}
-                <form onSubmit={async (e) => { e.preventDefault(); if (bl.trim() && await goi(() => api.post(`/ban-ghi/${id}/binh-luan`, { noi_dung: bl }))) setBl(''); }}
-                  className="mb-4 flex items-end gap-2">
-                  <textarea rows={2} value={bl} onChange={(e) => setBl(e.target.value)} maxLength={5000} placeholder="Viết bình luận…"
-                    onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form.requestSubmit(); }}
-                    className="o-nhap !h-auto flex-1 py-2" aria-label="Bình luận" />
-                  {aiSan && <button type="button" onClick={() => vietAi('binh_luan')} disabled={!!ai.dang} title={bl.trim() ? 'AI viết lại ý bạn đã gõ cho rõ ràng' : 'AI soạn nháp bình luận từ tình hình việc'}
-                    className="nut nut-phu !h-10 !px-3 text-violet-700" aria-label="Soạn bình luận bằng AI">
-                    {ai.dang === 'binh_luan' ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <WandSparkles className="size-4" aria-hidden />}</button>}
-                  <button disabled={dang || !bl.trim()} className="nut nut-chinh !h-10" aria-label="Gửi bình luận"><Send className="size-4" aria-hidden /></button>
-                </form>
-                <DongThoiGian ds={d.dong_thoi_gian} />
-              </section>
+                  {ai.loi && <p className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-[12.5px] text-rose-700">{ai.loi}</p>}
+                  {ai.tom_tat && (
+                    <div className="mb-4 rounded-xl border border-violet-200 bg-violet-50/60 p-3 text-[13px]">
+                      <div className="mb-1 flex items-center gap-1.5 text-[11.5px] font-semibold text-violet-700"><Sparkles className="size-3.5" aria-hidden />Tóm tắt bởi AI — có thể sai, kiểm lại
+                        <button onClick={() => setAi((x) => ({ ...x, tom_tat: null }))} className="ml-auto rounded p-0.5 hover:bg-violet-100" aria-label="Đóng tóm tắt"><X className="size-3.5" /></button></div>
+                      <p className="whitespace-pre-wrap leading-relaxed text-slate-700">{ai.tom_tat}</p>
+                    </div>
+                  )}
+                  <form onSubmit={guiBl} className="mb-4 space-y-2">
+                    <div className="relative">
+                    <textarea ref={oBl} rows={2} value={bl} onChange={(e) => doiBl(e.target.value, e.target.selectionStart)} maxLength={5000} placeholder="Bình luận — gõ @ để nhắc tên"
+                      onKeyDown={(e) => {
+                        if (goiYDs.length && (e.key === 'Enter' || e.key === 'Tab')) { e.preventDefault(); chonNhac(goiYDs[0]); return; }
+                        if (e.key === 'Escape' && goiY !== null) { e.stopPropagation(); setGoiY(null); return; }
+                        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form.requestSubmit();
+                      }}
+                      onBlur={() => setGoiY(null)}
+                      className="o-nhap !h-auto py-2" aria-label="Bình luận" />
+                    {goiYDs.length > 0 && (
+                      <ul className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg" role="listbox" aria-label="Nhắc tên">
+                        {goiYDs.map((m, i) => (
+                          <li key={m.id}><button type="button" role="option" aria-selected={i === 0}
+                            onMouseDown={(e) => { e.preventDefault(); chonNhac(m); }}
+                            className={clsx('flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-slate-50', i === 0 && 'bg-slate-50')}>
+                            <ChuCai chu={chuCaiDau(m.ho_ten)} co="ti" />{m.ho_ten}</button></li>))}
+                      </ul>
+                    )}
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      {aiSan && <button type="button" onClick={() => vietAi('binh_luan')} disabled={!!ai.dang} title={bl.trim() ? 'AI viết lại ý bạn đã gõ cho rõ ràng' : 'AI soạn nháp bình luận từ tình hình việc'}
+                        className="nut nut-phu !h-9 !px-3 text-violet-700" aria-label="Soạn bình luận bằng AI">
+                        {ai.dang === 'binh_luan' ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <WandSparkles className="size-4" aria-hidden />}</button>}
+                      <button disabled={dang || !bl.trim()} className="nut nut-chinh !h-9"><Send className="size-4" aria-hidden />Gửi</button>
+                    </div>
+                  </form>
+                  <DongThoiGian ds={d.dong_thoi_gian} />
+                </section>
+              </aside>
             </div>
           )}
         </div>
       </div>
+      {hopLyDo}
     </div>
   );
 }

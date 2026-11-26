@@ -29,14 +29,14 @@ insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro) values
 create temp table g (k text primary key, v text);
 grant all on g to authenticated;
 do $$ begin
-  assert (select count(*) from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-0000000009a1' and co_san) = 4,
-    'HST mới có sẵn Marketing (029), CRM, Sản xuất, LĐVC';
+  assert (select count(*) from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-0000000009a1' and co_san) = 7,
+    'HST mới có sẵn Marketing (029), CRM, Sản xuất, LĐVC, Không gian chung, Sự kiện, Kế hoạch (170)';
   assert (select count(*) from public.module_buoc b join public.module m on m.id = b.module_id
-          where m.he_sinh_thai_id = '30000000-0000-0000-0000-0000000009a1' and m.ma = 'crm') = 5, 'CRM có 5 giai đoạn mẫu';
+          where m.he_sinh_thai_id = '30000000-0000-0000-0000-0000000009a1' and m.ma = 'crm') = 9, 'CRM có 9 giai đoạn mẫu (3 pipeline, 056)';
   insert into g select 'crm', id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-0000000009a1' and ma = 'crm';
   insert into g select 'sx', id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-0000000009a1' and ma = 'san_xuat';
   insert into g select 'sx_b', id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-0000000009a2' and ma = 'san_xuat';
-  insert into g select 'thang', b.id from public.module_buoc b where b.module_id = (select v::uuid from g where k = 'crm') and b.loai = 'thang';
+  insert into g select 'thang', b.id from public.module_buoc b where b.module_id = (select v::uuid from g where k = 'crm') and b.ten = 'Chốt hợp đồng';
 end $$;
 
 -- ── Quản trị HST: module tự tạo, sửa giai đoạn ──

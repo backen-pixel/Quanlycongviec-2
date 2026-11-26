@@ -20,6 +20,16 @@ import NghiPhep from './pages/NghiPhep';
 import BangLuong from './pages/BangLuong';
 import LichLamViec from './pages/LichLamViec';
 import ModulePage from './pages/ModulePage';
+import ModuleTongQuan from './pages/ModuleTongQuan';
+import ModuleBaoCao from './pages/ModuleBaoCao';
+import ModuleCaiDat from './pages/ModuleCaiDat';
+import ModuleKpi from './pages/ModuleKpi';
+import HangHoa from './pages/HangHoa';
+import ChungTuDs from './pages/ChungTuDs';
+import ChungTuChiTiet from './pages/ChungTuChiTiet';
+import KhachHang, { ChiTietKhach } from './pages/KhachHang';
+import ModuleTheoDoi from './pages/ModuleTheoDoi';
+import ViecCuaToi from './pages/ViecCuaToi';
 import MangXaHoi from './pages/MangXaHoi';
 import ThietKeLuong from './pages/ThietKeLuong';
 import KetNoiClaude, { ChoPhepKetNoi } from './pages/KetNoiClaude';
@@ -77,6 +87,20 @@ export default function App() {
             <Route path="/calendar" element={<LichLamViec />} />
             <Route path="/workflows" element={<QuyTrinh />} />
             <Route path="/modules/marketing/social" element={<MangXaHoi />} />
+            <Route path="/modules/:ma/dashboard" element={<ModuleTongQuan />} />
+            <Route path="/modules/:ma/reports" element={<ModuleBaoCao />} />
+            <Route path="/modules/:ma/settings" element={<ModuleCaiDat />} />
+            <Route path="/modules/:ma/kpi" element={<ModuleKpi />} />
+            <Route path="/modules/crm/products" element={<HangHoa />} />
+            <Route path="/modules/crm/quotes" element={<ChungTuDs loai="bao_gia" />} />
+            <Route path="/modules/crm/orders" element={<ChungTuDs loai="don_hang" />} />
+            <Route path="/modules/crm/invoices" element={<ChungTuDs loai="hoa_don" />} />
+            <Route path="/modules/crm/debts" element={<ChungTuDs loai="cong_no" />} />
+            <Route path="/modules/crm/docs/:id" element={<ChungTuChiTiet />} />
+            <Route path="/modules/:ma/customers" element={<KhachHang />} />
+            <Route path="/modules/:ma/customers/:id" element={<ChiTietKhach />} />
+            <Route path="/modules/:ma/watch" element={<ModuleTheoDoi />} />
+            <Route path="/modules/crm/my-tasks" element={<ViecCuaToi />} />
             <Route path="/modules/:ma" element={<ModulePage />} />
             <Route path="/workflows/:id" element={<ThietKeLuong />} />
             <Route path="/integrations/claude" element={<KetNoiClaude />} />

@@ -1,13 +1,28 @@
 /** Khối Khách và khối Hội thoại của thẻ (029, 030) — hiện khi module bật "doi_tac" / "hoi_thoai". */
 import { useEffect, useState } from 'react';
-import { ExternalLink, Facebook, Loader2, MessagesSquare, Paperclip, Send, UserRound } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import { ExternalLink, Facebook, Link2, Loader2, MessagesSquare, Paperclip, Plus, Search, Send, Unlink, UserRound } from 'lucide-react';
 import clsx from 'clsx';
 import api, { loiCua } from '../../lib/api';
 import { gioNgayVN } from '../../lib/dinhDang';
-import { BaoLoi, Nhan } from '../HuyHieu';
+import { useAuth } from '../../lib/auth';
+import { BaoLoi, HopThoai, Nhan } from '../HuyHieu';
+import { kenhCua } from '../mxh/kenh';
 
-const NGUON = { facebook: 'Facebook', zalo: 'Zalo', nhap_tay: 'Nhập tay' };
-const tieuDe = 'flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-slate-500';
+export const NGUON = { facebook: 'Facebook', zalo: 'Zalo', nhap_tay: 'Nhập tay' };
+import { TIEU_DE_KHOI, TIEU_DE_NHO as tieuDe } from './Khoi';
+// Khung trả lời của nền tảng, giờ (033: Facebook 24 giờ, Zalo 7 ngày). Hiện cho người dùng biết trước;
+// chặn thật vẫn là han_tra_loi trong DB lúc gửi.
+const KHUNG_GIO = { facebook: 24, zalo: 168 };
+/** 5400000 → "1 giờ 30 phút"; dưới 1 phút → "dưới 1 phút". */
+function lau(ms) {
+  const p = Math.floor(ms / 60000);
+  if (p < 1) return 'dưới 1 phút';
+  if (p < 60) return `${p} phút`;
+  const gio = Math.floor(p / 60);
+  if (gio < 24) return `${gio} giờ`;
+  return `${Math.floor(gio / 24)} ngày`;
+}
 
 /** Khách của thẻ: tên, SĐT, email, địa chỉ, ghi chú — sửa tại chỗ (lưu khi rời ô) nếu có quyền sửa thẻ. */
 export function KhoiKhach({ id, duocSua, lanTai }) {
@@ -23,12 +38,30 @@ export function KhoiKhach({ id, duocSua, lanTai }) {
     try { await api.patch(`/ban-ghi/${id}/khach`, { [truong]: v }); await tai(); } catch (e) { setLoi(loiCua(e)); }
   }
 
+  const { ma } = useParams();
+  const [doi, setDoi] = useState(false);   // đang chọn khách khác để gắn
+  const [hoiGo, setHoiGo] = useState(false);
+  async function go() {
+    setHoiGo(false); setLoi('');
+    try { await api.put('/khach-hang/gan', { ban_ghi_id: id, doi_tac_id: null }); await tai(); } catch (e) { setLoi(loiCua(e)); }
+  }
+
   return (
     <div className="the space-y-3 p-4">
-      <h3 className={tieuDe}><UserRound className="size-3.5" aria-hidden />Khách hàng</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className={tieuDe}><UserRound className="size-3.5" aria-hidden />Khách hàng</h3>
+        {k && (
+          <div className="flex items-center gap-1">
+            <Link to={`/modules/${ma}/customers/${k.id}`} className="rounded px-2 py-1 text-xs font-semibold text-accent-700 hover:bg-accent-50">Hồ sơ khách</Link>
+            {duocSua && <button onClick={() => setDoi(!doi)} className="rounded px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100">{doi ? 'Thôi đổi' : 'Đổi khách'}</button>}
+            {duocSua && <button onClick={() => setHoiGo(true)} className="rounded p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600" aria-label="Gỡ khách khỏi thẻ" title="Gỡ khách khỏi thẻ"><Unlink className="size-3.5" /></button>}
+          </div>
+        )}
+      </div>
       <BaoLoi>{loi}</BaoLoi>
-      {k === undefined ? <div className="h-24 animate-pulse rounded-lg bg-slate-100" /> : !k ? (
-        <p className="py-4 text-center text-[13px] text-slate-500">Thẻ này chưa gắn khách.</p>
+      {k === undefined ? <div className="h-24 animate-pulse rounded-lg bg-slate-100" /> : !k || doi ? (
+        duocSua ? <ChonKhach banGhiId={id} xong={() => { setDoi(false); tai(); }} />
+          : <p className="py-4 text-center text-[13px] text-slate-500">Thẻ này chưa gắn khách.</p>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -44,6 +77,74 @@ export function KhoiKhach({ id, duocSua, lanTai }) {
               <textarea rows={2} defaultValue={k.ghi_chu || ''} maxLength={2000} onBlur={(e) => luu('ghi_chu', e.target.value)} className="o-nhap !h-auto py-2 disabled:bg-slate-50" /></label>
           </fieldset>
         </>
+      )}
+      {hoiGo && (
+        <HopThoai tieuDe="Gỡ khách khỏi thẻ" moTa={`Thẻ không còn gắn “${k.ten}”. Hồ sơ khách vẫn giữ, gắn lại được.`} dong={() => setHoiGo(false)}
+          chan={<><button onClick={() => setHoiGo(false)} className="nut nut-phu">Huỷ</button>
+            <button onClick={go} className="nut nut-huy"><Unlink className="size-4" aria-hidden />Gỡ khách</button></>} />
+      )}
+    </div>
+  );
+}
+
+/** Tìm khách có sẵn của công ty (tên / SĐT) để gắn vào thẻ; không thấy thì tạo khách mới và gắn luôn. */
+function ChonKhach({ banGhiId, xong }) {
+  const { congTy } = useAuth();
+  const [q, setQ] = useState('');
+  const [ds, setDs] = useState(null);
+  const [loi, setLoi] = useState('');
+  const [dang, setDang] = useState('');   // id đang gắn / 'moi'
+  const [moi, setMoi] = useState(null);   // { ten, sdt } khi đang tạo khách mới
+  useEffect(() => {
+    let bo = false;
+    const h = setTimeout(() => api.get('/khach-hang/tim', { params: { cong_ty_id: congTy.id, q: q.trim() } })
+      .then((r) => { if (!bo) setDs(r.data); }).catch((e) => { if (!bo) { setDs([]); setLoi(loiCua(e)); } }), 250);
+    return () => { bo = true; clearTimeout(h); };
+  }, [q, congTy.id]);
+  async function gan(doiTacId) {
+    setDang(doiTacId); setLoi('');
+    try { await api.put('/khach-hang/gan', { ban_ghi_id: banGhiId, doi_tac_id: doiTacId }); xong(); } catch (e) { setLoi(loiCua(e)); setDang(''); }
+  }
+  async function tao(e) {
+    e.preventDefault();
+    setDang('moi'); setLoi('');
+    try {
+      await api.post('/khach-hang', { cong_ty_id: congTy.id, ban_ghi_id: banGhiId, ten: moi.ten.trim(), ...(moi.sdt.trim() && { sdt: moi.sdt.trim() }) });
+      xong();
+    } catch (err) { setLoi(loiCua(err)); setDang(''); }
+  }
+  const laSo = /^[\d\s.+()-]+$/.test(q.trim());
+  return (
+    <div className="space-y-2">
+      <label className="relative block"><span className="sr-only">Tìm khách có sẵn</span>
+        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm khách có sẵn theo tên hoặc SĐT…" className="o-nhap !h-9 pl-9" /></label>
+      <BaoLoi>{loi}</BaoLoi>
+      {ds === null ? <div className="h-16 animate-pulse rounded-lg bg-slate-100" /> : (
+        <ul className="max-h-56 space-y-1 overflow-y-auto">
+          {!ds.length && <li className="py-2 text-center text-[13px] text-slate-500">{q.trim() ? 'Không có khách khớp.' : 'Công ty chưa có khách nào bạn xem được.'}</li>}
+          {ds.map((x) => (
+            <li key={x.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-slate-50">
+              <span className="min-w-0 flex-1 truncate"><b>{x.ten}</b> <span className="so text-slate-500">{x.sdt || ''}</span></span>
+              <button onClick={() => gan(x.id)} disabled={!!dang} className="nut nut-phu !h-8 px-2 text-xs">
+                {dang === x.id ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Link2 className="size-3.5" aria-hidden />}Gắn</button>
+            </li>))}
+        </ul>
+      )}
+      {!moi ? (
+        <button onClick={() => setMoi({ ten: laSo ? '' : q.trim(), sdt: laSo ? q.trim() : '' })} className="flex items-center gap-1.5 text-[13px] font-semibold text-accent-700 hover:underline">
+          <Plus className="size-4" aria-hidden />Tạo khách mới</button>
+      ) : (
+        <form onSubmit={tao} className="grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-2">
+          <label className="block"><span className="nhan-truong">Tên khách *</span>
+            <input value={moi.ten} onChange={(e) => setMoi({ ...moi, ten: e.target.value })} maxLength={200} className="o-nhap !h-9" autoFocus /></label>
+          <label className="block"><span className="nhan-truong">Số điện thoại</span>
+            <input type="tel" value={moi.sdt} onChange={(e) => setMoi({ ...moi, sdt: e.target.value })} maxLength={30} className="o-nhap !h-9" /></label>
+          <div className="flex justify-end gap-2 sm:col-span-2">
+            <button type="button" onClick={() => setMoi(null)} className="nut nut-phu !h-9">Huỷ</button>
+            <button disabled={!moi.ten.trim() || !!dang} className="nut nut-chinh !h-9">{dang === 'moi' && <Loader2 className="size-4 animate-spin" aria-hidden />}Tạo và gắn</button>
+          </div>
+        </form>
       )}
     </div>
   );
@@ -62,8 +163,8 @@ export function ChiaLead({ id, xong }) {
     try { await api.post(`/ban-ghi/${id}/chuyen-cong-ty`, { cong_ty_id: chon }); xong(); } catch (e) { setLoi(loiCua(e)); setDang(false); }
   }
   return (
-    <div className="the space-y-3 p-4">
-      <h3 className={tieuDe}><Send className="size-3.5" aria-hidden />Chia lead cho công ty</h3>
+    <div className="the space-y-4 p-5">
+      <h3 className={TIEU_DE_KHOI}><Send aria-hidden />Chia lead cho công ty</h3>
       <BaoLoi>{loi}</BaoLoi>
       {ds === null ? <div className="h-10 animate-pulse rounded-lg bg-slate-100" /> : !ds.length ? (
         <p className="text-[13px] text-slate-500">Chưa có công ty nào thuộc khối có CRM để nhận lead.</p>
@@ -106,9 +207,31 @@ export function KhoiHoiThoai({ id, lanTai }) {
     setDang(false);
   }
 
+  // Hội thoại đang gắn thẻ: Trang / OA khách nhắn vào, lần khách nhắn cuối, khung trả lời còn lại
+  const cuaThe = ds?.filter((t) => t.cua_the) || [];
+  const vaoCuoi = cuaThe.findLast((t) => t.chieu === 'vao');
+  const dau = cuaThe.at(-1) || vaoCuoi;
+  const conLai = vaoCuoi && KHUNG_GIO[vaoCuoi.kenh]
+    ? new Date(vaoCuoi.luc).getTime() + KHUNG_GIO[vaoCuoi.kenh] * 3600e3 - Date.now() : null;
+  const KenhIcon = dau ? kenhCua(dau.kenh).Icon : null;
+
   return (
-    <div className="the p-4">
-      <h3 className={clsx(tieuDe, 'mb-3')}><MessagesSquare className="size-3.5" aria-hidden />Hội thoại với khách{ds?.length > 0 && ` (${ds.length})`}</h3>
+    <div className="the p-5">
+      <h3 className={clsx(TIEU_DE_KHOI, 'mb-4')}><MessagesSquare aria-hidden />Hội thoại với khách{ds?.length > 0 && ` (${ds.length})`}</h3>
+      {dau && (
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg bg-slate-50 px-3 py-2 text-[12.5px] text-slate-600">
+          <span className="flex min-w-0 items-center gap-1.5 font-semibold text-slate-700">
+            {KenhIcon && <KenhIcon className="size-3.5 shrink-0 text-slate-400" aria-hidden />}
+            <span className="truncate" title={`${kenhCua(dau.kenh).ten} · ${dau.trang}`}>{dau.trang}</span></span>
+          {vaoCuoi && <span className="so">Khách nhắn {lau(Date.now() - new Date(vaoCuoi.luc))} trước</span>}
+          {conLai != null && (conLai > 0
+            ? <span className={clsx('so rounded-md px-1.5 py-0.5 font-semibold',
+                conLai < 4 * 3600e3 ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600')}
+                title={`Khung trả lời ${kenhCua(vaoCuoi.kenh).han} của ${kenhCua(vaoCuoi.kenh).ten}`}>Còn {lau(conLai)} để trả lời</span>
+            : <span className="rounded-md bg-rose-50 px-1.5 py-0.5 font-semibold text-rose-700"
+                title={`Quá khung trả lời ${kenhCua(vaoCuoi.kenh).han} của ${kenhCua(vaoCuoi.kenh).ten}`}>Hết khung trả lời</span>)}
+        </div>
+      )}
       <BaoLoi>{loi}</BaoLoi>
       {ds === null ? <div className="h-32 animate-pulse rounded-lg bg-slate-100" /> : !ds.length ? (
         <p className="py-6 text-center text-[13px] text-slate-500">Chưa có tin nhắn.</p>

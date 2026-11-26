@@ -1,0 +1,234 @@
+import { useEffect, useState } from 'react';
+import clsx from 'clsx';
+import { ArrowDown, ArrowRight, ArrowUp, Info, Loader2, Pencil, Plus, X } from 'lucide-react';
+import api, { loiCua } from '../../../lib/api';
+import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
+import SuaModule from '../../luong/SuaModule';
+import SuaPipeline from './SuaPipeline';
+import { PIPELINE, TEN_PIPELINE } from '../../../lib/module';
+import { LOAI_BUOC } from '../../luong/mau';
+
+const MAU_LOAI = { bat_dau: 'lam', thuong: 'xam', thang: 'xanh', huy: 'do' };
+const CHAM_LOAI = { bat_dau: 'bg-accent-600', thuong: 'bg-amber-500', thang: 'bg-emerald-500', huy: 'bg-slate-500' };
+export const DaLuu = ({ tb }) => (tb ? <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800">{tb}</p> : null);
+export const Cho = () => <div className="h-40 animate-pulse rounded-lg bg-slate-100" />;
+
+/** Tải danh sách theo đường dẫn; trả [ds, setDs, loi, taiLai]. `them`: tham số thêm (vd { pipeline_id }). */
+export function useDs(duong, moduleId, them) {
+  const [ds, setDs] = useState(null);
+  const [loi, setLoi] = useState('');
+  const [lan, setLan] = useState(0);
+  const khoa = JSON.stringify(them || {});
+  useEffect(() => {
+    let bo = false;
+    api.get(duong, { params: { module_id: moduleId, ...JSON.parse(khoa) } }).then((r) => { if (!bo) setDs(r.data); }).catch((e) => { if (!bo) setLoi(loiCua(e)); });
+    return () => { bo = true; };
+  }, [duong, moduleId, khoa, lan]);
+  return [ds, setDs, loi, () => setLan((x) => x + 1)];
+}
+
+const tenPipeline = (p) => (!p.cong_ty_id ? 'Mặc định — cả hệ sinh thái' : p.khu_vuc_id ? `${p.cong_ty_ten} · ${p.khu_vuc_ten}` : `${p.cong_ty_ten} · cả công ty`);
+
+/** Tạo pipeline cho công ty / khu vực (110): máy chủ chép pipeline đang áp cho chỗ đó (giữ mã chuẩn), thẻ đang ở đó sang bước cùng mã. */
+function TaoPipeline({ module, hst, dong, xong }) {
+  const [ctDs, setCtDs] = useState([]);
+  const [kvDs, setKvDs] = useState([]);
+  const [f, setF] = useState({ cong_ty_id: '', khu_vuc_id: '', ten: '' });
+  const [loi, setLoi] = useState('');
+  const [dangGui, setDangGui] = useState(false);
+  useEffect(() => { api.get('/luong/khoi', { params: { he_sinh_thai_id: hst } }).then((r) => setCtDs(r.data.cong_ty)).catch((e) => setLoi(loiCua(e))); }, [hst]);
+  useEffect(() => {
+    setKvDs([]);
+    if (f.cong_ty_id) api.get('/ban-ghi/khu-vuc', { params: { cong_ty_id: f.cong_ty_id } }).then((r) => setKvDs(r.data)).catch(() => {});
+  }, [f.cong_ty_id]);
+  async function gui() {
+    setDangGui(true); setLoi('');
+    try {
+      const r = await api.post('/cai-dat-module/pipeline', { module_id: module.id, cong_ty_id: f.cong_ty_id, khu_vuc_id: f.khu_vuc_id || null, ...(f.ten.trim() && { ten: f.ten.trim() }) });
+      xong(r.data.id);
+    } catch (e) { setLoi(loiCua(e)); setDangGui(false); }
+  }
+  return (
+    <HopThoai tieuDe="Tạo pipeline theo khu vực" dong={dong}
+      moTa="Chép bộ giai đoạn đang áp cho chỗ đó (giữ mã chuẩn) rồi sửa. Thẻ đang ở chỗ đó sang giai đoạn cùng mã."
+      chan={<><button onClick={dong} className="nut nut-phu">Huỷ</button>
+        <button onClick={gui} disabled={dangGui || !f.cong_ty_id} className="nut nut-chinh">{dangGui && <Loader2 className="size-4 animate-spin" aria-hidden />}Tạo pipeline</button></>}>
+      <div className="space-y-3">
+        <label className="block"><span className="nhan-truong">Công ty *</span>
+          <select value={f.cong_ty_id} onChange={(e) => setF({ ...f, cong_ty_id: e.target.value, khu_vuc_id: '' })} className="o-nhap">
+            <option value="">— Chọn công ty —</option>{ctDs.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>
+        <label className="block"><span className="nhan-truong">Khu vực</span>
+          <select value={f.khu_vuc_id} onChange={(e) => setF({ ...f, khu_vuc_id: e.target.value })} disabled={!f.cong_ty_id} className="o-nhap">
+            <option value="">Cả công ty (khu vực chưa có pipeline riêng)</option>{kvDs.map((k) => <option key={k.id} value={k.id}>{k.ten}</option>)}</select></label>
+        <label className="block"><span className="nhan-truong">Tên pipeline</span>
+          <input value={f.ten} onChange={(e) => setF({ ...f, ten: e.target.value })} maxLength={120} placeholder="Để trống = tên khu vực / công ty" className="o-nhap" /></label>
+        <BaoLoi>{loi}</BaoLoi>
+      </div>
+    </HopThoai>
+  );
+}
+
+/** Tab Giai đoạn: liệt kê giai đoạn đang hoạt động. Module chia pipeline (CRM, 056) hiện theo Lead / Deal / Khách kèm cờ chuyển đổi và
+ *  sửa bằng SuaPipeline; module khác mở hộp SuaModule có sẵn của trang Quy trình. Chỉ quản trị HST sửa.
+ *  110: CRM có thể có pipeline riêng theo công ty / khu vực — chọn pipeline để xem / sửa, hoặc tạo mới (chép từ pipeline đang áp). */
+export function TabGiaiDoan({ module, hst, sua }) {
+  const [plDs, , , taiPl] = useDs('/cai-dat-module/pipeline', module.id);
+  const [plId, setPlId] = useState('');
+  const [ds, , loi, taiLai] = useDs('/cai-dat-module/han', module.id, plId ? { pipeline_id: plId } : undefined);
+  const [hop, setHop] = useState(false);
+  const [tao, setTao] = useState(false);
+  if (loi) return <BaoLoi>{loi}</BaoLoi>;
+  if (!ds) return <Cho />;
+  const coPipeline = ds.some((b) => b.nhom);
+  const pipeline = plDs?.find((p) => p.id === plId) || plDs?.find((p) => !p.cong_ty_id);
+  const nhom = coPipeline ? PIPELINE.map(([k, t]) => [t, ds.filter((b) => b.nhom === k)]) : [[null, ds]];
+  const xong = () => { setHop(false); taiLai(); taiPl(); };
+  return (
+    <div className="space-y-6">
+    <div className="the">
+      <div className="flex items-center justify-between gap-3 px-5 py-4">
+        <div><h2 className="text-lg font-semibold">{coPipeline ? 'Pipeline & giai đoạn' : 'Giai đoạn'}</h2>
+          <p className="text-[13px] text-slate-500">{coPipeline
+            ? 'Mỗi pipeline là một bộ cột Kanban. Cột có cờ: thẻ tới đó tự sang cột đầu của pipeline kế.'
+            : 'Cột Kanban của module, theo thứ tự.'} Số ngày tới hạn đặt ở tab Hạn xử lý.</p></div>
+        <div className="flex shrink-0 gap-2">
+          {coPipeline && sua && <button onClick={() => setTao(true)} className="nut nut-phu"><Plus className="size-4" aria-hidden /><span className="max-sm:sr-only">Pipeline theo khu vực</span></button>}
+          {sua && (!coPipeline || pipeline) && <button onClick={() => setHop(true)} className="nut nut-chinh"><Pencil className="size-4" aria-hidden /><span className="max-sm:sr-only">Sửa giai đoạn</span></button>}
+        </div>
+      </div>
+      {coPipeline && plDs?.length > 1 && (
+        <label className="flex flex-wrap items-center gap-2 border-t border-slate-200 px-5 py-3 text-[13px]"><span className="font-semibold">Pipeline</span>
+          <select value={pipeline?.id || ''} onChange={(e) => setPlId(plDs.find((p) => p.id === e.target.value && p.cong_ty_id) ? e.target.value : '')}
+            className="o-nhap !h-9 !w-auto min-w-0 flex-1 text-[13px] sm:max-w-sm">
+            {plDs.map((p) => <option key={p.id} value={p.id}>{tenPipeline(p)}{p.cong_ty_id && p.ten !== (p.khu_vuc_ten || p.cong_ty_ten) ? ` (${p.ten})` : ''}</option>)}</select>
+          <span className="text-slate-500">Khu vực không có pipeline riêng dùng pipeline của công ty, rồi tới mặc định.</span></label>)}
+    </div>
+      {/* bản vẽ 06: mỗi pipeline một cột thẻ, chấm màu theo loại giai đoạn, chip cờ chuyển đổi */}
+      <div className={clsx('grid items-start gap-6', coPipeline && 'lg:grid-cols-3')}>
+        {nhom.map(([ten, dsN]) => (
+          <section key={ten || 'tat_ca'} className="the p-5">
+            <div className="mb-2 flex items-center gap-2 border-b border-slate-100 pb-4">
+              <h3 className="text-lg font-semibold">{ten || 'Giai đoạn'}</h3>
+              <Nhan mau="lam">{dsN.length} giai đoạn</Nhan>
+            </div>
+            <ol>
+              {dsN.map((b) => (
+                <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-2 py-3 text-[14px] hover:bg-slate-50">
+                  <span className={clsx('size-2.5 shrink-0 rounded-full', CHAM_LOAI[b.loai] || 'bg-slate-400')} aria-hidden />
+                  <span className="min-w-0 flex-1 font-medium">{b.ten}</span>
+                  {b.chuyen_sang && <Nhan mau="lam"><ArrowRight className="size-3" aria-hidden />{TEN_PIPELINE[b.chuyen_sang]}</Nhan>}
+                  {b.loai !== 'thuong' && <Nhan mau={MAU_LOAI[b.loai]}>{LOAI_BUOC[b.loai]}</Nhan>}
+                  <span className="so text-xs text-slate-500">{b.han_ngay == null ? 'Không hạn' : `${b.han_ngay} ngày`}</span>
+                </li>))}
+              {!dsN.length && <li className="py-6 text-center text-[13px] text-slate-500">Chưa có giai đoạn.</li>}
+            </ol>
+          </section>
+        ))}
+      </div>
+      {coPipeline && (
+        <p className="flex items-start gap-2 rounded-lg bg-accent-50 px-4 py-3 text-[13px] text-accent-700">
+          <Info className="mt-0.5 size-4 shrink-0" aria-hidden />Thẻ tới giai đoạn có cờ sẽ tự chuyển sang cột đầu của pipeline đích, giữ nguyên lịch sử.</p>
+      )}
+      {hop && (coPipeline
+        ? <SuaPipeline pipeline={pipeline} module={module} buoc={ds} dong={() => setHop(false)} xong={xong} />
+        : <SuaModule hst={hst} module={{ ...module, buoc: ds }} dong={() => setHop(false)} xong={xong} />)}
+      {tao && <TaoPipeline module={module} hst={hst} dong={() => setTao(false)} xong={(id) => { setTao(false); taiPl(); setPlId(id); }} />}
+    </div>
+  );
+}
+
+/** Tab Nguồn lead: danh mục mã → tên hiển thị, bật/tắt, sắp xếp. Mã chỉ sửa được khi dòng chưa lưu (khách đang giữ mã cũ). */
+export function TabNguon({ module, sua }) {
+  const [ds, setDs, loi, taiLai] = useDs('/cai-dat-module/nguon', module.id);
+  const [loiLuu, setLoiLuu] = useState('');
+  const [tb, setTb] = useState('');
+  const [dangGui, setDangGui] = useState(false);
+  const doi = (i, k, v) => setDs(ds.map((n, j) => (j === i ? { ...n, [k]: v } : n)));
+  const doiCho = (i, j) => { if (j < 0 || j >= ds.length) return; const s = [...ds]; [s[i], s[j]] = [s[j], s[i]]; setDs(s); };
+  async function luu() {
+    setDangGui(true); setLoiLuu(''); setTb('');
+    try {
+      await api.put('/cai-dat-module/nguon', { module_id: module.id, ds: ds.map(({ ma, ten, dang_dung }) => ({ ma, ten, dang_dung })) });
+      setTb('Đã lưu danh sách nguồn.'); taiLai();
+    } catch (e) { setLoiLuu(loiCua(e)); } finally { setDangGui(false); }
+  }
+  if (loi) return <BaoLoi>{loi}</BaoLoi>;
+  if (!ds) return <Cho />;
+  return (
+    <div className="the">
+      <div className="border-b border-slate-200 px-5 py-4"><h2 className="text-lg font-semibold">Nguồn lead</h2>
+        <p className="text-[13px] text-slate-500">Mã là giá trị lưu trên khách (facebook, zalo…); tên là chữ hiện ra. Tắt một nguồn thì không chọn được nữa, khách cũ vẫn giữ.</p></div>
+      {!ds.length && <p className="py-10 text-center text-[13px] text-slate-500">Chưa có nguồn nào.{sua && ' Bấm "Thêm nguồn" để tạo.'}</p>}
+      <ul className="divide-y divide-slate-100">
+        {ds.map((n, i) => (
+          <li key={n.id || `moi-${i}`} className="flex flex-wrap items-center gap-2 px-5 py-2.5 text-[13px] sm:flex-nowrap">
+            {sua ? (<>
+              <input value={n.ma} onChange={(e) => doi(i, 'ma', e.target.value)} disabled={!!n.id} aria-label={`Mã nguồn ${i + 1}`}
+                className="o-nhap !h-9 w-36 font-mono text-[13px] disabled:bg-slate-50" placeholder="tiktok" />
+              <input value={n.ten} onChange={(e) => doi(i, 'ten', e.target.value)} aria-label={`Tên nguồn ${i + 1}`} className="o-nhap !h-9 flex-1 text-[13px]" placeholder="TikTok" />
+              <label className="flex items-center gap-1.5 whitespace-nowrap"><input type="checkbox" checked={n.dang_dung !== false} onChange={(e) => doi(i, 'dang_dung', e.target.checked)} />Đang dùng</label>
+              <button onClick={() => doiCho(i, i - 1)} className="rounded p-1.5 text-slate-400 hover:bg-slate-100" aria-label="Lên" title="Lên"><ArrowUp className="size-4" /></button>
+              <button onClick={() => doiCho(i, i + 1)} className="rounded p-1.5 text-slate-400 hover:bg-slate-100" aria-label="Xuống" title="Xuống"><ArrowDown className="size-4" /></button>
+              <button onClick={() => setDs(ds.filter((_, j) => j !== i))} className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label="Bỏ nguồn" title="Bỏ nguồn"><X className="size-4" /></button>
+            </>) : (<>
+              <code className="w-36 text-slate-500">{n.ma}</code><span className="flex-1 font-semibold">{n.ten}</span>
+              <Nhan mau={n.dang_dung ? 'xanh' : 'xam'}>{n.dang_dung ? 'Đang dùng' : 'Đã tắt'}</Nhan>
+            </>)}
+          </li>))}
+      </ul>
+      {sua && (
+        <div className="space-y-3 border-t border-slate-200 px-5 py-4">
+          <BaoLoi>{loiLuu}</BaoLoi><DaLuu tb={tb} />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {ds.length < 50 ? <button onClick={() => setDs([...ds, { ma: '', ten: '', dang_dung: true }])} className="nut nut-phu"><Plus className="size-4" aria-hidden />Thêm nguồn</button> : <span />}
+            <button onClick={luu} disabled={dangGui || ds.some((n) => !n.ma || !n.ten.trim())} className="nut nut-chinh">
+              {dangGui && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu nguồn</button>
+          </div>
+        </div>)}
+    </div>
+  );
+}
+
+/** Tab Hạn xử lý: mỗi giai đoạn một số ngày; thẻ vào giai đoạn mà chưa có hạn thì tự lấy hôm nay + số ngày. */
+export function TabHan({ module, sua }) {
+  const [ds, setDs, loi, taiLai] = useDs('/cai-dat-module/han', module.id);
+  const [loiLuu, setLoiLuu] = useState('');
+  const [tb, setTb] = useState('');
+  const [dangGui, setDangGui] = useState(false);
+  const doi = (i, v) => setDs(ds.map((b, j) => (j === i ? { ...b, han_ngay: v === '' ? null : Number(v) } : b)));
+  async function luu() {
+    setDangGui(true); setLoiLuu(''); setTb('');
+    try {
+      await api.put('/cai-dat-module/han', { module_id: module.id, ds: ds.map(({ id, han_ngay }) => ({ buoc_id: id, han_ngay })) });
+      setTb('Đã lưu hạn xử lý.'); taiLai();
+    } catch (e) { setLoiLuu(loiCua(e)); } finally { setDangGui(false); }
+  }
+  if (loi) return <BaoLoi>{loi}</BaoLoi>;
+  if (!ds) return <Cho />;
+  return (
+    <div className="the">
+      <div className="border-b border-slate-200 px-5 py-4"><h2 className="text-lg font-semibold">Hạn xử lý</h2>
+        <p className="text-[13px] text-slate-500">Thẻ vào giai đoạn mà chưa có hạn sẽ được đặt hạn = hôm nay + số ngày. Để trống = không đặt. Thẻ đã có hạn giữ nguyên.</p></div>
+      <ul className="divide-y divide-slate-100">
+        {ds.map((b, i) => (
+          <li key={b.id} className="flex items-center gap-3 px-5 py-2.5 text-[13px]">
+            <span className="flex-1 font-semibold">{b.ten}</span>
+            <Nhan mau={MAU_LOAI[b.loai]}>{LOAI_BUOC[b.loai]}</Nhan>
+            {sua ? (
+              <label className="flex items-center gap-2"><span className="sr-only">Số ngày tới hạn của {b.ten}</span>
+                <input type="number" min={0} max={365} value={b.han_ngay ?? ''} onChange={(e) => doi(i, e.target.value)} placeholder="—" className="o-nhap so !h-9 !w-20 text-right text-[13px]" />
+                <span className="text-slate-500">ngày</span></label>
+            ) : <span className="so w-24 text-right text-slate-500">{b.han_ngay == null ? 'Không hạn' : `${b.han_ngay} ngày`}</span>}
+          </li>))}
+      </ul>
+      {sua && (
+        <div className="space-y-3 border-t border-slate-200 px-5 py-4">
+          <BaoLoi>{loiLuu}</BaoLoi><DaLuu tb={tb} />
+          <div className="flex justify-end">
+            <button onClick={luu} disabled={dangGui || ds.some((b) => b.han_ngay != null && (b.han_ngay < 0 || b.han_ngay > 365 || !Number.isInteger(b.han_ngay)))} className="nut nut-chinh">
+              {dangGui && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu hạn</button>
+          </div>
+        </div>)}
+    </div>
+  );
+}

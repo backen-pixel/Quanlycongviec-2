@@ -37,7 +37,7 @@ do $$ begin
   assert (select array_agg(m.ma order by m.ma) from public.cong_ty_module cm join public.module m on m.id = cm.module_id
           where cm.cong_ty_id = pg_temp.v('mkt_ct')) = array['marketing'], 'đơn vị chung chỉ dùng Marketing';
   assert (select array_agg(m.ma order by m.ma) from public.cong_ty_module cm join public.module m on m.id = cm.module_id
-          where cm.cong_ty_id = '10000000-0000-0000-0000-000000031a01') = array['crm', 'ldvc', 'san_xuat'], 'công ty mới: CRM, SX, LĐVC';
+          where cm.cong_ty_id = '10000000-0000-0000-0000-000000031a01') = array['crm', 'ke_hoach', 'khong_gian_chung', 'ldvc', 'san_xuat', 'su_kien'], 'công ty mới: CRM, SX, LĐVC + ba module 170';
   assert (select chuc_nang ->> 'hoi_thoai' from public.module where id = pg_temp.v('m_crm')) = 'true', 'CRM xem được hội thoại lead nhận về';
 end $$;
 

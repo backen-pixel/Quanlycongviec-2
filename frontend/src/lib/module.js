@@ -14,6 +14,9 @@ export const MAU = {
 };
 export const UU_TIEN = { cao: ['Cao', 'text-rose-600'], thuong: ['Thường', 'text-slate-500'], thap: ['Thấp', 'text-slate-400'] };
 export const ketThuc = (b) => b.loai === 'thang' || b.loai === 'huy';
+/** CRM ba pipeline trên một thẻ (056): giai đoạn mang nhom; cột có cờ chuyen_sang tự đưa thẻ sang cột đầu pipeline đích. */
+export const PIPELINE = [['lead', 'Lead'], ['deal', 'Deal'], ['khach', 'Khách hàng']];
+export const TEN_PIPELINE = Object.fromEntries(PIPELINE);
 export const tien = (v) => (v == null ? '' : `${Number(v).toLocaleString('vi-VN')} đ`);
 export const tienGon = (v) => {
   const n = Number(v || 0);
@@ -46,4 +49,21 @@ export function useModules(congTyId) {
       .then((r) => { cache[congTyId] = r.data; setSt({ id: congTyId, ds: r.data }); }).catch(() => setSt({ id: congTyId, ds: [] }));
   }, [congTyId]);
   return st.id === congTyId ? st.ds : (cache[congTyId] || null);
+}
+
+/** Module của nhiều công ty một lượt (menu phân hệ tìm công ty khác có CRM). Dùng chung cache với useModules;
+ *  công ty nào tải lỗi thì trả null (coi như chưa biết), không ghi cache để lần sau thử lại. */
+export function useModulesNhieu(ids) {
+  const khoa = ids.join(',');
+  const [, setLan] = useState(0);
+  useEffect(() => {
+    const thieu = ids.filter((id) => !cache[id]);
+    if (!thieu.length) return undefined;
+    let bo = false;
+    Promise.all(thieu.map((id) => api.get('/ban-ghi/module', { params: { cong_ty_id: id } })
+      .then((r) => { cache[id] = r.data; }).catch(() => {})))
+      .then(() => { if (!bo) setLan((x) => x + 1); });
+    return () => { bo = true; };
+  }, [khoa]); // eslint-disable-line react-hooks/exhaustive-deps
+  return Object.fromEntries(ids.map((id) => [id, cache[id] || null]));
 }

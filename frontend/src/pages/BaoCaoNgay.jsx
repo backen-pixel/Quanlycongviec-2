@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import clsx from 'clsx';
-import { CalendarCheck, Check, ChevronLeft, ChevronRight, Lock, MessageSquare, Pencil, Plus, Save, Send, Sparkles, Trash2, Users, X } from 'lucide-react';
+import { BarChart3, CalendarCheck, Check, ChevronLeft, ChevronRight, Lock, MessageSquare, Pencil, Plus, Save, Send, Sparkles, Trash2, Users, X } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { gioCuaLuc, homNay, ngayVN } from '../lib/dinhDang';
 import { BaoLoi, DauTrang, HopThoai, Nhan } from '../components/HuyHieu';
 import ONgay from '../components/ONgay';
+import { MaTranCrm, SoLieuCrm } from '../components/BaoCaoNgayCrm';
 
 /** Báo cáo hằng ngày (migration 027): I–II công việc (kế hoạch / kết quả, số tự động từ module), III mài dao, IV đề xuất. */
 const PHAN = [
@@ -50,6 +51,7 @@ function Phieu({ p, sua, luu, dang }) {
   const oNhap = 'o-nhap !h-9 text-[13px]';
   return (
     <div className="space-y-4">
+      {p.crm && <SoLieuCrm crm={p.crm} />}
       {!sua && p.sua_duoc === false && <p className="flex items-center gap-1.5 text-[12.5px] text-slate-500"><Lock className="size-3.5" aria-hidden />Phiếu đã khoá (chỉ sửa được hôm nay và hôm qua).</p>}
       {PHAN.map(([phan, ten, goiY]) => {
         const ds = p.dong.filter((d) => d.phan === phan && !xoa.includes(d.id));
@@ -339,9 +341,10 @@ function Mau({ congTyId, hst }) {
 export default function BaoCaoNgay() {
   const { congTy, coQuyen } = useAuth();
   const [ngay, setNgay] = useState(homNay());
-  const tabs = useMemo(() => [['toi', 'Phiếu của tôi', CalendarCheck], ...(coQuyen('bao_cao_ngay.xem') ? [['nhom', 'Nhóm', Users]] : []),
+  const tabs = useMemo(() => [['toi', 'Phiếu của tôi', CalendarCheck], ...(coQuyen('bao_cao_ngay.xem') ? [['nhom', 'Nhóm', Users], ['crm', 'CRM theo ngày', BarChart3]] : []),
     ...(coQuyen('to_chuc.sua') ? [['mau', 'Mẫu báo cáo', Pencil]] : [])], [coQuyen]);
   const [tab, setTab] = useState('toi');
+  const [moPhieu, setMoPhieu] = useState(null);
   if (!congTy) return null;
   return (
     <div className="mx-auto max-w-6xl p-4 md:p-8">
@@ -361,6 +364,8 @@ export default function BaoCaoNgay() {
         </div>)}
       {tab === 'toi' && <PhieuCuaToi congTyId={congTy.id} ngay={ngay} />}
       {tab === 'nhom' && <Nhom congTyId={congTy.id} ngay={ngay} />}
+      {tab === 'crm' && <MaTranCrm congTyId={congTy.id} ngay={ngay} moPhieu={setMoPhieu} />}
+      {moPhieu && <XemPhieu id={moPhieu} dong={() => setMoPhieu(null)} daNhanXet={() => {}} />}
       {tab === 'mau' && <Mau congTyId={congTy.id} hst={congTy.he_sinh_thai_id} />}
     </div>
   );
