@@ -146,8 +146,12 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
   const [moViec, setMoViec] = useState({});   // id việc → đang mở chi tiết
   const [xongHet, setXongHet] = useState(null);   // { ten, ds: việc chưa xong của nhóm }
 
+  const [dsBo, setDsBo] = useState([]);   // bộ mẫu của module (236)
+  const [daGan, setDaGan] = useState([]); // id bộ đã gắn vào thẻ
   const tai = () => Promise.all([api.get(`/ban-ghi/${id}/viec`).then((r) => setDs(r.data)).catch((e) => { setDs((x) => x || []); setLoi(loiCua(e)); }),
-    api.get(`/ban-ghi/${id}/viec-mau-thieu`).then((r) => setThieu(r.data.thieu)).catch(() => setThieu(0))]);
+    api.get(`/ban-ghi/${id}/viec-mau-thieu`).then((r) => setThieu(r.data.thieu)).catch(() => setThieu(0)),
+    api.get(`/ban-ghi/${id}/viec-bo`).then((r) => setDaGan(r.data)).catch(() => setDaGan([])),
+    moduleId && api.get('/cai-dat-module/viec-bo', { params: { module_id: moduleId } }).then((r) => setDsBo(r.data)).catch(() => setDsBo([]))]);
   useEffect(() => { setDs(null); setLoi(''); setThieu(0); setMoNhom({}); setMoViec({}); tai(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function goi(fn) {
@@ -160,6 +164,10 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
   const lamXongHet = (dsViec) => goi(async () => {
     try { for (const v of dsViec) await api.patch(`/ban-ghi/${id}/viec/${v.id}`, { xong: true }); } catch (e) { await tai(); throw e; }
   });
+  const nhomHt = giaiDoan.find((b) => b.id === buocId)?.nhom;
+  const loaiHt = nhomHt === 'lead' ? 'lead' : nhomHt === 'deal' || nhomHt === 'khach' ? 'deal' : 'chung';
+  const boDung = dsBo.filter((x) => daGan.includes(x.id));
+  const boChua = dsBo.filter((x) => x.loai === loaiHt && !daGan.includes(x.id));
   const xong = ds?.filter((v) => v.xong).length || 0;
   const quaHan = ds?.filter((v) => !v.xong && v.han && v.han < homNay()).length || 0;
   const nhom = ds?.length ? chiaNhom(ds, kieu, giaiDoan, buocId) : [];
@@ -223,6 +231,16 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
           })}
         </div>
       </>)}
+      {(boDung.length > 0 || (duocSua && boChua.length > 0)) && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          {boDung.length > 0 && <span className="min-w-0 flex-1">Bộ mẫu đang dùng: <b className="font-semibold text-slate-700">{boDung.map((x) => x.ten).join(', ')}</b></span>}
+          {duocSua && boChua.length > 0 && (
+            <label className="relative ml-auto"><span className="sr-only">Gắn thêm bộ mẫu</span>
+              <select value="" disabled={dang} onChange={(e) => e.target.value && goi(() => api.post(`/ban-ghi/${id}/viec-bo`, { bo_id: e.target.value })).then((ok) => ok && doiNguoi?.())}
+                className="o-nhap !h-9 text-[13px]">
+                <option value="">+ Gắn thêm bộ mẫu…</option>
+                {boChua.map((x) => <option key={x.id} value={x.id}>{x.ten}{x.mac_dinh ? ' (tự động)' : ''}</option>)}</select></label>)}
+        </div>)}
       {duocSua && thieu > 0 && (
         <button onClick={() => goi(() => api.post(`/ban-ghi/${id}/viec-mau-thieu`)).then((ok) => ok && doiNguoi?.())} disabled={dang} className="nut nut-phu !h-9 w-full text-[13px]">
           <CopyPlus className="size-4" aria-hidden />Bù việc còn thiếu ({thieu}) theo bộ nhiệm vụ</button>

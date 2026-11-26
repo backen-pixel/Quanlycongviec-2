@@ -167,7 +167,7 @@ router.put('/nguoi-mac-dinh', async (req, res) => {
 router.get('/viec-mau', async (req, res) => {
   const m = Uuid.safeParse(req.query.module_id);
   if (!m.success) return res.status(400).json({ loi: 'Thiếu module' });
-  const { data, error } = await req.db.from('module_viec_mau').select('id, ma_chuan, tieu_de, mo_ta, han_ngay, nguoi_lam_id, checklist, chan_chuyen, thu_tu')
+  const { data, error } = await req.db.from('module_viec_mau').select('id, bo_id, ma_chuan, tieu_de, mo_ta, han_ngay, nguoi_lam_id, checklist, chan_chuyen, thu_tu')
     .eq('module_id', m.data).order('thu_tu');
   if (error) return traLoi(res, error);
   res.json(data);
@@ -182,6 +182,7 @@ const ViecMau = z.object({
   nguoi_lam_id: Uuid.nullable().optional(),
   checklist: z.array(z.string().trim().min(1, 'Mục checklist trống').max(300)).max(50, 'Checklist tối đa 50 mục').optional(),
   chan_chuyen: z.boolean().optional(),   // 180: việc phải xong mới chuyển tiếp / chốt được
+  bo_id: Uuid.optional(),                // 236: bộ mẫu; bỏ trống = bộ mặc định cùng loại
 }).strict();
 const luuViecMau = async (req, res, id) => {
   const p = ViecMau.safeParse(req.body);
@@ -192,6 +193,38 @@ const luuViecMau = async (req, res, id) => {
   res.status(id ? 200 : 201).json({ id: data });
 };
 router.post('/viec-mau', (req, res) => luuViecMau(req, res, null));
+
+// ── Bộ mẫu việc (236): bộ có tên theo loại lead / deal / chung; bộ mặc định = tự sinh khi có lead về / khi chuyển Deal ──
+router.get('/viec-bo', async (req, res) => {
+  const m = Uuid.safeParse(req.query.module_id);
+  if (!m.success) return res.status(400).json({ loi: 'Thiếu module' });
+  const { data, error } = await req.db.from('module_viec_bo').select('id, loai, ten, mac_dinh, thu_tu').eq('module_id', m.data).order('thu_tu');
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+const ViecBo = z.object({
+  module_id: Uuid,
+  ten: z.string().trim().min(1, 'Nhập tên bộ').max(120, 'Tên bộ tối đa 120 ký tự'),
+  loai: z.enum(['lead', 'deal', 'chung'], { message: 'Loại bộ không hợp lệ' }).optional(),
+  mac_dinh: z.boolean().optional(),
+}).strict();
+const luuViecBo = async (req, res, id) => {
+  const p = ViecBo.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  if (!id && !p.data.loai) return res.status(400).json({ loi: 'Chọn loại bộ' });
+  const { module_id: m, ...d } = p.data;
+  const { data, error } = await req.db.rpc('luu_viec_bo', { p_module: m, p_id: id, p_du_lieu: d });
+  if (error) return traLoi(res, error);
+  res.status(id ? 200 : 201).json({ id: data });
+};
+router.post('/viec-bo', (req, res) => luuViecBo(req, res, null));
+router.put('/viec-bo/:id', (req, res) => (Uuid.safeParse(req.params.id).success ? luuViecBo(req, res, req.params.id) : res.status(404).json({ loi: 'Không tìm thấy' })));
+router.delete('/viec-bo/:id', async (req, res) => {
+  if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });
+  const { error } = await req.db.rpc('xoa_viec_bo', { p_id: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
 router.put('/viec-mau/:id', (req, res) => (Uuid.safeParse(req.params.id).success ? luuViecMau(req, res, req.params.id) : res.status(404).json({ loi: 'Không tìm thấy' })));
 router.delete('/viec-mau/:id', async (req, res) => {
   if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });

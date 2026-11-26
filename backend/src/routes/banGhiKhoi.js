@@ -96,6 +96,23 @@ router.post('/:id/viec-mau-thieu', async (req, res) => {
   res.json({ them: data });
 });
 
+// Bộ mẫu đã gắn vào thẻ (236); gắn thêm một bộ → sinh ngay việc của bộ đó
+router.get('/:id/viec-bo', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const { data, error } = await req.db.from('ban_ghi_viec_bo').select('bo_id').eq('ban_ghi_id', req.params.id);
+  if (error) return traLoi(res, error);
+  res.json(data.map((x) => x.bo_id));
+});
+
+router.post('/:id/viec-bo', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = z.object({ bo_id: Uuid }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: 'Chọn bộ mẫu' });
+  const { data, error } = await req.db.rpc('gan_bo_viec', { p_ban_ghi: req.params.id, p_bo: p.data.bo_id });
+  if (error) return traLoi(res, error);
+  res.json({ them: data });
+});
+
 router.patch('/:id/viec/:viec', async (req, res) => {
   if (sai(req)) return khong(res);
   const p = Viec.safeParse(req.body);
