@@ -105,7 +105,8 @@ do $$ begin
   assert (public.xem_ky_luong('10000000-0000-0000-0000-000000350a03', '2026-10-01') -> 'ky' ->> 'cong_chuan')::numeric = 24.5, 'b-nền: công chuẩn theo lịch T7 0,5 = 24,5';
 end $$;
 reset role;
--- lịch đổi sang thứ Bảy đủ công (như 050 áp lúc kỳ đang mở): 27 công
+-- lịch đổi sang thứ Bảy đủ công (như 050 áp lúc kỳ đang mở): 27 công. Đổi bằng quyền cao nên có dòng nhật ký nhưng cùng now() với tinh_luc
+-- (không "sau" lần Tính): chỉ kiểm công chuẩn đã lưu của kỳ mới chặn được chốt (N3).
 update public.lich_lam_viec set cong_ngay = '{0,1,1,1,1,1,1}' where cong_ty_id = '10000000-0000-0000-0000-000000350a03';
 select pg_temp.la('00000000-0000-0000-0000-000000350a01');
 do $$ declare p jsonb; begin
@@ -113,7 +114,13 @@ do $$ declare p jsonb; begin
   p := pg_temp.ph('10000000-0000-0000-0000-000000350a03', '2026-10-01', '20000000-0000-0000-0000-000000350a07');
   assert (p ->> 'cong_huong_luong')::numeric = 27, 'b-nền: phiếu có 27 công theo lịch mới, thấy ' || (p ->> 'cong_huong_luong');
   assert (p ->> 'luong_theo_cong')::numeric = 10000000, 'b: cả tháng 27/27 công = đủ lương 10.000.000, thấy ' || (p ->> 'luong_theo_cong');
-  assert (public.xem_ky_luong('10000000-0000-0000-0000-000000350a03', '2026-10-01') -> 'ky' ->> 'cong_chuan')::numeric = 27, 'b: công chuẩn của kỳ được cập nhật thành 27';
+  -- N3: sửa một phiếu KHÔNG đổi công chuẩn của cả kỳ (các phiếu khác còn theo 24,5) và chốt bị chặn tới khi Tính lại cả kỳ
+  assert (public.xem_ky_luong('10000000-0000-0000-0000-000000350a03', '2026-10-01') -> 'ky' ->> 'cong_chuan')::numeric = 24.5,
+         'b/N3: sửa một phiếu không được đổi cong_chuan của cả kỳ';
+  assert not pg_temp.chot_duoc(pg_temp.ky('10000000-0000-0000-0000-000000350a03', '2026-10-01')), 'b/N3: công chuẩn lệch lịch hiện tại mà chốt được';
+  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000350a03', '2026-10-01');
+  assert (public.xem_ky_luong('10000000-0000-0000-0000-000000350a03', '2026-10-01') -> 'ky' ->> 'cong_chuan')::numeric = 27, 'b/N3: Tính lại cả kỳ đặt công chuẩn 27';
+  assert pg_temp.chot_duoc(pg_temp.ky('10000000-0000-0000-0000-000000350a03', '2026-10-01')), 'b/N3: Tính lại xong thì chốt được';
 end $$;
 reset role;
 
@@ -248,6 +255,15 @@ do $$ begin
   assert (select count(*) from public.ky_luong where cong_ty_id = '10000000-0000-0000-0000-000000350a05'
             and thang < date_trunc('month', now() at time zone 'Asia/Ho_Chi_Minh')::date and xmax::text::bigint <> 0) = 0,
     'f: kỳ không bị ảnh hưởng thì không khoá';
+end $$;
+
+
+-- ═════════════ g. N1: cho_nghi_viec khoá nhan_vien bằng FOR NO KEY UPDATE (không xung đột khoá FK KEY SHARE của tinh_ky_luong), sau đó khoá ky_luong ═════════════
+-- Không dựng được hai kết nối trong PGlite: kiểm loại khoá và thứ tự ngay trong thân hàm.
+do $$ declare v text := (select prosrc from pg_proc where oid = 'public.cho_nghi_viec(uuid, date, uuid)'::regprocedure); begin
+  assert v ~* 'from public\.nhan_vien where id = p_nv for no key update', 'g: cho_nghi_viec phải khoá nhan_vien FOR NO KEY UPDATE';
+  assert v !~* 'from public\.nhan_vien where id = p_nv for update', 'g: không dùng FOR UPDATE trên nhan_vien (vòng chờ với KEY SHARE của tinh_ky_luong)';
+  assert v ~* 'from public\.ky_luong\s+where cong_ty_id = any \(v_ct\).*order by cong_ty_id, thang for share', 'g: khoá ky_luong theo thứ tự cố định';
 end $$;
 
 rollback;

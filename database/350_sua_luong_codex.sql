@@ -91,11 +91,10 @@ begin
 
   v_hl := greatest(v_lv - v_kl, 0);
   -- 350 (T-473 2): công chuẩn theo lịch HIỆN TẠI. Kỳ đang mở lúc áp 050 (lịch thứ Bảy đổi 0,5 → 1) giữ cong_chuan cũ khi chỉ sửa một phiếu.
-  v_cc := public.cong_trong_khoang(k.cong_ty_id, k.thang, v_cuoi, false);
+  v_cc := public.cong_trong_khoang(k.cong_ty_id, k.thang, v_cuoi, false);   -- phiếu đang sửa theo lịch hiện tại; cả kỳ chốt sau khi Tính lại
   if v_cc <= 0 then v_cc := k.cong_chuan; end if;
-  if v_cc <> k.cong_chuan and k.trang_thai <> 'da_chot' then
-    update public.ky_luong set cong_chuan = v_cc where id = p_ky;
-  end if;
+  -- 350 (N3): KHÔNG ghi lại ky_luong.cong_chuan ở đây: sửa một phiếu mà đổi công chuẩn của CẢ kỳ thì các phiếu khác vẫn theo số cũ.
+  -- cong_chuan chỉ đổi ở tinh_ky_luong (tính lại cả kỳ); chot_ky_luong chặn khi cong_chuan đã lưu lệch lịch hiện tại.
   v_ltc := round(coalesce(rt.luong, 0) * v_hl / v_cc);
 
   -- 050 LUONG-2: số ngày làm việc không làm = ngày làm việc ngoài khoảng [vào, nghỉ / hết vị trí] của tháng + nghỉ không hưởng lương
@@ -254,6 +253,8 @@ begin
   if exists (select 1 from public.don_nghi d
              where d.cong_ty_id = k.cong_ty_id and d.tu_ngay <= v_cuoi and d.den_ngay >= k.thang
                and ((d.trang_thai = 'da_duyet' and d.duyet_luc > k.tinh_luc) or d.huy_luc > k.tinh_luc))
+     -- 350 (N3): công chuẩn đã lưu của kỳ lệch lịch hiện tại (đổi lịch theo đường không ghi nhật ký, hoặc kỳ mở lúc áp 050) → phải Tính lại cả kỳ
+     or k.cong_chuan is distinct from public.cong_trong_khoang(k.cong_ty_id, k.thang, v_cuoi, false)
      or exists (select 1 from public.nhat_ky_tien t
                 where t.luc > k.tinh_luc and t.bang <> 'phieu_luong'
                   and (t.nhan_vien_id in (select nhan_vien_id from public.phieu_luong where ky_luong_id = p_ky)
@@ -345,7 +346,11 @@ begin
   end if;
 
   -- khoá hồ sơ: chuyen_cong_tac / cho_nghi_viec chạy song song trên cùng người không đọc lệch "còn vị trí nào" (soát N4)
-  perform 1 from public.nhan_vien where id = p_nv for update;
+  -- 350 (N1): FOR NO KEY UPDATE, không phải FOR UPDATE. tinh_ky_luong giữ ky_luong rồi chèn phiếu → khoá FK (KEY SHARE) trên đúng hàng nhan_vien này;
+  -- FOR UPDATE xung đột với KEY SHARE nên cho_nghi_viec (giữ nhan_vien rồi chờ ky_luong FOR SHARE) và tinh_ky_luong (giữ ky_luong rồi chờ nhan_vien)
+  -- chờ nhau (40P01). NO KEY UPDATE vẫn loại trừ nhau giữa chuyen_cong_tac / cho_nghi_viec (cùng người) mà không xung đột KEY SHARE,
+  -- nên không còn vòng chờ; thứ tự khoá ky_luong (cong_ty_id, thang) giữ nguyên.
+  perform 1 from public.nhan_vien where id = p_nv for no key update;
   -- ngày nghỉ tương lai: trước đây trạng thái "nghỉ việc" (mất danh tính) đặt NGAY dù ngày nghỉ còn xa → nay từ chối (soát N2)
   if p_ngay is null or p_ngay > v_hom_nay then
     raise exception 'Ngày nghỉ không được sau hôm nay — cho nghỉ vào đúng ngày đó';
