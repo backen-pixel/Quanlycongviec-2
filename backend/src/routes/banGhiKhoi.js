@@ -55,6 +55,43 @@ router.delete('/:id/tep/:tep', async (req, res) => {
   res.json({ ok: true });
 });
 
+// ── Bình luận (243): gửi kèm trả lời theo luồng / riêng tư, cảm xúc, đã xem. Sửa / xoá vẫn ở routes/banGhi.js ──
+// Route gửi riêng vì POST /:id/binh-luan (banGhi.js) bỏ trường lạ; cùng luật như route đó + tra_loi_id, rieng.
+router.post('/:id/binh-luan/gui', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = z.object({
+    noi_dung: z.string().trim().min(1, 'Nhập nội dung').max(5000), nhac: z.array(Uuid).max(20).default([]),
+    loai: z.enum(['ghi_chu', 'goi_dien', 'gap_mat', 'email', 'zalo', 'bao_gia']).default('ghi_chu'),
+    ket_qua: z.string().trim().max(500, 'Kết quả tối đa 500 ký tự').nullish(),
+    tep: z.array(Uuid).max(10, 'Mỗi bình luận tối đa 10 tệp').default([]), tat_ca: z.boolean().default(false),
+    tra_loi_id: Uuid.nullish(), rieng: z.boolean().default(false),
+  }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const d = p.data;
+  const { data, error } = await req.db.rpc('binh_luan_ban_ghi', { p_id: req.params.id, p_noi_dung: d.noi_dung, p_nhac: d.nhac, p_loai: d.loai,
+    p_ket_qua: d.ket_qua ?? null, p_tep: d.tep, p_tat_ca: d.tat_ca, p_tra_loi: d.tra_loi_id ?? null, p_rieng: d.rieng });
+  if (error) return traLoi(res, error);
+  res.status(201).json({ id: data });
+});
+
+const CamXuc = z.enum(['like', 'tim', 'cuoi', 'ngac_nhien', 'buon', 'xong'], { message: 'Cảm xúc không hợp lệ' });
+router.post('/:id/binh-luan/:bl/cam-xuc', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = z.object({ cam_xuc: CamXuc }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('cam_xuc_binh_luan', { p_bl: req.params.bl, p_cam_xuc: p.data.cam_xuc });
+  if (error) return traLoi(res, error);
+  res.json({ bat: data });
+});
+
+// Ghi "đã xem" khi mở tab Bình luận; trả { binh_luan_id, nguoi } = ai đã xem bình luận mới nhất của tôi
+router.post('/:id/binh-luan/da-xem', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const { data, error } = await req.db.rpc('da_xem_binh_luan', { p_ban_ghi: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
 // ── Việc ──
 const Viec = z.object({
   tieu_de: z.string().trim().min(1, 'Nhập tên việc').max(300),
@@ -64,6 +101,8 @@ const Viec = z.object({
   checklist: z.array(z.object({
     ten: z.string().trim().min(1, 'Mục checklist trống').max(300), xong: z.boolean(),
     nguoi_id: Uuid.nullish(), ghi_chu: z.string().trim().max(500, 'Ghi chú mục checklist tối đa 500 ký tự').nullish(),   // 240
+    uu_tien: z.enum(['thap', 'thuong', 'cao'], { message: 'Ưu tiên mục checklist không hợp lệ' }).nullish(),   // 242
+    tep: z.array(Uuid).max(20, 'Mỗi mục checklist tối đa 20 tệp').nullish(),
   }).strict()).max(50, 'Checklist tối đa 50 mục'),
   mo_ta: z.string().trim().max(2000, 'Ghi chú tối đa 2000 ký tự').nullable(),
   chan_chuyen: z.boolean(),   // 180
@@ -77,6 +116,7 @@ const Viec = z.object({
   nguoi_cung: z.array(Uuid).max(20, 'Tối đa 20 người cùng làm'),
   khoi_phuc_checklist: z.literal(true),
   loai_tep: z.array(z.enum(['anh', 'pdf', 'excel', 'ban_ve', 'video'], { message: 'Loại tệp minh chứng không hợp lệ' })).max(5),   // 241
+  form_du_lieu: z.record(z.string(), z.unknown()),   // 242: câu trả lời form — SQL kiểm theo cấu hình form của việc
 }).partial().strict();
 
 router.get('/:id/viec', async (req, res) => {

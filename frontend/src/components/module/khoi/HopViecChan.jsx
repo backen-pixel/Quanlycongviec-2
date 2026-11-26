@@ -1,10 +1,11 @@
 /** Hộp việc chặn (240, như BlockingTasksAlertModal QLCV1): chuyển giai đoạn bị chặn → liệt kê việc có ổ khoá của giai đoạn đang đứng,
  *  làm xong ngay trong hộp (việc cần minh chứng: ghi kết quả hoặc tải tệp trước). Hết việc chặn → "Chuyển tiếp" gọi lại đúng lần chuyển. */
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, Loader2, MessageSquare, Upload } from 'lucide-react';
+import { ArrowRight, Check, ClipboardList, Loader2, MessageSquare, Upload } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import { taiTepThe } from './KhoiTep';
+import { HopForm, chuNut, daDien, thieuBatBuoc } from './HopForm';
 import { acceptLoaiTep, tenLoaiTep } from '../../../lib/module';
 
 export default function HopViecChan({ id, buoc, duocSua, dong, chuyenTiep, daDoi }) {
@@ -14,6 +15,7 @@ export default function HopViecChan({ id, buoc, duocSua, dong, chuyenTiep, daDoi
   const [ghi, setGhi] = useState(null);   // { id, text } việc đang ghi kết quả
   const oTep = useRef(null);
   const tepCho = useRef(null);            // việc nhận tệp đang chọn
+  const [form, setForm] = useState(null); // 242: việc đang mở hộp điền form
 
   const tai = () => api.get(`/ban-ghi/${id}/viec-chan`, { params: { buoc_id: buoc.id } }).then((r) => setDs(r.data)).catch((e) => { setDs((x) => x || []); setLoi(loiCua(e)); });
   useEffect(() => { tai(); }, [id, buoc.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -54,6 +56,9 @@ export default function HopViecChan({ id, buoc, duocSua, dong, chuyenTiep, daDoi
                       {v.can_minh_chung && <Nhan mau={thieuMc ? 'vang' : 'xanh'}>{thieuMc ? 'Cần minh chứng' : 'Đã có minh chứng'}</Nhan>}
                       {/* 241: việc bắt loại tệp — phải có tệp đúng loại gắn việc (máy chủ kiểm khi bấm Xong) */}
                       {v.loai_tep?.length > 0 && <Nhan mau="vang">Cần tệp: {tenLoaiTep(v.loai_tep)}</Nhan>}
+                      {/* 242: form còn trường bắt buộc trống thì máy chủ chặn Xong */}
+                      {v.form && (thieuBatBuoc(v.form, v.form_du_lieu).length
+                        ? <Nhan mau="vang">{daDien(v) ? 'Form điền dở' : 'Cần điền form'}</Nhan> : <Nhan mau="xanh">Đã điền form</Nhan>)}
                     </div>
                     {duocSua && (
                       <div className="flex flex-wrap items-center gap-2">
@@ -62,6 +67,9 @@ export default function HopViecChan({ id, buoc, duocSua, dong, chuyenTiep, daDoi
                         {v.can_minh_chung && (
                           <button onClick={() => setGhi(ghi?.id === v.id ? null : { id: v.id, text: '' })} disabled={!!dang} aria-expanded={ghi?.id === v.id} className="nut nut-phu !h-9 text-[13px]">
                             <MessageSquare className="size-4" aria-hidden />Ghi kết quả</button>)}
+                        {v.form && (
+                          <button onClick={() => setForm(v)} disabled={!!dang} className="nut nut-phu !h-9 text-[13px]">
+                            <ClipboardList className="size-4" aria-hidden />{chuNut(v.form)}</button>)}
                         {(v.can_minh_chung || v.loai_tep?.length > 0) && (
                           <button onClick={() => { tepCho.current = v; oTep.current.accept = acceptLoaiTep(v.loai_tep) || ''; oTep.current.click(); }} disabled={!!dang} className="nut nut-phu !h-9 text-[13px]">
                             <Upload className="size-4" aria-hidden />Tải tệp</button>)}
@@ -83,6 +91,7 @@ export default function HopViecChan({ id, buoc, duocSua, dong, chuyenTiep, daDoi
           </>)}
         </div>
       </HopThoai>
+      {form && <HopForm id={id} v={form} duocSua={duocSua} dong={() => setForm(null)} daLuu={() => { tai(); daDoi(); }} />}
     </div>
   );
 }

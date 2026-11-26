@@ -32,6 +32,13 @@ test('POST/PUT /viec-mau gọi luu_viec_mau; DELETE gọi xoa_viec_mau', async (
   r = await gui('PUT', `/c/viec-mau/${ID}`, { module_id: MD, ...mau, nguoi_lam_id: NV });
   assert.strictEqual(r.status, 200);
   assert.strictEqual(goi.at(-1)[1].p_id, ID);
+  // 242: form điền khi làm việc — gửi nguyên cho SQL kiểm; null = bỏ form
+  const form = { tieu_de: 'Phiếu khảo sát', truong: [{ id: 'dia_chi', kieu: 'chu', nhan: 'Địa chỉ', bat_buoc: true }] };
+  assert.strictEqual((await gui('PUT', `/c/viec-mau/${ID}`, { module_id: MD, ...mau, form })).status, 200);
+  assert.deepStrictEqual(goi.at(-1)[1].p_du_lieu.form, form);
+  assert.strictEqual((await gui('PUT', `/c/viec-mau/${ID}`, { module_id: MD, ...mau, form: null })).status, 200);
+  assert.strictEqual(goi.at(-1)[1].p_du_lieu.form, null);
+  assert.strictEqual((await gui('PUT', `/c/viec-mau/${ID}`, { module_id: MD, ...mau, form: [] })).status, 400);
   assert.strictEqual((await gui('DELETE', `/c/viec-mau/${ID}`)).status, 200);
   assert.deepStrictEqual(goi.at(-1), ['xoa_viec_mau', { p_id: ID }]);
 });
