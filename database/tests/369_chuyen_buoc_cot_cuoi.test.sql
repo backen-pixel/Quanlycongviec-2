@@ -30,6 +30,7 @@ insert into public.luong (id, he_sinh_thai_id, ten, ban_nhap) values ('60000000-
       jsonb_build_object('id', 'duyet', 'loai', 'duyet', 'x', 0, 'y', 0, 'cau_hinh', jsonb_build_object('vai_tro', 'quan_tri')),
       jsonb_build_object('id', 'sx', 'loai', 'module', 'module_id', pg_temp.v('m_san_xuat'), 'x', 0, 'y', 0)),
     'canh', jsonb_build_array(jsonb_build_object('id', 'e1', 'tu', 'crm', 'tu_cong', pg_temp.v('b2'), 'den', 'duyet'),
+      jsonb_build_object('id', 'e2', 'tu', 'crm', 'tu_cong', pg_temp.v('b3'), 'den', 'duyet'),
       jsonb_build_object('id', 'e_dy', 'tu', 'duyet', 'tu_cong', 'dong_y', 'den', 'sx', 'cau_hinh', jsonb_build_object('giao_cho', 'vai_tro:nhan_vien')))));
 select pg_temp.la('00000000-0000-0000-0000-000000369a01');
 select public.phat_hanh_luong('60000000-0000-0000-0000-000000369a01');
@@ -53,6 +54,22 @@ do $$ declare v uuid; begin
   assert (select ket_thuc_luc is null from public.ban_ghi where id = v), 'đã mở lại';
   assert not exists (select 1 from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'tu_choi' and ly_do like 'thẻ đã kết thúc%'), 'mở lại: yêu cầu huỷ của hệ thống bị dọn';
   assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'cho') = 1, 'mở lại vào b2: yêu cầu mới đang chờ';
+end $$;
+
+-- Codex v1 CHẶN 1: cột trung gian b3 CÓ trigger luồng (cạnh e2) sinh yêu cầu mới → tự sang b8 đóng thẻ → không còn yêu cầu chờ, duyệt bị từ chối
+do $$ declare v uuid; yc uuid; begin
+  v := public.tao_ban_ghi('10000000-0000-0000-0000-000000369a01', pg_temp.v('m_crm'), '{"tieu_de": "Thẻ 369 trung gian"}');
+  perform public.chuyen_buoc(v, pg_temp.v('b3'));
+  assert (select ket_thuc_luc is not null from public.ban_ghi where id = v), 'b3 tự sang cột kết thúc';
+  assert not exists (select 1 from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'cho'), 'CHẶN 1: yêu cầu sinh ở cột trung gian không còn chờ sau khi thẻ đóng';
+  select id into yc from public.luong_cho_duyet where ban_ghi_id = v;
+  assert yc is not null, 'yêu cầu từ cột trung gian có tồn tại (đã bị huỷ)';
+  begin
+    perform public.duyet_luong(yc, true);
+    assert false, 'CHẶN 1: duyệt phải bị từ chối';
+  exception when assert_failure then raise; when others then
+    assert sqlerrm like '%đã được xử lý%', 'duyệt báo sai: ' || sqlerrm;
+  end;
 end $$;
 reset role;
 rollback;

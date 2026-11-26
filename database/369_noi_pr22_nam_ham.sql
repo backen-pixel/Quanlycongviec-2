@@ -9,6 +9,8 @@
 --   Không đổi quyền thực thi của hàm đã có (create or replace); ds_ban_ghi 3 tham số: authenticated được gọi, anon không (đặt lại tường minh).
 --   Thêm (mục 6a, 6): gop_doi_tac (071) mở lối ngoại lệ của 359 quanh câu update tu_dong_nhat_ky; revoke anon cho thay_hang_hoa / tao_the_san_xuat / kpi_nhat_ky_moi (lỗ quyền của #22).
 --   chuyen_buoc xét cột CUỐI (coalesce(t.loai, d.loai)) khi thẻ tự chuyển Lead→Deal→Khách cho phần huỷ / dọn yêu cầu duyệt của 357.
+--   Thông báo (NÊN SỬA 2): chọn GIỮ như 356 — nhánh gửi cho NGƯỜI phụ trách / người được giao mang tiêu đề (người đó có quyền xem thẻ; gui_thong_bao của 356 tự
+--     thay bằng mã "[Module #số]" khi người nhận không còn quyền xem), nhánh gửi theo VAI TRÒ / báo quản lý khi chưa giao ai chỉ mang mã (ma_ban_ghi). Đúng thiết kế PII-4 của 356.
 --   N1 — lối sửa nhật ký thứ 5: cờ app.cho_sua_nhat_ky (359) chỉ do ĐÚNG 5 hàm bật: an_danh_hoa, an_danh_khach, chuyen_nhat_ky_ca_nhan_cu, chuyen_nhat_ky_ban_ghi_cu (359)
 --     và gop_doi_tac (369, mục 6a). gop_doi_tac chỉ đổi CỘT TRỎ của dòng tu_dong_nhat_ky cũ (doi_tac_id → khách giữ; hoi_thoai_id → hội thoại đích vì hội thoại bị gộp bị xoá,
 --     khoá ngoại cascade), không đổi nội dung / thời điểm / kết quả / người; mỗi lần gộp ghi đúng MỘT dòng nhật ký GOP mới. Test: 369_gop_doi_tac_nhat_ky.
@@ -226,6 +228,14 @@ begin
     chuyen_deal_luc = case when d.nhom in ('deal', 'khach') then coalesce(b.chuyen_deal_luc, now()) else b.chuyen_deal_luc end,
     chuyen_khach_luc = case when d.nhom = 'khach' then coalesce(b.chuyen_khach_luc, now()) else b.chuyen_khach_luc end
   where id = p_id;
+  -- 369 (Codex v1, CHẶN 1): UPDATE d chạy trigger luồng — cột trung gian d (không kết thúc) có thể sinh yêu cầu duyệt MỚI (tao_luc = now()). Thẻ sắp đóng ở cột cuối t
+  --   (UPDATE t cùng giao dịch → ket_thuc_luc = tao_luc) nên phép kiểm 'tao_luc < ket_thuc_luc' của duyet_luong (357) không chặn được → huỷ NGAY ở đây, trước khi UPDATE t.
+  --   Chỉ khi d KHÔNG kết thúc: nếu d chính là cột kết thúc thì yêu cầu do nó sinh là hợp lệ (luồng 023 "chốt xong mới duyệt"), giữ như 357. Không đổi duyet_luong sang '<=':
+  --   sẽ chặn nhầm yêu cầu hợp lệ sinh cùng lúc với cột kết thúc.
+  if t.id is not null and t.loai in ('thang', 'huy') and d.loai not in ('thang', 'huy') then
+    update public.luong_cho_duyet set trang_thai = 'tu_choi', ly_do = 'thẻ đã kết thúc', duyet_luc = now()
+    where ban_ghi_id = p_id and trang_thai = 'cho';
+  end if;
   if t.id is not null then
     perform set_config('app.ly_do', 'Tự chuyển sang ' || case d.chuyen_sang when 'deal' then 'Deal' else 'Khách hàng' end
       || ' khi tới cột "' || d.ten || '"', true);
