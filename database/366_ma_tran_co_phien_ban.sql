@@ -308,7 +308,11 @@ begin
   end if;
 
   -- khoá hồ sơ: chuyen_cong_tac / cho_nghi_viec chạy song song trên cùng người không đọc lệch "còn vị trí nào" (soát N4)
-  perform 1 from public.nhan_vien where id = p_nv for update;
+  -- 366: chép khối 350 (N1): FOR NO KEY UPDATE, không phải FOR UPDATE. tinh_ky_luong giữ ky_luong rồi chèn phiếu → khoá FK (KEY SHARE) trên đúng hàng nhan_vien này;
+  -- FOR UPDATE xung đột với KEY SHARE nên cho_nghi_viec (giữ nhan_vien rồi chờ ky_luong FOR SHARE) và tinh_ky_luong (giữ ky_luong rồi chờ nhan_vien)
+  -- chờ nhau (40P01). NO KEY UPDATE vẫn loại trừ nhau giữa chuyen_cong_tac / cho_nghi_viec (cùng người) mà không xung đột KEY SHARE,
+  -- nên không còn vòng chờ; thứ tự khoá ky_luong (cong_ty_id, thang) giữ nguyên.
+  perform 1 from public.nhan_vien where id = p_nv for no key update;
   -- ngày nghỉ tương lai: trước đây trạng thái "nghỉ việc" (mất danh tính) đặt NGAY dù ngày nghỉ còn xa → nay từ chối (soát N2)
   if p_ngay is null or p_ngay > v_hom_nay then
     raise exception 'Ngày nghỉ không được sau hôm nay — cho nghỉ vào đúng ngày đó';
@@ -350,6 +354,14 @@ begin
     if exists (select 1 from public.thanh_vien where nhan_vien_id = p_nv and cong_ty_id = c and tu_ngay > p_ngay) then
       raise exception 'Người này còn vị trí sắp bắt đầu ở công ty này — sửa vị trí đó trước khi cho nghỉ';
     end if;
+  end loop;
+
+  -- 366: chép khối 350 (cho_nghi_viec): khoá các kỳ lương bị ảnh hưởng (FOR SHARE, thứ tự cố định cong_ty_id, thang — cùng thứ tự với tinh_ky_luong /
+  -- chot_ky_luong, chốt giữ FOR UPDATE) TRƯỚC khi kiểm đã chốt, để chốt chạy đồng thời không lọt qua
+  perform 1 from public.ky_luong
+  where cong_ty_id = any (v_ct) and thang between date_trunc('month', p_ngay)::date and date_trunc('month', greatest(p_ngay, v_hom_nay))::date
+  order by cong_ty_id, thang for share;
+  foreach c in array v_ct loop
     if public.thang_da_chot(c, p_ngay, greatest(p_ngay, v_hom_nay)) then
       raise exception 'Đã chốt lương tháng của ngày nghỉ — chọn ngày sau kỳ đã chốt hoặc nhờ quản trị HST mở chốt';
     end if;
@@ -371,14 +383,11 @@ create or replace function public.chuyen_han_cong_ty(
 language plpgsql security definer set search_path = '' as $$
 declare
   v_ngay date := coalesce(p_ngay, (now() at time zone 'Asia/Ho_Chi_Minh')::date);   -- "hôm nay" theo giờ Việt Nam (như 049)
-  v_hom_nay constant date := (now() at time zone 'Asia/Ho_Chi_Minh')::date;
-  v_den date;   -- tháng cuối cần kiểm đã chốt: tới tháng hiện tại (nếu ngày hiệu lực lùi về quá khứ)
-  v_hst uuid; v_ct uuid; v_admin boolean;
+  v_hst uuid; v_ct uuid; v_admin boolean; v_cts uuid[] := '{}';   -- v_cts: các công ty cũ bị ảnh hưởng (366: chép từ 353 / sửa PR #26)
 begin
-  v_den := greatest(v_ngay, v_hom_nay);
   select c.he_sinh_thai_id into v_hst from public.cong_ty c where c.id = p_cong_ty_moi;
   -- khoá hồ sơ; người ở HST khác hoặc không tồn tại: không nói gì thêm
-  perform 1 from public.nhan_vien n where n.id = p_nv and n.he_sinh_thai_id = v_hst for update;
+  perform 1 from public.nhan_vien n where n.id = p_nv and n.he_sinh_thai_id = v_hst for no key update;   -- NO KEY UPDATE (không FOR UPDATE): tinh_ky_luong giữ ky_luong rồi chèn phiếu cần KEY SHARE trên nhan_vien; FOR UPDATE ở đây + chờ ky_luong FOR SHARE = vòng khoá 40P01 (T-454, sửa PR #26 chép từ 353)
   if v_hst is null or not found then raise exception 'Không có quyền' using errcode = '42501'; end if;
   v_admin := public.la_quan_tri_hst_cua_nv(p_nv);
   if p_nv = public.toi() and not v_admin then
@@ -408,9 +417,20 @@ begin
                and (tv.den_ngay is null or tv.den_ngay >= v_ngay)) then
       raise exception 'Người này có vị trí ở công ty cũ bắt đầu từ ngày hiệu lực trở đi — chọn ngày muộn hơn';
     end if;
-    if public.thang_da_chot(v_ct, v_ngay, v_den) then raise exception 'Tháng này đã chốt lương ở công ty cũ'; end if;
+    v_cts := array_append(v_cts, v_ct);
   end loop;
-  if public.thang_da_chot(p_cong_ty_moi, v_ngay, v_den) then raise exception 'Tháng này đã chốt lương ở công ty mới'; end if;
+
+  -- 366: chép nguyên khối của 353 (PR #26 Codex v1: CHẶN 1 + NÊN SỬA 3). Khoá FOR SHARE mọi kỳ lương bị ảnh hưởng (công ty cũ + mới, từ tháng của
+  -- ngày hiệu lực trở đi, KỂ CẢ kỳ tương lai) theo thứ tự cố định (công ty, tháng) TRƯỚC khi kiểm đã chốt, giữ tới commit. Cùng cơ chế duyet_don_nghi (050):
+  -- chot_ky_luong giữ FOR UPDATE nên chốt đang chạy thì ta chờ xong rồi thấy da_chot; ta đang chạy thì chốt chờ, rồi từ chối vì vị trí thanh_vien đổi sau tinh_luc (LUONG-3).
+  perform 1 from public.ky_luong kl where kl.cong_ty_id = any (v_cts || p_cong_ty_moi) and kl.thang >= date_trunc('month', v_ngay)::date
+  order by kl.cong_ty_id, kl.thang for share;
+  if exists (select 1 from public.ky_luong kl where kl.cong_ty_id = any (v_cts) and kl.trang_thai = 'da_chot' and kl.thang >= date_trunc('month', v_ngay)::date) then
+    raise exception 'Tháng này đã chốt lương ở công ty cũ';
+  end if;
+  if exists (select 1 from public.ky_luong kl where kl.cong_ty_id = p_cong_ty_moi and kl.trang_thai = 'da_chot' and kl.thang >= date_trunc('month', v_ngay)::date) then
+    raise exception 'Tháng này đã chốt lương ở công ty mới';
+  end if;
 
   -- mở vị trí mới: đúng mọi luật của chuyen_cong_tac (048), không chép lại
   perform public.chuyen_cong_tac(p_nv, p_cong_ty_moi, p_phong_ban, p_khu_vuc, p_chuc_danh, p_vai_tro, p_quan_ly, v_ngay, p_ly_do);
