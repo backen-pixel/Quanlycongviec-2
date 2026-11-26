@@ -198,7 +198,7 @@ router.put('/nguoi-mac-dinh', async (req, res) => {
 router.get('/viec-mau', async (req, res) => {
   const m = Uuid.safeParse(req.query.module_id);
   if (!m.success) return res.status(400).json({ loi: 'Thiếu module' });
-  const { data, error } = await req.db.from('module_viec_mau').select('id, bo_id, ma_chuan, tieu_de, mo_ta, han_ngay, nguoi_lam_id, checklist, chan_chuyen, thu_tu, han_gio, nguoi_cung_lam, can_minh_chung, uu_tien, loai_tep')
+  const { data, error } = await req.db.from('module_viec_mau').select('id, bo_id, ma_chuan, tieu_de, mo_ta, han_ngay, nguoi_lam_id, checklist, chan_chuyen, thu_tu, han_gio, nguoi_cung_lam, can_minh_chung, uu_tien, loai_tep, form')
     .eq('module_id', m.data).order('thu_tu');
   if (error) return traLoi(res, error);
   res.json(data);
@@ -221,6 +221,7 @@ const ViecMau = z.object({
   can_minh_chung: z.boolean().optional(),
   uu_tien: z.enum(['thap', 'thuong', 'cao'], { message: 'Ưu tiên không hợp lệ' }).optional(),
   loai_tep: LoaiTep.optional(),   // 241: loại tệp minh chứng bắt buộc khi xong
+  form: z.record(z.string(), z.unknown()).nullable().optional(),   // 242: form điền khi làm việc — SQL kiem_form kiểm, null = bỏ form
 }).strict();
 const luuViecMau = async (req, res, id) => {
   const p = ViecMau.safeParse(req.body);

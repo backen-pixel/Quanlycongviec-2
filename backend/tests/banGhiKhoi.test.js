@@ -89,3 +89,15 @@ test('Việc 240: giờ hạn, giám sát, minh chứng, người cùng làm, ch
   assert.strictEqual((await gui(`/${ID}/viec-thu-tu`, 'PUT', { ids: [] })).status, 400);
   assert.strictEqual((await gui(`/${ID}/viec-thu-tu`, 'PUT', { ids: ['x'] })).status, 400);
 });
+
+test('Việc 242: câu trả lời form, mục checklist có ưu tiên + tệp', async (t) => {
+  const { goi, gui } = await mo(t);
+  const body = { form_du_lieu: { dia_chi: '12 Lê Lợi', loai: { chon: 'khac', khac: 'Xưởng' }, anh: [VIEC] },
+    checklist: [{ ten: 'Đo', xong: false, uu_tien: 'cao', tep: [VIEC] }] };
+  assert.strictEqual((await gui(`/${ID}/viec/${VIEC}`, 'PATCH', body)).status, 200);
+  assert.deepStrictEqual(goi.at(-1)[1].p_du_lieu, body);
+  for (const sai of [{ form_du_lieu: ['x'] }, { form_du_lieu: 'x' }, { checklist: [{ ten: 'a', xong: false, uu_tien: 'gap' }] },
+    { checklist: [{ ten: 'a', xong: false, tep: ['x'] }] }]) {
+    assert.strictEqual((await gui(`/${ID}/viec/${VIEC}`, 'PATCH', sai)).status, 400, JSON.stringify(sai));
+  }
+});

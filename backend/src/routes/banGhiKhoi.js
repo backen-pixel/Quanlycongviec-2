@@ -64,6 +64,8 @@ const Viec = z.object({
   checklist: z.array(z.object({
     ten: z.string().trim().min(1, 'Mục checklist trống').max(300), xong: z.boolean(),
     nguoi_id: Uuid.nullish(), ghi_chu: z.string().trim().max(500, 'Ghi chú mục checklist tối đa 500 ký tự').nullish(),   // 240
+    uu_tien: z.enum(['thap', 'thuong', 'cao'], { message: 'Ưu tiên mục checklist không hợp lệ' }).nullish(),   // 242
+    tep: z.array(Uuid).max(20, 'Mỗi mục checklist tối đa 20 tệp').nullish(),
   }).strict()).max(50, 'Checklist tối đa 50 mục'),
   mo_ta: z.string().trim().max(2000, 'Ghi chú tối đa 2000 ký tự').nullable(),
   chan_chuyen: z.boolean(),   // 180
@@ -77,6 +79,7 @@ const Viec = z.object({
   nguoi_cung: z.array(Uuid).max(20, 'Tối đa 20 người cùng làm'),
   khoi_phuc_checklist: z.literal(true),
   loai_tep: z.array(z.enum(['anh', 'pdf', 'excel', 'ban_ve', 'video'], { message: 'Loại tệp minh chứng không hợp lệ' })).max(5),   // 241
+  form_du_lieu: z.record(z.string(), z.unknown()),   // 242: câu trả lời form — SQL kiểm theo cấu hình form của việc
 }).partial().strict();
 
 router.get('/:id/viec', async (req, res) => {
