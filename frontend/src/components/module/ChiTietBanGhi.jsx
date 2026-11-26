@@ -109,7 +109,7 @@ function MenuTron({ nut, tat }) {
   const ra = () => { clearTimeout(hen.current); hen.current = setTimeout(() => setMo(false), 220); };
   useEffect(() => () => clearTimeout(hen.current), []);
   if (!nut.length) return null;
-  const n = nut.length; const BK = n > 4 ? 112 : 92;   // bán kính vòng nút
+  const n = nut.length; const BK = n > 5 ? 145 : n > 4 ? 112 : 92;   // bán kính vòng nút: nhiều nút thì lớn hơn để các vòng 48px không chạm nhau
   // góc 165° → 15° (trái → phải, vòng qua phía dưới nút); một nút thì thẳng xuống
   const goc = (i) => (n === 1 ? 90 : 165 - (150 * i) / (n - 1)) * (Math.PI / 180);
   return (
