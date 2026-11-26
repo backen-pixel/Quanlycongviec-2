@@ -118,7 +118,7 @@ function MenuTron({ nut, tat }) {
         {nut.map((x, i) => {
           const dx = Math.cos(goc(i)) * BK; const dy = Math.sin(goc(i)) * BK;
           return (
-            <li key={x.k} role="none" className="absolute left-0 top-0 transition-[transform,opacity] duration-300 ease-out"
+            <li key={x.k} role="none" className="absolute left-0 top-0 transition-[transform,opacity] duration-300 ease-out hover:z-10 focus-within:z-10"
               style={{ transform: mo ? `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))` : 'translate(-50%, -50%) scale(.3)', opacity: mo ? 1 : 0,
                 transitionDelay: mo ? `${i * 35}ms` : '0ms', pointerEvents: mo ? 'auto' : 'none' }}>
               <button type="button" role="menuitem" tabIndex={mo ? 0 : -1} onClick={() => { setMo(false); x.bam(); }} title={x.goiY || x.ten} disabled={tat}
@@ -127,7 +127,8 @@ function MenuTron({ nut, tat }) {
                   x.kieu === 'chinh' ? 'bg-accent-600 text-white' : x.kieu === 'do' ? 'bg-rose-50 text-rose-600 ring-rose-100' : 'bg-white text-slate-700 ring-slate-100 group-hover/nut:text-accent-700')}>
                   <x.Icon className="size-5" aria-hidden /></span>
                 {/* nhãn hiện khi rê / Tab tới nút: không chiếm chỗ nên các vòng không đè chữ lên nhau */}
-                <span className="pointer-events-none absolute left-1/2 top-full mt-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-navy-900 px-2 py-1 text-[11.5px] font-semibold text-white opacity-0 shadow transition group-hover/nut:opacity-100 group-focus-visible/nut:opacity-100">{x.ten}</span>
+                <span className={clsx('pointer-events-none absolute whitespace-nowrap rounded-md bg-navy-900 px-2 py-1 text-[11.5px] font-semibold text-white opacity-0 shadow transition group-hover/nut:opacity-100 group-focus-visible/nut:opacity-100',
+                  dx < -BK * 0.4 ? 'right-full top-1/2 mr-2 -translate-y-1/2' : 'left-1/2 top-full mt-2 -translate-x-1/2')}>{x.ten}</span>
               </button>
             </li>
           );
@@ -211,6 +212,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const [lanViec, setLanViec] = useState(0);   // tăng → khối Việc tải lại
   const [hopGiao, setHopGiao] = useState(false);
   // cột thông tin (lg): thu gọn còn dải 104px chỉ thông tin cơ bản nhất (tên khách, tên người phụ trách hiện thẳng) — nhớ cho lần mở thẻ sau
+  const [oNhanh, setONhanh] = useState(null);   // ô sửa nhanh đang mở ở dải thu gọn ('gia_tri')
+  const oNgayNhanh = useRef(null);
   const [gonTt, setGonTt] = useState(() => { try { return localStorage.getItem('the.thong-tin-gon') === '1'; } catch { return false; } });
   const doiGonTt = () => setGonTt((x) => { try { localStorage.setItem('the.thong-tin-gon', x ? '0' : '1'); } catch { /* chặn lưu: chỉ giữ trong phiên */ } return !x; });   // hộp "Chuyển người phụ trách" (QLCV1: người + khu vực)
   const [lanHen, setLanHen] = useState(0);         // tăng → khối Lịch hẹn ở tab Phát sinh mở form tạo
@@ -375,33 +378,63 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
             <div className={clsx('grid grid-cols-[minmax(0,1fr)] gap-5 p-5 sm:p-6 lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:gap-0 lg:p-0 lg:transition-[grid-template-columns] lg:duration-300', gonTt ? 'lg:grid-cols-[104px_minmax(0,1fr)]' : 'lg:grid-cols-[320px_minmax(0,1fr)]')}>
               {/* cột trái: thông tin để xem — không thẻ con, dạng chữ, bấm Sửa mới thành ô nhập. Dưới lg là tab "Thông tin" (một thẻ trắng dưới thanh tab) */}
               {gonTt && (
-                <nav aria-label="Thông tin cơ bản của thẻ" className="hidden min-w-0 flex-col items-center gap-4 overflow-y-auto border-r border-slate-200 bg-white py-4 lg:flex">
+                <nav aria-label="Thông tin cơ bản của thẻ" className="hidden min-w-0 flex-col items-center gap-3 border-r border-slate-200 bg-white py-4 lg:flex">
                   <button type="button" onClick={doiGonTt} aria-expanded={false} aria-label="Mở rộng cột thông tin" title="Mở rộng cột thông tin"
                     className="flex size-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800"><PanelLeftOpen className="size-5" aria-hidden /></button>
                   {[
-                    khach?.ten && { k: 'khach', nhan: 'Khách', giaTri: khach.ten, hienTen: true, mau: 'text-accent-700',
+                    khach?.ten && { k: 'khach', nhan: 'Khách', giaTri: khach.ten, hienTen: true, mau: 'text-accent-700', to: khach.id && `/modules/${module.ma}/customers/${khach.id}`, goiY: 'Mở hồ sơ khách',
                       o: <span className="flex size-10 items-center justify-center rounded-full bg-accent-50 text-[13px] font-bold text-accent-700 ring-1 ring-accent-100">{chuCaiDau(khach.ten)}</span> },
-                    khach?.sdt && { k: 'sdt', nhan: 'Gọi', giaTri: khach.sdt, href: `tel:${khach.sdt.replace(/\s/g, '')}`, mau: 'text-ngoc-600',
+                    khach?.sdt && { k: 'sdt', nhan: 'Gọi', giaTri: khach.sdt, href: `tel:${khach.sdt.replace(/\s/g, '')}`, mau: 'text-ngoc-600', goiY: `Gọi ${khach.sdt}`,
                       o: <span className="flex size-10 items-center justify-center rounded-full bg-ngoc-50 text-ngoc-600 ring-1 ring-teal-100"><Phone className="size-4" aria-hidden /></span> },
-                    { k: 'phu_trach', nhan: 'Phụ trách', giaTri: d.phu_trach || 'Chưa giao', hienTen: true,
+                    // đổi người phụ trách: ô chọn trong suốt phủ lên mục — bấm là ra danh sách người
+                    { k: 'phu_trach', nhan: 'Phụ trách', giaTri: d.phu_trach || 'Chưa giao', hienTen: true, goiY: q.sua ? 'Bấm để đổi người phụ trách' : undefined,
+                      chon: q.sua && (
+                        <select value={d.phu_trach_id || ''} disabled={dang} onChange={(e) => sua({ phu_trach_id: e.target.value || null })}
+                          aria-label="Đổi người phụ trách" className="absolute inset-0 cursor-pointer opacity-0">
+                          <option value="">— Chưa giao —</option>
+                          {!nguoiDs.some((n) => n.id === d.phu_trach_id) && d.phu_trach_id && <option value={d.phu_trach_id}>{d.phu_trach}</option>}
+                          {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select>),
                       o: d.phu_trach ? <span className="flex size-10 items-center justify-center rounded-full bg-slate-100 text-[13px] font-bold text-slate-700 ring-1 ring-slate-200">{chuCaiDau(d.phu_trach)}</span>
                         : <span className="flex size-10 items-center justify-center rounded-full border-2 border-dashed border-amber-300 text-amber-600"><Users className="size-4" aria-hidden /></span> },
-                    d.han_chot && { k: 'han', nhan: 'Hạn chót', giaTri: `${ngayVN(d.han_chot)}${conHan != null ? ` · ${demNguoc(d.han_chot)}` : ''}`,
-                      mau: conHan < 0 ? 'text-rose-600' : conHan != null && conHan <= 3 ? 'text-amber-600' : undefined,
-                      o: <span className={clsx('so flex size-10 items-center justify-center rounded-full text-[11px] font-bold ring-1', conHan < 0 ? 'bg-rose-50 text-rose-700 ring-rose-100' : conHan != null && conHan <= 3 ? 'bg-amber-50 text-amber-700 ring-amber-100' : 'bg-slate-50 text-slate-600 ring-slate-200')}>{ngayVN(d.han_chot).slice(0, 5)}</span> },
-                    q.xem_tien && d.gia_tri != null && { k: 'gia_tri', nhan: 'Giá trị', giaTri: tien(d.gia_tri),
-                      mau: 'text-accent-700',
-                      o: <span className="so flex size-10 items-center justify-center rounded-full bg-accent-50 text-[11px] font-bold text-accent-700 ring-1 ring-accent-100">{tienGon(d.gia_tri)}</span> },
-                    d.uu_tien === 'cao' && !d.ket_thuc_luc && { k: 'uu_tien', nhan: 'Ưu tiên', giaTri: 'Cao',
-                      mau: 'text-rose-600', o: <span className="flex size-10 items-center justify-center rounded-full bg-rose-50 text-rose-600 ring-1 ring-rose-100"><Flag className="size-4" aria-hidden /></span> },
+                    // hạn chót: bấm mở lịch chọn ngày (input ẩn + showPicker)
+                    (d.han_chot || q.sua) && { k: 'han', nhan: d.han_chot ? 'Hạn chót' : 'Đặt hạn', giaTri: d.han_chot ? `${ngayVN(d.han_chot)}${conHan != null ? ` · ${demNguoc(d.han_chot)}` : ''}` : 'Chưa đặt',
+                      mau: conHan < 0 ? 'text-rose-600' : conHan != null && conHan <= 3 ? 'text-amber-600' : undefined, goiY: q.sua ? 'Bấm để chọn hạn chót' : undefined,
+                      bam: q.sua && (() => { try { oNgayNhanh.current?.showPicker(); } catch { oNgayNhanh.current?.focus(); } }),
+                      chon: q.sua && <input ref={oNgayNhanh} type="date" tabIndex={-1} aria-hidden value={d.han_chot || ''} className="pointer-events-none absolute inset-x-0 bottom-0 h-0 w-full opacity-0"
+                        onChange={(e) => (e.target.value || null) !== d.han_chot && sua({ han_chot: e.target.value || null })} />,
+                      o: d.han_chot ? <span className={clsx('so flex size-10 items-center justify-center rounded-full text-[11px] font-bold ring-1', conHan < 0 ? 'bg-rose-50 text-rose-700 ring-rose-100' : conHan != null && conHan <= 3 ? 'bg-amber-50 text-amber-700 ring-amber-100' : 'bg-slate-50 text-slate-600 ring-slate-200')}>{ngayVN(d.han_chot).slice(0, 5)}</span>
+                        : <span className="flex size-10 items-center justify-center rounded-full border-2 border-dashed border-slate-300 text-slate-500"><AlarmClock className="size-4" aria-hidden /></span> },
+                    // giá trị: bấm mở ô nhập nhỏ cạnh dải
+                    q.xem_tien && { k: 'gia_tri', nhan: 'Giá trị', giaTri: d.gia_tri != null ? tien(d.gia_tri) : 'Chưa nhập', mau: 'text-accent-700', goiY: q.sua ? 'Bấm để nhập giá trị' : undefined,
+                      bam: q.sua && (() => setONhanh(oNhanh === 'gia_tri' ? null : 'gia_tri')),
+                      chon: oNhanh === 'gia_tri' && (
+                        <span className="absolute left-full top-0 z-20 ml-2 w-56 rounded-xl border border-slate-200 bg-white p-2.5 text-left shadow-[0_12px_30px_-12px_rgba(15,23,42,.35)]"
+                          onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setONhanh(null); } }}>
+                          <span className="nhan-truong">Giá trị dự kiến (đ)</span>
+                          <input type="number" min="0" step="1000" autoFocus defaultValue={d.gia_tri ?? ''} className="o-nhap so !h-9 text-[13px]"
+                            onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                            onBlur={(e) => { const v = e.target.value === '' ? null : Number(e.target.value); setONhanh(null); if (v !== (d.gia_tri == null ? null : Number(d.gia_tri))) sua({ gia_tri: v }); }} />
+                          <span className="mt-1 block text-[11px] text-slate-500">Enter để lưu, Esc để thôi</span>
+                        </span>),
+                      o: d.gia_tri != null ? <span className="so flex size-10 items-center justify-center rounded-full bg-accent-50 text-[11px] font-bold text-accent-700 ring-1 ring-accent-100">{tienGon(d.gia_tri)}</span>
+                        : <span className="flex size-10 items-center justify-center rounded-full border-2 border-dashed border-slate-300 text-[13px] font-bold text-slate-500">₫</span> },
+                    // ưu tiên: bấm đổi Thường ⇄ Cao
+                    !d.ket_thuc_luc && { k: 'uu_tien', nhan: 'Ưu tiên', giaTri: UU_TIEN[d.uu_tien]?.[0] || d.uu_tien, mau: d.uu_tien === 'cao' ? 'text-rose-600' : undefined,
+                      goiY: q.sua ? `Bấm để đổi sang ${d.uu_tien === 'cao' ? 'Thường' : 'Cao'}` : undefined,
+                      bam: q.sua && (() => sua({ uu_tien: d.uu_tien === 'cao' ? 'thuong' : 'cao' })),
+                      o: <span className={clsx('flex size-10 items-center justify-center rounded-full ring-1', d.uu_tien === 'cao' ? 'bg-rose-50 text-rose-600 ring-rose-100' : 'bg-slate-50 text-slate-400 ring-slate-200')}><Flag className="size-4" aria-hidden /></span> },
                   ].filter(Boolean).map((x) => {
                     // tên khách / người phụ trách hiện thẳng dưới nhãn (tối đa 2 dòng); mục khác chỉ nhãn, giá trị đầy đủ ở title
                     const noi = <>{x.o}<span className={clsx('max-w-full truncate px-1 text-[10px] font-bold uppercase tracking-wide', x.mau || 'text-slate-500')}>{x.nhan}</span>
                       {x.hienTen ? <span className="line-clamp-2 w-full break-words px-1.5 text-center text-[12px] font-semibold leading-tight text-slate-800">{x.giaTri}</span>
                         : <span className="sr-only">: {x.giaTri}</span>}</>;
-                    return x.href
-                      ? <a key={x.k} href={x.href} title={`${x.nhan}: ${x.giaTri}`} className="flex w-full flex-col items-center gap-1 rounded-lg py-1 hover:bg-slate-50">{noi}</a>
-                      : <div key={x.k} title={`${x.nhan}: ${x.giaTri}`} className="flex w-full flex-col items-center gap-1 py-1">{noi}</div>;
+                    const lop = clsx('relative flex w-full flex-col items-center gap-1 rounded-lg py-1.5 transition',
+                      (x.href || x.to || x.bam || x.chon) && !dang && 'cursor-pointer hover:bg-slate-50 [&>span:first-child]:transition [&:hover>span:first-child]:scale-105');
+                    const tieuDe = `${x.nhan}: ${x.giaTri}${x.goiY ? ` — ${x.goiY}` : ''}`;
+                    if (x.href) return <a key={x.k} href={x.href} title={tieuDe} className={lop}>{noi}</a>;
+                    if (x.to) return <Link key={x.k} to={x.to} title={tieuDe} className={lop}>{noi}</Link>;
+                    if (x.bam) return <div key={x.k} className="relative w-full"><button type="button" onClick={x.bam} disabled={dang} title={tieuDe} className={lop}>{noi}</button>{x.chon}</div>;
+                    return <div key={x.k} title={tieuDe} className={lop}>{noi}{x.chon}</div>;
                   })}
                 </nav>)}
               <aside className={clsx(tabHien !== 'thong_tin' && 'max-lg:hidden', gonTt && 'lg:hidden',
