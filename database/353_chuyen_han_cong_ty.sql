@@ -24,7 +24,8 @@ language sql stable security definer set search_path = '' as $$
                            else tv.cong_ty_id = p_cong_ty end)
 $$;
 
--- tinh_lai_phieu: thân hàm 050 với 2 khối đánh dấu 353 (công theo đoạn; ngưỡng 14 cho chuỗi chuyển)
+-- tinh_lai_phieu: thân hàm 350 (nguyên văn, gồm mọi khối `-- 350 (...)`) + các khối đánh dấu `-- 353` (công theo đoạn; ngưỡng 14 cho chuỗi chuyển).
+-- Chỗ hai bên chồng nhau (C1 đếm ngày nghỉ không lương, nửa ngày theo lịch) được viết lại theo ĐOẠN vị trí và ghi `-- 350 (C1) + 353`.
 create or replace function public.tinh_lai_phieu(p_ky uuid, p_nv uuid, p_lay_lai_ho_so boolean default false) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -34,6 +35,7 @@ declare
   v_nen numeric; v_nen_bhxh numeric; v_nen_bhtn numeric; v_bh_nld numeric := 0; v_bh_dn numeric := 0; v_kpcd numeric := 0; v_dp numeric := 0;
   v_tnld numeric; v_bhtn boolean; v_an numeric; v_an_vuot numeric; v_htn numeric; v_thu numeric;
   v_npt int; v_cach text; v_tnct numeric; v_thue numeric; v_cb text[] := '{}';
+  v_ngay_kl numeric := 0; v_cc numeric;   -- 350 (C1) số NGÀY nghỉ không hưởng lương cho ngưỡng 14; 350 (T-473 2) công chuẩn theo lịch hiện tại
   v_chup jsonb; v_khong_lv numeric; v_chuyen_di boolean := false; v_chuyen_den boolean := false; v_cty_cu text; v_quay_lai boolean := false;
 begin
   select * into k from public.ky_luong where id = p_ky;
@@ -47,7 +49,7 @@ begin
 
   -- 050 LUONG-1: chỉ kỳ ĐÃ TỪNG CHỐT (mở chốt lại) mới giữ ảnh chụp hồ sơ của phiếu đã có (ô còn trống mới đọc hồ sơ hiện tại);
   -- kỳ chưa từng chốt luôn lấy hồ sơ hiện tại. p_lay_lai_ho_so do tinh_ky_luong kiểm quyền (quản trị HST).
-  if p.id is not null and not p_lay_lai_ho_so and k.lan_chot_dau_luc is not null then
+  if p.id is not null and not coalesce(p_lay_lai_ho_so, false) and k.lan_chot_dau_luc is not null then   -- 350 (C3): NULL = false
     -- phiếu từ trước 050 chưa có ảnh chụp: dựng từ các cột đã chụp sẵn (cờ BH / thuế khác thì đọc hồ sơ hiện tại một lần)
     v_chup := coalesce(p.ho_so_chup, jsonb_build_object('luong', nullif(p.luong_thoa_thuan, 0),
       'muc_dong_bhxh', nullif(p.muc_dong_bh, 0), 'cach_tinh_thue', p.cach_tinh_thue));
@@ -75,7 +77,8 @@ begin
     into v_kl, v_cl
   from (select d.loai,
                case when d.nua_ngay is not null
-                    then (case when exists (select 1 from public.ngay_o_cong_ty(k.cong_ty_id, p_nv, k.thang, false) x where x = d.tu_ngay) then d.so_ngay else 0 end)
+                    then (case when exists (select 1 from public.ngay_o_cong_ty(k.cong_ty_id, p_nv, k.thang, false) x where x = d.tu_ngay)
+                               then least(d.so_ngay, public.cong_trong_khoang(k.cong_ty_id, d.tu_ngay, d.tu_ngay, true)) else 0 end)   -- 353: nửa ngày chỉ khi ngày đó nằm trong đoạn ở công ty; 350 (CHẶN 1 Codex): và không quá công của ngày theo lịch / lễ HIỆN TẠI
                     else (select coalesce(sum(public.cong_trong_khoang(k.cong_ty_id, x, x, true)), 0)
                           from public.ngay_o_cong_ty(k.cong_ty_id, p_nv, k.thang, false) x where x between d.tu_ngay and d.den_ngay) end as c
         from public.don_nghi d
@@ -83,8 +86,26 @@ begin
   select count(*) into v_cho from public.don_nghi
   where nhan_vien_id = p_nv and cong_ty_id = k.cong_ty_id and trang_thai = 'cho_duyet' and tu_ngay <= v_cuoi and den_ngay >= k.thang;
 
+  -- 350 (C1) + 353: số NGÀY (không phải công) nghỉ không hưởng lương cho ngưỡng 14, đếm trong các ĐOẠN vị trí ở công ty này (ngay_o_cong_ty), không theo min–max.
+  -- Nghỉ trọn ngày: mỗi ngày làm việc (công > 0, không lễ) có ít nhất một đơn phủ = 1 ngày (hai đơn chồng nhau không đếm trùng).
+  -- Nửa ngày: so_ngay (0,5) nhưng không quá công của ngày theo lịch hiện tại, chỉ khi ngày đó thuộc một đoạn ở công ty này.
+  select coalesce(count(*), 0) into v_ngay_kl
+  from public.ngay_o_cong_ty(k.cong_ty_id, p_nv, k.thang, false) x
+  where public.ngay_lam_viec_trong_khoang(k.cong_ty_id, x, x) = 1
+    and exists (select 1 from public.don_nghi d
+                where d.nhan_vien_id = p_nv and d.cong_ty_id = k.cong_ty_id and d.trang_thai = 'da_duyet' and d.nua_ngay is null
+                  and d.loai in ('khong_luong', 'om_dau', 'thai_san') and d.tu_ngay <= x and d.den_ngay >= x);
+  v_ngay_kl := v_ngay_kl + coalesce((select sum(least(d.so_ngay, public.cong_trong_khoang(k.cong_ty_id, d.tu_ngay, d.tu_ngay, true))) from public.don_nghi d
+                where d.nhan_vien_id = p_nv and d.cong_ty_id = k.cong_ty_id and d.trang_thai = 'da_duyet' and d.nua_ngay is not null
+                  and d.loai in ('khong_luong', 'om_dau', 'thai_san') and d.tu_ngay <= v_cuoi and d.tu_ngay >= k.thang
+                  and exists (select 1 from public.ngay_o_cong_ty(k.cong_ty_id, p_nv, k.thang, false) x where x = d.tu_ngay)), 0);
+
   v_hl := greatest(v_lv - v_kl, 0);
-  v_ltc := round(coalesce(rt.luong, 0) * v_hl / k.cong_chuan);
+  -- 350 (T-473 2): công chuẩn theo lịch HIỆN TẠI (phiếu đang sửa); cả kỳ chốt sau khi Tính lại
+  v_cc := public.cong_trong_khoang(k.cong_ty_id, k.thang, v_cuoi, false);
+  if v_cc <= 0 then v_cc := k.cong_chuan; end if;
+  -- 350 (N3): KHÔNG ghi lại ky_luong.cong_chuan ở đây; chỉ tinh_ky_luong đổi, chot_ky_luong chặn khi lệch lịch hiện tại.
+  v_ltc := round(coalesce(rt.luong, 0) * v_hl / v_cc);
 
   -- 050 LUONG-2: số ngày làm việc không làm = ngày làm việc ngoài khoảng [vào, nghỉ / hết vị trí] của tháng + nghỉ không hưởng lương
   -- L4: đếm theo NGÀY làm việc (thứ Bảy như ngày thường). L3: người CHUYỂN đi (dòng ở công ty này hết giữa tháng, cùng người có dòng
@@ -117,7 +138,7 @@ begin
                      then (select count(*) from public.ngay_o_cong_ty(k.cong_ty_id, p_nv, k.thang, true) y
                            where public.ngay_lam_viec_trong_khoang(k.cong_ty_id, y, y) = 1
                              and y not in (select x from public.ngay_o_cong_ty(k.cong_ty_id, p_nv, k.thang, false) x)) else 0 end
-              + v_kl;
+              + v_ngay_kl;   -- 350 (C1): ngày, không phải công (v_kl)
 
   -- Bảo hiểm bắt buộc: không đóng khi không làm việc và không hưởng lương từ 14 ngày làm việc trở lên trong tháng
   -- (quy tắc chú thích ở 012; anh Hùng 20/11: L1 ngày trước vào / sau nghỉ tính vào 14 ngày; L2 BHYT chung ngưỡng với BHXH / BHTN; L3 chuyển công ty → công ty cũ đóng)
@@ -127,7 +148,7 @@ begin
     v_cb := array_append(v_cb, 'Chuyển từ ' || v_cty_cu || ' giữa tháng: bảo hiểm tháng này đóng ở công ty cũ');
   elsif v_khong_lv >= 14 then
     v_cb := array_append(v_cb, 'Không làm việc và không hưởng lương từ 14 ngày làm việc (chưa vào / đã nghỉ / nghỉ không lương): không đóng bảo hiểm tháng này');
-  elsif v_hl > 0 then
+  elsif v_hl > 0 or v_chuyen_di then   -- 350 (C2): người chuyển đi đóng cả tháng dù đoạn làm ở đây không có công hưởng lương
     v_nen_bhxh := least(v_nen, 20 * bh.luong_co_so);
     v_nen_bhtn := case when v_bhtn then least(v_nen, 20 * coalesce(v_ltt, v_nen)) else 0 end;
     v_bh_nld := round(v_nen_bhxh * (bh.nld_bhxh + bh.nld_bhyt) / 100 + v_nen_bhtn * bh.nld_bhtn / 100);
@@ -150,7 +171,7 @@ begin
                  else (public.tinh_thue_tncn(v_tnct, v_npt, v_cach, k.thang) ->> 'thue')::numeric end;
 
   if rt.luong is null then v_cb := array_append(v_cb, 'Chưa có lương thoả thuận'); end if;
-  if rt.muc_dong_bhxh is null and v_hl > 0 then v_cb := array_append(v_cb, 'Chưa có mức đóng BHXH'); end if;
+  if rt.muc_dong_bhxh is null and (v_hl > 0 or v_chuyen_di) then v_cb := array_append(v_cb, 'Chưa có mức đóng BHXH'); end if;   -- 350 (C2)
   if v_vung is null then v_cb := array_append(v_cb, 'Chưa gán vùng lương tối thiểu');
   elsif v_nen > 0 and v_nen < v_ltt then v_cb := array_append(v_cb, 'Mức đóng BHXH dưới lương tối thiểu vùng'); end if;
   if v_cho > 0 then v_cb := array_append(v_cb, (v_cho || ' đơn nghỉ trong tháng chưa duyệt')); end if;

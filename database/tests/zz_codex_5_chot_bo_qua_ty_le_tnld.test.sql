@@ -92,7 +92,9 @@ do $$ declare v_chot boolean := false; v_loi text; v_bh numeric; v_tt text; begi
   assert not v_chot or v_bh = 4260000,
     'CHẶN 5 CÓ THẬT: đổi TNLĐ 0,5% → 0,3% sau lần Tính mà vẫn CHỐT ĐƯỢC (trạng thái kỳ = ' || coalesce(v_tt, '?')
     || ') với BH DN = ' || v_bh || ' (đúng phải 4.260.000 hoặc bị từ chối "Tính lại"); thừa ' || (v_bh - 4260000) || ' đ/người';
-  assert v_chot or v_loi like '%Tính lại%', 'chốt bị từ chối nhưng sai lý do: ' || coalesce(v_loi, '?');
+  -- siết (PR #26): bắt buộc chốt bị từ chối, và đúng câu yêu cầu "Tính lại" (không chấp nhận lỗi khác, không chấp nhận chốt được)
+  assert not v_chot, 'đổi TNLĐ sau lần Tính phải buộc Tính lại, nhưng chốt vẫn được (BH DN = ' || v_bh || ')';
+  assert v_loi like '%Tính lại%', 'chốt bị từ chối nhưng sai lý do: ' || coalesce(v_loi, '?');
 end $$;
 reset role;
 
