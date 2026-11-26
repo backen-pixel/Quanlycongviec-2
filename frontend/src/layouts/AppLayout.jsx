@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import ChuongThongBao from '../components/ChuongThongBao';
 import clsx from 'clsx';
 import {
-  BookUser, Building2, Check, ChevronDown, ChevronsUpDown, CircleHelp, KeyRound, LayoutGrid, LogOut, Menu, PanelLeftClose, PanelLeftOpen, PlugZap, Search, X,
+  BookUser, Building2, Loader2, Check, ChevronDown, ChevronsUpDown, CircleHelp, KeyRound, LayoutGrid, LogOut, Menu, PanelLeftClose, PanelLeftOpen, PlugZap, Search, X,
 } from 'lucide-react';
 import api from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -83,7 +83,8 @@ function TroGiup() {
 }
 
 function TaiKhoan() {
-  const { toi, congTy, dangXuat, laQuanTriHst, tenVaiTro } = useAuth();
+  const { toi, congTy, chonCongTy, dangXuat, laQuanTriHst, tenVaiTro } = useAuth();
+  const dsCongTy = useCongTyChon();
   const [mo, setMo] = useState(false);
   const ref = useDong(mo, setMo);
   const vaiTro = laQuanTriHst() ? 'Quản trị hệ sinh thái' : tenVaiTro(toi.vai_tro?.[congTy?.id]);
@@ -98,8 +99,12 @@ function TaiKhoan() {
         <ChevronDown className="size-4 text-slate-500" aria-hidden />
       </button>
       {mo && (
-        <div className="absolute right-0 top-full z-30 mt-1 w-60 rounded-lg border border-slate-300 bg-white p-1 shadow-[0_4px_6px_-1px_rgba(15,23,42,.08)]">
+        <div className="absolute right-0 top-full z-30 mt-1 w-64 rounded-lg border border-slate-300 bg-white p-1 shadow-[0_4px_6px_-1px_rgba(15,23,42,.08)]">
           <div className="truncate px-3 py-2 text-xs text-slate-500">{toi.nhan_vien.email}</div>
+          {dsCongTy.length > 1 && (
+            <label className="block px-3 pb-2"><span className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-500"><Building2 className="size-3.5" aria-hidden />Công ty đang làm việc</span>
+              <select value={congTy?.id || ''} onChange={(e) => { chonCongTy(e.target.value); setMo(false); }} className="o-nhap !h-9 text-[13px]">
+                {dsCongTy.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>)}
           <Link to={`/employees/${toi.nhan_vien.id}`} onClick={() => setMo(false)} className="flex items-center gap-2 rounded px-3 py-2 hover:bg-slate-50">
             <BookUser className="size-4" aria-hidden /> Hồ sơ của tôi
           </Link>
@@ -114,6 +119,78 @@ function TaiKhoan() {
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+const TEN_NHOM = { lead: 'Lead', deal: 'Deal', khach: 'Khách' };
+const MAU_NHOM = { lead: 'bg-accent-50 text-accent-700', deal: 'bg-amber-50 text-amber-700', khach: 'bg-emerald-50 text-emerald-700' };
+
+/** Trang module (CRM…): ô tìm lead / deal theo tên, SĐT, #số trên mọi công ty xem được. Chọn thẻ ở công ty khác thì đổi công ty rồi mở thẻ. */
+function OTimThe({ ma }) {
+  const { congTy } = useAuth();
+  const dieuHuong = useNavigate();
+  const ref = useRef(null);
+  const [q, setQ] = useState('');
+  const [ds, setDs] = useState(null);   // null = chưa tìm
+  const [dang, setDang] = useState(false);
+  const [chon, setChon] = useState(0);
+  const [mo, setMo] = useState(false);
+  const vung = useDong(mo, setMo);
+  useEffect(() => {
+    const f = (e) => {
+      if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) { e.preventDefault(); ref.current?.focus(); }
+    };
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, []);
+  useEffect(() => {
+    const t = q.trim();
+    if (t.length < 2 && !/^#?\d+$/.test(t)) { setDs(null); return undefined; }
+    let bo = false;
+    setDang(true);
+    const h = setTimeout(() => api.get('/ban-ghi/tim', { params: { module: ma, q: t } })
+      .then((r) => { if (!bo) { setDs(r.data); setChon(0); } }).catch(() => { if (!bo) setDs([]); }).finally(() => { if (!bo) setDang(false); }), 250);
+    return () => { bo = true; clearTimeout(h); };
+  }, [q, ma]);
+  const nhieuCongTy = new Set((ds || []).map((x) => x.cong_ty_id)).size > 1 || (ds || []).some((x) => x.cong_ty_id !== congTy?.id);
+  const moThe = (x) => {   // ?company= : ModulePage tự đổi công ty đang chọn trước khi mở thẻ
+    setMo(false); setQ('');
+    dieuHuong(`/modules/${ma}?record=${x.id}${x.cong_ty_id !== congTy?.id ? `&company=${x.cong_ty_id}` : ''}`);
+  };
+  return (
+    <div ref={vung} role="search" className="relative hidden min-w-0 max-w-xl flex-1 md:block">
+      {dang ? <Loader2 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-slate-400" aria-hidden />
+        : <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />}
+      <input ref={ref} type="search" value={q} placeholder="Tìm lead / deal theo tên, SĐT, #số…" aria-label="Tìm lead / deal"
+        role="combobox" aria-expanded={mo && ds !== null} aria-controls="kq-tim-the" autoComplete="off"
+        onChange={(e) => { setQ(e.target.value); setMo(true); }} onFocus={() => setMo(true)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') { setMo(false); return; }
+          if (!ds?.length) return;
+          if (e.key === 'ArrowDown') { e.preventDefault(); setChon((i) => Math.min(i + 1, ds.length - 1)); }
+          if (e.key === 'ArrowUp') { e.preventDefault(); setChon((i) => Math.max(i - 1, 0)); }
+          if (e.key === 'Enter') { e.preventDefault(); moThe(ds[chon]); }
+        }}
+        className="h-10 w-full rounded-xl border border-transparent bg-slate-100/80 pl-9 pr-10 text-[13px] transition focus:border-cham-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-cham-500/15" />
+      <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-slate-300 bg-white px-1.5 font-mono text-[11px] text-slate-500">/</kbd>
+      {mo && ds !== null && (
+        <ul id="kq-tim-the" role="listbox" aria-label="Kết quả tìm lead / deal"
+          className="absolute inset-x-0 top-full z-30 mt-1.5 max-h-[70vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-[0_12px_30px_-12px_rgba(15,23,42,.25)]">
+          {!ds.length ? <li className="px-3 py-6 text-center text-[13px] text-slate-500">Không thấy lead / deal nào khớp "{q.trim()}".</li>
+            : ds.map((x, i) => (
+              <li key={x.id} role="option" aria-selected={i === chon}>
+                <button type="button" onMouseEnter={() => setChon(i)} onClick={() => moThe(x)}
+                  className={clsx('flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left', i === chon && 'bg-slate-100')}>
+                  <span className="so w-12 shrink-0 text-xs text-slate-400">#{x.so}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className={clsx('block truncate text-[13px] font-semibold', x.ket_thuc_luc && 'text-slate-500')}>{x.tieu_de}</span>
+                    <span className="block truncate text-xs text-slate-500">{x.buoc}{nhieuCongTy && x.cong_ty ? ` · ${x.cong_ty}` : ''}</span>
+                  </span>
+                  {x.nhom && <span className={clsx('shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold', MAU_NHOM[x.nhom])}>{TEN_NHOM[x.nhom]}</span>}
+                </button>
+              </li>))}
+        </ul>)}
     </div>
   );
 }
@@ -407,6 +484,8 @@ export default function AppLayout() {
   const { congTy } = useAuth();
   const { online, ms } = useSucKhoe();
   const loc = useLocation();
+  // trang module (CRM, Sản xuất…): thanh đầu là ô tìm lead / deal, đổi công ty ở bộ lọc trang hoặc menu tài khoản
+  const maModule = loc.pathname.match(/^\/modules\/([^/]+)/)?.[1];
   useEffect(() => {
     if (!moMenu) return undefined;
     const f = (e) => { if (e.key === 'Escape') setMoMenu(false); };
@@ -430,8 +509,7 @@ export default function AppLayout() {
         <header className="z-20 flex h-16 shrink-0 items-center gap-3 border-b border-slate-200/70 bg-white/80 px-4 backdrop-blur-md print:hidden lg:px-8">
           <button onClick={() => setMoMenu(true)} className="hidden rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 md:block lg:hidden" aria-label="Mở menu"><Menu className="size-5" /></button>
           <span className="lg:hidden"><Logo /></span>
-          <OTim />
-          <ChonCongTy />
+          {maModule ? <OTimThe ma={maModule} /> : <><OTim /><ChonCongTy /></>}
           <div className="ml-auto flex items-center gap-1">
             <TrangThaiMay online={online} ms={ms} /><ChuongThongBao /><TroGiup />
             <span className="mx-1 hidden h-8 w-px bg-slate-200 sm:block" aria-hidden />

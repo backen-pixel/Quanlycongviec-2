@@ -170,7 +170,12 @@ export default function ModulePage() {
   // ?company=<id>: mở thẻ của công ty khác (vd lead đã chuyển sang CRM công ty sở hữu) → đổi công ty đang chọn trước, nếu được vào
   const ctMuon = tham.get('company');
   const doiCt = Boolean(ctMuon && ctMuon !== congTy?.id && toi.cong_ty.some((c) => c.id === ctMuon));
-  useEffect(() => { if (doiCt) chonCongTy(ctMuon); }, [doiCt, ctMuon, chonCongTy]);
+  useEffect(() => {
+    if (!ctMuon) return;
+    if (doiCt) chonCongTy(ctMuon);
+    // bỏ ?company= khỏi URL sau khi đổi, kẻo lần đổi công ty sau bị kéo về
+    setTham((t) => { const x = new URLSearchParams(t); x.delete('company'); return x; }, { replace: true });
+  }, [doiCt, ctMuon, chonCongTy, setTham]);
   const moBg = useCallback((id) => setTham((t) => { const x = new URLSearchParams(t); if (id) x.set('record', id); else x.delete('record'); return x; }), [setTham]);
 
   // 195: mặc định không tải thẻ đã kết thúc (trừ tab Khách và thẻ kết thúc tháng này — dải số liệu cần); soAn = số thẻ bỏ ra.

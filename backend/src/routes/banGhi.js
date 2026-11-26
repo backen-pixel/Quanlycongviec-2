@@ -54,6 +54,22 @@ router.get('/nguoi', async (req, res) => {
 });
 
 // Tên khu vực của công ty (cả khu vực đã ngừng — thẻ cũ còn trỏ tới) để thẻ Kanban ghi khu vực như QLCV1. RLS: thành viên công ty.
+// Ô tìm lead / deal trên thanh đầu trang: theo tên / SĐT trong tiêu đề hoặc #số, mọi công ty người dùng xem được (RLS lọc), mới cập nhật trước
+router.get('/tim', async (req, res) => {
+  const p = z.object({ module: z.string().regex(/^[a-z0-9_]{1,40}$/), q: z.string().trim().min(1).max(100) }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Nhập từ khoá' });
+  const q = p.data.q.replace(/[,()*%\\]/g, ' ').trim();   // ký tự đặc biệt của bộ lọc PostgREST
+  if (!q) return res.json([]);
+  const so = /^#?\d{1,9}$/.test(q) ? Number(q.replace('#', '')) : null;
+  const sdt = q.replace(/[\s.]/g, '');   // "0903 114 863" → khớp tiêu đề "Tên — 0903114863"
+  const dk = [`tieu_de.ilike.*${q}*`, /^\d{6,}$/.test(sdt) && sdt !== q && `tieu_de.ilike.*${sdt}*`, so != null && `so.eq.${so}`].filter(Boolean).join(',');
+  const { data, error } = await req.db.from('ban_ghi')
+    .select('id, so, tieu_de, cong_ty_id, ket_thuc_luc, cap_nhat_luc, cong_ty:cong_ty(ten), buoc:module_buoc(ten, nhom, loai), module:module!inner(ma)')
+    .eq('module.ma', p.data.module).or(dk).order('cap_nhat_luc', { ascending: false }).limit(20);
+  if (error) return traLoi(res, error);
+  res.json(data.map(({ module: _, cong_ty: c, buoc: b, ...x }) => ({ ...x, cong_ty: c?.ten, buoc: b?.ten, nhom: b?.nhom, loai: b?.loai })));
+});
+
 router.get('/khu-vuc', async (req, res) => {
   const ct = Uuid.safeParse(req.query.cong_ty_id);
   if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
