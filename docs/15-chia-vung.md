@@ -1,7 +1,7 @@
 # 15 — Chia vùng: ai viết gì, dải số migration, ai sửa hàm nào
 
 Cập nhật 26/11/2026. QLCV-2 **chưa chạy thật**. "Anh" = anh Hùng, chủ doanh nghiệp, người duyệt cuối. pkmax-bit = lập trình viên làm QLCV-2 từ 18/11 (CRM ở PR #22, CI).
-Tài liệu này chỉ ghi quyết định và luật. Ý nghĩa từng phần Móng (K1–K14): `docs/14-mong.md`. Luật nhánh: `docs/06-quy-tac-nhanh-git.md`.
+Tài liệu này chỉ ghi quyết định và luật. Ý nghĩa từng phần Móng (K1–K18, K16 đã bỏ): `docs/14-mong.md`. Luật nhánh: `docs/06-quy-tac-nhanh-git.md`.
 "Sổ tay đội mục 9" là luật QLCV-2 trong sổ của đội AI (không có trong repo); anh duyệt áp ngày 25/11.
 
 **Trạng thái:** **Đã duyệt** = anh nói trực tiếp. **PM quyết** = người điều phối của đội AI (PM) quyết theo tứ hợp; anh đổi được.
@@ -110,7 +110,7 @@ K13 (giao diện) cũng do đội AI viết. K2 (CI) và K14 (Đợt A) là củ
 
 - Sau vòng 2: CHẶN loại hiếm (đồng thời, dữ liệu trên 1.000 dòng, cấu hình bất thường) ghi thành nợ, PR vẫn gộp.
   Lỗ thật (thao tác bình thường cũng gặp; không chắc thì coi là lỗ thật) phải sửa xong mới gộp.
-- Codex không chạy được (hết lượt dùng): hỏi anh, không tự thay bằng cách soát khác (anh 25/11).
+- Codex không chạy được (hết lượt dùng): hỏi anh, không tự thay bằng cách soát khác (PM; anh duyệt 25/11 cho repo cũ, áp sang đây vì Codex thành cổng từ 26/11).
 - Sửa thêm sau khi đã đạt 0 CHẶN: kết luận cũ hết dùng, soát lại trên commit mới. **Người gộp:** PM đội AI, khi đủ mọi cổng (anh 25/11).
   Người hoặc phiên viết PR không tự gộp. Thiếu một cổng thì không gộp.
 

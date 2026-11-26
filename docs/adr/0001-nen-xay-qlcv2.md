@@ -6,6 +6,7 @@
 - **Ngày:** 2026-11-23 · **Phiếu:** T-466 (ghi DR-1 của T-464) · **Người soạn:** đội AI, theo phiếu của PM.
 - **Số ADR:** 0001 ở repo này. Bản ở repo cũ là 0033 (bỏ 0031, 0032 vì nhánh `main2` của repo cũ đã dùng).
 - **Ký hiệu:** Q1: = repo cũ `Quanlycongviec`, nhánh `main` @`71e70349`. A29 = Q1:`docs/adr/0029-kien-truc-dich-module-du-an.md`; A30 = Q1:`docs/adr/0030-kien-truc-bat-thuc.md`; KTĐ = Q1:`docs/architecture/target-architecture-v2-module-du-an.md`; gap = Q1:`docs/modules/san-xuat-gap.md` (T-464); ADR-02 = `.team/quyet-dinh/ADR-QLCV2-02-xuong-main1-tu-tuong-main2.md`; T-452 = `.team/quyet-dinh/T-452-tu-tuong-cot-loi-qlcv2.md`; CNN = `.team/can-con-nguoi.md`. Đường dẫn không có tiền tố là của repo này.
+- **Lưu ý khi đọc trong repo:** `docs/modules/san-xuat.md` (đặc tả Sản xuất v0.2) **chưa có trong repo này** — chỉ đưa vào khi anh duyệt đặc tả. Các tham chiếu Q1:, CNN, board, gap và link Claude Docs là nguồn ngoài repo (sổ đội AI, tài liệu riêng của anh), giữ để đối chiếu.
 - **Tham chiếu ngoài repo:** `.team/...` là sổ của đội AI trên máy PM, không nằm trong repo nào.
 
 ---
