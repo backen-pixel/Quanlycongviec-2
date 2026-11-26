@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { Link } from 'react-router-dom';
-import { AlarmClock, ArrowLeft, ArrowRight, Check, ChevronRight, Flag, Handshake, History, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Paperclip, Pencil, Plus, Receipt, RotateCcw, ShieldCheck, Users, Workflow, X, XCircle } from 'lucide-react';
+import { AlarmClock, ArrowLeft, ArrowRight, CalendarPlus, Check, Flag, Handshake, History, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Paperclip, Pencil, Plus, Receipt, RotateCcw, ShieldCheck, UserRoundCog, Users, Workflow, X, XCircle } from 'lucide-react';
 import { DongChay } from '../luong/LanChay';
 import api, { loiCua } from '../../lib/api';
 import { chuCaiDau, gioNgayVN, homNay, ngayCuaLuc, ngayVN } from '../../lib/dinhDang';
 import { ymd } from '../../lib/lich';
 import ONgay from '../ONgay';
-import { ketThuc, PIPELINE, TEN_PIPELINE, tien, UU_TIEN } from '../../lib/module';
+import { ketThuc, PIPELINE, TEN_PIPELINE, tien, useModules, UU_TIEN } from '../../lib/module';
+import { useAuth } from '../../lib/auth';
 import { BaoLoi, ChuCai, HopThoai, Nhan } from '../HuyHieu';
 import { NutGhim } from './Kanban';
 import { DongXem, NUT_CHU, roiO, TIEU_DE_KHOI, TIEU_DE_NHO } from './Khoi';
@@ -34,7 +35,7 @@ const congNgay = (thoiDiem, n) => { const x = new Date(thoiDiem); x.setDate(x.ge
 function ChipHan({ nhan, ngay, dem, title }) {
   const n = dem ? conNgay(ngay) : null;
   return (
-    <span title={title} className={clsx('so flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-semibold',   // không shrink-0: màn rất hẹp thì chữ xuống dòng, không tràn ngang
+    <span title={title} className={clsx('so flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12.5px] font-semibold',   // không shrink-0: màn rất hẹp thì chữ xuống dòng, không tràn ngang
       n < 0 ? 'bg-rose-50 text-rose-700' : n === 0 ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600')}>
       <AlarmClock className="size-4" aria-hidden />{nhan}: {ngayVN(ngay)}{dem && ` · ${demNguoc(ngay)}`}</span>
   );
@@ -55,49 +56,35 @@ function lichSuBuoc(d, dsBuoc, ht) {
   return { vao, truoc: theoTen(dsBuoc, cuoi?.tu_buoc) };
 }
 
-/** Thanh giai đoạn: bấm để chuyển; thắng / huỷ ở cuối. vao = { id giai đoạn: lúc thẻ vào } (lichSuBuoc). */
-// bản vẽ 02: giai đoạn hiện tại nền xanh đậm, giai đoạn đứng trước nền xanh nhạt, chưa tới nền xám; ngăn bằng ›.
-// Dấu ✓ + ngày vào theo lịch sử thật của thẻ (đã từng đứng ở giai đoạn đó), không theo vị trí.
-function ThanhGiaiDoan({ buoc, hienTai, duoc, chuyen, vao }) {
-  const thuong = buoc.filter((b) => !ketThuc(b));
-  const cuoi = buoc.filter(ketThuc);
-  const iHt = thuong.findIndex((b) => b.id === hienTai);
-  const ht = buoc.find((b) => b.id === hienTai);
-  const daThang = ht?.loai === 'thang';
-  const ngayVao = (b) => vao[b.id] && <span className="so text-[11px] font-medium opacity-80">{ngayCuaLuc(vao[b.id])}</span>;
-  const goiY = (b) => (vao[b.id] ? `${b.ten} — vào ${luc(vao[b.id])}` : b.ten);
+/** Thanh tiến trình (như PipelineStepper QLCV1): giai đoạn của MỘT pipeline — pipeline thẻ đang ở — theo thứ tự, vòng tròn nối bằng vạch.
+ *  Đã qua (theo lịch sử thật của thẻ hoặc đứng trước giai đoạn hiện tại) = ✓ xanh; hiện tại = tô màu; chưa tới = số thứ tự. Bấm để chuyển.
+ *  Giai đoạn thua / huỷ không nằm trên thanh — là nút "Mất / Thua" ở hàng thao tác. vao = { id giai đoạn: lúc thẻ vào } (lichSuBuoc). */
+function ThanhTienTrinh({ buoc, hienTai, duoc, chuyen, vao }) {
+  const iHt = buoc.findIndex((b) => b.id === hienTai);
+  const daQua = (b, i) => b.id !== hienTai && (i < iHt || (iHt < 0 && !!vao[b.id]));
   return (
-    <div className="flex flex-wrap gap-1.5">
-      <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
-        {thuong.map((b, i) => {
-          const daQua = b.id !== hienTai && !!vao[b.id];
-          const truoc = daThang || (ht && !ketThuc(ht) && i < iHt);
-          return (
-            <span key={b.id} className="flex min-w-[112px] flex-1 items-center gap-1">
-              {i > 0 && <ChevronRight className="size-4 shrink-0 text-slate-300" aria-hidden />}
-              <button disabled={!duoc || b.id === hienTai} onClick={() => chuyen(b)} title={goiY(b)} aria-current={b.id === hienTai ? 'step' : undefined}
-                className={clsx('flex h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-lg px-2 text-[13px] font-semibold leading-tight transition disabled:cursor-default',
-                  b.id === hienTai ? 'bg-accent-600 text-white shadow-sm' : daQua || truoc ? 'bg-accent-50 text-accent-700 enabled:hover:bg-accent-100' : 'bg-slate-100 text-slate-500 enabled:hover:bg-accent-50 enabled:hover:text-accent-700')}>
-                <span className="flex max-w-full items-center gap-1">
-                  <span className="truncate">{b.ten}</span>{daQua && <><Check className="size-3.5 shrink-0" aria-hidden /><span className="sr-only">(đã qua)</span></>}
-                  {b.chuyen_sang && <span className="shrink-0 text-[11px] font-medium opacity-70">→ {TEN_PIPELINE[b.chuyen_sang]}</span>}
-                </span>
-                {ngayVao(b)}
-              </button>
-            </span>
-          );
-        })}
-      </div>
-      {cuoi.map((b) => (
-        <button key={b.id} disabled={!duoc || b.id === hienTai} onClick={() => chuyen(b)} title={goiY(b)}
-          className={clsx('flex h-11 items-center gap-1.5 rounded-lg px-3 text-[13px] font-bold leading-tight disabled:cursor-default',
-            b.id === hienTai ? (b.loai === 'thang' ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white')
-              : b.loai === 'thang' ? 'border border-emerald-300 text-emerald-700 enabled:hover:bg-emerald-50' : 'border border-rose-200 text-rose-600 enabled:hover:bg-rose-50')}>
-          {b.loai === 'thang' ? <Check className="size-4" aria-hidden /> : <XCircle className="size-4" aria-hidden />}
-          <span className="flex flex-col items-start">{b.ten}{ngayVao(b)}</span>
-        </button>
-      ))}
-    </div>
+    <ol className="flex overflow-x-auto pb-1" aria-label="Tiến trình giai đoạn">
+      {buoc.map((b, i) => {
+        const dang = b.id === hienTai; const xong = daQua(b, i);
+        return (
+          <li key={b.id} className="relative flex min-w-[6.5rem] flex-1 flex-col items-center px-1">
+            {i > 0 && <span className={clsx('absolute right-1/2 top-5 h-0.5 w-full -translate-y-1/2', xong || dang ? 'bg-emerald-400' : 'bg-slate-200')} aria-hidden />}
+            <button type="button" disabled={!duoc || dang} onClick={() => chuyen(b)} aria-current={dang ? 'step' : undefined}
+              title={vao[b.id] ? `${b.ten} — vào ${luc(vao[b.id])}` : b.ten}
+              className={clsx('relative flex size-10 shrink-0 items-center justify-center rounded-full text-[13px] font-bold transition disabled:cursor-default',
+                dang ? (b.loai === 'thang' ? 'bg-emerald-600 text-white ring-4 ring-emerald-100' : 'bg-accent-600 text-white ring-4 ring-accent-100')
+                  : xong ? 'bg-emerald-500 text-white enabled:hover:bg-emerald-600'
+                    : 'border-2 border-slate-300 bg-white text-slate-400 enabled:hover:border-accent-600 enabled:hover:text-accent-700')}>
+              {xong ? <Check className="size-5" aria-hidden /> : b.loai === 'thang' ? <Flag className="size-4" aria-hidden /> : i + 1}
+              <span className="sr-only">{dang ? ' (đang ở)' : xong ? ' (đã qua)' : ''}</span>
+            </button>
+            <span className={clsx('mt-2 w-full break-words text-center text-[12px] leading-snug', dang ? 'font-bold text-navy-900' : xong ? 'font-medium text-emerald-700' : 'text-slate-500')}>
+              {b.ten}{b.chuyen_sang && <span className="block text-[11px] font-medium text-accent-600">→ {TEN_PIPELINE[b.chuyen_sang]}</span>}</span>
+            {vao[b.id] && <span className="so mt-0.5 text-[11px] text-slate-400">{ngayCuaLuc(vao[b.id])}</span>}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -173,6 +160,10 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const [hoiLui, setHoiLui] = useState(null);  // giai đoạn lùi về đang chờ xác nhận
   const [chan, setChan] = useState(null);      // { b, ly }: lần chuyển bị việc chặn → hộp việc chặn (240)
   const [lanViec, setLanViec] = useState(0);   // tăng → khối Việc tải lại
+  const [hopGiao, setHopGiao] = useState(false);   // hộp "Chuyển người phụ trách" (QLCV1: người + khu vực)
+  const [lanHen, setLanHen] = useState(0);         // tăng → khối Lịch hẹn ở tab Phát sinh mở form tạo
+  const { coQuyen } = useAuth();
+  const dsModCt = useModules(d?.cong_ty_id);
   const [khach, setKhach] = useState(null);   // khách của thẻ (KhoiKhach báo lên) và số tin nhắn (KhoiHoiThoai báo lên) → có hiện tab Hội thoại không
   const [soTin, setSoTin] = useState(null);   // null = chưa tải xong → cứ hiện tab (Marketing: Hội thoại là tab mặc định, không để nhảy từ Bình luận sang; lỗi tải cũng còn thấy)
   const [hoiLyDo, hopLyDo] = useHoiLyDo(module.id);
@@ -218,6 +209,19 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const { vao, truoc } = d ? lichSuBuoc(d, dsBuoc, ht) : { vao: {} };
   // hạn của giai đoạn đang đứng = ngày vào giai đoạn + số ngày cài ở Cài đặt → Hạn xử lý (054)
   const hanBuoc = d && !d.ket_thuc_luc && ht?.han_ngay != null && vao[ht.id] ? congNgay(vao[ht.id], ht.han_ngay) : null;
+  // tiến trình chỉ của pipeline thẻ đang ở (Lead / Deal / Khách); giai đoạn thua / huỷ thành nút ở hàng thao tác
+  const dsNhom = ht?.nhom ? dsBuoc.filter((g) => g.nhom === ht.nhom) : dsBuoc;
+  const buocTt = dsNhom.filter((g) => g.loai !== 'huy');
+  const buocHuy = dsNhom.filter((g) => g.loai === 'huy' && g.id !== d?.buoc_id);
+  // "Trả về Lead / Deal" (QLCV1): về giai đoạn của pipeline trước mà thẻ vào gần nhất, không dò được thì giai đoạn cuối (không cờ chuyển) của pipeline đó
+  const plTruoc = ht?.nhom && viTriPl(ht) > 0 ? PIPELINE[viTriPl(ht) - 1][0] : null;
+  const veTruoc = (() => {
+    if (!plTruoc || ketThuc(ht)) return null;
+    const ds = dsBuoc.filter((g) => g.nhom === plTruoc && !ketThuc(g));
+    return ds.filter((g) => vao[g.id]).sort((x, y) => new Date(vao[y.id]) - new Date(vao[x.id]))[0]
+      || ds.filter((g) => !g.chuyen_sang).at(-1) || null;
+  })();
+  const coHen = !!dsModCt?.some((m) => m.ma === 'su_kien') && module.ma !== 'su_kien' && d && coQuyen('su_kien.tao', d.cong_ty_id);
   // thẻ thua / huỷ: "Mở lại" về giai đoạn thẻ đứng ngay trước đó (không dò ra được thì không có nút — vẫn bấm được giai đoạn trên thanh)
   const veLai = ht?.loai === 'huy' && q.chuyen_buoc && truoc && !ketThuc(truoc) ? truoc : null;
 
@@ -283,24 +287,48 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
           </div>
           {dang && <Loader2 className="mt-2 size-5 animate-spin text-accent-600" aria-hidden />}
           {d && onGhim && <NutGhim ghim={ghim} onClick={() => onGhim(!ghim)} className="mt-0.5 !size-9" />}
-          {dich && q.chuyen_buoc && (
-            <button onClick={() => chuyen(dich)} disabled={dang} className="nut nut-nhan mt-1 hidden sm:inline-flex" title={`Chuyển sang giai đoạn "${dich.ten}" — thẻ tự sang pipeline ${TEN_PIPELINE[dich.chuyen_sang]}`}>
-              Chuyển sang {TEN_PIPELINE[dich.chuyen_sang]}<ArrowRight className="size-4" aria-hidden /></button>)}
           <button onClick={dong} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Đóng"><X className="size-5" /></button>
         </header>
 
         {/* lg trở lên: dải giai đoạn, rồi hai cột cuộn riêng (thông tin để xem 320px | vùng làm việc theo tab); nhỏ hơn: cuộn một cột, thông tin là một tab */}
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden">
           {d && (
-            <div className="shrink-0 border-b border-slate-200 bg-white px-5 py-3 sm:px-6">
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="min-w-0 flex-1 basis-[28rem]"><ThanhGiaiDoan buoc={dsBuoc} hienTai={d.buoc_id} duoc={q.chuyen_buoc && !dang} chuyen={chuyen} vao={vao} /></div>
-                {hanBuoc && <ChipHan nhan="Hạn giai đoạn" ngay={hanBuoc} dem title={`Vào "${ht.ten}" ${ngayCuaLuc(vao[ht.id])}, hạn xử lý ${ht.han_ngay} ngày`} />}
-                {d.han_chot && <ChipHan nhan="Hạn thẻ" ngay={d.han_chot} dem={conHan != null} />}
+            <div className="shrink-0 space-y-3 border-b border-slate-200 bg-white px-5 py-3 sm:px-6">
+              {/* hàng thao tác (đầu chi tiết lead / deal QLCV1): chuyển / trả pipeline, chuyển người phụ trách, lịch hẹn, báo giá · thua / mất bên phải */}
+              <div className="an-thanh-cuon -mx-5 flex items-center gap-2 overflow-x-auto px-5 *:shrink-0 sm:mx-0 sm:flex-wrap sm:px-0">
+                {dich && q.chuyen_buoc && (
+                  <button onClick={() => chuyen(dich)} disabled={dang} className="nut nut-nhan !h-9" title={`Chuyển sang giai đoạn "${dich.ten}" — thẻ tự sang pipeline ${TEN_PIPELINE[dich.chuyen_sang]}`}>
+                    Chuyển sang {TEN_PIPELINE[dich.chuyen_sang]}<ArrowRight className="size-4" aria-hidden /></button>)}
+                {veTruoc && q.chuyen_buoc && (
+                  <button onClick={() => chuyen(veTruoc)} disabled={dang} className="nut nut-phu !h-9" title={`Về giai đoạn "${veTruoc.ten}" của ${TEN_PIPELINE[plTruoc]} — phải ghi lý do`}>
+                    <RotateCcw className="size-4" aria-hidden />Trả về {TEN_PIPELINE[plTruoc]}</button>)}
+                {q.sua && (
+                  <button onClick={() => setHopGiao(true)} disabled={dang} className="nut nut-phu !h-9" title="Đổi người phụ trách và khu vực của thẻ">
+                    <UserRoundCog className="size-4" aria-hidden />Chuyển người phụ trách</button>)}
+                {coHen && (
+                  <button onClick={() => { setTab('phat_sinh'); setLanHen((x) => x + 1); }} className="nut nut-phu !h-9" title="Tạo lịch hẹn (khảo sát, lắp đặt, gặp khách) gắn với thẻ — ở tab Phát sinh">
+                    <CalendarPlus className="size-4" aria-hidden />Tạo lịch hẹn</button>)}
+                {coChungTu && (
+                  <button onClick={() => setTab('ban_hang')} className="nut nut-phu !h-9" title="Báo giá, đơn hàng, hoá đơn của thẻ — tab Bán hàng">
+                    <Receipt className="size-4" aria-hidden />Báo giá / đơn hàng</button>)}
+                <span className="ml-auto flex items-center gap-2">
+                  {q.chuyen_buoc && buocHuy.map((b) => (
+                    <button key={b.id} onClick={() => chuyen(b)} disabled={dang} className="nut !h-9 border border-rose-200 text-rose-600 hover:bg-rose-50" title={`Kết thúc thẻ ở "${b.ten}" — phải ghi lý do`}>
+                      <XCircle className="size-4" aria-hidden />{b.ten}</button>))}
+                </span>
               </div>
-              {dich && q.chuyen_buoc && (
-                <button onClick={() => chuyen(dich)} disabled={dang} className="nut nut-nhan mt-3 w-full sm:hidden">
-                  Chuyển sang {TEN_PIPELINE[dich.chuyen_sang]}<ArrowRight className="size-4" aria-hidden /></button>)}
+              {/* tiến trình nằm riêng một hàng, rộng hết ngăn; hạn giai đoạn / hạn thẻ ở dòng tiêu đề của nó */}
+              <div className="rounded-xl border border-slate-200 px-3 pb-2 pt-3">
+                <div className="mb-2 flex flex-wrap items-center gap-2 px-1">
+                  <span className="text-[13px] font-semibold text-slate-700">Tiến trình {ht?.nhom ? TEN_PIPELINE[ht.nhom] : ''}</span>
+                  {ht?.loai === 'huy' && <Nhan mau="do">Đã dừng ở "{ht.ten}"</Nhan>}
+                  <span className="ml-auto flex flex-wrap gap-1.5">
+                    {hanBuoc && <ChipHan nhan="Hạn giai đoạn" ngay={hanBuoc} dem title={`Vào "${ht.ten}" ${ngayCuaLuc(vao[ht.id])}, hạn xử lý ${ht.han_ngay} ngày`} />}
+                    {d.han_chot && <ChipHan nhan="Hạn thẻ" ngay={d.han_chot} dem={conHan != null} />}
+                  </span>
+                </div>
+                <ThanhTienTrinh buoc={buocTt} hienTai={d.buoc_id} duoc={q.chuyen_buoc && !dang} chuyen={chuyen} vao={vao} />
+              </div>
             </div>
           )}
           {loi && <div className="px-5 pt-3 sm:px-6 lg:pb-3"><BaoLoi>{loi}</BaoLoi></div>}
@@ -377,7 +405,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                 <div {...an('phat_sinh')}>
                   <KhoiHanhTrinh the={d} module={module} dong={dong} xong={() => { tai(); daDoi(); setLanCt((x) => x + 1); }} />
                   <KhoiGiaoCheo the={d} module={module} nguoiDs={nguoiDs} xong={tai} />
-                  <KhoiGiaoCheo ma="su_kien" the={d} module={module} nguoiDs={nguoiDs} xong={tai} />
+                  <KhoiGiaoCheo ma="su_kien" the={d} module={module} nguoiDs={nguoiDs} xong={tai} lanMo={lanHen} />
                   <p className="hidden py-10 text-center text-[13px] text-slate-500 only:block">Thẻ này chưa có hành trình, phát sinh hay việc giao chéo.</p>
                 </div>
                 {module.chuc_nang?.tep && <div {...an('tai_lieu')}><KhoiTep id={id} duocSua={q.sua} /></div>}
@@ -445,6 +473,32 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
             chan={<><button autoFocus onClick={() => setHoiLui(null)} className="nut nut-phu">Huỷ</button>
               <button onClick={() => { const b = hoiLui; setHoiLui(null); dayBuoc(b); }} className="nut nut-chinh">
                 <RotateCcw className="size-4" aria-hidden />Lùi về "{hoiLui.ten}"</button></>} />
+        </div>
+      )}
+      {hopGiao && d && (
+        <div onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setHopGiao(false); } }}>
+          <HopThoai tieuDe="Chuyển người phụ trách" dong={() => setHopGiao(false)}
+            moTa={khuVucDs.length ? 'Đổi người phụ trách và khu vực. Khu vực có pipeline riêng thì thẻ sang giai đoạn tương ứng của pipeline đó.' : 'Người mới nhận thông báo được giao thẻ.'}
+            chan={<><button type="button" onClick={() => setHopGiao(false)} className="nut nut-phu">Huỷ</button>
+              <button type="submit" form="hop-giao" disabled={dang} className="nut nut-chinh"><UserRoundCog className="size-4" aria-hidden />Chuyển</button></>}>
+            <form id="hop-giao" className="grid gap-3" onSubmit={async (e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget); const body = {};
+              const nguoi = f.get('phu_trach_id') || null; if (nguoi !== (d.phu_trach_id || null)) body.phu_trach_id = nguoi;
+              if (khuVucDs.length) { const kv = f.get('khu_vuc_id') || null; if (kv !== (d.khu_vuc_id || null)) body.khu_vuc_id = kv; }
+              if (!Object.keys(body).length || await sua(body)) setHopGiao(false);
+            }}>
+              <label className="block"><span className="nhan-truong">Người phụ trách</span>
+                <select name="phu_trach_id" defaultValue={d.phu_trach_id || ''} autoFocus className="o-nhap">
+                  <option value="">— Chưa giao —</option>
+                  {!nguoiDs.some((n) => n.id === d.phu_trach_id) && d.phu_trach_id && <option value={d.phu_trach_id}>{d.phu_trach}</option>}
+                  {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select></label>
+              {khuVucDs.length > 0 && <label className="block"><span className="nhan-truong">Khu vực</span>
+                <select name="khu_vuc_id" defaultValue={d.khu_vuc_id || ''} className="o-nhap">
+                  <option value="">— Chưa gán —</option>
+                  {khuVucDs.map((k) => <option key={k.id} value={k.id}>{k.ten}</option>)}</select></label>}
+            </form>
+          </HopThoai>
         </div>
       )}
       {chan && (

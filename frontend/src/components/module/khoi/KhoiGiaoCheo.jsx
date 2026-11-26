@@ -2,7 +2,7 @@
  *  Hiện khi công ty dùng Không gian chung và (đã có việc giao chéo hoặc mình được tạo). Quyền thật do tao_viec_giao_cheo kiểm.
  *  230: ma="su_kien" → cùng khối thành "Lịch hẹn": tạo thẻ module Sự kiện từ thẻ này (tao_su_kien_tu_the), gợi ý sẵn tiêu đề
  *  "tên thẻ – tên khách" và địa điểm = địa chỉ khách; mỗi sự kiện hiện thêm loại / giờ / địa điểm. */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import clsx from 'clsx';
 import { Link } from 'react-router-dom';
 import { ArrowLeftRight, CalendarPlus, Loader2, Plus } from 'lucide-react';
@@ -69,7 +69,7 @@ function Form({ the, kgc, cau, dau, nguoiDs, xong, huy }) {
   );
 }
 
-export default function KhoiGiaoCheo({ the, module, nguoiDs, xong, ma = 'khong_gian_chung' }) {
+export default function KhoiGiaoCheo({ the, module, nguoiDs, xong, ma = 'khong_gian_chung', lanMo = 0 }) {
   const { coQuyen } = useAuth();
   const cau = KIEU[ma];
   const kgc = useModules(the.cong_ty_id)?.find((m) => m.ma === ma);
@@ -83,13 +83,16 @@ export default function KhoiGiaoCheo({ the, module, nguoiDs, xong, ma = 'khong_g
     if (!cau.goiY || !khoaDs) return;
     api.get(`/hanh-trinh/${the.id}/su-kien`).then((r) => setThem(Object.fromEntries(r.data.map((x) => [x.id, x.truong])))).catch(() => {});
   }, [cau, the.id, khoaDs]);
-  if (module.ma === ma || !kgc || (!ds.length && !taoDuoc)) return null;
   const moForm = async () => {
     const k = cau.goiY && module.chuc_nang?.doi_tac ? await api.get(`/ban-ghi/${the.id}/khach`).then((r) => r.data).catch(() => null) : null;
     setMo({ tieu_de: cau.goiY ? [the.tieu_de, k?.ten].filter(Boolean).join(' – ').slice(0, 300) : '', dia_diem: k?.dia_chi });
   };
+  // nút "Tạo lịch hẹn" ở hàng thao tác đầu thẻ: mỗi lần bấm tăng lanMo → mở form
+  const goc = useRef(null);
+  useEffect(() => { if (lanMo && taoDuoc) moForm().then(() => setTimeout(() => goc.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)); }, [lanMo]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (module.ma === ma || !kgc || (!ds.length && !taoDuoc)) return null;
   return (
-    <div className="the p-5">
+    <div ref={goc} className="the scroll-mt-16 p-5">
       <div className="flex items-center gap-2">
         <h3 className={clsx(tieuDe, 'flex-1')}><cau.Icon aria-hidden />{cau.ten}</h3>
         {taoDuoc && !mo && <button onClick={moForm} className="nut nut-phu !h-8 !px-3"><Plus className="size-4" aria-hidden />{cau.nut}</button>}
