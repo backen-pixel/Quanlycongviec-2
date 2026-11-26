@@ -9,6 +9,11 @@
 --   Không đổi quyền thực thi của hàm đã có (create or replace); ds_ban_ghi 3 tham số: authenticated được gọi, anon không (đặt lại tường minh).
 --   Thêm (mục 6a, 6): gop_doi_tac (071) mở lối ngoại lệ của 359 quanh câu update tu_dong_nhat_ky; revoke anon cho thay_hang_hoa / tao_the_san_xuat / kpi_nhat_ky_moi (lỗ quyền của #22).
 --   chuyen_buoc xét cột CUỐI (coalesce(t.loai, d.loai)) khi thẻ tự chuyển Lead→Deal→Khách cho phần huỷ / dọn yêu cầu duyệt của 357.
+--   N1 — lối sửa nhật ký thứ 5: cờ app.cho_sua_nhat_ky (359) chỉ do ĐÚNG 5 hàm bật: an_danh_hoa, an_danh_khach, chuyen_nhat_ky_ca_nhan_cu, chuyen_nhat_ky_ban_ghi_cu (359)
+--     và gop_doi_tac (369, mục 6a). gop_doi_tac chỉ đổi CỘT TRỎ của dòng tu_dong_nhat_ky cũ (doi_tac_id → khách giữ; hoi_thoai_id → hội thoại đích vì hội thoại bị gộp bị xoá,
+--     khoá ngoại cascade), không đổi nội dung / thời điểm / kết quả / người; mỗi lần gộp ghi đúng MỘT dòng nhật ký GOP mới. Test: 369_gop_doi_tac_nhat_ky.
+--   N2 — GIỮ quy tắc 048 (B7): thẻ đã kết thúc phải mở lại mới sửa, kể cả đổi khu vực (sua_ban_ghi). #22 (110) cho đổi khu vực thẻ đã đóng; không áp trên tổ hợp
+--     tới khi pkmax-bit nêu nhu cầu. Test 110 đã chỉnh theo (kiểm B7 chặn rồi UPDATE trực tiếp để kiểm trigger pipeline).
 --   Lui lại: 369_noi_pr22_nam_ham_rollback.sql.
 begin;
 
@@ -183,6 +188,13 @@ begin
       raise exception 'Chưa chuyển được sang "%": cần làm xong việc %', d.ten, v_chan;
     end if;
   end if;
+  if d.chuyen_sang is not null then
+    select * into t from public.module_buoc where pipeline_id = d.pipeline_id and dang_hoat_dong and nhom = d.chuyen_sang and loai <> 'huy'
+    order by thu_tu limit 1;
+    if t.loai = 'thang' and not public.co_quyen_ban_ghi(p_id, 'chot') then
+      raise exception 'Cần quyền "Chốt / thắng" để chuyển sang %', t.ten using errcode = '42501';
+    end if;
+  end if;
   -- (369) xét theo cột CUỐI CÙNG: coalesce(t.loai, d.loai) — t là cột thẻ tự chuyển tới (Lead→Deal→Khách), không phải chỉ cột d người dùng chọn
   -- 357: thẻ đang mở sắp kết thúc → các yêu cầu duyệt đang chờ của nó không còn nghĩa (làm TRƯỚC khi cập nhật:
   -- yêu cầu do chính bước kết thúc sinh ra nhờ trigger được tạo sau, không bị huỷ)
@@ -202,13 +214,6 @@ begin
     where ban_ghi_id = p_id and trang_thai = 'cho' and nguoi_duyet is null;
     delete from public.luong_cho_duyet
     where ban_ghi_id = p_id and trang_thai = 'tu_choi' and nguoi_duyet is null and ly_do in ('thẻ đã kết thúc', 'thẻ đã kết thúc trước đó');
-  end if;
-  if d.chuyen_sang is not null then
-    select * into t from public.module_buoc where pipeline_id = d.pipeline_id and dang_hoat_dong and nhom = d.chuyen_sang and loai <> 'huy'
-    order by thu_tu limit 1;
-    if t.loai = 'thang' and not public.co_quyen_ban_ghi(p_id, 'chot') then
-      raise exception 'Cần quyền "Chốt / thắng" để chuyển sang %', t.ten using errcode = '42501';
-    end if;
   end if;
   select loai into v_loai_cu from public.module_buoc where id = b.buoc_id;
   perform set_config('app.ly_do', coalesce(p_ly_do, ''), true);

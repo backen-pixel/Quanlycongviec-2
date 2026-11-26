@@ -101,3 +101,27 @@ test('helper: quaLon trả 503 khi mảng vượt trần, không trả khi vừa
   assert.strictEqual(res.code, 503);
   assert.strictEqual(res.body.loi, ds.LOI_QUA_LON);
 });
+
+// 369: ds_ban_ghi của #22 có chi_mo=1 → trả { ds, so_an }: ds cũng bị trần 5000, so_an giữ nguyên, báo qua header.
+const dbRpc = (data) => ({ from: () => ({}), rpc: async () => ({ data, error: null }) });
+test('/ban-ghi chi_mo=1: { ds, so_an } có 5001 thẻ → ds cắt 5000, so_an giữ, X-Da-Cat', async (t) => {
+  const url = await mo(t, banGhi, dbRpc({ ds: hang(5001), so_an: 7 }));
+  const r = await fetch(`${url}?cong_ty_id=${CT}&module_id=${MD}&chi_mo=1`);
+  assert.strictEqual(r.headers.get('x-da-cat'), '1');
+  assert.strictEqual(r.headers.get('x-tran-dong'), '5000');
+  const b = await r.json();
+  assert.strictEqual(b.ds.length, 5000);
+  assert.strictEqual(b.so_an, 7);
+});
+test('/ban-ghi chi_mo=1: { ds, so_an } vừa trần → không cờ, không cắt', async (t) => {
+  const url = await mo(t, banGhi, dbRpc({ ds: hang(5000), so_an: 0 }));
+  const r = await fetch(`${url}?cong_ty_id=${CT}&module_id=${MD}&chi_mo=1`);
+  assert.strictEqual(r.headers.get('x-da-cat'), null);
+  assert.strictEqual((await r.json()).ds.length, 5000);
+});
+test('/ban-ghi không chi_mo: mảng 5001 → cắt 5000 và X-Da-Cat (dạng mảng)', async (t) => {
+  const url = await mo(t, banGhi, dbRpc(hang(5001)));
+  const r = await fetch(`${url}?cong_ty_id=${CT}&module_id=${MD}`);
+  assert.strictEqual(r.headers.get('x-da-cat'), '1');
+  assert.strictEqual((await r.json()).length, 5000);
+});

@@ -52,6 +52,17 @@ $$;
 
 -- loại bảng: ct (có cột công ty) · hst (có cột HST, không cột công ty) · phu_thuoc_ct / phu_thuoc_hst (không cột, nối khoá ngoại
 -- tới bảng loại đó) · toan_cuc (danh mục dùng chung mọi HST)
+-- ════ NỢ #22 — chờ pkmax-bit trả, phiếu T-475 ════
+--   Nhóm RIÊNG, KHÔNG phải ngoại lệ chấp nhận: lỗ của PR #22 mà tổ hợp mang theo. Khi #22 sửa thì xoá dòng tương ứng; test tự xanh nếu bảng hết lỗi.
+--   kieu: iso4 = thiếu khoá ngoại ghép (cong_ty_id, he_sinh_thai_id) · doc_hst = policy đọc cấp HST, công ty khác cùng HST đọc được · khong_cot_cong_ty = bảng không có cột công ty.
+create temp table k6_no_pr22 (ten text not null, kieu text not null check (kieu in ('iso4', 'doc_hst', 'khong_cot_cong_ty')), ghi_chu text not null, primary key (ten, kieu));
+insert into k6_no_pr22 values
+  ('hang_hoa_nhom', 'iso4', '065: thiếu khoá ghép ISO-4'),
+  ('hang_hoa', 'iso4', '065: thiếu khoá ghép ISO-4'),
+  ('chung_tu', 'iso4', '086: thiếu khoá ghép ISO-4'),
+  ('module_pipeline', 'iso4', '110: thiếu khoá ghép ISO-4'),
+  ('module_pipeline', 'doc_hst', '110: policy doc cấp HST — công ty A đọc pipeline của công ty B cùng HST (cấu hình, không dữ liệu khách; backend lọc, RLS không)'),
+  ('nhac_da_gui', 'khong_cot_cong_ty', '185: không cột công ty (đã thu hết quyền, chỉ hàm DEFINER); nhan_vien_id không khoá ngoại');
 create temp table k6_bang (oid oid primary key, ten text not null, loai text);
 insert into k6_bang
 select c.oid, c.relname,
@@ -105,11 +116,9 @@ do $$ declare r record; v_loi text := ''; begin
     v_loi := v_loi || format(E'\n  anon có quyền trên bảng %s', r.ten);
   end loop;
   -- ISO-4: bảng có cả cột công ty + HST → khoá ngoại ghép (cong_ty_id, he_sinh_thai_id) → cong_ty(id, he_sinh_thai_id)
-  -- 369: NỢ của PR #22 (pkmax-bit), KHÔNG phải ngoại lệ chấp nhận: 4 bảng của #22 có cả cong_ty_id + he_sinh_thai_id nhưng thiếu khoá ngoại ghép
-  --   (ISO-4) → cho phép dòng lệch công ty–HST. Tên bảng ghi ở đây để test xanh trên tổ hợp; #22 phải thêm khoá ghép (hoặc migration sau) rồi xoá khỏi danh sách.
-  --   Xem .team/phat-trien/T-454-noi-369.md mục lỗ thật.
+  -- ISO-4: bảng nợ #22 (k6_no_pr22, kieu iso4) tách riêng, không trộn với ngoại lệ chấp nhận
   for r in select k.ten from k6_bang k
-           where k.ten not in ('hang_hoa_nhom', 'hang_hoa', 'chung_tu', 'module_pipeline')
+           where not exists (select 1 from k6_no_pr22 n where n.ten = k.ten and n.kieu = 'iso4')
              and exists (select 1 from pg_attribute a where a.attrelid = k.oid and a.attname = 'cong_ty_id' and not a.attisdropped)
              and exists (select 1 from pg_attribute a where a.attrelid = k.oid and a.attname = 'he_sinh_thai_id' and not a.attisdropped)
              and not exists (
@@ -135,9 +144,9 @@ do $$ declare r record; v_loi text := ''; begin
              -- 368 (K8): danh mục khoá luật (toàn cục, đổi bằng migration); không cấp quyền cho client, chỉ hàm DEFINER luat_* đọc
              'luat_khoa',
              -- mang dữ liệu thẻ nhưng không cột công ty / khoá ngoại (356, giữ lịch sử): chỉ chấp nhận khi người dùng không có quyền gì
-             'nhat_ky_ban_ghi_noi_dung',
-             -- 369 (#22 185): hàng đợi chống nhắc trùng; không policy, đã thu hết quyền — chỉ hàm DEFINER nhắc hạn đọc/ghi (cột nhan_vien_id không khoá ngoại: ghi ở T-454-noi-369)
-             'nhac_da_gui') loop
+             'nhat_ky_ban_ghi_noi_dung')
+         -- NỢ #22 (nhóm riêng k6_no_pr22): không cột công ty
+         and ten not in (select n.ten from k6_no_pr22 n where n.kieu = 'khong_cot_cong_ty') loop
     v_loi := v_loi || format(E'\n  bảng %s không có cột công ty/HST và không nối tới bảng có — thêm cột hoặc ghi vào danh sách toàn cục', r.ten);
   end loop;
   for r in select ten from k6_bang k where ten in ('nhat_ky_ban_ghi_noi_dung', 'nhac_da_gui', 'tin_vao', 'khoa_cong_mcp', 'danh_muc_cot_ca_nhan', 'luat_khoa')
@@ -347,11 +356,11 @@ do $$ declare r record; v_loi text := ''; begin
   -- Ngoại lệ ĐỌC dòng công ty khác CÙNG HST (dòng HST khác vẫn phải ẩn), có lý do:
   --   cong_ty_khoi — cấu trúc khối của HST (cặp công ty–khối, không dữ liệu nghiệp vụ), "ai trong HST cũng xem được" (031:287),
   --                  route GET /khoi đọc qua RLS.
-  --   module_pipeline — NỢ của PR #22 (110), KHÔNG phải ngoại lệ chấp nhận: policy doc cho cả HST đọc pipeline của MỌI công ty trong HST (tên, khu vực);
-  --                  backend lọc theo công ty (pipelineCuaCongTy) nhưng RLS không. Chỉ cấu hình, không dữ liệu khách. #22 nên siết policy rồi xoá dòng này (T-454-noi-369).
+  -- NỢ #22 — chờ pkmax-bit trả, phiếu T-475 (nhóm riêng k6_no_pr22, kieu doc_hst; KHÔNG phải ngoại lệ chấp nhận): đọc dòng công ty B cùng HST.
   for r in select * from k6_kq
            where (doc not in ('0', 'khong_quyen') and (tang = 'C' or loai in ('ct', 'phu_thuoc_ct'))
-                  and not (tang = 'B' and ten in ('cong_ty_khoi', 'module_pipeline')))
+                  and not (tang = 'B' and ten in ('cong_ty_khoi'))
+                  and not (tang = 'B' and ten in (select n.ten from k6_no_pr22 n where n.kieu = 'doc_hst')))
               or sua not in ('0', 'chan', 'khong_quyen') or xoa not in ('0', 'chan', 'khong_quyen') or them not in ('chan', 'khong_quyen')
            order by vai, ten, tang loop
     v_loi := v_loi || format(E'\n  [%s] %s (%s) dòng %s: đọc=%s sửa=%s xoá=%s chèn=%s', r.vai, r.ten, r.loai, r.tang, r.doc, r.sua, r.xoa, r.them);
