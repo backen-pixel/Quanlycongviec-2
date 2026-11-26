@@ -76,6 +76,25 @@ router.post('/pipeline', async (req, res) => {
   res.status(201).json({ id: data });
 });
 
+// 238: chép pipeline sang chỗ khác (công ty / khu vực, kể cả công ty khác); đích đã có pipeline riêng thì thay bộ giai đoạn
+router.post('/pipeline/sao-chep', async (req, res) => {
+  const p = z.object({ nguon_id: Uuid, cong_ty_id: Uuid, khu_vuc_id: Uuid.nullable().optional(), ten: z.string().trim().max(120).optional() })
+    .strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const d = p.data;
+  const { data, error } = await req.db.rpc('sao_chep_pipeline', { p_nguon: d.nguon_id, p_cong_ty: d.cong_ty_id, p_khu_vuc: d.khu_vuc_id ?? null, p_ten: d.ten || null });
+  if (error) return traLoi(res, error);
+  res.json({ id: data });
+});
+
+// 238: xoá pipeline riêng của công ty / khu vực — thẻ về pipeline đang áp cho chỗ đó
+router.delete('/pipeline/:id', async (req, res) => {
+  if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });
+  const { error } = await req.db.rpc('xoa_pipeline', { p_pipeline: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
 const BuocPipeline = z.object({
   ten: z.string().trim().max(120).optional(),
   buoc: z.array(z.object({ id: Uuid.optional(), ten: z.string().trim().min(1, 'Nhập tên giai đoạn').max(120),

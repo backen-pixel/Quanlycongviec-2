@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { TabViecMau } from './TabViecMau';
 import clsx from 'clsx';
-import { ArrowDown, ArrowRight, ArrowUp, Info, ListChecks, Loader2, Pencil, Plus, Route, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Building2, Copy, Info, ListChecks, Loader2, Pencil, Plus, Route, Trash2, X } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import SuaModule from '../../luong/SuaModule';
@@ -29,6 +29,58 @@ export function useDs(duong, moduleId, them) {
   return [ds, setDs, loi, () => setLan((x) => x + 1)];
 }
 
+
+const tenCho = (p) => (!p.cong_ty_id ? 'Mặc định — cả hệ sinh thái' : `${p.cong_ty_ten}${p.khu_vuc_id ? ` · ${p.khu_vuc_ten}` : ' · cả công ty'}`);
+
+/** Sao chép pipeline (238): nguồn là pipeline bất kỳ; đích là công ty + khu vực (công ty khác cũng được). Đích đã có pipeline riêng
+ *  thì bộ giai đoạn bị thay bằng bản chép — thẻ đang ở đó sang giai đoạn cùng mã, không có thì cùng loại. */
+function HopSaoChep({ module, plDs, dau, dong, xong }) {
+  const ctDs = useCongTyCoModule(module.id) || [];
+  const [f, setF] = useState({ nguon_id: dau.nguon_id || '', cong_ty_id: dau.cong_ty_id || '', khu_vuc_id: dau.khu_vuc_id || '', ten: '' });
+  const [kvDs, setKvDs] = useState([]);
+  const [loi, setLoi] = useState('');
+  const [dang, setDang] = useState(false);
+  useEffect(() => { setKvDs([]); if (f.cong_ty_id) api.get('/ban-ghi/khu-vuc', { params: { cong_ty_id: f.cong_ty_id } }).then((r) => setKvDs(r.data)).catch(() => {}); }, [f.cong_ty_id]);
+  const daCo = plDs.find((p) => p.cong_ty_id === f.cong_ty_id && (p.khu_vuc_id || '') === f.khu_vuc_id);
+  const trung = daCo && daCo.id === f.nguon_id;
+  async function gui() {
+    setDang(true); setLoi('');
+    try {
+      await api.post('/cai-dat-module/pipeline/sao-chep', { nguon_id: f.nguon_id, cong_ty_id: f.cong_ty_id, khu_vuc_id: f.khu_vuc_id || null, ...(f.ten.trim() && { ten: f.ten.trim() }) });
+      xong({ cong_ty_id: f.cong_ty_id, khu_vuc_id: f.khu_vuc_id });
+    } catch (e) { setLoi(loiCua(e)); setDang(false); }
+  }
+  return (
+    <HopThoai tieuDe="Sao chép pipeline" moTa="Chép bộ giai đoạn (tên, loại, cờ chuyển, hạn) của một pipeline sang công ty / khu vực khác." dong={dong}
+      chan={<><button onClick={dong} className="nut nut-phu">Huỷ</button>
+        <button onClick={gui} disabled={dang || !f.nguon_id || !f.cong_ty_id || trung} className="nut nut-chinh">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}
+          {daCo ? 'Thay pipeline đích' : 'Sao chép'}</button></>}>
+      <div className="space-y-3">
+        <BaoLoi>{loi}</BaoLoi>
+        <label className="block"><span className="nhan-truong">Chép từ pipeline *</span>
+          <select value={f.nguon_id} onChange={(e) => setF({ ...f, nguon_id: e.target.value })} className="o-nhap">
+            <option value="">— Chọn pipeline nguồn —</option>
+            {plDs.map((p) => <option key={p.id} value={p.id}>{tenCho(p)}{p.cong_ty_id && ` (${p.ten})`}</option>)}</select></label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block"><span className="nhan-truong">Sang công ty *</span>
+            <select value={f.cong_ty_id} onChange={(e) => setF({ ...f, cong_ty_id: e.target.value, khu_vuc_id: '' })} className="o-nhap">
+              <option value="">— Chọn công ty —</option>
+              {ctDs.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>
+          <label className="block"><span className="nhan-truong">Khu vực</span>
+            <select value={f.khu_vuc_id} onChange={(e) => setF({ ...f, khu_vuc_id: e.target.value })} disabled={!f.cong_ty_id} className="o-nhap">
+              <option value="">Cả công ty</option>
+              {kvDs.map((k) => <option key={k.id} value={k.id}>{k.ten}</option>)}</select></label>
+        </div>
+        <label className="block"><span className="nhan-truong">Tên pipeline (để trống = tên khu vực / công ty)</span>
+          <input value={f.ten} onChange={(e) => setF({ ...f, ten: e.target.value })} maxLength={120} className="o-nhap" /></label>
+        {trung ? <p className="text-[13px] text-rose-700">Nguồn và đích là cùng một pipeline.</p>
+          : daCo ? <p className="rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-800">Chỗ đích đã có pipeline riêng <b>{daCo.ten}</b>. Bộ giai đoạn của nó sẽ bị thay bằng bản chép;
+              thẻ đang ở đó chuyển sang giai đoạn cùng mã, không có thì sang giai đoạn cùng loại.</p>
+          : f.cong_ty_id && <p className="text-[13px] text-slate-500">Tạo pipeline riêng mới cho chỗ đích; thẻ ở đó chuyển sang giai đoạn tương ứng.</p>}
+      </div>
+    </HopThoai>
+  );
+}
 
 /** Tạo pipeline cho công ty / khu vực (110): máy chủ chép pipeline đang áp cho chỗ đó (giữ mã chuẩn), thẻ đang ở đó sang bước cùng mã. */
 function TaoPipeline({ module, hst, dong, xong, dau }) {
@@ -106,6 +158,18 @@ function PipelineGiaiDoan({ module, hst, sua }) {
   const [ds, , loi, taiLai] = useDs('/cai-dat-module/han', module.id, pipeline?.cong_ty_id ? { pipeline_id: pipeline.id } : undefined);
   const [hop, setHop] = useState(false);
   const [tao, setTao] = useState(false);
+  const [saoChep, setSaoChep] = useState(null);   // giá trị điền sẵn của hộp sao chép
+  const [hoi, setHoi] = useState(null);           // 'xoa' | 'lam_cong_ty'
+  const [loiTt, setLoiTt] = useState('');
+  const [dangTt, setDangTt] = useState(false);
+  async function thucHien() {
+    setDangTt(true); setLoiTt('');
+    try {
+      if (hoi === 'xoa') await api.delete(`/cai-dat-module/pipeline/${pipeline.id}`);
+      else { await api.post('/cai-dat-module/pipeline/sao-chep', { nguon_id: pipeline.id, cong_ty_id: ct, khu_vuc_id: null }); setKv(''); }
+      setHoi(null); taiPl(); taiLai();
+    } catch (e) { setLoiTt(loiCua(e)); } finally { setDangTt(false); }
+  }
   if (loi) return <BaoLoi>{loi}</BaoLoi>;
   if (!ds || !plDs) return <Cho />;
   const coPipeline = ds.some((b) => b.nhom);
@@ -139,6 +203,18 @@ function PipelineGiaiDoan({ module, hst, sua }) {
                 <option value="">{ct ? 'Cả công ty' : '— chọn công ty trước —'}</option>
                 {kvDs.map((k) => <option key={k.id} value={k.id}>{k.ten}{coRieng(ct, k.id) ? ' · có pipeline riêng' : ''}</option>)}</select></label>
           </div>
+          {sua && (
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button onClick={() => setSaoChep({ nguon_id: pipeline?.id, cong_ty_id: ct, khu_vuc_id: kv })} className="nut nut-phu !h-9 text-[13px]">
+                <Copy className="size-4" aria-hidden />Sao chép pipeline</button>
+              {ct && !kv && <button onClick={() => setSaoChep({ cong_ty_id: ct, khu_vuc_id: '' })} className="nut nut-phu !h-9 text-[13px]"
+                title="Chọn một pipeline có sẵn (của khu vực hay công ty khác) làm pipeline cho cả công ty này">
+                <Building2 className="size-4" aria-hidden />Chọn pipeline cho công ty</button>}
+              {rieng && pipeline?.khu_vuc_id && <button onClick={() => { setLoiTt(''); setHoi('lam_cong_ty'); }} className="nut nut-phu !h-9 text-[13px]">
+                <Building2 className="size-4" aria-hidden />Dùng làm pipeline của công ty</button>}
+              {rieng && pipeline?.cong_ty_id && <button onClick={() => { setLoiTt(''); setHoi('xoa'); }} className="nut nut-huy !h-9 text-[13px]">
+                <Trash2 className="size-4" aria-hidden />Xoá pipeline này</button>}
+            </div>)}
           <p className="text-[13px] text-slate-600">
             {rieng ? <>Đang xem pipeline riêng <b>{pipeline.cong_ty_id ? pipeline.ten : 'Mặc định'}</b>.</>
               : <>{tenCho} chưa có pipeline riêng — thẻ ở đây dùng pipeline <b>{pipeline?.cong_ty_id ? pipeline.ten : 'Mặc định — cả hệ sinh thái'}</b> bên dưới.
@@ -175,6 +251,19 @@ function PipelineGiaiDoan({ module, hst, sua }) {
       {hop && (coPipeline
         ? <SuaPipeline pipeline={pipeline} module={module} buoc={ds} dong={() => setHop(false)} xong={xong} />
         : <SuaModule hst={hst} module={{ ...module, buoc: ds }} dong={() => setHop(false)} xong={xong} />)}
+      {saoChep && <HopSaoChep module={module} plDs={plDs} dau={saoChep} dong={() => setSaoChep(null)}
+        xong={(c) => { setSaoChep(null); setCt(c.cong_ty_id); setKv(c.khu_vuc_id || ''); taiPl(); taiLai(); }} />}
+      {hoi && (
+        <HopThoai tieuDe={hoi === 'xoa' ? 'Xoá pipeline?' : 'Dùng làm pipeline của công ty?'} moTa={pipeline?.ten} dong={() => setHoi(null)}
+          chan={<><button onClick={() => setHoi(null)} className="nut nut-phu">Huỷ</button>
+            <button onClick={thucHien} disabled={dangTt} className={hoi === 'xoa' ? 'nut nut-huy' : 'nut nut-chinh'}>
+              {dangTt ? <Loader2 className="size-4 animate-spin" aria-hidden /> : hoi === 'xoa' ? <Trash2 className="size-4" aria-hidden /> : <Building2 className="size-4" aria-hidden />}
+              {hoi === 'xoa' ? 'Xoá pipeline' : 'Chép lên công ty'}</button></>}>
+          <BaoLoi>{loiTt}</BaoLoi>
+          <p className="text-[13px] text-slate-600">{hoi === 'xoa'
+            ? 'Pipeline riêng này bị xoá hẳn. Thẻ đang ở đây chuyển về pipeline của công ty (hoặc mặc định), sang giai đoạn cùng mã, không có thì cùng loại. Người mặc định theo giai đoạn của nó cũng bị xoá.'
+            : `Bộ giai đoạn của "${pipeline?.ten}" được chép lên pipeline của cả công ty (khu vực không có pipeline riêng sẽ dùng nó). Pipeline công ty đã có thì bị thay; thẻ đi theo giai đoạn cùng mã / cùng loại.`}</p>
+        </HopThoai>)}
       {tao && <TaoPipeline module={module} hst={hst} dau={{ cong_ty_id: ct, khu_vuc_id: kv }} dong={() => setTao(false)} xong={() => { setTao(false); taiPl(); taiLai(); }} />}
     </div>
   );
