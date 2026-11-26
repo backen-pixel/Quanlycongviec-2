@@ -16,10 +16,49 @@
 --     khoá ngoại cascade), không đổi nội dung / thời điểm / kết quả / người; mỗi lần gộp ghi đúng MỘT dòng nhật ký GOP mới. Test: 369_gop_doi_tac_nhat_ky.
 --   N2 — GIỮ quy tắc 048 (B7): thẻ đã kết thúc phải mở lại mới sửa, kể cả đổi khu vực (sua_ban_ghi). #22 (110) cho đổi khu vực thẻ đã đóng; không áp trên tổ hợp
 --     tới khi pkmax-bit nêu nhu cầu. Test 110 đã chỉnh theo (kiểm B7 chặn rồi UPDATE trực tiếp để kiểm trigger pipeline).
---   Lui lại: 369_noi_pr22_nam_ham_rollback.sql.
+--   Lui lại: 369_noi_pr22_nam_ham_rollback.sql — phục hồi từ bảng sao_luu_369.ham (định nghĩa + quyền THỰC TẾ trước 369), không phụ thuộc thứ tự chạy số.
 begin;
 
+-- 0. LƯU trạng thái THỰC TẾ của 6 hàm sắp đổi (mọi bản chữ ký: định nghĩa đầy đủ + quyền thực thi PUBLIC / anon / authenticated) để file lui phục hồi ĐÚNG bản đó,
+--    không phụ thuộc thứ tự chạy số (vd CSDL đã chạy 195 rồi mới 183). Schema sao_luu_369 không nằm trong public / không lộ qua API; lui xong thì bị xoá.
+create schema sao_luu_369;
+revoke all on schema sao_luu_369 from public, anon, authenticated;
+create table sao_luu_369.ham (
+  ten text not null, chu_ky text not null primary key, dinh_nghia text not null,
+  acl_public boolean not null, acl_anon boolean not null, acl_authenticated boolean not null
+);
+set local search_path = public, pg_catalog;   -- chu_ky (regprocedure::text) viết theo đường tìm kiếm này, lui() dùng cùng đường
+insert into sao_luu_369.ham
+select p.proname, p.oid::regprocedure::text, pg_get_functiondef(p.oid),
+       exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a where a.grantee = 0 and a.privilege_type = 'EXECUTE'),
+       has_function_privilege('anon', p.oid, 'execute') , has_function_privilege('authenticated', p.oid, 'execute')
+from pg_proc p
+where p.pronamespace = 'public'::regnamespace
+  and p.proname in ('ds_ban_ghi', 'chuyen_lead_noi_bo', 'chuyen_buoc', 'luong_den', 'tao_the_khach', 'gop_doi_tac');
+
+-- Phục hồi: bỏ bản chữ ký mới (không có trong bản lưu), dựng lại đúng định nghĩa + quyền đã lưu. Gọi từ 369_noi_pr22_nam_ham_rollback.sql (và test lui).
+create function sao_luu_369.lui() returns void language plpgsql set search_path = public, pg_catalog as $f$
+declare r record;
+begin
+  for r in select p.oid::regprocedure::text as sig from pg_proc p
+           where p.pronamespace = 'public'::regnamespace
+             and p.proname in ('ds_ban_ghi', 'chuyen_lead_noi_bo', 'chuyen_buoc', 'luong_den', 'tao_the_khach', 'gop_doi_tac')
+             and p.oid::regprocedure::text not in (select chu_ky from sao_luu_369.ham) loop
+    execute 'drop function ' || r.sig;
+  end loop;
+  for r in select * from sao_luu_369.ham loop
+    execute r.dinh_nghia;
+    execute format('revoke all on function %s from public, anon, authenticated', r.chu_ky);
+    if r.acl_public then execute format('grant execute on function %s to public', r.chu_ky); end if;
+    if r.acl_anon and not r.acl_public then execute format('grant execute on function %s to anon', r.chu_ky); end if;
+    if r.acl_authenticated and not r.acl_public then execute format('grant execute on function %s to authenticated', r.chu_ky); end if;
+  end loop;
+end $f$;
+reset search_path;
+revoke execute on function sao_luu_369.lui() from public, anon, authenticated;
+
 -- 1. ds_ban_ghi
+-- (bản (uuid, uuid) nếu có)
 drop function if exists public.ds_ban_ghi(uuid, uuid);
 create or replace function public.ds_ban_ghi(p_cong_ty uuid, p_module uuid, p_chi_mo boolean DEFAULT false)
  RETURNS jsonb
