@@ -32,9 +32,11 @@ exception when others then
 end $$;
 create function pg_temp.cu() returns void language plpgsql as $$
 begin
+  perform set_config('app.cho_sua_nhat_ky', '1', true);   -- 359: dựng dữ liệu thử (giao dịch rollback) cần sửa nhật ký
   update public.nhat_ky set luc = now() - interval '3 hours';
   update public.nhat_ky_tien set luc = now() - interval '3 hours';
   update public.don_nghi set duyet_luc = now() - interval '3 hours' where duyet_luc is not null;
+  perform set_config('app.cho_sua_nhat_ky', '', true);
 end $$;
 create function pg_temp.chan(p_sql text, p_doan text) returns boolean language plpgsql as $$
 begin execute p_sql; return false;

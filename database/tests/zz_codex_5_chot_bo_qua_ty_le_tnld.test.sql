@@ -25,8 +25,10 @@ create function pg_temp.ph(p_thang date, p_nv uuid) returns jsonb language sql a
 $$;
 create function pg_temp.cu() returns void language plpgsql as $$
 begin
+  perform set_config('app.cho_sua_nhat_ky', '1', true);   -- 359: dựng dữ liệu thử (giao dịch rollback) cần sửa nhật ký
   update public.nhat_ky set luc = now() - interval '3 hours';
   update public.nhat_ky_tien set luc = now() - interval '3 hours';
+  perform set_config('app.cho_sua_nhat_ky', '', true);
 end $$;
 
 -- 01 QT quản trị công ty (vào 01/11/2026) · 02 NS nhân sự (vào 01/11/2026) · 03 X nhân viên (vào 2020)
