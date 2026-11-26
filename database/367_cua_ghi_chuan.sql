@@ -191,6 +191,7 @@ declare
   v_thang date := date_trunc('month', p_thang)::date; v_cuoi date; v_cc numeric; v_id uuid; v_nv uuid; k public.ky_luong;
   v_cu jsonb; v_truoc int; v_sau int;
 begin
+  p_lay_lai_ho_so := coalesce(p_lay_lai_ho_so, false);   -- 350 (C3): NULL = false, không lách được cổng quyền / nhật ký TINH_LAI_HO_SO
   if not public.co_quyen(p_cong_ty, 'luong.tinh') then raise exception 'Không có quyền tính lương' using errcode = '42501'; end if;
   if v_thang is null then raise exception 'Thiếu tháng tính lương' using errcode = 'P0001', hint = 'KHONG_HOP_LE'; end if;
   -- K7: hai lần tính cùng kỳ chạy lần lượt, kể cả khi kỳ chưa có dòng
@@ -290,11 +291,11 @@ begin
   return public.yeu_cau_xong(p_request_id, jsonb_build_object('id', p_id, 'version', v_sau, 'trang_thai', k.trang_thai));
 end $$;
 
--- Chốt kỳ. Thân = bản 050 (tách nhiệm + kiểm nguồn đổi) + khuôn K7. p_version = version kỳ.
+-- Chốt kỳ. Thân = bản 050 (tách nhiệm + kiểm nguồn đổi) + các khối 350 (C4, C5, C6, T-473 3, N3: chép từ 350_sua_luong_codex) + khuôn K7. p_version = version kỳ.
 create function public.chot_ky_luong(p_request_id uuid, p_ky uuid, p_version int) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  k public.ky_luong; v_toi uuid := public.toi_hoac_chan(); v_cuoi date; v_tu timestamptz; v_cu jsonb; v_sau int;
+  k public.ky_luong; v_toi uuid := public.toi_hoac_chan(); v_cuoi date; v_cu jsonb; v_sau int;
 begin
   select * into k from public.ky_luong where id = p_ky for update;
   if not found or not public.co_quyen(k.cong_ty_id, 'luong.tinh') then
@@ -312,14 +313,18 @@ begin
     if exists (select 1 from public.phieu_luong where ky_luong_id = p_ky and nhan_vien_id = v_toi) then
       raise exception 'Không tự chốt kỳ có phiếu lương của chính mình' using errcode = '42501';
     end if;
-    -- cửa sổ: từ lúc chốt kỳ liền trước của công ty (không có thì đầu tháng trước kỳ); KHÔNG đặt lại khi mở chốt
-    v_tu := coalesce(
-      (select coalesce(x.chot_luc, x.lan_chot_dau_luc) from public.ky_luong x
-       where x.cong_ty_id = k.cong_ty_id and x.thang = (k.thang - interval '1 month')::date),
-      (k.thang - interval '1 month')::timestamptz);
+    -- 350 (C6): mốc tính THEO TỪNG NGƯỜI có phiếu = lần chốt gần nhất, do người KHÁC, của một kỳ trước (cùng công ty) mà người đó có phiếu;
+    -- chưa có lần nào thì xét toàn bộ lịch sử. (050 lấy chot_luc của kỳ liền trước: người sửa tự chốt kỳ trước không có phiếu của người
+    -- bị sửa là dời được mốc qua lần sửa.) Mở chốt không đặt lại mốc: lần chốt lấy từ nhật ký CHOT, không phải ky_luong.chot_luc.
     if exists (select 1 from public.nhat_ky_tien t
-               where t.nguoi_nv = v_toi and t.luc >= v_tu
-                 and t.nhan_vien_id in (select nhan_vien_id from public.phieu_luong where ky_luong_id = p_ky)) then
+               where t.nguoi_nv = v_toi
+                 and t.nhan_vien_id in (select nhan_vien_id from public.phieu_luong where ky_luong_id = p_ky)
+                 and t.luc > coalesce(   -- lần sửa PHẢI sau lần chốt của người khác mới tính; bằng nhau chỉ xảy ra khi cùng một giao dịch (now() không đổi)
+                   (select max(n.luc) from public.nhat_ky n join public.ky_luong x on x.id::text = n.ban_ghi_id
+                    where n.bang = 'ky_luong' and n.hanh_dong = 'CHOT' and x.cong_ty_id = k.cong_ty_id and x.thang < k.thang
+                      and n.nguoi is distinct from auth.uid()
+                      and exists (select 1 from public.phieu_luong pl where pl.ky_luong_id = x.id and pl.nhan_vien_id = t.nhan_vien_id)),
+                   '-infinity'::timestamptz)) then
       raise exception 'Người chốt phải khác người đã sửa lương / phiếu trong kỳ' using errcode = '42501';
     end if;
   end if;
@@ -328,11 +333,41 @@ begin
   if exists (select 1 from public.don_nghi d
              where d.cong_ty_id = k.cong_ty_id and d.tu_ngay <= v_cuoi and d.den_ngay >= k.thang
                and ((d.trang_thai = 'da_duyet' and d.duyet_luc > k.tinh_luc) or d.huy_luc > k.tinh_luc))
+     -- 350 (N3): công chuẩn đã lưu của kỳ lệch lịch hiện tại (đổi lịch theo đường không ghi nhật ký, hoặc kỳ mở lúc áp 050) → phải Tính lại cả kỳ
+     or k.cong_chuan is distinct from public.cong_trong_khoang(k.cong_ty_id, k.thang, v_cuoi, false)
      or exists (select 1 from public.nhat_ky_tien t
                 where t.luc > k.tinh_luc and t.bang <> 'phieu_luong'
-                  and t.nhan_vien_id in (select nhan_vien_id from public.phieu_luong where ky_luong_id = p_ky))
+                  and (t.nhan_vien_id in (select nhan_vien_id from public.phieu_luong where ky_luong_id = p_ky)
+                       -- 350 (C4): cả người có vị trí ở công ty trong tháng nhưng chưa có phiếu (vd. ngày vào nhập nhầm sau cuối tháng, sửa lại sau lần Tính)
+                       or t.nhan_vien_id in (select tv.nhan_vien_id from public.thanh_vien tv where tv.cong_ty_id = k.cong_ty_id
+                                             and tv.tu_ngay <= v_cuoi and (tv.den_ngay is null or tv.den_ngay >= k.thang))))
+     -- 350 (C4): tập người đủ điều kiện nhận lương (cùng điều kiện với tinh_ky_luong) khác tập phiếu → phải Tính lại
+     or exists (select 1 from public.thanh_vien tv join public.nhan_vien n on n.id = tv.nhan_vien_id
+                where tv.cong_ty_id = k.cong_ty_id and tv.tu_ngay <= v_cuoi and (tv.den_ngay is null or tv.den_ngay >= k.thang)
+                  and n.ngay_vao <= v_cuoi and (n.ngay_nghi is null or n.ngay_nghi >= k.thang)
+                  and not exists (select 1 from public.phieu_luong pl where pl.ky_luong_id = p_ky and pl.nhan_vien_id = tv.nhan_vien_id))
+     or exists (select 1 from public.phieu_luong pl where pl.ky_luong_id = p_ky and not exists (
+                  select 1 from public.thanh_vien tv join public.nhan_vien n on n.id = tv.nhan_vien_id
+                  where tv.nhan_vien_id = pl.nhan_vien_id and tv.cong_ty_id = k.cong_ty_id and tv.tu_ngay <= v_cuoi
+                    and (tv.den_ngay is null or tv.den_ngay >= k.thang) and n.ngay_vao <= v_cuoi and (n.ngay_nghi is null or n.ngay_nghi >= k.thang)))
      or exists (select 1 from public.nhat_ky nk
-                where nk.bang = 'thanh_vien' and nk.cong_ty_id = k.cong_ty_id and nk.luc > k.tinh_luc) then
+                where nk.luc > k.tinh_luc
+                  and (-- 050: vị trí thanh_vien của công ty
+                       (nk.bang = 'thanh_vien' and nk.cong_ty_id = k.cong_ty_id)
+                       -- 350 (T-473 3): vị trí ở công ty KHÁC cùng HST của người có dòng ở công ty này (chuỗi chuyển công ty: v_chuyen_di / v_chuyen_den)
+                    or (nk.bang = 'thanh_vien' and nk.he_sinh_thai_id = (select c.he_sinh_thai_id from public.cong_ty c where c.id = k.cong_ty_id)
+                        and nk.nhan_vien_id in (select tv.nhan_vien_id from public.thanh_vien tv where tv.cong_ty_id = k.cong_ty_id
+                                                and tv.tu_ngay <= v_cuoi and (tv.den_ngay is null or tv.den_ngay >= k.thang)))
+                       -- 350 (C5): cấu hình tiền của công ty dùng khi tính: tỷ lệ TNLĐ, vùng lương (công ty và khu vực)
+                    or (nk.bang = 'cong_ty' and nk.cong_ty_id = k.cong_ty_id and nk.hanh_dong = 'UPDATE'
+                        and ((nk.truoc -> 'ty_le_tnld') is distinct from (nk.sau -> 'ty_le_tnld')
+                          or (nk.truoc -> 'vung_luong') is distinct from (nk.sau -> 'vung_luong')))
+                    or (nk.bang = 'khu_vuc' and nk.cong_ty_id = k.cong_ty_id and nk.hanh_dong = 'UPDATE'
+                        and (nk.truoc -> 'vung_luong') is distinct from (nk.sau -> 'vung_luong'))
+                       -- 350 (T-473 3): lịch làm việc; ngày lễ nằm trong tháng của kỳ
+                    or (nk.bang = 'lich_lam_viec' and nk.cong_ty_id = k.cong_ty_id)
+                    or (nk.bang = 'ngay_le' and nk.cong_ty_id = k.cong_ty_id
+                        and (coalesce(nk.sau, nk.truoc) ->> 'ngay')::date between k.thang and v_cuoi))) then
     if k.lan_chot_dau_luc is not null then
       raise exception 'Dữ liệu đã đổi sau lần tính (%) — kỳ này đã từng chốt nên Tính giữ số cũ; quản trị hệ sinh thái tính lại có lấy hồ sơ mới nếu cần',
         to_char(k.tinh_luc at time zone 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY HH24:MI');

@@ -12,6 +12,21 @@
 -- Trong một giao dịch now() không đổi → như 050_chot_ky_kiem_nguon: lùi nhật ký dựng sẵn 3 giờ, lùi tinh_luc 1 giờ để phân biệt trước / sau Tính.
 begin;
 
+-- 367 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
+-- mỗi lần gọi một request_id mới, version = bản hiện tại (đọc bỏ qua RLS). Luật cũ được kiểm y như trước. (T-454: chép từ 050_chot_ky_kiem_nguon cho test 350 / zz_codex_*; chỉ đổi cách gọi, không đổi điều kiện kiểm.)
+create function pg_temp.k7_vk(p_ky uuid) returns int language sql security definer as $k7$ select version from public.ky_luong where id = p_ky $k7$;
+create function pg_temp.k7_vkt(p_ct uuid, p_thang date) returns int language sql security definer as $k7$
+  select version from public.ky_luong where cong_ty_id = p_ct and thang = date_trunc('month', p_thang)::date $k7$;
+create function pg_temp.k7_vp(p_id uuid) returns int language sql security definer as $k7$ select version from public.phieu_luong where id = p_id $k7$;
+create function pg_temp.tinh_ky_luong(p_ct uuid, p_thang date, p_lay boolean default false) returns uuid language sql as $k7$
+  select (public.tinh_ky_luong(gen_random_uuid(), p_ct, p_thang, pg_temp.k7_vkt(p_ct, p_thang), p_lay) ->> 'id')::uuid $k7$;
+create function pg_temp.sua_phieu_luong(p_id uuid, p_du jsonb) returns void language plpgsql as $k7$
+begin perform public.sua_phieu_luong(gen_random_uuid(), p_id, pg_temp.k7_vp(p_id), p_du); end $k7$;
+create function pg_temp.chot_ky_luong(p_ky uuid) returns void language plpgsql as $k7$
+begin perform public.chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky)); end $k7$;
+create function pg_temp.mo_chot_ky_luong(p_ky uuid, p_ly_do text) returns void language plpgsql as $k7$
+begin perform public.mo_chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky), p_ly_do); end $k7$;
+
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true),
          set_config('role', 'authenticated', true);
@@ -52,7 +67,7 @@ insert into public.nhan_vien_rieng_tu (nhan_vien_id, luong, muc_dong_bhxh) value
 select pg_temp.cu();
 select pg_temp.la('00000000-0000-0000-0000-0000000c5d02');
 do $$ declare p jsonb; begin
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-0000000c5d01', '2026-10-01');
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-0000000c5d01', '2026-10-01');
   p := pg_temp.ph('2026-10-01', '20000000-0000-0000-0000-0000000c5d03');
   assert (p ->> 'bh_dn')::numeric = 4300000, 'tiền đề: Tính với TNLĐ 0,5% phải ra BH DN 4.300.000, có ' || (p ->> 'bh_dn');
   assert pg_temp.ph('2026-10-01', '20000000-0000-0000-0000-0000000c5d01') is null
@@ -74,7 +89,7 @@ reset role;
 -- Đối chứng: Tính kỳ khác (09/2026) sau khi đổi tỷ lệ → 4.260.000 (xác nhận số đúng khi tính lại)
 select pg_temp.la('00000000-0000-0000-0000-0000000c5d02');
 do $$ declare p jsonb; begin
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-0000000c5d01', '2026-09-01');
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-0000000c5d01', '2026-09-01');
   p := pg_temp.ph('2026-09-01', '20000000-0000-0000-0000-0000000c5d03');
   assert (p ->> 'bh_dn')::numeric = 4260000, 'đối chứng: Tính với TNLĐ 0,3% phải ra BH DN 4.260.000, có ' || (p ->> 'bh_dn');
 end $$;
@@ -84,7 +99,7 @@ reset role;
 select pg_temp.la('00000000-0000-0000-0000-0000000c5d01');
 do $$ declare v_chot boolean := false; v_loi text; v_bh numeric; v_tt text; begin
   begin
-    perform public.chot_ky_luong(pg_temp.ky('2026-10-01'));
+    perform pg_temp.chot_ky_luong(pg_temp.ky('2026-10-01'));
     v_chot := true;
   exception when raise_exception then v_loi := sqlerrm;
   end;

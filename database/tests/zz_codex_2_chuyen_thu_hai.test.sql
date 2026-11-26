@@ -9,6 +9,21 @@
 -- 05 BIẾN THỂ không phụ thuộc Chủ nhật: A → 04/11, nghỉ không lương được duyệt 02–04/11 ở A (3 ngày < 14), B từ 05/11
 begin;
 
+-- 367 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
+-- mỗi lần gọi một request_id mới, version = bản hiện tại (đọc bỏ qua RLS). Luật cũ được kiểm y như trước. (T-454: chép từ 050_chot_ky_kiem_nguon cho test 350 / zz_codex_*; chỉ đổi cách gọi, không đổi điều kiện kiểm.)
+create function pg_temp.k7_vk(p_ky uuid) returns int language sql security definer as $k7$ select version from public.ky_luong where id = p_ky $k7$;
+create function pg_temp.k7_vkt(p_ct uuid, p_thang date) returns int language sql security definer as $k7$
+  select version from public.ky_luong where cong_ty_id = p_ct and thang = date_trunc('month', p_thang)::date $k7$;
+create function pg_temp.k7_vp(p_id uuid) returns int language sql security definer as $k7$ select version from public.phieu_luong where id = p_id $k7$;
+create function pg_temp.tinh_ky_luong(p_ct uuid, p_thang date, p_lay boolean default false) returns uuid language sql as $k7$
+  select (public.tinh_ky_luong(gen_random_uuid(), p_ct, p_thang, pg_temp.k7_vkt(p_ct, p_thang), p_lay) ->> 'id')::uuid $k7$;
+create function pg_temp.sua_phieu_luong(p_id uuid, p_du jsonb) returns void language plpgsql as $k7$
+begin perform public.sua_phieu_luong(gen_random_uuid(), p_id, pg_temp.k7_vp(p_id), p_du); end $k7$;
+create function pg_temp.chot_ky_luong(p_ky uuid) returns void language plpgsql as $k7$
+begin perform public.chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky)); end $k7$;
+create function pg_temp.mo_chot_ky_luong(p_ky uuid, p_ly_do text) returns void language plpgsql as $k7$
+begin perform public.mo_chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky), p_ly_do); end $k7$;
+
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true),
          set_config('role', 'authenticated', true);
@@ -78,8 +93,8 @@ declare
   a constant uuid := '10000000-0000-0000-0000-0000000c2001'; b constant uuid := '10000000-0000-0000-0000-0000000c2002';
   t1a jsonb; t1b jsonb; t2a jsonb; t2b jsonb; t4a jsonb; t4b jsonb; t5a jsonb; t5b jsonb; v_tom text;
 begin
-  perform public.tinh_ky_luong(a, '2026-11-01');
-  perform public.tinh_ky_luong(b, '2026-11-01');
+  perform pg_temp.tinh_ky_luong(a, '2026-11-01');
+  perform pg_temp.tinh_ky_luong(b, '2026-11-01');
   t1a := pg_temp.ph(a, '20000000-0000-0000-0000-0000000c2002'); t1b := pg_temp.ph(b, '20000000-0000-0000-0000-0000000c2002');
   t2a := pg_temp.ph(a, '20000000-0000-0000-0000-0000000c2003'); t2b := pg_temp.ph(b, '20000000-0000-0000-0000-0000000c2003');
   t4a := pg_temp.ph(a, '20000000-0000-0000-0000-0000000c2004'); t4b := pg_temp.ph(b, '20000000-0000-0000-0000-0000000c2004');

@@ -10,6 +10,21 @@
 -- Kỳ vọng ĐÚNG theo luật: bh_nld = bh_dn = kpcd = 0 cho cả E và G. Test ĐỎ trên adbfb16 = lỗi có thật. ROLLBACK.
 begin;
 
+-- 367 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
+-- mỗi lần gọi một request_id mới, version = bản hiện tại (đọc bỏ qua RLS). Luật cũ được kiểm y như trước. (T-454: chép từ 050_chot_ky_kiem_nguon cho test 350 / zz_codex_*; chỉ đổi cách gọi, không đổi điều kiện kiểm.)
+create function pg_temp.k7_vk(p_ky uuid) returns int language sql security definer as $k7$ select version from public.ky_luong where id = p_ky $k7$;
+create function pg_temp.k7_vkt(p_ct uuid, p_thang date) returns int language sql security definer as $k7$
+  select version from public.ky_luong where cong_ty_id = p_ct and thang = date_trunc('month', p_thang)::date $k7$;
+create function pg_temp.k7_vp(p_id uuid) returns int language sql security definer as $k7$ select version from public.phieu_luong where id = p_id $k7$;
+create function pg_temp.tinh_ky_luong(p_ct uuid, p_thang date, p_lay boolean default false) returns uuid language sql as $k7$
+  select (public.tinh_ky_luong(gen_random_uuid(), p_ct, p_thang, pg_temp.k7_vkt(p_ct, p_thang), p_lay) ->> 'id')::uuid $k7$;
+create function pg_temp.sua_phieu_luong(p_id uuid, p_du jsonb) returns void language plpgsql as $k7$
+begin perform public.sua_phieu_luong(gen_random_uuid(), p_id, pg_temp.k7_vp(p_id), p_du); end $k7$;
+create function pg_temp.chot_ky_luong(p_ky uuid) returns void language plpgsql as $k7$
+begin perform public.chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky)); end $k7$;
+create function pg_temp.mo_chot_ky_luong(p_ky uuid, p_ly_do text) returns void language plpgsql as $k7$
+begin perform public.mo_chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky), p_ly_do); end $k7$;
+
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true),
          set_config('role', 'authenticated', true);
@@ -71,8 +86,8 @@ select pg_temp.la('00000000-0000-0000-0000-0000c0de0101');
 select public.duyet_don_nghi(d.id, true, null) from public.don_nghi d
 where d.nhan_vien_id in ('20000000-0000-0000-0000-0000c0de0102', '20000000-0000-0000-0000-0000c0de0103', '20000000-0000-0000-0000-0000c0de0104')
   and d.trang_thai = 'cho_duyet';
-select public.tinh_ky_luong('10000000-0000-0000-0000-0000c0de0101', '2026-10-01');
-select public.tinh_ky_luong('10000000-0000-0000-0000-0000c0de0102', '2026-10-01');
+select pg_temp.tinh_ky_luong('10000000-0000-0000-0000-0000c0de0101', '2026-10-01');
+select pg_temp.tinh_ky_luong('10000000-0000-0000-0000-0000c0de0102', '2026-10-01');
 
 do $$ declare pe jsonb; pg jsonb; pf jsonb;
   x constant uuid := '10000000-0000-0000-0000-0000c0de0101'; y constant uuid := '10000000-0000-0000-0000-0000c0de0102'; begin
