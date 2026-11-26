@@ -116,7 +116,7 @@ const diem = (r, a) => [r * Math.cos(a * Math.PI / 180), r * Math.sin(a * Math.P
 /** Múi quạt (vành khuyên) từ góc a0 xuống a1 (độ, trục y hướng xuống nên góc dương là phía dưới). */
 const mui = (r, R, a0, a1) => `M${diem(R, a0)} A${R} ${R} 0 0 0 ${diem(R, a1)} L${diem(r, a1)} A${r} ${r} 0 0 1 ${diem(r, a0)} Z`;
 
-/** Nút "Thao tác" gom các thao tác của thẻ: rê chuột (hoặc bấm / Tab tới) thì xoè thành hình quạt phía dưới,
+/** Nút "Thao tác" gom các thao tác của thẻ: rê chuột (hoặc bấm / Tab tới) thì xoè thành hình quạt góc phần tư, tâm ở nút,
  *  mỗi thao tác một múi có khung trắng ngăn cách và màu riêng (MAU_QUAT). nut: [{ k, ten, Icon, bam, kieu?, goiY }]. Esc / rời chuột thì thu lại. */
 function MenuTron({ nut, tat }) {
   const [mo, setMo] = useState(false);
@@ -125,21 +125,28 @@ function MenuTron({ nut, tat }) {
   const ra = () => { clearTimeout(hen.current); hen.current = setTimeout(() => setMo(false), 220); };
   useEffect(() => () => clearTimeout(hen.current), []);
   const n = nut.length;
-  const R = n > 5 ? 205 : 175; const r = 78; const P = 12;   // bán kính ngoài / trong của quạt, lề quanh hình
-  // nút nằm sát mép phải: dịch quạt sang trái cho trọn trong màn hình (và không sinh thanh cuộn ngang)
+  const P = 14; const rad = Math.PI / 180;
+  // bên nào của nút còn nhiều chỗ thì quạt mở về bên đó (đo lại khi mở / đổi cỡ cửa sổ)
   const goc = useRef(null);
-  const [lech, setLech] = useState(0);
+  const [veTrai, setVeTrai] = useState(true);
   useLayoutEffect(() => {
     const do_ = () => {
       const b = goc.current?.getBoundingClientRect(); if (!b) return;
-      const tam = b.left + b.width / 2; const phai = window.innerWidth - 8 - (tam + R + P); const trai = 8 - (tam - R - P);
-      setLech(phai < 0 ? Math.max(phai, trai) : Math.max(trai, 0));
+      const tam = b.left + b.width / 2; setVeTrai(tam >= window.innerWidth - tam);
     };
     do_(); window.addEventListener('resize', do_);
     return () => window.removeEventListener('resize', do_);
-  }, [R, mo]);
+  }, [mo]);
   if (!n) return null;
-  const DAU = 170; const CUOI = 10; const buoc = (DAU - CUOI) / n;   // quạt từ trái (170°) qua dưới tới phải (10°), né hai bên nút
+  // quạt góc phần tư, tâm đúng ở nút: mở xuống-trái (166° → 88°) hoặc xuống-phải (92° → 14°).
+  // ≤ 4 thao tác: một vòng; nhiều hơn: hai vòng (trong / ngoài) để mỗi múi vẫn đủ rộng cho biểu tượng + chữ.
+  const [A0, A1] = veTrai ? [166, 88] : [92, 14];
+  const ngoaiN = n > 4 ? n - Math.floor(n / 2) : n;
+  const vong = n > 4 ? [{ tu: 0, so: n - ngoaiN, r: 84, R: 172 }, { tu: n - ngoaiN, so: ngoaiN, r: 178, R: 266 }] : [{ tu: 0, so: n, r: 84, R: 232 }];
+  const Rmax = vong.at(-1).R; const ngoai = Rmax + 8;   // mép khung ngoài
+  const xs = [A0, A1].map((g) => ngoai * Math.cos(g * rad));
+  const xMin = Math.min(...xs, 0) - P; const xMax = Math.max(...xs, 0) + P; const cao = ngoai + P;
+  const muiCua = (i) => { const v = vong.find((x) => i >= x.tu && i < x.tu + x.so); const buoc = (A0 - A1) / v.so; const a0 = A0 - (i - v.tu) * buoc; return { ...v, a0, a1: a0 - buoc, buoc }; };
   const bam = (x) => { setMo(false); x.bam(); };
   return (
     <div ref={goc} className="relative z-30 shrink-0" onMouseEnter={vao} onMouseLeave={ra}
@@ -152,17 +159,17 @@ function MenuTron({ nut, tat }) {
           {mo ? <Plus className="size-4" aria-hidden /> : <LayoutGrid className="size-3.5" aria-hidden />}</span>
         Thao tác<span className="so rounded-full bg-white/20 px-1.5 text-[11px]">{n}</span>
       </button>
-      <svg role="menu" aria-label="Thao tác thẻ" viewBox={`${-R - P} ${-P} ${2 * (R + P)} ${R + 2 * P}`} width={2 * (R + P)} height={R + 2 * P}
+      <svg role="menu" aria-label="Thao tác thẻ" viewBox={`${xMin} ${-P} ${xMax - xMin} ${cao + P}`} width={xMax - xMin} height={cao + P}
         className="absolute left-1/2 top-1/2 drop-shadow-[0_18px_30px_rgba(15,23,42,.28)] transition duration-300 ease-out"
-        style={{ transform: `translate(${-(R + P) + lech}px, ${-P}px) scale(${mo ? 1 : 0.55})`, transformOrigin: `${R + P - lech}px ${P}px`, opacity: mo ? 1 : 0,
+        style={{ transform: `translate(${xMin}px, ${-P}px) scale(${mo ? 1 : 0.55})`, transformOrigin: `${-xMin}px ${P}px`, opacity: mo ? 1 : 0,
           pointerEvents: mo ? 'auto' : 'none', visibility: mo ? 'visible' : 'hidden', transitionProperty: 'transform, opacity, visibility' }}>
         {/* khung ngoài: một vành trắng viền xám ôm cả quạt */}
-        <path d={mui(r - 8, R + 8, DAU + 1.5, CUOI - 1.5)} className="fill-white stroke-slate-200" strokeWidth="1.5" />
+        <path d={mui(84 - 8, ngoai, A0 + 1.5, A1 - 1.5)} className="fill-white stroke-slate-200" strokeWidth="1.5" />
         {nut.map((x, i) => {
-          const a0 = DAU - i * buoc; const a1 = a0 - buoc; const giua = (a0 + a1) / 2; const rg = (r + R) / 2;
+          const { r, R, a0, a1, buoc } = muiCua(i); const giua = (a0 + a1) / 2; const rg = (r + R) / 2;
           const [cx, cy] = [rg * Math.cos(giua * Math.PI / 180), rg * Math.sin(giua * Math.PI / 180)];
           const [nen, chu] = MAU_QUAT[MAU_THEO_NUT[x.k] || (x.kieu === 'do' ? 'hong' : 'xanh')];
-          const rong = Math.min(86, (buoc * Math.PI / 180) * rg + 8);   // bề ngang chỗ đặt chữ theo cung giữa múi
+          const rong = Math.min(96, (buoc * rad) * rg - 4);   // gọn trong cung giữa múi, chữ dài tự xuống dòng   // bề ngang chỗ đặt chữ theo cung giữa múi
           return (
             <g key={x.k} role="menuitem" tabIndex={mo && !tat ? 0 : -1} aria-label={x.ten} aria-disabled={tat || undefined}
               onClick={() => !tat && bam(x)} onKeyDown={(e) => { if (!tat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); bam(x); } }}
@@ -170,11 +177,11 @@ function MenuTron({ nut, tat }) {
               <title>{x.goiY || x.ten}</title>
               <path d={mui(r, R, a0, a1)} strokeWidth="3" strokeLinejoin="round"
                 className={clsx('stroke-white transition-colors group-focus-visible/nan:stroke-accent-600', nen)} />
-              <foreignObject x={cx - rong / 2} y={cy - 30} width={rong} height={60} className="pointer-events-none">
+              <foreignObject x={cx - rong / 2} y={cy - 33} width={rong} height={66} className="pointer-events-none">
                 <div className="flex h-full flex-col items-center justify-center gap-1 text-center">
                   <span className={clsx('flex size-7 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-black/5 transition-transform group-hover/nan:scale-110', chu)}>
                     <x.Icon className="size-4" aria-hidden /></span>
-                  <span className="line-clamp-2 text-[11px] font-semibold leading-tight text-slate-700">{x.ten}</span>
+                  <span className="line-clamp-2 w-full break-words text-[11px] font-semibold leading-tight text-slate-700">{x.ten}</span>
                 </div>
               </foreignObject>
             </g>

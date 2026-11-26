@@ -244,9 +244,9 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
         onDragLeave={() => setThaTep(false)}
         onDrop={(e) => { if (coTep(e)) { e.preventDefault(); setThaTep(false); if (duocSua) taiNhanh([...e.dataTransfer.files]); } else keo?.tha?.(e); }}
         onDragEnd={keo?.xong}>
-        {keo && <GripVertical className="mt-0.5 size-4 shrink-0 cursor-grab text-slate-400" aria-hidden />}
+        {keo && <GripVertical className="mt-2 size-4 shrink-0 cursor-grab text-slate-400" aria-hidden />}
         <input type="checkbox" checked={v.xong} disabled={!duocSua} onChange={(e) => luu(v, { xong: e.target.checked })}
-          className="mt-0.5 size-4 shrink-0 accent-accent-600" aria-label={`Đánh dấu xong: ${v.tieu_de}`} />
+          className="mt-2 size-4 shrink-0 accent-accent-600" aria-label={`Đánh dấu xong: ${v.tieu_de}`} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1">
             <button onClick={doiMo} className="flex min-w-0 flex-1 items-center gap-2 text-left" aria-expanded={mo}>
