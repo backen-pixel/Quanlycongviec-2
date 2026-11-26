@@ -4,7 +4,7 @@
  *  checklist có người làm + ghi chú, khôi phục checklist theo mẫu, kéo thả / Lên-Xuống sắp xếp trong nhóm giai đoạn, việc chờ lượt (bộ tuần tự). */
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, ArrowDown, ArrowUp, Check, CheckCheck, ChevronDown, CopyPlus, Download, FileText, Flag, GripVertical, ListChecks, Loader2, Pencil, Plus,
+import { AlertTriangle, ArrowDown, ArrowUp, Check, CheckCheck, ChevronDown, CopyPlus, Download, FileText, Flag, GripVertical, ListChecks, Loader2, NotebookPen, Paperclip, Pencil, Plus,
   RotateCcw, Settings2, Trash2, Upload, Users, X } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
@@ -179,6 +179,18 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
   const [muc, setMuc] = useState('');
   const [suaHan, setSuaHan] = useState(false);
   const nhanDan = useRef(null);
+  // tải tệp ngay trên dòng (nút kẹp giấy hoặc kéo tệp thả vào dòng) — không cần mở việc
+  const oTep = useRef(null);
+  const [dangTep, setDangTep] = useState(false);
+  const [loiTep, setLoiTep] = useState('');
+  const [thaTep, setThaTep] = useState(false);
+  const taiNhanh = async (files) => {
+    if (!files.length || dangTep) return;
+    setDangTep(true); setLoiTep('');
+    for (const f of files) { const l = await taiTepThe(id, f, { viec_id: v.id }); if (l) setLoiTep(l); }
+    setDangTep(false); taiLai();
+  };
+  const coTep = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
   const qua = quaHan(v);
   const xongMuc = v.checklist.filter((m) => m.xong).length;
   const datCl = (cl) => luu(v, { checklist: cl });
@@ -196,15 +208,45 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
   );
   return (
     <li className={clsx('py-2', keo?.dangKeo && 'opacity-50')}>
-      <div className="flex items-start gap-2" draggable={!!keo} onDragStart={keo?.batDau} onDragOver={keo?.qua} onDrop={keo?.tha} onDragEnd={keo?.xong}>
+      <div className={clsx('group/viec flex items-start gap-2 rounded-lg', thaTep && 'bg-accent-50 ring-2 ring-accent-600/40')} draggable={!!keo} onDragStart={keo?.batDau}
+        onDragOver={(e) => { if (coTep(e)) { if (duocSua) { e.preventDefault(); setThaTep(true); } } else keo?.qua?.(e); }}
+        onDragLeave={() => setThaTep(false)}
+        onDrop={(e) => { if (coTep(e)) { e.preventDefault(); setThaTep(false); if (duocSua) taiNhanh([...e.dataTransfer.files]); } else keo?.tha?.(e); }}
+        onDragEnd={keo?.xong}>
         {keo && <GripVertical className="mt-0.5 size-4 shrink-0 cursor-grab text-slate-400" aria-hidden />}
         <input type="checkbox" checked={v.xong} disabled={!duocSua} onChange={(e) => luu(v, { xong: e.target.checked })}
           className="mt-0.5 size-4 shrink-0 accent-accent-600" aria-label={`Đánh dấu xong: ${v.tieu_de}`} />
         <div className="min-w-0 flex-1">
-          <button onClick={doiMo} className="flex w-full items-center gap-2 text-left" aria-expanded={mo}>
-            <span className={clsx('min-w-0 flex-1 truncate text-[13px] font-medium', v.xong && 'text-slate-500 line-through')}>{v.tieu_de}</span>
-            <ChevronDown className={clsx('size-4 shrink-0 text-slate-400 transition', mo && 'rotate-180')} aria-hidden />
-          </button>
+          <div className="flex items-center gap-1">
+            <button onClick={doiMo} className="flex min-w-0 flex-1 items-center gap-2 text-left" aria-expanded={mo}>
+              <span className={clsx('min-w-0 flex-1 truncate text-[13px] font-medium', v.xong && 'text-slate-500 line-through')}>{v.tieu_de}</span>
+            </button>
+            {/* chức năng của việc, luôn hiện (như dòng nhiệm vụ QLCV1): tệp · checklist · ghi chú kết quả · xoá · mở */}
+            <span className="flex shrink-0 items-center gap-0.5">
+              {duocSua && <input ref={oTep} type="file" multiple hidden onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; taiNhanh(f); }} />}
+              {(duocSua || v.so_tep > 0) && (
+                <button type="button" onClick={() => (duocSua ? oTep.current.click() : doiMo())} disabled={dangTep}
+                  title={duocSua ? `Tải tệp lên việc này${v.so_tep ? ` (đang có ${v.so_tep} tệp)` : ''} — hoặc kéo tệp thả vào dòng` : `${v.so_tep} tệp`}
+                  aria-label={duocSua ? `Tải tệp lên việc ${v.tieu_de}` : `${v.so_tep} tệp của việc ${v.tieu_de}`}
+                  className={clsx('flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold transition hover:bg-accent-50 hover:text-accent-700', v.so_tep ? 'text-accent-700' : 'text-slate-500')}>
+                  {dangTep ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Paperclip className="size-4" aria-hidden />}
+                  {v.so_tep > 0 ? <span className="so">{v.so_tep} tệp</span> : duocSua && <span className="max-sm:hidden">Tải tệp</span>}</button>)}
+              <button type="button" onClick={doiMo} title={v.checklist.length ? `Checklist ${xongMuc}/${v.checklist.length}` : 'Thêm checklist'}
+                aria-label={`Checklist của việc ${v.tieu_de}`}
+                className={clsx('flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold transition hover:bg-accent-50 hover:text-accent-700',
+                  v.checklist.length ? (xongMuc === v.checklist.length ? 'text-emerald-600' : 'text-accent-700') : 'text-slate-500')}>
+                <ListChecks className="size-4" aria-hidden />{v.checklist.length > 0 && <span className="so">{xongMuc}/{v.checklist.length}</span>}</button>
+              <button type="button" onClick={doiMo} title={v.ket_qua ? `Kết quả: ${v.ket_qua}` : 'Ghi chú kết quả'} aria-label={`Ghi chú kết quả việc ${v.tieu_de}`}
+                className={clsx('flex size-8 items-center justify-center rounded-lg transition hover:bg-accent-50 hover:text-accent-700', v.ket_qua ? 'text-accent-700' : 'text-slate-500')}>
+                <NotebookPen className="size-4" aria-hidden /></button>
+              {duocSua && <button type="button" onClick={() => xoa(v)} title="Xoá việc" aria-label={`Xoá việc ${v.tieu_de}`}
+                className="flex size-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 sm:opacity-0 sm:group-hover/viec:opacity-100 sm:focus-visible:opacity-100">
+                <Trash2 className="size-4" aria-hidden /></button>}
+              <button type="button" onClick={doiMo} aria-expanded={mo} aria-label={mo ? 'Thu gọn việc' : 'Mở chi tiết việc'} title={mo ? 'Thu gọn' : 'Chi tiết: người làm, giám sát, hạn, minh chứng…'}
+                className="flex size-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100">
+                <ChevronDown className={clsx('size-4 transition', mo && 'rotate-180')} aria-hidden /></button>
+            </span>
+          </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 empty:hidden">
             {v.uu_tien === 'cao' && !v.xong && <Nhan mau="do"><Flag className="size-3" aria-hidden />Ưu tiên cao</Nhan>}
             {v.chan_chuyen && !v.xong && <span title="Phải xong việc này mới chuyển tiếp / chốt được thẻ"><Nhan mau="vang">Chặn</Nhan></span>}
@@ -225,10 +267,9 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
             </>)}
             {v.nguoi_cung.length > 0 && <span className="flex items-center gap-1" title={`Cùng làm: ${v.nguoi_cung.map((n) => n.ho_ten).join(', ')}`}>
               <Users className="size-3.5" aria-hidden />+{v.nguoi_cung.length}</span>}
-            {v.checklist.length > 0 && <span className="so">Checklist {xongMuc}/{v.checklist.length}</span>}
-            {v.so_tep > 0 && <span className="so">{v.so_tep} tệp</span>}
           </div>
           {!mo && v.mo_ta && <span className="mt-1 block truncate text-xs text-slate-500">{v.mo_ta}</span>}
+          {loiTep && <p className="mt-1 text-xs font-medium text-rose-600" role="alert">{loiTep}</p>}
         </div>
       </div>
       {mo && (

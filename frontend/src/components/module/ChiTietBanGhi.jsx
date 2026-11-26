@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Link } from 'react-router-dom';
-import { AlarmClock, ArrowLeft, ArrowRight, CalendarPlus, Check, Flag, Handshake, History, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Paperclip, Pencil, Plus, Receipt, RotateCcw, ShieldCheck, UserRoundCog, Users, Workflow, X, XCircle } from 'lucide-react';
+import { AlarmClock, ArrowLeft, ArrowRight, CalendarPlus, Check, Flag, LayoutGrid, Handshake, History, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Paperclip, Pencil, Plus, Receipt, RotateCcw, ShieldCheck, UserRoundCog, Users, Workflow, X, XCircle } from 'lucide-react';
 import { DongChay } from '../luong/LanChay';
 import api, { loiCua } from '../../lib/api';
 import { chuCaiDau, gioNgayVN, homNay, ngayCuaLuc, ngayVN } from '../../lib/dinhDang';
@@ -85,6 +85,56 @@ function ThanhTienTrinh({ buoc, hienTai, duoc, chuyen, vao }) {
         );
       })}
     </ol>
+  );
+}
+
+/** Nút tròn gom thao tác của thẻ: rê chuột (hoặc bấm / Tab tới) thì các nút xoè thành vòng cung phía dưới, mỗi nút một vòng tròn có nhãn.
+ *  nut: [{ k, ten, Icon, bam, kieu: 'chinh' | 'do' | undefined, goiY }]. Esc / rời chuột thì thu lại. */
+function MenuTron({ nut, tat }) {
+  const [mo, setMo] = useState(false);
+  const hen = useRef(null);
+  const vao = () => { clearTimeout(hen.current); setMo(true); };
+  const ra = () => { clearTimeout(hen.current); hen.current = setTimeout(() => setMo(false), 220); };
+  useEffect(() => () => clearTimeout(hen.current), []);
+  if (!nut.length) return null;
+  const n = nut.length; const BK = n > 4 ? 112 : 92;   // bán kính vòng nút
+  // góc 165° → 15° (trái → phải, vòng qua phía dưới nút); một nút thì thẳng xuống
+  const goc = (i) => (n === 1 ? 90 : 165 - (150 * i) / (n - 1)) * (Math.PI / 180);
+  return (
+    <div className="relative z-30 shrink-0" onMouseEnter={vao} onMouseLeave={ra}
+      onFocus={vao} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) ra(); }}
+      onKeyDown={(e) => { if (e.key === 'Escape' && mo) { e.stopPropagation(); setMo(false); } }}>
+      <button type="button" onClick={() => setMo(!mo)} aria-expanded={mo} aria-haspopup="menu" disabled={tat}
+        className={clsx('relative z-10 flex h-10 items-center gap-2 rounded-full pl-2.5 pr-4 text-[13px] font-semibold shadow-sm transition',
+          mo ? 'bg-navy-900 text-white' : 'bg-accent-600 text-white hover:bg-accent-700')}>
+        <span className={clsx('flex size-6 items-center justify-center rounded-full bg-white/20 transition-transform duration-300', mo && 'rotate-45')}>
+          {mo ? <Plus className="size-4" aria-hidden /> : <LayoutGrid className="size-3.5" aria-hidden />}</span>
+        Thao tác<span className="so rounded-full bg-white/20 px-1.5 text-[11px]">{n}</span>
+      </button>
+      {/* nền nửa vòng tròn phía dưới nút: giữ vùng rê chuột liền mạch từ nút ra các vòng, không tràn lên mép trên màn hình */}
+      <span aria-hidden className={clsx('absolute left-1/2 -top-2 origin-top -translate-x-1/2 bg-white/90 shadow-[0_20px_50px_-20px_rgba(15,23,42,.45)] ring-1 ring-slate-200 backdrop-blur-sm transition duration-300',
+        mo ? 'scale-100 opacity-100' : 'scale-50 opacity-0')}
+        style={{ width: 2 * BK + 100, height: BK + 80, borderRadius: `28px 28px ${BK + 50}px ${BK + 50}px`, pointerEvents: mo ? 'auto' : 'none' }} />
+      <ul role="menu" aria-label="Thao tác thẻ" className="absolute left-1/2 top-1/2">
+        {nut.map((x, i) => {
+          const dx = Math.cos(goc(i)) * BK; const dy = Math.sin(goc(i)) * BK;
+          return (
+            <li key={x.k} role="none" className="absolute left-0 top-0 transition-[transform,opacity] duration-300 ease-out"
+              style={{ transform: mo ? `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))` : 'translate(-50%, -50%) scale(.3)', opacity: mo ? 1 : 0,
+                transitionDelay: mo ? `${i * 35}ms` : '0ms', pointerEvents: mo ? 'auto' : 'none' }}>
+              <button type="button" role="menuitem" tabIndex={mo ? 0 : -1} onClick={() => { setMo(false); x.bam(); }} title={x.goiY || x.ten} disabled={tat}
+                aria-label={x.ten} className="group/nut relative flex flex-col items-center disabled:opacity-50">
+                <span className={clsx('flex size-12 items-center justify-center rounded-full shadow-md ring-4 ring-white transition group-hover/nut:scale-110 group-focus-visible/nut:scale-110',
+                  x.kieu === 'chinh' ? 'bg-accent-600 text-white' : x.kieu === 'do' ? 'bg-rose-50 text-rose-600 ring-rose-100' : 'bg-white text-slate-700 ring-slate-100 group-hover/nut:text-accent-700')}>
+                  <x.Icon className="size-5" aria-hidden /></span>
+                {/* nhãn hiện khi rê / Tab tới nút: không chiếm chỗ nên các vòng không đè chữ lên nhau */}
+                <span className="pointer-events-none absolute left-1/2 top-full mt-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-navy-900 px-2 py-1 text-[11.5px] font-semibold text-white opacity-0 shadow transition group-hover/nut:opacity-100 group-focus-visible/nut:opacity-100">{x.ten}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
@@ -286,6 +336,19 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
               </p>)}
           </div>
           {dang && <Loader2 className="mt-2 size-5 animate-spin text-accent-600" aria-hidden />}
+          {/* thao tác của thẻ (đầu chi tiết lead / deal QLCV1) gom vào một nút tròn — rê chuột để xoè vòng cung xuống dưới */}
+          {d && 
+                  <MenuTron tat={dang} nut={[
+                    dich && q.chuyen_buoc && { k: 'sang', ten: `Sang ${TEN_PIPELINE[dich.chuyen_sang]}`, Icon: ArrowRight, kieu: 'chinh', bam: () => chuyen(dich),
+                      goiY: `Chuyển sang giai đoạn "${dich.ten}" — thẻ tự sang pipeline ${TEN_PIPELINE[dich.chuyen_sang]}` },
+                    veTruoc && q.chuyen_buoc && { k: 've', ten: `Trả về ${TEN_PIPELINE[plTruoc]}`, Icon: RotateCcw, bam: () => chuyen(veTruoc),
+                      goiY: `Về giai đoạn "${veTruoc.ten}" của ${TEN_PIPELINE[plTruoc]} — phải ghi lý do` },
+                    q.sua && { k: 'giao', ten: 'Đổi phụ trách', Icon: UserRoundCog, bam: () => setHopGiao(true), goiY: 'Chuyển người phụ trách và khu vực của thẻ' },
+                    coHen && { k: 'hen', ten: 'Lịch hẹn', Icon: CalendarPlus, bam: () => { setTab('phat_sinh'); setLanHen((x) => x + 1); },
+                      goiY: 'Tạo lịch hẹn (khảo sát, lắp đặt, gặp khách) gắn với thẻ' },
+                    coChungTu && { k: 'bh', ten: 'Báo giá / đơn', Icon: Receipt, bam: () => setTab('ban_hang'), goiY: 'Báo giá, đơn hàng, hoá đơn của thẻ — tab Bán hàng' },
+                    ...(q.chuyen_buoc ? buocHuy.map((g) => ({ k: g.id, ten: g.ten, Icon: XCircle, kieu: 'do', bam: () => chuyen(g), goiY: `Kết thúc thẻ ở "${g.ten}" — phải ghi lý do` })) : []),
+                  ].filter(Boolean)} />}
           {d && onGhim && <NutGhim ghim={ghim} onClick={() => onGhim(!ghim)} className="mt-0.5 !size-9" />}
           <button onClick={dong} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Đóng"><X className="size-5" /></button>
         </header>
@@ -294,29 +357,6 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden">
           {d && (
             <div className="shrink-0 space-y-3 border-b border-slate-200 bg-white px-5 py-3 sm:px-6">
-              {/* hàng thao tác (đầu chi tiết lead / deal QLCV1): chuyển / trả pipeline, chuyển người phụ trách, lịch hẹn, báo giá · thua / mất bên phải */}
-              <div className="an-thanh-cuon -mx-5 flex items-center gap-2 overflow-x-auto px-5 *:shrink-0 sm:mx-0 sm:flex-wrap sm:px-0">
-                {dich && q.chuyen_buoc && (
-                  <button onClick={() => chuyen(dich)} disabled={dang} className="nut nut-nhan !h-9" title={`Chuyển sang giai đoạn "${dich.ten}" — thẻ tự sang pipeline ${TEN_PIPELINE[dich.chuyen_sang]}`}>
-                    Chuyển sang {TEN_PIPELINE[dich.chuyen_sang]}<ArrowRight className="size-4" aria-hidden /></button>)}
-                {veTruoc && q.chuyen_buoc && (
-                  <button onClick={() => chuyen(veTruoc)} disabled={dang} className="nut nut-phu !h-9" title={`Về giai đoạn "${veTruoc.ten}" của ${TEN_PIPELINE[plTruoc]} — phải ghi lý do`}>
-                    <RotateCcw className="size-4" aria-hidden />Trả về {TEN_PIPELINE[plTruoc]}</button>)}
-                {q.sua && (
-                  <button onClick={() => setHopGiao(true)} disabled={dang} className="nut nut-phu !h-9" title="Đổi người phụ trách và khu vực của thẻ">
-                    <UserRoundCog className="size-4" aria-hidden />Chuyển người phụ trách</button>)}
-                {coHen && (
-                  <button onClick={() => { setTab('phat_sinh'); setLanHen((x) => x + 1); }} className="nut nut-phu !h-9" title="Tạo lịch hẹn (khảo sát, lắp đặt, gặp khách) gắn với thẻ — ở tab Phát sinh">
-                    <CalendarPlus className="size-4" aria-hidden />Tạo lịch hẹn</button>)}
-                {coChungTu && (
-                  <button onClick={() => setTab('ban_hang')} className="nut nut-phu !h-9" title="Báo giá, đơn hàng, hoá đơn của thẻ — tab Bán hàng">
-                    <Receipt className="size-4" aria-hidden />Báo giá / đơn hàng</button>)}
-                <span className="ml-auto flex items-center gap-2">
-                  {q.chuyen_buoc && buocHuy.map((b) => (
-                    <button key={b.id} onClick={() => chuyen(b)} disabled={dang} className="nut !h-9 border border-rose-200 text-rose-600 hover:bg-rose-50" title={`Kết thúc thẻ ở "${b.ten}" — phải ghi lý do`}>
-                      <XCircle className="size-4" aria-hidden />{b.ten}</button>))}
-                </span>
-              </div>
               {/* tiến trình nằm riêng một hàng, rộng hết ngăn; hạn giai đoạn / hạn thẻ ở dòng tiêu đề của nó */}
               <div className="rounded-xl border border-slate-200 px-3 pb-2 pt-3">
                 <div className="mb-2 flex flex-wrap items-center gap-2 px-1">
