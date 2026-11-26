@@ -22,6 +22,24 @@ const laVideo = (t) => (t.loai || '').startsWith('video/');
 const linkTaiVe = (url, ten) => url && `${url}&download=${encodeURIComponent(ten)}`;
 const NUT_TOI = 'flex size-10 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/15';
 
+/** Tải một tệp lên kho của thẻ rồi ghi dòng (them: ghi_chu / nhom / viec_id). Trả câu lỗi, '' khi xong. Dùng chung với tệp minh chứng của việc (240). */
+export async function taiTepThe(id, f, them = {}) {
+  if (f.size > TOI_DA) return `"${f.name}" lớn hơn 20 MB`;
+  const sb = await layClient();
+  const duong = `${id}/${crypto.randomUUID()}/${tenAnToan(f.name)}`;
+  const { error } = await sb.storage.from(KHO).upload(duong, f, { contentType: f.type || 'application/octet-stream', upsert: false });
+  if (error) return /mime|type/i.test(error.message) ? `Không nhận loại tệp "${f.name}"` : `Không tải lên được "${f.name}"`;
+  try { await api.post(`/ban-ghi/${id}/tep`, { duong, ten: f.name, nhom: goiYNhom(f), ...them }); return ''; } catch (e) { return loiCua(e); }
+}
+
+/** Link ký (1 giờ) cho danh sách tệp: { duong: url }. */
+export async function kyLink(ds) {
+  if (!ds.length) return {};
+  const sb = await layClient();
+  const { data: ky } = await sb.storage.from(KHO).createSignedUrls(ds.map((t) => t.duong), 3600);
+  return Object.fromEntries((ky || []).map((x) => [x.path, x.signedUrl]));
+}
+
 /** Xem ảnh / video toàn màn: ← → lướt, Esc đóng. */
 function XemTep({ tep, url, thu, tong, truoc, sau, dong }) {
   useEffect(() => {
@@ -74,11 +92,7 @@ export default function KhoiTep({ id, duocSua }) {
     try {
       const { data } = await api.get(`/ban-ghi/${id}/tep`);
       setDs(data);
-      if (data.length) {
-        const sb = await layClient();
-        const { data: ky } = await sb.storage.from(KHO).createSignedUrls(data.map((t) => t.duong), 3600);
-        setLink(Object.fromEntries((ky || []).map((x) => [x.path, x.signedUrl])));
-      }
+      if (data.length) setLink(await kyLink(data));
     } catch (e) { setDs((x) => x || []); setLoi(loiCua(e)); }
   }
   useEffect(() => { setDs(null); setLoi(''); setLoc(''); setXem(null); tai(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -87,15 +101,11 @@ export default function KhoiTep({ id, duocSua }) {
     if (!files.length) return;
     if (dang) { setLoi('Đang tải tệp khác lên — chờ xong rồi thả / dán lại.'); return; } // nút bị khoá, nhưng dán và kéo thả vẫn tới đây
     setLoi('');
-    const sb = await layClient();
     for (const f of files) {
-      if (f.size > TOI_DA) { setLoi(`"${f.name}" lớn hơn 20 MB`); continue; }
       setDang(f.name);
-      const duong = `${id}/${crypto.randomUUID()}/${tenAnToan(f.name)}`;
-      const { error } = await sb.storage.from(KHO).upload(duong, f, { contentType: f.type || 'application/octet-stream', upsert: false });
-      if (error) { setLoi(/mime|type/i.test(error.message) ? `Không nhận loại tệp "${f.name}"` : `Không tải lên được "${f.name}"`); continue; }
       // đang lọc một nhóm → tệp vào nhóm đó (không biến mất khỏi danh sách đang xem); không thì gợi ý theo loại tệp
-      try { await api.post(`/ban-ghi/${id}/tep`, { duong, ten: f.name, ghi_chu: ghiChu.trim() || null, nhom: loc || goiYNhom(f) }); } catch (e) { setLoi(loiCua(e)); }
+      const l = await taiTepThe(id, f, { ghi_chu: ghiChu.trim() || null, nhom: loc || goiYNhom(f) });
+      if (l) setLoi(l);
     }
     setDang(''); setGhiChu(''); tai();
   }
@@ -105,7 +115,8 @@ export default function KhoiTep({ id, duocSua }) {
     if (!duocSua) return undefined;
     const f = (e) => {
       const tep = [...(e.clipboardData?.files || [])];
-      if (!tep.length || !goc.current?.getClientRects().length || e.target.closest?.('input, textarea, [contenteditable="true"]')) return;
+      // defaultPrevented: việc đang mở (khối Việc) đã nhận tệp dán
+      if (!tep.length || e.defaultPrevented || !goc.current?.getClientRects().length || e.target.closest?.('input, textarea, [contenteditable="true"]')) return;
       e.preventDefault(); taiLen(tep);
     };
     document.addEventListener('paste', f);
@@ -171,6 +182,7 @@ export default function KhoiTep({ id, duocSua }) {
                     : <a href={url} target="_blank" rel="noreferrer" className={lopTen}>{t.ten}</a>}
                   <div className="truncate text-xs text-slate-500">{coTep(Number(t.co))} · {t.nguoi_tao || '—'} · {gioNgayVN(t.tao_luc)}</div>
                   {t.ghi_chu && <div className="truncate text-xs text-slate-600">{t.ghi_chu}</div>}
+                  {t.viec && <div className="mt-0.5 flex min-w-0"><span className="min-w-0 truncate" title={`Minh chứng của việc: ${t.viec}`}><Nhan mau="lam">Việc: {t.viec}</Nhan></span></div>}
                 </div>
                 {/* điện thoại: nhóm xuống dòng riêng, thẳng cột với tên tệp */}
                 <div className="max-sm:order-last max-sm:basis-full max-sm:pl-14">

@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
-import { ListChecks, Loader2, Pencil, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { Flag, ListChecks, ListOrdered, Loader2, Pencil, Plus, Sparkles, Trash2, Users, X } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
 import { useCongTyCoModule } from '../../../lib/module';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import { Cho, DaLuu, useDs } from './TabCaiDat';
 
-const TRONG = { tieu_de: '', mo_ta: '', han_ngay: '', nguoi_lam_id: '', checklist: [], chan_chuyen: false };
+const TRONG = { tieu_de: '', mo_ta: '', han_ngay: '', han_gio: '', nguoi_lam_id: '', nguoi_cung_lam: [], checklist: [], chan_chuyen: false,
+  can_minh_chung: false, uu_tien: 'thuong' };   // 240: giờ hạn, người cùng làm, minh chứng, ưu tiên
+const UU_TIEN = [['thap', 'Thấp'], ['thuong', 'Thường'], ['cao', 'Cao']];
 
 // bộ nhiệm vụ (235, như QLCV1): giai đoạn nhóm lead → bộ Lead; deal + khach → bộ Deal (Khách hàng dùng chung)
 const BO = [['lead', 'Bộ Lead'], ['deal', 'Bộ Deal & Khách hàng']];
@@ -55,13 +57,14 @@ export function TabViecMau({ module, sua, boDau, choDau }) {
   const luu = () => {
     const body = { module_id: module.id, ma_chuan: mo.ma_chuan, tieu_de: mo.tieu_de, mo_ta: mo.mo_ta || null,
       han_ngay: mo.han_ngay === '' || mo.han_ngay === null ? null : Number(mo.han_ngay), nguoi_lam_id: mo.nguoi_lam_id || null, checklist: mo.checklist, chan_chuyen: !!mo.chan_chuyen,
-      ...(mo.bo_id && { bo_id: mo.bo_id }) };
+      han_gio: mo.han_ngay !== '' && mo.han_ngay !== null && mo.han_gio ? mo.han_gio : null, nguoi_cung_lam: mo.nguoi_cung_lam.filter((x) => x !== mo.nguoi_lam_id),
+      can_minh_chung: !!mo.can_minh_chung, uu_tien: mo.uu_tien, ...(mo.bo_id && { bo_id: mo.bo_id }) };
     return goi(() => (mo.id ? api.put(`/cai-dat-module/viec-mau/${mo.id}`, body) : api.post('/cai-dat-module/viec-mau', body)), 'Đã lưu mẫu việc.')
       .then((ok) => ok && setMo(null));
   };
   const dat = (k, v) => setMo((m) => ({ ...m, [k]: v }));
   const luuBo = () => {
-    const body = { module_id: module.id, ten: suaBo.ten, mac_dinh: !!suaBo.mac_dinh, ...(!suaBo.id && { loai: suaBo.loai, cong_ty_id: ct || null, khu_vuc_id: kv || null }) };
+    const body = { module_id: module.id, ten: suaBo.ten, mac_dinh: !!suaBo.mac_dinh, tuan_tu: !!suaBo.tuan_tu, ...(!suaBo.id && { loai: suaBo.loai, cong_ty_id: ct || null, khu_vuc_id: kv || null }) };
     return goi(async () => {
       const r = await (suaBo.id ? api.put(`/cai-dat-module/viec-bo/${suaBo.id}`, body) : api.post('/cai-dat-module/viec-bo', body));
       setBoId(r.data.id);
@@ -129,6 +132,8 @@ export function TabViecMau({ module, sua, boDau, choDau }) {
               {boHt.mac_dinh
                 ? <><Nhan mau="xanh"><Sparkles className="mr-1 inline size-3" aria-hidden />Bộ tự động</Nhan> <span className="text-slate-600">{TU_DONG[loaiHt]}.</span></>
                 : <span className="text-slate-600">Bộ gắn tay — chỉ áp khi người dùng bấm "Gắn thêm bộ" trên thẻ.</span>}
+              {boHt.tuan_tu && <> <Nhan mau="lam"><ListOrdered className="mr-1 inline size-3" aria-hidden />Tuần tự</Nhan>
+                <span className="text-slate-600"> Trong mỗi giai đoạn, xong việc trước mới tính hạn việc sau.</span></>}
             </span>
             {sua && <>
               {!boHt.mac_dinh && <button onClick={() => goi(() => api.put(`/cai-dat-module/viec-bo/${boHt.id}`, { module_id: module.id, ten: boHt.ten, mac_dinh: true }), 'Đã đặt bộ tự động.')}
@@ -158,12 +163,16 @@ export function TabViecMau({ module, sua, boDau, choDau }) {
                     <li key={m.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-3 py-2">
                       <ListChecks className="size-4 shrink-0 text-slate-400" aria-hidden />
                       <span className="min-w-0 flex-1 font-medium">{m.tieu_de}</span>
-                      {m.checklist.length > 0 && <span className="text-[11.5px] text-slate-500">{m.checklist.length} mục</span>}
+                      {m.checklist.length > 0 && <span className="text-xs text-slate-500">{m.checklist.length} mục</span>}
+                      {m.uu_tien === 'cao' && <Nhan mau="do"><Flag className="mr-1 inline size-3" aria-hidden />Ưu tiên cao</Nhan>}
                       {m.chan_chuyen && <Nhan mau="vang">Chặn chuyển</Nhan>}
-                      <Nhan mau="xam">{m.han_ngay === null ? 'Không hạn' : `Hạn +${m.han_ngay} ngày`}</Nhan>
+                      {m.can_minh_chung && <Nhan mau="vang">Cần minh chứng</Nhan>}
+                      <Nhan mau="xam">{m.han_ngay === null ? 'Không hạn' : `Hạn +${m.han_ngay} ngày${m.han_gio ? `, ${m.han_gio.slice(0, 5)}` : ''}`}</Nhan>
                       <Nhan mau={m.nguoi_lam_id ? 'lam' : 'xam'}>{m.nguoi_lam_id ? (ten[m.nguoi_lam_id] || 'Người cụ thể') : 'Người phụ trách'}</Nhan>
+                      {m.nguoi_cung_lam.length > 0 && <span className="flex items-center gap-1 text-xs text-slate-500"
+                        title={`Cùng làm: ${m.nguoi_cung_lam.map((x) => ten[x] || 'Người khác').join(', ')}`}><Users className="size-3.5" aria-hidden />+{m.nguoi_cung_lam.length}</span>}
                       {sua && <>
-                        <button onClick={() => { setLoi(''); setMuc(''); setMo({ ...m, mo_ta: m.mo_ta || '', han_ngay: m.han_ngay ?? '', nguoi_lam_id: m.nguoi_lam_id || '', ten_buoc: b.ten }); }}
+                        <button onClick={() => { setLoi(''); setMuc(''); setMo({ ...m, mo_ta: m.mo_ta || '', han_ngay: m.han_ngay ?? '', han_gio: (m.han_gio || '').slice(0, 5), nguoi_lam_id: m.nguoi_lam_id || '', ten_buoc: b.ten }); }}
                           className="rounded p-1.5 text-slate-500 hover:bg-slate-100" aria-label={`Sửa mẫu ${m.tieu_de}`} title="Sửa"><Pencil className="size-4" /></button>
                         <button onClick={() => setXoa(m)} className="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-rose-600"
                           aria-label={`Xoá mẫu ${m.tieu_de}`} title="Xoá"><Trash2 className="size-4" /></button></>}
@@ -191,11 +200,38 @@ export function TabViecMau({ module, sua, boDau, choDau }) {
                   {mo.nguoi_lam_id && !ten[mo.nguoi_lam_id] && <option value={mo.nguoi_lam_id}>Người cụ thể (ngoài {congTy.ten})</option>}
                   {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select></label>
             </div>
-            <p className="text-[12px] text-slate-500">Người cụ thể không thuộc công ty của thẻ thì việc giao cho người phụ trách.</p>
+            <p className="text-xs text-slate-500">Người cụ thể không thuộc công ty của thẻ thì việc giao cho người phụ trách.</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block"><span className="nhan-truong">Giờ hạn</span>
+                <input type="time" value={mo.han_gio} onChange={(e) => dat('han_gio', e.target.value)} disabled={mo.han_ngay === '' || mo.han_ngay === null}
+                  title={mo.han_ngay === '' || mo.han_ngay === null ? 'Đặt số ngày hạn trước' : 'Bỏ trống = cả ngày'} className="o-nhap so" /></label>
+              <label className="block"><span className="nhan-truong">Ưu tiên</span>
+                <select value={mo.uu_tien} onChange={(e) => dat('uu_tien', e.target.value)} className="o-nhap">
+                  {UU_TIEN.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+            </div>
+            <div>
+              <span className="nhan-truong">Người cùng làm</span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {mo.nguoi_cung_lam.map((x) => (
+                  <span key={x} className="flex h-8 items-center gap-1 rounded-full border border-slate-200 bg-white pl-3 pr-1 text-[13px]">{ten[x] || 'Người khác'}
+                    <button type="button" onClick={() => dat('nguoi_cung_lam', mo.nguoi_cung_lam.filter((y) => y !== x))} className="rounded-full p-1 text-slate-500 hover:text-rose-600"
+                      aria-label={`Bỏ ${ten[x] || 'người này'} khỏi người cùng làm`} title="Bỏ"><X className="size-3.5" /></button></span>))}
+                {mo.nguoi_cung_lam.length < 20 && (
+                  <select value="" onChange={(e) => e.target.value && dat('nguoi_cung_lam', [...mo.nguoi_cung_lam, e.target.value])} aria-label="Thêm người cùng làm" className="o-nhap !h-8 !w-auto text-[13px]">
+                    <option value="">+ Thêm người…</option>
+                    {nguoiDs.filter((n) => n.id !== mo.nguoi_lam_id && !mo.nguoi_cung_lam.includes(n.id)).map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select>)}
+              </div>
+              <p className="mt-1 text-xs text-slate-500">Người không thuộc công ty của thẻ được bỏ qua khi sinh việc.</p>
+            </div>
             <label className="flex items-start gap-2 text-[13px]">
               <input type="checkbox" checked={!!mo.chan_chuyen} onChange={(e) => dat('chan_chuyen', e.target.checked)} className="mt-0.5" />
               <span><span className="font-semibold">Chặn chuyển giai đoạn</span>
                 <span className="block text-slate-500">Thẻ chưa làm xong việc này thì không chuyển tiếp hoặc chốt được (vẫn chuyển sang cột thua / huỷ được).</span></span>
+            </label>
+            <label className="flex items-start gap-2 text-[13px]">
+              <input type="checkbox" checked={!!mo.can_minh_chung} onChange={(e) => dat('can_minh_chung', e.target.checked)} className="mt-0.5" />
+              <span><span className="font-semibold">Cần minh chứng</span>
+                <span className="block text-slate-500">Phải tải tệp hoặc ghi chú kết quả mới đánh dấu xong được; người phụ trách thẻ / người giám sát đánh giá Đủ / Chưa đủ.</span></span>
             </label>
             <div>
               <span className="nhan-truong">Checklist</span>
@@ -228,6 +264,11 @@ export function TabViecMau({ module, sua, boDau, choDau }) {
               <input type="checkbox" checked={!!suaBo.mac_dinh} onChange={(e) => setSuaBo((x) => ({ ...x, mac_dinh: e.target.checked }))} className="mt-0.5" />
               <span><span className="font-semibold">Bộ tự động</span>
                 <span className="block text-slate-500">{TU_DONG[suaBo.loai]}. Mỗi loại chỉ một bộ tự động — chọn bộ này thì bộ tự động cũ thành bộ gắn tay.</span></span>
+            </label>
+            <label className="flex items-start gap-2 text-[13px]">
+              <input type="checkbox" checked={!!suaBo.tuan_tu} onChange={(e) => setSuaBo((x) => ({ ...x, tuan_tu: e.target.checked }))} className="mt-0.5" />
+              <span><span className="font-semibold">Hạn tuần tự</span>
+                <span className="block text-slate-500">Trong mỗi giai đoạn chỉ việc đầu có hạn và được báo; xong việc trước thì việc sau mới tính hạn (từ hôm đó + số ngày của mẫu).</span></span>
             </label>
           </div>
         </HopThoai>)}

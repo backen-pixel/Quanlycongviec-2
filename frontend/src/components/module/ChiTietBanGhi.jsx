@@ -20,6 +20,7 @@ import KhoiKpi from './khoi/KhoiKpi';
 import KhoiTruong from './KhoiTruong';
 import KhoiTep from './khoi/KhoiTep';
 import KhoiViec from './khoi/KhoiViec';
+import HopViecChan from './khoi/HopViecChan';
 import { useHoiLyDo } from './HopLyDo';
 
 const luc = gioNgayVN;
@@ -169,6 +170,9 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const [tab, setTab] = useState(null);       // null = tab làm việc đầu tiên của module
   const [suaTt, setSuaTt] = useState(false);  // mục Thông tin: false = xem dạng chữ
   const [hoiMoLai, setHoiMoLai] = useState(false);
+  const [hoiLui, setHoiLui] = useState(null);  // giai đoạn lùi về đang chờ xác nhận
+  const [chan, setChan] = useState(null);      // { b, ly }: lần chuyển bị việc chặn → hộp việc chặn (240)
+  const [lanViec, setLanViec] = useState(0);   // tăng → khối Việc tải lại
   const [khach, setKhach] = useState(null);   // khách của thẻ (KhoiKhach báo lên) và số tin nhắn (KhoiHoiThoai báo lên) → có hiện tab Hội thoại không
   const [soTin, setSoTin] = useState(null);   // null = chưa tải xong → cứ hiện tab (Marketing: Hội thoại là tab mặc định, không để nhảy từ Bình luận sang; lỗi tải cũng còn thấy)
   const [hoiLyDo, hopLyDo] = useHoiLyDo(module.id);
@@ -177,25 +181,31 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   useEffect(() => { setD(null); setLoi(''); setSuaTt(false); tai(); }, [tai]);
   useEffect(() => { const f = (e) => e.key === 'Escape' && dong(); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [dong]);
 
-  async function goi(fn) {
+  // chuyenDen = { b, ly }: lần chuyển giai đoạn — bị việc chặn (180) thì mở hộp việc chặn (240) thay vì báo lỗi
+  async function goi(fn, chuyenDen) {
     setLoi(''); setDang(true);
     try { await fn(); await tai(); daDoi(); return true; } catch (e) {
       const m = loiCua(e);
-      // 180: còn việc chặn của giai đoạn đang đứng → mở luôn tab Việc & tệp để làm xong rồi chuyển lại
-      if (m.includes('cần làm xong việc')) { setTab('viec'); setLoi(`${m}. Đã mở tab Việc & tệp — làm xong các việc có ổ khoá rồi chuyển lại.`); } else setLoi(m);
+      if (chuyenDen && m.includes('cần làm xong việc')) setChan(chuyenDen); else setLoi(m);
       return false;
     } finally { setDang(false); }
   }
   const sua = (body) => goi(() => api.patch(`/ban-ghi/${id}`, body));
   const viTriPl = (g) => PIPELINE.findIndex(([k]) => k === g?.nhom);
+  // chuyển thật; xong thì khối Việc tải lại (vào giai đoạn mới có thể sinh việc theo bộ)
+  const dayBuoc = async (b, ly) => {
+    const ok = await goi(() => api.post(`/ban-ghi/${id}/chuyen-buoc`, { buoc_id: b.id, ly_do: ly }), { b, ly });
+    if (ok) setLanViec((x) => x + 1);
+    return ok;
+  };
   const chuyen = async (b) => {
     let ly;
     const cu = module.buoc.find((g) => g.id === d?.buoc_id);
     if (b.loai === 'huy') { ly = await hoiLyDo(`Lý do chuyển sang "${b.ten}"`); if (!ly) return; }
     // trả thẻ về pipeline trước (Deal → Lead): bắt ghi lý do — hiện ở dòng thời gian cạnh lần chuyển
     else if (b.nhom && cu?.nhom && viTriPl(b) < viTriPl(cu)) { ly = await hoiLyDo(`Lý do trả thẻ về ${TEN_PIPELINE[b.nhom]} (giai đoạn "${b.ten}")`, true); if (!ly) return; }
-    else if (b.thu_tu < cu?.thu_tu && !window.confirm(`Đưa thẻ lùi về giai đoạn "${b.ten}"?`)) return;
-    goi(() => api.post(`/ban-ghi/${id}/chuyen-buoc`, { buoc_id: b.id, ly_do: ly }));
+    else if (b.thu_tu < cu?.thu_tu) { setHoiLui(b); return; }
+    dayBuoc(b, ly);
   };
   const q = d?.quyen || {};
   const thamGia = (d?.nguoi || []).filter((n) => n.vai === 'tham_gia');
@@ -360,7 +370,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                 </div>
                 {module.ma === 'marketing' && q.chot && !d.ket_thuc_luc && <ChiaLead id={id} xong={() => { tai(); daDoi(); }} />}
                 {module.chuc_nang?.viec && <div {...an('cong_viec')}>
-                  <KhoiViec id={id} duocSua={q.sua} nguoiDs={nguoiDs} doiNguoi={tai} giaiDoan={module.buoc} buocId={d.buoc_id} moduleId={module.id} congTyId={d.cong_ty_id} khuVucId={d.khu_vuc_id} />
+                  <KhoiViec id={id} duocSua={q.sua} nguoiDs={nguoiDs} doiNguoi={tai} giaiDoan={module.buoc} buocId={d.buoc_id} moduleId={module.id} congTyId={d.cong_ty_id} khuVucId={d.khu_vuc_id}
+                    phuTrachId={d.phu_trach_id} lanTai={lanViec} />
                 </div>}
                 {/* Phát sinh (QLCV1 "shared workspace"): hành trình CRM → SX → Lắp đặt, phát sinh, việc giao chéo, lịch hẹn */}
                 <div {...an('phat_sinh')}>
@@ -424,9 +435,21 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
           <HopThoai tieuDe="Mở lại thẻ" dong={() => setHoiMoLai(false)}
             moTa={`Thẻ về lại giai đoạn "${veLai.ten}" — giai đoạn trước khi vào "${ht.ten}". Lý do thua / huỷ được gỡ khỏi thẻ, vẫn còn trong dòng thời gian.`}
             chan={<><button autoFocus onClick={() => setHoiMoLai(false)} className="nut nut-phu">Huỷ</button>
-              <button onClick={() => { setHoiMoLai(false); goi(() => api.post(`/ban-ghi/${id}/chuyen-buoc`, { buoc_id: veLai.id })); }} className="nut nut-chinh">
+              <button onClick={() => { setHoiMoLai(false); dayBuoc(veLai); }} className="nut nut-chinh">
                 <RotateCcw className="size-4" aria-hidden />Mở lại thẻ</button></>} />
         </div>
+      )}
+      {hoiLui && (
+        <div onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setHoiLui(null); } }}>
+          <HopThoai tieuDe="Đưa thẻ lùi giai đoạn?" moTa={`Thẻ về lại giai đoạn "${hoiLui.ten}".`} dong={() => setHoiLui(null)}
+            chan={<><button autoFocus onClick={() => setHoiLui(null)} className="nut nut-phu">Huỷ</button>
+              <button onClick={() => { const b = hoiLui; setHoiLui(null); dayBuoc(b); }} className="nut nut-chinh">
+                <RotateCcw className="size-4" aria-hidden />Lùi về "{hoiLui.ten}"</button></>} />
+        </div>
+      )}
+      {chan && (
+        <HopViecChan id={id} buoc={chan.b} duocSua={!!q.sua} dong={() => setChan(null)} daDoi={() => setLanViec((x) => x + 1)}
+          chuyenTiep={() => dayBuoc(chan.b, chan.ly)} />
       )}
     </div>
   );

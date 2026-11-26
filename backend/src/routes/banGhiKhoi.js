@@ -25,9 +25,11 @@ router.post('/:id/tep', async (req, res) => {
     ten: z.string().trim().min(1, 'Thiếu tên tệp').max(200),
     ghi_chu: z.string().trim().max(1000).nullish(),
     nhom: NhomTep.nullish(),   // 220: không gửi → SQL tự xếp theo loại tệp
+    viec_id: Uuid.nullish(),   // 240: tệp gắn một việc của thẻ (minh chứng)
   }).strict().safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
-  const { data, error } = await req.db.rpc('them_tep_ban_ghi', { p_ban_ghi: req.params.id, p_duong: p.data.duong, p_ten: p.data.ten, p_ghi_chu: p.data.ghi_chu ?? null, p_nhom: p.data.nhom ?? null });
+  const { data, error } = await req.db.rpc('them_tep_ban_ghi', { p_ban_ghi: req.params.id, p_duong: p.data.duong, p_ten: p.data.ten, p_ghi_chu: p.data.ghi_chu ?? null,
+    p_nhom: p.data.nhom ?? null, p_viec: p.data.viec_id ?? null });
   if (error) return traLoi(res, error);
   res.status(201).json({ id: data });
 });
@@ -59,10 +61,21 @@ const Viec = z.object({
   nguoi_lam_id: Uuid.nullable(),
   han: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ').nullable(),
   xong: z.boolean(),
-  checklist: z.array(z.object({ ten: z.string().trim().min(1, 'Mục checklist trống').max(300), xong: z.boolean() }).strict()).max(50, 'Checklist tối đa 50 mục'),
+  checklist: z.array(z.object({
+    ten: z.string().trim().min(1, 'Mục checklist trống').max(300), xong: z.boolean(),
+    nguoi_id: Uuid.nullish(), ghi_chu: z.string().trim().max(500, 'Ghi chú mục checklist tối đa 500 ký tự').nullish(),   // 240
+  }).strict()).max(50, 'Checklist tối đa 50 mục'),
   mo_ta: z.string().trim().max(2000, 'Ghi chú tối đa 2000 ký tự').nullable(),
   chan_chuyen: z.boolean(),   // 180
   uu_tien: z.enum(['thap', 'thuong', 'cao'], { message: 'Ưu tiên không hợp lệ' }),   // 215
+  // 240: giờ hạn, giám sát, minh chứng, đánh giá, người cùng làm, khôi phục checklist theo mẫu
+  han_gio: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Giờ không hợp lệ').nullable(),
+  giam_sat_id: Uuid.nullable(),
+  can_minh_chung: z.boolean(),
+  ket_qua: z.string().trim().max(2000, 'Ghi chú kết quả tối đa 2000 ký tự').nullable(),
+  danh_gia: z.enum(['du', 'chua_du'], { message: 'Đánh giá không hợp lệ' }).nullable(),
+  nguoi_cung: z.array(Uuid).max(20, 'Tối đa 20 người cùng làm'),
+  khoi_phuc_checklist: z.literal(true),
 }).partial().strict();
 
 router.get('/:id/viec', async (req, res) => {
@@ -79,6 +92,26 @@ router.post('/:id/viec', async (req, res) => {
   const { data, error } = await req.db.rpc('luu_viec_ban_ghi', { p_ban_ghi: req.params.id, p_id: null, p_du_lieu: p.data });
   if (error) return traLoi(res, error);
   res.status(201).json({ id: data });
+});
+
+// 240: việc đang chặn lần chuyển sang giai đoạn buoc_id (hộp việc chặn) — cùng điều kiện chuyen_buoc
+router.get('/:id/viec-chan', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const b = Uuid.safeParse(req.query.buoc_id);
+  if (!b.success) return res.status(400).json({ loi: 'Thiếu giai đoạn' });
+  const { data, error } = await req.db.rpc('viec_chan', { p_ban_ghi: req.params.id, p_buoc: b.data });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+// 240: lưu thứ tự việc trong một nhóm (kéo thả)
+router.put('/:id/viec-thu-tu', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = z.object({ ids: z.array(Uuid).min(1).max(200) }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: 'Danh sách việc không hợp lệ' });
+  const { error } = await req.db.rpc('xep_viec', { p_ban_ghi: req.params.id, p_ids: p.data.ids });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
 });
 
 // Mẫu việc của giai đoạn hiện tại (140): số việc mẫu còn thiếu, và bù cho đủ
