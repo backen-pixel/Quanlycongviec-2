@@ -45,7 +45,8 @@ insert into public.ban_ghi_tep (id, ban_ghi_id, duong, ten, loai, co, tao_boi) v
   (pg_temp.v('f2'), pg_temp.v('c2'), pg_temp.v('c2') || '/x/la.pdf',  'la.pdf',  'application/pdf', 10, pg_temp.v('qt'));
 
 do $$ begin
-  assert not has_function_privilege('anon', 'public.binh_luan_ban_ghi(uuid, text, uuid[], text, text, uuid[], boolean)', 'execute')
+  -- 243 thêm p_tra_loi, p_rieng: kiểm theo tên để đúng cả trước lẫn sau 243
+  assert (select bool_and(not has_function_privilege('anon', p.oid, 'execute')) from pg_proc p where p.proname = 'binh_luan_ban_ghi' and p.pronamespace = 'public'::regnamespace)
      and not has_function_privilege('anon', 'public.sua_binh_luan_ban_ghi(uuid, text, text)', 'execute')
      and not has_function_privilege('anon', 'public.xoa_binh_luan_ban_ghi(uuid)', 'execute'), 'anon không được gọi';
   assert (select count(*) from pg_proc where proname = 'binh_luan_ban_ghi' and pronamespace = 'public'::regnamespace) = 1, 'chỉ còn một bản binh_luan_ban_ghi';

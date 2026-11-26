@@ -89,3 +89,23 @@ test('Việc 240: giờ hạn, giám sát, minh chứng, người cùng làm, ch
   assert.strictEqual((await gui(`/${ID}/viec-thu-tu`, 'PUT', { ids: [] })).status, 400);
   assert.strictEqual((await gui(`/${ID}/viec-thu-tu`, 'PUT', { ids: ['x'] })).status, 400);
 });
+
+test('Bình luận 243: gửi kèm trả lời / riêng tư, cảm xúc, đã xem; chặn dữ liệu sai', async (t) => {
+  const { goi, gui } = await mo(t);
+  assert.strictEqual((await gui(`/${ID}/binh-luan/gui`, 'POST', { noi_dung: ' Chào ', tra_loi_id: VIEC, rieng: true })).status, 201);
+  assert.deepStrictEqual(goi.at(-1), ['binh_luan_ban_ghi', { p_id: ID, p_noi_dung: 'Chào', p_nhac: [], p_loai: 'ghi_chu', p_ket_qua: null, p_tep: [],
+    p_tat_ca: false, p_tra_loi: VIEC, p_rieng: true }]);
+  assert.strictEqual((await gui(`/${ID}/binh-luan/gui`, 'POST', { noi_dung: 'a' })).status, 201);
+  assert.strictEqual(goi.at(-1)[1].p_tra_loi, null);
+  assert.strictEqual(goi.at(-1)[1].p_rieng, false);
+  for (const sai of [{ noi_dung: ' ' }, { noi_dung: 'a', tra_loi_id: 'x' }, { noi_dung: 'a', rieng: 'co' }, { noi_dung: 'a', la: 1 }]) {
+    assert.strictEqual((await gui(`/${ID}/binh-luan/gui`, 'POST', sai)).status, 400, JSON.stringify(sai));
+  }
+  assert.strictEqual((await gui(`/${ID}/binh-luan/${VIEC}/cam-xuc`, 'POST', { cam_xuc: 'tim' })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['cam_xuc_binh_luan', { p_bl: VIEC, p_cam_xuc: 'tim' }]);
+  assert.strictEqual((await gui(`/${ID}/binh-luan/${VIEC}/cam-xuc`, 'POST', { cam_xuc: 'gian' })).status, 400);
+  assert.strictEqual((await gui(`/${ID}/binh-luan/x/cam-xuc`, 'POST', { cam_xuc: 'tim' })).status, 404);
+  assert.strictEqual((await gui(`/${ID}/binh-luan/da-xem`, 'POST')).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['da_xem_binh_luan', { p_ban_ghi: ID }]);
+  assert.strictEqual((await gui('/x/binh-luan/da-xem', 'POST')).status, 404);
+});
