@@ -67,3 +67,16 @@ export function useModulesNhieu(ids) {
   }, [khoa]); // eslint-disable-line react-hooks/exhaustive-deps
   return Object.fromEntries(ids.map((id) => [id, cache[id] || null]));
 }
+
+/** Công ty đã bật module (cong_ty_module): [{ id, ten }] — dùng cho mọi ô chọn / lọc công ty của module (CRM, Xưởng…). null = đang tải. */
+export function useCongTyCoModule(moduleId) {
+  const [ds, setDs] = useState(null);
+  useEffect(() => {
+    setDs(null);
+    if (!moduleId) return undefined;
+    let bo = false;
+    api.get('/cai-dat-module/cong-ty', { params: { module_id: moduleId } }).then((r) => { if (!bo) setDs(r.data); }).catch(() => { if (!bo) setDs([]); });
+    return () => { bo = true; };
+  }, [moduleId]);
+  return ds;
+}

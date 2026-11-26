@@ -44,6 +44,15 @@ router.get('/han', async (req, res) => {
 });
 
 // ── Pipeline theo công ty / khu vực (110): danh sách; tạo = chép pipeline đang áp cho chỗ đó; sửa giai đoạn của một pipeline ──
+// Công ty đã bật module (cong_ty_module) — chỉ những công ty này hiện ở bộ lọc / chọn công ty của module (CRM, Xưởng…)
+router.get('/cong-ty', async (req, res) => {
+  const m = Uuid.safeParse(req.query.module_id);
+  if (!m.success) return res.status(400).json({ loi: 'Thiếu module' });
+  const { data, error } = await req.db.from('cong_ty_module').select('cong_ty:cong_ty!inner(id, ten)').eq('module_id', m.data);
+  if (error) return traLoi(res, error);
+  res.json(data.map((x) => x.cong_ty).sort((a, b) => a.ten.localeCompare(b.ten, 'vi')));
+});
+
 router.get('/pipeline', async (req, res) => {
   const m = Uuid.safeParse(req.query.module_id);
   if (!m.success) return res.status(400).json({ loi: 'Thiếu module' });
@@ -65,6 +74,25 @@ router.post('/pipeline', async (req, res) => {
   const { data, error } = await req.db.rpc('tao_pipeline', { p_module: d.module_id, p_cong_ty: d.cong_ty_id, p_khu_vuc: d.khu_vuc_id ?? null, p_ten: d.ten || null });
   if (error) return traLoi(res, error);
   res.status(201).json({ id: data });
+});
+
+// 238: chép pipeline sang chỗ khác (công ty / khu vực, kể cả công ty khác); đích đã có pipeline riêng thì thay bộ giai đoạn
+router.post('/pipeline/sao-chep', async (req, res) => {
+  const p = z.object({ nguon_id: Uuid, cong_ty_id: Uuid, khu_vuc_id: Uuid.nullable().optional(), ten: z.string().trim().max(120).optional() })
+    .strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const d = p.data;
+  const { data, error } = await req.db.rpc('sao_chep_pipeline', { p_nguon: d.nguon_id, p_cong_ty: d.cong_ty_id, p_khu_vuc: d.khu_vuc_id ?? null, p_ten: d.ten || null });
+  if (error) return traLoi(res, error);
+  res.json({ id: data });
+});
+
+// 238: xoá pipeline riêng của công ty / khu vực — thẻ về pipeline đang áp cho chỗ đó
+router.delete('/pipeline/:id', async (req, res) => {
+  if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });
+  const { error } = await req.db.rpc('xoa_pipeline', { p_pipeline: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
 });
 
 const BuocPipeline = z.object({

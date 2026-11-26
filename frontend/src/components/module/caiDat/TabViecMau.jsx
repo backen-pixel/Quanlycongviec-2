@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import { ListChecks, Loader2, Pencil, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
+import { useCongTyCoModule } from '../../../lib/module';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import { Cho, DaLuu, useDs } from './TabCaiDat';
 
@@ -23,9 +24,8 @@ export function TabViecMau({ module, sua, boDau, choDau }) {
   // 237: chỗ áp dụng — công ty / khu vực ('' = dùng chung / cả công ty). Giai đoạn lấy theo pipeline đang áp cho chỗ đó (như pipeline_cua 110).
   const [ct, setCt] = useState(choDau?.cong_ty_id || '');
   const [kv, setKv] = useState(choDau?.khu_vuc_id || '');
-  const [ctDs, setCtDs] = useState([]);
+  const ctDs = useCongTyCoModule(module.id) || [];   // chỉ công ty đã bật module này
   const [kvDs, setKvDs] = useState([]);
-  useEffect(() => { api.get('/luong/khoi', { params: { he_sinh_thai_id: congTy.he_sinh_thai_id } }).then((r) => setCtDs(r.data.cong_ty || [])).catch(() => {}); }, [congTy.he_sinh_thai_id]);
   useEffect(() => { setKvDs([]); if (ct) api.get('/ban-ghi/khu-vuc', { params: { cong_ty_id: ct } }).then((r) => setKvDs(r.data)).catch(() => {}); }, [ct]);
   const [plDs] = useDs('/cai-dat-module/pipeline', module.id);
   const pl = plDs && ((kv && plDs.find((p) => p.cong_ty_id === ct && p.khu_vuc_id === kv))

@@ -138,3 +138,16 @@ body {
 .react-flow__handle.cong:hover { scale: 1.35; }
 .react-flow__edge.selected .react-flow__edge-path { stroke-width: 3.5 !important; }
 .react-flow__controls { border-radius: 12px; overflow: hidden; box-shadow: 0 4px 14px -4px rgba(15,23,42,.18); }
+
+/* Thanh cuộn mảnh cho vùng nền tối (menu trái): không có mũi tên, ray trong suốt, chỉ đậm lên khi rê chuột */
+.thanh-cuon-toi { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.14) transparent; }
+.thanh-cuon-toi:hover { scrollbar-color: rgb(255 255 255 / 0.28) transparent; }
+.thanh-cuon-toi::-webkit-scrollbar { width: 6px; }
+.thanh-cuon-toi::-webkit-scrollbar-track { background: transparent; }
+.thanh-cuon-toi::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.14); border-radius: 9999px; }
+.thanh-cuon-toi:hover::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.28); }
+.thanh-cuon-toi::-webkit-scrollbar-button { display: none; }
+
+/* Ẩn thanh cuộn ngang của dải tab (vẫn vuốt / cuộn bằng bàn di chuột được, tab đang chọn tự cuộn vào khi bấm) */
+.an-thanh-cuon { scrollbar-width: none; }
+.an-thanh-cuon::-webkit-scrollbar { display: none; }
