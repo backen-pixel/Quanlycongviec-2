@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Link } from 'react-router-dom';
-import { AlarmClock, ArrowLeft, ArrowRight, CalendarPlus, Check, Flag, LayoutGrid, PanelLeftClose, PanelLeftOpen, Phone, Handshake, History, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Paperclip, Pencil, Plus, Receipt, RotateCcw, ShieldCheck, UserRoundCog, Users, Workflow, X, XCircle } from 'lucide-react';
+import { AlarmClock, ArrowLeft, ArrowRight, CalendarPlus, Check, Flag, LayoutGrid, PanelLeftClose, PanelLeftOpen, Phone, Handshake, History, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Paperclip, Pencil, Plus, RotateCcw, ShieldCheck, UserRoundCog, Users, Workflow, X, XCircle } from 'lucide-react';
 import { DongChay } from '../luong/LanChay';
 import api, { loiCua } from '../../lib/api';
 import { chuCaiDau, gioNgayVN, homNay, ngayCuaLuc, ngayVN } from '../../lib/dinhDang';
@@ -14,7 +14,6 @@ import { NutGhim } from './Kanban';
 import { DongXem, NUT_CHU, OBieuTuong, roiO, TIEU_DE_KHOI, TIEU_DE_NHO } from './Khoi';
 import { ChiaLead, KhoiHoiThoai, KhoiKhach } from './KhoiKhach';
 import KhoiBinhLuan from './khoi/KhoiBinhLuan';
-import KhoiChungTu from './khoi/KhoiChungTu';
 import KhoiGiaoCheo from './khoi/KhoiGiaoCheo';
 import KhoiHanhTrinh from './khoi/KhoiHanhTrinh';
 import KhoiKpi from './khoi/KhoiKpi';
@@ -220,7 +219,6 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const [khach, setKhach] = useState(null);   // khách của thẻ (KhoiKhach báo lên) và số tin nhắn (KhoiHoiThoai báo lên) → có hiện tab Hội thoại không
   const [soTin, setSoTin] = useState(null);   // null = chưa tải xong → cứ hiện tab (Marketing: Hội thoại là tab mặc định, không để nhảy từ Bình luận sang; lỗi tải cũng còn thấy)
   const [hoiLyDo, hopLyDo] = useHoiLyDo(module.id);
-  const [lanCt, setLanCt] = useState(0);   // tăng khi khối Hành trình ghi / xoá phát sinh → khối Chứng từ tải lại (phát sinh có phí sinh hoá đơn)
   const tai = useCallback(() => api.get(`/ban-ghi/${id}`).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e))), [id]);
   useEffect(() => { setD(null); setLoi(''); setSuaTt(false); tai(); }, [tai]);
   useEffect(() => { const f = (e) => e.key === 'Escape' && dong(); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [dong]);
@@ -278,11 +276,10 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   // thẻ thua / huỷ: "Mở lại" về giai đoạn thẻ đứng ngay trước đó (không dò ra được thì không có nút — vẫn bấm được giai đoạn trên thanh)
   const veLai = ht?.loai === 'huy' && q.chuyen_buoc && truoc && !ketThuc(truoc) ? truoc : null;
 
-  const coChungTu = !!module.chuc_nang?.chung_tu && !!q.xem_tien;
   const soBl = d?.dong_thoi_gian.filter((x) => x.loai === 'binh_luan').length;
   // tab Hội thoại chỉ hiện khi khách của thẻ đã nối kênh hoặc thẻ đã có tin nhắn (panel vẫn gắn ẩn để đếm tin)
   const coHoiThoai = !!module.chuc_nang?.hoi_thoai && (khach?.kenh?.length > 0 || soTin !== 0);
-  // tab như chi tiết lead / deal QLCV1: Công việc · Phát sinh · Tài liệu · (Bán hàng) · Facebook / Zalo OA · Thành viên · Bình luận · Lịch sử
+  // tab như chi tiết lead / deal QLCV1 (bỏ Bán hàng — chứng từ xem ở trang Báo giá / Đơn hàng): Công việc · Phát sinh · Tài liệu · Facebook / Zalo OA · Thành viên · Bình luận · Lịch sử
   const kenh = (khach?.kenh || []).map((c) => c.kenh);
   const tenKenh = kenh.length === 1 && kenh[0] === 'facebook' ? 'Facebook' : kenh.length === 1 && kenh[0] === 'zalo' ? 'Zalo OA' : 'Hội thoại';
   const soThay = d ? d.dong_thoi_gian.length - soBl : 0;
@@ -290,7 +287,6 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
     module.chuc_nang?.viec && ['cong_viec', 'Công việc', ListChecks],
     ['phat_sinh', 'Phát sinh', Handshake],
     module.chuc_nang?.tep && ['tai_lieu', 'Tài liệu', Paperclip],
-    coChungTu && ['ban_hang', 'Bán hàng', Receipt],
     coHoiThoai && ['hoi_thoai', tenKenh, MessagesSquare],
     ['thanh_vien', `Thành viên (${(d?.phu_trach_id ? 1 : 0) + thamGia.length})`, Users],
     ['binh_luan', `Bình luận${soBl ? ` (${soBl})` : ''}`, MessageSquare],
@@ -350,7 +346,6 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                     q.sua && { k: 'giao', ten: 'Đổi phụ trách', Icon: UserRoundCog, bam: () => setHopGiao(true), goiY: 'Chuyển người phụ trách và khu vực của thẻ' },
                     coHen && { k: 'hen', ten: 'Lịch hẹn', Icon: CalendarPlus, bam: () => { setTab('phat_sinh'); setLanHen((x) => x + 1); },
                       goiY: 'Tạo lịch hẹn (khảo sát, lắp đặt, gặp khách) gắn với thẻ' },
-                    coChungTu && { k: 'bh', ten: 'Báo giá / đơn', Icon: Receipt, bam: () => setTab('ban_hang'), goiY: 'Báo giá, đơn hàng, hoá đơn của thẻ — tab Bán hàng' },
                     ...(q.chuyen_buoc ? buocHuy.map((g) => ({ k: g.id, ten: g.ten, Icon: XCircle, kieu: 'do', bam: () => chuyen(g), goiY: `Kết thúc thẻ ở "${g.ten}" — phải ghi lý do` })) : []),
                   ].filter(Boolean)} />}
           {d && onGhim && <NutGhim ghim={ghim} onClick={() => onGhim(!ghim)} className="mt-0.5 !size-9" />}
@@ -477,13 +472,12 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                 </div>}
                 {/* Phát sinh (QLCV1 "shared workspace"): hành trình CRM → SX → Lắp đặt, phát sinh, việc giao chéo, lịch hẹn */}
                 <div {...an('phat_sinh')}>
-                  <KhoiHanhTrinh the={d} module={module} dong={dong} xong={() => { tai(); daDoi(); setLanCt((x) => x + 1); }} />
+                  <KhoiHanhTrinh the={d} module={module} dong={dong} xong={() => { tai(); daDoi(); }} />
                   <KhoiGiaoCheo the={d} module={module} nguoiDs={nguoiDs} xong={tai} />
                   <KhoiGiaoCheo ma="su_kien" the={d} module={module} nguoiDs={nguoiDs} xong={tai} lanMo={lanHen} />
                   <p className="hidden py-10 text-center text-[13px] text-slate-500 only:block">Thẻ này chưa có hành trình, phát sinh hay việc giao chéo.</p>
                 </div>
                 {module.chuc_nang?.tep && <div {...an('tai_lieu')}><KhoiTep id={id} duocSua={q.sua} /></div>}
-                {coChungTu && <div {...an('ban_hang')}><KhoiChungTu the={d} lanTai={lanCt} xong={() => { tai(); daDoi(); }} /></div>}
                 {module.chuc_nang?.hoi_thoai && <div {...an('hoi_thoai')}><KhoiHoiThoai id={id} lanTai={d.cap_nhat_luc} onSo={setSoTin} /></div>}
                 <div {...an('thanh_vien')}>
                   <div className="the p-5">
