@@ -31,6 +31,9 @@ const DIEU_KIEN = { cua_toi: (b, toi) => b.phu_trach_id === toi, chua_giao: (b) 
   qua_han: (b) => nhomHan(b.han_chot) === 'qua_han', hom_nay: (b) => nhomHan(b.han_chot) === 'hom_nay', khong_han: (b) => !b.han_chot };
 // Bộ lọc trong hộp: khu vực, phụ trách, SĐT, giai đoạn, ưu tiên + dữ liệu Marketing (050) — kênh, Trang / OA, khách đang chờ, ngày tạo
 const MK0 = { khu_vuc: '', nguoi: '', sdt: '', buoc: '', uu_tien: '', nhan: '', kenh: '', trang: '', chua_doc: false, ky: '', tu: '', den: '' };
+// Bộ lọc chia tab (docs/05 HopLoc): mỗi tab gom các chip của nó để đếm số lọc đang bật
+const TAB_LOC = [['trang_thai', 'Trạng thái', ['trang_thai']], ['pham_vi', 'Phạm vi', ['khu_vuc', 'nguoi']],
+  ['the', 'Thẻ', ['buoc', 'uu_tien', 'nhan', 'sdt']], ['nguon', 'Nguồn', ['kenh', 'trang', 'chua_doc']], ['thoi_gian', 'Ngày tạo', ['ky']]];
 const KY = [['', 'Tất cả'], ['hom_nay', 'Hôm nay'], ['tuan', 'Tuần này'], ['thang', 'Tháng này'], ['tuy', 'Tuỳ chỉnh']];
 const so_ = (t) => (t || '').replace(/\D/g, '');
 const tenKenh = (k) => (k === 'khong' ? 'Không qua kênh' : KENH[k]?.ten || k);
@@ -161,6 +164,7 @@ export default function ModulePage() {
   const [loc, setLoc] = useState('tat_ca');
   const [mk, setMk] = useState(MK0);
   const [tim, setTim] = useState('');
+  const [tabLoc_, setTabLoc] = useState('trang_thai');
   const [tao, setTao] = useState(false);          // true | { id, ten } khách (mở từ hồ sơ khách, router state taoChoKhach)
   const viTri = useLocation();
   const diToi = useNavigate();
@@ -216,6 +220,7 @@ export default function ModulePage() {
   const trangDs = useMemo(() => [...new Set((ds || []).flatMap((b) => b.trang || []))].sort(), [ds]);
   const nhanDs = useMemo(() => [...new Map((ds || []).flatMap((b) => b.nhan || []).map((n) => [n.id, n])).values()], [ds]);   // 077: nhãn có trên thẻ
   const coKenh = useMemo(() => (ds || []).some((b) => b.kenh?.length || b.nguon), [ds]);
+  const tabLoc = tabLoc_ === 'nguon' && !coKenh ? 'trang_thai' : tabLoc_;   // module không có lead từ kênh: không có tab Nguồn
   // hai tầng: coBo = lọc trong hộp + ô tìm (dải số liệu tính trên đây); loc_ = thêm trạng thái mở / của tôi / quá hạn…
   const coBo = useMemo(() => {
     const t = tim.trim().toLowerCase().replace(/^#/, '');
@@ -402,22 +407,45 @@ export default function ModulePage() {
                 {t}<span className={clsx('so rounded-full px-1.5 text-[11.5px]', pl === k ? 'bg-white/20' : 'bg-white text-slate-500')}>{trongPl(k).length}</span></button>))}
           </div>)}
         {che === 'kanban' && (plKv || pl) && <span className="hidden h-6 w-px bg-slate-200 sm:block" aria-hidden />}
-        <HopLoc khoa={`module.${ma}`} tieuDe="Bộ lọc" rong={360} onXoa={xoaLoc} chip={chips}>
-          <div className="space-y-2.5">
-            {/* công ty không phải lọc trên dữ liệu đã tải: đổi là đổi công ty đang chọn (như ô trên thanh đầu trang) */}
-            {dsCongTy.length > 1 && <label className="block"><span className="nhan-truong">Công ty</span>
-              <select value={congTy.id} onChange={(e) => chonCongTy(e.target.value)} className="o-nhap !h-9 text-[13px]">
-                {dsCongTy.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>}
-            <div className="grid grid-cols-2 gap-2">
+        <HopLoc khoa={`module.${ma}`} tieuDe="Bộ lọc" rong={380} onXoa={xoaLoc} chip={chips}>
+          {/* tab dính trên cùng vùng cuộn của hộp */}
+          <div role="tablist" aria-label="Nhóm bộ lọc" className="an-thanh-cuon sticky -top-3 z-10 -mx-3 -mt-3 flex gap-1 overflow-x-auto border-b border-slate-100 bg-white px-3 pb-2 pt-3">
+            {TAB_LOC.filter(([k]) => k !== 'nguon' || coKenh).map(([k, t, khoa]) => {
+              const n = chips.filter((c) => khoa.includes(c.khoa)).length;
+              return (
+                <button key={k} type="button" role="tab" aria-selected={tabLoc === k} onClick={() => setTabLoc(k)}
+                  className={clsx('flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold transition',
+                    tabLoc === k ? 'bg-accent-50 text-accent-700' : 'text-slate-600 hover:bg-slate-100')}>
+                  {t}{n > 0 && <span className="so rounded-full bg-accent-600 px-1.5 text-[11px] font-bold text-white">{n}</span>}</button>);
+            })}
+          </div>
+          {tabLoc === 'trang_thai' && (
+            <div role="radiogroup" aria-label="Trạng thái thẻ" className="grid grid-cols-2 gap-1.5">
+              {LOC.map(([k, t]) => (
+                <button key={k} role="radio" aria-checked={loc === k} onClick={() => setLoc(k)}
+                  className={clsx('flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-[13px] font-semibold',
+                    loc === k ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-slate-200 text-slate-700 hover:bg-slate-50')}>
+                  <span className="min-w-0 flex-1 truncate">{t}</span>
+                  <span className={clsx('so rounded-full px-1.5 text-[11px]', k === 'qua_han' && dem[k] ? 'bg-rose-100 text-rose-700' : loc === k ? 'bg-white text-accent-700' : 'bg-slate-100 text-slate-500')}>{dem[k]}</span></button>))}
+            </div>)}
+          {tabLoc === 'pham_vi' && (
+            <div className="space-y-2.5">
+              {/* công ty không phải lọc trên dữ liệu đã tải: đổi là đổi công ty đang chọn */}
+              {dsCongTy.length > 1 && <label className="block"><span className="nhan-truong">Công ty</span>
+                <select value={congTy.id} onChange={(e) => chonCongTy(e.target.value)} className="o-nhap !h-9 text-[13px]">
+                  {dsCongTy.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>}
               {khuVucDs.length > 0 && <label className="block"><span className="nhan-truong">Khu vực</span>
                 <select value={mk.khu_vuc} onChange={(e) => datMk({ khu_vuc: e.target.value })} className="o-nhap !h-9 text-[13px]">
                   <option value="">Mọi khu vực</option>
                   {khuVucDs.map((k) => <option key={k.id} value={k.id}>{k.ten}</option>)}
                   <option value="khong">Chưa gán khu vực</option></select></label>}
-              <label className={clsx('block', !khuVucDs.length && 'col-span-2')}><span className="nhan-truong">Người phụ trách</span>
+              <label className="block"><span className="nhan-truong">Người phụ trách</span>
                 <select value={mk.nguoi} onChange={(e) => datMk({ nguoi: e.target.value })} className="o-nhap !h-9 text-[13px]">
                   <option value="">Mọi người</option>
                   {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}{n.id === toiId ? ' (tôi)' : ''}</option>)}</select></label>
+            </div>)}
+          {tabLoc === 'the' && (
+            <div className="space-y-2.5">
               <label className="block"><span className="nhan-truong">Giai đoạn</span>
                 <select value={mk.buoc} onChange={(e) => datMk({ buoc: e.target.value })} className="o-nhap !h-9 text-[13px]">
                   <option value="">Mọi giai đoạn</option>
@@ -426,26 +454,15 @@ export default function ModulePage() {
                 <select value={mk.uu_tien} onChange={(e) => datMk({ uu_tien: e.target.value })} className="o-nhap !h-9 text-[13px]">
                   <option value="">Mọi mức</option>
                   {Object.entries(UU_TIEN).map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}</select></label>
-            </div>
-            {nhanDs.length > 0 && <label className="block"><span className="nhan-truong">Nhãn</span>
-              <select value={mk.nhan} onChange={(e) => datMk({ nhan: e.target.value })} className="o-nhap !h-9 text-[13px]">
-                <option value="">Mọi nhãn</option>
-                {nhanDs.map((n) => <option key={n.id} value={n.id}>{n.ten}</option>)}</select></label>}
-            <label className="block"><span className="nhan-truong">SĐT khách</span>
-              <input type="search" inputMode="tel" value={mk.sdt} onChange={(e) => datMk({ sdt: e.target.value })} placeholder="Gõ vài số, vd 0903 948" className="o-nhap so !h-9 text-[13px]" /></label>
-          </div>
-          <div role="radiogroup" aria-label="Lọc bản ghi" className="space-y-1 border-t border-slate-100 pt-3">
-            {LOC.map(([k, t]) => (
-              <button key={k} role="radio" aria-checked={loc === k} onClick={() => setLoc(k)}
-                className={clsx('flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-[13px] font-semibold',
-                  loc === k ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-slate-200 text-slate-700 hover:bg-slate-50')}>
-                <span className={clsx('size-3.5 rounded-full border-2', loc === k ? 'border-accent-600 bg-accent-600 ring-2 ring-inset ring-white' : 'border-slate-300')} aria-hidden />
-                <span className="flex-1">{t}</span>
-                <span className={clsx('so rounded-full px-1.5 text-[11px]', k === 'qua_han' && dem[k] ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-500')}>{dem[k]}</span></button>))}
-          </div>
-          {coKenh && (
-            <div className="space-y-2.5 border-t border-slate-100 pt-3">
-              <p className="nhan-nho">Lead từ marketing</p>
+              {nhanDs.length > 0 && <label className="block"><span className="nhan-truong">Nhãn</span>
+                <select value={mk.nhan} onChange={(e) => datMk({ nhan: e.target.value })} className="o-nhap !h-9 text-[13px]">
+                  <option value="">Mọi nhãn</option>
+                  {nhanDs.map((n) => <option key={n.id} value={n.id}>{n.ten}</option>)}</select></label>}
+              <label className="block"><span className="nhan-truong">SĐT khách</span>
+                <input type="search" inputMode="tel" value={mk.sdt} onChange={(e) => datMk({ sdt: e.target.value })} placeholder="Gõ vài số, vd 0903 948" className="o-nhap so !h-9 text-[13px]" /></label>
+            </div>)}
+          {tabLoc === 'nguon' && coKenh && (
+            <div className="space-y-2.5">
               <label className="block"><span className="nhan-truong">Kênh</span>
                 <select value={mk.kenh} onChange={(e) => datMk({ kenh: e.target.value, trang: '' })} className="o-nhap !h-9 text-[13px]">
                   <option value="">Mọi kênh</option>
@@ -455,29 +472,28 @@ export default function ModulePage() {
                 <select value={mk.trang} onChange={(e) => datMk({ trang: e.target.value })} className="o-nhap !h-9 text-[13px]">
                   <option value="">Mọi Trang / OA</option>
                   {trangDs.map((t) => <option key={t} value={t}>{t}</option>)}</select></label>}
-              <label className="flex items-center gap-2 text-[13px] font-medium text-slate-700">
+              <label className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-[13px] font-medium text-slate-700">
                 <input type="checkbox" checked={mk.chua_doc} onChange={(e) => datMk({ chua_doc: e.target.checked })} className="size-4 accent-accent-600" />
                 <span className="flex-1">Khách đang chờ trả lời</span>
                 <span className={clsx('so rounded-full px-1.5 text-[11px]', dem.chua_doc ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-500')}>{dem.chua_doc}</span></label>
-            </div>
-          )}
-          <div className="space-y-2 border-t border-slate-100 pt-3">
-            <p className="nhan-nho">Ngày tạo thẻ</p>
-            <div className="flex flex-wrap gap-1.5">
-              {KY.map(([k, t]) => (
-                <button key={k} type="button" aria-pressed={mk.ky === k} onClick={() => datMk({ ky: k, ...(k !== 'tuy' && { tu: '', den: '' }) })}
-                  className={clsx('rounded px-2.5 py-1 text-[12.5px] font-semibold',
-                    mk.ky === k ? 'bg-accent-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200')}>{t}</button>))}
-            </div>
-            {mk.ky === 'tuy' && (
-              <div className="grid grid-cols-2 gap-2">
-                <label className="block"><span className="nhan-truong">Từ ngày</span>
-                  <ONgay value={mk.tu} onChange={(e) => datMk({ tu: e.target.value })} className="o-nhap !h-9 text-[13px]" /></label>
-                <label className="block"><span className="nhan-truong">Đến ngày</span>
-                  <ONgay value={mk.den} onChange={(e) => datMk({ den: e.target.value })} className="o-nhap !h-9 text-[13px]" /></label>
+            </div>)}
+          {tabLoc === 'thoi_gian' && (
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-2 gap-1.5">
+                {KY.map(([k, t]) => (
+                  <button key={k} type="button" aria-pressed={mk.ky === k} onClick={() => datMk({ ky: k, ...(k !== 'tuy' && { tu: '', den: '' }) })}
+                    className={clsx('rounded-lg border px-2.5 py-2 text-[13px] font-semibold',
+                      mk.ky === k ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-slate-200 text-slate-700 hover:bg-slate-50')}>{t}</button>))}
               </div>
-            )}
-          </div>
+              {mk.ky === 'tuy' && (
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="block"><span className="nhan-truong">Từ ngày</span>
+                    <ONgay value={mk.tu} onChange={(e) => datMk({ tu: e.target.value })} className="o-nhap !h-9 text-[13px]" /></label>
+                  <label className="block"><span className="nhan-truong">Đến ngày</span>
+                    <ONgay value={mk.den} onChange={(e) => datMk({ den: e.target.value })} className="o-nhap !h-9 text-[13px]" /></label>
+                </div>
+              )}
+            </div>)}
         </HopLoc>
         <p className="ml-auto truncate text-[12px] text-slate-400">{congTy.ten}{capNhat && <> · cập nhật <span className="so">{capNhat}</span></>}</p>
       </div>}
