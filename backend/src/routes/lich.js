@@ -6,7 +6,8 @@ const router = express.Router();
 const Uuid = z.string().uuid();
 const ngay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ');
 const gio = z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, 'Giờ không hợp lệ');
-const MAC_DINH = { cong_ngay: [0, 1, 1, 1, 1, 1, 0.5], gio_vao: '08:00:00', gio_ra: '17:00:00', nghi_trua_phut: 60 };
+// 350 (T-473 6): L4 thứ Bảy đủ công — cùng mặc định DB (lich_lam_viec.cong_ngay và cong_trong_khoang từ 050)
+const MAC_DINH = { cong_ngay: [0, 1, 1, 1, 1, 1, 1], gio_vao: '08:00:00', gio_ra: '17:00:00', nghi_trua_phut: 60 };
 
 // Lịch làm việc + ngày lễ của một năm. Chưa lưu lịch → trả mặc định (DB cũng dùng đúng mặc định này).
 router.get('/', async (req, res) => {
