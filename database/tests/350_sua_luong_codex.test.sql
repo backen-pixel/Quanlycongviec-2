@@ -295,7 +295,11 @@ reset role;
 do $$ declare v text := (select prosrc from pg_proc where oid = 'public.cho_nghi_viec(uuid, date, uuid)'::regprocedure); begin
   assert v ~* 'from public\.nhan_vien where id = p_nv for no key update', 'g: cho_nghi_viec phải khoá nhan_vien FOR NO KEY UPDATE';
   assert v !~* 'from public\.nhan_vien where id = p_nv for update', 'g: không dùng FOR UPDATE trên nhan_vien (vòng chờ với KEY SHARE của tinh_ky_luong)';
-  assert position('for share' in lower(v)) > 0 and position('for share' in lower(v)) < position('thang_da_chot' in lower(v)),
+  -- bỏ chú thích (-- ...) rồi so vị trí đúng câu lệnh khoá với lần kiểm đã chốt (chú thích có chữ 'for share' không được làm lệch)
+  v := regexp_replace(v, '--[^
+]*', '', 'g');
+  assert position('order by cong_ty_id, thang for share;' in lower(v)) > 0
+     and position('order by cong_ty_id, thang for share;' in lower(v)) < position('if public.thang_da_chot(' in lower(v)),
          'g: khoá ky_luong FOR SHARE phải đứng TRƯỚC lần kiểm thang_da_chot';
   assert v ~* 'from public\.ky_luong\s+where cong_ty_id = any \(v_ct\).*order by cong_ty_id, thang for share', 'g: khoá ky_luong theo thứ tự cố định';
 end $$;
