@@ -75,6 +75,17 @@ select ('20000000-0000-0000-0000-000000350a' || lpad(n::text, 2, '0'))::uuid, 10
 -- công ty C: lịch thứ Bảy nửa công (kỳ 10/2026: 22 ngày T2–T6 + 5 thứ Bảy x 0,5 = 24,5 công)
 insert into public.lich_lam_viec (cong_ty_id, cong_ngay) values ('10000000-0000-0000-0000-000000350a03', '{0,1,1,1,1,1,0.5}');
 
+-- công ty F + W (CHẶN 1 Codex, ca h): quản trị bổ sung lễ sau khi W xin nghỉ nửa ngày
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000350a09', 'u350-9@t.local');
+insert into public.cong_ty (id, he_sinh_thai_id, ma, ten, vung_luong) values
+  ('10000000-0000-0000-0000-000000350a06', '30000000-0000-0000-0000-000000350a01', 'F350', 'F350', 1);
+insert into public.nhan_vien (id, he_sinh_thai_id, auth_user_id, ho_ten, ngay_vao) values
+  ('20000000-0000-0000-0000-000000350a09', '30000000-0000-0000-0000-000000350a01', '00000000-0000-0000-0000-000000350a09', '350-9', '2020-01-01');
+insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay) values
+  ('20000000-0000-0000-0000-000000350a01', '10000000-0000-0000-0000-000000350a06', 'quan_tri', '2020-01-01'),
+  ('20000000-0000-0000-0000-000000350a09', '10000000-0000-0000-0000-000000350a06', 'nhan_vien', '2020-01-01');
+insert into public.nhan_vien_rieng_tu (nhan_vien_id, luong, muc_dong_bhxh) values ('20000000-0000-0000-0000-000000350a09', 10000000, 10000000);
+
 -- ═════════════ a. C1: nghỉ nửa ngày tính 0,5 ngày cho ngưỡng 14 (tháng 10/2026, lịch mặc định T2–T7) ═════════════
 -- H1: không lương 05–19/10 (13 ngày) + nửa ngày 20/10 = 13,5 → đóng. H2: 13 ngày + nửa ngày 20/10 + nửa ngày 21/10 = 14 → không đóng.
 select pg_temp.la('00000000-0000-0000-0000-000000350a04');
@@ -258,11 +269,34 @@ do $$ begin
 end $$;
 
 
+-- ═════════════ h. CHẶN 1 Codex: nghỉ nửa ngày rơi vào ngày lễ bổ sung sau đó thì không trừ công / không tính vào ngưỡng 14 ═════════════
+-- W (lương / nền BH 10 triệu, công ty F lịch mặc định T2–T7, tháng 10/2026 = 27 công): không lương 05–19/10 (13 ngày) + nửa ngày 20/10 + nửa ngày 21/10;
+-- quản trị bổ sung lễ 21/10 → Tính lại. Đúng: nghỉ 13,5 công, lương 10.000.000 x 13,5 / 27 = 5.000.000, 13,5 ngày < 14 → BH NLĐ 1.050.000, DN 2.150.000.
+-- (Bản cũ cộng thẳng so_ngay: nghỉ 14 → lương 4.814.815, BH = 0.)
+select pg_temp.la('00000000-0000-0000-0000-000000350a09');
+select public.gui_don_nghi('10000000-0000-0000-0000-000000350a06', 'khong_luong', '2026-10-05', '2026-10-19', null, 'việc nhà');
+select public.gui_don_nghi('10000000-0000-0000-0000-000000350a06', 'khong_luong', '2026-10-20', '2026-10-20', 'sang', 'việc nhà');
+select public.gui_don_nghi('10000000-0000-0000-0000-000000350a06', 'khong_luong', '2026-10-21', '2026-10-21', 'chieu', 'việc nhà');
+select pg_temp.la('00000000-0000-0000-0000-000000350a01');
+select public.duyet_don_nghi(d.id, true, null) from public.don_nghi d where d.cong_ty_id = '10000000-0000-0000-0000-000000350a06' and d.trang_thai = 'cho_duyet';
+insert into public.ngay_le (cong_ty_id, ngay, ten) values ('10000000-0000-0000-0000-000000350a06', '2026-10-21', 'Nghỉ bổ sung');
+select public.tinh_ky_luong('10000000-0000-0000-0000-000000350a06', '2026-10-01');
+do $$ declare p jsonb; begin
+  p := pg_temp.ph('10000000-0000-0000-0000-000000350a06', '2026-10-01', '20000000-0000-0000-0000-000000350a09');
+  assert (p ->> 'nghi_khong_luong')::numeric = 13.5, 'h: nghỉ không lương 13,5 công (nửa ngày 21/10 là ngày lễ, không trừ), thấy ' || (p ->> 'nghi_khong_luong');
+  assert (p ->> 'luong_theo_cong')::numeric = 5000000, 'h: lương theo công 5.000.000, thấy ' || (p ->> 'luong_theo_cong');
+  assert (p ->> 'bh_nld')::numeric = 1050000 and (p ->> 'bh_dn')::numeric = 2150000,
+         'h: 13,5 ngày < 14 → BH NLĐ 1.050.000 / DN 2.150.000, thấy ' || (p ->> 'bh_nld') || ' / ' || (p ->> 'bh_dn');
+end $$;
+reset role;
+
 -- ═════════════ g. N1: cho_nghi_viec khoá nhan_vien bằng FOR NO KEY UPDATE (không xung đột khoá FK KEY SHARE của tinh_ky_luong), sau đó khoá ky_luong ═════════════
 -- Không dựng được hai kết nối trong PGlite: kiểm loại khoá và thứ tự ngay trong thân hàm.
 do $$ declare v text := (select prosrc from pg_proc where oid = 'public.cho_nghi_viec(uuid, date, uuid)'::regprocedure); begin
   assert v ~* 'from public\.nhan_vien where id = p_nv for no key update', 'g: cho_nghi_viec phải khoá nhan_vien FOR NO KEY UPDATE';
   assert v !~* 'from public\.nhan_vien where id = p_nv for update', 'g: không dùng FOR UPDATE trên nhan_vien (vòng chờ với KEY SHARE của tinh_ky_luong)';
+  assert position('for share' in lower(v)) > 0 and position('for share' in lower(v)) < position('thang_da_chot' in lower(v)),
+         'g: khoá ky_luong FOR SHARE phải đứng TRƯỚC lần kiểm thang_da_chot';
   assert v ~* 'from public\.ky_luong\s+where cong_ty_id = any \(v_ct\).*order by cong_ty_id, thang for share', 'g: khoá ky_luong theo thứ tự cố định';
 end $$;
 

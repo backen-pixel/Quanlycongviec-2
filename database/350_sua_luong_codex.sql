@@ -65,24 +65,25 @@ begin
 
   if w_den >= w_tu then
     v_lv := public.cong_trong_khoang(k.cong_ty_id, w_tu, w_den, false);
-    select coalesce(sum(case when d.nua_ngay is not null then d.so_ngay
+    select coalesce(sum(case when d.nua_ngay is not null then least(d.so_ngay, public.cong_trong_khoang(k.cong_ty_id, d.tu_ngay, d.tu_ngay, true))   -- 350 (CHẶN 1 Codex): nửa ngày theo lịch / ngày lễ HIỆN TẠI (ngày nghỉ, ngày lễ thì không trừ)
                         else public.cong_trong_khoang(k.cong_ty_id, greatest(d.tu_ngay, w_tu), least(d.den_ngay, w_den), true) end)
                     filter (where d.loai in ('khong_luong', 'om_dau', 'thai_san')), 0),
-           coalesce(sum(case when d.nua_ngay is not null then d.so_ngay
+           coalesce(sum(case when d.nua_ngay is not null then least(d.so_ngay, public.cong_trong_khoang(k.cong_ty_id, d.tu_ngay, d.tu_ngay, true))   -- 350 (CHẶN 1 Codex): nửa ngày theo lịch / ngày lễ HIỆN TẠI (ngày nghỉ, ngày lễ thì không trừ)
                         else public.cong_trong_khoang(k.cong_ty_id, greatest(d.tu_ngay, w_tu), least(d.den_ngay, w_den), true) end)
                     filter (where d.loai in ('phep_nam', 'viec_rieng')), 0)
       into v_kl, v_cl
     from public.don_nghi d
     where d.nhan_vien_id = p_nv and d.cong_ty_id = k.cong_ty_id and d.trang_thai = 'da_duyet' and d.tu_ngay <= w_den and d.den_ngay >= w_tu;
     -- 350 (C1): số NGÀY (không phải công) nghỉ không hưởng lương trong [w_tu, w_den] cho ngưỡng 14. Nghỉ trọn ngày: mỗi ngày làm việc
-    -- (công > 0, không phải ngày lễ) có ít nhất một đơn phủ = 1 ngày (hai đơn chồng nhau không đếm trùng). Nửa ngày: theo so_ngay (0,5).
+    -- (công > 0, không phải ngày lễ) có ít nhất một đơn phủ = 1 ngày (hai đơn chồng nhau không đếm trùng). Nửa ngày: theo so_ngay (0,5) nhưng
+    -- không quá công của ngày đó theo lịch hiện tại (ngày nghỉ / ngày lễ = 0) — cùng quy tắc với v_kl / v_cl (CHẶN 1 Codex).
     select coalesce(count(*), 0) into v_ngay_kl
     from generate_series(w_tu, w_den, interval '1 day') g(x)
     where public.ngay_lam_viec_trong_khoang(k.cong_ty_id, g.x::date, g.x::date) = 1
       and exists (select 1 from public.don_nghi d
                   where d.nhan_vien_id = p_nv and d.cong_ty_id = k.cong_ty_id and d.trang_thai = 'da_duyet' and d.nua_ngay is null
                     and d.loai in ('khong_luong', 'om_dau', 'thai_san') and d.tu_ngay <= g.x::date and d.den_ngay >= g.x::date);
-    v_ngay_kl := v_ngay_kl + coalesce((select sum(d.so_ngay) from public.don_nghi d
+    v_ngay_kl := v_ngay_kl + coalesce((select sum(least(d.so_ngay, public.cong_trong_khoang(k.cong_ty_id, d.tu_ngay, d.tu_ngay, true))) from public.don_nghi d
                   where d.nhan_vien_id = p_nv and d.cong_ty_id = k.cong_ty_id and d.trang_thai = 'da_duyet' and d.nua_ngay is not null
                     and d.loai in ('khong_luong', 'om_dau', 'thai_san') and d.tu_ngay between w_tu and w_den), 0);
   end if;
