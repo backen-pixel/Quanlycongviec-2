@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { Link } from 'react-router-dom';
-import { AlarmClock, ArrowLeft, ArrowRight, Check, ChevronRight, Flag, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Pencil, Plus, Receipt, ShieldCheck, Users, Workflow, X, XCircle } from 'lucide-react';
+import { AlarmClock, ArrowLeft, ArrowRight, Check, ChevronRight, Flag, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Pencil, Plus, Receipt, RotateCcw, ShieldCheck, Users, Workflow, X, XCircle } from 'lucide-react';
 import { DongChay } from '../luong/LanChay';
 import api, { loiCua } from '../../lib/api';
-import { chuCaiDau, gioNgayVN, ngayVN } from '../../lib/dinhDang';
+import { chuCaiDau, gioNgayVN, homNay, ngayCuaLuc, ngayVN } from '../../lib/dinhDang';
+import { ymd } from '../../lib/lich';
 import ONgay from '../ONgay';
-import { ketThuc, nhomHan, TEN_PIPELINE, tien, UU_TIEN } from '../../lib/module';
-import { BaoLoi, ChuCai, Nhan } from '../HuyHieu';
+import { ketThuc, PIPELINE, TEN_PIPELINE, tien, UU_TIEN } from '../../lib/module';
+import { BaoLoi, ChuCai, HopThoai, Nhan } from '../HuyHieu';
+import { NutGhim } from './Kanban';
 import { DongXem, NUT_CHU, roiO, TIEU_DE_KHOI, TIEU_DE_NHO } from './Khoi';
 import { ChiaLead, KhoiHoiThoai, KhoiKhach } from './KhoiKhach';
 import KhoiBinhLuan from './khoi/KhoiBinhLuan';
@@ -22,41 +24,76 @@ import { useHoiLyDo } from './HopLyDo';
 
 const luc = gioNgayVN;
 
-/** Thanh giai đoạn: bấm để chuyển. Giai đoạn đã qua tô đậm; thắng / huỷ ở cuối. */
+/** Số ngày từ hôm nay tới ngày ISO (âm = đã quá hạn). */
+const conNgay = (iso) => Math.round((new Date(`${iso}T00:00`) - new Date(`${homNay()}T00:00`)) / 864e5);
+const demNguoc = (iso) => { const n = conNgay(iso); return n === 0 ? 'hôm nay' : n > 0 ? `còn ${n} ngày` : `quá ${-n} ngày`; };
+const congNgay = (thoiDiem, n) => { const x = new Date(thoiDiem); x.setDate(x.getDate() + n); return ymd(x); };
+
+/** Chip hạn cạnh dải giai đoạn: ngày + đếm ngược ("còn 3 ngày" / "quá 2 ngày"); thẻ đã kết thúc (dem = false) chỉ ghi ngày. */
+function ChipHan({ nhan, ngay, dem, title }) {
+  const n = dem ? conNgay(ngay) : null;
+  return (
+    <span title={title} className={clsx('so flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-semibold',   // không shrink-0: màn rất hẹp thì chữ xuống dòng, không tràn ngang
+      n < 0 ? 'bg-rose-50 text-rose-700' : n === 0 ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600')}>
+      <AlarmClock className="size-4" aria-hidden />{nhan}: {ngayVN(ngay)}{dem && ` · ${demNguoc(ngay)}`}</span>
+  );
+}
+
 // 110: chỉ giai đoạn cùng pipeline với bước thẻ đang đứng (module có pipeline theo khu vực)
 const buocCuaThe = (ds, id) => { const pl = ds.find((b) => b.id === id)?.pipeline_id; return pl ? ds.filter((b) => b.pipeline_id === pl) : ds; };
 
-// bản vẽ 02: giai đoạn đã qua nền xanh nhạt có dấu ✓, giai đoạn hiện tại nền xanh đậm, chưa tới nền xám; ngăn bằng ›
-function ThanhGiaiDoan({ buoc, hienTai, duoc, chuyen }) {
+// Dòng thời gian chỉ trả TÊN giai đoạn → dò theo tên trong pipeline của thẻ; hai giai đoạn trùng tên thì không đoán
+const theoTen = (ds, ten) => { const x = ds.filter((b) => b.ten === ten); return x.length === 1 ? x[0] : null; };
+/** Lịch sử giai đoạn từ dòng thời gian: vao = { id giai đoạn: lần vào gần nhất }, truoc = giai đoạn thẻ đứng ngay trước giai đoạn hiện tại. */
+function lichSuBuoc(d, dsBuoc, ht) {
+  const cb = d.dong_thoi_gian.filter((x) => (x.loai === 'buoc' || x.loai === 'tao') && x.den_buoc).sort((a, b) => new Date(a.luc) - new Date(b.luc));
+  const vao = {};
+  for (const x of cb) { const b = theoTen(dsBuoc, x.den_buoc); if (b) vao[b.id] = x.luc; }
+  const cuoi = ht && cb.findLast((x) => x.den_buoc === ht.ten);   // lần vào giai đoạn đang đứng — đúng cả khi tên giai đoạn bị trùng
+  if (cuoi) vao[ht.id] = cuoi.luc;
+  return { vao, truoc: theoTen(dsBuoc, cuoi?.tu_buoc) };
+}
+
+/** Thanh giai đoạn: bấm để chuyển; thắng / huỷ ở cuối. vao = { id giai đoạn: lúc thẻ vào } (lichSuBuoc). */
+// bản vẽ 02: giai đoạn hiện tại nền xanh đậm, giai đoạn đứng trước nền xanh nhạt, chưa tới nền xám; ngăn bằng ›.
+// Dấu ✓ + ngày vào theo lịch sử thật của thẻ (đã từng đứng ở giai đoạn đó), không theo vị trí.
+function ThanhGiaiDoan({ buoc, hienTai, duoc, chuyen, vao }) {
   const thuong = buoc.filter((b) => !ketThuc(b));
   const cuoi = buoc.filter(ketThuc);
   const iHt = thuong.findIndex((b) => b.id === hienTai);
   const ht = buoc.find((b) => b.id === hienTai);
   const daThang = ht?.loai === 'thang';
+  const ngayVao = (b) => vao[b.id] && <span className="so text-[11px] font-medium opacity-80">{ngayCuaLuc(vao[b.id])}</span>;
+  const goiY = (b) => (vao[b.id] ? `${b.ten} — vào ${luc(vao[b.id])}` : b.ten);
   return (
     <div className="flex flex-wrap gap-1.5">
       <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
         {thuong.map((b, i) => {
-          const qua = daThang || (ht && !ketThuc(ht) && i < iHt);
+          const daQua = b.id !== hienTai && !!vao[b.id];
+          const truoc = daThang || (ht && !ketThuc(ht) && i < iHt);
           return (
             <span key={b.id} className="flex min-w-[112px] flex-1 items-center gap-1">
               {i > 0 && <ChevronRight className="size-4 shrink-0 text-slate-300" aria-hidden />}
-              <button disabled={!duoc || b.id === hienTai} onClick={() => chuyen(b)} title={b.ten} aria-current={b.id === hienTai ? 'step' : undefined}
-                className={clsx('flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg px-2 text-[12.5px] font-semibold transition disabled:cursor-default',
-                  b.id === hienTai ? 'bg-accent-600 text-white shadow-sm' : qua ? 'bg-accent-50 text-accent-700 enabled:hover:bg-accent-100' : 'bg-slate-100 text-slate-500 enabled:hover:bg-accent-50 enabled:hover:text-accent-700')}>
-                <span className="truncate">{b.ten}</span>{qua && <Check className="size-3.5 shrink-0" aria-hidden />}
-                {b.chuyen_sang && <span className="shrink-0 text-[11px] font-medium opacity-70">→ {TEN_PIPELINE[b.chuyen_sang]}</span>}
+              <button disabled={!duoc || b.id === hienTai} onClick={() => chuyen(b)} title={goiY(b)} aria-current={b.id === hienTai ? 'step' : undefined}
+                className={clsx('flex h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-lg px-2 text-[13px] font-semibold leading-tight transition disabled:cursor-default',
+                  b.id === hienTai ? 'bg-accent-600 text-white shadow-sm' : daQua || truoc ? 'bg-accent-50 text-accent-700 enabled:hover:bg-accent-100' : 'bg-slate-100 text-slate-500 enabled:hover:bg-accent-50 enabled:hover:text-accent-700')}>
+                <span className="flex max-w-full items-center gap-1">
+                  <span className="truncate">{b.ten}</span>{daQua && <><Check className="size-3.5 shrink-0" aria-hidden /><span className="sr-only">(đã qua)</span></>}
+                  {b.chuyen_sang && <span className="shrink-0 text-[11px] font-medium opacity-70">→ {TEN_PIPELINE[b.chuyen_sang]}</span>}
+                </span>
+                {ngayVao(b)}
               </button>
             </span>
           );
         })}
       </div>
       {cuoi.map((b) => (
-        <button key={b.id} disabled={!duoc || b.id === hienTai} onClick={() => chuyen(b)}
-          className={clsx('flex h-9 items-center gap-1 rounded-lg px-3 text-[12.5px] font-bold disabled:cursor-default',
+        <button key={b.id} disabled={!duoc || b.id === hienTai} onClick={() => chuyen(b)} title={goiY(b)}
+          className={clsx('flex h-11 items-center gap-1.5 rounded-lg px-3 text-[13px] font-bold leading-tight disabled:cursor-default',
             b.id === hienTai ? (b.loai === 'thang' ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white')
               : b.loai === 'thang' ? 'border border-emerald-300 text-emerald-700 enabled:hover:bg-emerald-50' : 'border border-rose-200 text-rose-600 enabled:hover:bg-rose-50')}>
-          {b.loai === 'thang' ? <Check className="size-4" aria-hidden /> : <XCircle className="size-4" aria-hidden />}{b.ten}
+          {b.loai === 'thang' ? <Check className="size-4" aria-hidden /> : <XCircle className="size-4" aria-hidden />}
+          <span className="flex flex-col items-start">{b.ten}{ngayVao(b)}</span>
         </button>
       ))}
     </div>
@@ -122,13 +159,18 @@ function NhatKyQuyTrinh({ id, lanTai }) {
   );
 }
 
-export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
+/** ModulePage đặt key = id thẻ: đổi thẻ khi ngăn đang mở thì mọi trạng thái (tab, nháp, ô đang sửa) làm lại từ đầu.
+ *  ghim / onGhim: ghim riêng của người xem (080) — chỉ truyền khi thẻ có trong danh sách đang tải. khuVucDs: khu vực của công ty. */
+export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim, onGhim, dong, daDoi }) {
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   const [suaTen, setSuaTen] = useState(false);
   const [tab, setTab] = useState(null);       // null = tab làm việc đầu tiên của module
   const [suaTt, setSuaTt] = useState(false);  // mục Thông tin: false = xem dạng chữ
+  const [hoiMoLai, setHoiMoLai] = useState(false);
+  const [khach, setKhach] = useState(null);   // khách của thẻ (KhoiKhach báo lên) và số tin nhắn (KhoiHoiThoai báo lên) → có hiện tab Hội thoại không
+  const [soTin, setSoTin] = useState(null);   // null = chưa tải xong → cứ hiện tab (Marketing: Hội thoại là tab mặc định, không để nhảy từ Bình luận sang; lỗi tải cũng còn thấy)
   const [hoiLyDo, hopLyDo] = useHoiLyDo(module.id);
   const [lanCt, setLanCt] = useState(0);   // tăng khi khối Hành trình ghi / xoá phát sinh → khối Chứng từ tải lại (phát sinh có phí sinh hoá đơn)
   const tai = useCallback(() => api.get(`/ban-ghi/${id}`).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e))), [id]);
@@ -137,13 +179,21 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
 
   async function goi(fn) {
     setLoi(''); setDang(true);
-    try { await fn(); await tai(); daDoi(); return true; } catch (e) { setLoi(loiCua(e)); return false; } finally { setDang(false); }
+    try { await fn(); await tai(); daDoi(); return true; } catch (e) {
+      const m = loiCua(e);
+      // 180: còn việc chặn của giai đoạn đang đứng → mở luôn tab Việc & tệp để làm xong rồi chuyển lại
+      if (m.includes('cần làm xong việc')) { setTab('viec'); setLoi(`${m}. Đã mở tab Việc & tệp — làm xong các việc có ổ khoá rồi chuyển lại.`); } else setLoi(m);
+      return false;
+    } finally { setDang(false); }
   }
   const sua = (body) => goi(() => api.patch(`/ban-ghi/${id}`, body));
+  const viTriPl = (g) => PIPELINE.findIndex(([k]) => k === g?.nhom);
   const chuyen = async (b) => {
     let ly;
     const cu = module.buoc.find((g) => g.id === d?.buoc_id);
     if (b.loai === 'huy') { ly = await hoiLyDo(`Lý do chuyển sang "${b.ten}"`); if (!ly) return; }
+    // trả thẻ về pipeline trước (Deal → Lead): bắt ghi lý do — hiện ở dòng thời gian cạnh lần chuyển
+    else if (b.nhom && cu?.nhom && viTriPl(b) < viTriPl(cu)) { ly = await hoiLyDo(`Lý do trả thẻ về ${TEN_PIPELINE[b.nhom]} (giai đoạn "${b.ten}")`, true); if (!ly) return; }
     else if (b.thu_tu < cu?.thu_tu && !window.confirm(`Đưa thẻ lùi về giai đoạn "${b.ten}"?`)) return;
     goi(() => api.post(`/ban-ghi/${id}/chuyen-buoc`, { buoc_id: b.id, ly_do: ly }));
   };
@@ -154,14 +204,21 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
   const ht = dsBuoc.find((g) => g.id === d?.buoc_id);
   // nút "Chuyển sang Deal" (bản vẽ 02): giai đoạn kế tiếp có cờ tự chuyển pipeline — bấm như bấm giai đoạn đó trên thanh
   const dich = ht && !ketThuc(ht) ? dsBuoc.slice(dsBuoc.indexOf(ht) + 1).find((g) => g.chuyen_sang && !ketThuc(g)) : null;
-  const han = d && !d.ket_thuc_luc && d.han_chot ? nhomHan(d.han_chot) : null;
+  const conHan = d && !d.ket_thuc_luc && d.han_chot ? conNgay(d.han_chot) : null;   // số ngày còn tới hạn thẻ; null = không đếm
+  const { vao, truoc } = d ? lichSuBuoc(d, dsBuoc, ht) : { vao: {} };
+  // hạn của giai đoạn đang đứng = ngày vào giai đoạn + số ngày cài ở Cài đặt → Hạn xử lý (054)
+  const hanBuoc = d && !d.ket_thuc_luc && ht?.han_ngay != null && vao[ht.id] ? congNgay(vao[ht.id], ht.han_ngay) : null;
+  // thẻ thua / huỷ: "Mở lại" về giai đoạn thẻ đứng ngay trước đó (không dò ra được thì không có nút — vẫn bấm được giai đoạn trên thanh)
+  const veLai = ht?.loai === 'huy' && q.chuyen_buoc && truoc && !ketThuc(truoc) ? truoc : null;
 
   const coChungTu = !!module.chuc_nang?.chung_tu && !!q.xem_tien;
   const soBl = d?.dong_thoi_gian.filter((x) => x.loai === 'binh_luan').length;
+  // tab Hội thoại chỉ hiện khi khách của thẻ đã nối kênh hoặc thẻ đã có tin nhắn (panel vẫn gắn ẩn để đếm tin)
+  const coHoiThoai = !!module.chuc_nang?.hoi_thoai && (khach?.kenh?.length > 0 || soTin !== 0);
   const dsTab = [['thong_tin', 'Thông tin', Info, 'lg:hidden'],
     (module.chuc_nang?.viec || module.chuc_nang?.tep) && ['viec', 'Việc & tệp', ListChecks],
     coChungTu && ['ban_hang', 'Bán hàng', Receipt],
-    module.chuc_nang?.hoi_thoai && ['hoi_thoai', 'Hội thoại', MessagesSquare],
+    coHoiThoai && ['hoi_thoai', 'Hội thoại', MessagesSquare],
     ['binh_luan', `Bình luận${soBl ? ` (${soBl})` : ''}`, MessageSquare],
     ['quy_trinh', 'Quy trình', Workflow]].filter(Boolean);
   const macDinh = dsTab[1][0];   // tab làm việc đầu tiên
@@ -199,9 +256,15 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                 {d.ket_thuc_luc && <Nhan mau="xam">Kết thúc {ngayVN(d.ket_thuc_luc.slice(0, 10))}</Nhan>}
               </div>
             )}
-            {d?.ly_do_ket_thuc && <p className="mt-1.5 text-[13px] text-slate-600"><span className="font-semibold">Lý do {ht?.loai === 'huy' ? 'thua / huỷ' : 'kết thúc'}:</span> {d.ly_do_ket_thuc}</p>}
+            {d && (d.ly_do_ket_thuc || veLai) && (
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[13px] text-slate-600">
+                {d.ly_do_ket_thuc && <span><span className="font-semibold">Lý do {ht?.loai === 'huy' ? 'thua / huỷ' : 'kết thúc'}:</span> {d.ly_do_ket_thuc}</span>}
+                {veLai && <button type="button" onClick={() => setHoiMoLai(true)} disabled={dang} className={NUT_CHU} title={`Đưa thẻ về lại giai đoạn "${veLai.ten}"`}>
+                  <RotateCcw className="mr-1 size-4" aria-hidden />Mở lại</button>}
+              </p>)}
           </div>
           {dang && <Loader2 className="mt-2 size-5 animate-spin text-accent-600" aria-hidden />}
+          {d && onGhim && <NutGhim ghim={ghim} onClick={() => onGhim(!ghim)} className="mt-0.5 !size-9" />}
           {dich && q.chuyen_buoc && (
             <button onClick={() => chuyen(dich)} disabled={dang} className="nut nut-nhan mt-1 hidden sm:inline-flex" title={`Chuyển sang giai đoạn "${dich.ten}" — thẻ tự sang pipeline ${TEN_PIPELINE[dich.chuyen_sang]}`}>
               Chuyển sang {TEN_PIPELINE[dich.chuyen_sang]}<ArrowRight className="size-4" aria-hidden /></button>)}
@@ -213,11 +276,9 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
           {d && (
             <div className="shrink-0 border-b border-slate-200 bg-white px-5 py-3 sm:px-6">
               <div className="flex flex-wrap items-center gap-3">
-                <div className="min-w-0 flex-1 basis-[28rem]"><ThanhGiaiDoan buoc={dsBuoc} hienTai={d.buoc_id} duoc={q.chuyen_buoc && !dang} chuyen={chuyen} /></div>
-                {d.han_chot && (
-                  <span className={clsx('so flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-semibold',
-                    han === 'qua_han' ? 'bg-rose-50 text-rose-700' : han === 'hom_nay' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600')}>
-                    <AlarmClock className="size-4" aria-hidden />Hạn: {han === 'hom_nay' ? 'hôm nay' : ngayVN(d.han_chot)}{han === 'qua_han' && ' · quá hạn'}</span>)}
+                <div className="min-w-0 flex-1 basis-[28rem]"><ThanhGiaiDoan buoc={dsBuoc} hienTai={d.buoc_id} duoc={q.chuyen_buoc && !dang} chuyen={chuyen} vao={vao} /></div>
+                {hanBuoc && <ChipHan nhan="Hạn giai đoạn" ngay={hanBuoc} dem title={`Vào "${ht.ten}" ${ngayCuaLuc(vao[ht.id])}, hạn xử lý ${ht.han_ngay} ngày`} />}
+                {d.han_chot && <ChipHan nhan="Hạn thẻ" ngay={d.han_chot} dem={conHan != null} />}
               </div>
               {dich && q.chuyen_buoc && (
                 <button onClick={() => chuyen(dich)} disabled={dang} className="nut nut-nhan mt-3 w-full sm:hidden">
@@ -230,7 +291,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
               {/* cột trái: thông tin để xem — không thẻ con, dạng chữ, bấm Sửa mới thành ô nhập. Dưới lg là tab "Thông tin" (một thẻ trắng dưới thanh tab) */}
               <aside className={clsx(tabHien !== 'thong_tin' && 'max-lg:hidden',
                 'min-w-0 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white px-4 *:py-4 max-lg:order-last lg:overflow-y-auto lg:rounded-none lg:border-0 lg:border-r lg:px-5')}>
-                {module.chuc_nang?.doi_tac && <KhoiKhach id={id} duocSua={q.sua} lanTai={d.cap_nhat_luc} />}
+                {module.chuc_nang?.doi_tac && <KhoiKhach id={id} moduleId={module.id} duocSua={q.sua} lanTai={d.cap_nhat_luc} onKhach={setKhach} />}
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <h3 className={TIEU_DE_NHO}><Info className="size-4" aria-hidden />Thông tin</h3>
@@ -243,6 +304,11 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                           <option value="">— Chưa giao —</option>
                           {!nguoiDs.some((n) => n.id === d.phu_trach_id) && d.phu_trach_id && <option value={d.phu_trach_id}>{d.phu_trach}</option>}
                           {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select></label>
+                      {khuVucDs.length > 0 && <label className="block"><span className="nhan-truong">Khu vực</span>
+                        <select value={d.khu_vuc_id || ''} onChange={(e) => sua({ khu_vuc_id: e.target.value || null })} className="o-nhap">
+                          <option value="">— Chưa gán —</option>
+                          {khuVucDs.map((k) => <option key={k.id} value={k.id}>{k.ten}</option>)}</select>
+                        {module.pipeline?.length > 1 && <span className="mt-1 block text-xs text-slate-500">Khu vực có pipeline riêng thì thẻ sang pipeline đó, về giai đoạn tương ứng.</span>}</label>}
                       <label className="block"><span className="nhan-truong">Hạn chót</span>
                         <ONgay value={d.han_chot || ''} onChange={(e) => (e.target.value || null) !== d.han_chot && sua({ han_chot: e.target.value || null })} className="o-nhap" /></label>
                       <label className="block"><span className="nhan-truong">Ưu tiên</span>
@@ -259,8 +325,9 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                   ) : (
                     <dl className="mt-1">
                       <DongXem nhan="Phụ trách">{d.phu_trach || chuaCo('Chưa giao')}</DongXem>
+                      <DongXem nhan="Khu vực">{khuVucDs.find((k) => k.id === d.khu_vuc_id)?.ten}</DongXem>
                       <DongXem nhan="Hạn chót">{d.han_chot
-                        ? <span className={clsx('so', han === 'qua_han' && 'text-rose-700', han === 'hom_nay' && 'text-amber-700')}>{ngayVN(d.han_chot)}{han === 'qua_han' && ' · quá hạn'}{han === 'hom_nay' && ' · hôm nay'}</span>
+                        ? <span className={clsx('so', conHan < 0 && 'text-rose-700', conHan === 0 && 'text-amber-700')}>{ngayVN(d.han_chot)}{conHan != null && ` · ${demNguoc(d.han_chot)}`}</span>
                         : chuaCo('Chưa đặt')}</DongXem>
                       <DongXem nhan="Ưu tiên">{UU_TIEN[d.uu_tien]?.[0]}</DongXem>
                       {q.xem_tien && <DongXem nhan="Giá trị">{d.gia_tri != null ? <span className="so">{tien(d.gia_tri)}</span> : chuaCo('Chưa nhập')}</DongXem>}
@@ -309,7 +376,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                   {module.chuc_nang?.tep && <KhoiTep id={id} duocSua={q.sua} />}
                 </div>
                 {coChungTu && <div {...an('ban_hang')}><KhoiChungTu the={d} lanTai={lanCt} xong={() => { tai(); daDoi(); }} /></div>}
-                {module.chuc_nang?.hoi_thoai && <div {...an('hoi_thoai')}><KhoiHoiThoai id={id} lanTai={d.cap_nhat_luc} /></div>}
+                {module.chuc_nang?.hoi_thoai && <div {...an('hoi_thoai')}><KhoiHoiThoai id={id} lanTai={d.cap_nhat_luc} onSo={setSoTin} /></div>}
                 <div {...an('binh_luan')}>
                   <KhoiBinhLuan key={id} id={id} ds={d.dong_thoi_gian} nguoiDs={nguoiDs} duocTep={q.sua} goi={goi} dang={dang} />
                 </div>
@@ -328,6 +395,16 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
         </div>
       </div>
       {hopLyDo}
+      {hoiMoLai && veLai && (
+        // Esc chỉ đóng hộp này, không đóng ngăn chi tiết thẻ phía sau
+        <div onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setHoiMoLai(false); } }}>
+          <HopThoai tieuDe="Mở lại thẻ" dong={() => setHoiMoLai(false)}
+            moTa={`Thẻ về lại giai đoạn "${veLai.ten}" — giai đoạn trước khi vào "${ht.ten}". Lý do thua / huỷ được gỡ khỏi thẻ, vẫn còn trong dòng thời gian.`}
+            chan={<><button autoFocus onClick={() => setHoiMoLai(false)} className="nut nut-phu">Huỷ</button>
+              <button onClick={() => { setHoiMoLai(false); goi(() => api.post(`/ban-ghi/${id}/chuyen-buoc`, { buoc_id: veLai.id })); }} className="nut nut-chinh">
+                <RotateCcw className="size-4" aria-hidden />Mở lại thẻ</button></>} />
+        </div>
+      )}
     </div>
   );
 }

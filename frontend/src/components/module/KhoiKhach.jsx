@@ -24,12 +24,17 @@ function lau(ms) {
   return `${Math.floor(gio / 24)} ngày`;
 }
 
-/** Khách của thẻ (mục ở cột thông tin, không khung): xem dạng chữ; bấm Sửa mới thành ô nhập (lưu khi rời ô) nếu có quyền sửa thẻ. */
-export function KhoiKhach({ id, duocSua, lanTai }) {
+/** Khách của thẻ (mục ở cột thông tin, không khung): xem dạng chữ; bấm Sửa mới thành ô nhập (lưu khi rời ô) nếu có quyền sửa thẻ.
+ *  moduleId: lấy danh mục Cài đặt → Nguồn để chọn nguồn của khách (210). onKhach: báo khách vừa tải (null = chưa gắn) cho chi tiết thẻ. */
+export function KhoiKhach({ id, moduleId, duocSua, lanTai, onKhach }) {
   const [k, setK] = useState(undefined); // undefined = đang tải, null = chưa gắn khách
   const [loi, setLoi] = useState('');
-  const tai = () => api.get(`/ban-ghi/${id}/khach`).then((r) => setK(r.data)).catch((e) => { setK(null); setLoi(loiCua(e)); });
+  const tai = () => api.get(`/ban-ghi/${id}/khach`).then((r) => { setK(r.data); onKhach?.(r.data); }).catch((e) => { setK(null); setLoi(loiCua(e)); });
   useEffect(() => { setLoi(''); tai(); }, [id, lanTai]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [nguonDs, setNguonDs] = useState([]);
+  useEffect(() => { if (moduleId) api.get('/cai-dat-module/nguon', { params: { module_id: moduleId } }).then((r) => setNguonDs(r.data)).catch(() => {}); }, [moduleId]);
+  const tenNguon = (ma) => nguonDs.find((n) => n.ma === ma)?.ten || NGUON[ma] || ma;
+  const nguonChon = nguonDs.filter((n) => n.dang_dung);
 
   async function luu(truong, giaTri) {
     const v = giaTri.trim() || null;
@@ -43,14 +48,13 @@ export function KhoiKhach({ id, duocSua, lanTai }) {
   const [hoiGo, setHoiGo] = useState(false);
   const [suaMo, setSua] = useState(false);   // false = xem dạng chữ
   const [sua, doi] = [suaMo && duocSua, doiMo && duocSua];   // mất quyền sửa giữa chừng → về dạng xem, không kẹt ở ô nhập / nút Đổi, Gỡ
-  useEffect(() => { setSua(false); setDoi(false); }, [id]);   // ngăn không gắn lại khi đổi thẻ (ModulePage không đặt key)
   async function go() {
     setHoiGo(false); setSua(false); setLoi('');
     try { await api.put('/khach-hang/gan', { ban_ghi_id: id, doi_tac_id: null }); await tai(); } catch (e) { setLoi(loiCua(e)); }
   }
   const chip = k && (
     <div className="flex flex-wrap items-center gap-1.5">
-      <Nhan mau="lam">{NGUON[k.nguon] || k.nguon}</Nhan>
+      {k.nguon && <Nhan mau="lam">{tenNguon(k.nguon)}</Nhan>}
       {k.kenh?.map((c) => <Nhan key={c.kenh} mau="xam">{NGUON[c.kenh] || c.kenh}{c.ten_hien_thi && `: ${c.ten_hien_thi}`}</Nhan>)}
     </div>
   );
@@ -67,7 +71,7 @@ export function KhoiKhach({ id, duocSua, lanTai }) {
       </div>
       <BaoLoi>{loi}</BaoLoi>
       {k === undefined ? <div className="h-16 animate-pulse rounded-lg bg-slate-100" />
-        : doi ? <ChonKhach banGhiId={id} xong={() => { setDoi(false); setSua(false); tai(); }} />
+        : doi ? <ChonKhach banGhiId={id} nguonDs={nguonChon} xong={() => { setDoi(false); setSua(false); tai(); }} />
         : !k ? (
           <p className="flex items-center justify-between gap-2 text-[13px] text-slate-500">Chưa gắn khách
             {duocSua && <button type="button" onClick={() => setDoi(true)} className="nut nut-phu !h-9 !px-3 text-[13px]"><Plus className="size-4" aria-hidden />Gắn khách</button>}</p>
@@ -75,10 +79,17 @@ export function KhoiKhach({ id, duocSua, lanTai }) {
           <>
             {chip}
             <fieldset disabled={!duocSua} key={k.id + k.ten + k.sdt} className="grid gap-3">
-              {[['ten', 'Tên khách *', 'text', 200], ['sdt', 'Số điện thoại', 'tel', 30], ['email', 'Email', 'email', 200], ['dia_chi', 'Địa chỉ', 'text', 500]].map(([f, nhan, kieu, max]) => (
+              {[['ten', 'Tên khách *', 'text', 200], ['sdt', 'Số điện thoại', 'tel', 30], ['email', 'Email', 'email', 200], ['dia_chi', 'Địa chỉ', 'text', 500],
+                ['ten_cong_ty', 'Tên công ty (xuất hoá đơn)', 'text', 200], ['ma_so_thue', 'Mã số thuế', 'text', 14]].map(([f, nhan, kieu, max]) => (
                 <label key={f} className="block"><span className="nhan-truong">{nhan}</span>
                   <input type={kieu} defaultValue={k[f] || ''} maxLength={max} onBlur={(e) => luu(f, e.target.value)} className="o-nhap disabled:bg-slate-50" /></label>
               ))}
+              {/* nguồn đang ghi mà danh mục đã tắt / xoá vẫn hiện để không tự đổi khi mở ô chọn */}
+              <label className="block"><span className="nhan-truong">Nguồn</span>
+                <select value={k.nguon || ''} onChange={(e) => luu('nguon', e.target.value)} className="o-nhap disabled:bg-slate-50">
+                  <option value="">— Chưa rõ —</option>
+                  {k.nguon && !nguonChon.some((n) => n.ma === k.nguon) && <option value={k.nguon}>{tenNguon(k.nguon)}</option>}
+                  {nguonChon.map((n) => <option key={n.ma} value={n.ma}>{n.ten}</option>)}</select></label>
               <label className="block"><span className="nhan-truong">Ghi chú về khách</span>
                 <textarea rows={2} defaultValue={k.ghi_chu || ''} maxLength={2000} onBlur={(e) => luu('ghi_chu', e.target.value)} className="o-nhap !h-auto py-2 disabled:bg-slate-50" /></label>
             </fieldset>
@@ -95,6 +106,8 @@ export function KhoiKhach({ id, duocSua, lanTai }) {
               <DongXem nhan="SĐT">{k.sdt && <a href={`tel:${k.sdt}`} className="so text-accent-700 hover:underline">{k.sdt}</a>}</DongXem>
               <DongXem nhan="Email">{k.email && <a href={`mailto:${k.email}`} className="text-accent-700 hover:underline">{k.email}</a>}</DongXem>
               <DongXem nhan="Địa chỉ">{k.dia_chi}</DongXem>
+              <DongXem nhan="Công ty">{k.ten_cong_ty}</DongXem>
+              <DongXem nhan="MST">{k.ma_so_thue && <span className="so">{k.ma_so_thue}</span>}</DongXem>
               <DongXem nhan="Ghi chú">{k.ghi_chu && <span className="whitespace-pre-wrap font-normal">{k.ghi_chu}</span>}</DongXem>
             </dl>
           </>
@@ -109,7 +122,7 @@ export function KhoiKhach({ id, duocSua, lanTai }) {
 }
 
 /** Tìm khách có sẵn của công ty (tên / SĐT) để gắn vào thẻ; không thấy thì tạo khách mới và gắn luôn. */
-function ChonKhach({ banGhiId, xong }) {
+function ChonKhach({ banGhiId, nguonDs, xong }) {
   const { congTy } = useAuth();
   const [q, setQ] = useState('');
   const [ds, setDs] = useState(null);
@@ -130,7 +143,8 @@ function ChonKhach({ banGhiId, xong }) {
     e.preventDefault();
     setDang('moi'); setLoi('');
     try {
-      await api.post('/khach-hang', { cong_ty_id: congTy.id, ban_ghi_id: banGhiId, ten: moi.ten.trim(), ...(moi.sdt.trim() && { sdt: moi.sdt.trim() }) });
+      await api.post('/khach-hang', { cong_ty_id: congTy.id, ban_ghi_id: banGhiId, ten: moi.ten.trim(), ...(moi.sdt.trim() && { sdt: moi.sdt.trim() }),
+        ...(moi.nguon && { nguon: moi.nguon }) });   // không chọn nguồn → máy chủ ghi "nhap_tay"
       xong();
     } catch (err) { setLoi(loiCua(err)); setDang(''); }
   }
@@ -153,7 +167,7 @@ function ChonKhach({ banGhiId, xong }) {
         </ul>
       )}
       {!moi ? (
-        <button onClick={() => setMoi({ ten: laSo ? '' : q.trim(), sdt: laSo ? q.trim() : '' })} className="flex items-center gap-1.5 text-[13px] font-semibold text-accent-700 hover:underline">
+        <button onClick={() => setMoi({ ten: laSo ? '' : q.trim(), sdt: laSo ? q.trim() : '', nguon: '' })} className="flex items-center gap-1.5 text-[13px] font-semibold text-accent-700 hover:underline">
           <Plus className="size-4" aria-hidden />Tạo khách mới</button>
       ) : (
         <form onSubmit={tao} className="grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-2">
@@ -161,6 +175,10 @@ function ChonKhach({ banGhiId, xong }) {
             <input value={moi.ten} onChange={(e) => setMoi({ ...moi, ten: e.target.value })} maxLength={200} className="o-nhap !h-9" autoFocus /></label>
           <label className="block"><span className="nhan-truong">Số điện thoại</span>
             <input type="tel" value={moi.sdt} onChange={(e) => setMoi({ ...moi, sdt: e.target.value })} maxLength={30} className="o-nhap !h-9" /></label>
+          {nguonDs.length > 0 && <label className="block sm:col-span-2"><span className="nhan-truong">Nguồn</span>
+            <select value={moi.nguon} onChange={(e) => setMoi({ ...moi, nguon: e.target.value })} className="o-nhap !h-9">
+              <option value="">Nhập tay</option>
+              {nguonDs.filter((n) => n.ma !== 'nhap_tay').map((n) => <option key={n.ma} value={n.ma}>{n.ten}</option>)}</select></label>}
           <div className="flex justify-end gap-2 sm:col-span-2">
             <button type="button" onClick={() => setMoi(null)} className="nut nut-phu !h-9">Huỷ</button>
             <button disabled={!moi.ten.trim() || !!dang} className="nut nut-chinh !h-9">{dang === 'moi' && <Loader2 className="size-4 animate-spin" aria-hidden />}Tạo và gắn</button>
@@ -202,8 +220,9 @@ export function ChiaLead({ id, xong }) {
   );
 }
 
-/** Tin nhắn với khách (cũ → mới). Chỉ đọc: trả lời từ QLCV2 làm ở bước sau (docs/11 bước 3). */
-export function KhoiHoiThoai({ id, lanTai }) {
+/** Tin nhắn với khách (cũ → mới), trả lời ngay trên thẻ khi hội thoại đang gắn thẻ; link "Mở hộp thư" tới đúng hội thoại.
+ *  onSo: báo số tin đã tải cho chi tiết thẻ (thẻ chưa có tin và khách chưa nối kênh thì ẩn tab Hội thoại). */
+export function KhoiHoiThoai({ id, lanTai, onSo }) {
   const [ds, setDs] = useState(null);
   const [loi, setLoi] = useState('');
   const [chu, setChu] = useState('');
@@ -211,8 +230,8 @@ export function KhoiHoiThoai({ id, lanTai }) {
   const [lan, setLan] = useState(0);
   useEffect(() => {
     setLoi('');
-    api.get(`/ban-ghi/${id}/hoi-thoai`).then((r) => setDs(r.data)).catch((e) => { setDs([]); setLoi(loiCua(e)); });
-  }, [id, lanTai, lan]);
+    api.get(`/ban-ghi/${id}/hoi-thoai`).then((r) => { setDs(r.data); onSo?.(r.data.length); }).catch((e) => { setDs([]); setLoi(loiCua(e)); });
+  }, [id, lanTai, lan]); // eslint-disable-line react-hooks/exhaustive-deps
   // hội thoại đang gắn với thẻ này (037: lead chuyển sang CRM mang theo hội thoại) → trả lời khách ngay trên thẻ
   const htId = ds?.findLast((t) => t.cua_the)?.hoi_thoai_id;
   useEffect(() => {   // realtime (035): tin mới của hội thoại này → tải lại
@@ -235,10 +254,15 @@ export function KhoiHoiThoai({ id, lanTai }) {
   const conLai = vaoCuoi && KHUNG_GIO[vaoCuoi.kenh]
     ? new Date(vaoCuoi.luc).getTime() + KHUNG_GIO[vaoCuoi.kenh] * 3600e3 - Date.now() : null;
   const KenhIcon = dau ? kenhCua(dau.kenh).Icon : null;
+  const moHt = cuaThe.at(-1) || ds?.at(-1);   // hội thoại mở ở Hộp thư: của thẻ này, không có thì hội thoại có tin mới nhất của khách
 
   return (
     <div className="the p-5">
-      <h3 className={clsx(TIEU_DE_KHOI, 'mb-4')}><MessagesSquare aria-hidden />Hội thoại với khách{ds?.length > 0 && ` (${ds.length})`}</h3>
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h3 className={TIEU_DE_KHOI}><MessagesSquare aria-hidden />Hội thoại với khách{ds?.length > 0 && ` (${ds.length})`}</h3>
+        {moHt && <Link to={`/modules/marketing/social?channel=${moHt.kenh}&tab=inbox&conversation=${moHt.hoi_thoai_id}`} className={NUT_CHU}>
+          Mở hộp thư<ExternalLink className="ml-1 size-3.5" aria-hidden /></Link>}
+      </div>
       {dau && (
         <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg bg-slate-50 px-3 py-2 text-[12.5px] text-slate-600">
           <span className="flex min-w-0 items-center gap-1.5 font-semibold text-slate-700">

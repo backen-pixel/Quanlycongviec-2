@@ -21,6 +21,8 @@ const Khach = z.object({
   ma_so_thue: z.string().trim().regex(/^(\d{10}(-\d{3})?|\d{12})$/, 'MST gồm 10 số, 10 số-3 số (chi nhánh) hoặc 12 số').nullable()
     .or(z.literal('').transform(() => null)),
   ten_cong_ty: z.string().trim().max(200).nullable(),
+  // 210: mã nguồn theo danh mục Cài đặt → Nguồn (khi sửa, luu_doi_tac kiểm có trong danh mục); null = bỏ nguồn
+  nguon: z.string().regex(/^[a-z_]{1,30}$/, 'Nguồn không hợp lệ').nullable(),
 });
 
 const Loc = z.object({
@@ -89,7 +91,7 @@ router.delete('/sdt-chan/:id', async (req, res) => {
 
 // Thêm khách; có ban_ghi_id thì gắn luôn vào thẻ đó
 router.post('/', async (req, res) => {
-  const p = Khach.partial({ sdt: true, email: true, dia_chi: true, ghi_chu: true, ma_so_thue: true, ten_cong_ty: true })
+  const p = Khach.partial({ sdt: true, email: true, dia_chi: true, ghi_chu: true, ma_so_thue: true, ten_cong_ty: true, nguon: true })
     .extend({ cong_ty_id: Uuid, ban_ghi_id: Uuid.optional() }).strict().safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   const { cong_ty_id, ban_ghi_id, ...du } = p.data;
@@ -141,4 +143,5 @@ router.post('/:id/gop', async (req, res) => {
   res.json(data);
 });
 
+router.Khach = Khach;   // banGhi.js dùng lại cho PATCH /ban-ghi/:id/khach
 module.exports = router;

@@ -7,28 +7,29 @@ const KHAC = '\u0000khac';
 /**
  * Hỏi lý do khi đưa thẻ vào cột thua / huỷ (181): chọn trong danh mục "Lý do thua" của module hoặc gõ lý do khác.
  * Dùng: const [hoiLyDo, hopLyDo] = useHoiLyDo(module.id); … const ly = await hoiLyDo('Lý do chuyển … sang …'); if (!ly) return; … {hopLyDo}
+ * hoiLyDo(tieuDe, true): chỉ gõ tay, không lấy danh mục "Lý do thua" — cho lần chuyển không phải thua (trả thẻ về Lead: lý do chỉ ghi ở dòng thời gian).
  */
 export function useHoiLyDo(moduleId) {
-  const [mo, setMo] = useState(null);   // { tieuDe, tra }
-  const hoi = (tieuDe) => new Promise((tra) => setMo({ tieuDe, tra }));
-  const hop = mo && <HopLyDo moduleId={moduleId} tieuDe={mo.tieuDe} xong={(ly) => { mo.tra(ly); setMo(null); }} />;
+  const [mo, setMo] = useState(null);   // { tieuDe, tuDo, tra }
+  const hoi = (tieuDe, tuDo) => new Promise((tra) => setMo({ tieuDe, tuDo, tra }));
+  const hop = mo && <HopLyDo moduleId={moduleId} tieuDe={mo.tieuDe} tuDo={mo.tuDo} xong={(ly) => { mo.tra(ly); setMo(null); }} />;
   return [hoi, hop];
 }
 
-function HopLyDo({ moduleId, tieuDe, xong }) {
-  const [ds, setDs] = useState(null);
+function HopLyDo({ moduleId, tieuDe, tuDo, xong }) {
+  const [ds, setDs] = useState(tuDo ? [] : null);
   const [chon, setChon] = useState('');
   const [khac, setKhac] = useState('');
   useEffect(() => {
-    api.get('/cai-dat-module/ly-do', { params: { module_id: moduleId } }).then((r) => setDs(r.data.filter((x) => x.dang_dung))).catch(() => setDs([]));
-  }, [moduleId]);
+    if (!tuDo) api.get('/cai-dat-module/ly-do', { params: { module_id: moduleId } }).then((r) => setDs(r.data.filter((x) => x.dang_dung))).catch(() => setDs([]));
+  }, [moduleId, tuDo]);
   const goTay = chon === KHAC || ds?.length === 0;
   const ly = (goTay ? khac : chon).trim();
   const du = ly.length >= 3;
   return (
     // Esc chỉ đóng hộp này, không đóng ngăn chi tiết thẻ phía sau
     <div onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); xong(null); } }}>
-      <HopThoai tieuDe={tieuDe} moTa="Lý do được lưu trên thẻ để lọc và báo cáo." dong={() => xong(null)}
+      <HopThoai tieuDe={tieuDe} moTa={tuDo ? 'Lý do được ghi vào dòng thời gian của thẻ.' : 'Lý do được lưu trên thẻ để lọc và báo cáo.'} dong={() => xong(null)}
         chan={<><button onClick={() => xong(null)} className="nut nut-phu">Huỷ</button>
           <button onClick={() => xong(ly)} disabled={!du} className="nut nut-chinh">Xác nhận chuyển</button></>}>
         {ds === null ? <div className="h-24 animate-pulse rounded-lg bg-slate-100" /> : (
