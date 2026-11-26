@@ -230,3 +230,21 @@ Danh sách thẻ dạng dòng (không bảng): ô chọn bên trái, tên + #s�
 Thanh hành động hàng loạt trượt lên từ đáy, nằm trên thanh điều hướng: "Đã chọn 3" · nút navy "Phân công" · nút viền "Đổi giai đoạn" · nút biểu tượng ✕.
 KHÔNG có: biểu đồ, thẻ số liệu.
 ```
+
+## 13-chi-tiet-diem-nhan
+```
+MÀN "Chi tiết thẻ CRM — ngăn trượt từ phải, có điểm nhấn màu". Desktop 1440px; ngăn chi tiết rộng 1150px nằm phải, phía sau là Kanban mờ.
+NGOẠI LỆ VỀ MÀU cho màn này: giữ navy #0f172a, xanh #2563eb và màu trạng thái, NHƯNG hãy tự chọn thêm 2–3 màu nhấn phụ hài hoà (ví dụ chàm, ngọc lam, cam đào) để tạo điểm nhấn: dải màu mảnh trên đầu ngăn, ô biểu tượng tròn tô nhạt cho từng mục, vạch màu bên trái mục đang chọn, nền gradient rất nhạt cho khối tiến trình. Ghi rõ các mã màu đã chọn trong một chú thích nhỏ ở cuối màn. Vẫn gọn, điềm đạm, không loè loẹt.
+Đầu ngăn: đường dẫn "CRM — Kinh doanh › Deal › #12", H1 "Anh Dũng — Tủ áo phòng ngủ", chip giai đoạn "Đang tư vấn". Góc phải: nút tròn "Thao tác 5" (nền xanh), biểu tượng ghim, nút ✕.
+Khối "Tiến trình Deal" rộng hết ngăn: 7 vòng tròn nối bằng vạch (2 vòng đầu đã xong dấu ✓ xanh lá, vòng 3 đang ở tô đậm có vòng sáng, còn lại viền xám có số), tên giai đoạn dưới mỗi vòng: Deal mới, Chờ khảo sát, Đã khảo sát, Đã cọc thiết kế, Đang trao đổi thiết kế, Báo giá, Đã ký hợp đồng (biểu tượng cờ, ghi chú "→ Khách hàng"); góc phải 2 chip hạn "Hạn giai đoạn: 28/11/2026 · còn 2 ngày", "Hạn thẻ: 30/11/2026".
+Dưới: 2 cột. Cột trái 300px "thông tin để xem" có nút thu gọn (biểu tượng mũi tên « ở góc trên phải cột): mục KHÁCH HÀNG (tên "Nguyễn Văn Dũng", SĐT 0901 234 567, chip "Facebook", liên kết Hồ sơ / Sửa), mục THÔNG TIN (Phụ trách avatar chữ + tên, Hạn chót, Ưu tiên, Giá trị 28.000.000 ₫, Khu vực), mục THÔNG TIN THÊM (2 trường tự thêm), chân "Tạo bởi Hoàng Tiến · 09:20 19/11/2026". Mỗi tiêu đề mục có ô biểu tượng tròn tô màu nhấn phụ khác nhau.
+Cột phải: thanh tab dạng viên thuốc: Công việc (chọn) · Phát sinh · Tài liệu · Bán hàng · Hội thoại · Thành viên · Bình luận · Lịch sử. Thẻ "Việc 2/3": thanh tiến độ 67%, tab con Giai đoạn | Theo hạn | Theo người | Lịch tháng; nhóm "Đang tư vấn 2/3" có 3 dòng việc: ô tích, tên việc, dòng phụ hạn/người; bên phải mỗi dòng cụm nút nhỏ: "Tải tệp" (kẹp giấy), checklist "1/3", ghi chú, mũi tên mở.
+KHÔNG có: biểu đồ, thẻ số liệu tổng.
+```
+
+## 13b-chi-tiet-thu-gon
+```
+MÀN giống hệt "Chi tiết thẻ CRM — ngăn trượt từ phải, có điểm nhấn màu" (cùng màu nhấn phụ, cùng đầu ngăn, cùng khối Tiến trình Deal, cùng cột phải Việc), NHƯNG cột thông tin bên trái đang THU GỌN: chỉ còn dải dọc 72px dính trái, trên cùng nút mở rộng (mũi tên »), dưới là các thông tin cơ bản nhất xếp dọc dạng biểu tượng tròn tô màu có chữ nhỏ bên dưới: avatar chữ khách "ND" (tooltip tên khách), biểu tượng điện thoại, avatar chữ người phụ trách "HT", chip hạn "28/11", số tiền gọn "28tr". Cột phải (Việc) vì vậy rộng gần hết ngăn.
+NGOẠI LỆ VỀ MÀU: như màn trước — được dùng 2–3 màu nhấn phụ hài hoà, ghi mã màu ở chú thích cuối màn.
+KHÔNG có: biểu đồ, thẻ số liệu tổng.
+```

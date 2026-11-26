@@ -10,7 +10,7 @@ import { ngayVN } from '../../lib/dinhDang';
 import { tien } from '../../lib/module';
 import { Nhan } from '../HuyHieu';
 import ONgay from '../ONgay';
-import { DongXem, NUT_CHU, roiO, TIEU_DE_NHO } from './Khoi';
+import { DongXem, NUT_CHU, OBieuTuong, roiO, TIEU_DE_NHO } from './Khoi';
 
 export const KIEU_TRUONG = { chu: 'Chữ', so: 'Số', tien: 'Tiền (đ)', ngay: 'Ngày', chon_mot: 'Chọn một', chon_nhieu: 'Chọn nhiều' };
 export const MAU_NHAN = { xanh: 'Xanh lá', lam: 'Xanh dương', vang: 'Vàng', do: 'Đỏ', xam: 'Xám', den: 'Đen' };
@@ -116,7 +116,7 @@ export default function KhoiTruong({ id, module, giaTri, duocSua, goi }) {
       {truong.length > 0 && (
         <div className={clsx(boNhan.length > 0 && 'border-t border-slate-100 pt-3')}>
           <div className="flex items-center justify-between gap-2">
-            <h3 className={TIEU_DE_NHO}>Thông tin thêm</h3>
+            <h3 className={TIEU_DE_NHO}><OBieuTuong Icon={Tag} mau="dao" />Thông tin thêm</h3>
             {(duocSua || sua) && <button type="button" onClick={(e) => { roiO(e); setSua(!sua); }} className={NUT_CHU}>{sua ? 'Xong' : 'Sửa'}</button>}
           </div>
           {sua ? (

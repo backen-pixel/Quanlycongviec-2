@@ -235,7 +235,8 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
                 aria-label={`Checklist của việc ${v.tieu_de}`}
                 className={clsx('flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold transition hover:bg-accent-50 hover:text-accent-700',
                   v.checklist.length ? (xongMuc === v.checklist.length ? 'text-emerald-600' : 'text-accent-700') : 'text-slate-500')}>
-                <ListChecks className="size-4" aria-hidden />{v.checklist.length > 0 && <span className="so">{xongMuc}/{v.checklist.length}</span>}</button>
+                <ListChecks className="size-4" aria-hidden />{v.checklist.length > 0 && <span className={clsx('so rounded-full px-1.5 py-0.5',
+                  xongMuc === v.checklist.length ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700')}>{xongMuc}/{v.checklist.length}</span>}</button>
               <button type="button" onClick={doiMo} title={v.ket_qua ? `Kết quả: ${v.ket_qua}` : 'Ghi chú kết quả'} aria-label={`Ghi chú kết quả việc ${v.tieu_de}`}
                 className={clsx('flex size-8 items-center justify-center rounded-lg transition hover:bg-accent-50 hover:text-accent-700', v.ket_qua ? 'text-accent-700' : 'text-slate-500')}>
                 <NotebookPen className="size-4" aria-hidden /></button>
@@ -427,7 +428,7 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
   return (
     <div className="the space-y-4 p-5">
       <div className="flex items-center gap-2">
-        <h3 className={clsx(tieuDe, 'min-w-0 flex-1')}><ListChecks className="size-3.5" aria-hidden />Việc{ds?.length ? ` (${xong}/${ds.length})` : ''}
+        <h3 className={clsx(tieuDe, 'min-w-0 flex-1 [&>span>svg]:!text-current')}><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-50 text-accent-600" aria-hidden><ListChecks className="size-4" /></span>Việc{ds?.length ? ` (${xong}/${ds.length})` : ''}
           {dang && <Loader2 className="size-3.5 animate-spin text-accent-600" aria-hidden />}</h3>
         {moduleId && (
           <button onClick={() => setBoMo(true)} className="nut nut-phu !h-9 shrink-0 !px-2.5 text-[13px]" title="Bộ nhiệm vụ Lead / Deal — việc tự có khi thẻ vào pipeline">

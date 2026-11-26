@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Link } from 'react-router-dom';
-import { AlarmClock, ArrowLeft, ArrowRight, CalendarPlus, Check, Flag, LayoutGrid, Handshake, History, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Paperclip, Pencil, Plus, Receipt, RotateCcw, ShieldCheck, UserRoundCog, Users, Workflow, X, XCircle } from 'lucide-react';
+import { AlarmClock, ArrowLeft, ArrowRight, CalendarPlus, Check, Flag, LayoutGrid, PanelLeftClose, PanelLeftOpen, Phone, Handshake, History, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Paperclip, Pencil, Plus, Receipt, RotateCcw, ShieldCheck, UserRoundCog, Users, Workflow, X, XCircle } from 'lucide-react';
 import { DongChay } from '../luong/LanChay';
 import api, { loiCua } from '../../lib/api';
 import { chuCaiDau, gioNgayVN, homNay, ngayCuaLuc, ngayVN } from '../../lib/dinhDang';
 import { ymd } from '../../lib/lich';
 import ONgay from '../ONgay';
-import { ketThuc, PIPELINE, TEN_PIPELINE, tien, useModules, UU_TIEN } from '../../lib/module';
+import { ketThuc, PIPELINE, TEN_PIPELINE, tien, tienGon, useModules, UU_TIEN } from '../../lib/module';
 import { useAuth } from '../../lib/auth';
 import { BaoLoi, ChuCai, HopThoai, Nhan } from '../HuyHieu';
 import { NutGhim } from './Kanban';
-import { DongXem, NUT_CHU, roiO, TIEU_DE_KHOI, TIEU_DE_NHO } from './Khoi';
+import { DongXem, NUT_CHU, OBieuTuong, roiO, TIEU_DE_KHOI, TIEU_DE_NHO } from './Khoi';
 import { ChiaLead, KhoiHoiThoai, KhoiKhach } from './KhoiKhach';
 import KhoiBinhLuan from './khoi/KhoiBinhLuan';
 import KhoiChungTu from './khoi/KhoiChungTu';
@@ -35,8 +35,8 @@ const congNgay = (thoiDiem, n) => { const x = new Date(thoiDiem); x.setDate(x.ge
 function ChipHan({ nhan, ngay, dem, title }) {
   const n = dem ? conNgay(ngay) : null;
   return (
-    <span title={title} className={clsx('so flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12.5px] font-semibold',   // không shrink-0: màn rất hẹp thì chữ xuống dòng, không tràn ngang
-      n < 0 ? 'bg-rose-50 text-rose-700' : n === 0 ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600')}>
+    <span title={title} className={clsx('so flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px] font-semibold',   // không shrink-0: màn rất hẹp thì chữ xuống dòng, không tràn ngang
+      n < 0 ? 'border-rose-200 bg-rose-50 text-rose-700' : n != null && n <= 3 ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-slate-200 bg-white text-slate-600')}>
       <AlarmClock className="size-4" aria-hidden />{nhan}: {ngayVN(ngay)}{dem && ` · ${demNguoc(ngay)}`}</span>
   );
 }
@@ -68,7 +68,7 @@ function ThanhTienTrinh({ buoc, hienTai, duoc, chuyen, vao }) {
         const dang = b.id === hienTai; const xong = daQua(b, i);
         return (
           <li key={b.id} className="relative flex min-w-[6.5rem] flex-1 flex-col items-center px-1">
-            {i > 0 && <span className={clsx('absolute right-1/2 top-5 h-0.5 w-full -translate-y-1/2', xong || dang ? 'bg-emerald-400' : 'bg-slate-200')} aria-hidden />}
+            {i > 0 && <span className={clsx('absolute right-1/2 top-5 h-[3px] w-full -translate-y-1/2 rounded-full', dang ? 'bg-gradient-to-r from-emerald-400 to-accent-600' : xong ? 'bg-emerald-400' : 'bg-slate-200')} aria-hidden />}
             <button type="button" disabled={!duoc || dang} onClick={() => chuyen(b)} aria-current={dang ? 'step' : undefined}
               title={vao[b.id] ? `${b.ten} — vào ${luc(vao[b.id])}` : b.ten}
               className={clsx('relative flex size-10 shrink-0 items-center justify-center rounded-full text-[13px] font-bold transition disabled:cursor-default',
@@ -210,7 +210,10 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const [hoiLui, setHoiLui] = useState(null);  // giai đoạn lùi về đang chờ xác nhận
   const [chan, setChan] = useState(null);      // { b, ly }: lần chuyển bị việc chặn → hộp việc chặn (240)
   const [lanViec, setLanViec] = useState(0);   // tăng → khối Việc tải lại
-  const [hopGiao, setHopGiao] = useState(false);   // hộp "Chuyển người phụ trách" (QLCV1: người + khu vực)
+  const [hopGiao, setHopGiao] = useState(false);
+  // cột thông tin (lg): thu gọn còn dải 76px chỉ thông tin cơ bản nhất — nhớ cho lần mở thẻ sau
+  const [gonTt, setGonTt] = useState(() => { try { return localStorage.getItem('the.thong-tin-gon') === '1'; } catch { return false; } });
+  const doiGonTt = () => setGonTt((x) => { try { localStorage.setItem('the.thong-tin-gon', x ? '0' : '1'); } catch { /* chặn lưu: chỉ giữ trong phiên */ } return !x; });   // hộp "Chuyển người phụ trách" (QLCV1: người + khu vực)
   const [lanHen, setLanHen] = useState(0);         // tăng → khối Lịch hẹn ở tab Phát sinh mở form tạo
   const { coQuyen } = useAuth();
   const dsModCt = useModules(d?.cong_ty_id);
@@ -306,6 +309,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
       <div className="hien-mo absolute inset-0 bg-navy-900/40 backdrop-blur-[2px]" onClick={dong} />
       <div className="truot-phai relative flex h-full w-full max-w-6xl flex-col bg-slate-50 shadow-2xl">
         {/* đầu ngăn (bản vẽ 02): đường dẫn · tiêu đề · chip trạng thái; nút chuyển pipeline + đóng bên phải */}
+        <span className="h-1 shrink-0 bg-gradient-to-r from-accent-600 via-cham-500 to-dao-500" aria-hidden />
         <header className="flex items-start gap-3 border-b border-slate-200 bg-white px-5 py-4 sm:px-6">
           <div className="min-w-0 flex-1">
             <nav aria-label="Vị trí" className="flex flex-wrap items-center gap-1.5 text-[12.5px] text-slate-500">
@@ -358,7 +362,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
           {d && (
             <div className="shrink-0 space-y-3 border-b border-slate-200 bg-white px-5 py-3 sm:px-6">
               {/* tiến trình nằm riêng một hàng, rộng hết ngăn; hạn giai đoạn / hạn thẻ ở dòng tiêu đề của nó */}
-              <div className="rounded-xl border border-slate-200 px-3 pb-2 pt-3">
+              <div className="rounded-2xl border border-accent-100 bg-gradient-to-br from-accent-50/80 via-white to-white px-3 pb-2 pt-3">
                 <div className="mb-2 flex flex-wrap items-center gap-2 px-1">
                   <span className="text-[13px] font-semibold text-slate-700">Tiến trình {ht?.nhom ? TEN_PIPELINE[ht.nhom] : ''}</span>
                   {ht?.loai === 'huy' && <Nhan mau="do">Đã dừng ở "{ht.ten}"</Nhan>}
@@ -373,14 +377,41 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
           )}
           {loi && <div className="px-5 pt-3 sm:px-6 lg:pb-3"><BaoLoi>{loi}</BaoLoi></div>}
           {d && (
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-5 p-5 sm:p-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[320px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-0 lg:p-0">
+            <div className={clsx('grid grid-cols-[minmax(0,1fr)] gap-5 p-5 sm:p-6 lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:gap-0 lg:p-0 lg:transition-[grid-template-columns] lg:duration-300', gonTt ? 'lg:grid-cols-[76px_minmax(0,1fr)]' : 'lg:grid-cols-[320px_minmax(0,1fr)]')}>
               {/* cột trái: thông tin để xem — không thẻ con, dạng chữ, bấm Sửa mới thành ô nhập. Dưới lg là tab "Thông tin" (một thẻ trắng dưới thanh tab) */}
-              <aside className={clsx(tabHien !== 'thong_tin' && 'max-lg:hidden',
+              {gonTt && (
+                <nav aria-label="Thông tin cơ bản của thẻ" className="hidden min-w-0 flex-col items-center gap-4 overflow-y-auto border-r border-slate-200 bg-white py-4 lg:flex">
+                  <button type="button" onClick={doiGonTt} aria-expanded={false} aria-label="Mở rộng cột thông tin" title="Mở rộng cột thông tin"
+                    className="flex size-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800"><PanelLeftOpen className="size-5" aria-hidden /></button>
+                  {[
+                    khach?.ten && { k: 'khach', nhan: 'Khách', giaTri: khach.ten, mau: 'text-accent-700',
+                      o: <span className="flex size-10 items-center justify-center rounded-full bg-accent-50 text-[13px] font-bold text-accent-700 ring-1 ring-accent-100">{chuCaiDau(khach.ten)}</span> },
+                    khach?.sdt && { k: 'sdt', nhan: 'Gọi', giaTri: khach.sdt, href: `tel:${khach.sdt.replace(/\s/g, '')}`, mau: 'text-ngoc-600',
+                      o: <span className="flex size-10 items-center justify-center rounded-full bg-ngoc-50 text-ngoc-600 ring-1 ring-teal-100"><Phone className="size-4" aria-hidden /></span> },
+                    { k: 'phu_trach', nhan: 'Phụ trách', giaTri: d.phu_trach || 'Chưa giao',
+                      o: d.phu_trach ? <span className="flex size-10 items-center justify-center rounded-full bg-slate-100 text-[13px] font-bold text-slate-700 ring-1 ring-slate-200">{chuCaiDau(d.phu_trach)}</span>
+                        : <span className="flex size-10 items-center justify-center rounded-full border-2 border-dashed border-amber-300 text-amber-600"><Users className="size-4" aria-hidden /></span> },
+                    d.han_chot && { k: 'han', nhan: 'Hạn chót', giaTri: `${ngayVN(d.han_chot)}${conHan != null ? ` · ${demNguoc(d.han_chot)}` : ''}`,
+                      mau: conHan < 0 ? 'text-rose-600' : conHan != null && conHan <= 3 ? 'text-amber-600' : undefined,
+                      o: <span className={clsx('so flex size-10 items-center justify-center rounded-full text-[11px] font-bold ring-1', conHan < 0 ? 'bg-rose-50 text-rose-700 ring-rose-100' : conHan != null && conHan <= 3 ? 'bg-amber-50 text-amber-700 ring-amber-100' : 'bg-slate-50 text-slate-600 ring-slate-200')}>{ngayVN(d.han_chot).slice(0, 5)}</span> },
+                    q.xem_tien && d.gia_tri != null && { k: 'gia_tri', nhan: 'Giá trị', giaTri: tien(d.gia_tri),
+                      mau: 'text-accent-700',
+                      o: <span className="so flex size-10 items-center justify-center rounded-full bg-accent-50 text-[11px] font-bold text-accent-700 ring-1 ring-accent-100">{tienGon(d.gia_tri)}</span> },
+                    d.uu_tien === 'cao' && !d.ket_thuc_luc && { k: 'uu_tien', nhan: 'Ưu tiên', giaTri: 'Cao',
+                      mau: 'text-rose-600', o: <span className="flex size-10 items-center justify-center rounded-full bg-rose-50 text-rose-600 ring-1 ring-rose-100"><Flag className="size-4" aria-hidden /></span> },
+                  ].filter(Boolean).map((x) => {
+                    const noi = <>{x.o}<span className={clsx('max-w-full truncate px-1 text-[10px] font-bold uppercase tracking-wide', x.mau || 'text-slate-500')}>{x.nhan}</span><span className="sr-only">: {x.giaTri}</span></>;
+                    return x.href
+                      ? <a key={x.k} href={x.href} title={`${x.nhan}: ${x.giaTri}`} className="flex w-full flex-col items-center gap-1 rounded-lg py-1 hover:bg-slate-50">{noi}</a>
+                      : <div key={x.k} title={`${x.nhan}: ${x.giaTri}`} className="flex w-full flex-col items-center gap-1 py-1">{noi}</div>;
+                  })}
+                </nav>)}
+              <aside className={clsx(tabHien !== 'thong_tin' && 'max-lg:hidden', gonTt && 'lg:hidden',
                 'min-w-0 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white px-4 *:py-4 max-lg:order-last lg:overflow-y-auto lg:rounded-none lg:border-0 lg:border-r lg:px-5')}>
                 {module.chuc_nang?.doi_tac && <KhoiKhach id={id} moduleId={module.id} duocSua={q.sua} lanTai={d.cap_nhat_luc} onKhach={setKhach} />}
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className={TIEU_DE_NHO}><Info className="size-4" aria-hidden />Thông tin</h3>
+                    <h3 className={TIEU_DE_NHO}><OBieuTuong Icon={Info} mau="cham" />Thông tin</h3>
                     {q.sua && <button type="button" onClick={(e) => { roiO(e); setSuaTt(!suaTt); }} className={NUT_CHU}>{suaTt ? 'Xong' : 'Sửa'}</button>}
                   </div>
                   {suaTt && q.sua ? (
@@ -428,11 +459,14 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
               {/* cột phải: vùng làm việc theo tab; panel của tab ẩn vẫn gắn (hidden) để không mất chữ đang gõ.
                   Dưới lg là "contents": thanh tab thành ô lưới nên dính suốt cả khi xem tab Thông tin (aside nằm ngoài section) */}
               <section className="min-w-0 max-lg:contents lg:space-y-5 lg:overflow-y-auto lg:px-6 lg:pb-6">
-                <div className="sticky top-0 z-10 -mx-1 bg-slate-50 px-1 py-2 lg:pt-4">
+                <div className="sticky top-0 z-10 -mx-1 flex items-center gap-2 bg-slate-50 px-1 py-2 lg:pt-4">
+                  {!gonTt && <button type="button" onClick={doiGonTt} aria-expanded aria-label="Thu gọn cột thông tin" title="Thu gọn cột thông tin — chỉ giữ thông tin cơ bản"
+                    className="hidden size-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 lg:flex">
+                    <PanelLeftClose className="size-5" aria-hidden /></button>}
                   <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Phần của thẻ">
                     {dsTab.map(([k, t, Icon, lop]) => (
                       <button key={k} role="tab" aria-selected={tabHien === k} onClick={() => setTab(k)}
-                        className={clsx('flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-[13px] font-semibold transition', lop, tabHien === k ? 'bg-white text-accent-700 shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
+                        className={clsx('flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-[13px] font-semibold transition', lop, tabHien === k ? 'bg-navy-900 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900')}>
                         <Icon className="size-4" aria-hidden />{t}</button>))}
                   </div>
                 </div>

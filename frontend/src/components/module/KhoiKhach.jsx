@@ -10,7 +10,7 @@ import { BaoLoi, HopThoai, Nhan } from '../HuyHieu';
 import { kenhCua } from '../mxh/kenh';
 
 export const NGUON = { facebook: 'Facebook', zalo: 'Zalo', nhap_tay: 'Nhập tay' };
-import { DongXem, NUT_CHU, roiO, TIEU_DE_KHOI, TIEU_DE_NHO as tieuDe } from './Khoi';
+import { DongXem, NUT_CHU, OBieuTuong, roiO, TIEU_DE_KHOI, TIEU_DE_NHO as tieuDe } from './Khoi';
 // Khung trả lời của nền tảng, giờ (033: Facebook 24 giờ, Zalo 7 ngày). Hiện cho người dùng biết trước;
 // chặn thật vẫn là han_tra_loi trong DB lúc gửi.
 const KHUNG_GIO = { facebook: 24, zalo: 168 };
@@ -62,7 +62,7 @@ export function KhoiKhach({ id, moduleId, duocSua, lanTai, onKhach }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <h3 className={tieuDe}><UserRound className="size-4" aria-hidden />Khách hàng</h3>
+        <h3 className={tieuDe}><OBieuTuong Icon={UserRound} mau="ngoc" />Khách hàng</h3>
         <div className="flex items-center">
           {k && <Link to={`/modules/${ma}/customers/${k.id}`} className={NUT_CHU}>Hồ sơ</Link>}
           {k && duocSua && !doi && <button type="button" onClick={(e) => { roiO(e); setSua(!sua); }} className={NUT_CHU}>{sua ? 'Xong' : 'Sửa'}</button>}

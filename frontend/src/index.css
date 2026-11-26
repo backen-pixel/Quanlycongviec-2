@@ -13,6 +13,11 @@
   --color-accent-700: #1d4ed8;
   --color-cham-500: #6366f1;  /* điểm nhấn thứ hai cho gradient */
   --color-cham-600: #4f46e5;
+  /* màu nhấn phụ (Stitch 13-chi-tiet-diem-nhan 26/11/2026): chỉ dùng tô nhạt ô biểu tượng, dải nhấn — không dùng làm nền nút */
+  --color-ngoc-50: #f0fdfa;
+  --color-ngoc-600: #0d9488;
+  --color-dao-50: #fff7ed;
+  --color-dao-500: #f97316;
 
   /* bo góc mềm cho toàn hệ thống: rounded = 10px, thẻ = 16px */
   --radius: 0.625rem;

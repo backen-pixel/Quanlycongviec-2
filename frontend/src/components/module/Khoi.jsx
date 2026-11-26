@@ -23,6 +23,11 @@ export function Khoi({ tieuDe, phu, phai, chan, className, children, id }) {
 /** Tiêu đề khối trên chi tiết thẻ: khối làm việc chữ 17px có biểu tượng xám; mục ở cột thông tin nhãn nhỏ in hoa. */
 export const TIEU_DE_KHOI = 'flex items-center gap-2 text-[17px] font-semibold text-slate-900 [&>svg]:size-[18px] [&>svg]:shrink-0 [&>svg]:text-slate-500';
 export const TIEU_DE_NHO = 'nhan-nho flex items-center gap-1.5';
+/** Ô biểu tượng tròn tô nhạt cạnh tiêu đề mục (điểm nhấn màu theo Stitch): mỗi mục một màu nhấn phụ. */
+export const O_MAU = { xanh: 'bg-accent-50 text-accent-600', cham: 'bg-cham-500/10 text-cham-600', ngoc: 'bg-ngoc-50 text-ngoc-600', dao: 'bg-dao-50 text-dao-500' };
+export function OBieuTuong({ Icon, mau = 'xanh' }) {
+  return <span className={`flex size-6 shrink-0 items-center justify-center rounded-full ${O_MAU[mau]}`} aria-hidden><Icon className="size-3.5" /></span>;
+}
 
 /** Dòng xem "nhãn: giá trị" ở cột thông tin chi tiết thẻ. Không có giá trị thì không hiện dòng. */
 export function DongXem({ nhan, children }) {
