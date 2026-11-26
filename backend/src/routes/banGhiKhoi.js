@@ -10,6 +10,7 @@ const sai = (req) => Object.values(req.params).some((x) => !Uuid.safeParse(x).su
 const khong = (res) => res.status(404).json({ loi: 'Không tìm thấy' });
 
 // ── Tệp: trình duyệt tải lên kho "ban_ghi" trước, rồi gửi đường để ghi ──
+const NhomTep = z.enum(['yeu_cau', 'ban_ve', 'hinh_anh', 'hop_dong', 'so_do', 'khac'], { message: 'Nhóm tệp không hợp lệ' });
 router.get('/:id/tep', async (req, res) => {
   if (sai(req)) return khong(res);
   const { data, error } = await req.db.rpc('ds_tep_ban_ghi', { p_ban_ghi: req.params.id });
@@ -23,11 +24,23 @@ router.post('/:id/tep', async (req, res) => {
     duong: z.string().min(1).max(500),
     ten: z.string().trim().min(1, 'Thiếu tên tệp').max(200),
     ghi_chu: z.string().trim().max(1000).nullish(),
+    nhom: NhomTep.nullish(),   // 220: không gửi → SQL tự xếp theo loại tệp
   }).strict().safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
-  const { data, error } = await req.db.rpc('them_tep_ban_ghi', { p_ban_ghi: req.params.id, p_duong: p.data.duong, p_ten: p.data.ten, p_ghi_chu: p.data.ghi_chu ?? null });
+  const { data, error } = await req.db.rpc('them_tep_ban_ghi', { p_ban_ghi: req.params.id, p_duong: p.data.duong, p_ten: p.data.ten, p_ghi_chu: p.data.ghi_chu ?? null, p_nhom: p.data.nhom ?? null });
   if (error) return traLoi(res, error);
   res.status(201).json({ id: data });
+});
+
+// 220: đổi nhóm / ghi chú của một tệp
+router.patch('/:id/tep/:tep', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = z.object({ nhom: NhomTep, ghi_chu: z.string().trim().max(1000, 'Ghi chú tối đa 1000 ký tự').nullable() }).partial().strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  if (!Object.keys(p.data).length) return res.status(400).json({ loi: 'Không có gì để sửa' });
+  const { error } = await req.db.rpc('sua_tep_ban_ghi', { p_id: req.params.tep, p_du_lieu: p.data });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
 });
 
 router.delete('/:id/tep/:tep', async (req, res) => {
