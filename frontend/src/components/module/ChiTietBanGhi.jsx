@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AlarmClock, ArrowLeft, ArrowRight, Building2, CalendarPlus, Check, FileSpreadsheet, Flag, LayoutGrid, PanelLeftClose, PanelLeftOpen, Phone, Handshake, History, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Paperclip, Pencil, Plus, RotateCcw, ShieldCheck, Trash2, UserRoundCog, Users, Workflow, X, XCircle } from 'lucide-react';
@@ -100,53 +100,87 @@ function ThanhTienTrinh({ buoc, hienTai, duoc, chuyen, vao }) {
   );
 }
 
-/** Nút tròn gom thao tác của thẻ: rê chuột (hoặc bấm / Tab tới) thì các nút xoè thành vòng cung phía dưới, mỗi nút một vòng tròn có nhãn.
- *  nut: [{ k, ten, Icon, bam, kieu: 'chinh' | 'do' | undefined, goiY }]. Esc / rời chuột thì thu lại. */
+// màu từng mục trong quạt Thao tác (lớp viết đủ để Tailwind sinh): nền múi, nền khi rê, màu biểu tượng
+const MAU_QUAT = {
+  xanh: ['fill-accent-50 group-hover/nan:fill-accent-100', 'text-accent-600'],
+  vang: ['fill-amber-50 group-hover/nan:fill-amber-100', 'text-amber-600'],
+  cham: ['fill-indigo-50 group-hover/nan:fill-indigo-100', 'text-indigo-600'],
+  ngoc: ['fill-teal-50 group-hover/nan:fill-teal-100', 'text-teal-600'],
+  la: ['fill-emerald-50 group-hover/nan:fill-emerald-100', 'text-emerald-600'],
+  dao: ['fill-orange-50 group-hover/nan:fill-orange-100', 'text-orange-600'],
+  hong: ['fill-rose-50 group-hover/nan:fill-rose-100', 'text-rose-600'],
+  do: ['fill-red-100 group-hover/nan:fill-red-200', 'text-red-700'],
+};
+const MAU_THEO_NUT = { sang: 'xanh', ve: 'vang', giao: 'cham', hen: 'ngoc', excel: 'la', cong_ty: 'dao', xoa: 'do' };
+const diem = (r, a) => [r * Math.cos(a * Math.PI / 180), r * Math.sin(a * Math.PI / 180)].map((v) => v.toFixed(2)).join(' ');
+/** Múi quạt (vành khuyên) từ góc a0 xuống a1 (độ, trục y hướng xuống nên góc dương là phía dưới). */
+const mui = (r, R, a0, a1) => `M${diem(R, a0)} A${R} ${R} 0 0 0 ${diem(R, a1)} L${diem(r, a1)} A${r} ${r} 0 0 1 ${diem(r, a0)} Z`;
+
+/** Nút "Thao tác" gom các thao tác của thẻ: rê chuột (hoặc bấm / Tab tới) thì xoè thành hình quạt phía dưới,
+ *  mỗi thao tác một múi có khung trắng ngăn cách và màu riêng (MAU_QUAT). nut: [{ k, ten, Icon, bam, kieu?, goiY }]. Esc / rời chuột thì thu lại. */
 function MenuTron({ nut, tat }) {
   const [mo, setMo] = useState(false);
   const hen = useRef(null);
   const vao = () => { clearTimeout(hen.current); setMo(true); };
   const ra = () => { clearTimeout(hen.current); hen.current = setTimeout(() => setMo(false), 220); };
   useEffect(() => () => clearTimeout(hen.current), []);
-  if (!nut.length) return null;
-  const n = nut.length; const BK = n > 5 ? 145 : n > 4 ? 112 : 92;   // bán kính vòng nút: nhiều nút thì lớn hơn để các vòng 48px không chạm nhau
-  // góc 165° → 15° (trái → phải, vòng qua phía dưới nút); một nút thì thẳng xuống
-  const goc = (i) => (n === 1 ? 90 : 165 - (150 * i) / (n - 1)) * (Math.PI / 180);
+  const n = nut.length;
+  const R = n > 5 ? 205 : 175; const r = 78; const P = 12;   // bán kính ngoài / trong của quạt, lề quanh hình
+  // nút nằm sát mép phải: dịch quạt sang trái cho trọn trong màn hình (và không sinh thanh cuộn ngang)
+  const goc = useRef(null);
+  const [lech, setLech] = useState(0);
+  useLayoutEffect(() => {
+    const do_ = () => {
+      const b = goc.current?.getBoundingClientRect(); if (!b) return;
+      const tam = b.left + b.width / 2; const phai = window.innerWidth - 8 - (tam + R + P); const trai = 8 - (tam - R - P);
+      setLech(phai < 0 ? Math.max(phai, trai) : Math.max(trai, 0));
+    };
+    do_(); window.addEventListener('resize', do_);
+    return () => window.removeEventListener('resize', do_);
+  }, [R, mo]);
+  if (!n) return null;
+  const DAU = 170; const CUOI = 10; const buoc = (DAU - CUOI) / n;   // quạt từ trái (170°) qua dưới tới phải (10°), né hai bên nút
+  const bam = (x) => { setMo(false); x.bam(); };
   return (
-    <div className="relative z-30 shrink-0" onMouseEnter={vao} onMouseLeave={ra}
+    <div ref={goc} className="relative z-30 shrink-0" onMouseEnter={vao} onMouseLeave={ra}
       onFocus={vao} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) ra(); }}
       onKeyDown={(e) => { if (e.key === 'Escape' && mo) { e.stopPropagation(); setMo(false); } }}>
       <button type="button" onClick={() => setMo(!mo)} aria-expanded={mo} aria-haspopup="menu" disabled={tat}
-        className={clsx('relative z-10 flex h-10 items-center gap-2 rounded-full pl-2.5 pr-4 text-[13px] font-semibold shadow-sm transition',
+        className={clsx('relative z-20 flex h-10 items-center gap-2 rounded-full pl-2.5 pr-4 text-[13px] font-semibold shadow-sm transition',
           mo ? 'bg-navy-900 text-white' : 'bg-accent-600 text-white hover:bg-accent-700')}>
         <span className={clsx('flex size-6 items-center justify-center rounded-full bg-white/20 transition-transform duration-300', mo && 'rotate-45')}>
           {mo ? <Plus className="size-4" aria-hidden /> : <LayoutGrid className="size-3.5" aria-hidden />}</span>
         Thao tác<span className="so rounded-full bg-white/20 px-1.5 text-[11px]">{n}</span>
       </button>
-      {/* nền nửa vòng tròn phía dưới nút: giữ vùng rê chuột liền mạch từ nút ra các vòng, không tràn lên mép trên màn hình */}
-      <span aria-hidden className={clsx('absolute left-1/2 -top-2 origin-top -translate-x-1/2 bg-white/90 shadow-[0_20px_50px_-20px_rgba(15,23,42,.45)] ring-1 ring-slate-200 backdrop-blur-sm transition duration-300',
-        mo ? 'scale-100 opacity-100' : 'scale-50 opacity-0')}
-        style={{ width: 2 * BK + 100, height: BK + 80, borderRadius: `28px 28px ${BK + 50}px ${BK + 50}px`, pointerEvents: mo ? 'auto' : 'none' }} />
-      <ul role="menu" aria-label="Thao tác thẻ" className="absolute left-1/2 top-1/2">
+      <svg role="menu" aria-label="Thao tác thẻ" viewBox={`${-R - P} ${-P} ${2 * (R + P)} ${R + 2 * P}`} width={2 * (R + P)} height={R + 2 * P}
+        className="absolute left-1/2 top-1/2 drop-shadow-[0_18px_30px_rgba(15,23,42,.28)] transition duration-300 ease-out"
+        style={{ transform: `translate(${-(R + P) + lech}px, ${-P}px) scale(${mo ? 1 : 0.55})`, transformOrigin: `${R + P - lech}px ${P}px`, opacity: mo ? 1 : 0,
+          pointerEvents: mo ? 'auto' : 'none', visibility: mo ? 'visible' : 'hidden', transitionProperty: 'transform, opacity, visibility' }}>
+        {/* khung ngoài: một vành trắng viền xám ôm cả quạt */}
+        <path d={mui(r - 8, R + 8, DAU + 1.5, CUOI - 1.5)} className="fill-white stroke-slate-200" strokeWidth="1.5" />
         {nut.map((x, i) => {
-          const dx = Math.cos(goc(i)) * BK; const dy = Math.sin(goc(i)) * BK;
+          const a0 = DAU - i * buoc; const a1 = a0 - buoc; const giua = (a0 + a1) / 2; const rg = (r + R) / 2;
+          const [cx, cy] = [rg * Math.cos(giua * Math.PI / 180), rg * Math.sin(giua * Math.PI / 180)];
+          const [nen, chu] = MAU_QUAT[MAU_THEO_NUT[x.k] || (x.kieu === 'do' ? 'hong' : 'xanh')];
+          const rong = Math.min(86, (buoc * Math.PI / 180) * rg + 8);   // bề ngang chỗ đặt chữ theo cung giữa múi
           return (
-            <li key={x.k} role="none" className="absolute left-0 top-0 transition-[transform,opacity] duration-300 ease-out hover:z-10 focus-within:z-10"
-              style={{ transform: mo ? `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))` : 'translate(-50%, -50%) scale(.3)', opacity: mo ? 1 : 0,
-                transitionDelay: mo ? `${i * 35}ms` : '0ms', pointerEvents: mo ? 'auto' : 'none' }}>
-              <button type="button" role="menuitem" tabIndex={mo ? 0 : -1} onClick={() => { setMo(false); x.bam(); }} title={x.goiY || x.ten} disabled={tat}
-                aria-label={x.ten} className="group/nut relative flex flex-col items-center disabled:opacity-50">
-                <span className={clsx('flex size-12 items-center justify-center rounded-full shadow-md ring-4 ring-white transition group-hover/nut:scale-110 group-focus-visible/nut:scale-110',
-                  x.kieu === 'chinh' ? 'bg-accent-600 text-white' : x.kieu === 'do' ? 'bg-rose-50 text-rose-600 ring-rose-100' : 'bg-white text-slate-700 ring-slate-100 group-hover/nut:text-accent-700')}>
-                  <x.Icon className="size-5" aria-hidden /></span>
-                {/* nhãn hiện khi rê / Tab tới nút: không chiếm chỗ nên các vòng không đè chữ lên nhau */}
-                <span className={clsx('pointer-events-none absolute whitespace-nowrap rounded-md bg-navy-900 px-2 py-1 text-[11.5px] font-semibold text-white opacity-0 shadow transition group-hover/nut:opacity-100 group-focus-visible/nut:opacity-100',
-                  dx < -BK * 0.4 ? 'right-full top-1/2 mr-2 -translate-y-1/2' : 'left-1/2 top-full mt-2 -translate-x-1/2')}>{x.ten}</span>
-              </button>
-            </li>
+            <g key={x.k} role="menuitem" tabIndex={mo && !tat ? 0 : -1} aria-label={x.ten} aria-disabled={tat || undefined}
+              onClick={() => !tat && bam(x)} onKeyDown={(e) => { if (!tat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); bam(x); } }}
+              className="group/nan cursor-pointer outline-none" style={{ opacity: mo ? 1 : 0, transition: 'opacity .25s', transitionDelay: mo ? `${60 + i * 35}ms` : '0ms' }}>
+              <title>{x.goiY || x.ten}</title>
+              <path d={mui(r, R, a0, a1)} strokeWidth="3" strokeLinejoin="round"
+                className={clsx('stroke-white transition-colors group-focus-visible/nan:stroke-accent-600', nen)} />
+              <foreignObject x={cx - rong / 2} y={cy - 30} width={rong} height={60} className="pointer-events-none">
+                <div className="flex h-full flex-col items-center justify-center gap-1 text-center">
+                  <span className={clsx('flex size-7 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-black/5 transition-transform group-hover/nan:scale-110', chu)}>
+                    <x.Icon className="size-4" aria-hidden /></span>
+                  <span className="line-clamp-2 text-[11px] font-semibold leading-tight text-slate-700">{x.ten}</span>
+                </div>
+              </foreignObject>
+            </g>
           );
         })}
-      </ul>
+      </svg>
     </div>
   );
 }
