@@ -67,16 +67,16 @@ do $$ begin
   assert public.tep_dung_loai('Ban ve.DWG', '{ban_ve}') and public.tep_dung_loai('hd.pdf', '{ban_ve}') and public.tep_dung_loai('a.heic', '{video,anh}')
      and not public.tep_dung_loai('a.png', '{pdf}') and not public.tep_dung_loai('khong_duoi', '{anh}') and not public.tep_dung_loai('a.xlsx', '{}'), 'tep_dung_loai';
   -- backfill trên dữ liệu đang có
-  assert not exists (select 1 from public.module_buoc where nhom in ('deal', 'khach') and loai not in ('thang', 'huy') and not cho_tra_ve), 'backfill cho_tra_ve';
-  assert not exists (select 1 from public.module_buoc where cho_tra_ve and (nhom is null or nhom = 'lead' or loai in ('thang', 'huy'))), 'backfill cho_tra_ve chỉ deal / khách mở';
+  assert not exists (select 1 from public.module_buoc where nhom in ('deal', 'khach') and not cho_tra_ve), 'backfill cho_tra_ve';
+  assert not exists (select 1 from public.module_buoc where cho_tra_ve and (nhom is null or nhom = 'lead')), 'backfill cho_tra_ve chỉ deal / khách';
   assert not exists (select 1 from public.module_buoc where nhom = 'khach' and loai = 'thang' and ma_chuan = 'hoan_thanh' and doanh_thu is distinct from 'hoan_thanh')
      and not exists (select 1 from public.module_buoc where nhom = 'deal' and loai = 'thuong' and doanh_thu is distinct from 'du_kien')
      and not exists (select 1 from public.module_buoc where nhom in ('deal', 'khach') and loai = 'thang' and ma_chuan <> 'hoan_thanh' and doanh_thu is distinct from 'da_ky')
      and not exists (select 1 from public.module_buoc where (loai = 'huy' or nhom = 'lead' or nhom is null) and doanh_thu is not null), 'backfill doanh_thu';
   -- HST mới (chep_module_mau): cờ mặc định như backfill
   assert (select cho_tra_ve and doanh_thu = 'du_kien' and not bat_han and not tao_lich_hen from public.module_buoc where id = pg_temp.v('b_5')), 'mẫu: Deal thường';
-  assert (select not cho_tra_ve and doanh_thu = 'da_ky' from public.module_buoc where id = pg_temp.v('b_6')), 'mẫu: Deal chốt';
-  assert (select not cho_tra_ve and doanh_thu = 'da_ky' from public.module_buoc where id = pg_temp.v('b_8')), 'mẫu: Khách';
+  assert (select cho_tra_ve and doanh_thu = 'da_ky' from public.module_buoc where id = pg_temp.v('b_6')), 'mẫu: Deal chốt';
+  assert (select cho_tra_ve and doanh_thu = 'da_ky' from public.module_buoc where id = pg_temp.v('b_8')), 'mẫu: Khách';
   assert (select not cho_tra_ve and doanh_thu is null from public.module_buoc where id = pg_temp.v('b_2')), 'mẫu: Lead';
 end $$;
 

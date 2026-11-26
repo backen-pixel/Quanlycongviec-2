@@ -31,7 +31,8 @@ alter table public.ban_ghi
   add constraint ban_ghi_han_gio_can_ngay check (han_gio is null or han_chot is not null);
 
 -- ── Backfill cờ giai đoạn (không mất hành vi cũ) ──
-update public.module_buoc set cho_tra_ve = true where nhom in ('deal', 'khach') and loai not in ('thang', 'huy');
+-- bật cho MỌI giai đoạn Deal / Khách (cả Thua, cả cột Khách) để giữ hành vi cũ: kéo Khách → Deal, trả thẻ thua về vẫn được; quản trị tắt nếu muốn chặn
+update public.module_buoc set cho_tra_ve = true where nhom in ('deal', 'khach');
 update public.module_buoc set doanh_thu = case
     when nhom = 'deal' and loai = 'thuong' then 'du_kien'
     when nhom = 'deal' and loai = 'thang' then 'da_ky'
@@ -237,7 +238,7 @@ begin
       values (pl.module_id, pl.he_sinh_thai_id, p_pipeline, v_b ->> 'ten', coalesce(v_b ->> 'loai', 'thuong'), v_i,
               v_b ->> 'nhom', v_b ->> 'chuyen_sang', v_b ->> 'ma_chuan',
               coalesce((v_b ->> 'bat_han')::boolean, false), coalesce((v_b ->> 'tao_lich_hen')::boolean, false),
-              coalesce((v_b ->> 'cho_tra_ve')::boolean, false), nullif(v_b ->> 'doanh_thu', ''));
+              coalesce((v_b ->> 'cho_tra_ve')::boolean, v_b ->> 'nhom' in ('deal', 'khach'), false), nullif(v_b ->> 'doanh_thu', ''));
     end if;
   end loop;
 end $function$;
@@ -346,7 +347,7 @@ AS $function$
     select p_hst, ma, ten, mo_ta, mau, true, thu_tu, chuc_nang from public.module_mau on conflict do nothing;
   insert into public.module_buoc (module_id, he_sinh_thai_id, ten, loai, thu_tu, nhom, chuyen_sang, cho_tra_ve, doanh_thu)
     select m.id, p_hst, b.ten, b.loai, b.thu_tu, b.nhom, b.chuyen_sang,
-      coalesce(b.nhom in ('deal', 'khach') and b.loai not in ('thang', 'huy'), false),
+      coalesce(b.nhom in ('deal', 'khach'), false),
       case when b.nhom = 'deal' and b.loai = 'thuong' then 'du_kien' when b.nhom in ('deal', 'khach') and b.loai = 'thang' then 'da_ky' end
     from public.module_buoc_mau b join public.module m on m.he_sinh_thai_id = p_hst and m.ma = b.module_ma
     where not exists (select 1 from public.module_buoc x where x.module_id = m.id);
