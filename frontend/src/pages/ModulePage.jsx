@@ -5,13 +5,14 @@ import { CalendarClock, CalendarDays, ChevronDown, ChevronUp, Columns3, Download
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { chuCaiDau, gioCuaLuc, homNay, ngayCuaLuc, ngayVN } from '../lib/dinhDang';
-import { MAU, NHOM_HAN, nhomHan, PIPELINE, tien, tienGon, UU_TIEN, useModules } from '../lib/module';
+import { chuHanThe, MAU, NHOM_HAN, nhomHan, PIPELINE, tien, tienGon, UU_TIEN, useModules } from '../lib/module';
 import { BaoLoi, ChuCai, Nhan } from '../components/HuyHieu';
 import HopLoc from '../components/HopLoc';
 import { cheHienTai } from '../lib/phanHe';
 import Kanban, { NguonLead, NutGhim, tachSdt, TheBanGhi } from '../components/module/Kanban';
 import { TH } from '../components/module/Khoi';
 import ChiTietBanGhi from '../components/module/ChiTietBanGhi';
+import HopDatHan from '../components/module/HopDatHan';
 import LichThang from '../components/module/LichThang';
 import { useCongTyChon } from '../layouts/AppLayout';
 import TongQuan from '../components/module/TongQuan';
@@ -28,7 +29,7 @@ const LOC = [['tat_ca', 'Đang mở'], ['cua_toi', 'Của tôi'], ['qua_han', 'Q
   ['chua_giao', 'Chưa giao'], ['ket_thuc', 'Đã kết thúc']];
 // điều kiện của từng bộ lọc trên bản ghi đang mở (tat_ca / ket_thuc xử lý riêng)
 const DIEU_KIEN = { cua_toi: (b, toi) => b.phu_trach_id === toi, chua_giao: (b) => !b.phu_trach_id,
-  qua_han: (b) => nhomHan(b.han_chot) === 'qua_han', hom_nay: (b) => nhomHan(b.han_chot) === 'hom_nay', khong_han: (b) => !b.han_chot };
+  qua_han: (b) => nhomHan(b.han_chot, b.han_gio) === 'qua_han', hom_nay: (b) => nhomHan(b.han_chot, b.han_gio) === 'hom_nay', khong_han: (b) => !b.han_chot };
 // Bộ lọc trong hộp: khu vực, phụ trách, SĐT, giai đoạn, ưu tiên + dữ liệu Marketing (050) — kênh, Trang / OA, khách đang chờ, ngày tạo
 const MK0 = { khu_vuc: '', nguoi: '', sdt: '', buoc: '', uu_tien: '', nhan: '', kenh: '', trang: '', chua_doc: false, ky: '', tu: '', den: '' };
 // Bộ lọc chia tab (docs/05 HopLoc): mỗi tab gom các chip của nó để đếm số lọc đang bật
@@ -255,7 +256,7 @@ export default function ModulePage() {
     return {
       mo: dangMo.length, moi: coBo.filter((b) => ymd(new Date(b.tao_luc)) === homnay).length,
       chuaGiao: dangMo.filter((b) => !b.phu_trach_id).length,
-      quaHan: dangMo.filter((b) => nhomHan(b.han_chot) === 'qua_han').length, denHan: dangMo.filter((b) => nhomHan(b.han_chot) === 'hom_nay').length,
+      quaHan: dangMo.filter((b) => nhomHan(b.han_chot, b.han_gio) === 'qua_han').length, denHan: dangMo.filter((b) => nhomHan(b.han_chot, b.han_gio) === 'hom_nay').length,
       cho: dangMo.filter((b) => b.tin_chua_doc > 0).length,
       giaTri: tong(dangMo), chuaGia: dangMo.filter((b) => b.gia_tri == null).length,
       chot: tong(chot), soChot: chot.length, tyLe: ketThang.length ? Math.round((chot.length * 100) / ketThang.length) : null,
@@ -307,16 +308,32 @@ export default function ModulePage() {
     try { await api.put(`/theo-doi-module/ghim/${id}`, { ghim: v }); setLoi(''); } catch (e) { setLoi(loiCua(e)); }
     tai();
   }
-  async function chuyenNhanh(id, buocId) {
+  const [datHan, setDatHan] = useState(null);   // { id, buocId, ly }: kéo vào giai đoạn bắt đặt hạn mà thẻ chưa có hạn (241)
+  async function chuyenNhanh(id, buocId, lyCo, daDatHan) {
     const b = ds.find((x) => x.id === id); const g = tenBuoc[buocId];
     if (!b || b.buoc_id === buocId) return;
-    let ly;
-    if (g.loai === 'huy') { ly = await hoiLyDo(`Lý do chuyển "${b.tieu_de}" sang "${g.ten}"`); if (!ly) return; }
-    else if (g.thu_tu < tenBuoc[b.buoc_id]?.thu_tu && !window.confirm(`Đưa "${b.tieu_de}" lùi về giai đoạn "${g.ten}"?`)) return;
+    let ly = lyCo;
+    if (!daDatHan) {
+      if (g.loai === 'huy') { ly = await hoiLyDo(`Lý do chuyển "${b.tieu_de}" sang "${g.ten}"`); if (!ly) return; }
+      else if (g.thu_tu < tenBuoc[b.buoc_id]?.thu_tu && !window.confirm(`Đưa "${b.tieu_de}" lùi về giai đoạn "${g.ten}"?`)) return;
+      // 241: giai đoạn "Bắt đặt hạn khi vào" (không tự đặt theo số ngày) mà thẻ chưa có hạn → hỏi hạn trước, Huỷ thì không chuyển
+      if (g.bat_han && !b.han_chot && g.han_ngay == null) { setDatHan({ id, buocId, ly }); return; }
+    }
     setDs((x) => x.map((y) => (y.id === id ? { ...y, buoc_id: buocId } : y)));   // hiện ngay, lỗi thì tải lại
-    try { await api.post(`/ban-ghi/${id}/chuyen-buoc`, { buoc_id: buocId, ly_do: ly }); setLoi(''); } catch (e) { setLoi(loiCua(e)); }
+    try {
+      await api.post(`/ban-ghi/${id}/chuyen-buoc`, { buoc_id: buocId, ly_do: ly }); setLoi('');
+      // 241: giai đoạn "Tự mở tạo lịch hẹn" → mở chi tiết thẻ, form lịch hẹn tự mở (ChiTietBanGhi đọc ?hen=1 rồi xoá)
+      if (g.tao_lich_hen) setTham((t) => { const x = new URLSearchParams(t); x.set('record', id); x.set('hen', '1'); return x; });
+    } catch (e) { setLoi(loiCua(e)); }
     tai();
   }
+  const datHanRoiChuyen = async (ngay, gio) => {
+    try { await api.patch(`/ban-ghi/${datHan.id}`, { han_chot: ngay, han_gio: gio }); } catch (e) { return loiCua(e); }
+    const { id, buocId, ly } = datHan;
+    setDatHan(null);
+    chuyenNhanh(id, buocId, ly, true);
+    return '';
+  };
   // Thao tác nhanh trên thẻ Kanban (sửa giá trị, bình luận): lỗi thì báo, xong thì tải lại.
   async function lamMot(goi) {
     try { await goi(); setLoi(''); tai(); return true; } catch (e) { setLoi(loiCua(e)); return false; }
@@ -329,7 +346,7 @@ export default function ModulePage() {
   // Cột Danh sách (sau "Tên thẻ"): o = ô trên bảng, csv = giá trị khi xuất. Ngày trong CSV cũng dd/mm/yyyy (docs/05).
   const soNgay = (b) => (b.ket_thuc_luc || !b.vao_buoc_luc ? null : Math.round((new Date(homnay) - new Date(ymd(new Date(b.vao_buoc_luc)))) / 864e5));
   const giaTriTruong = (b, t) => { const v = b.truong?.[t.id]; return v == null || v === '' ? '' : Array.isArray(v) ? v.join(', ') : t.kieu === 'tien' ? tien(v) : t.kieu === 'ngay' ? ngayVN(v) : String(v); };
-  const hanCua = (b) => (!b.ket_thuc_luc && b.han_chot ? nhomHan(b.han_chot) : null);
+  const hanCua = (b) => (!b.ket_thuc_luc && b.han_chot ? nhomHan(b.han_chot, b.han_gio) : null);
   const COT = [
     { k: 'buoc', t: 'Giai đoạn', csv: (b) => tenBuoc[b.buoc_id]?.ten, o: (b) => { const g = tenBuoc[b.buoc_id]; return <Nhan mau={g?.loai === 'thang' ? 'xanh' : g?.loai === 'huy' ? 'do' : 'lam'}>{g?.ten || '—'}</Nhan>; } },
     { k: 'so_ngay', t: 'Số ngày ở giai đoạn', phai: true, csv: soNgay, o: (b) => { const n = soNgay(b); return n == null ? <span className="text-slate-400">—</span> : <span className={clsx('so', n >= 7 ? 'font-semibold text-amber-600' : 'text-slate-600')} title={`Vào giai đoạn ${ngayCuaLuc(b.vao_buoc_luc)}`}>{n}</span>; } },
@@ -342,9 +359,9 @@ export default function ModulePage() {
     { k: 'phu_trach', t: 'Phụ trách', csv: (b) => b.phu_trach, o: (b) => (b.phu_trach
       ? <span className="flex items-center gap-2"><ChuCai chu={chuCaiDau(b.phu_trach)} co="ti" />{b.phu_trach}</span>
       : <span className="flex items-center gap-1.5 text-amber-600"><span className="size-1.5 rounded-full bg-amber-500" aria-hidden />Chưa giao</span>) },
-    { k: 'han', t: 'Hạn', csv: (b) => b.han_chot && ngayVN(b.han_chot), o: (b) => { const han = hanCua(b); return <span className="so">{!b.han_chot ? <span className="text-slate-400">—</span>
-      : han === 'qua_han' ? <Nhan mau="do">{ngayVN(b.han_chot)}</Nhan> : han === 'hom_nay' ? <Nhan mau="vang">Hôm nay</Nhan>
-      : <span className="text-slate-600">{ngayVN(b.han_chot)}</span>}</span>; } },
+    { k: 'han', t: 'Hạn', csv: (b) => b.han_chot && chuHanThe(b.han_chot, b.han_gio), o: (b) => { const han = hanCua(b); return <span className="so">{!b.han_chot ? <span className="text-slate-400">—</span>
+      : han === 'qua_han' ? <Nhan mau="do">{chuHanThe(b.han_chot, b.han_gio)}</Nhan> : han === 'hom_nay' ? <Nhan mau="vang">Hôm nay{b.han_gio && ` ${b.han_gio}`}</Nhan>
+      : <span className="text-slate-600">{chuHanThe(b.han_chot, b.han_gio)}</span>}</span>; } },
     coTien && { k: 'gia_tri', t: 'Giá trị', phai: true, csv: (b) => b.gia_tri, o: (b) => <span className="so font-semibold">{tien(b.gia_tri)}</span> },
     ...truongDs.map((t) => ({ k: `truong.${t.id}`, t: t.ten, csv: (b) => giaTriTruong(b, t), o: (b) => <span className="text-slate-600">{giaTriTruong(b, t) || '—'}</span> })),
     { k: 'cap_nhat', t: 'Cập nhật', csv: (b) => ngayCuaLuc(b.cap_nhat_luc), o: (b) => <span className="text-slate-500">{ngayCuaLuc(b.cap_nhat_luc)}</span> },
@@ -535,7 +552,7 @@ export default function ModulePage() {
             <ul className="space-y-2 md:hidden" aria-label="Danh sách thẻ">
               {loc_.map((b) => {
                 const g = tenBuoc[b.buoc_id]; const { ten, sdt } = tachSdt(b.tieu_de); const sdtKhach = b.khach_sdt || sdt;
-                const han = !b.ket_thuc_luc && b.han_chot ? nhomHan(b.han_chot) : null; const chonRoi = chon.includes(b.id);
+                const han = !b.ket_thuc_luc && b.han_chot ? nhomHan(b.han_chot, b.han_gio) : null; const chonRoi = chon.includes(b.id);
                 return (
                   <li key={b.id} className={clsx('the relative overflow-hidden', chonRoi && '!border-accent-200 !bg-accent-50/60')}>
                     <div className="flex items-start gap-3 px-4 pb-2.5 pt-3.5">
@@ -551,7 +568,7 @@ export default function ModulePage() {
                     </div>
                     <div className="ml-12 flex items-center gap-2 rounded-tl-xl bg-slate-50 px-4 py-2 text-[13px]">
                       <span className={clsx('so flex-1', han === 'qua_han' ? 'font-semibold text-rose-600' : han === 'hom_nay' ? 'font-semibold text-amber-600' : 'text-slate-500')}>
-                        {!b.han_chot ? 'Chưa có hạn' : han === 'hom_nay' ? 'Hôm nay' : ngayVN(b.han_chot)}</span>
+                        {!b.han_chot ? 'Chưa có hạn' : han === 'hom_nay' ? `Hôm nay${b.han_gio ? ` ${b.han_gio}` : ''}` : chuHanThe(b.han_chot, b.han_gio)}</span>
                       {b.phu_trach ? <span className="flex min-w-0 items-center gap-1.5 text-slate-700"><ChuCai chu={chuCaiDau(b.phu_trach)} co="ti" /><span className="truncate">{b.phu_trach}</span></span>
                         : <span className="flex items-center gap-1.5 text-amber-600"><span className="size-1.5 rounded-full bg-amber-500" aria-hidden />Chưa giao</span>}
                     </div>
@@ -599,7 +616,7 @@ export default function ModulePage() {
           {che === 'activity' && (
             <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 sm:snap-none">
               {NHOM_HAN.map(([k, t, m]) => {
-                const x = loc_.filter((b) => !b.ket_thuc_luc && nhomHan(b.han_chot) === k);
+                const x = loc_.filter((b) => !b.ket_thuc_luc && nhomHan(b.han_chot, b.han_gio) === k);
                 return (
                   <section key={k} className="flex w-[85vw] max-w-[300px] shrink-0 snap-start flex-col rounded-2xl border border-slate-200/80 bg-slate-50 p-2.5 sm:w-[300px]" aria-label={t}>
                     <header className="mb-2.5 flex items-center gap-2 border-b border-slate-200/80 px-1.5 pb-2.5 pt-1">
@@ -625,6 +642,7 @@ export default function ModulePage() {
         dsMo={ds} tenBuoc={tenBuoc} moThe={(id) => { setTao(false); moBg(id); }}
         xong={(id) => { setTao(false); tai(); moBg(id); }} />}
       {hopLyDo}
+      {datHan && <HopDatHan buoc={tenBuoc[datHan.buocId]} dong={() => setDatHan(null)} luu={datHanRoiChuyen} />}
       {/* key theo id thẻ: đổi thẻ khi ngăn đang mở (link thẻ liên kết, thông báo) thì tab / nháp / tóm tắt của thẻ cũ không còn lại.
           Ghim chỉ biết được khi thẻ nằm trong danh sách đang tải (thẻ đã kết thúc bị ẩn thì không có nút ghim trong chi tiết). */}
       {mo && <ChiTietBanGhi key={mo} id={mo} module={module} nguoiDs={nguoiDs} khuVucDs={khuVucDs} dong={() => moBg(null)} daDoi={tai}

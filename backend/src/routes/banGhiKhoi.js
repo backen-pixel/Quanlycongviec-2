@@ -76,6 +76,7 @@ const Viec = z.object({
   danh_gia: z.enum(['du', 'chua_du'], { message: 'Đánh giá không hợp lệ' }).nullable(),
   nguoi_cung: z.array(Uuid).max(20, 'Tối đa 20 người cùng làm'),
   khoi_phuc_checklist: z.literal(true),
+  loai_tep: z.array(z.enum(['anh', 'pdf', 'excel', 'ban_ve', 'video'], { message: 'Loại tệp minh chứng không hợp lệ' })).max(5),   // 241
 }).partial().strict();
 
 router.get('/:id/viec', async (req, res) => {

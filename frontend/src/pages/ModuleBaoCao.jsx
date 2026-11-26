@@ -104,6 +104,12 @@ export default function ModuleBaoCao() {
             <TheSo nhan="Tỉ lệ chốt" so={d.tong.ti_le_chot ?? '—'} donVi={d.tong.ti_le_chot != null ? '%' : ''} icon={Percent} tong="tim"
               phu={phuSoSanh('ti_le_chot', null, { donVi: ' điểm' })} phuMau="text-slate-500" />
           </div>
+          {/* 241: doanh thu theo cờ "Tính doanh thu" của giai đoạn thẻ đang đứng — chỉ khi được xem tiền */}
+          {d.xem_tien && ['dt_du_kien', 'dt_da_ky', 'dt_hoan_thanh'].some((k) => d.tong[k] != null) && (
+            <p className="flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-slate-600">
+              {[['dt_du_kien', 'Doanh thu dự kiến (thẻ đang mở)'], ['dt_da_ky', 'Đã ký'], ['dt_hoan_thanh', 'Hoàn thành']].map(([k, t]) => (
+                <span key={k}>{t}: <b className="so text-navy-900">{tien(d.tong[k] ?? 0)}</b></span>))}
+            </p>)}
 
           <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Nhóm báo cáo">
             {TAB.map(([k, t, Icon, ngan]) => (

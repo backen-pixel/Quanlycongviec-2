@@ -5,6 +5,7 @@ import { ArrowRight, Check, Loader2, MessageSquare, Upload } from 'lucide-react'
 import api, { loiCua } from '../../../lib/api';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import { taiTepThe } from './KhoiTep';
+import { acceptLoaiTep, tenLoaiTep } from '../../../lib/module';
 
 export default function HopViecChan({ id, buoc, duocSua, dong, chuyenTiep, daDoi }) {
   const [ds, setDs] = useState(null);
@@ -51,16 +52,19 @@ export default function HopViecChan({ id, buoc, duocSua, dong, chuyenTiep, daDoi
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="min-w-0 flex-1 text-[13px] font-medium">{v.tieu_de}</span>
                       {v.can_minh_chung && <Nhan mau={thieuMc ? 'vang' : 'xanh'}>{thieuMc ? 'Cần minh chứng' : 'Đã có minh chứng'}</Nhan>}
+                      {/* 241: việc bắt loại tệp — phải có tệp đúng loại gắn việc (máy chủ kiểm khi bấm Xong) */}
+                      {v.loai_tep?.length > 0 && <Nhan mau="vang">Cần tệp: {tenLoaiTep(v.loai_tep)}</Nhan>}
                     </div>
                     {duocSua && (
                       <div className="flex flex-wrap items-center gap-2">
                         <button onClick={() => xong(v)} disabled={!!dang || thieuMc} title={thieuMc ? 'Ghi kết quả hoặc tải tệp trước' : 'Đánh dấu xong'} className="nut nut-phu !h-9 text-[13px]">
                           {dang === v.id ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Check className="size-4" aria-hidden />}Xong</button>
-                        {v.can_minh_chung && <>
+                        {v.can_minh_chung && (
                           <button onClick={() => setGhi(ghi?.id === v.id ? null : { id: v.id, text: '' })} disabled={!!dang} aria-expanded={ghi?.id === v.id} className="nut nut-phu !h-9 text-[13px]">
-                            <MessageSquare className="size-4" aria-hidden />Ghi kết quả</button>
-                          <button onClick={() => { tepCho.current = v; oTep.current.click(); }} disabled={!!dang} className="nut nut-phu !h-9 text-[13px]">
-                            <Upload className="size-4" aria-hidden />Tải tệp</button></>}
+                            <MessageSquare className="size-4" aria-hidden />Ghi kết quả</button>)}
+                        {(v.can_minh_chung || v.loai_tep?.length > 0) && (
+                          <button onClick={() => { tepCho.current = v; oTep.current.accept = acceptLoaiTep(v.loai_tep) || ''; oTep.current.click(); }} disabled={!!dang} className="nut nut-phu !h-9 text-[13px]">
+                            <Upload className="size-4" aria-hidden />Tải tệp</button>)}
                       </div>)}
                     {ghi?.id === v.id && (
                       <form onSubmit={(e) => { e.preventDefault(); if (ghi.text.trim()) xong(v, { ket_qua: ghi.text.trim() }); }} className="space-y-2">
