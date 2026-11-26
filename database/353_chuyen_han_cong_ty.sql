@@ -184,11 +184,8 @@ create function public.chuyen_han_cong_ty(
 language plpgsql security definer set search_path = '' as $$
 declare
   v_ngay date := coalesce(p_ngay, (now() at time zone 'Asia/Ho_Chi_Minh')::date);   -- "hôm nay" theo giờ Việt Nam (như 049)
-  v_hom_nay constant date := (now() at time zone 'Asia/Ho_Chi_Minh')::date;
-  v_den date;   -- tháng cuối cần kiểm đã chốt: tới tháng hiện tại (nếu ngày hiệu lực lùi về quá khứ)
-  v_hst uuid; v_ct uuid; v_admin boolean;
+  v_hst uuid; v_ct uuid; v_admin boolean; v_cts uuid[] := '{}';   -- v_cts: các công ty cũ bị ảnh hưởng
 begin
-  v_den := greatest(v_ngay, v_hom_nay);
   select c.he_sinh_thai_id into v_hst from public.cong_ty c where c.id = p_cong_ty_moi;
   -- khoá hồ sơ; người ở HST khác hoặc không tồn tại: không nói gì thêm
   perform 1 from public.nhan_vien n where n.id = p_nv and n.he_sinh_thai_id = v_hst for update;
@@ -221,9 +218,20 @@ begin
                and (tv.den_ngay is null or tv.den_ngay >= v_ngay)) then
       raise exception 'Người này có vị trí ở công ty cũ bắt đầu từ ngày hiệu lực trở đi — chọn ngày muộn hơn';
     end if;
-    if public.thang_da_chot(v_ct, v_ngay, v_den) then raise exception 'Tháng này đã chốt lương ở công ty cũ'; end if;
+    v_cts := array_append(v_cts, v_ct);
   end loop;
-  if public.thang_da_chot(p_cong_ty_moi, v_ngay, v_den) then raise exception 'Tháng này đã chốt lương ở công ty mới'; end if;
+
+  -- PR #26 Codex v1 (CHẶN 1 + NÊN SỬA 3): khoá FOR SHARE mọi kỳ lương bị ảnh hưởng (công ty cũ + mới, từ tháng của ngày hiệu lực trở đi, KỂ CẢ kỳ
+  -- tương lai) theo thứ tự cố định (công ty, tháng) TRƯỚC khi kiểm đã chốt, giữ tới commit. Cùng cơ chế duyet_don_nghi (050): chot_ky_luong giữ
+  -- FOR UPDATE nên chốt đang chạy thì ta chờ xong rồi thấy da_chot; ta đang chạy thì chốt chờ, rồi từ chối vì vị trí thanh_vien đổi sau tinh_luc (LUONG-3).
+  perform 1 from public.ky_luong kl where kl.cong_ty_id = any (v_cts || p_cong_ty_moi) and kl.thang >= date_trunc('month', v_ngay)::date
+  order by kl.cong_ty_id, kl.thang for share;
+  if exists (select 1 from public.ky_luong kl where kl.cong_ty_id = any (v_cts) and kl.trang_thai = 'da_chot' and kl.thang >= date_trunc('month', v_ngay)::date) then
+    raise exception 'Tháng này đã chốt lương ở công ty cũ';
+  end if;
+  if exists (select 1 from public.ky_luong kl where kl.cong_ty_id = p_cong_ty_moi and kl.trang_thai = 'da_chot' and kl.thang >= date_trunc('month', v_ngay)::date) then
+    raise exception 'Tháng này đã chốt lương ở công ty mới';
+  end if;
 
   -- mở vị trí mới: đúng mọi luật của chuyen_cong_tac (048), không chép lại
   perform public.chuyen_cong_tac(p_nv, p_cong_ty_moi, p_phong_ban, p_khu_vuc, p_chuc_danh, p_vai_tro, p_quan_ly, v_ngay, p_ly_do);
