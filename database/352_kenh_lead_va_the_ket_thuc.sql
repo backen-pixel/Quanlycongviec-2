@@ -73,6 +73,12 @@ begin
     raise exception '%', case when p_cong_ty is null then 'Người phụ trách phải là thành viên đang làm của đơn vị nhận lead'
                               else 'Người phụ trách phải là nhân viên đang làm của công ty sở hữu' end;
   end if;
+  -- PR #26 Codex v1: công ty đích KHÁC công ty của kết nối → người được gán phải nằm trong phạm vi nhan_vien.xem của người gọi (như ket_noi_lua_chon).
+  -- Cùng công ty của kết nối (p_cong_ty null hoặc bằng) không kiểm: đó là danh sách của chính đơn vị mình quản lý kênh, ket_noi_lua_chon cũng không lọc ở đó.
+  if p_phu_trach is not null and p_cong_ty is not null and p_cong_ty <> k.cong_ty_id
+     and not public.co_quyen_tren_nv_tai(p_phu_trach, p_cong_ty, 'nhan_vien.xem') then
+    raise exception 'Người phụ trách nằm ngoài phạm vi xem nhân viên của bạn ở công ty sở hữu' using errcode = '42501';
+  end if;
   if p_khu_vuc is not null and (p_cong_ty is null or not exists (select 1 from public.khu_vuc where id = p_khu_vuc and cong_ty_id = p_cong_ty and dang_hoat_dong)) then
     raise exception 'Khu vực phải thuộc công ty sở hữu';
   end if;

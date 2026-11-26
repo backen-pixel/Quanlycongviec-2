@@ -64,4 +64,32 @@ do $$ declare r jsonb; begin
   assert pg_temp.ten_nguoi(r) = array['54-01', '54-02', '54-03', '54-04'], 'cong_ty: thấy cả công ty: ' || pg_temp.ten_nguoi(r)::text;
 end $$;
 reset role;
+
+-- ── dat_so_huu_ket_noi: người được gán phải trong phạm vi nhan_vien.xem ở công ty đích (phong_ban) ──
+update public.quyen_rieng set pham_vi = 'phong_ban' where nhan_vien_id = '20000000-0000-0000-0000-000000054a01';
+select pg_temp.la('00000000-0000-0000-0000-000000054a01');
+do $$ begin
+  begin
+    perform public.dat_so_huu_ket_noi('70000000-0000-0000-0000-000000054a01', '10000000-0000-0000-0000-000000054c02', '20000000-0000-0000-0000-000000054a03', null);
+    assert false, 'gán người phòng khác (P2) phải bị từ chối';
+  exception when insufficient_privilege then
+    assert sqlerrm like '%ngoài phạm vi%', 'từ chối sai lý do: ' || sqlerrm;
+  end;
+  perform public.dat_so_huu_ket_noi('70000000-0000-0000-0000-000000054a01', '10000000-0000-0000-0000-000000054c02', '20000000-0000-0000-0000-000000054a02', null);
+end $$;
+reset role;
+do $$ begin
+  assert (select phu_trach_id from public.ket_noi_kenh where id = '70000000-0000-0000-0000-000000054a01') = '20000000-0000-0000-0000-000000054a02', 'gán người cùng phòng được';
+end $$;
+-- quản trị HST gán được người bất kỳ
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000054a05', 'u54a5@t.local');
+insert into public.nhan_vien (id, he_sinh_thai_id, auth_user_id, ho_ten, ngay_vao)
+values ('20000000-0000-0000-0000-000000054a05', '30000000-0000-0000-0000-000000054a01', '00000000-0000-0000-0000-000000054a05', '54-05', '2024-01-01');
+insert into public.quan_tri_he_sinh_thai values ('30000000-0000-0000-0000-000000054a01', '20000000-0000-0000-0000-000000054a05');
+select pg_temp.la('00000000-0000-0000-0000-000000054a05');
+select public.dat_so_huu_ket_noi('70000000-0000-0000-0000-000000054a01', '10000000-0000-0000-0000-000000054c02', '20000000-0000-0000-0000-000000054a03', null);
+reset role;
+do $$ begin
+  assert (select phu_trach_id from public.ket_noi_kenh where id = '70000000-0000-0000-0000-000000054a01') = '20000000-0000-0000-0000-000000054a03', 'quản trị HST gán được người phòng khác';
+end $$;
 rollback;
