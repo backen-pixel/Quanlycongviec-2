@@ -7,7 +7,7 @@
  */
 import { useState } from 'react';
 import clsx from 'clsx';
-import { ArrowDown, ArrowRight, ArrowUp, ChevronRight, Loader2, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, ChevronRight, GripVertical, Loader2, Plus, Trash2 } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { PIPELINE, TEN_PIPELINE } from '../../../lib/module';
 import { BaoLoi, HopThoai } from '../../HuyHieu';
@@ -38,6 +38,19 @@ export default function SuaPipeline({ pipeline, module: m, buoc, dong, xong }) {
   const datNhom = (n, moi) => setDs(PIPELINE.flatMap(([k]) => (k === n ? moi : nhomCua(k))));
   const doi = (n, i, k, v) => datNhom(n, nhomCua(n).map((b, j) => (j === i ? { ...b, [k]: v, ...(k === 'loai' && v === 'huy' && { chuyen_sang: null }) } : b)));
   const doiCho = (n, i, j) => { const s = [...nhomCua(n)]; if (j < 0 || j >= s.length) return; [s[i], s[j]] = [s[j], s[i]]; datNhom(n, s); };
+  // kéo thả (chuột): dời giai đoạn i tới chỗ j trong cùng pipeline; thả lên nút pipeline khác = chuyển sang cuối pipeline đó
+  const [keo, setKeo] = useState(null);   // { n, i } đang kéo
+  const [toi, setToi] = useState(null);   // { n, i } chỗ sẽ thả (i = null: nút pipeline)
+  const doi_ = (n, i, j) => { const s = [...nhomCua(n)]; const [x] = s.splice(i, 1); s.splice(j > i ? j - 1 : j, 0, x); datNhom(n, s); };
+  const sangNhom = (tu, i, den) => {
+    const b = nhomCua(tu)[i];
+    if (!b || tu === den || b.loai === 'bat_dau') return;
+    // loại / cờ phải hợp pipeline đích (Khách chỉ Hoàn thành / Huỷ; cờ chỉ đi tiếp)
+    const loai = LOAI_CUA[den].includes(b.loai) ? b.loai : LOAI_CUA[den][0];
+    const cs = CO_CUA[den].includes(b.chuyen_sang) && loai !== 'huy' ? b.chuyen_sang : null;
+    setDs(PIPELINE.flatMap(([k]) => (k === tu ? nhomCua(k).filter((_, j) => j !== i) : k === den ? [...nhomCua(k), { ...b, nhom: den, loai, chuyen_sang: cs }] : nhomCua(k))));
+  };
+  const keoXong = () => { setKeo(null); setToi(null); };
 
   async function luu() {
     setDangGui(true); setLoi('');
@@ -62,8 +75,13 @@ export default function SuaPipeline({ pipeline, module: m, buoc, dong, xong }) {
             <span key={n} className="flex items-center gap-1.5">
               {k > 0 && <ChevronRight className={clsx('size-4', ds.some((b) => b.chuyen_sang === n) ? 'text-accent-600' : 'text-slate-300')} aria-hidden />}
               <button type="button" role="tab" aria-selected={tab === n} onClick={() => setTab(n)}
+                onDragOver={(e) => { if (keo && keo.n !== n) { e.preventDefault(); setToi({ n, i: null }); } }}
+                onDragLeave={() => setToi((x) => (x?.n === n && x.i === null ? null : x))}
+                onDrop={(e) => { e.preventDefault(); if (keo) { sangNhom(keo.n, keo.i, n); setTab(n); } keoXong(); }}
+                title={keo && keo.n !== n ? `Thả vào đây để chuyển sang pipeline ${ten}` : undefined}
                 className={clsx('flex h-10 items-center gap-2 rounded-xl border px-4 text-[13px] font-semibold transition',
-                  tab === n ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300')}>
+                  toi?.n === n && toi.i === null ? 'border-accent-600 bg-accent-100 text-accent-700 ring-2 ring-accent-600/30'
+                    : tab === n ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300')}>
                 {ten}<span className="so rounded-full bg-white/80 px-1.5 text-xs font-medium text-slate-500">{nhomCua(n).length}</span></button>
             </span>))}
         </div>
@@ -74,8 +92,18 @@ export default function SuaPipeline({ pipeline, module: m, buoc, dong, xong }) {
               <p className="border-b border-slate-100 px-4 py-2.5 text-[13px] text-slate-500">{MO_TA[n]}</p>
               <ol className="divide-y divide-slate-100">
                 {dsN.map((b, i) => (
-                  <li key={b.id || `moi-${n}-${i}`} className="px-3 py-2.5">
+                  <li key={b.id || `moi-${n}-${i}`}
+                    onDragOver={(e) => { if (keo?.n === n) { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); setToi({ n, i: e.clientY > r.top + r.height / 2 ? i + 1 : i }); } }}
+                    onDrop={(e) => { e.preventDefault(); if (keo?.n === n && toi?.n === n && toi.i !== null) doi_(n, keo.i, toi.i); keoXong(); }}
+                    className={clsx('relative px-3 py-2.5 transition-colors', keo?.n === n && keo.i === i && 'bg-accent-50/60 opacity-60',
+                      toi?.n === n && toi.i === i && keo?.i !== i && 'before:absolute before:inset-x-3 before:-top-px before:h-0.5 before:rounded-full before:bg-accent-600',
+                      toi?.n === n && toi.i === i + 1 && i === dsN.length - 1 && 'after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-full after:bg-accent-600')}>
                     <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+                      {/* tay nắm kéo: chỉ chuột; bàn phím / cảm ứng dùng nút Lên / Xuống */}
+                      <span draggable={b.loai !== 'bat_dau' || n === 'lead'} onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', b.ten || ''); setKeo({ n, i }); }}
+                        onDragEnd={keoXong} title="Kéo để đổi thứ tự (thả lên nút pipeline khác để chuyển pipeline)"
+                        className="flex size-7 shrink-0 cursor-grab items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-600 active:cursor-grabbing max-sm:hidden" aria-hidden>
+                        <GripVertical className="size-4" /></span>
                       <span className="so w-5 shrink-0 text-center text-xs text-slate-400">{i + 1}</span>
                       <span className={clsx('size-2.5 shrink-0 rounded-full', CHAM_LOAI[b.loai])} aria-hidden />
                       <input value={b.ten} onChange={(e) => doi(n, i, 'ten', e.target.value)} maxLength={120} placeholder="Tên giai đoạn"
@@ -99,7 +127,7 @@ export default function SuaPipeline({ pipeline, module: m, buoc, dong, xong }) {
                       </span>
                     </div>
                     {hienMa && (
-                      <label className="ml-[3.25rem] mt-1.5 flex items-center gap-2 text-xs text-slate-500">Mã chuẩn
+                      <label className="ml-[3.25rem] mt-1.5 flex items-center gap-2 text-xs text-slate-500 sm:ml-[5.25rem]">Mã chuẩn
                         <input value={b.ma_chuan} onChange={(e) => doi(n, i, 'ma_chuan', e.target.value.toLowerCase())} maxLength={40}
                           placeholder={maTu(b.ten) || 'ma_chuan'} title="a–z, số, _. Giai đoạn cùng mã ở pipeline khác được coi là một"
                           className={clsx('o-nhap !h-8 !w-48 font-mono text-xs', b.ma_chuan && !/^[a-z0-9_]{1,40}$/.test(b.ma_chuan) && 'border-rose-400')}
