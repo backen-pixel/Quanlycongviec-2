@@ -1,8 +1,9 @@
-/** Khối Bình luận & dòng thời gian của thẻ (188, 225, 226): hoạt động có loại + kết quả, @nhắc tên / @Tất cả, tệp đính kèm,
- *  sửa / xoá bình luận của mình, lọc Bình luận / Thay đổi, nháp tự lưu theo thẻ. Quyền do hàm SQL quyết; `goi` của ChiTietBanGhi tải lại thẻ. */
+/** Khối Bình luận & dòng thời gian của thẻ (188, 225, 226, 243): hoạt động có loại + kết quả, @nhắc tên / @Tất cả, tệp đính kèm,
+ *  sửa / xoá bình luận của mình, lọc Bình luận / Thay đổi, nháp tự lưu theo thẻ; 243: trả lời theo luồng một cấp, cảm xúc,
+ *  "Đã xem" dưới bình luận mới nhất của mình, bình luận riêng tư. Quyền do hàm SQL quyết; `goi` của ChiTietBanGhi tải lại thẻ. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { ArrowRight, CircleDollarSign, Download, FileText, Handshake, Loader2, Mail, MessageCircle, MessageSquare, Paperclip, Pencil, Phone, Send, Sparkles, StickyNote, Trash2, Users, WandSparkles, X } from 'lucide-react';
+import { ArrowRight, CircleDollarSign, Download, Eye, FileText, Handshake, Loader2, Lock, Mail, MessageCircle, MessageSquare, Paperclip, Pencil, Phone, Reply, Send, SmilePlus, Sparkles, StickyNote, Trash2, Users, WandSparkles, X } from 'lucide-react';
 import { useAuth } from '../../../lib/auth';
 import { useTinhTrangAi } from '../../../lib/ai';
 import api, { loiCua } from '../../../lib/api';
@@ -19,6 +20,8 @@ const TEN_COT = { tieu_de: 'tiêu đề', mo_ta: 'mô tả', phu_trach_id: 'ngư
 const LOAI_HD = { ghi_chu: ['Ghi chú', StickyNote], goi_dien: ['Gọi điện', Phone], gap_mat: ['Gặp mặt', Handshake],
   email: ['Email', Mail], zalo: ['Zalo', MessageCircle], bao_gia: ['Báo giá', FileText] };
 const TAT_CA = { id: 'tat_ca', ho_ten: 'Tất cả' };
+// 243: mã lưu trong DB (ban_ghi_binh_luan_cam_xuc) → emoji hiện + tên đọc
+const CAM_XUC = [['like', '👍', 'Thích'], ['tim', '❤️', 'Yêu thích'], ['cuoi', '😄', 'Vui'], ['ngac_nhien', '😮', 'Ngạc nhiên'], ['buon', '😢', 'Buồn'], ['xong', '✅', 'Đã xong']];
 const luc = gioNgayVN;
 const boDau = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
 
@@ -60,11 +63,43 @@ function TepDinhKem({ ds, link }) {
   );
 }
 
-function DongThoiGian({ ds, re, link, sua, datSua, luuSua, hoiXoa, dang }) {
-  const icon = { binh_luan: MessageSquare, tao: Sparkles, buoc: ArrowRight, sua: Pencil, gia_tri: CircleDollarSign, nguoi: Users };
+/** 243: hàng cảm xúc (số theo loại, rê chuột thấy ai thả) + nút chọn cảm xúc + "Trả lời" (chỉ bình luận gốc — luồng một cấp). */
+function TuongTac({ x, tl, cap2 }) {
+  const mo = tl.moCx === x.id;
+  const chip = 'inline-flex min-h-10 items-center gap-1 rounded-full border px-2 text-xs lg:min-h-8';
   return (
-    <ol className="space-y-3">
-      {ds.map((x, i) => {
+    <div className="mt-1 flex flex-wrap items-center gap-1">
+      {(x.cam_xuc || []).map((c) => {
+        const [, e, ten] = CAM_XUC.find((k) => k[0] === c.ma) || [];
+        if (!e) return null;
+        return (
+          <button key={c.ma} type="button" onClick={() => tl.thaCamXuc(x, c.ma)} aria-pressed={c.cua_toi}
+            title={`${ten}: ${c.nguoi.join(', ')}`} aria-label={`${ten}, ${c.nguoi.length} người: ${c.nguoi.join(', ')}`}
+            className={clsx(chip, c.cua_toi ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>
+            <span aria-hidden>{e}</span><span className="so font-semibold">{c.nguoi.length}</span></button>
+        );
+      })}
+      <button type="button" onClick={() => tl.datMoCx(mo ? null : x.id)} aria-expanded={mo} aria-label="Thả cảm xúc" title="Thả cảm xúc"
+        className="inline-flex min-h-10 items-center rounded-full px-2 text-slate-500 hover:bg-slate-100 lg:min-h-8"><SmilePlus className="size-4" aria-hidden /></button>
+      {mo && (
+        <span role="group" aria-label="Chọn cảm xúc" className="flex rounded-full border border-slate-200 bg-white px-1">
+          {CAM_XUC.map(([ma, e, ten]) => (
+            <button key={ma} type="button" onClick={() => { tl.datMoCx(null); tl.thaCamXuc(x, ma); }} title={ten} aria-label={ten}
+              onKeyDown={(ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); tl.datMoCx(null); } }}
+              className="flex size-10 items-center justify-center rounded-full hover:bg-slate-100 lg:size-8"><span aria-hidden>{e}</span></button>))}
+        </span>
+      )}
+      {!cap2 && <button type="button" onClick={() => tl.datTraLoi({ id: x.id, noi_dung: '' })} className={NUT_CHU}>
+        <Reply className="mr-1 size-3.5" aria-hidden />Trả lời</button>}
+    </div>
+  );
+}
+
+// tl (243, chỉ tab Bình luận): { con: Map gốc → trả lời (cũ trước), daXem, thaCamXuc, moCx, datMoCx, traLoi, datTraLoi, guiTraLoi }
+function DongThoiGian({ ds, re, link, sua, datSua, luuSua, hoiXoa, dang, tl }) {
+  const icon = { binh_luan: MessageSquare, tao: Sparkles, buoc: ArrowRight, sua: Pencil, gia_tri: CircleDollarSign, nguoi: Users };
+  const laCon = new Set([...(tl?.con?.values() || [])].flat().map((x) => x.id));
+  const mot = (x, i, cap2) => {
         const hd = x.loai === 'binh_luan' && x.loai_hd && x.loai_hd !== 'ghi_chu' ? LOAI_HD[x.loai_hd] : null;
         const Icon = hd?.[1] || icon[x.loai] || Pencil;
         const dangSua = sua && sua.id === x.id;
@@ -78,6 +113,7 @@ function DongThoiGian({ ds, re, link, sua, datSua, luuSua, hoiXoa, dang }) {
               <div className="flex flex-wrap items-center gap-x-1.5 text-xs text-slate-500">
                 <b className="font-semibold text-slate-700">{x.nguoi || 'Hệ thống'}</b><span>· {luc(x.luc)}</span>
                 {hd && <Nhan mau="lam">{hd[0]}</Nhan>}
+                {x.rieng && <span title="Riêng tư: chỉ người viết, người được @nhắc và người phụ trách thẻ xem được"><Nhan mau="vang"><Lock className="size-3" aria-hidden />Riêng tư</Nhan></span>}
                 {x.sua_luc && <span title={`Sửa lúc ${luc(x.sua_luc)}`}>· đã sửa</span>}
                 {x.cua_toi && !dangSua && (
                   <span className="ml-auto flex">
@@ -114,18 +150,40 @@ function DongThoiGian({ ds, re, link, sua, datSua, luuSua, hoiXoa, dang }) {
               {x.doi?.phu_trach && <p>Phụ trách: <b>{x.doi.phu_trach.cu || 'chưa giao'}</b> → <b>{x.doi.phu_trach.moi || 'chưa giao'}</b></p>}
               {x.loai === 'gia_tri' && <p>Cập nhật giá trị tiền</p>}
               {x.loai === 'nguoi' && <p>Cập nhật người tham gia</p>}
+              {tl && x.loai === 'binh_luan' && !dangSua && <TuongTac x={x} tl={tl} cap2={cap2} />}
+              {tl?.daXem?.binh_luan_id === x.id && tl.daXem.nguoi.length > 0 && (
+                <p className="mt-1 flex items-center gap-1 text-xs text-slate-500"><Eye className="size-3.5 shrink-0" aria-hidden />Đã xem: {tl.daXem.nguoi.join(', ')}</p>)}
+              {tl?.traLoi?.id === x.id && (
+                <form onSubmit={tl.guiTraLoi} className="mt-2 space-y-2">
+                  <textarea autoFocus rows={2} value={tl.traLoi.noi_dung} maxLength={5000} onChange={(e) => tl.datTraLoi({ ...tl.traLoi, noi_dung: e.target.value })}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') { e.stopPropagation(); tl.datTraLoi(null); }
+                      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form.requestSubmit();
+                    }}
+                    placeholder={`Trả lời ${x.nguoi || ''} — gõ @tên để nhắc thêm người`} className="o-nhap !h-auto py-2" aria-label={`Trả lời bình luận của ${x.nguoi || ''}`} />
+                  {x.rieng && <p className="flex items-center gap-1 text-xs text-slate-500"><Lock className="size-3.5 shrink-0" aria-hidden />Trả lời cũng riêng tư như bình luận gốc.</p>}
+                  <div className="flex justify-end gap-2">
+                    <button type="button" onClick={() => tl.datTraLoi(null)} className="nut nut-phu !h-9">Huỷ</button>
+                    <button disabled={dang || !tl.traLoi.noi_dung.trim()} className="nut nut-chinh !h-9"><Send className="size-4" aria-hidden />Trả lời</button>
+                  </div>
+                </form>
+              )}
+              {!cap2 && tl?.con?.get(x.id)?.length > 0 && (
+                <ol className="mt-3 space-y-3 border-l-2 border-slate-100 pl-3" aria-label={`Trả lời bình luận của ${x.nguoi || ''}`}>
+                  {tl.con.get(x.id).map((c, j) => mot(c, j, true))}
+                </ol>)}
             </div>
           </li>
         );
-      })}
-    </ol>
-  );
+  };
+  return <ol className="space-y-3">{ds.filter((x) => !laCon.has(x.id)).map((x, i) => mot(x, i, false))}</ol>;
 }
 
 /** ds = dong_thoi_gian của chi_tiet_ban_ghi; nguoiDs = đồng nghiệp (để tô @tên); duocTep = có quyền sửa thẻ (tải tệp cần quyền này);
  *  goi(fn) → true khi xong và thẻ đã tải lại. Gắn kèm key={id} để đổi thẻ là đổi nháp. */
 // kieu (chia tab như QLCV1): 'binh_luan' = chỉ bình luận / hoạt động; 'lich_su' = chỉ thay đổi, không ô nhập; bỏ trống = cả hai, có chip lọc
-export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu }) {
+// onDaXem (243, không bắt buộc): gọi sau khi đã ghi "đã xem" — để nơi dùng xoá số chưa đọc (chi_tiet_ban_ghi.binh_luan_chua_doc) trên nhãn tab
+export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu, onDaXem }) {
   const { congTy, toi } = useAuth();
   const khoaNhap = `nhap-binh-luan:${toi?.nhan_vien?.id}:${id}`;
   const [bl, setBl] = useState(() => docNhap(khoaNhap));
@@ -146,6 +204,34 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
   const oTep = useRef(null);
   const aiSan = useTinhTrangAi(congTy?.id)?.san_sang;
   const [ai, setAi] = useState({}); // { dang: 'tom_tat' | 'binh_luan', tom_tat, loi }
+  // 243
+  const [rieng, setRieng] = useState(false);
+  const [traLoi, setTraLoi] = useState(null);  // { id: bình luận gốc, noi_dung } đang trả lời
+  const [moCx, setMoCx] = useState(null);      // id bình luận đang mở bảng chọn cảm xúc
+  const [daXem, setDaXem] = useState(null);    // { binh_luan_id, nguoi } của da_xem_binh_luan
+  const goc = useRef(null);
+  const daGhi = useRef(null);
+  const moiNhat = ds.find((x) => x.loai === 'binh_luan')?.luc || '';   // dòng thời gian xếp mới trước
+
+  // Ghi "đã xem" khi khối thực sự hiện (tab ẩn bằng hidden nên khối vẫn gắn) và mỗi lần có bình luận mới hơn lần ghi trước
+  useEffect(() => {
+    if (kieu === 'lich_su' || !goc.current || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver((e) => {
+      if (!e.some((x) => x.isIntersecting) || daGhi.current === moiNhat) return;
+      daGhi.current = moiNhat;
+      api.post(`/ban-ghi/${id}/binh-luan/da-xem`).then((r) => { setDaXem(r.data); onDaXem?.(); }).catch(() => { daGhi.current = null; });
+    });
+    io.observe(goc.current);
+    return () => io.disconnect();
+  }, [id, kieu, moiNhat]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // trả lời gom dưới bình luận gốc, cũ trước (ds xếp mới trước); gốc không thấy được thì trả lời hiện như bình luận thường
+  const con = useMemo(() => {
+    const coId = new Set(ds.map((x) => x.id));
+    const m = new Map();
+    [...ds].reverse().forEach((x) => { if (x.tra_loi_id && coId.has(x.tra_loi_id)) m.set(x.tra_loi_id, [...(m.get(x.tra_loi_id) || []), x]); });
+    return m;
+  }, [ds]);
 
   const datBl = (v) => { setBl(v); ghiNhap(khoaNhap, v); };
   // AI viết hộ: chỉ trả chữ — tóm tắt hiện trong khung, bình luận điền vào ô để người dùng sửa rồi tự bấm gửi
@@ -209,13 +295,27 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
     if (dang || dangTai) return;   // Ctrl+Enter không qua nút Gửi đang khoá: chặn gửi đôi và gửi khi tệp chưa tải xong
     const noiDung = bl.trim() || tep.map((t) => t.ten).join(', ');   // chỉ gửi tệp thì lấy tên tệp làm nội dung
     if (!noiDung) return;
-    // nháp khôi phục có sẵn "@tên" mà chưa gõ @ lần nào trong phiên này → vẫn phải tra id người được nhắc
-    const dsNhac = bl.includes('@') && !nguoiNhac?.length ? await taiNguoiNhac() : nguoiNhac || [];
-    const nhac = dsNhac.filter((m) => bl.includes(`@${m.ho_ten}`)).map((m) => m.id).slice(0, 20);
-    const than = { noi_dung: noiDung, nhac, loai, ket_qua: loai === 'ghi_chu' ? null : ketQua.trim() || null,
-      tep: tep.map((t) => t.id), tat_ca: bl.includes(`@${TAT_CA.ho_ten}`) };
-    if (await goi(() => api.post(`/ban-ghi/${id}/binh-luan`, than))) { datBl(''); setGoiY(null); setKetQua(''); setTep([]); setLoai('ghi_chu'); }
+    const than = { noi_dung: noiDung, nhac: await idNhac(bl), loai, ket_qua: loai === 'ghi_chu' ? null : ketQua.trim() || null,
+      tep: tep.map((t) => t.id), tat_ca: bl.includes(`@${TAT_CA.ho_ten}`), rieng };
+    // 243: route gửi trong banGhiKhoi nhận thêm rieng / tra_loi_id
+    if (await goi(() => api.post(`/ban-ghi/${id}/binh-luan/gui`, than))) { datBl(''); setGoiY(null); setKetQua(''); setTep([]); setLoai('ghi_chu'); setRieng(false); }
   };
+  // id người được @nhắc trong chữ — nháp khôi phục có sẵn "@tên" mà chưa gõ @ lần nào trong phiên này → vẫn phải tra id
+  async function idNhac(chu) {
+    const dsNhac = chu.includes('@') && !nguoiNhac?.length ? await taiNguoiNhac() : nguoiNhac || [];
+    return dsNhac.filter((m) => chu.includes(`@${m.ho_ten}`)).map((m) => m.id).slice(0, 20);
+  }
+  // 243: trả lời một bình luận gốc (người viết gốc được báo trong hàm SQL); cảm xúc bật / tắt
+  const guiTraLoi = async (e) => {
+    e.preventDefault();
+    const noiDung = traLoi?.noi_dung.trim();
+    if (dang || !noiDung) return;
+    const than = { noi_dung: noiDung, nhac: await idNhac(noiDung), tra_loi_id: traLoi.id, tat_ca: noiDung.includes(`@${TAT_CA.ho_ten}`) };
+    if (await goi(() => api.post(`/ban-ghi/${id}/binh-luan/gui`, than))) setTraLoi(null);
+  };
+  const thaCamXuc = (x, ma) => { if (!dang) goi(() => api.post(`/ban-ghi/${id}/binh-luan/${x.id}/cam-xuc`, { cam_xuc: ma })); };
+  const tl = kieu === 'lich_su' ? null
+    : { con, daXem, thaCamXuc, moCx, datMoCx: setMoCx, traLoi, datTraLoi: setTraLoi, guiTraLoi };
   const luuSua = async (e) => {
     e.preventDefault();
     if (dang || !sua.noi_dung.trim()) return;
@@ -226,7 +326,7 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
   const dsLoc = loc ? ds.filter((x) => (x.loai === 'binh_luan') === (loc === 'binh_luan')) : ds;
 
   return (
-    <div className="the p-5">
+    <div ref={goc} className="the p-5">
       <div className="mb-3 flex items-center gap-2">
         <h3 className={clsx(TIEU_DE_KHOI, 'flex-1')}><MessageSquare aria-hidden />{kieu === 'lich_su' ? 'Lịch sử thay đổi' : kieu === 'binh_luan' ? 'Bình luận & hoạt động' : 'Bình luận & dòng thời gian'}</h3>
         {aiSan && kieu !== 'lich_su' && <button onClick={() => vietAi('tom_tat')} disabled={!!ai.dang}
@@ -288,6 +388,10 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
           </ul>)}
         <BaoLoi>{loiTep}</BaoLoi>
         <div className="flex justify-end gap-2">
+          <label className="mr-auto flex min-h-9 cursor-pointer items-center gap-1.5 text-xs font-semibold text-slate-600"
+            title="Riêng tư: chỉ bạn, người được @nhắc và người phụ trách thẻ xem được (quản trị cũng không thấy)">
+            <input type="checkbox" checked={rieng} onChange={(e) => setRieng(e.target.checked)} className="size-4 accent-accent-600" />
+            <Lock className="size-3.5" aria-hidden />Riêng tư</label>
           {duocTep && <>
             <input ref={oTep} type="file" multiple hidden onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) taiLen(f); }} />
             <button type="button" onClick={() => oTep.current.click()} disabled={!!dangTai} className="nut nut-phu !h-9 !px-3"
@@ -309,7 +413,7 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
             {t} <span className="so font-medium opacity-70">{ds.filter((x) => (x.loai === 'binh_luan') === (k === 'binh_luan')).length}</span></button>))}
       </div>}
       {dsLoc.length
-        ? <DongThoiGian ds={dsLoc} re={re} link={link} sua={sua} datSua={setSua} luuSua={luuSua} hoiXoa={setXoa} dang={dang} />
+        ? <DongThoiGian ds={dsLoc} re={re} link={link} sua={sua} datSua={setSua} luuSua={luuSua} hoiXoa={setXoa} dang={dang} tl={tl} />
         : <p className="py-10 text-center text-[13px] text-slate-500">{loc === 'binh_luan' ? 'Chưa có bình luận nào. Viết bình luận đầu tiên ở ô phía trên.' : 'Chưa có thay đổi nào được ghi lại.'}</p>}
       {xoa && (
         <HopThoai tieuDe="Xoá bình luận?" moTa={<span className="break-words">{xoa.noi_dung.length > 120 ? `${xoa.noi_dung.slice(0, 120)}…` : xoa.noi_dung}</span>} dong={() => setXoa(null)}
