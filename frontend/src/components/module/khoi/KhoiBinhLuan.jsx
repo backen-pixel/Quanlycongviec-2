@@ -124,7 +124,8 @@ function DongThoiGian({ ds, re, link, sua, datSua, luuSua, hoiXoa, dang }) {
 
 /** ds = dong_thoi_gian của chi_tiet_ban_ghi; nguoiDs = đồng nghiệp (để tô @tên); duocTep = có quyền sửa thẻ (tải tệp cần quyền này);
  *  goi(fn) → true khi xong và thẻ đã tải lại. Gắn kèm key={id} để đổi thẻ là đổi nháp. */
-export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang }) {
+// kieu (chia tab như QLCV1): 'binh_luan' = chỉ bình luận / hoạt động; 'lich_su' = chỉ thay đổi, không ô nhập; bỏ trống = cả hai, có chip lọc
+export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu }) {
   const { congTy, toi } = useAuth();
   const khoaNhap = `nhap-binh-luan:${toi?.nhan_vien?.id}:${id}`;
   const [bl, setBl] = useState(() => docNhap(khoaNhap));
@@ -133,7 +134,8 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang }) {
   const [tep, setTep] = useState([]);        // tệp đã tải lên thẻ, chờ gắn vào bình luận: { id, ten }
   const [dangTai, setDangTai] = useState('');
   const [loiTep, setLoiTep] = useState('');
-  const [loc, setLoc] = useState(null);      // null = tất cả | 'binh_luan' | 'thay_doi'
+  const [locChon, setLoc] = useState(null);  // null = tất cả | 'binh_luan' | 'thay_doi'
+  const loc = kieu === 'lich_su' ? 'thay_doi' : kieu === 'binh_luan' ? 'binh_luan' : locChon;
   const [sua, setSua] = useState(null);      // { id, noi_dung, ket_qua } đang sửa
   const [xoa, setXoa] = useState(null);
   const [link, setLink] = useState({});
@@ -226,8 +228,8 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang }) {
   return (
     <div className="the p-5">
       <div className="mb-3 flex items-center gap-2">
-        <h3 className={clsx(TIEU_DE_KHOI, 'flex-1')}><MessageSquare aria-hidden />Bình luận & dòng thời gian</h3>
-        {aiSan && <button onClick={() => vietAi('tom_tat')} disabled={!!ai.dang}
+        <h3 className={clsx(TIEU_DE_KHOI, 'flex-1')}><MessageSquare aria-hidden />{kieu === 'lich_su' ? 'Lịch sử thay đổi' : kieu === 'binh_luan' ? 'Bình luận & hoạt động' : 'Bình luận & dòng thời gian'}</h3>
+        {aiSan && kieu !== 'lich_su' && <button onClick={() => vietAi('tom_tat')} disabled={!!ai.dang}
           className="flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700 hover:bg-violet-100 disabled:opacity-50">
           {ai.dang === 'tom_tat' ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Sparkles className="size-3.5" aria-hidden />}Tóm tắt</button>}
       </div>
@@ -239,7 +241,7 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang }) {
           <p className="whitespace-pre-wrap leading-relaxed text-slate-700">{ai.tom_tat}</p>
         </div>
       )}
-      <form onSubmit={guiBl} className="mb-4 space-y-2">
+      {kieu !== 'lich_su' && <form onSubmit={guiBl} className="mb-4 space-y-2">
         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Loại hoạt động">
           {Object.entries(LOAI_HD).map(([k, [ten, Icon]]) => (
             <button key={k} type="button" role="radio" aria-checked={loai === k} onClick={() => setLoai(k)}
@@ -297,15 +299,15 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang }) {
             {ai.dang === 'binh_luan' ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <WandSparkles className="size-4" aria-hidden />}</button>}
           <button disabled={dang || !!dangTai || !(bl.trim() || tep.length)} className="nut nut-chinh !h-9"><Send className="size-4" aria-hidden />Gửi</button>
         </div>
-      </form>
+      </form>}
       {/* kiểu xem của dòng thời gian (không phải bộ lọc dữ liệu — mục 9): bấm lại chip đang chọn để xem tất cả */}
-      <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Xem dòng thời gian">
+      {!kieu && <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Xem dòng thời gian">
         {[['binh_luan', 'Bình luận'], ['thay_doi', 'Thay đổi']].map(([k, t]) => (
           <button key={k} type="button" aria-pressed={loc === k} onClick={() => setLoc(loc === k ? null : k)}
             className={clsx('min-h-10 rounded-full border px-3 text-xs font-semibold transition lg:min-h-9',
               loc === k ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900')}>
             {t} <span className="so font-medium opacity-70">{ds.filter((x) => (x.loai === 'binh_luan') === (k === 'binh_luan')).length}</span></button>))}
-      </div>
+      </div>}
       {dsLoc.length
         ? <DongThoiGian ds={dsLoc} re={re} link={link} sua={sua} datSua={setSua} luuSua={luuSua} hoiXoa={setXoa} dang={dang} />
         : <p className="py-10 text-center text-[13px] text-slate-500">{loc === 'binh_luan' ? 'Chưa có bình luận nào. Viết bình luận đầu tiên ở ô phía trên.' : 'Chưa có thay đổi nào được ghi lại.'}</p>}

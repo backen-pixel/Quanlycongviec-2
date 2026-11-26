@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { Link } from 'react-router-dom';
-import { AlarmClock, ArrowLeft, ArrowRight, Check, ChevronRight, Flag, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Pencil, Plus, Receipt, RotateCcw, ShieldCheck, Users, Workflow, X, XCircle } from 'lucide-react';
+import { AlarmClock, ArrowLeft, ArrowRight, Check, ChevronRight, Flag, Handshake, History, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Paperclip, Pencil, Plus, Receipt, RotateCcw, ShieldCheck, Users, Workflow, X, XCircle } from 'lucide-react';
 import { DongChay } from '../luong/LanChay';
 import api, { loiCua } from '../../lib/api';
 import { chuCaiDau, gioNgayVN, homNay, ngayCuaLuc, ngayVN } from '../../lib/dinhDang';
@@ -215,12 +215,20 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const soBl = d?.dong_thoi_gian.filter((x) => x.loai === 'binh_luan').length;
   // tab Hội thoại chỉ hiện khi khách của thẻ đã nối kênh hoặc thẻ đã có tin nhắn (panel vẫn gắn ẩn để đếm tin)
   const coHoiThoai = !!module.chuc_nang?.hoi_thoai && (khach?.kenh?.length > 0 || soTin !== 0);
+  // tab như chi tiết lead / deal QLCV1: Công việc · Phát sinh · Tài liệu · (Bán hàng) · Facebook / Zalo OA · Thành viên · Bình luận · Lịch sử
+  const kenh = (khach?.kenh || []).map((c) => c.kenh);
+  const tenKenh = kenh.length === 1 && kenh[0] === 'facebook' ? 'Facebook' : kenh.length === 1 && kenh[0] === 'zalo' ? 'Zalo OA' : 'Hội thoại';
+  const soThay = d ? d.dong_thoi_gian.length - soBl : 0;
   const dsTab = [['thong_tin', 'Thông tin', Info, 'lg:hidden'],
-    (module.chuc_nang?.viec || module.chuc_nang?.tep) && ['viec', 'Việc & tệp', ListChecks],
+    module.chuc_nang?.viec && ['cong_viec', 'Công việc', ListChecks],
+    ['phat_sinh', 'Phát sinh', Handshake],
+    module.chuc_nang?.tep && ['tai_lieu', 'Tài liệu', Paperclip],
     coChungTu && ['ban_hang', 'Bán hàng', Receipt],
-    coHoiThoai && ['hoi_thoai', 'Hội thoại', MessagesSquare],
+    coHoiThoai && ['hoi_thoai', tenKenh, MessagesSquare],
+    ['thanh_vien', `Thành viên (${(d?.phu_trach_id ? 1 : 0) + thamGia.length})`, Users],
     ['binh_luan', `Bình luận${soBl ? ` (${soBl})` : ''}`, MessageSquare],
-    ['quy_trinh', 'Quy trình', Workflow]].filter(Boolean);
+    ['lich_su', `Lịch sử${soThay ? ` (${soThay})` : ''}`, History],
+    ['quy_trinh', 'Quy trình & KPI', Workflow]].filter(Boolean);
   const macDinh = dsTab[1][0];   // tab làm việc đầu tiên
   // tab đang nhớ có thể không còn (đổi thẻ / đổi quyền xem tiền) → về mặc định
   const tabHien = dsTab.some(([k]) => k === tab) ? tab : macDinh;
@@ -336,26 +344,6 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                   )}
                 </div>
                 <KhoiTruong id={id} module={module} giaTri={d.truong} duocSua={q.sua && !dang} goi={goi} />
-                <div>
-                  <h3 className={clsx(TIEU_DE_NHO, 'mb-2')}><Users className="size-4" aria-hidden />Người tham gia</h3>
-                  <ul className="space-y-1">
-                    {thamGia.map((n) => (
-                      <li key={n.id} className="flex items-center gap-2.5 py-1 text-sm">
-                        <ChuCai chu={chuCaiDau(n.ho_ten)} co="ti" /><span className="min-w-0 flex-1 truncate">{n.ho_ten}</span>
-                        {q.sua && <button onClick={() => goi(() => api.put(`/ban-ghi/${id}/nguoi`, { nguoi: thamGia.filter((x) => x.id !== n.id).map((x) => x.id) }))}
-                          className="rounded p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600" aria-label={`Bỏ ${n.ho_ten}`}><X className="size-3.5" /></button>}
-                      </li>))}
-                    {!thamGia.length && <li className="text-[13px] text-slate-500">{d.phu_trach_id ? 'Chưa có ai ngoài người phụ trách.' : 'Chưa có ai.'}</li>}
-                  </ul>
-                  {q.sua && (
-                    <label className="relative mt-2 block"><Plus className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden /><span className="sr-only">Thêm người tham gia</span>
-                      <select value="" onChange={(e) => e.target.value && goi(() => api.put(`/ban-ghi/${id}/nguoi`, { nguoi: [...thamGia.map((x) => x.id), e.target.value] }))}
-                        className="o-nhap !h-9 pl-9 text-[13px]">
-                        <option value="">Thêm người tham gia…</option>
-                        {nguoiDs.filter((n) => n.id !== d.phu_trach_id && !thamGia.some((x) => x.id === n.id)).map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}
-                      </select></label>
-                  )}
-                </div>
                 <p className="text-xs text-slate-500">Tạo bởi {d.nguoi_tao_ten || '—'} · <span className="so">{luc(d.tao_luc)}</span>{d.ket_thuc_luc && <> · Kết thúc <span className="so">{ngayVN(d.ket_thuc_luc.slice(0, 10))}</span></>}</p>
               </aside>
 
@@ -371,23 +359,58 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                   </div>
                 </div>
                 {module.ma === 'marketing' && q.chot && !d.ket_thuc_luc && <ChiaLead id={id} xong={() => { tai(); daDoi(); }} />}
-                <div {...an('viec')}>
-                  {module.chuc_nang?.viec && <KhoiViec id={id} duocSua={q.sua} nguoiDs={nguoiDs} doiNguoi={tai} giaiDoan={module.buoc} buocId={d.buoc_id} moduleId={module.id} />}
-                  {module.chuc_nang?.tep && <KhoiTep id={id} duocSua={q.sua} />}
-                </div>
-                {coChungTu && <div {...an('ban_hang')}><KhoiChungTu the={d} lanTai={lanCt} xong={() => { tai(); daDoi(); }} /></div>}
-                {module.chuc_nang?.hoi_thoai && <div {...an('hoi_thoai')}><KhoiHoiThoai id={id} lanTai={d.cap_nhat_luc} onSo={setSoTin} /></div>}
-                <div {...an('binh_luan')}>
-                  <KhoiBinhLuan key={id} id={id} ds={d.dong_thoi_gian} nguoiDs={nguoiDs} duocTep={q.sua} goi={goi} dang={dang} />
-                </div>
-                <div {...an('quy_trinh')}>
+                {module.chuc_nang?.viec && <div {...an('cong_viec')}>
+                  <KhoiViec id={id} duocSua={q.sua} nguoiDs={nguoiDs} doiNguoi={tai} giaiDoan={module.buoc} buocId={d.buoc_id} moduleId={module.id} />
+                </div>}
+                {/* Phát sinh (QLCV1 "shared workspace"): hành trình CRM → SX → Lắp đặt, phát sinh, việc giao chéo, lịch hẹn */}
+                <div {...an('phat_sinh')}>
                   <KhoiHanhTrinh the={d} module={module} dong={dong} xong={() => { tai(); daDoi(); setLanCt((x) => x + 1); }} />
                   <KhoiGiaoCheo the={d} module={module} nguoiDs={nguoiDs} xong={tai} />
                   <KhoiGiaoCheo ma="su_kien" the={d} module={module} nguoiDs={nguoiDs} xong={tai} />
+                  <p className="hidden py-10 text-center text-[13px] text-slate-500 only:block">Thẻ này chưa có hành trình, phát sinh hay việc giao chéo.</p>
+                </div>
+                {module.chuc_nang?.tep && <div {...an('tai_lieu')}><KhoiTep id={id} duocSua={q.sua} /></div>}
+                {coChungTu && <div {...an('ban_hang')}><KhoiChungTu the={d} lanTai={lanCt} xong={() => { tai(); daDoi(); }} /></div>}
+                {module.chuc_nang?.hoi_thoai && <div {...an('hoi_thoai')}><KhoiHoiThoai id={id} lanTai={d.cap_nhat_luc} onSo={setSoTin} /></div>}
+                <div {...an('thanh_vien')}>
+                  <div className="the p-5">
+                    <h3 className={clsx(TIEU_DE_KHOI, 'mb-3')}><Users aria-hidden />Thành viên</h3>
+                    <ul className="divide-y divide-slate-100">
+                      {d.phu_trach_id && (
+                        <li className="flex items-center gap-2.5 py-2 text-sm">
+                          <ChuCai chu={chuCaiDau(d.phu_trach)} co="ti" /><span className="min-w-0 flex-1 truncate font-semibold">{d.phu_trach}</span>
+                          <Nhan mau="lam">Phụ trách</Nhan></li>)}
+                      {thamGia.map((n) => (
+                        <li key={n.id} className="flex items-center gap-2.5 py-2 text-sm">
+                          <ChuCai chu={chuCaiDau(n.ho_ten)} co="ti" /><span className="min-w-0 flex-1 truncate">{n.ho_ten}</span>
+                          <span className="text-xs text-slate-500">Tham gia</span>
+                          {q.sua && <button onClick={() => goi(() => api.put(`/ban-ghi/${id}/nguoi`, { nguoi: thamGia.filter((x) => x.id !== n.id).map((x) => x.id) }))}
+                            className="rounded p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600" aria-label={`Bỏ ${n.ho_ten}`} title="Bỏ khỏi thẻ"><X className="size-4" /></button>}
+                        </li>))}
+                      {!d.phu_trach_id && !thamGia.length && <li className="py-6 text-center text-[13px] text-slate-500">Thẻ chưa có ai. Giao người phụ trách ở mục Thông tin hoặc thêm người tham gia dưới đây.</li>}
+                    </ul>
+                    {q.sua && (
+                      <label className="relative mt-3 block"><Plus className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden /><span className="sr-only">Thêm người tham gia</span>
+                        <select value="" onChange={(e) => e.target.value && goi(() => api.put(`/ban-ghi/${id}/nguoi`, { nguoi: [...thamGia.map((x) => x.id), e.target.value] }))}
+                          className="o-nhap pl-9 text-[13px]">
+                          <option value="">Thêm người tham gia…</option>
+                          {nguoiDs.filter((n) => n.id !== d.phu_trach_id && !thamGia.some((x) => x.id === n.id)).map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}
+                        </select></label>
+                    )}
+                    <p className="mt-3 text-xs text-slate-500">Người tham gia xem được thẻ và nhận thông báo khi được nhắc tên. Người được giao việc tự vào danh sách này.</p>
+                  </div>
+                </div>
+                <div {...an('binh_luan')}>
+                  <KhoiBinhLuan key={id} id={id} ds={d.dong_thoi_gian} nguoiDs={nguoiDs} duocTep={q.sua} goi={goi} dang={dang} kieu="binh_luan" />
+                </div>
+                <div {...an('lich_su')}>
+                  <KhoiBinhLuan key={`${id}-ls`} id={id} ds={d.dong_thoi_gian} nguoiDs={nguoiDs} duocTep={false} goi={goi} dang={dang} kieu="lich_su" />
+                </div>
+                <div {...an('quy_trinh')}>
                   <QuyTrinh d={d} goi={goi} dong={dong} />
                   <NhatKyQuyTrinh id={id} lanTai={d.cap_nhat_luc} />
                   <KhoiKpi id={id} lanTai={d.cap_nhat_luc} />
-                  <p className="hidden py-10 text-center text-[13px] text-slate-500 only:block">Thẻ này chưa có hành trình, quy trình hay điểm KPI.</p>
+                  <p className="hidden py-10 text-center text-[13px] text-slate-500 only:block">Thẻ này chưa có quy trình duyệt hay điểm KPI.</p>
                 </div>
               </section>
             </div>
