@@ -1,43 +1,100 @@
 /**
  * Hộp thoại thao tác thẻ (244, theo QLCV1 LeadDetail) mở từ nút "Thao tác" của ChiTietBanGhi:
- * HopThieuDeal (chưa đủ điều kiện sang Deal + cách sửa), HopChuyenCongTy (chuyển thẻ sang công ty khác), HopXoaThe (xoá kèm lý do, chặn SĐT).
+ * HopSangDeal (chuyển Lead sang Deal: yêu cầu, tên Deal, khu vực, phụ trách), HopChuyenCongTy (chuyển thẻ sang công ty khác), HopXoaThe (xoá kèm lý do, chặn SĐT).
  * Quyền do hàm SQL quyết; ở đây chỉ dẫn người dùng.
  */
 import { useEffect, useState } from 'react';
-import { Building2, Loader2, Trash2 } from 'lucide-react';
+import clsx from 'clsx';
+import { ArrowRight, Building2, CheckCircle2, CircleAlert, Loader2, Trash2 } from 'lucide-react';
 import api, { loiCua } from '../../lib/api';
 import { BaoLoi, HopThoai } from '../HuyHieu';
 
 // Esc chỉ đóng hộp, không đóng ngăn chi tiết thẻ phía sau
 const ChanEsc = ({ dong, children }) => <div onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); dong(); } }}>{children}</div>;
 
-const CACH_SUA = {
-  khach: ['Chưa gắn khách', 'Gắn hoặc tạo khách ở mục Khách (cột Thông tin).', 'khach'],
-  sdt: ['Khách chưa có SĐT', 'Bấm Sửa ở mục Khách để nhập số điện thoại.', 'khach'],
-  dia_chi: ['Khách chưa có địa chỉ', 'Bấm Sửa ở mục Khách để nhập địa chỉ.', 'khach'],
-  khu_vuc: ['Thẻ chưa có khu vực', 'Chọn khu vực trong hộp "Đổi phụ trách".', 'giao'],
-  phu_trach: ['Thẻ chưa có người phụ trách', 'Giao người phụ trách trong hộp "Đổi phụ trách".', 'giao'],
-};
+// tên khách lấy từ hồ sơ khách, không có thì từ tiêu đề thẻ bỏ đuôi " — SĐT" (lead tạo nhanh)
+const tenTuTieuDe = (t) => (t || '').split(/\s+[—-]\s+/)[0].trim();
 
-/** thieu: mã điều kiện còn thiếu (kiem_dieu_kien_deal). moKhach: mở mục Khách; moGiao: mở hộp Đổi phụ trách. */
-export function HopThieuDeal({ thieu, dong, moKhach, moGiao }) {
+/** Chuyển Lead sang Deal (QLCV1 ConvertToDeadModal): kiểm yêu cầu, sửa SĐT / địa chỉ khách, tên Deal theo mẫu
+ *  "Tên khách - Địa chỉ - SĐT" (sửa tay được), khu vực, người phụ trách sau khi chuyển. Lưu các ô đã đổi rồi mới chuyển giai đoạn.
+ *  batBuoc: điều kiện Cài đặt CRM bắt (module.dieu_kien_deal) — thiếu thì khoá nút; các mục khác chỉ nhắc. */
+export function HopSangDeal({ the, khach, dich, tenDich, khuVucDs = [], nguoiDs = [], batBuoc = [], dong, xong }) {
+  const [sdt, setSdt] = useState(khach?.sdt || '');
+  const [diaChi, setDiaChi] = useState(khach?.dia_chi || '');
+  const [khuVuc, setKhuVuc] = useState(the.khu_vuc_id || '');
+  const [phuTrach, setPhuTrach] = useState(the.phu_trach_id || '');
+  const tenKhach = khach?.ten || tenTuTieuDe(the.tieu_de);
+  const goiY = [tenKhach, diaChi.trim(), sdt.trim()].filter(Boolean).join(' - ');
+  const [tieu, setTieu] = useState(null);   // null = theo mẫu
+  const tieuDe = tieu ?? goiY;
+  const [dang, setDang] = useState(false);
+  const [loi, setLoi] = useState('');
+  const dk = [
+    ['khach', 'Khách hàng', khach ? tenKhach : null],
+    ['sdt', 'Số điện thoại', sdt.trim() || null],
+    ['dia_chi', 'Địa chỉ', diaChi.trim() || null],
+    khuVucDs.length > 0 && ['khu_vuc', 'Khu vực', khuVucDs.find((k) => k.id === khuVuc)?.ten || null],
+    ['phu_trach', 'Người phụ trách', nguoiDs.find((n) => n.id === phuTrach)?.ho_ten || (phuTrach && phuTrach === the.phu_trach_id ? the.phu_trach : null)],
+  ].filter(Boolean);
+  const thieu = dk.filter(([k, , v]) => !v && batBuoc.includes(k)).map(([, t]) => t);
+  const chuyen = async () => {
+    setDang(true); setLoi('');
+    try {
+      const doiKhach = {};
+      if (khach && sdt.trim() !== (khach.sdt || '')) doiKhach.sdt = sdt.trim() || null;
+      if (khach && diaChi.trim() !== (khach.dia_chi || '')) doiKhach.dia_chi = diaChi.trim() || null;
+      if (Object.keys(doiKhach).length) await api.patch(`/ban-ghi/${the.id}/khach`, doiKhach);
+      const doiThe = {};
+      if (tieuDe.trim() && tieuDe.trim() !== the.tieu_de) doiThe.tieu_de = tieuDe.trim();
+      if ((khuVuc || null) !== (the.khu_vuc_id || null)) doiThe.khu_vuc_id = khuVuc || null;
+      if ((phuTrach || null) !== (the.phu_trach_id || null)) doiThe.phu_trach_id = phuTrach || null;
+      if (Object.keys(doiThe).length) await api.patch(`/ban-ghi/${the.id}`, doiThe);
+      await xong();
+    } catch (e) { setLoi(loiCua(e)); setDang(false); }
+  };
   return (
     <ChanEsc dong={dong}>
-      <HopThoai tieuDe="Chưa đủ điều kiện sang Deal" dong={dong}
-        moTa="Cài đặt CRM bắt thẻ đủ các điều kiện dưới đây trước khi thành Deal. Bổ sung xong rồi bấm lại."
-        chan={<button type="button" autoFocus onClick={dong} className="nut nut-phu">Đóng</button>}>
-        <ul className="space-y-2">
-          {thieu.map((k) => {
-            const [ten, cach, mo] = CACH_SUA[k] || [k, '', null];
-            return (
-              <li key={k} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[13px]">
-                <span className="min-w-0 flex-1"><b className="text-amber-800">{ten}</b><span className="block text-slate-600">{cach}</span></span>
-                <button type="button" onClick={() => { dong(); (mo === 'giao' ? moGiao : moKhach)(); }} className="nut nut-phu !h-9 text-[13px]">
-                  {mo === 'giao' ? 'Đổi phụ trách' : 'Mở mục Khách'}</button>
-              </li>
-            );
-          })}
-        </ul>
+      <HopThoai tieuDe={`Chuyển Lead sang ${tenDich}`} dong={dong} rong="max-w-xl"
+        moTa={`Thẻ sang giai đoạn "${dich.ten}". Kiểm và bổ sung thông tin trước khi chuyển; ô nào đổi sẽ được lưu vào thẻ / hồ sơ khách.`}
+        chan={<><button type="button" onClick={dong} className="nut nut-phu">Huỷ</button>
+          <button type="button" onClick={chuyen} disabled={dang || thieu.length > 0 || !tieuDe.trim()} className="nut nut-chinh">
+            {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ArrowRight className="size-4" aria-hidden />}Chuyển sang {tenDich}</button></>}>
+        <div className="space-y-4">
+          <BaoLoi>{loi}</BaoLoi>
+          <ul className="grid gap-1.5 rounded-xl bg-slate-50 p-3 text-[13px] sm:grid-cols-2" aria-label="Yêu cầu trước khi chuyển">
+            {dk.map(([k, t, v]) => (
+              <li key={k} className={clsx('flex items-center gap-2', v ? 'text-emerald-700' : batBuoc.includes(k) ? 'text-rose-600' : 'text-slate-500')}>
+                {v ? <CheckCircle2 className="size-4 shrink-0" aria-hidden /> : <CircleAlert className="size-4 shrink-0" aria-hidden />}
+                <span className="min-w-0 truncate"><b className="font-semibold">{t}:</b> {v || (batBuoc.includes(k) ? 'Chưa có (bắt buộc)' : 'Chưa có')}</span>
+              </li>))}
+          </ul>
+          {!khach && <p className="text-[13px] text-slate-600">Thẻ chưa gắn khách — gắn hoặc tạo khách ở mục Khách hàng (cột Thông tin) để lưu SĐT, địa chỉ.</p>}
+          {khach && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block"><span className="nhan-truong">Số điện thoại</span>
+                <input value={sdt} onChange={(e) => setSdt(e.target.value)} inputMode="tel" maxLength={20} placeholder="09xxxxxxxx" className="o-nhap so" /></label>
+              <label className="block sm:col-span-2"><span className="nhan-truong">Địa chỉ khách hàng</span>
+                <input value={diaChi} onChange={(e) => setDiaChi(e.target.value)} maxLength={300} placeholder="Số nhà, đường, phường, quận…" className="o-nhap" /></label>
+            </div>)}
+          <label className="block">
+            <span className="nhan-truong flex items-center justify-between gap-2">Tên Deal
+              {tieu !== null && <button type="button" onClick={() => setTieu(null)} className="text-xs font-semibold text-accent-700 hover:underline">Dựng lại theo mẫu</button>}</span>
+            <input value={tieuDe} onChange={(e) => setTieu(e.target.value)} maxLength={300} className="o-nhap" />
+            <span className="mt-1 block text-xs text-slate-500">Mẫu: Tên khách - Địa chỉ - Số điện thoại</span>
+          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {khuVucDs.length > 0 && <label className="block"><span className="nhan-truong">Khu vực</span>
+              <select value={khuVuc} onChange={(e) => setKhuVuc(e.target.value)} className="o-nhap">
+                <option value="">— Chưa gán —</option>
+                {khuVucDs.map((k) => <option key={k.id} value={k.id}>{k.ten}</option>)}</select></label>}
+            <label className={clsx('block', !khuVucDs.length && 'sm:col-span-2')}><span className="nhan-truong">Người phụ trách sau khi chuyển</span>
+              <select value={phuTrach} onChange={(e) => setPhuTrach(e.target.value)} className="o-nhap">
+                <option value="">— Chưa giao —</option>
+                {the.phu_trach_id && !nguoiDs.some((n) => n.id === the.phu_trach_id) && <option value={the.phu_trach_id}>{the.phu_trach}</option>}
+                {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select>
+              {the.phu_trach && <span className="mt-1 block text-xs text-slate-500">Đang phụ trách: {the.phu_trach}</span>}</label>
+          </div>
+        </div>
       </HopThoai>
     </ChanEsc>
   );

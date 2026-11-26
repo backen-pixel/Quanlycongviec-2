@@ -314,6 +314,12 @@ export default function ModulePage() {
     const b = ds.find((x) => x.id === id); const g = tenBuoc[buocId];
     if (!b || b.buoc_id === buocId) return;
     let ly = lyCo;
+    // Lead → Deal / Khách: mở chi tiết thẻ với hộp "Chuyển Lead sang Deal" (yêu cầu, tên Deal, khu vực, phụ trách) thay vì chuyển thẳng
+    const nhomCu = tenBuoc[b.buoc_id]?.nhom;
+    if (nhomCu === 'lead' && [g.nhom, g.chuyen_sang].some((x) => x === 'deal' || x === 'khach')) {
+      setTham((t) => { const x = new URLSearchParams(t); x.set('record', id); x.set('sang_deal', buocId); return x; });
+      return;
+    }
     if (!daDatHan) {
       if (g.loai === 'huy') { ly = await hoiLyDo(`Lý do chuyển "${b.tieu_de}" sang "${g.ten}"`); if (!ly) return; }
       else if (g.thu_tu < tenBuoc[b.buoc_id]?.thu_tu && !window.confirm(`Đưa "${b.tieu_de}" lùi về giai đoạn "${g.ten}"?`)) return;

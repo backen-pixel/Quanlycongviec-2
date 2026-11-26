@@ -23,7 +23,7 @@ import KhoiViec from './khoi/KhoiViec';
 import HopViecChan from './khoi/HopViecChan';
 import HopDatHan from './HopDatHan';
 import { useHoiLyDo } from './HopLyDo';
-import { HopChuyenCongTy, HopThieuDeal, HopXoaThe } from './HopThaoTacThe';
+import { HopChuyenCongTy, HopSangDeal, HopXoaThe } from './HopThaoTacThe';
 import HopNhapExcel from './khoi/HopNhapExcel';
 
 const luc = gioNgayVN;
@@ -268,11 +268,14 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const [thamUrl, setThamUrl] = useSearchParams();
   const [henCho, setHenCho] = useState(() => thamUrl.get('hen') === '1');
   useEffect(() => { if (thamUrl.has('hen')) setThamUrl((t) => { const x = new URLSearchParams(t); x.delete('hen'); return x; }, { replace: true }); }, [thamUrl, setThamUrl]);
+  // ?sang_deal=<giai đoạn> (kéo thẻ Lead sang Deal trên Kanban): mở hộp chuyển Deal một lần rồi xoá khỏi URL
+  const [sangCho] = useState(() => thamUrl.get('sang_deal'));
+  useEffect(() => { if (thamUrl.has('sang_deal')) setThamUrl((t) => { const x = new URLSearchParams(t); x.delete('sang_deal'); return x; }, { replace: true }); }, [thamUrl, setThamUrl]);
   const [lanViec, setLanViec] = useState(0);   // tăng → khối Việc tải lại
   const [hopGiao, setHopGiao] = useState(false);
   // 244: thao tác thẻ — hộp chuyển công ty / xoá / nhập báo giá Excel, điều kiện sang Deal còn thiếu, thông báo xong
   const [hopTt, setHopTt] = useState(null);       // 'cong_ty' | 'xoa' | 'excel'
-  const [thieuDeal, setThieuDeal] = useState(null);
+  const [sangDeal, setSangDeal] = useState(null);   // giai đoạn đích khi Lead → Deal: mở hộp chuyển (như QLCV1)
   const [tb, setTb] = useState('');
   // cột thông tin (lg): thu gọn còn dải 104px chỉ thông tin cơ bản nhất (tên khách, tên người phụ trách hiện thẳng) — nhớ cho lần mở thẻ sau
   const [oNhanh, setONhanh] = useState(null);   // ô sửa nhanh đang mở ở dải thu gọn ('gia_tri')
@@ -321,11 +324,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const chuyen = async (b) => {
     let ly;
     const cu = module.buoc.find((g) => g.id === d?.buoc_id);
-    // 244: Lead → Deal / Khách (thẳng hoặc qua cột cờ) mà module đặt điều kiện: hỏi trước, thiếu thì mở hộp liệt kê cách sửa, không chuyển
-    if (module.dieu_kien_deal?.length && cu?.nhom === 'lead' && [b.nhom, b.chuyen_sang].some((x) => x === 'deal' || x === 'khach')) {
-      try { const r = await api.get(`/ban-ghi/${id}/dieu-kien-deal`); if (r.data.thieu.length) { setThieuDeal(r.data.thieu); return; } }
-      catch { /* hỏi không được thì để máy chủ chặn khi chuyển */ }
-    }
+    // Lead → Deal / Khách (thẳng hoặc qua cột cờ): mở hộp chuyển — kiểm yêu cầu, tên Deal, khu vực, người phụ trách (QLCV1)
+    if (cu?.nhom === 'lead' && [b.nhom, b.chuyen_sang].some((x) => x === 'deal' || x === 'khach')) { setSangDeal(b); return; }
     if (b.loai === 'huy') { ly = await hoiLyDo(`Lý do chuyển sang "${b.ten}"`); if (!ly) return; }
     // trả thẻ về pipeline trước (Deal → Lead): bắt ghi lý do — hiện ở dòng thời gian cạnh lần chuyển
     else if (b.nhom && cu?.nhom && viTriPl(b) < viTriPl(cu)) { ly = await hoiLyDo(`Lý do trả thẻ về ${TEN_PIPELINE[b.nhom]} (giai đoạn "${b.ten}")`, true); if (!ly) return; }
@@ -359,6 +359,11 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   })();
   const coHen = !!dsModCt?.some((m) => m.ma === 'su_kien') && module.ma !== 'su_kien' && d && coQuyen('su_kien.tao', d.cong_ty_id);
   useEffect(() => { if (henCho && coHen) { setHenCho(false); setTab('phat_sinh'); setLanHen((x) => x + 1); } }, [henCho, coHen]);
+  const daMoSang = useRef(false);
+  useEffect(() => {
+    if (!sangCho || daMoSang.current || !d) return;
+    daMoSang.current = true; const g = module.buoc.find((x) => x.id === sangCho); if (g) setSangDeal(g);
+  }, [sangCho, d, module.buoc]);
   // thẻ thua / huỷ: "Mở lại" về giai đoạn thẻ đứng ngay trước đó (không dò ra được thì không có nút — vẫn bấm được giai đoạn trên thanh)
   const veLai = ht?.loai === 'huy' && q.chuyen_buoc && truoc && !ketThuc(truoc) ? truoc : null;
 
@@ -712,8 +717,9 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
           </HopThoai>
         </div>
       )}
-      {thieuDeal && <HopThieuDeal thieu={thieuDeal} dong={() => setThieuDeal(null)} moGiao={() => setHopGiao(true)}
-        moKhach={() => { setTab('thong_tin'); if (gonTt) doiGonTt(); }} />}
+      {sangDeal && d && <HopSangDeal the={d} khach={khach} dich={sangDeal} tenDich={TEN_PIPELINE[sangDeal.nhom === 'lead' ? sangDeal.chuyen_sang : sangDeal.nhom]}
+        khuVucDs={khuVucDs} nguoiDs={nguoiDs} batBuoc={module.dieu_kien_deal || []} dong={() => setSangDeal(null)}
+        xong={async () => { const b = sangDeal; setSangDeal(null); await tai(); dayBuoc(b); }} />}
       {hopTt === 'cong_ty' && <HopChuyenCongTy id={id} dong={() => setHopTt(null)} xong={() => { setHopTt(null); daDoi(); dong(); }} />}
       {hopTt === 'xoa' && <HopXoaThe id={id} sdt={khach?.sdt} dong={() => setHopTt(null)} xong={() => { setHopTt(null); daDoi(); dong(); }} />}
       {hopTt === 'excel' && <HopNhapExcel theId={id} taoBaoGia dong={() => setHopTt(null)} xong={(r) => {
