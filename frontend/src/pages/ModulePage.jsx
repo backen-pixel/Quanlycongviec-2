@@ -277,6 +277,8 @@ export default function ModulePage() {
     diToi({ search: viTri.search }, { replace: true, state: null });   // bỏ state để quay lại / tải lại không mở lần nữa
   }, [taoChoKhach, module]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // hook phải đứng trước các lệnh return sớm bên dưới
+  const [datHan, setDatHan] = useState(null);   // { id, buocId, ly }: kéo vào giai đoạn bắt đặt hạn mà thẻ chưa có hạn (241)
   if (doiCt) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
   if (dsModule && !module) return <Navigate to="/dashboard" replace />;
   if (!module) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
@@ -308,7 +310,6 @@ export default function ModulePage() {
     try { await api.put(`/theo-doi-module/ghim/${id}`, { ghim: v }); setLoi(''); } catch (e) { setLoi(loiCua(e)); }
     tai();
   }
-  const [datHan, setDatHan] = useState(null);   // { id, buocId, ly }: kéo vào giai đoạn bắt đặt hạn mà thẻ chưa có hạn (241)
   async function chuyenNhanh(id, buocId, lyCo, daDatHan) {
     const b = ds.find((x) => x.id === id); const g = tenBuoc[buocId];
     if (!b || b.buoc_id === buocId) return;
