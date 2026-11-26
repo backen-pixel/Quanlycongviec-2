@@ -2,12 +2,13 @@
  *  checklist con, cờ chặn chuyển giai đoạn (180). Xem theo giai đoạn / theo hạn / theo người; mỗi nhóm có tiến độ và "Xong hết". */
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, CheckCheck, ChevronDown, CopyPlus, Flag, ListChecks, Loader2, Plus, Trash2, X } from 'lucide-react';
+import { AlertTriangle, CheckCheck, ChevronDown, CopyPlus, Flag, ListChecks, Loader2, Plus, Settings2, Trash2, X } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
 import { homNay, ngayCuaLuc, ngayVN } from '../../../lib/dinhDang';
 import ONgay from '../../ONgay';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
+import { TabViecMau } from '../caiDat/TabViecMau';
 
 // giống TIEU_DE_KHOI trong ../Khoi (bản vẽ 02)
 const tieuDe = 'flex items-center gap-2 text-[17px] font-semibold text-slate-900 [&>svg]:size-[18px] [&>svg]:shrink-0 [&>svg]:text-slate-500';
@@ -70,6 +71,7 @@ function Viec({ v, duocSua, nguoiDs, toiId, luu, xoa, mo, doiMo }) {
           <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 empty:hidden">
             {v.uu_tien === 'cao' && !v.xong && <Nhan mau="do"><Flag className="size-3" aria-hidden />Ưu tiên cao</Nhan>}
             {v.chan_chuyen && !v.xong && <span title="Phải xong việc này mới chuyển tiếp / chốt được thẻ"><Nhan mau="vang">Chặn</Nhan></span>}
+            {v.cho_giai_doan && !v.xong && <span title="Việc của giai đoạn sau: tới giai đoạn đó mới tính hạn và báo người làm"><Nhan mau="xam">Chờ giai đoạn</Nhan></span>}
             {toiId && v.nguoi_lam_id === toiId && <Nhan mau="lam">Giao cho bạn</Nhan>}
             {v.xong ? <span>Xong {ngayCuaLuc(v.xong_luc)}{v.nguoi_xong && ` · ${v.nguoi_xong}`}</span> : (<>
               {v.han && <span className={clsx(quaHan && 'font-semibold text-rose-600')}>{quaHan ? 'Quá hạn' : 'Hạn'} {ngayVN(v.han)}</span>}
@@ -129,14 +131,16 @@ function Viec({ v, duocSua, nguoiDs, toiId, luu, xoa, mo, doiMo }) {
   );
 }
 
-export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = [], buocId }) {
-  const toiId = useAuth().toi?.nhan_vien?.id;
+export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = [], buocId, moduleId }) {
+  const { toi, laQuanTriHst } = useAuth();
+  const toiId = toi?.nhan_vien?.id;
+  const [boMo, setBoMo] = useState(false);   // hộp Bộ nhiệm vụ (235)
   const [ds, setDs] = useState(null);
   const [loi, setLoi] = useState('');
   const [moi, setMoi] = useState('');
   const [dang, setDang] = useState(false);
   const [xoa, setXoa] = useState(null);
-  const [thieu, setThieu] = useState(0);   // việc mẫu (140) của giai đoạn hiện tại còn thiếu
+  const [thieu, setThieu] = useState(0);   // việc mẫu (140, 235) của bộ hiện tại còn thiếu
   const [kieu, setKieu] = useState('giai_doan');
   const [moNhom, setMoNhom] = useState({});   // `${kieu}:${khoa}` → người dùng đã tự mở / đóng nhóm
   const [moViec, setMoViec] = useState({});   // id việc → đang mở chi tiết
@@ -162,8 +166,13 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
 
   return (
     <div className="the space-y-4 p-5">
-      <h3 className={tieuDe}><ListChecks className="size-3.5" aria-hidden />Việc{ds?.length ? ` (${xong}/${ds.length})` : ''}
-        {dang && <Loader2 className="size-3.5 animate-spin text-accent-600" aria-hidden />}</h3>
+      <div className="flex items-center gap-2">
+        <h3 className={clsx(tieuDe, 'min-w-0 flex-1')}><ListChecks className="size-3.5" aria-hidden />Việc{ds?.length ? ` (${xong}/${ds.length})` : ''}
+          {dang && <Loader2 className="size-3.5 animate-spin text-accent-600" aria-hidden />}</h3>
+        {moduleId && (
+          <button onClick={() => setBoMo(true)} className="nut nut-phu !h-9 shrink-0 !px-2.5 text-[13px]" title="Bộ nhiệm vụ Lead / Deal — việc tự có khi thẻ vào pipeline">
+            <Settings2 className="size-4" aria-hidden /><span className="max-sm:sr-only">Bộ nhiệm vụ</span></button>)}
+      </div>
       <BaoLoi>{loi}</BaoLoi>
       {ds === null ? <div className="h-16 animate-pulse rounded-lg bg-slate-100" /> : !ds.length ? (
         <p className="text-center text-[13px] text-slate-500">Chưa có việc nào.{duocSua && ' Thêm việc cần làm cho thẻ này ở dưới.'}</p>
@@ -216,7 +225,7 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
       </>)}
       {duocSua && thieu > 0 && (
         <button onClick={() => goi(() => api.post(`/ban-ghi/${id}/viec-mau-thieu`)).then((ok) => ok && doiNguoi?.())} disabled={dang} className="nut nut-phu !h-9 w-full text-[13px]">
-          <CopyPlus className="size-4" aria-hidden />Bù việc còn thiếu ({thieu}) theo mẫu giai đoạn</button>
+          <CopyPlus className="size-4" aria-hidden />Bù việc còn thiếu ({thieu}) theo bộ nhiệm vụ</button>
       )}
       {duocSua && (
         <form onSubmit={async (e) => { e.preventDefault(); if (moi.trim() && await goi(() => api.post(`/ban-ghi/${id}/viec`, { tieu_de: moi }))) setMoi(''); }} className="flex gap-2">
@@ -229,6 +238,14 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
           chan={<><button onClick={() => setXoa(null)} className="nut nut-phu">Huỷ</button>
             <button onClick={async () => { if (await goi(() => api.delete(`/ban-ghi/${id}/viec/${xoa.id}`))) setXoa(null); }} disabled={dang} className="nut nut-huy"><Trash2 className="size-4" aria-hidden />Xoá</button></>}>
           <p className="text-[13px] text-slate-600">Việc và checklist của nó bị xoá, không khôi phục được.</p>
+        </HopThoai>
+      )}
+      {boMo && (
+        <HopThoai tieuDe="Bộ nhiệm vụ" rong="max-w-3xl" dong={() => { setBoMo(false); tai(); }}
+          moTa={laQuanTriHst() ? 'Sửa ở đây áp cho mọi thẻ của module từ nay; thẻ đang có bấm "Bù việc còn thiếu".' : 'Chỉ quản trị hệ sinh thái sửa được bộ nhiệm vụ.'}
+          chan={<button onClick={() => { setBoMo(false); tai(); }} className="nut nut-chinh">Xong</button>}>
+          <TabViecMau module={{ id: moduleId }} sua={laQuanTriHst()}
+            boDau={['deal', 'khach'].includes(giaiDoan.find((b) => b.id === buocId)?.nhom) ? 'deal' : 'lead'} />
         </HopThoai>
       )}
       {xongHet && (

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import clsx from 'clsx';
 import { ListChecks, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
@@ -7,9 +8,15 @@ import { Cho, DaLuu, useDs } from './TabCaiDat';
 
 const TRONG = { tieu_de: '', mo_ta: '', han_ngay: '', nguoi_lam_id: '', checklist: [], chan_chuyen: false };
 
-/** Tab Mẫu việc (140): mẫu gắn giai đoạn theo mã chuẩn (dùng chung mọi pipeline khu vực). Thẻ vào giai đoạn → tự sinh việc
- *  một lần; hạn = số ngày kể từ lúc vào giai đoạn; người làm mặc định là người phụ trách thẻ hoặc một người cụ thể. Chỉ quản trị HST sửa. */
-export function TabViecMau({ module, sua }) {
+// bộ nhiệm vụ (235, như QLCV1): giai đoạn nhóm lead → bộ Lead; deal + khach → bộ Deal (Khách hàng dùng chung)
+const BO = [['lead', 'Bộ Lead'], ['deal', 'Bộ Deal & Khách hàng']];
+const boCua = (nhom) => (nhom === 'deal' || nhom === 'khach' ? 'deal' : 'lead');
+
+/** Bộ nhiệm vụ (140 + 235): mẫu gắn giai đoạn theo mã chuẩn (dùng chung mọi pipeline khu vực), chia hai bộ Lead / Deal.
+ *  Thẻ vào pipeline → sinh cả bộ một lần; việc của giai đoạn sau chờ tới khi thẻ vào giai đoạn đó mới có hạn và người làm.
+ *  Hạn = số ngày kể từ lúc vào giai đoạn; người làm mặc định là người phụ trách thẻ hoặc một người cụ thể. Chỉ quản trị HST sửa.
+ *  Dùng ở Cài đặt → Mẫu việc và hộp "Bộ nhiệm vụ" trong khối Việc của thẻ (boDau = bộ mở sẵn). */
+export function TabViecMau({ module, sua, boDau }) {
   const { congTy } = useAuth();
   const [buoc, , loiBuoc] = useDs('/cai-dat-module/han', module.id);
   const [mau, , loiMau, taiLai] = useDs('/cai-dat-module/viec-mau', module.id);
@@ -20,6 +27,7 @@ export function TabViecMau({ module, sua }) {
   const [loi, setLoi] = useState('');
   const [tb, setTb] = useState('');
   const [dang, setDang] = useState(false);
+  const [bo, setBo] = useState(boDau || 'lead');
   useEffect(() => { api.get('/ban-ghi/nguoi', { params: { cong_ty_id: congTy.id } }).then((r) => setNguoiDs(r.data)).catch(() => {}); }, [congTy.id]);
   const ten = Object.fromEntries(nguoiDs.map((n) => [n.id, n.ho_ten]));
 
@@ -38,13 +46,29 @@ export function TabViecMau({ module, sua }) {
   if (loiBuoc || loiMau) return <BaoLoi>{loiBuoc || loiMau}</BaoLoi>;
   if (!buoc || !mau) return <Cho />;
   const coBuoc = new Set(buoc.map((b) => b.ma_chuan));
-  const nhom = [...buoc.map((b) => ({ ma: b.ma_chuan, ten: b.ten })),
-    ...[...new Set(mau.map((m) => m.ma_chuan))].filter((m) => !coBuoc.has(m)).map((m) => ({ ma: m, ten: `Giai đoạn mã ${m} (pipeline khu vực)` }))];
+  const chiaBo = buoc.some((b) => b.nhom);   // module không chia ba pipeline (ngoài CRM) → một danh sách như cũ
+  const tatCa = [...buoc.filter((b) => b.loai !== 'huy').map((b) => ({ ma: b.ma_chuan, ten: b.ten, bo: boCua(b.nhom), nhom: b.nhom })),
+    ...[...new Set(mau.map((m) => m.ma_chuan))].filter((m) => !coBuoc.has(m)).map((m) => ({ ma: m, ten: `Giai đoạn mã ${m} (pipeline khu vực)`, bo: null }))];
+  // cột thua / huỷ không thuộc bộ (235) — chỉ hiện khi đã có mẫu, thẻ vào chính cột đó vẫn sinh việc của cột
+  buoc.filter((b) => b.loai === 'huy' && mau.some((m) => m.ma_chuan === b.ma_chuan))
+    .forEach((b) => tatCa.push({ ma: b.ma_chuan, ten: `${b.ten} (cột thua / huỷ)`, bo: boCua(b.nhom) }));
+  const nhom = chiaBo ? tatCa.filter((b) => !b.bo || b.bo === bo) : tatCa;
+  const dem = (k) => mau.filter((m) => tatCa.find((b) => b.ma === m.ma_chuan)?.bo === k).length;
   return (
-    <div className="the">
-      <div className="border-b border-slate-200 px-5 py-4"><h2 className="text-lg font-semibold">Mẫu việc theo giai đoạn</h2>
-        <p className="text-[13px] text-slate-500">Thẻ vào giai đoạn sẽ tự có các việc dưới đây (mỗi mẫu một lần, quay lại giai đoạn không sinh trùng).
-          Mẫu gắn theo mã giai đoạn nên dùng chung cho mọi pipeline công ty / khu vực. Thẻ có sẵn từ trước: bấm "Bù việc còn thiếu" trong khối Việc của thẻ.</p></div>
+    // trong hộp thoại (boDau có giá trị) hộp đã có tiêu đề và khung → bỏ khung, tiêu đề lặp
+    <div className={boDau ? '-mx-6 -my-5' : 'the'}>
+      <div className="space-y-3 border-b border-slate-200 px-5 py-4">{!boDau && <h2 className="text-lg font-semibold">Bộ nhiệm vụ</h2>}
+        <p className="text-[13px] text-slate-500">Thẻ vào pipeline Lead có ngay cả bộ Lead; khi sang Deal có cả bộ Deal (dùng chung cho các giai đoạn Khách hàng).
+          Việc của giai đoạn sau ở trạng thái chờ — tới giai đoạn đó mới tính hạn và báo người làm. Mỗi mẫu sinh một lần mỗi thẻ.
+          Mẫu gắn theo mã giai đoạn nên dùng chung cho mọi pipeline công ty / khu vực. Thẻ có sẵn từ trước: bấm "Bù việc còn thiếu" trong khối Việc của thẻ.</p>
+        {chiaBo && (
+          <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Bộ nhiệm vụ">
+            {BO.map(([k, t]) => (
+              <button key={k} role="tab" aria-selected={bo === k} onClick={() => setBo(k)}
+                className={clsx('h-9 shrink-0 whitespace-nowrap rounded-lg px-3.5 text-[13px] font-semibold transition', bo === k ? 'bg-white text-accent-700 shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
+                {t} <span className="so font-normal text-slate-500">({dem(k)})</span></button>))}
+          </div>)}
+      </div>
       <div className="space-y-3 px-5 pt-4"><BaoLoi>{loi}</BaoLoi><DaLuu tb={tb} /></div>
       <ul className="divide-y divide-slate-100">
         {nhom.map((b) => {
@@ -52,7 +76,7 @@ export function TabViecMau({ module, sua }) {
           return (
             <li key={b.ma} className="px-5 py-3 text-[13px]">
               <div className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 font-semibold">{b.ten}</span>
+                <span className="min-w-0 flex-1 font-semibold">{b.ten}{b.nhom === 'khach' && <span className="ml-2 font-normal text-slate-500">· Khách hàng</span>}</span>
                 {sua && <button onClick={() => { setLoi(''); setMuc(''); setMo({ ...TRONG, ma_chuan: b.ma, ten_buoc: b.ten }); }} className="nut nut-phu !h-9 text-[13px]">
                   <Plus className="size-4" aria-hidden /><span className="max-sm:sr-only">Thêm mẫu</span></button>}
               </div>
