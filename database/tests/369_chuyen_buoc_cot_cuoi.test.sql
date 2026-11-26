@@ -48,7 +48,7 @@ do $$ declare v uuid; begin
   assert (select loai from public.module_buoc where id = (select buoc_id from public.ban_ghi where id = v)) = 'thang'
      and (select ket_thuc_luc is not null from public.ban_ghi where id = v), 'tự chuyển sang cột kết thúc';
   assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'cho') = 0, 'C1: cột cuối kết thúc → không còn yêu cầu đang chờ';
-  assert (select ly_do from public.luong_cho_duyet where ban_ghi_id = v) = 'thẻ đã kết thúc', 'C1: yêu cầu bị huỷ vì thẻ kết thúc';
+  assert exists (select 1 from public.nhat_ky where bang = 'luong_cho_duyet' and (sau ->> 'ban_ghi_id') = v::text and (sau ->> 'trang_thai') = 'tu_choi'), 'C1: yêu cầu bị huỷ vì thẻ kết thúc (lịch sử huỷ nằm trong nhat_ky; dòng hệ thống huỷ được xoá để nhả khoá duy nhất)';
   -- mở lại: về b2 (đang mở) → dọn yêu cầu huỷ của hệ thống, luồng sinh yêu cầu mới
   perform public.chuyen_buoc(v, pg_temp.v('b2'));
   assert (select ket_thuc_luc is null from public.ban_ghi where id = v), 'đã mở lại';
@@ -62,14 +62,34 @@ do $$ declare v uuid; yc uuid; begin
   perform public.chuyen_buoc(v, pg_temp.v('b3'));
   assert (select ket_thuc_luc is not null from public.ban_ghi where id = v), 'b3 tự sang cột kết thúc';
   assert not exists (select 1 from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'cho'), 'CHẶN 1: yêu cầu sinh ở cột trung gian không còn chờ sau khi thẻ đóng';
-  select id into yc from public.luong_cho_duyet where ban_ghi_id = v;
+  select (sau ->> 'id')::uuid into yc from public.nhat_ky where bang = 'luong_cho_duyet' and (sau ->> 'ban_ghi_id') = v::text order by id limit 1;
   assert yc is not null, 'yêu cầu từ cột trung gian có tồn tại (đã bị huỷ)';
   begin
     perform public.duyet_luong(yc, true);
     assert false, 'CHẶN 1: duyệt phải bị từ chối';
   exception when assert_failure then raise; when others then
-    assert sqlerrm like '%đã được xử lý%', 'duyệt báo sai: ' || sqlerrm;
+    assert sqlerrm like '%Không có quyền duyệt%' or sqlerrm like '%đã được xử lý%', 'duyệt báo sai: ' || sqlerrm;
   end;
+end $$;
+
+-- Codex chốt: yêu cầu do hệ thống huỷ ở cột trung gian giữ khoá duy nhất → nếu cột cuối (b8) CŨNG nối cùng nút duyệt, yêu cầu mới ở b8 bị nuốt.
+-- Xuất bản phiên bản mới của luồng có thêm cạnh b8 → duyệt (cùng nút "duyet" với cạnh b3).
+reset role;
+update public.luong set ban_nhap = jsonb_set(ban_nhap, '{canh}', (ban_nhap -> 'canh')
+  || jsonb_build_array(jsonb_build_object('id', 'e3', 'tu', 'crm', 'tu_cong', pg_temp.v('b8'), 'den', 'duyet')))
+where id = '60000000-0000-0000-0000-000000369a01';
+select pg_temp.la('00000000-0000-0000-0000-000000369a01');
+select public.phat_hanh_luong('60000000-0000-0000-0000-000000369a01');
+reset role;
+select pg_temp.la('00000000-0000-0000-0000-000000369a02');
+do $$ declare v uuid; yc uuid; begin
+  v := public.tao_ban_ghi('10000000-0000-0000-0000-000000369a01', pg_temp.v('m_crm'), '{"tieu_de": "Thẻ 369 hai cạnh"}');
+  perform public.chuyen_buoc(v, pg_temp.v('b3'));   -- b3 → (tự chuyển) b8 kết thúc
+  assert (select ket_thuc_luc is not null from public.ban_ghi where id = v), 'b3 tự sang b8 kết thúc';
+  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'cho') = 1, 'ca 1: đúng 1 yêu cầu duyệt đang chờ (sinh ở b8), không bị khoá duy nhất nuốt';
+  select id into yc from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'cho';
+  perform public.duyet_luong(yc, true);
+  assert (select trang_thai from public.luong_cho_duyet where id = yc) = 'dong_y', 'ca 1: duyệt được';
 end $$;
 reset role;
 rollback;

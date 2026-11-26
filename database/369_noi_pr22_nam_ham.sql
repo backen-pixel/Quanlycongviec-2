@@ -16,6 +16,7 @@
 --     khoá ngoại cascade), không đổi nội dung / thời điểm / kết quả / người; mỗi lần gộp ghi đúng MỘT dòng nhật ký GOP mới. Test: 369_gop_doi_tac_nhat_ky.
 --   N2 — GIỮ quy tắc 048 (B7): thẻ đã kết thúc phải mở lại mới sửa, kể cả đổi khu vực (sua_ban_ghi). #22 (110) cho đổi khu vực thẻ đã đóng; không áp trên tổ hợp
 --     tới khi pkmax-bit nêu nhu cầu. Test 110 đã chỉnh theo (kiểm B7 chặn rồi UPDATE trực tiếp để kiểm trigger pipeline).
+--   Giới hạn sao lưu quyền (sao_luu_369.ham): chỉ ghi lại quyền EXECUTE cho 3 vai PUBLIC / anon / authenticated; quyền cấp riêng cho vai khác (vd service_role) không được phục hồi.
 --   Lui lại: 369_noi_pr22_nam_ham_rollback.sql — phục hồi từ bảng sao_luu_369.ham (định nghĩa + quyền THỰC TẾ trước 369), không phụ thuộc thứ tự chạy số.
 begin;
 
@@ -240,7 +241,9 @@ begin
   -- 357: thẻ đang mở sắp kết thúc → các yêu cầu duyệt đang chờ của nó không còn nghĩa (làm TRƯỚC khi cập nhật:
   -- yêu cầu do chính bước kết thúc sinh ra nhờ trigger được tạo sau, không bị huỷ)
   if coalesce(t.loai, d.loai) in ('thang', 'huy') and b.ket_thuc_luc is null then
-    update public.luong_cho_duyet set trang_thai = 'tu_choi', ly_do = 'thẻ đã kết thúc', duyet_luc = now()
+    -- 369 (Codex chốt): yêu cầu do HỆ THỐNG huỷ vẫn giữ khoá duy nhất (ban_ghi, phiên bản, nút) → luồng của cột sau sinh lại cùng nút bị ON CONFLICT DO NOTHING nuốt, thẻ kẹt.
+    --   Nhả khoá bằng cách đổi nut_id của dòng bị huỷ (thêm hậu tố ~huy~<id>): dòng vẫn còn (trạng thái tu_choi, báo "đã được xử lý", lịch sử trong nhat_ky), không đụng yêu cầu người đã xử lý.
+    update public.luong_cho_duyet set trang_thai = 'tu_choi', ly_do = 'thẻ đã kết thúc', duyet_luc = now(), nut_id = nut_id || '~huy~' || id::text
     where ban_ghi_id = p_id and trang_thai = 'cho';
   end if;
   -- 357 sau soát vòng 1 (357-1, 357-2): MỞ LẠI thẻ (từ đã kết thúc về giai đoạn đang mở).
@@ -272,7 +275,9 @@ begin
   --   Chỉ khi d KHÔNG kết thúc: nếu d chính là cột kết thúc thì yêu cầu do nó sinh là hợp lệ (luồng 023 "chốt xong mới duyệt"), giữ như 357. Không đổi duyet_luong sang '<=':
   --   sẽ chặn nhầm yêu cầu hợp lệ sinh cùng lúc với cột kết thúc.
   if t.id is not null and t.loai in ('thang', 'huy') and d.loai not in ('thang', 'huy') then
-    update public.luong_cho_duyet set trang_thai = 'tu_choi', ly_do = 'thẻ đã kết thúc', duyet_luc = now()
+    -- 369 (Codex chốt): yêu cầu do HỆ THỐNG huỷ vẫn giữ khoá duy nhất (ban_ghi, phiên bản, nút) → luồng của cột sau sinh lại cùng nút bị ON CONFLICT DO NOTHING nuốt, thẻ kẹt.
+    --   Nhả khoá bằng cách đổi nut_id của dòng bị huỷ (thêm hậu tố ~huy~<id>): dòng vẫn còn (trạng thái tu_choi, báo "đã được xử lý", lịch sử trong nhat_ky), không đụng yêu cầu người đã xử lý.
+    update public.luong_cho_duyet set trang_thai = 'tu_choi', ly_do = 'thẻ đã kết thúc', duyet_luc = now(), nut_id = nut_id || '~huy~' || id::text
     where ban_ghi_id = p_id and trang_thai = 'cho';
   end if;
   if t.id is not null then
