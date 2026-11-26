@@ -62,22 +62,28 @@ function ThanhTienTrinh({ buoc, hienTai, duoc, chuyen, vao }) {
   const iHt = buoc.findIndex((b) => b.id === hienTai);
   const daQua = (b, i) => b.id !== hienTai && (i < iHt || (iHt < 0 && !!vao[b.id]));
   return (
-    <ol className="flex overflow-x-auto pb-1" aria-label="Tiến trình giai đoạn">
+    // key = giai đoạn đang ở: chuyển giai đoạn thì hoạt họa chạy lại (vòng nảy lần lượt, vạch nối mọc dần tới chỗ mới)
+    <ol key={hienTai} className="flex overflow-x-auto pb-1 pt-1" aria-label="Tiến trình giai đoạn">
       {buoc.map((b, i) => {
         const dang = b.id === hienTai; const xong = daQua(b, i);
         return (
           <li key={b.id} className="relative flex min-w-[6.5rem] flex-1 flex-col items-center px-1">
-            {i > 0 && <span className={clsx('absolute right-1/2 top-5 h-[3px] w-full -translate-y-1/2 rounded-full', dang ? 'bg-gradient-to-r from-emerald-400 to-accent-600' : xong ? 'bg-emerald-400' : 'bg-slate-200')} aria-hidden />}
+            {i > 0 && <span className="absolute right-1/2 top-6 h-[3px] w-full -translate-y-1/2 overflow-hidden rounded-full bg-slate-200" aria-hidden>
+              {(dang || xong) && <span className={clsx('moc-ngang block h-full w-full rounded-full', dang ? 'bg-gradient-to-r from-emerald-400 to-accent-600' : 'bg-emerald-400')}
+                style={{ animationDelay: `${i * 90}ms` }} />}</span>}
             <button type="button" disabled={!duoc || dang} onClick={() => chuyen(b)} aria-current={dang ? 'step' : undefined}
               title={vao[b.id] ? `${b.ten} — vào ${luc(vao[b.id])}` : b.ten}
-              className={clsx('relative flex size-10 shrink-0 items-center justify-center rounded-full text-[13px] font-bold transition disabled:cursor-default',
-                dang ? (b.loai === 'thang' ? 'bg-emerald-600 text-white ring-4 ring-emerald-100' : 'bg-accent-600 text-white ring-4 ring-accent-100')
+              style={{ animationDelay: `${i * 90}ms` }}
+              className={clsx('nay relative flex size-10 shrink-0 items-center justify-center rounded-full text-[13px] font-bold transition duration-200 enabled:hover:scale-110 enabled:active:scale-95 disabled:cursor-default',
+                dang && 'nhip',
+                dang ? (b.loai === 'thang' ? 'bg-emerald-600 text-white [--vong:#d1fae5]' : 'bg-accent-600 text-white')
                   : xong ? 'bg-emerald-500 text-white enabled:hover:bg-emerald-600'
                     : 'border-2 border-slate-300 bg-white text-slate-400 enabled:hover:border-accent-600 enabled:hover:text-accent-700')}>
               {xong ? <Check className="size-5" aria-hidden /> : b.loai === 'thang' ? <Flag className="size-4" aria-hidden /> : i + 1}
               <span className="sr-only">{dang ? ' (đang ở)' : xong ? ' (đã qua)' : ''}</span>
             </button>
-            <span className={clsx('mt-2 w-full break-words text-center text-[12px] leading-snug', dang ? 'font-bold text-navy-900' : xong ? 'font-medium text-emerald-700' : 'text-slate-500')}>
+            <span className={clsx('mt-2 w-full break-words text-center text-[12px] leading-snug', dang ? 'vao-trang font-bold text-navy-900' : xong ? 'font-medium text-emerald-700' : 'text-slate-500')}
+              style={dang ? { animationDelay: `${i * 90 + 150}ms` } : undefined}>
               {b.ten}{b.chuyen_sang && <span className="block text-[11px] font-medium text-accent-600">→ {TEN_PIPELINE[b.chuyen_sang]}</span>}</span>
             {vao[b.id] && <span className="so mt-0.5 text-[11px] text-slate-400">{ngayCuaLuc(vao[b.id])}</span>}
           </li>
