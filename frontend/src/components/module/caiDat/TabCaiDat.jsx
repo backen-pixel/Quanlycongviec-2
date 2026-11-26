@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { TabViecMau } from './TabViecMau';
 import clsx from 'clsx';
-import { ArrowDown, ArrowRight, ArrowUp, Info, Loader2, Pencil, Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Info, ListChecks, Loader2, Pencil, Plus, Route, X } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import SuaModule from '../../luong/SuaModule';
@@ -72,6 +73,28 @@ function TaoPipeline({ module, hst, dong, xong }) {
  *  sửa bằng SuaPipeline; module khác mở hộp SuaModule có sẵn của trang Quy trình. Chỉ quản trị HST sửa.
  *  110: CRM có thể có pipeline riêng theo công ty / khu vực — chọn pipeline để xem / sửa, hoặc tạo mới (chép từ pipeline đang áp). */
 export function TabGiaiDoan({ module, hst, sua }) {
+  // hai tab con, nhớ trên đường dẫn (?phan=) để tải lại / gửi link vẫn đúng chỗ; module không bật "viec" thì chỉ có pipeline
+  const [tham, setTham] = useSearchParams();
+  const coBo = !!module.chuc_nang?.viec;
+  const phan = coBo && tham.get('phan') === 'nhiem_vu' ? 'nhiem_vu' : 'pipeline';
+  const PHAN = [['pipeline', 'Pipeline & giai đoạn', Route], ['nhiem_vu', 'Bộ nhiệm vụ', ListChecks]];
+  return (
+    <div className="space-y-6">
+      {coBo && (
+        <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Phần cài đặt">
+          {PHAN.map(([k, t, Icon]) => (
+            <button key={k} role="tab" aria-selected={phan === k}
+              onClick={() => setTham((x) => { const n = new URLSearchParams(x); if (k === 'pipeline') n.delete('phan'); else n.set('phan', k); return n; }, { replace: true })}
+              className={clsx('flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold transition',
+                phan === k ? 'bg-white text-accent-700 shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
+              <Icon className="size-4" aria-hidden />{t}</button>))}
+        </div>)}
+      {phan === 'nhiem_vu' ? <TabViecMau module={module} sua={sua} /> : <PipelineGiaiDoan module={module} hst={hst} sua={sua} />}
+    </div>
+  );
+}
+
+function PipelineGiaiDoan({ module, hst, sua }) {
   const [plDs, , , taiPl] = useDs('/cai-dat-module/pipeline', module.id);
   const [plId, setPlId] = useState('');
   const [ds, , loi, taiLai] = useDs('/cai-dat-module/han', module.id, plId ? { pipeline_id: plId } : undefined);
@@ -133,8 +156,6 @@ export function TabGiaiDoan({ module, hst, sua }) {
         ? <SuaPipeline pipeline={pipeline} module={module} buoc={ds} dong={() => setHop(false)} xong={xong} />
         : <SuaModule hst={hst} module={{ ...module, buoc: ds }} dong={() => setHop(false)} xong={xong} />)}
       {tao && <TaoPipeline module={module} hst={hst} dong={() => setTao(false)} xong={(id) => { setTao(false); taiPl(); setPlId(id); }} />}
-      {/* bộ nhiệm vụ Lead / Deal theo công ty / khu vực — cùng chỗ với pipeline (như QLCV1 CRMTemplatesPage) */}
-      {module.chuc_nang?.viec && <TabViecMau module={module} sua={sua} />}
     </div>
   );
 }

@@ -147,3 +147,7 @@ body {
 .thanh-cuon-toi::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.14); border-radius: 9999px; }
 .thanh-cuon-toi:hover::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.28); }
 .thanh-cuon-toi::-webkit-scrollbar-button { display: none; }
+
+/* Ẩn thanh cuộn ngang của dải tab (vẫn vuốt / cuộn bằng bàn di chuột được, tab đang chọn tự cuộn vào khi bấm) */
+.an-thanh-cuon { scrollbar-width: none; }
+.an-thanh-cuon::-webkit-scrollbar { display: none; }
