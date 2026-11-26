@@ -334,7 +334,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
     module.chuc_nang?.tep && ['tai_lieu', 'Tài liệu', Paperclip],
     coHoiThoai && ['hoi_thoai', tenKenh, MessagesSquare],
     ['thanh_vien', `Thành viên (${(d?.phu_trach_id ? 1 : 0) + thamGia.length})`, Users],
-    ['binh_luan', `Bình luận${soBl ? ` (${soBl})` : ''}`, MessageSquare],
+    // 243: số bình luận người khác viết mà mình chưa xem
+    ['binh_luan', `Bình luận${soBl ? ` (${soBl})` : ''}${d?.binh_luan_chua_doc ? ` · ${d.binh_luan_chua_doc} mới` : ''}`, MessageSquare],
     ['lich_su', `Lịch sử${soThay ? ` (${soThay})` : ''}`, History],
     ['quy_trinh', 'Quy trình & KPI', Workflow]].filter(Boolean);
   const macDinh = dsTab[1][0];   // tab làm việc đầu tiên
@@ -609,7 +610,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                   </div>
                 </div>
                 <div {...an('binh_luan')}>
-                  <KhoiBinhLuan key={id} id={id} ds={d.dong_thoi_gian} nguoiDs={nguoiDs} duocTep={q.sua} goi={goi} dang={dang} kieu="binh_luan" />
+                  <KhoiBinhLuan key={id} id={id} ds={d.dong_thoi_gian} nguoiDs={nguoiDs} duocTep={q.sua} goi={goi} dang={dang} kieu="binh_luan" onDaXem={tai} />
                 </div>
                 <div {...an('lich_su')}>
                   <KhoiBinhLuan key={`${id}-ls`} id={id} ds={d.dong_thoi_gian} nguoiDs={nguoiDs} duocTep={false} goi={goi} dang={dang} kieu="lich_su" />
