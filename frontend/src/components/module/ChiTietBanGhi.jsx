@@ -210,7 +210,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const [chan, setChan] = useState(null);      // { b, ly }: lần chuyển bị việc chặn → hộp việc chặn (240)
   const [lanViec, setLanViec] = useState(0);   // tăng → khối Việc tải lại
   const [hopGiao, setHopGiao] = useState(false);
-  // cột thông tin (lg): thu gọn còn dải 76px chỉ thông tin cơ bản nhất — nhớ cho lần mở thẻ sau
+  // cột thông tin (lg): thu gọn còn dải 104px chỉ thông tin cơ bản nhất (tên khách, tên người phụ trách hiện thẳng) — nhớ cho lần mở thẻ sau
   const [gonTt, setGonTt] = useState(() => { try { return localStorage.getItem('the.thong-tin-gon') === '1'; } catch { return false; } });
   const doiGonTt = () => setGonTt((x) => { try { localStorage.setItem('the.thong-tin-gon', x ? '0' : '1'); } catch { /* chặn lưu: chỉ giữ trong phiên */ } return !x; });   // hộp "Chuyển người phụ trách" (QLCV1: người + khu vực)
   const [lanHen, setLanHen] = useState(0);         // tăng → khối Lịch hẹn ở tab Phát sinh mở form tạo
@@ -372,18 +372,18 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
           )}
           {loi && <div className="px-5 pt-3 sm:px-6 lg:pb-3"><BaoLoi>{loi}</BaoLoi></div>}
           {d && (
-            <div className={clsx('grid grid-cols-[minmax(0,1fr)] gap-5 p-5 sm:p-6 lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:gap-0 lg:p-0 lg:transition-[grid-template-columns] lg:duration-300', gonTt ? 'lg:grid-cols-[76px_minmax(0,1fr)]' : 'lg:grid-cols-[320px_minmax(0,1fr)]')}>
+            <div className={clsx('grid grid-cols-[minmax(0,1fr)] gap-5 p-5 sm:p-6 lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:gap-0 lg:p-0 lg:transition-[grid-template-columns] lg:duration-300', gonTt ? 'lg:grid-cols-[104px_minmax(0,1fr)]' : 'lg:grid-cols-[320px_minmax(0,1fr)]')}>
               {/* cột trái: thông tin để xem — không thẻ con, dạng chữ, bấm Sửa mới thành ô nhập. Dưới lg là tab "Thông tin" (một thẻ trắng dưới thanh tab) */}
               {gonTt && (
                 <nav aria-label="Thông tin cơ bản của thẻ" className="hidden min-w-0 flex-col items-center gap-4 overflow-y-auto border-r border-slate-200 bg-white py-4 lg:flex">
                   <button type="button" onClick={doiGonTt} aria-expanded={false} aria-label="Mở rộng cột thông tin" title="Mở rộng cột thông tin"
                     className="flex size-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800"><PanelLeftOpen className="size-5" aria-hidden /></button>
                   {[
-                    khach?.ten && { k: 'khach', nhan: 'Khách', giaTri: khach.ten, mau: 'text-accent-700',
+                    khach?.ten && { k: 'khach', nhan: 'Khách', giaTri: khach.ten, hienTen: true, mau: 'text-accent-700',
                       o: <span className="flex size-10 items-center justify-center rounded-full bg-accent-50 text-[13px] font-bold text-accent-700 ring-1 ring-accent-100">{chuCaiDau(khach.ten)}</span> },
                     khach?.sdt && { k: 'sdt', nhan: 'Gọi', giaTri: khach.sdt, href: `tel:${khach.sdt.replace(/\s/g, '')}`, mau: 'text-ngoc-600',
                       o: <span className="flex size-10 items-center justify-center rounded-full bg-ngoc-50 text-ngoc-600 ring-1 ring-teal-100"><Phone className="size-4" aria-hidden /></span> },
-                    { k: 'phu_trach', nhan: 'Phụ trách', giaTri: d.phu_trach || 'Chưa giao',
+                    { k: 'phu_trach', nhan: 'Phụ trách', giaTri: d.phu_trach || 'Chưa giao', hienTen: true,
                       o: d.phu_trach ? <span className="flex size-10 items-center justify-center rounded-full bg-slate-100 text-[13px] font-bold text-slate-700 ring-1 ring-slate-200">{chuCaiDau(d.phu_trach)}</span>
                         : <span className="flex size-10 items-center justify-center rounded-full border-2 border-dashed border-amber-300 text-amber-600"><Users className="size-4" aria-hidden /></span> },
                     d.han_chot && { k: 'han', nhan: 'Hạn chót', giaTri: `${ngayVN(d.han_chot)}${conHan != null ? ` · ${demNguoc(d.han_chot)}` : ''}`,
@@ -395,7 +395,10 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                     d.uu_tien === 'cao' && !d.ket_thuc_luc && { k: 'uu_tien', nhan: 'Ưu tiên', giaTri: 'Cao',
                       mau: 'text-rose-600', o: <span className="flex size-10 items-center justify-center rounded-full bg-rose-50 text-rose-600 ring-1 ring-rose-100"><Flag className="size-4" aria-hidden /></span> },
                   ].filter(Boolean).map((x) => {
-                    const noi = <>{x.o}<span className={clsx('max-w-full truncate px-1 text-[10px] font-bold uppercase tracking-wide', x.mau || 'text-slate-500')}>{x.nhan}</span><span className="sr-only">: {x.giaTri}</span></>;
+                    // tên khách / người phụ trách hiện thẳng dưới nhãn (tối đa 2 dòng); mục khác chỉ nhãn, giá trị đầy đủ ở title
+                    const noi = <>{x.o}<span className={clsx('max-w-full truncate px-1 text-[10px] font-bold uppercase tracking-wide', x.mau || 'text-slate-500')}>{x.nhan}</span>
+                      {x.hienTen ? <span className="line-clamp-2 w-full break-words px-1.5 text-center text-[12px] font-semibold leading-tight text-slate-800">{x.giaTri}</span>
+                        : <span className="sr-only">: {x.giaTri}</span>}</>;
                     return x.href
                       ? <a key={x.k} href={x.href} title={`${x.nhan}: ${x.giaTri}`} className="flex w-full flex-col items-center gap-1 rounded-lg py-1 hover:bg-slate-50">{noi}</a>
                       : <div key={x.k} title={`${x.nhan}: ${x.giaTri}`} className="flex w-full flex-col items-center gap-1 py-1">{noi}</div>;
