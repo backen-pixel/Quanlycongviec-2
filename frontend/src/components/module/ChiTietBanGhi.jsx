@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { Link } from 'react-router-dom';
-import { AlarmClock, ArrowLeft, ArrowRight, Check, ChevronRight, CircleDollarSign, Flag, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Pencil, Plus, Receipt, Send, ShieldCheck, Sparkles, Users, WandSparkles, Workflow, X, XCircle } from 'lucide-react';
-import { useAuth } from '../../lib/auth';
-import { useTinhTrangAi } from '../../lib/ai';
+import { AlarmClock, ArrowLeft, ArrowRight, Check, ChevronRight, Flag, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Pencil, Plus, Receipt, ShieldCheck, Users, Workflow, X, XCircle } from 'lucide-react';
 import { DongChay } from '../luong/LanChay';
 import api, { loiCua } from '../../lib/api';
 import { chuCaiDau, gioNgayVN, ngayVN } from '../../lib/dinhDang';
@@ -12,6 +10,7 @@ import { ketThuc, nhomHan, TEN_PIPELINE, tien, UU_TIEN } from '../../lib/module'
 import { BaoLoi, ChuCai, Nhan } from '../HuyHieu';
 import { DongXem, NUT_CHU, roiO, TIEU_DE_KHOI, TIEU_DE_NHO } from './Khoi';
 import { ChiaLead, KhoiHoiThoai, KhoiKhach } from './KhoiKhach';
+import KhoiBinhLuan from './khoi/KhoiBinhLuan';
 import KhoiChungTu from './khoi/KhoiChungTu';
 import KhoiGiaoCheo from './khoi/KhoiGiaoCheo';
 import KhoiHanhTrinh from './khoi/KhoiHanhTrinh';
@@ -21,10 +20,7 @@ import KhoiTep from './khoi/KhoiTep';
 import KhoiViec from './khoi/KhoiViec';
 import { useHoiLyDo } from './HopLyDo';
 
-const TEN_COT = { tieu_de: 'tiêu đề', mo_ta: 'mô tả', phu_trach_id: 'người phụ trách', han_chot: 'hạn chót', uu_tien: 'ưu tiên',
-  phong_ban_id: 'phòng ban', khu_vuc_id: 'khu vực', truong: 'trường thông tin' };
 const luc = gioNgayVN;
-const boDau = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
 
 /** Thanh giai đoạn: bấm để chuyển. Giai đoạn đã qua tô đậm; thắng / huỷ ở cuối. */
 // 110: chỉ giai đoạn cùng pipeline với bước thẻ đang đứng (module có pipeline theo khu vực)
@@ -64,32 +60,6 @@ function ThanhGiaiDoan({ buoc, hienTai, duoc, chuyen }) {
         </button>
       ))}
     </div>
-  );
-}
-
-function DongThoiGian({ ds }) {
-  const icon = { binh_luan: MessageSquare, tao: Sparkles, buoc: ArrowRight, sua: Pencil, gia_tri: CircleDollarSign, nguoi: Users };
-  return (
-    <ol className="space-y-3">
-      {ds.map((x, i) => {
-        const Icon = icon[x.loai] || Pencil;
-        return (
-          <li key={i} className="flex gap-3">
-            <span className={clsx('mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full', x.loai === 'binh_luan' ? 'bg-accent-50 text-accent-700' : 'bg-slate-100 text-slate-500')}>
-              <Icon className="size-3.5" aria-hidden /></span>
-            <div className="min-w-0 flex-1 text-[13px]">
-              <div className="text-[11.5px] text-slate-500"><b className="font-semibold text-slate-700">{x.nguoi || 'Hệ thống'}</b> · {luc(x.luc)}</div>
-              {x.loai === 'binh_luan' && <p className="mt-1 whitespace-pre-wrap rounded-lg bg-slate-50 px-3 py-2">{x.noi_dung}</p>}
-              {x.loai === 'tao' && <p>Tạo bản ghi</p>}
-              {x.loai === 'buoc' && <p>Chuyển <b>{x.tu_buoc}</b> → <b>{x.den_buoc}</b>{x.ly_do && <span className="block text-slate-500">Lý do: {x.ly_do}</span>}</p>}
-              {x.loai === 'sua' && <p>Sửa {(x.cot_doi || []).map((c) => TEN_COT[c] || c).join(', ') || 'thông tin'}</p>}
-              {x.loai === 'gia_tri' && <p>Cập nhật giá trị tiền</p>}
-              {x.loai === 'nguoi' && <p>Cập nhật người tham gia</p>}
-            </div>
-          </li>
-        );
-      })}
-    </ol>
   );
 }
 
@@ -155,32 +125,14 @@ function NhatKyQuyTrinh({ id, lanTai }) {
 export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
-  const [bl, setBl] = useState('');
   const [dang, setDang] = useState(false);
   const [suaTen, setSuaTen] = useState(false);
   const [tab, setTab] = useState(null);       // null = tab làm việc đầu tiên của module
   const [suaTt, setSuaTt] = useState(false);  // mục Thông tin: false = xem dạng chữ
   const [hoiLyDo, hopLyDo] = useHoiLyDo(module.id);
-  // @nhắc tên trong bình luận (188, như chat 018): danh sách người xem được thẻ tải khi gõ @ lần đầu
-  const [nguoiNhac, setNguoiNhac] = useState(null);
-  const [goiY, setGoiY] = useState(null); // chữ đang gõ sau "@"
-  const oBl = useRef(null);
   const [lanCt, setLanCt] = useState(0);   // tăng khi khối Hành trình ghi / xoá phát sinh → khối Chứng từ tải lại (phát sinh có phí sinh hoá đơn)
-  const { congTy } = useAuth();
-  const aiSan = useTinhTrangAi(congTy?.id)?.san_sang;
-  const [ai, setAi] = useState({}); // { dang: 'tom_tat' | 'binh_luan', tom_tat, loi }
-  // AI viết hộ: chỉ trả chữ — tóm tắt hiện trong khung, bình luận điền vào ô để người dùng sửa rồi tự bấm gửi
-  async function vietAi(kieu) {
-    setAi((x) => ({ ...x, dang: kieu, loi: '' }));
-    try {
-      const r = await api.post('/ai/viet', { ban_ghi_id: id, kieu, ...(kieu === 'binh_luan' && bl.trim() && { y: bl.trim().slice(0, 1000) }) });
-      if (kieu === 'binh_luan') setBl(r.data.chu); else setAi((x) => ({ ...x, tom_tat: r.data.chu }));
-      setAi((x) => ({ ...x, dang: null }));
-    } catch (e) { setAi((x) => ({ ...x, dang: null, loi: loiCua(e) })); }
-  }
-
   const tai = useCallback(() => api.get(`/ban-ghi/${id}`).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e))), [id]);
-  useEffect(() => { setD(null); setLoi(''); setNguoiNhac(null); setSuaTt(false); tai(); }, [tai]);
+  useEffect(() => { setD(null); setLoi(''); setSuaTt(false); tai(); }, [tai]);
   useEffect(() => { const f = (e) => e.key === 'Escape' && dong(); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [dong]);
 
   async function goi(fn) {
@@ -194,24 +146,6 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
     if (b.loai === 'huy') { ly = await hoiLyDo(`Lý do chuyển sang "${b.ten}"`); if (!ly) return; }
     else if (b.thu_tu < cu?.thu_tu && !window.confirm(`Đưa thẻ lùi về giai đoạn "${b.ten}"?`)) return;
     goi(() => api.post(`/ban-ghi/${id}/chuyen-buoc`, { buoc_id: b.id, ly_do: ly }));
-  };
-  const goiYDs = goiY === null || !nguoiNhac ? [] : nguoiNhac.filter((m) => boDau(m.ho_ten).includes(boDau(goiY))).slice(0, 6);
-  function doiBl(v, viTri) {
-    setBl(v);
-    const m = v.slice(0, viTri).match(/(?:^|\s)@([^\s@]{0,30})$/);
-    setGoiY(m ? m[1] : null);
-    if (m && !nguoiNhac) { setNguoiNhac([]); api.get(`/ban-ghi/${id}/nguoi-nhac`).then((r) => setNguoiNhac(r.data)).catch(() => setNguoiNhac(null)); }
-  }
-  function chonNhac(m) {
-    const el = oBl.current; const viTri = el.selectionStart;
-    const truoc = bl.slice(0, viTri).replace(/@([^\s@]{0,30})$/, `@${m.ho_ten} `);
-    setBl(truoc + bl.slice(viTri)); setGoiY(null);
-    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(truoc.length, truoc.length); });
-  }
-  const guiBl = async (e) => {
-    e.preventDefault();
-    const nhac = (nguoiNhac || []).filter((m) => bl.includes(`@${m.ho_ten}`)).map((m) => m.id);
-    if (bl.trim() && await goi(() => api.post(`/ban-ghi/${id}/binh-luan`, { noi_dung: bl, nhac }))) { setBl(''); setGoiY(null); }
   };
   const q = d?.quyen || {};
   const thamGia = (d?.nguoi || []).filter((n) => n.vai === 'tham_gia');
@@ -377,50 +311,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, dong, daDoi }) {
                 {coChungTu && <div {...an('ban_hang')}><KhoiChungTu the={d} lanTai={lanCt} xong={() => { tai(); daDoi(); }} /></div>}
                 {module.chuc_nang?.hoi_thoai && <div {...an('hoi_thoai')}><KhoiHoiThoai id={id} lanTai={d.cap_nhat_luc} /></div>}
                 <div {...an('binh_luan')}>
-                  <div className="the p-5">
-                    <div className="mb-3 flex items-center gap-2">
-                      <h3 className={clsx(TIEU_DE_KHOI, 'flex-1')}><MessageSquare aria-hidden />Bình luận & dòng thời gian</h3>
-                      {aiSan && <button onClick={() => vietAi('tom_tat')} disabled={!!ai.dang}
-                        className="flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700 hover:bg-violet-100 disabled:opacity-50">
-                        {ai.dang === 'tom_tat' ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Sparkles className="size-3.5" aria-hidden />}Tóm tắt</button>}
-                    </div>
-                    {ai.loi && <p className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-[13px] text-rose-700">{ai.loi}</p>}
-                    {ai.tom_tat && (
-                      <div className="mb-4 rounded-xl border border-violet-200 bg-violet-50/60 p-3 text-[13px]">
-                        <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-violet-700"><Sparkles className="size-3.5" aria-hidden />Tóm tắt bởi AI — có thể sai, kiểm lại
-                          <button onClick={() => setAi((x) => ({ ...x, tom_tat: null }))} className="ml-auto rounded p-0.5 hover:bg-violet-100" aria-label="Đóng tóm tắt"><X className="size-3.5" /></button></div>
-                        <p className="whitespace-pre-wrap leading-relaxed text-slate-700">{ai.tom_tat}</p>
-                      </div>
-                    )}
-                    <form onSubmit={guiBl} className="mb-4 space-y-2">
-                      <div className="relative">
-                      <textarea ref={oBl} rows={3} value={bl} onChange={(e) => doiBl(e.target.value, e.target.selectionStart)} maxLength={5000} placeholder="Bình luận — gõ @ để nhắc tên"
-                        onKeyDown={(e) => {
-                          if (goiYDs.length && (e.key === 'Enter' || e.key === 'Tab')) { e.preventDefault(); chonNhac(goiYDs[0]); return; }
-                          if (e.key === 'Escape' && goiY !== null) { e.stopPropagation(); setGoiY(null); return; }
-                          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form.requestSubmit();
-                        }}
-                        onBlur={() => setGoiY(null)}
-                        className="o-nhap !h-auto py-2" aria-label="Bình luận" />
-                      {goiYDs.length > 0 && (
-                        <ul className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg" role="listbox" aria-label="Nhắc tên">
-                          {goiYDs.map((m, i) => (
-                            <li key={m.id}><button type="button" role="option" aria-selected={i === 0}
-                              onMouseDown={(e) => { e.preventDefault(); chonNhac(m); }}
-                              className={clsx('flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-slate-50', i === 0 && 'bg-slate-50')}>
-                              <ChuCai chu={chuCaiDau(m.ho_ten)} co="ti" />{m.ho_ten}</button></li>))}
-                        </ul>
-                      )}
-                      </div>
-                      <div className="flex justify-end gap-2">
-                        {aiSan && <button type="button" onClick={() => vietAi('binh_luan')} disabled={!!ai.dang} title={bl.trim() ? 'AI viết lại ý bạn đã gõ cho rõ ràng' : 'AI soạn nháp bình luận từ tình hình việc'}
-                          className="nut nut-phu !h-9 !px-3 text-violet-700" aria-label="Soạn bình luận bằng AI">
-                          {ai.dang === 'binh_luan' ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <WandSparkles className="size-4" aria-hidden />}</button>}
-                        <button disabled={dang || !bl.trim()} className="nut nut-chinh !h-9"><Send className="size-4" aria-hidden />Gửi</button>
-                      </div>
-                    </form>
-                    <DongThoiGian ds={d.dong_thoi_gian} />
-                  </div>
+                  <KhoiBinhLuan key={id} id={id} ds={d.dong_thoi_gian} nguoiDs={nguoiDs} duocTep={q.sua} goi={goi} dang={dang} />
                 </div>
                 <div {...an('quy_trinh')}>
                   <KhoiHanhTrinh the={d} module={module} dong={dong} xong={() => { tai(); daDoi(); setLanCt((x) => x + 1); }} />
