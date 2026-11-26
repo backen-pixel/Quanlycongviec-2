@@ -4,6 +4,7 @@
 --   c  T-473 (3): chốt từ chối khi lịch làm việc / ngày lễ trong tháng / vị trí ở công ty KHÁC trong chuỗi chuyển / vùng lương công ty đổi sau lần Tính;
 --      đối chứng: đổi tên công ty, ngày lễ ngoài tháng không buộc Tính lại.
 --   d  trigger nhật ký ngay_le: ghi khi người dùng thêm / xoá trực tiếp, KHÔNG ghi lúc chép ngày lễ mẫu cho công ty mới.
+--   f  cho_nghi_viec (049): khoá ky_luong FOR SHARE trước khi kiểm đã chốt (dấu xmax).
 --   e  T-473 (4): huy_don_nghi dùng ngày giờ Việt Nam (Asia/Ho_Chi_Minh), không theo múi giờ phiên (current_date).
 -- Trong một giao dịch now() không đổi → mỗi ca dịch nhật ký cũ lùi 3 giờ, tinh_luc lùi 1 giờ (như 050_chot_ky_kiem_nguon). ROLLBACK.
 begin;
@@ -222,5 +223,31 @@ do $$ begin
          'e2: đơn đã duyệt có ngày nghỉ là NGÀY MAI (giờ VN) tự huỷ được, dù múi giờ phiên (UTC+14) đang là ngày mai';
 end $$;
 reset role;
+
+-- ═════════════ f. cho_nghi_viec khoá ky_luong (FOR SHARE) trước khi kiểm đã chốt ═════════════
+-- PGlite chỉ có một kết nối nên không dựng được hai phiên; kiểm dấu khoá: khoá hàng ghi xmax. Đỏ khi bỏ 'for share'.
+insert into public.cong_ty (id, he_sinh_thai_id, ma, ten, vung_luong) values
+  ('10000000-0000-0000-0000-000000350a05', '30000000-0000-0000-0000-000000350a01', 'E350', 'E350', 1);
+insert into public.nhan_vien (id, he_sinh_thai_id, ho_ten, ngay_vao) values
+  ('20000000-0000-0000-0000-000000350a08', '30000000-0000-0000-0000-000000350a01', '350-8', '2020-01-01');
+insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay) values
+  ('20000000-0000-0000-0000-000000350a08', '10000000-0000-0000-0000-000000350a05', 'nhan_vien', '2020-01-01');
+insert into public.ky_luong (cong_ty_id, thang, trang_thai, cong_chuan) values
+  ('10000000-0000-0000-0000-000000350a05', (date_trunc('month', now() at time zone 'Asia/Ho_Chi_Minh'))::date, 'nhap', 26),
+  ('10000000-0000-0000-0000-000000350a05', (date_trunc('month', now() at time zone 'Asia/Ho_Chi_Minh') - interval '3 months')::date, 'nhap', 26);
+do $$ begin
+  assert (select count(*) from public.ky_luong where cong_ty_id = '10000000-0000-0000-0000-000000350a05' and xmax::text::bigint <> 0) = 0, 'f-tiền đề: chưa hàng nào bị khoá';
+end $$;
+select pg_temp.la('00000000-0000-0000-0000-000000350a01');
+select public.cho_nghi_viec('20000000-0000-0000-0000-000000350a08', (now() at time zone 'Asia/Ho_Chi_Minh')::date, '10000000-0000-0000-0000-000000350a05');
+reset role;
+do $$ begin
+  assert (select count(*) from public.ky_luong where cong_ty_id = '10000000-0000-0000-0000-000000350a05'
+            and thang = date_trunc('month', now() at time zone 'Asia/Ho_Chi_Minh')::date and xmax::text::bigint <> 0) = 1,
+    'f: kỳ tháng của ngày nghỉ phải bị khoá FOR SHARE trước khi kiểm đã chốt';
+  assert (select count(*) from public.ky_luong where cong_ty_id = '10000000-0000-0000-0000-000000350a05'
+            and thang < date_trunc('month', now() at time zone 'Asia/Ho_Chi_Minh')::date and xmax::text::bigint <> 0) = 0,
+    'f: kỳ không bị ảnh hưởng thì không khoá';
+end $$;
 
 rollback;

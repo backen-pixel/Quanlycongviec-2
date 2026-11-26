@@ -1,4 +1,4 @@
--- 350 ROLLBACK (T-474): trả 4 hàm về thân hàm của 050 (nguyên văn) và gỡ trigger nhật ký ngay_le của 350.
+-- 350 ROLLBACK (T-474): trả 5 hàm về thân hàm của 050 (nguyên văn) và gỡ trigger nhật ký ngay_le của 350.
 --   KHÔNG đụng cong_trong_khoang / ngay_lam_viec_trong_khoang / lịch mặc định (350 không sửa các hàm và cột này; 350 không tạo hàm mới).
 --   Không hoàn lại được (không cần): dòng nhat_ky bang = 'ngay_le' đã ghi (chỉ là nhật ký); ky_luong.cong_chuan đã cập nhật theo lịch hiện tại
 --   (tinh_lai_phieu 350 / T-473 2) — Tính lại kỳ để đồng bộ nếu cần. Áp bằng quyền cao (postgres / service), một giao dịch.
@@ -254,6 +254,80 @@ begin
     and thang between date_trunc('month', d.tu_ngay)::date and date_trunc('month', d.den_ngay)::date order by thang for share;
   if public.thang_da_chot(d.cong_ty_id, d.tu_ngay, d.den_ngay) then raise exception 'Tháng này đã chốt lương'; end if;
   update public.don_nghi set trang_thai = 'da_huy', huy_luc = now() where id = p_id;
+end $$;
+
+-- cho_nghi_viec (049 nguyên văn)
+create or replace function public.cho_nghi_viec(p_nv uuid, p_ngay date default (now() at time zone 'Asia/Ho_Chi_Minh')::date,
+                                      p_cong_ty uuid default null) returns void
+language plpgsql security definer set search_path = '' as $$
+-- "hôm nay" theo giờ Việt Nam (như bcn_hom_nay, 027): máy chủ CSDL chạy UTC, web gửi ngày theo giờ trình duyệt VN (soát V1)
+declare v_ct uuid[]; c uuid; v_hom_nay constant date := (now() at time zone 'Asia/Ho_Chi_Minh')::date;
+begin
+  if not public.co_quyen_tren_nv(p_nv, 'nhan_vien.sua') then
+    raise exception 'Không có quyền' using errcode = '42501';
+  end if;
+  if p_nv = public.toi() then
+    raise exception 'Không tự cho mình nghỉ việc' using errcode = '42501';
+  end if;
+  if exists (select 1 from public.quan_tri_he_sinh_thai q
+             where q.nhan_vien_id = p_nv and q.he_sinh_thai_id not in (select public.hst_toi_quan_tri())) then
+    raise exception 'Chỉ quản trị hệ sinh thái mới cho quản trị hệ sinh thái nghỉ việc' using errcode = '42501';
+  end if;
+
+  -- khoá hồ sơ: chuyen_cong_tac / cho_nghi_viec chạy song song trên cùng người không đọc lệch "còn vị trí nào" (soát N4)
+  perform 1 from public.nhan_vien where id = p_nv for update;
+  -- ngày nghỉ tương lai: trước đây trạng thái "nghỉ việc" (mất danh tính) đặt NGAY dù ngày nghỉ còn xa → nay từ chối (soát N2)
+  if p_ngay is null or p_ngay > v_hom_nay then
+    raise exception 'Ngày nghỉ không được sau hôm nay — cho nghỉ vào đúng ngày đó';
+  end if;
+
+  -- vị trí đang làm vào ngày nghỉ = đã bắt đầu (tu_ngay <= p_ngay) và chưa kết thúc trước ngày nghỉ
+  if p_cong_ty is not null then
+    v_ct := array[p_cong_ty];
+  else
+    select coalesce(array_agg(distinct tv.cong_ty_id), '{}') into v_ct
+    from public.thanh_vien tv
+    where tv.nhan_vien_id = p_nv and tv.tu_ngay <= p_ngay and (tv.den_ngay is null or tv.den_ngay > p_ngay)
+      and public.co_quyen_tren_nv_tai(p_nv, tv.cong_ty_id, 'nhan_vien.sua');
+    if cardinality(v_ct) = 0 then
+      if not exists (select 1 from public.thanh_vien where nhan_vien_id = p_nv and tu_ngay <= p_ngay
+                     and (den_ngay is null or den_ngay > p_ngay)) then
+        raise exception 'Người này không còn vị trí đang làm nào để cho nghỉ';
+      end if;
+      raise exception 'Không có quyền ở công ty người này đang làm' using errcode = '42501';
+    end if;
+  end if;
+
+  foreach c in array v_ct loop
+    if not exists (select 1 from public.thanh_vien where nhan_vien_id = p_nv and cong_ty_id = c)
+       or not public.co_quyen_tren_nv_tai(p_nv, c, 'nhan_vien.sua') then
+      raise exception 'Không có quyền ở công ty này' using errcode = '42501';
+    end if;
+    if exists (select 1 from public.thanh_vien
+               where nhan_vien_id = p_nv and cong_ty_id = c and vai_tro = 'quan_tri'
+                 and (den_ngay is null or den_ngay >= v_hom_nay))
+       and not public.co_quyen(c, 'to_chuc.sua') then
+      raise exception 'Không có quyền cho quản trị công ty nghỉ việc' using errcode = '42501';
+    end if;
+    if not exists (select 1 from public.thanh_vien where nhan_vien_id = p_nv and cong_ty_id = c
+                   and tu_ngay <= p_ngay and (den_ngay is null or den_ngay > p_ngay)) then
+      raise exception 'Người này không có vị trí đang làm ở công ty này vào ngày nghỉ';
+    end if;
+    -- vị trí sắp bắt đầu ở cùng công ty: đặt den_ngay = ngày nghỉ sẽ phạm check (den_ngay >= tu_ngay) → báo rõ (soát N1)
+    if exists (select 1 from public.thanh_vien where nhan_vien_id = p_nv and cong_ty_id = c and tu_ngay > p_ngay) then
+      raise exception 'Người này còn vị trí sắp bắt đầu ở công ty này — sửa vị trí đó trước khi cho nghỉ';
+    end if;
+    if public.thang_da_chot(c, p_ngay, greatest(p_ngay, v_hom_nay)) then
+      raise exception 'Đã chốt lương tháng của ngày nghỉ — chọn ngày sau kỳ đã chốt hoặc nhờ quản trị HST mở chốt';
+    end if;
+  end loop;
+
+  update public.thanh_vien set den_ngay = p_ngay
+  where nhan_vien_id = p_nv and cong_ty_id = any (v_ct) and tu_ngay <= p_ngay and (den_ngay is null or den_ngay > p_ngay);
+  -- hết vị trí ở mọi công ty mới là nghỉ việc (mất danh tính, toi() null)
+  if not exists (select 1 from public.thanh_vien where nhan_vien_id = p_nv and (den_ngay is null or den_ngay > p_ngay)) then
+    update public.nhan_vien set trang_thai = 'nghi_viec', ngay_nghi = p_ngay where id = p_nv;
+  end if;
 end $$;
 
 -- trigger nhật ký ngay_le (350)
