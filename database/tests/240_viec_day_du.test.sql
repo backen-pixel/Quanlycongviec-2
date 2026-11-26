@@ -285,6 +285,15 @@ do $$ begin
   perform public.luu_viec_bo(pg_temp.v('crm'), pg_temp.v('bt'), '{"ten": "Lead tuần tự", "tuan_tu": false}');
   assert (select not cho_luot and han = (now() at time zone 'Asia/Ho_Chi_Minh')::date + 3 from public.ban_ghi_viec where id = pg_temp.v('s3')), 'tắt tuần tự mở việc chờ';
   assert pg_temp.tb('nv2', 'Bạn có việc mới: Bước 3%') = 1, 'báo người làm khi mở';
+  perform public.luu_viec_bo(pg_temp.v('crm'), pg_temp.v('bt'), '{"ten": "Lead tuần tự", "tuan_tu": true}');
+end $$;
+-- xoá việc đang tới lượt → việc kế tiếp mở (không kẹt chờ)
+reset role;
+update public.ban_ghi_viec set cho_luot = true, han = null where id = pg_temp.v('s3');
+select pg_temp.la('00000000-0000-0000-0000-000000240002');
+do $$ begin
+  perform public.xoa_viec_ban_ghi(pg_temp.v('s2'));
+  assert (select not cho_luot and han is not null from public.ban_ghi_viec where id = pg_temp.v('s3')), 'xoá việc tới lượt → việc sau mở';
 end $$;
 
 rollback;

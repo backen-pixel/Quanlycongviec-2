@@ -8,7 +8,7 @@
 --      nhận thông báo giao việc (bao_giao_viec_nguoi + bao_giao_viec khi việc chờ tới lượt / tới giai đoạn) và nhắc hạn.
 --   6. Hạn tuần tự: module_viec_bo.tuan_tu. Bộ tuần tự: trong mỗi giai đoạn chỉ việc đầu tiên chưa xong có hạn; việc sau ở trạng thái
 --      cho_luot (không hạn, không báo, không vào Việc của tôi) tới khi việc trước xong → hạn = hôm nay + han_ngay của mẫu, báo người làm (mo_luot_viec).
---      Tắt tuần tự ở bộ → việc đang chờ lượt của bộ mở ngay. Mẫu không có hạn ngày thì không lưu giờ hạn.
+--      Tắt tuần tự ở bộ, hoặc xoá việc đang tới lượt → việc chờ lượt mở ngay (xoa_viec_ban_ghi gọi mo_luot_viec). Mẫu không có hạn ngày thì không lưu giờ hạn.
 --   7. thu_tu + xep_viec: kéo thả sắp xếp việc trong một nhóm (quyền sửa thẻ).
 --   8. Mục checklist có thêm nguoi_id, ghi_chu (giữ dạng jsonb {ten, xong}). 9. luu_viec_ban_ghi khoi_phuc_checklist: thêm lại mục mẫu đã xoá.
 --   11. Mẫu việc: han_gio, nguoi_cung_lam, can_minh_chung, uu_tien.
@@ -264,6 +264,17 @@ begin
     perform public.mo_luot_viec(b.id);   -- bộ tuần tự: việc kế tiếp bắt đầu tính hạn
   end if;
   return v.id;
+end $$;
+
+-- ── Xoá việc (061): xoá việc đang tới lượt của bộ tuần tự thì việc kế tiếp mở luôn (không kẹt chờ) ──
+create or replace function public.xoa_viec_ban_ghi(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_the uuid;
+begin
+  select ban_ghi_id into v_the from public.ban_ghi_viec where id = p_id;
+  if v_the is null or not public.co_quyen_ban_ghi(v_the, 'sua') then raise exception 'Không có quyền xoá việc này' using errcode = '42501'; end if;
+  delete from public.ban_ghi_viec where id = p_id;
+  perform public.mo_luot_viec(v_the);
 end $$;
 
 -- ── Danh sách việc của thẻ: thêm trường mới; việc đã được xếp tay (thu_tu) đứng theo thứ tự đã xếp ──

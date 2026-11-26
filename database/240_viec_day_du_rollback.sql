@@ -401,6 +401,14 @@ create trigger bao_giao_viec after insert or update of nguoi_lam_id, cho_giai_do
   for each row execute function public.bao_giao_viec();
 drop function public.viec_chan(uuid, uuid);
 drop function public.xep_viec(uuid, uuid[]);
+create or replace function public.xoa_viec_ban_ghi(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_the uuid;
+begin
+  select ban_ghi_id into v_the from public.ban_ghi_viec where id = p_id;
+  if v_the is null or not public.co_quyen_ban_ghi(v_the, 'sua') then raise exception 'Không có quyền xoá việc này' using errcode = '42501'; end if;
+  delete from public.ban_ghi_viec where id = p_id;
+end $$;
 drop function public.mo_luot_viec(uuid);
 drop table public.ban_ghi_viec_nguoi;   -- kéo theo trigger bao_giao_viec_nguoi
 drop function public.bao_giao_viec_nguoi();
