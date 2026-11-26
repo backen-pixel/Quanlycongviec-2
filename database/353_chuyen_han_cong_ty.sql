@@ -188,7 +188,7 @@ declare
 begin
   select c.he_sinh_thai_id into v_hst from public.cong_ty c where c.id = p_cong_ty_moi;
   -- khoá hồ sơ; người ở HST khác hoặc không tồn tại: không nói gì thêm
-  perform 1 from public.nhan_vien n where n.id = p_nv and n.he_sinh_thai_id = v_hst for update;
+  perform 1 from public.nhan_vien n where n.id = p_nv and n.he_sinh_thai_id = v_hst for no key update;   -- NO KEY UPDATE (không FOR UPDATE): tinh_ky_luong giữ ky_luong rồi chèn phiếu cần KEY SHARE trên nhan_vien; FOR UPDATE ở đây + chờ ky_luong FOR SHARE = vòng khoá 40P01
   if v_hst is null or not found then raise exception 'Không có quyền' using errcode = '42501'; end if;
   v_admin := public.la_quan_tri_hst_cua_nv(p_nv);
   if p_nv = public.toi() and not v_admin then

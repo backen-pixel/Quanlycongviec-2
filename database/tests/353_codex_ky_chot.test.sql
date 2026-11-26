@@ -76,4 +76,15 @@ do $$ begin
             and thang = (date_trunc('month', current_date) - interval '3 months')::date) = 0,
     'kỳ trước ngày hiệu lực không bị ảnh hưởng thì không khoá';
 end $$;
+
+-- (khoá nhan_vien) prosrc đã bỏ chú thích: nhan_vien khoá NO KEY UPDATE (không FOR UPDATE: tránh vòng khoá với tinh_ky_luong), và câu FOR SHARE ky_luong
+-- đứng TRƯỚC lần kiểm da_chot đầu tiên
+do $$ declare v_src text; v_nv int; v_share int; v_chot int; begin
+  select regexp_replace(prosrc, E'--[^\n]*', '', 'g') into v_src from pg_proc where proname = 'chuyen_han_cong_ty' and pronamespace = 'public'::regnamespace;
+  assert v_src ~* 'from public.nhan_vien n where n.id = p_nv[^;]*for no key update;', 'nhan_vien phải khoá FOR NO KEY UPDATE';
+  assert v_src !~* 'nhan_vien[^;]*for update', 'nhan_vien không được khoá FOR UPDATE';
+  v_share := position('for share' in lower(v_src));
+  v_chot := position('da_chot' in lower(v_src));
+  assert v_share > 0 and v_chot > 0 and v_share < v_chot, 'for share trên ky_luong phải đứng trước lần kiểm da_chot đầu tiên';
+end $$;
 rollback;
