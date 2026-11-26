@@ -33,7 +33,7 @@ const congNgay = (thoiDiem, n) => { const x = new Date(thoiDiem); x.setDate(x.ge
 function ChipHan({ nhan, ngay, dem, title }) {
   const n = dem ? conNgay(ngay) : null;
   return (
-    <span title={title} className={clsx('so flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-semibold',
+    <span title={title} className={clsx('so flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-semibold',   // không shrink-0: màn rất hẹp thì chữ xuống dòng, không tràn ngang
       n < 0 ? 'bg-rose-50 text-rose-700' : n === 0 ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600')}>
       <AlarmClock className="size-4" aria-hidden />{nhan}: {ngayVN(ngay)}{dem && ` · ${demNguoc(ngay)}`}</span>
   );
@@ -170,7 +170,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const [suaTt, setSuaTt] = useState(false);  // mục Thông tin: false = xem dạng chữ
   const [hoiMoLai, setHoiMoLai] = useState(false);
   const [khach, setKhach] = useState(null);   // khách của thẻ (KhoiKhach báo lên) và số tin nhắn (KhoiHoiThoai báo lên) → có hiện tab Hội thoại không
-  const [soTin, setSoTin] = useState(0);
+  const [soTin, setSoTin] = useState(null);   // null = chưa tải xong → cứ hiện tab (Marketing: Hội thoại là tab mặc định, không để nhảy từ Bình luận sang; lỗi tải cũng còn thấy)
   const [hoiLyDo, hopLyDo] = useHoiLyDo(module.id);
   const [lanCt, setLanCt] = useState(0);   // tăng khi khối Hành trình ghi / xoá phát sinh → khối Chứng từ tải lại (phát sinh có phí sinh hoá đơn)
   const tai = useCallback(() => api.get(`/ban-ghi/${id}`).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e))), [id]);
@@ -193,7 +193,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
     const cu = module.buoc.find((g) => g.id === d?.buoc_id);
     if (b.loai === 'huy') { ly = await hoiLyDo(`Lý do chuyển sang "${b.ten}"`); if (!ly) return; }
     // trả thẻ về pipeline trước (Deal → Lead): bắt ghi lý do — hiện ở dòng thời gian cạnh lần chuyển
-    else if (b.nhom && cu?.nhom && viTriPl(b) < viTriPl(cu)) { ly = await hoiLyDo(`Lý do trả thẻ về ${TEN_PIPELINE[b.nhom]} (giai đoạn "${b.ten}")`); if (!ly) return; }
+    else if (b.nhom && cu?.nhom && viTriPl(b) < viTriPl(cu)) { ly = await hoiLyDo(`Lý do trả thẻ về ${TEN_PIPELINE[b.nhom]} (giai đoạn "${b.ten}")`, true); if (!ly) return; }
     else if (b.thu_tu < cu?.thu_tu && !window.confirm(`Đưa thẻ lùi về giai đoạn "${b.ten}"?`)) return;
     goi(() => api.post(`/ban-ghi/${id}/chuyen-buoc`, { buoc_id: b.id, ly_do: ly }));
   };
@@ -214,7 +214,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const coChungTu = !!module.chuc_nang?.chung_tu && !!q.xem_tien;
   const soBl = d?.dong_thoi_gian.filter((x) => x.loai === 'binh_luan').length;
   // tab Hội thoại chỉ hiện khi khách của thẻ đã nối kênh hoặc thẻ đã có tin nhắn (panel vẫn gắn ẩn để đếm tin)
-  const coHoiThoai = !!module.chuc_nang?.hoi_thoai && (khach?.kenh?.length > 0 || soTin > 0);
+  const coHoiThoai = !!module.chuc_nang?.hoi_thoai && (khach?.kenh?.length > 0 || soTin !== 0);
   const dsTab = [['thong_tin', 'Thông tin', Info, 'lg:hidden'],
     (module.chuc_nang?.viec || module.chuc_nang?.tep) && ['viec', 'Việc & tệp', ListChecks],
     coChungTu && ['ban_hang', 'Bán hàng', Receipt],
