@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import ChuongThongBao from '../components/ChuongThongBao';
 import clsx from 'clsx';
 import {
-  BookUser, Building2, Check, ChevronDown, ChevronsUpDown, CircleHelp, KeyRound, LayoutGrid, LogOut, Menu, PlugZap, Search, X,
+  BookUser, Building2, Check, ChevronDown, ChevronsUpDown, CircleHelp, KeyRound, LayoutGrid, LogOut, Menu, PanelLeftClose, PanelLeftOpen, PlugZap, Search, X,
 } from 'lucide-react';
 import api from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -139,11 +139,11 @@ function OTim() {
   );
 }
 
-function Logo({ toi }) {
+function Logo({ toi, gon }) {
   return (
-    <Link to="/dashboard" className="flex items-center gap-3">
-      <span className="flex size-10 items-center justify-center rounded-xl bg-gradient-to-br from-accent-600 to-cham-500 text-white shadow-[0_8px_18px_-8px_rgba(99,102,241,.9)]"><LayoutGrid className="size-5" aria-hidden /></span>
-      <span className="leading-4">
+    <Link to="/dashboard" className="flex items-center gap-3" aria-label={gon ? 'QLCV2 — trang chủ' : undefined}>
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent-600 to-cham-500 text-white shadow-[0_8px_18px_-8px_rgba(99,102,241,.9)]"><LayoutGrid className="size-5" aria-hidden /></span>
+      <span className={clsx('leading-4', gon && 'sr-only')}>
         <span className={clsx('block text-[17px] font-bold tracking-[-0.02em]', toi && 'text-white')}>QLCV2</span>
         <span className={clsx('block text-[10px] font-semibold uppercase tracking-[0.14em]', toi ? 'text-slate-400' : 'text-slate-500')}>Enterprise core</span>
       </span>
@@ -164,21 +164,21 @@ function IconPhanHe({ ph, co = 'size-8' }) {
 }
 
 /** Nút chuyển phân hệ ở đầu thanh bên. */
-function ChuyenPhanHe({ ds, hienTai, dong }) {
+function ChuyenPhanHe({ ds, hienTai, dong, gon }) {
   const [mo, setMo] = useState(false);
   const ref = useDong(mo, setMo);
   const muc = 'flex items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] font-medium text-slate-300 hover:bg-white/5 hover:text-white';
   return (
     <div ref={ref} className="relative mx-3 mt-4">
-      <button onClick={() => setMo(!mo)} aria-expanded={mo} aria-haspopup="menu"
-        className="flex w-full items-center gap-3 rounded-xl bg-white/5 px-3 py-2.5 text-left ring-1 ring-white/10 transition hover:bg-white/10">
+      <button onClick={() => setMo(!mo)} aria-expanded={mo} aria-haspopup="menu" title={gon ? `Phân hệ: ${hienTai?.ten || 'Trang chủ'}` : undefined}
+        className={clsx('flex w-full items-center gap-3 rounded-xl bg-white/5 py-2.5 text-left ring-1 ring-white/10 transition hover:bg-white/10', gon ? 'justify-center px-0' : 'px-3')}>
         <IconPhanHe ph={hienTai} />
-        <span className="min-w-0 flex-1"><span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Phân hệ</span>
+        <span className={clsx('min-w-0 flex-1', gon && 'sr-only')}><span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Phân hệ</span>
           <span className="block truncate text-[14px] font-semibold text-white">{hienTai?.ten || 'Trang chủ'}</span></span>
-        <ChevronsUpDown className="size-4 text-slate-400" aria-hidden />
+        {!gon && <ChevronsUpDown className="size-4 text-slate-400" aria-hidden />}
       </button>
       {mo && (
-        <div role="menu" className="absolute inset-x-0 top-full z-30 mt-1.5 space-y-0.5 rounded-xl bg-navy-950 p-1.5 shadow-2xl ring-1 ring-white/10">
+        <div role="menu" className={clsx('absolute top-full z-30 mt-1.5 space-y-0.5 rounded-xl bg-navy-950 p-1.5 shadow-2xl ring-1 ring-white/10', gon ? 'left-0 w-64' : 'inset-x-0')}>
           <Link role="menuitem" to="/dashboard" onClick={() => { setMo(false); dong?.(); }} className={muc}><IconPhanHe co="size-7" />Trang chủ · App Hub</Link>
           {ds.map((ph) => (
             <Link role="menuitem" key={ph.ma} to={ph.vao} onClick={() => { setMo(false); dong?.(); }} className={clsx(muc, ph.ma === hienTai?.ma && 'bg-white/10 text-white')}>
@@ -190,53 +190,63 @@ function ChuyenPhanHe({ ds, hienTai, dong }) {
   );
 }
 
-function ThanhBen({ dong }) {
+/** Menu trái. gon = thu gọn (chỉ biểu tượng, tên hiện khi rê chuột); doiGon có thì hiện nút Ẩn / Hiện menu (máy tính). */
+function ThanhBen({ dong, gon, doiGon }) {
   const { dangXuat, congTy, toi } = useAuth();
   const { ds, hienTai } = usePhanHe();
   const dangChon = useDangChon();
-  const muc = 'flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] font-medium transition-colors';
+  const muc = clsx('flex items-center gap-3 rounded-lg py-2.5 text-[13.5px] font-medium transition-colors', gon ? 'justify-center px-0' : 'px-3');
   const sang = 'bg-gradient-to-r from-accent-600 to-cham-500 text-white shadow-[0_8px_20px_-10px_rgba(99,102,241,.9)]';
   const ve = (m) => {
     const Icon = m.icon;
     if (m.sapCo) return (
-      <span key={m.nhan} className={clsx(muc, 'cursor-not-allowed text-slate-500')} title="Chức năng chưa có">
-        <Icon className="size-[18px] shrink-0" aria-hidden /><span className="truncate">{m.nhan}</span><span className="ml-auto shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-slate-400">Sắp có</span>
+      <span key={m.nhan} className={clsx(muc, 'cursor-not-allowed text-slate-500')} title={gon ? `${m.nhan} — chưa có` : 'Chức năng chưa có'}>
+        <Icon className="size-[18px] shrink-0" aria-hidden /><span className={clsx('truncate', gon && 'sr-only')}>{m.nhan}</span>{!gon && <span className="ml-auto shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-slate-400">Sắp có</span>}
       </span>);
     if (m.dangXuat) return (
-      <button key={m.nhan} onClick={dangXuat} className={clsx(muc, 'text-left hover:bg-white/5 hover:text-white')}><Icon className="size-[18px]" aria-hidden /> {m.nhan}</button>);
+      <button key={m.nhan} onClick={dangXuat} title={gon ? m.nhan : undefined} className={clsx(muc, 'text-left hover:bg-white/5 hover:text-white')}><Icon className="size-[18px] shrink-0" aria-hidden /><span className={clsx(gon && 'sr-only')}>{m.nhan}</span></button>);
     return (
-      <NavLink key={m.to} to={m.to} end={m.end} onClick={dong} className={({ isActive }) => clsx(muc, dangChon(m, isActive) ? sang : 'hover:bg-white/5 hover:text-white')}>
-        <Icon className="size-[18px]" aria-hidden /> {m.nhan}
+      <NavLink key={m.to} to={m.to} end={m.end} onClick={dong} title={gon ? m.nhan : undefined} className={({ isActive }) => clsx(muc, dangChon(m, isActive) ? sang : 'hover:bg-white/5 hover:text-white')}>
+        <Icon className="size-[18px] shrink-0" aria-hidden /><span className={clsx('truncate', gon && 'sr-only')}>{m.nhan}</span>
       </NavLink>);
   };
   return (
     <nav className="flex h-full flex-col bg-gradient-to-b from-navy-900 to-navy-950 text-slate-300" aria-label="Menu chính">
-      <div className="px-5 pb-1 pt-5"><Logo toi /></div>
-      <ChuyenPhanHe ds={ds} hienTai={hienTai} dong={dong} />
-      <div className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
+      <div className={clsx('flex items-center gap-2 pb-1 pt-5', gon ? 'flex-col px-3' : 'px-5')}>
+        <div className="min-w-0 flex-1"><Logo toi gon={gon} /></div>
+        {doiGon && (
+          <button onClick={doiGon} className="rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white"
+            aria-label={gon ? 'Hiện menu' : 'Ẩn menu'} title={gon ? 'Hiện menu đầy đủ' : 'Ẩn menu (chỉ giữ biểu tượng)'}>
+            {gon ? <PanelLeftOpen className="size-5" aria-hidden /> : <PanelLeftClose className="size-5" aria-hidden />}</button>)}
+      </div>
+      <ChuyenPhanHe ds={ds} hienTai={hienTai} dong={dong} gon={gon} />
+      <div className={clsx('thanh-cuon-toi flex-1 overflow-y-auto overscroll-contain py-5', gon ? 'space-y-4 px-2' : 'space-y-6 px-3')}>
         {hienTai ? hienTai.nhom.map((n) => (
           <div key={n.ten}>
-            <div className="mb-2 px-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500">{n.ten}</div>
+            {gon ? <div className="mx-3 mb-2 border-t border-white/10" role="separator" aria-label={n.ten} />
+              : <div className="mb-2 px-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500">{n.ten}</div>}
             <div className="flex flex-col gap-1">{n.muc.map(ve)}</div>
           </div>
         )) : (
           <div>
             <div className="flex flex-col gap-1">{ve({ to: '/dashboard', nhan: 'App Hub & Tổng quan', icon: LayoutGrid, end: true })}</div>
-            <div className="mb-2 mt-6 px-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500">Phân hệ</div>
+            {gon ? <div className="mx-3 my-4 border-t border-white/10" role="separator" aria-label="Phân hệ" />
+              : <div className="mb-2 mt-6 px-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500">Phân hệ</div>}
             <div className="flex flex-col gap-1">
               {ds.map((ph) => (
-                <Link key={ph.ma} to={ph.vao} onClick={dong} className={clsx(muc, 'hover:bg-white/5 hover:text-white')}>
-                  <IconPhanHe ph={ph} co="size-6" /><span className="min-w-0 flex-1 truncate">{ph.ten}</span>
+                <Link key={ph.ma} to={ph.vao} onClick={dong} title={gon ? ph.ten : undefined} className={clsx(muc, 'hover:bg-white/5 hover:text-white')}>
+                  <IconPhanHe ph={ph} co="size-6" /><span className={clsx('min-w-0 flex-1 truncate', gon && 'sr-only')}>{ph.ten}</span>
                 </Link>))}
               {SAP_CO.map((p) => ve({ nhan: p.ten, icon: p.icon, sapCo: true }))}
             </div>
           </div>
         )}
       </div>
+      {gon ? <div className="m-3 flex justify-center py-2" title={`QLCV2 v0.5 · ${congTy?.he_sinh_thai?.ten || ''}`}><span className="size-2 rounded-full bg-emerald-400 shadow-[0_0_0_3px_rgba(52,211,153,.2)]" aria-hidden /></div> : (
       <div className="m-3 rounded-xl bg-white/5 p-3 text-xs ring-1 ring-white/10">
         <div className="flex items-center gap-1.5 font-semibold text-white"><span className="size-2 rounded-full bg-emerald-400 shadow-[0_0_0_3px_rgba(52,211,153,.2)]" aria-hidden />QLCV2 v0.5</div>
         <div className="mt-1 truncate text-slate-400">{congTy?.he_sinh_thai?.ten}</div>
-      </div>
+      </div>)}
     </nav>
   );
 }
@@ -388,8 +398,11 @@ function ThanhDay({ moMenu }) {
   );
 }
 
+const KHOA_GON = 'menu-trai-thu-gon';
 export default function AppLayout() {
   const [moMenu, setMoMenu] = useState(false);
+  const [gon, setGon] = useState(() => { try { return localStorage.getItem(KHOA_GON) === '1'; } catch { return false; } });
+  const doiGon = () => setGon((x) => { try { localStorage.setItem(KHOA_GON, x ? '0' : '1'); } catch { /* trình duyệt chặn lưu: chỉ giữ trong phiên */ } return !x; });
   const [moThem, setMoThem] = useState(false);
   const { congTy } = useAuth();
   const { online, ms } = useSucKhoe();
@@ -403,7 +416,7 @@ export default function AppLayout() {
   return (
     <ChatProvider>
     <div className="flex h-full">
-      <aside className="hidden w-[264px] shrink-0 print:!hidden lg:block"><ThanhBen /></aside>
+      <aside className={clsx('hidden shrink-0 transition-[width] duration-200 print:!hidden lg:block', gon ? 'w-[76px]' : 'w-[264px]')}><ThanhBen gon={gon} doiGon={doiGon} /></aside>
       {moMenu && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="hien-mo absolute inset-0 bg-navy-900/50 backdrop-blur-[4px]" onClick={() => setMoMenu(false)} />
