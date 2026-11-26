@@ -126,6 +126,9 @@
     { "ma": "lich_su_kien", "viec": "Xem lịch sự kiện / lịch lắp đặt theo tháng", "tu_khoa": ["sự kiện", "lịch lắp đặt", "lịch sự kiện", "lịch hẹn", "xem lịch tháng"],
       "duong_dan": "/modules/su_kien", "menu": "App Hub → Sự kiện – Lịch lắp đặt → kiểu xem Lịch", "quyen": "su_kien.xem",
       "buoc": ["Mở module Sự kiện – Lịch lắp đặt", "Chọn kiểu xem Lịch: thẻ xếp theo hạn chót (ngày sự kiện)", "Tạo sự kiện: đặt hạn chót là ngày diễn ra, thêm người tham gia, giờ / địa điểm / loại ở phần trường"] },
+    { "ma": "tao_lich_hen", "viec": "Tạo lịch hẹn / sự kiện (khảo sát, lắp đặt, gặp khách) ngay từ thẻ deal", "tu_khoa": ["tạo lịch hẹn", "đặt lịch hẹn", "hẹn khách", "lịch khảo sát", "tạo sự kiện", "lịch hẹn từ deal"],
+      "duong_dan": "/modules/crm", "menu": "App Hub → CRM → mở thẻ → tab Quy trình → khối Lịch hẹn", "quyen": "su_kien.tao",
+      "buoc": ["Mở thẻ trong CRM, sang tab Quy trình, khối Lịch hẹn → Tạo lịch hẹn", "Tiêu đề (gợi ý sẵn tên thẻ – tên khách), ngày, loại sự kiện, giờ, địa điểm (gợi ý sẵn địa chỉ khách), người phụ trách → Tạo lịch hẹn", "Lịch hẹn là một thẻ ở module Sự kiện – Lịch lắp đặt, nối với thẻ này; người phụ trách được thông báo; bấm vào dòng để mở", "Nhân viên mặc định chỉ tạo lịch hẹn cho chính mình; giao cho người khác cần quyền tạo sự kiện ở phạm vi rộng hơn"] },
     { "ma": "ke_hoach_phong_ban", "viec": "Lập kế hoạch tuần của phòng ban, theo dõi tiến độ", "tu_khoa": ["kế hoạch phòng ban", "kế hoạch tuần", "kế hoạch", "tiến độ kế hoạch"],
       "duong_dan": "/modules/ke_hoach", "menu": "App Hub → Kế hoạch phòng ban", "quyen": "ke_hoach.tao",
       "buoc": ["Mở module Kế hoạch phòng ban, bấm Tạo: mỗi thẻ là một việc kế hoạch", "Chọn phòng ban, người thực hiện, hạn (ngày kết thúc); điền Tuần (thứ Hai), ngày bắt đầu, KPI, tiến độ %", "Lọc theo phòng ban / kỳ ở Danh sách; xem theo tháng ở kiểu xem Lịch; kéo thẻ Kế hoạch → Đang làm → Hoàn thành"] }
