@@ -514,7 +514,6 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
             onMo={(vid) => { setKieu('giai_doan'); setMoViec((x) => ({ ...x, [vid]: true })); }} />
         ) : (
           <div className="space-y-2">
-            {coXep && nhom.some((n) => n.ds.length > 1) && <p className="text-xs text-slate-500">Kéo biểu tượng ⠿ để xếp lại việc trong một giai đoạn, hoặc mở việc và bấm Lên / Xuống.</p>}
             {nhom.map((n) => {
               const con = n.ds.filter((v) => !v.xong);
               const khoa = `${kieu}:${n.khoa}`;

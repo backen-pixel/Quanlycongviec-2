@@ -81,7 +81,7 @@ function ThanhTienTrinh({ buoc, hienTai, duoc, chuyen, vao }) {
             <button type="button" disabled={!duoc || dang} onClick={() => chuyen(b)} aria-current={dang ? 'step' : undefined}
               title={vao[b.id] ? `${b.ten} — vào ${luc(vao[b.id])}` : b.ten}
               style={{ animationDelay: `${i * 90}ms` }}
-              className={clsx('nay relative flex size-10 shrink-0 items-center justify-center rounded-full text-[13px] font-bold transition duration-200 enabled:hover:scale-110 enabled:active:scale-95 disabled:cursor-default',
+              className={clsx('nay relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full text-[13px] font-bold transition duration-200 enabled:hover:scale-110 enabled:active:scale-95 disabled:cursor-default',
                 dang && 'nhip',
                 dang ? (b.loai === 'thang' ? 'bg-emerald-600 text-white [--vong:#d1fae5]' : 'bg-accent-600 text-white')
                   : xong ? 'bg-emerald-500 text-white enabled:hover:bg-emerald-600'
