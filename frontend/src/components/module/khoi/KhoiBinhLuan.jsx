@@ -151,9 +151,9 @@ function DongThoiGian({ ds, re, link, sua, datSua, luuSua, hoiXoa, dang, tl }) {
               {x.loai === 'gia_tri' && <p>Cập nhật giá trị tiền</p>}
               {x.loai === 'nguoi' && <p>Cập nhật người tham gia</p>}
               {tl && x.loai === 'binh_luan' && !dangSua && <TuongTac x={x} tl={tl} cap2={cap2} />}
-              {tl?.daXem?.binh_luan_id === x.id && tl.daXem.nguoi.length > 0 && (
+              {x.id && tl?.daXem?.binh_luan_id === x.id && tl.daXem.nguoi.length > 0 && (
                 <p className="mt-1 flex items-center gap-1 text-xs text-slate-500"><Eye className="size-3.5 shrink-0" aria-hidden />Đã xem: {tl.daXem.nguoi.join(', ')}</p>)}
-              {tl?.traLoi?.id === x.id && (
+              {x.id && tl?.traLoi?.id === x.id && (
                 <form onSubmit={tl.guiTraLoi} className="mt-2 space-y-2">
                   <textarea autoFocus rows={2} value={tl.traLoi.noi_dung} maxLength={5000} onChange={(e) => tl.datTraLoi({ ...tl.traLoi, noi_dung: e.target.value })}
                     onKeyDown={(e) => {
