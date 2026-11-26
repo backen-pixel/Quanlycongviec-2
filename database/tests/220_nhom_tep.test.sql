@@ -29,11 +29,12 @@ create function pg_temp.v(k text) returns uuid language sql as $$ select v from 
 grant execute on function pg_temp.v(text) to authenticated;
 insert into t select 'crm', id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-000000220a01' and ma = 'crm';
 
-do $$ begin
+-- 240 thêm tham số việc (p_viec) → kiểm chữ ký đang có
+do $$ declare f oid := coalesce(to_regprocedure('public.them_tep_ban_ghi(uuid, text, text, text, text, uuid)'), to_regprocedure('public.them_tep_ban_ghi(uuid, text, text, text, text)')); begin
   assert to_regprocedure('public.them_tep_ban_ghi(uuid, text, text, text)') is null, 'bản 4 tham số đã bỏ';
-  assert not has_function_privilege('anon', 'public.them_tep_ban_ghi(uuid, text, text, text, text)', 'execute')
+  assert not has_function_privilege('anon', f, 'execute')
      and not has_function_privilege('anon', 'public.sua_tep_ban_ghi(uuid, jsonb)', 'execute'), 'anon không gọi được';
-  assert has_function_privilege('authenticated', 'public.them_tep_ban_ghi(uuid, text, text, text, text)', 'execute')
+  assert has_function_privilege('authenticated', f, 'execute')
      and has_function_privilege('authenticated', 'public.sua_tep_ban_ghi(uuid, jsonb)', 'execute'), 'authenticated gọi được';
 end $$;
 

@@ -84,3 +84,17 @@ test('PUT /ly-do gọi luu_module_ly_do; tên trống, khoá lạ → 400', asyn
   assert.strictEqual((await gui('PUT', '/c/ly-do', { module_id: MD, ds: [{ ten: 'x', la: 1 }] })).status, 400);
   assert.strictEqual(goi.length, 1);
 });
+
+// 240: trường mới của mẫu và cờ tuần tự của bộ
+test('mẫu: giờ hạn, người cùng làm, minh chứng, ưu tiên; bộ: tuần tự', async (t) => {
+  const { goi, gui } = mo(t);
+  const mau = { module_id: MD, ma_chuan: 'b2', tieu_de: 'Gọi', han_gio: '08:30', nguoi_cung_lam: [NV], can_minh_chung: true, uu_tien: 'cao' };
+  assert.strictEqual((await gui('POST', '/c/viec-mau', mau)).status, 201);
+  assert.deepStrictEqual(goi.at(-1)[1].p_du_lieu, { ma_chuan: 'b2', tieu_de: 'Gọi', han_gio: '08:30', nguoi_cung_lam: [NV], can_minh_chung: true, uu_tien: 'cao' });
+  for (const sai of [{ han_gio: '8h' }, { nguoi_cung_lam: ['x'] }, { uu_tien: 'gap' }]) {
+    assert.strictEqual((await gui('POST', '/c/viec-mau', { ...mau, ...sai })).status, 400, JSON.stringify(sai));
+  }
+  assert.strictEqual((await gui('PUT', `/c/viec-bo/${ID}`, { module_id: MD, ten: 'Bộ', tuan_tu: true })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['luu_viec_bo', { p_module: MD, p_id: ID, p_du_lieu: { ten: 'Bộ', tuan_tu: true } }]);
+  assert.strictEqual((await gui('PUT', `/c/viec-bo/${ID}`, { module_id: MD, ten: 'Bộ', tuan_tu: 'co' })).status, 400);
+});

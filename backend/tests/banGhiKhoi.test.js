@@ -32,7 +32,11 @@ test('Tệp: liệt kê, ghi, xoá kèm đối tượng kho; id sai → 404', as
   assert.strictEqual((await gui(`/${ID}/tep`)).status, 200);
   assert.deepStrictEqual(goi.at(-1), ['ds_tep_ban_ghi', { p_ban_ghi: ID }]);
   assert.strictEqual((await gui(`/${ID}/tep`, 'POST', { duong: `${ID}/x/a.pdf`, ten: ' a.pdf ' })).status, 201);
-  assert.deepStrictEqual(goi.at(-1), ['them_tep_ban_ghi', { p_ban_ghi: ID, p_duong: `${ID}/x/a.pdf`, p_ten: 'a.pdf', p_ghi_chu: null, p_nhom: null }]);
+  assert.deepStrictEqual(goi.at(-1), ['them_tep_ban_ghi', { p_ban_ghi: ID, p_duong: `${ID}/x/a.pdf`, p_ten: 'a.pdf', p_ghi_chu: null, p_nhom: null, p_viec: null }]);
+  // 240: tệp gắn việc
+  assert.strictEqual((await gui(`/${ID}/tep`, 'POST', { duong: `${ID}/x/a.pdf`, ten: 'a.pdf', viec_id: VIEC })).status, 201);
+  assert.strictEqual(goi.at(-1)[1].p_viec, VIEC);
+  assert.strictEqual((await gui(`/${ID}/tep`, 'POST', { duong: 'x', ten: 'a', viec_id: 'x' })).status, 400);
   assert.strictEqual((await gui(`/${ID}/tep`, 'POST', { duong: 'x', ten: 'a', la: 1 })).status, 400);
   // 220: nhóm tệp
   assert.strictEqual((await gui(`/${ID}/tep`, 'POST', { duong: `${ID}/x/a.pdf`, ten: 'a.pdf', nhom: 'hop_dong' })).status, 201);
@@ -65,4 +69,23 @@ test('Việc: thêm cần tên, sửa từng phần, checklist hợp lệ, xoá'
   assert.strictEqual((await gui(`/${ID}/viec/${VIEC}`, 'PATCH', { checklist: [{ ten: '', xong: false }] })).status, 400);
   assert.strictEqual((await gui(`/${ID}/viec/${VIEC}`, 'DELETE')).status, 200);
   assert.deepStrictEqual(goi.at(-1), ['xoa_viec_ban_ghi', { p_id: VIEC }]);
+});
+
+test('Việc 240: giờ hạn, giám sát, minh chứng, người cùng làm, checklist chi tiết, việc chặn, xếp thứ tự', async (t) => {
+  const { goi, gui } = await mo(t);
+  const body = { han_gio: '17:30', giam_sat_id: ID, can_minh_chung: true, ket_qua: 'Đã đo', danh_gia: 'du', nguoi_cung: [ID],
+    khoi_phuc_checklist: true, checklist: [{ ten: 'Đo', xong: false, nguoi_id: ID, ghi_chu: 'gọi trước' }] };
+  assert.strictEqual((await gui(`/${ID}/viec/${VIEC}`, 'PATCH', body)).status, 200);
+  assert.deepStrictEqual(goi.at(-1)[1].p_du_lieu, body);
+  for (const sai of [{ han_gio: '25:00' }, { han_gio: '9:00' }, { danh_gia: 'tot' }, { nguoi_cung: ['x'] }, { khoi_phuc_checklist: false },
+    { checklist: [{ ten: 'a', xong: false, nguoi_id: 'x' }] }, { giam_sat_id: 'x' }]) {
+    assert.strictEqual((await gui(`/${ID}/viec/${VIEC}`, 'PATCH', sai)).status, 400, JSON.stringify(sai));
+  }
+  assert.strictEqual((await gui(`/${ID}/viec-chan?buoc_id=${VIEC}`)).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['viec_chan', { p_ban_ghi: ID, p_buoc: VIEC }]);
+  assert.strictEqual((await gui(`/${ID}/viec-chan`)).status, 400);
+  assert.strictEqual((await gui(`/${ID}/viec-thu-tu`, 'PUT', { ids: [VIEC, ID] })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['xep_viec', { p_ban_ghi: ID, p_ids: [VIEC, ID] }]);
+  assert.strictEqual((await gui(`/${ID}/viec-thu-tu`, 'PUT', { ids: [] })).status, 400);
+  assert.strictEqual((await gui(`/${ID}/viec-thu-tu`, 'PUT', { ids: ['x'] })).status, 400);
 });
