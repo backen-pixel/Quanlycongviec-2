@@ -38,6 +38,7 @@ const Dong = z.object({
   he_so: z.number().positive('Hệ số phải lớn hơn 0').max(1e6).optional(),
   tang: z.boolean().optional(),
   thanh_tien_khoa: Tien.nullish(),
+  gia_von: Tien.nullish(),   // 258: giá vốn / đơn vị — không gửi = lấy của hàng hoá
 }).strict().refine((d) => d.hang_hoa_id || d.ten, 'Mỗi dòng cần chọn hàng hoặc nhập tên');
 
 router.get('/ban-ghi/:id/dong', (req, res) => (sai(req) ? khong(res) : goi(res, 'ds_dong_ban_ghi', { p_ban_ghi: req.params.id })));

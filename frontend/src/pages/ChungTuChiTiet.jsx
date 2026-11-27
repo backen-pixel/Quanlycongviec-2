@@ -12,7 +12,7 @@ import api, { loiCua } from '../lib/api';
 import { homNay, ngayVN, tienVN } from '../lib/dinhDang';
 import { BaoLoi, HopThoai } from '../components/HuyHieu';
 import ONgay from '../components/ONgay';
-import { DongHang, HINH_THUC, HopChungTu, khoiNhom, tinhDong, TT, TT_THEO_LOAI, TrangThai } from '../components/module/khoi/KhoiChungTu';
+import { DongHang, HINH_THUC, HopChungTu, khoiNhom, LaiGop, tinhDong, tinhVon, TT, TT_THEO_LOAI, TrangThai } from '../components/module/khoi/KhoiChungTu';
 import { tienBangChu } from '../lib/tienChu';
 
 const TEN_IN = { bao_gia: 'BÁO GIÁ', don_hang: 'ĐƠN HÀNG', hoa_don: 'HOÁ ĐƠN BÁN HÀNG' };
@@ -41,7 +41,7 @@ function HopSuaChungTu({ c, dong, xong }) {
           dong: ds.map((d) => ({ hang_hoa_id: d.hang_hoa_id || null, ten: d.ten?.trim() || null, mo_ta: d.mo_ta?.trim() || null,
             don_vi: d.don_vi?.trim() || null, so_luong: soHoac(d.so_luong), don_gia: soHoac(d.don_gia), chiet_khau: soHoac(d.chiet_khau) || 0,
             thue: soHoac(d.thue) || 0, nhom: d.nhom?.trim() || null, quy_cach: d.quy_cach?.trim() || null, he_so: soHoac(d.he_so) || 1,
-            tang: !!d.tang, thanh_tien_khoa: soHoac(d.thanh_tien_khoa) })) });
+            tang: !!d.tang, thanh_tien_khoa: soHoac(d.thanh_tien_khoa), gia_von: soHoac(d.gia_von) })) });
       }
       await api.put(`/chung-tu/${c.id}`, body);
       xong();
@@ -257,6 +257,12 @@ export default function ChungTuChiTiet() {
         </footer>
         {c.loai === 'hoa_don' && <p className="mt-6 text-center text-[11px] text-slate-400">Chứng từ nội bộ — không thay hoá đơn điện tử theo quy định thuế.</p>}
       </article>
+      {/* 258: giá vốn / lãi gộp — chỉ trên màn hình, không in */}
+      {c.dong.some((d) => d.gia_von != null) && (
+        <section className="mx-auto mt-4 max-w-4xl print:hidden" aria-label="Giá vốn và lãi gộp">
+          <h2 className="mb-2 text-[13px] font-semibold text-amber-900">Giá vốn & lãi gộp <span className="font-normal text-slate-500">(không in)</span></h2>
+          <LaiGop v={tinhVon(c.dong)} ckTong={Number(c.tien_chiet_khau) || 0} />
+        </section>)}
 
       {c.loai === 'hoa_don' && <ThuTien c={c} xong={tai} />}
     </div>

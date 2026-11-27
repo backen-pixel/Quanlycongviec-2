@@ -122,7 +122,8 @@ export default function HangHoa() {
                           {h.mo_ta && <span className="mt-0.5 line-clamp-2 block max-w-[28rem] text-xs text-slate-500">{h.mo_ta}</span>}</td>
                         <td className="px-4 py-3">{h.nhom?.ten || '—'}</td>
                         <td className="px-4 py-3">{h.don_vi}</td>
-                        <td className={`so whitespace-nowrap px-4 py-3 text-right font-semibold ${h.dang_dung ? 'text-emerald-700' : ''}`}>{tienVN(h.gia_ban)}</td>
+                        <td className={`so whitespace-nowrap px-4 py-3 text-right font-semibold ${h.dang_dung ? 'text-emerald-700' : ''}`}>{tienVN(h.gia_ban)}
+                          {h.gia_von != null && <span className="block text-[11.5px] font-normal text-slate-500" title="Giá vốn">Vốn {tienVN(h.gia_von)}</span>}</td>
                         <td className="px-4 py-3"><Nhan mau={h.cong_ty_id ? 'lam' : 'xam'}>{h.cong_ty_id ? 'Riêng' : 'Chung'}</Nhan></td>
                         <td className="px-4 py-3"><Nhan mau={h.dang_dung ? 'xanh' : 'xam'}>{h.dang_dung ? 'Đang dùng' : 'Ngừng'}</Nhan></td>
                         <td className="px-2 py-1">{duocSua && (
@@ -162,7 +163,7 @@ function ChonPhamVi({ value, onChange, ghiChung, congTy }) {
 function SuaHang({ hang, hst, congTy, ghiChung, dsNhom, ds, dong, xong }) {
   const moi = !hang.id;
   const [f, setF] = useState({ ma: hang.ma || '', ten: hang.ten || '', nhom: hang.nhom?.ten || '', don_vi: hang.don_vi || 'cái',
-    gia_ban: hang.gia_ban ?? '', mo_ta: hang.mo_ta || '', dang_dung: hang.dang_dung ?? true, thue: hang.thue ?? 0, quy_cach: hang.quy_cach || '' });
+    gia_ban: hang.gia_ban ?? '', mo_ta: hang.mo_ta || '', dang_dung: hang.dang_dung ?? true, thue: hang.thue ?? 0, quy_cach: hang.quy_cach || '', gia_von: hang.gia_von ?? '' });
   const [phamVi, setPhamVi] = useState(moi ? 'rieng' : hang.cong_ty_id ? 'rieng' : 'chung');
   const [loi, setLoi] = useState('');
   const [dangGui, setDangGui] = useState(false);
@@ -174,7 +175,7 @@ function SuaHang({ hang, hst, congTy, ghiChung, dsNhom, ds, dong, xong }) {
     // Thêm: RPC nhập theo mã sẽ ghi đè hàng cũ cùng mã — chặn ở đây, ghi đè chỉ dành cho nhập file
     if (moi && ds?.some((h) => h.cong_ty_id === ctId && h.ma.toLowerCase() === f.ma.trim().toLowerCase())) return setLoi(`Mã ${f.ma.trim()} đã có trong phạm vi này. Sửa hàng đó thay vì thêm mới.`);
     setDangGui(true); setLoi('');
-    const dongHang = { ...f, gia_ban: f.gia_ban === '' ? 0 : Number(f.gia_ban), thue: Number(f.thue) || 0, ...(moi ? {} : { id: hang.id }) };
+    const dongHang = { ...f, gia_ban: f.gia_ban === '' ? 0 : Number(f.gia_ban), thue: Number(f.thue) || 0, gia_von: f.gia_von === '' ? null : Number(f.gia_von), ...(moi ? {} : { id: hang.id }) };
     try {
       await api.put('/hang-hoa', { he_sinh_thai_id: hst, cong_ty_id: ctId, ds: [dongHang] });
       xong();
@@ -201,9 +202,12 @@ function SuaHang({ hang, hst, congTy, ghiChung, dsNhom, ds, dong, xong }) {
             <input type="number" min="0" step="1" value={f.gia_ban} onChange={dat('gia_ban')} className="o-nhap so text-right" /></label>
         </div>
         {/* 252: VAT mặc định + quy cách — chọn hàng vào dòng báo giá thì tự điền */}
-        <div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
+        <div className="grid gap-4 sm:grid-cols-[8rem_10rem_1fr]">
           <label className="block"><span className="nhan-truong">VAT mặc định (%)</span>
             <input type="number" min="0" max="100" step="any" value={f.thue} onChange={dat('thue')} className="o-nhap so text-right" /></label>
+          <label className="block"><span className="nhan-truong">Giá vốn (đ)</span>
+            <input type="number" min="0" step="1" value={f.gia_von} onChange={dat('gia_von')} placeholder="Không bắt buộc" className="o-nhap so text-right"
+              title="Giá vốn / đơn vị — tính lãi gộp trên dòng hàng, không in lên báo giá" /></label>
           <label className="block"><span className="nhan-truong">Quy cách / kích thước</span>
             <input value={f.quy_cach} onChange={dat('quy_cach')} maxLength={200} placeholder="Ngang 1000 × Cao 810 × Sâu 560" className="o-nhap" /></label>
         </div>
@@ -219,7 +223,7 @@ function SuaHang({ hang, hst, congTy, ghiChung, dsNhom, ds, dong, xong }) {
 // tiêu đề cột CSV chấp nhận có dấu / không dấu, cùng mẫu với file xuất
 const bo = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z]/g, '');
 const COT = { ma: 'ma', mahang: 'ma', ten: 'ten', tenhang: 'ten', tensanpham: 'ten', nhom: 'nhom', nhomhang: 'nhom', donvi: 'don_vi', dvt: 'don_vi',
-  giaban: 'gia_ban', gia: 'gia_ban', dongia: 'gia_ban', mota: 'mo_ta', dangdung: 'dang_dung',
+  giaban: 'gia_ban', gia: 'gia_ban', dongia: 'gia_ban', giavon: 'gia_von', mota: 'mo_ta', dangdung: 'dang_dung',
   vat: 'thue', thue: 'thue', thuevat: 'thue', quycach: 'quy_cach', kichthuoc: 'quy_cach' };   // 252: VAT, quy cách
 const MAU = '﻿Mã,Tên hàng,Nhóm,Đơn vị,Giá bán,VAT %,Quy cách,Mô tả,Đang dùng\r\nTB-01,Tủ bếp trên MDF,Tủ bếp,m,2500000,8,Ngang 1000 × Cao 810,Cánh MDF chống ẩm,Có\r\n';
 
@@ -238,6 +242,7 @@ export function csvThanhHang(text) {
     if (o.nhom) d.nhom = o.nhom;
     if (o.don_vi) d.don_vi = o.don_vi;
     if (o.gia_ban) d.gia_ban = Number(o.gia_ban.replace(/\D/g, '')) || 0;
+    if (o.gia_von) d.gia_von = Number(o.gia_von.replace(/\D/g, '')) || 0;   // 258
     if (o.mo_ta) d.mo_ta = o.mo_ta;
     if (o.thue) d.thue = Math.min(100, Number(o.thue.replace('%', '').replace(',', '.')) || 0) * (/^0[.,]\d+$/.test(o.thue.trim()) ? 100 : 1);
     if (o.quy_cach) d.quy_cach = o.quy_cach.slice(0, 200);

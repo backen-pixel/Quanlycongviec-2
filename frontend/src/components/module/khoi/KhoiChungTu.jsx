@@ -8,7 +8,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronDown, FileSpreadsheet, FileText, Layers, Loader2, Lock, Package, Plus, Search, Trash2, Wallet } from 'lucide-react';
+import { ArrowRight, ChevronDown, Coins, FileSpreadsheet, FileText, Layers, Loader2, Lock, Package, Plus, Search, Trash2, Wallet } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { docSoVN, homNay, ngayVN, tienVN } from '../../../lib/dinhDang';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
@@ -129,6 +129,35 @@ export function OSo({ value, onChange, ...p }) {
   return <input {...p} type="text" inputMode="decimal" value={hien} onFocus={() => setGo(true)} onBlur={() => setGo(false)}
     onChange={(e) => onChange(docSoVN(e.target.value))} />;
 }
+/** 258: lãi gộp một dòng = thành tiền − giá vốn × SL × hệ số (hàng tặng: thành tiền 0, vẫn tính vốn); chưa có giá vốn → null. */
+export const laiDong = (d) => (d.gia_von == null || d.gia_von === '' ? null
+  : tinhDong(d)[0] - Math.round(Number(d.gia_von) * (Number(d.so_luong) || 0) * (Number(d.he_so) || 1)));
+/** Tổng vốn / lãi của các dòng có giá vốn; doanh thu tính trên chính các dòng đó để % lãi không bị lệch bởi dòng chưa nhập vốn. */
+export function tinhVon(ds) {
+  let von = 0; let dt = 0; let n = 0;
+  for (const d of ds) {
+    const l = laiDong(d);
+    if (l == null) continue;
+    const tt = tinhDong(d)[0];
+    n += 1; dt += tt; von += tt - l;
+  }
+  return { coVon: n > 0, soDong: n, tongDong: ds.length, von, doanhThu: dt, lai: dt - von, tyLe: dt ? Math.round(((dt - von) / dt) * 1000) / 10 : null };
+}
+/** Khối tóm tắt giá vốn / lãi gộp (không in). */
+export function LaiGop({ v, ckTong = 0 }) {
+  if (!v.coVon) return <p className="rounded-lg bg-amber-50 px-3 py-2 text-[12.5px] text-amber-800">Chưa có dòng nào nhập giá vốn — nhập ở cột Giá vốn (hoặc giá vốn trong danh mục Hàng hoá) để thấy lãi gộp.</p>;
+  const lai = v.lai - ckTong; const tyLe = v.doanhThu - ckTong > 0 ? Math.round((lai / (v.doanhThu - ckTong)) * 1000) / 10 : null;
+  return (
+    <dl className="ml-auto grid w-full max-w-sm grid-cols-2 gap-x-4 gap-y-1 rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3 text-[13px]">
+      <dt className="text-amber-900/80">Doanh thu (dòng có vốn)</dt><dd className="so text-right">{tienVN(v.doanhThu)}</dd>
+      {ckTong > 0 && <><dt className="text-amber-900/80">Chiết khấu tổng</dt><dd className="so text-right">−{tienVN(ckTong)}</dd></>}
+      <dt className="text-amber-900/80">Giá vốn</dt><dd className="so text-right">−{tienVN(v.von)}</dd>
+      <dt className="border-t border-amber-200 pt-1.5 font-bold text-amber-900">Lãi gộp</dt>
+      <dd className={`so border-t border-amber-200 pt-1.5 text-right text-base font-bold ${lai < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{tienVN(lai)}{tyLe != null && <span className="ml-1 text-[12px] font-semibold">({tyLe}%)</span>}</dd>
+      {v.soDong < v.tongDong && <dd className="col-span-2 text-[11.5px] text-amber-800">{v.tongDong - v.soDong} dòng chưa có giá vốn — không tính vào lãi.</dd>}
+    </dl>
+  );
+}
 export const tinhDong = (d) => {
   const tt = d.tang ? 0 : d.thanh_tien_khoa != null && d.thanh_tien_khoa !== ''
     ? Number(d.thanh_tien_khoa)
@@ -173,7 +202,7 @@ export function DongHang({ the, xong, ngoai }) {
   const doiNhom = (k, ten) => { setDs((x) => x.map((d, j) => (j >= k.dau && j <= k.cuoi ? { ...d, nhom: ten } : d))); setDoi(true); };
   const nhomCuoi = (x) => (x.length ? x[x.length - 1].nhom || null : null);
   const them = (h) => {
-    setDs((x) => [...x, h ? { hang_hoa_id: h.id, ma: h.ma, ten: h.ten, don_vi: h.don_vi, so_luong: 1, don_gia: h.gia_ban, chiet_khau: 0, thue: Number(h.thue) || 0, he_so: 1, quy_cach: h.quy_cach || null, nhom: nhomCuoi(x) }
+    setDs((x) => [...x, h ? { hang_hoa_id: h.id, ma: h.ma, ten: h.ten, don_vi: h.don_vi, so_luong: 1, don_gia: h.gia_ban, chiet_khau: 0, thue: Number(h.thue) || 0, he_so: 1, quy_cach: h.quy_cach || null, gia_von: h.gia_von ?? null, nhom: nhomCuoi(x) }
       : { ten: '', don_vi: 'cái', so_luong: 1, don_gia: 0, chiet_khau: 0, thue: 0, he_so: 1, nhom: nhomCuoi(x) }]);
     setDoi(true);
   };
@@ -188,11 +217,16 @@ export function DongHang({ the, xong, ngoai }) {
       await api.put(`/chung-tu/ban-ghi/${the.id}/dong`, { ds: ds.map((d) => ({ hang_hoa_id: d.hang_hoa_id || null, ten: d.ten?.trim() || null, mo_ta: d.mo_ta?.trim() || null,
         don_vi: d.don_vi?.trim() || null, so_luong: so(d.so_luong), don_gia: so(d.don_gia), chiet_khau: so(d.chiet_khau) || 0, thue: so(d.thue) || 0,
         nhom: d.nhom?.trim() || null, quy_cach: d.quy_cach?.trim() || null, he_so: so(d.he_so) || 1, tang: !!d.tang,
-        thanh_tien_khoa: d.thanh_tien_khoa == null || d.thanh_tien_khoa === '' ? null : Number(d.thanh_tien_khoa) })) });
+        thanh_tien_khoa: d.thanh_tien_khoa == null || d.thanh_tien_khoa === '' ? null : Number(d.thanh_tien_khoa), gia_von: so(d.gia_von) })) });
       await tai(); xong();
     } catch (e) { setLoi(loiCua(e)); } finally { setDang(false); }
   }
   const tong = (ds || []).reduce((a, d) => { const [tt, th] = tinhDong(d); return [a[0] + tt, a[1] + th]; }, [0, 0]);
+  // 258: giá vốn / lãi gộp — bật / tắt (nhớ theo máy), không in lên báo giá
+  const [von, setVon] = useState(() => { try { return localStorage.getItem('dong-hang.von') === '1'; } catch { return false; } });
+  const doiVon = () => setVon((x) => { try { localStorage.setItem('dong-hang.von', x ? '0' : '1'); } catch { /* riêng tư */ } return !x; });
+  const vonTong = tinhVon(ds || []);
+  const soCot = von ? 12 : 10;
   // ô nhập liền lưới như tờ báo giá: không viền, hiện nền khi rê / gõ
   const o = 'w-full rounded bg-transparent px-1.5 py-1 text-[12.5px] text-slate-900 outline-none transition placeholder:text-slate-300 enabled:hover:bg-slate-50 focus:bg-white focus:ring-2 focus:ring-accent-500/40 disabled:text-slate-700';
   const oSo = `${o} so text-right`;
@@ -226,6 +260,10 @@ export function DongHang({ the, xong, ngoai }) {
             title={duocSua ? 'Thành tiền giữ đúng như file Excel — bấm để bỏ khoá, tính lại theo SL × ĐG' : 'Thành tiền giữ đúng như file Excel'}
             className="mt-0.5 flex w-full items-center justify-end gap-0.5 text-[10.5px] font-normal text-amber-700 enabled:hover:underline">
             <Lock className="size-3" aria-hidden />theo Excel</button>}</td>
+        {von && <>
+          <td className={`${td} bg-amber-50/40`}><OSo value={d.gia_von ?? ''} onChange={(v) => dat(i, 'gia_von', v)} disabled={!duocSua} placeholder="—" className={oSo} aria-label={`Giá vốn dòng ${i + 1}`} /></td>
+          <td className={`${td} so bg-amber-50/40 px-1.5 py-1.5 text-right text-[12px]`}>{(() => { const l = laiDong(d); return l == null ? <span className="text-slate-300">—</span>
+            : <span className={l < 0 ? 'font-semibold text-rose-600' : 'text-emerald-700'}>{tienVN(l)}</span>; })()}</td></>}
         <td className="w-16 whitespace-nowrap border-y border-slate-200 pl-1 align-top">
           <button type="button" onClick={() => doiMo(i)} aria-expanded={mo.has(i)} className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
             aria-label={`Chi tiết dòng ${i + 1}`} title="Diễn giải, nhóm, hệ số, hàng tặng"><ChevronDown className={`size-3.5 transition ${mo.has(i) ? 'rotate-180' : ''}`} /></button>
@@ -233,7 +271,7 @@ export function DongHang({ the, xong, ngoai }) {
             aria-label={`Bỏ dòng ${i + 1}`} title="Bỏ dòng"><Trash2 className="size-3.5" /></button>}</td>
       </tr>,
       mo.has(i) && (
-        <tr key={`c${i}`}><td colSpan={10} className="border border-slate-200 bg-slate-50 p-2">
+        <tr key={`c${i}`}><td colSpan={soCot} className="border border-slate-200 bg-slate-50 p-2">
           <div className="grid gap-2 sm:grid-cols-[1fr_14rem_auto]">
             <label className="block"><span className="text-[11px] text-slate-500">Diễn giải (in dưới tên hàng)</span>
               <textarea value={d.mo_ta || ''} onChange={(e) => dat(i, 'mo_ta', e.target.value)} disabled={!duocSua} maxLength={1000} rows={2} placeholder="Chất liệu, màu, ghi chú…"
@@ -255,7 +293,10 @@ export function DongHang({ the, xong, ngoai }) {
     <div className="the space-y-4 p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className={tieuDe}><Package className="size-3.5" aria-hidden />{ngoai ? 'Dòng hàng' : 'Bảng báo giá'}</h3>
-        {ds?.length > 0 && <span className="text-[12px] text-slate-500">{ds.length} dòng{coNhom && ` · ${khoiNhom(ds).filter((k) => k.nhom).length} nhóm`}{duocSua && ' · bấm vào ô để sửa'}</span>}
+        {ds?.length > 0 && <span className="flex flex-wrap items-center gap-2 text-[12px] text-slate-500">{ds.length} dòng{coNhom && ` · ${khoiNhom(ds).filter((k) => k.nhom).length} nhóm`}{duocSua && ' · bấm vào ô để sửa'}
+          <button type="button" onClick={doiVon} aria-pressed={von} title="Giá vốn / đơn vị và lãi gộp từng dòng — không in lên báo giá"
+            className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 font-semibold transition ${von ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>
+            <Coins className="size-3.5" aria-hidden />{von ? 'Ẩn giá vốn' : 'Giá vốn & lãi'}</button></span>}
       </div>
       <BaoLoi>{loi}</BaoLoi>
       {ds === null ? <div className="h-20 animate-pulse rounded-lg bg-slate-100" /> : (
@@ -265,14 +306,17 @@ export function DongHang({ the, xong, ngoai }) {
             <div className="-mx-1 overflow-x-auto px-1">
               <datalist id={`nhom-${the.id}`}>{[...new Set(ds.map((d) => d.nhom).filter(Boolean))].map((n) => <option key={n} value={n} />)}</datalist>
               {/* như tờ in báo giá (ChungTuChiTiet): kẻ ô, STT, quy cách riêng cột, nhóm in đậm có tổng nhóm */}
-              <table className="w-full min-w-[920px] border-collapse text-[12.5px]">
+              <table className={`w-full border-collapse text-[12.5px] ${von ? 'min-w-[1160px]' : 'min-w-[920px]'}`}>
                 <thead>
                   <tr className="bg-slate-100 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
                     <th className="border border-slate-200 px-1 py-2 text-center">STT</th><th className="border border-slate-200 px-2 text-left">Hàng hoá / dịch vụ</th>
                     <th className="w-40 border border-slate-200 px-2 text-left">Quy cách</th><th className="w-16 border border-slate-200 px-1 text-center">ĐVT</th>
                     <th className="w-20 border border-slate-200 px-2 text-right">SL</th><th className="w-28 border border-slate-200 px-2 text-right">Đơn giá</th>
                     <th className="w-14 border border-slate-200 px-2 text-right">CK %</th><th className="w-14 border border-slate-200 px-2 text-right" title="Thuế %">VAT %</th>
-                    <th className="w-32 border border-slate-200 px-2 text-right">Thành tiền</th><th className="w-16 border-y border-slate-200" /></tr>
+                    <th className="w-32 border border-slate-200 px-2 text-right">Thành tiền</th>
+                    {von && <><th className="w-28 border border-slate-200 bg-amber-50 px-2 text-right text-amber-800" title="Giá vốn / đơn vị">Giá vốn</th>
+                      <th className="w-28 border border-slate-200 bg-amber-50 px-2 text-right text-amber-800" title="Thành tiền − giá vốn × SL × hệ số">Lãi gộp</th></>}
+                    <th className="w-16 border-y border-slate-200" /></tr>
                 </thead>
                 {khoiNhom(ds).map((k) => {
                   const tongNhom = ds.slice(k.dau, k.cuoi + 1).reduce((a, d) => a + tinhDong(d)[0], 0);
@@ -284,6 +328,8 @@ export function DongHang({ the, xong, ngoai }) {
                             <textarea value={k.nhom} onChange={(e) => doiNhom(k, e.target.value.replace(/\n/g, ' '))} disabled={!duocSua} maxLength={200} rows={1}
                               className={`${o} field-sizing-content resize-none font-bold uppercase leading-snug !text-navy-900`} aria-label={`Tên nhóm ${k.nhom}`} /></td>
                           <td className="so border border-slate-200 px-1.5 py-1.5 text-right font-bold text-navy-900">{tienVN(tongNhom)}</td>
+                          {von && (() => { const v = tinhVon(ds.slice(k.dau, k.cuoi + 1)); return <><td className="border border-slate-200 bg-amber-50/40" />
+                            <td className="so border border-slate-200 bg-amber-50/40 px-1.5 py-1.5 text-right font-bold text-emerald-800">{v.coVon ? tienVN(v.lai) : ''}</td></>; })()}
                           <td className="border-y border-slate-200" /></tr>)}
                       {ds.slice(k.dau, k.cuoi + 1).flatMap((d, j) => dongHang(d, k.dau + j))}
                     </tbody>);
@@ -291,6 +337,7 @@ export function DongHang({ the, xong, ngoai }) {
               </table>
             </div>
           )}
+          {ds.length > 0 && von && <LaiGop v={vonTong} />}
           {ds.length > 0 && !ngoai && (
             <div className="flex flex-col items-end gap-1">
               <dl className="grid w-full max-w-sm grid-cols-2 gap-x-4 gap-y-1 rounded-xl bg-slate-50 px-4 py-3 text-[13px]">

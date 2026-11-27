@@ -721,7 +721,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
       {hopTt === 'xoa' && <HopXoaThe id={id} sdt={khach?.sdt} dong={() => setHopTt(null)} xong={() => { setHopTt(null); daDoi(); dong(); }} />}
       {hopTt === 'excel' && <HopNhapExcel theId={id} taoBaoGia dong={() => setHopTt(null)} xong={(r) => {
         setHopTt(null); tai(); daDoi();
-        setTb(`Đã nhập ${r.so} dòng hàng${r.baoGia ? ', tạo báo giá nháp (xem ở trang Báo giá)' : ''}. ${r.loiTep ? `Chưa lưu được file gốc: ${r.loiTep}` : 'File Excel gốc ở tab Tài liệu.'}`);
+        setTb(`Đã nhập ${r.so} dòng hàng${r.baoGia ? ', tạo báo giá nháp (xem ở trang Báo giá)' : ''}${r.dot?.them ? `, thêm ${r.dot.them} đợt thanh toán từ cọc trong file` : ''}${r.dot?.loi ? ` (chưa ghi được đợt cọc: ${r.dot.loi})` : ''}. ${r.loiTep ? `Chưa lưu được file gốc: ${r.loiTep}` : 'File Excel gốc ở tab Tài liệu.'}`);
       }} />}
       {hopHan && <HopDatHan buoc={hopHan.b} han={d?.han_chot} gio={gioHan} dong={() => setHopHan(null)} luu={datHanRoiChuyen} />}
       {chan && (

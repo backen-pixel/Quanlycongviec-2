@@ -12,6 +12,7 @@ import { useState } from 'react';
 import clsx from 'clsx';
 import { AlertTriangle, Columns2, FileSpreadsheet, Loader2, Lock, X } from 'lucide-react';
 import { XemSach } from './XemExcel';
+import { gopDotCoc } from '../../../lib/dotCoc';
 import api, { loiCua } from '../../../lib/api';
 import { tienVN } from '../../../lib/dinhDang';
 import { docBaoGiaExcel, dsSheetBaoGia } from '../../../lib/docExcelBaoGia';
@@ -38,6 +39,7 @@ export default function HopNhapExcel({ theId, viecId, taoBaoGia = false, dong, x
   const [ghiChu, setGhiChu] = useState('');
   const [daKiem, setDaKiem] = useState(false);
   const [canh, setCanh] = useState(false);   // xem file Excel kế bên để so sánh
+  const [ghiCoc, setGhiCoc] = useState(true);   // 258: cọc trong file → đợt thanh toán của thẻ
 
   const docSheet = (wb, s) => {
     setSheet(s); setLoi(''); setDaKiem(false); setCk(null);
@@ -77,7 +79,8 @@ export default function HopNhapExcel({ theId, viecId, taoBaoGia = false, dong, x
         cu = data.dong.map((d) => ({ hang_hoa_id: d.hang_hoa_id || null, ten: d.ten?.trim() || null, mo_ta: d.mo_ta?.trim() || null,
           don_vi: d.don_vi?.trim() || null, so_luong: Number(d.so_luong), don_gia: d.don_gia == null ? null : Number(d.don_gia),
           chiet_khau: Number(d.chiet_khau) || 0, thue: Number(d.thue) || 0, nhom: d.nhom || null, quy_cach: d.quy_cach || null,
-          he_so: Number(d.he_so) || 1, tang: !!d.tang, thanh_tien_khoa: d.thanh_tien_khoa == null ? null : Number(d.thanh_tien_khoa) }));
+          he_so: Number(d.he_so) || 1, tang: !!d.tang, thanh_tien_khoa: d.thanh_tien_khoa == null ? null : Number(d.thanh_tien_khoa),
+          gia_von: d.gia_von == null ? null : Number(d.gia_von) }));
       }
       const soHoac = (v) => (v === '' || v == null ? null : Number(v));
       const moi = dsDong.map((d) => ({ ten: String(d.ten).trim(), mo_ta: [d.ma && `Mã ${d.ma}`, d.mo_ta].filter(Boolean).join(' · ').slice(0, 1000) || null,
@@ -93,7 +96,17 @@ export default function HopNhapExcel({ theId, viecId, taoBaoGia = false, dong, x
         await api.post(`/chung-tu/ban-ghi/${theId}/bao-gia`, { ghi_chu: ghiChu.trim().slice(0, 2000) || null,
           ...(thay && ckTong > 0 && { chiet_khau: ckTong, chiet_khau_kieu: 'tien' }) });
       }
-      xong({ so: moi.length, loiTep, baoGia });
+      // 258: cọc trong file → đợt thanh toán (giữ đợt đã có, trùng tên bỏ qua); lỗi ở bước này không làm hỏng dòng hàng / báo giá đã lưu
+      let dot = null;
+      if (ghiCoc && kq.coc?.length) {
+        try {
+          const { data } = await api.get(`/chung-tu/ban-ghi/${theId}`);
+          const g = gopDotCoc(data.dot || [], kq.coc);
+          if (g.them) await api.put(`/chung-tu/ban-ghi/${theId}/dot`, { ds: g.ds });
+          dot = { them: g.them };
+        } catch (e) { dot = { loi: e.response ? loiCua(e) : e.message }; }
+      }
+      xong({ so: moi.length, loiTep, baoGia, dot });
     } catch (e) { setLoi(e.response ? loiCua(e) : e.message); setDang(false); }
   }
 
@@ -191,8 +204,17 @@ export default function HopNhapExcel({ theId, viecId, taoBaoGia = false, dong, x
                   <dd className={clsx('so text-right font-semibold', Math.abs(kq.tong_excel - tongDong) > 1 ? 'text-amber-700' : 'text-emerald-700')}>
                     {Math.abs(kq.tong_excel - tongDong) <= 1 ? 'Khớp' : tienVN(kq.tong_excel - tongDong)}</dd></>}
               </dl>
-              {kq.coc?.length > 0 && <p className="text-[12.5px] text-slate-600"><span className="font-semibold">Cọc trong file: </span>
-                {kq.coc.map((c) => `${c.ten}: ${tienVN(c.so_tien)}${c.da_nhan ? ' (đã nhận)' : c.da_nhan === false ? ' (chưa nhận)' : ''}`).join(' · ')} — nhập đợt thanh toán ở khối Báo giá · Đơn · Hoá đơn.</p>}
+              {kq.coc?.length > 0 && (
+                <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-3 text-[13px]">
+                  <label className="flex items-center gap-2 font-semibold text-sky-900">
+                    <input type="checkbox" checked={ghiCoc} onChange={(e) => setGhiCoc(e.target.checked)} className="size-4" />
+                    Ghi cọc trong file thành đợt thanh toán của thẻ</label>
+                  <ul className="mt-1.5 space-y-0.5 pl-6 text-[12.5px] text-slate-700">
+                    {kq.coc.map((c, i) => <li key={i} className="flex justify-between gap-3"><span>{c.ten}{c.da_nhan ? <span className="ml-1 text-emerald-700">· đã nhận</span> : c.da_nhan === false ? <span className="ml-1 text-amber-700">· chưa nhận</span> : ''}</span>
+                      <span className="so font-semibold">{tienVN(c.so_tien)}</span></li>)}
+                  </ul>
+                  <p className="mt-1.5 pl-6 text-[11.5px] text-slate-500">Đợt đã có giữ nguyên, trùng tên thì bỏ qua. Tiền đã nhận ghi thật khi lập hoá đơn (Ghi khoản thu vào đợt).</p>
+                </div>)}
               {baoGia && <label className="block"><span className="nhan-truong">Ghi chú báo giá (lấy từ file, sửa được)</span>
                 <textarea value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} maxLength={2000} rows={2} className="o-nhap !h-auto py-2 text-[13px]" /></label>}
               <div className="space-y-1.5 text-[13px]">
