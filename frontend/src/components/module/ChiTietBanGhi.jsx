@@ -27,6 +27,7 @@ import HopDatHan from './HopDatHan';
 import { useHoiLyDo } from './HopLyDo';
 import { HopChuyenCongTy, HopSangDeal, HopXoaThe } from './HopThaoTacThe';
 import HopNhapExcel from './khoi/HopNhapExcel';
+import { TomTatBaoGia } from './khoi/KhoiChungTu';
 
 const luc = gioNgayVN;
 
@@ -377,7 +378,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const soBl = d?.dong_thoi_gian.filter((x) => x.loai === 'binh_luan').length;
   // tab Hội thoại chỉ hiện khi khách của thẻ đã nối kênh hoặc thẻ đã có tin nhắn (panel vẫn gắn ẩn để đếm tin)
   const coHoiThoai = !!module.chuc_nang?.hoi_thoai && (khach?.kenh?.length > 0 || soTin !== 0);
-  // tab như chi tiết lead / deal QLCV1 (bỏ Bán hàng — chứng từ xem ở trang Báo giá / Đơn hàng): Công việc · Phát sinh · Tài liệu · Facebook / Zalo OA · Thành viên · Bình luận · Lịch sử
+  // tab như chi tiết lead / deal QLCV1 (bỏ tab Bán hàng — dòng hàng / chứng từ của thẻ nằm trong Thông tin, khối TomTatBaoGia): Công việc · Phát sinh · Tài liệu · Facebook / Zalo OA · Thành viên · Bình luận · Lịch sử
   const kenh = (khach?.kenh || []).map((c) => c.kenh);
   const tenKenh = kenh.length === 1 && kenh[0] === 'facebook' ? 'Facebook' : kenh.length === 1 && kenh[0] === 'zalo' ? 'Zalo OA' : 'Hội thoại';
   const soThay = d ? d.dong_thoi_gian.length - soBl : 0;
@@ -603,6 +604,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                   )}
                 </div>
                 <KhoiTruong id={id} module={module} giaTri={d.truong} duocSua={q.sua && !dang} goi={goi} />
+                {/* dòng hàng + báo giá / đơn / hoá đơn của thẻ (bảng đầy đủ mở trong hộp lớn) */}
+                {module.chuc_nang?.chung_tu && q.xem_tien && <TomTatBaoGia the={d} xong={tai} />}
                 <p className="text-xs text-slate-500">Tạo bởi {d.nguoi_tao_ten || '—'} · <span className="so">{luc(d.tao_luc)}</span>{d.ket_thuc_luc && <> · Kết thúc <span className="so">{ngayVN(d.ket_thuc_luc.slice(0, 10))}</span></>}</p>
               </aside>
 

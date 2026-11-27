@@ -117,7 +117,7 @@ function ChonHang({ hang, chon }) {
     </div>
   );
 }
-import { TIEU_DE_KHOI as tieuDe } from '../Khoi';
+import { NUT_CHU, OBieuTuong, TIEU_DE_KHOI as tieuDe, TIEU_DE_NHO } from '../Khoi';
 const NHAN_O = { so_luong: 'Số lượng', he_so: 'Hệ số', don_gia: 'Đơn giá', chiet_khau: 'Chiết khấu %', thue: 'Thuế %' };
 const so = (v) => (v === '' || v == null ? null : Number(v));
 // cùng công thức với cột sinh của ban_ghi_dong (250): tặng = 0; có khoá thì giữ đúng số khoá (vd. số trong Excel); không thì SL × hệ số × ĐG × (100 − CK%)
@@ -385,6 +385,41 @@ function ChungTu({ the, lanTai, xong }) {
           {c.chung_tu.some((x) => x.loai === 'hoa_don') && <p className="mt-1 text-[11.5px] text-slate-400">Ghi khoản thu: mở hoá đơn.</p>}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Khối gọn trong cột / tab Thông tin của thẻ: chứng từ của thẻ (mã, trạng thái, tổng), còn nợ; nút mở bảng dòng hàng + báo giá đầy đủ
+ *  trong hộp lớn (cột Thông tin hẹp, không đủ chỗ cho bảng 8 cột). Đóng hộp thì tải lại tóm tắt và thẻ. */
+export function TomTatBaoGia({ the, xong }) {
+  const [c, setC] = useState(null);
+  const [mo, setMo] = useState(false);
+  const tai = () => api.get(`/chung-tu/ban-ghi/${the.id}`).then((r) => setC(r.data)).catch(() => setC(false));
+  useEffect(() => { setC(null); tai(); }, [the.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const conNo = c ? Number(c.tong_hoa_don) - Number(c.da_thu) : 0;
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className={TIEU_DE_NHO}><OBieuTuong Icon={FileText} mau="vang" />Báo giá · Hoá đơn</h3>
+        <button type="button" onClick={() => setMo(true)} className={`${NUT_CHU} shrink-0 whitespace-nowrap`}>Mở</button>
+      </div>
+      {c === null ? <div className="mt-2 h-10 animate-pulse rounded-lg bg-slate-100" />
+        : !c ? <p className="mt-1 text-[12.5px] text-slate-500">Không tải được chứng từ.</p>
+          : !c.chung_tu.length ? <p className="mt-1 text-[12.5px] text-slate-500">Chưa có báo giá. Bấm "Mở" để nhập dòng hàng (hoặc nhập từ Excel) rồi tạo báo giá.</p> : (
+            <ul className="mt-1.5 space-y-1 text-[12.5px]">
+              {c.chung_tu.slice(0, 5).map((x) => (
+                <li key={x.id} className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                  <Link to={`/modules/crm/docs/${x.id}`} className="font-mono font-semibold text-accent-700 hover:underline">{x.ma}</Link>
+                  <TrangThai ma={x.trang_thai} hetHan={x.het_han} />
+                  <span className="so ml-auto font-semibold">{tienVN(x.tong_tien)}</span></li>))}
+              {c.chung_tu.length > 5 && <li className="text-slate-500">… và {c.chung_tu.length - 5} chứng từ nữa</li>}
+              {Number(c.tong_hoa_don) > 0 && <li className="flex justify-between border-t border-slate-100 pt-1"><span className="text-slate-500">Còn nợ</span>
+                <span className={`so font-bold ${conNo > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{tienVN(conNo)}</span></li>}
+            </ul>)}
+      {mo && (
+        <HopThoai tieuDe="Dòng hàng & báo giá" moTa={the.tieu_de} rong="max-w-5xl" dong={() => { setMo(false); tai(); xong(); }}>
+          <div className="space-y-5"><KhoiChungTu the={the} xong={() => { tai(); xong(); }} /></div>
+        </HopThoai>)}
     </div>
   );
 }
