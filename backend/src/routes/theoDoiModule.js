@@ -95,6 +95,16 @@ router.get('/viec-nhom', async (req, res) => {
   res.json(data);
 });
 
+// 256: lịch hẹn / lịch lắp đặt của công ty trong khoảng ngày (thẻ module Sự kiện + thẻ gốc, khách)
+const Ngay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ');
+router.get('/lich-su-kien', async (req, res) => {
+  const p = z.object({ cong_ty_id: Uuid, tu: Ngay, den: Ngay }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('lich_su_kien', { p_cong_ty: p.data.cong_ty_id, p_tu: p.data.tu, p_den: p.data.den });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
 router.post('/phat-sinh/:viec/nhac', async (req, res) => {
   const p = Uuid.safeParse(req.params.viec);
   if (!p.success) return res.status(400).json({ loi: 'Mã việc không hợp lệ' });

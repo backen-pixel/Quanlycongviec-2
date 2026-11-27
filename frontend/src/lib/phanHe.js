@@ -103,6 +103,7 @@ export function usePhanHe() {
           ...(m.ma === 'crm' ? [{ to: `/modules/${m.ma}/customers`, nhan: 'Khách hàng', icon: Contact },
             { to: '/modules/crm/my-tasks', nhan: 'Việc của tôi', icon: ListTodo },
             { to: '/modules/crm/giao-viec', nhan: 'Giao việc', icon: ClipboardCheck },   // 255
+            { to: '/modules/crm/lich-hen', nhan: 'Lịch hẹn & lắp đặt', icon: CalendarDays },   // 256
             { to: '/modules/crm/phat-sinh', nhan: 'Quản lý phát sinh', icon: ClipboardList }] : []),   // 248
         ] },
         ...(m.ma === 'crm' ? [

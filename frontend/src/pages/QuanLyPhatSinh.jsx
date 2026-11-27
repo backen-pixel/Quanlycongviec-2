@@ -414,7 +414,7 @@ function HopDoiHan({ v, dong, luu }) {
 }
 
 /** Tạo phát sinh: chọn thẻ (tìm theo tên, SĐT, #số) — rồi mở hộp Phân công phát sinh của thẻ. */
-function HopChonThe({ ma, congTyId, dong, chon, tieuDe = 'Tạo phát sinh', moTa = 'Chọn thẻ (deal / khách) cần phát sinh — bước sau điền nội dung, khối, người nhận, hạn.' }) {
+export function HopChonThe({ ma, congTyId, dong, chon, tieuDe = 'Tạo phát sinh', moTa = 'Chọn thẻ (deal / khách) cần phát sinh — bước sau điền nội dung, khối, người nhận, hạn.' }) {
   const [q, setQ] = useState('');
   const [ds, setDs] = useState(null);
   const [loi, setLoi] = useState('');

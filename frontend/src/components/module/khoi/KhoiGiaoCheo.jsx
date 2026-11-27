@@ -28,6 +28,7 @@ const KIEU = {
 const hienTruong = (t) => `${t.ten}: ${t.kieu === 'ngay' ? ngayVN(t.gia_tri) : [].concat(t.gia_tri).join(', ')}`;
 
 function Form({ the, kgc, cau, dau, nguoiDs, xong, huy }) {
+  const { toi } = useAuth();   // ô người để trống = "— Tôi —" → gửi id của mình (trước gửi null → lịch hẹn / việc không có người phụ trách)
   const truong = useTruong(kgc.id).filter(cau.locTruong);
   const [f, setF] = useState({ ...F0, tieu_de: dau.tieu_de || '' });
   // ô chưa đụng tới thì lấy gợi ý (địa điểm = địa chỉ khách); đã xoá trắng thì thôi
@@ -38,7 +39,7 @@ function Form({ the, kgc, cau, dau, nguoiDs, xong, huy }) {
     e.preventDefault();
     setDang(true); setLoi('');
     try {
-      await api.post(`/hanh-trinh/${the.id}/${cau.duong}`, { tieu_de: f.tieu_de, phu_trach_id: f.phu_trach_id || null, han_chot: f.han_chot || null,
+      await api.post(`/hanh-trinh/${the.id}/${cau.duong}`, { tieu_de: f.tieu_de, phu_trach_id: f.phu_trach_id || toi?.nhan_vien?.id || null, han_chot: f.han_chot || null,
         truong: Object.fromEntries(truong.map((x) => [x.id, giaTri(x)]).filter(([, v]) => v != null)) });
       setF(F0); xong();
     } catch (er) { setLoi(loiCua(er)); } finally { setDang(false); }
