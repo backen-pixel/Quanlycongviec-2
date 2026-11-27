@@ -105,6 +105,7 @@ export function usePhanHe() {
             { to: '/modules/crm/giao-viec', nhan: 'Giao việc', icon: ClipboardCheck },   // 255
             { to: '/modules/crm/lich-hen', nhan: 'Lịch hẹn & lắp đặt', icon: CalendarDays },   // 256
             { to: '/modules/crm/phat-sinh', nhan: 'Quản lý phát sinh', icon: ClipboardList }] : []),   // 248
+          ...(m.ma === 'ke_hoach' ? [{ to: '/modules/ke_hoach/tuan', nhan: 'Bảng tuần', icon: CalendarCheck }] : []),   // như QLCV1 Sheet tuần
         ] },
         ...(m.ma === 'crm' ? [
           { ten: 'Bán hàng', muc: [
