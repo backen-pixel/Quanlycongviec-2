@@ -71,4 +71,12 @@ test('PUT /cai-dat-module/dieu-kien-deal: chỉ nhận mã điều kiện đã b
   assert.strictEqual((await gui('PUT', '/c/tin-mau-binh-luan', { module_id: MD, ds: Array(13).fill('x') })).status, 400);
   assert.strictEqual((await gui('GET', `/b/${BG}/dieu-kien-deal`)).status, 200);
   assert.deepStrictEqual(goi.at(-1), ['kiem_dieu_kien_deal', { p_the: BG }]);
+  // 249: thành viên thẻ kèm vai
+  const them = [{ nhan_vien_id: CT, vai: 'giam_sat' }];
+  assert.strictEqual((await gui('PUT', `/b/${BG}/thanh-vien`, { them, bo: [MD] })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['luu_thanh_vien_the', { p_id: BG, p_them: them, p_bo: [MD] }]);
+  await gui('PUT', `/b/${BG}/thanh-vien`, { bo: [MD] });
+  assert.deepStrictEqual(goi.at(-1)[1].p_them, []);
+  assert.strictEqual((await gui('PUT', `/b/${BG}/thanh-vien`, { them: [{ nhan_vien_id: CT, vai: 'chu' }] })).status, 400);
+  assert.strictEqual((await gui('PUT', `/b/${BG}/thanh-vien`, { them: [{ nhan_vien_id: 'abc', vai: 'tham_gia' }] })).status, 400);
 });

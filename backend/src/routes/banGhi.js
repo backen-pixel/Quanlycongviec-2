@@ -49,7 +49,8 @@ router.pipelineCuaCongTy = pipelineCuaCongTy;
 router.get('/nguoi', async (req, res) => {
   const ct = Uuid.safeParse(req.query.cong_ty_id);
   if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
-  const { data, error } = await req.db.from('v_nhan_vien').select('id, ho_ten, ma_nv')
+  // 249: thêm phòng ban / khu vực / chức danh để hộp Thêm thành viên lọc như QLCV1
+  const { data, error } = await req.db.from('v_nhan_vien').select('id, ho_ten, ma_nv, phong_ban_id, phong_ban, khu_vuc_id, khu_vuc, chuc_danh')
     .eq('cong_ty_id', ct.data).neq('trang_thai', 'nghi_viec').order('ho_ten').limit(1000);
   if (error) return traLoi(res, error);
   res.json(data);
@@ -262,6 +263,18 @@ router.put('/:id/nguoi', async (req, res) => {
   const p = z.object({ nguoi: z.array(Uuid).max(50) }).safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   const { error } = await req.db.rpc('dat_nguoi_ban_ghi', { p_id: req.params.id, p_nguoi: p.data.nguoi });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
+// 249: thành viên thẻ kèm vai (Chịu trách nhiệm / Tham gia / Giám sát / Xem) — thêm nhiều người, đổi vai, bỏ người
+const VaiThe = z.enum(['chiu_trach_nhiem', 'tham_gia', 'giam_sat', 'theo_doi'], { message: 'Vai thành viên không hợp lệ' });
+router.put('/:id/thanh-vien', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ them: z.array(z.object({ nhan_vien_id: Uuid, vai: VaiThe }).strict()).max(50, 'Tối đa 50 người một lần').default([]),
+    bo: z.array(Uuid).max(50).default([]) }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('luu_thanh_vien_the', { p_id: req.params.id, p_them: p.data.them, p_bo: p.data.bo });
   if (error) return traLoi(res, error);
   res.json({ ok: true });
 });
