@@ -269,6 +269,12 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const [thamUrl, setThamUrl] = useSearchParams();
   const [henCho, setHenCho] = useState(() => thamUrl.get('hen') === '1');
   useEffect(() => { if (thamUrl.has('hen')) setThamUrl((t) => { const x = new URLSearchParams(t); x.delete('hen'); return x; }, { replace: true }); }, [thamUrl, setThamUrl]);
+  // ?tab_the=<tab> (248: trang Quản lý phát sinh mở thẻ ở tab Phát sinh): đặt tab một lần rồi xoá khỏi URL
+  useEffect(() => {
+    const t = thamUrl.get('tab_the');
+    if (!t) return;
+    setTab(t); setThamUrl((u) => { const x = new URLSearchParams(u); x.delete('tab_the'); return x; }, { replace: true });
+  }, [thamUrl, setThamUrl]);
   // ?sang_deal=<giai đoạn> (kéo thẻ Lead sang Deal trên Kanban): mở hộp chuyển Deal một lần rồi xoá khỏi URL
   const [sangCho] = useState(() => thamUrl.get('sang_deal'));
   useEffect(() => { if (thamUrl.has('sang_deal')) setThamUrl((t) => { const x = new URLSearchParams(t); x.delete('sang_deal'); return x; }, { replace: true }); }, [thamUrl, setThamUrl]);

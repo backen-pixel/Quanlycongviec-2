@@ -29,6 +29,7 @@ import ChungTuDs from './pages/ChungTuDs';
 import ChungTuChiTiet from './pages/ChungTuChiTiet';
 import KhachHang, { ChiTietKhach } from './pages/KhachHang';
 import ModuleTheoDoi from './pages/ModuleTheoDoi';
+import QuanLyPhatSinh from './pages/QuanLyPhatSinh';
 import ViecCuaToi from './pages/ViecCuaToi';
 import MangXaHoi from './pages/MangXaHoi';
 import ThietKeLuong from './pages/ThietKeLuong';
@@ -100,6 +101,7 @@ export default function App() {
             <Route path="/modules/:ma/customers" element={<KhachHang />} />
             <Route path="/modules/:ma/customers/:id" element={<ChiTietKhach />} />
             <Route path="/modules/:ma/watch" element={<ModuleTheoDoi />} />
+            <Route path="/modules/:ma/phat-sinh" element={<QuanLyPhatSinh />} />
             <Route path="/modules/crm/my-tasks" element={<ViecCuaToi />} />
             <Route path="/modules/:ma" element={<ModulePage />} />
             <Route path="/workflows/:id" element={<ThietKeLuong />} />

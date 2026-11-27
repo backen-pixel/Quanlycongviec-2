@@ -1,6 +1,6 @@
 /**
  * Theo dõi module (CRM dùng trước, phiên E docs/14 #6): hạn theo giai đoạn (082), chăm sóc sau bán (081), ghim thẻ (080),
- * nhắc người phụ trách (186), việc của tôi (189).
+ * nhắc người phụ trách (186), việc của tôi (189), quản lý phát sinh (248).
  * Quyền do hàm SQL kiểm (xem thẻ / quản trị HST); ở đây chỉ kiểm hình dạng dữ liệu.
  */
 const express = require('express');
@@ -75,6 +75,23 @@ router.get('/viec-cua-toi', async (req, res) => {
   const { data, error } = await req.db.rpc('viec_cua_toi', { p_cong_ty: p.data.cong_ty_id });
   if (error) return traLoi(res, error);
   res.json(data);
+});
+
+// 248: trang Quản lý phát sinh — mọi việc phát sinh trên các thẻ của module ở công ty; nhắc người nhận một việc
+router.get('/phat-sinh', async (req, res) => {
+  const p = Cap.safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty / module' });
+  const { data, error } = await req.db.rpc('ds_phat_sinh', { p_cong_ty: p.data.cong_ty_id, p_module: p.data.module_id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+router.post('/phat-sinh/:viec/nhac', async (req, res) => {
+  const p = Uuid.safeParse(req.params.viec);
+  if (!p.success) return res.status(400).json({ loi: 'Mã việc không hợp lệ' });
+  const { data, error } = await req.db.rpc('nhac_viec_phat_sinh', { p_viec: p.data });
+  if (error) return traLoi(res, error);
+  res.json({ da_gui: data });
 });
 
 module.exports = router;

@@ -25,6 +25,14 @@ test('theo dõi module: gọi đúng RPC, chặn dữ liệu sai', async (t) => 
   assert.deepStrictEqual(goi.at(-1)[1].p_sap, 3);
   assert.strictEqual((await fetch(`${url}/han?cong_ty_id=${CT}&module_id=${MD}&sap=99`)).status, 400);
 
+  // 248: quản lý phát sinh
+  assert.strictEqual((await fetch(`${url}/phat-sinh?cong_ty_id=${CT}&module_id=${MD}`)).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['ds_phat_sinh', { p_cong_ty: CT, p_module: MD }]);
+  assert.strictEqual((await fetch(`${url}/phat-sinh?cong_ty_id=${CT}`)).status, 400);
+  assert.strictEqual((await gui(`/phat-sinh/${BG}/nhac`, 'POST', {})).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['nhac_viec_phat_sinh', { p_viec: BG }]);
+  assert.strictEqual((await gui('/phat-sinh/abc/nhac', 'POST', {})).status, 400);
+
   await fetch(`${url}/cham-soc?cong_ty_id=${CT}&module_id=${MD}`);
   assert.deepStrictEqual(goi.at(-1), ['ds_cham_soc', { p_cong_ty: CT, p_module: MD }]);
   assert.strictEqual((await fetch(`${url}/cham-soc?cong_ty_id=${CT}`)).status, 400);
