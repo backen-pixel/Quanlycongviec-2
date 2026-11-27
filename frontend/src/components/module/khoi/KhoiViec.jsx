@@ -13,7 +13,6 @@ import { homNay, ngayCuaLuc, ngayVN } from '../../../lib/dinhDang';
 import ONgay from '../../ONgay';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import { TabViecMau } from '../caiDat/TabViecMau';
-import { ChonLoaiTep } from '../Khoi';
 import { acceptLoaiTep, tenLoaiTep } from '../../../lib/module';
 import LichThang from '../LichThang';
 import { kyLink, taiTepThe } from './KhoiTep';
@@ -336,17 +335,17 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
                 onBlur={(e) => e.target.value.trim() !== (v.mo_ta || '') && luu(v, { mo_ta: e.target.value.trim() || null })} /></label>
             <label className="block"><span className="nhan-truong">Người làm</span>
               {chonNguoi(v.nguoi_lam_id, 'Người làm', (x) => luu(v, { nguoi_lam_id: x }))}</label>
-            <label className="block"><span className="nhan-truong">Người giám sát</span>
-              {chonNguoi(v.giam_sat_id, 'Người giám sát', (x) => luu(v, { giam_sat_id: x }))}</label>
-            <label className="block"><span className="nhan-truong">Ưu tiên</span>
-              <select value={v.uu_tien || 'thuong'} onChange={(e) => luu(v, { uu_tien: e.target.value })} className="o-nhap !h-9 text-[13px]">
-                {UU_TIEN.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
             <label className="block"><span className="nhan-truong">Hạn</span>
               <ONgay value={v.han || ''} onChange={(e) => (e.target.value || null) !== v.han && luu(v, { han: e.target.value || null })} className="o-nhap !h-9 text-[13px]" /></label>
             <label className="block"><span className="nhan-truong">Giờ hạn</span>
               <input type="time" defaultValue={v.han_gio || ''} key={`${v.han}-${v.han_gio}`} disabled={!duocSua || !v.han} className="o-nhap so !h-9 text-[13px]"
                 title={v.han ? 'Bỏ trống = cả ngày' : 'Đặt ngày hạn trước'}
                 onBlur={(e) => (e.target.value || null) !== (v.han_gio || null) && luu(v, { han_gio: e.target.value || null })} /></label>
+            <label className="block"><span className="nhan-truong">Người giám sát</span>
+              {chonNguoi(v.giam_sat_id, 'Người giám sát', (x) => luu(v, { giam_sat_id: x }))}</label>
+            <label className="block"><span className="nhan-truong">Ưu tiên</span>
+              <select value={v.uu_tien || 'thuong'} onChange={(e) => luu(v, { uu_tien: e.target.value })} className="o-nhap !h-9 text-[13px]">
+                {UU_TIEN.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
             <div className="block sm:col-span-3">
               <span className="nhan-truong">Người cùng làm</span>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -361,19 +360,7 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
                 {!duocSua && !v.nguoi_cung.length && <span className="text-[13px] text-slate-500">Không có</span>}
               </div>
             </div>
-            <label className="flex items-center gap-2 text-[13px] sm:col-span-3">
-              <input type="checkbox" checked={!!v.chan_chuyen} onChange={(e) => luu(v, { chan_chuyen: e.target.checked })} className="size-4 accent-accent-600" />
-              Chặn chuyển giai đoạn <span className="text-slate-500">— chưa xong thì thẻ không chuyển tiếp / chốt được</span></label>
-            <label className="flex items-center gap-2 text-[13px] sm:col-span-3">
-              <input type="checkbox" checked={!!v.can_minh_chung} onChange={(e) => luu(v, { can_minh_chung: e.target.checked })} className="size-4 accent-accent-600" />
-              Cần minh chứng <span className="text-slate-500">— phải có tệp hoặc ghi chú kết quả mới đánh dấu xong</span></label>
-            <label className="flex items-center gap-2 text-[13px] sm:col-span-3">
-              <input type="checkbox" checked={!!v.up_bao_gia} onChange={(e) => luu(v, { up_bao_gia: e.target.checked })} className="size-4 accent-accent-600" />
-              Úp báo giá <span className="text-slate-500">— hiện nút nhập Excel báo giá trên việc</span></label>
-            <div className="sm:col-span-3">
-              <span className="nhan-truong">Loại tệp minh chứng bắt buộc</span>
-              <ChonLoaiTep gt={v.loai_tep || []} doi={(x) => luu(v, { loai_tep: x })} tat={!duocSua} />
-            </div>
+            {/* cờ chặn chuyển / cần minh chứng / loại tệp / úp báo giá: đặt ở Cài đặt → Mẫu việc (nhãn trên dòng việc cho biết) */}
             <label className="block sm:col-span-3"><span className="nhan-truong">Ghi chú kết quả</span>
               <textarea defaultValue={v.ket_qua || ''} key={v.ket_qua || ''} maxLength={2000} rows={2} placeholder="Đã làm gì, kết quả ra sao" className="o-nhap !h-auto py-2 text-[13px]"
                 onBlur={(e) => e.target.value.trim() !== (v.ket_qua || '') && luu(v, { ket_qua: e.target.value.trim() || null })} /></label>
@@ -404,7 +391,7 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
             <div className="flex flex-wrap items-center gap-2">
               <span className="nhan-truong !mb-0 flex-1">Checklist</span>
               {duocSua && v.mau_id && <button type="button" onClick={() => luu(v, { khoi_phuc_checklist: true })} className="flex items-center gap-1 text-xs font-semibold text-accent-700 hover:underline"
-                title="Thêm lại các mục của mẫu đã bị xoá; mục đang có giữ nguyên"><RotateCcw className="size-3.5" aria-hidden />Khôi phục checklist theo mẫu</button>}
+                title="Thêm lại các mục của mẫu đã bị xoá; mục đang có giữ nguyên"><RotateCcw className="size-3.5" aria-hidden />Khôi phục</button>}
             </div>
             <ul className="mt-1 space-y-1">
               {v.checklist.map((m, i) => <MucChecklist key={`${i}-${m.ten}`} id={id} m={m} i={i} v={v} duocSua={duocSua} nguoiDs={nguoiDs} tenNguoi={tenNguoi} datCl={datCl} />)}
@@ -419,10 +406,10 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
           {duocSua && (
             <div className="flex flex-wrap items-center gap-2">
               {dich && <>
-                <button type="button" onClick={() => dich(-1)} disabled={!dich.len} className="nut nut-phu !h-9 !px-2.5 text-xs" title="Dời việc lên trong nhóm">
-                  <ArrowUp className="size-4" aria-hidden />Lên</button>
-                <button type="button" onClick={() => dich(1)} disabled={!dich.xuong} className="nut nut-phu !h-9 !px-2.5 text-xs" title="Dời việc xuống trong nhóm">
-                  <ArrowDown className="size-4" aria-hidden />Xuống</button></>}
+                <button type="button" onClick={() => dich(-1)} disabled={!dich.len} className="nut nut-phu !size-8 !p-0" title="Dời việc lên trong nhóm" aria-label="Dời việc lên">
+                  <ArrowUp className="size-4" aria-hidden /></button>
+                <button type="button" onClick={() => dich(1)} disabled={!dich.xuong} className="nut nut-phu !size-8 !p-0" title="Dời việc xuống trong nhóm" aria-label="Dời việc xuống">
+                  <ArrowDown className="size-4" aria-hidden /></button></>}
               <button onClick={() => xoa(v)} className="ml-auto flex items-center gap-1 text-xs font-semibold text-rose-600 hover:underline"><Trash2 className="size-3.5" aria-hidden />Xoá việc</button>
             </div>)}
         </div>
