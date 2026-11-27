@@ -10,7 +10,8 @@
  */
 import { useState } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, FileSpreadsheet, Loader2, Lock, X } from 'lucide-react';
+import { AlertTriangle, Columns2, FileSpreadsheet, Loader2, Lock, X } from 'lucide-react';
+import { XemSach } from './XemExcel';
 import api, { loiCua } from '../../../lib/api';
 import { tienVN } from '../../../lib/dinhDang';
 import { docBaoGiaExcel, dsSheetBaoGia } from '../../../lib/docExcelBaoGia';
@@ -36,6 +37,7 @@ export default function HopNhapExcel({ theId, viecId, taoBaoGia = false, dong, x
   const [ck, setCk] = useState(null);       // chiết khấu tổng người sửa; null = tự tính cho khớp tổng file
   const [ghiChu, setGhiChu] = useState('');
   const [daKiem, setDaKiem] = useState(false);
+  const [canh, setCanh] = useState(false);   // xem file Excel kế bên để so sánh
 
   const docSheet = (wb, s) => {
     setSheet(s); setLoi(''); setDaKiem(false); setCk(null);
@@ -97,19 +99,29 @@ export default function HopNhapExcel({ theId, viecId, taoBaoGia = false, dong, x
 
   return (
     <div onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); dong(); } }}>
-      <HopThoai tieuDe="Nhập báo giá từ Excel" rong="max-w-6xl" dong={dong}
+      <HopThoai tieuDe="Nhập báo giá từ Excel" rong={canh && sach ? 'max-w-[min(98vw,120rem)]' : 'max-w-6xl'} dong={dong}
         moTa="Đọc file báo giá như QLCV1: nhiều phần I/II/III, quy cách, số lượng theo mét dài, chiết khấu nhóm, hàng tặng, tổng cộng. Thành tiền giữ đúng số trong file."
         chan={<><button type="button" onClick={dong} className="nut nut-phu">Huỷ</button>
           <button type="button" onClick={nhap} disabled={dang || !dsDong.length || !daKiem || thieu} className="nut nut-chinh"
             title={!daKiem ? 'Tích "Đã kiểm tra thông tin báo giá" trước' : thieu ? 'Có dòng thiếu tên hoặc số lượng' : undefined}>
             {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <FileSpreadsheet className="size-4" aria-hidden />}
             Nhập {dsDong.length || ''} dòng</button></>}>
-        <div className="space-y-4">
+        <div className={canh && sach ? 'grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]' : ''}>
+        {canh && sach && (
+          // bên trái: sheet đang đọc, dính khi cuộn bảng xem lại bên phải
+          <div className="min-w-0 lg:sticky lg:top-0 lg:max-h-[calc(90vh-12rem)] lg:self-start lg:overflow-auto">
+            <p className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-slate-700"><FileSpreadsheet className="size-4 text-emerald-600" aria-hidden />{tep?.name}</p>
+            <XemSach wb={sach} sheet={sheet} doiSheet={(s) => docSheet(sach, s)} />
+          </div>)}
+        <div className="min-w-0 space-y-4">
           <BaoLoi>{loi}</BaoLoi>
           <label className="block"><span className="nhan-truong">File báo giá (.xlsx, .xls) *</span>
             <input type="file" accept=".xlsx,.xls" disabled={dang} onChange={(e) => e.target.files[0] && chonTep(e.target.files[0])}
               className="block w-full text-[13px] text-slate-600 file:mr-3 file:h-10 file:rounded file:border-0 file:bg-slate-100 file:px-4 file:font-semibold file:text-navy-900 hover:file:bg-slate-200" /></label>
           {doc && <div className="h-24 animate-pulse rounded-lg bg-slate-100" />}
+          {sach && <button type="button" onClick={() => setCanh((x) => !x)} aria-pressed={canh}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-semibold transition ${canh ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}>
+            <Columns2 className="size-4" aria-hidden />{canh ? 'Ẩn file Excel' : 'Xem file Excel kế bên để so sánh'}</button>}
           {sach && sheets.length > 1 && (
             <label className="block max-w-xs"><span className="nhan-truong">Sheet</span>
               <select value={sheet} onChange={(e) => docSheet(sach, e.target.value)} className="o-nhap !h-9 text-[13px]">
@@ -196,6 +208,7 @@ export default function HopNhapExcel({ theId, viecId, taoBaoGia = false, dong, x
                     <span className="block text-slate-600">Tên hàng, quy cách, số lượng, đơn giá, chiết khấu và tổng tiền đã đúng — bắt buộc trước khi nhập.</span></span>
                 </label>)}
             </>)}
+        </div>
         </div>
       </HopThoai>
     </div>

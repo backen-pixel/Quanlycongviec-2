@@ -15,6 +15,7 @@ import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import ONgay from '../../ONgay';
 import { tienBangChu } from '../../../lib/tienChu';
 import HopNhapExcel from './HopNhapExcel';
+import { XemExcelThe } from './XemExcel';
 
 export const TEN_LOAI = { bao_gia: 'Báo giá', don_hang: 'Đơn hàng', hoa_don: 'Hoá đơn' };
 // [nhãn, màu Nhan] theo trạng thái
@@ -420,6 +421,24 @@ function ChungTu({ the, lanTai, xong }) {
 
 /** Khối gọn trong cột / tab Thông tin của thẻ: chứng từ của thẻ (mã, trạng thái, tổng), còn nợ; nút mở bảng dòng hàng + báo giá đầy đủ
  *  trong hộp lớn (cột Thông tin hẹp, không đủ chỗ cho bảng 8 cột). Đóng hộp thì tải lại tóm tắt và thẻ. */
+/** Hộp lớn "Dòng hàng & báo giá" của thẻ; nút xem file Excel gốc kế bên để so sánh khi sửa. */
+export function HopBaoGia({ the, dong, xong }) {
+  const [canh, setCanh] = useState(false);
+  return (
+    <HopThoai tieuDe="Dòng hàng & báo giá" moTa={the.tieu_de} rong={canh ? 'max-w-[min(98vw,120rem)]' : 'max-w-6xl'} dong={dong}>
+      <div className="mb-4 flex justify-end">
+        <button type="button" onClick={() => setCanh((x) => !x)} aria-pressed={canh}
+          className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-semibold transition ${canh ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}>
+          <FileSpreadsheet className="size-4" aria-hidden />{canh ? 'Ẩn file Excel' : 'Xem file Excel gốc kế bên'}</button>
+      </div>
+      <div className={canh ? 'grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]' : ''}>
+        {canh && <div className="min-w-0 lg:sticky lg:top-0 lg:max-h-[calc(90vh-12rem)] lg:self-start lg:overflow-auto"><XemExcelThe theId={the.id} /></div>}
+        <div className="min-w-0 space-y-5"><KhoiChungTu the={the} xong={xong} /></div>
+      </div>
+    </HopThoai>
+  );
+}
+
 export function TomTatBaoGia({ the, xong }) {
   const [c, setC] = useState(null);
   const [mo, setMo] = useState(false);
@@ -445,10 +464,7 @@ export function TomTatBaoGia({ the, xong }) {
               {Number(c.tong_hoa_don) > 0 && <li className="flex justify-between border-t border-slate-100 pt-1"><span className="text-slate-500">Còn nợ</span>
                 <span className={`so font-bold ${conNo > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{tienVN(conNo)}</span></li>}
             </ul>)}
-      {mo && (
-        <HopThoai tieuDe="Dòng hàng & báo giá" moTa={the.tieu_de} rong="max-w-6xl" dong={() => { setMo(false); tai(); xong(); }}>
-          <div className="space-y-5"><KhoiChungTu the={the} xong={() => { tai(); xong(); }} /></div>
-        </HopThoai>)}
+      {mo && <HopBaoGia the={the} dong={() => { setMo(false); tai(); xong(); }} xong={() => { tai(); xong(); }} />}
     </div>
   );
 }

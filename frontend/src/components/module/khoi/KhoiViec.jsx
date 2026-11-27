@@ -18,7 +18,7 @@ import LichThang from '../LichThang';
 import { kyLink, taiTepThe } from './KhoiTep';
 import { HopForm, TomTatForm, chuNut, daDien, taiTepLayId, thieuBatBuoc } from './HopForm';
 import HopNhapExcel from './HopNhapExcel';
-import KhoiChungTu from './KhoiChungTu';
+import { HopBaoGia } from './KhoiChungTu';
 
 // giống TIEU_DE_KHOI trong ../Khoi (bản vẽ 02)
 const tieuDe = 'flex items-center gap-2 text-[17px] font-semibold text-slate-900 [&>svg]:size-[18px] [&>svg]:shrink-0 [&>svg]:text-slate-500';
@@ -328,9 +328,7 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
           {bg === 'excel' && <HopNhapExcel theId={id} viecId={v.id} taoBaoGia dong={() => setBg(null)}
             xong={async () => { setBg(null); if (!v.xong) await luu(v, { xong: true }); taiLai(); doiThe?.(); }} />}
           {bg === 'sua' && the && (
-            <HopThoai tieuDe="Dòng hàng & báo giá" moTa={the.tieu_de} rong="max-w-6xl" dong={() => { setBg(null); doiThe?.(); }}>
-              <div className="space-y-5"><KhoiChungTu the={the} xong={() => doiThe?.()} /></div>
-            </HopThoai>)}
+            <HopBaoGia the={the} dong={() => { setBg(null); doiThe?.(); }} xong={() => doiThe?.()} />)}
         </div>
       </div>
       {mo && (
