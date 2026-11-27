@@ -10,7 +10,7 @@ import { Link } from 'react-router-dom';
 import { ChevronRight, Factory, Loader2, Plus, Receipt, Route, Trash2, Truck } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { homNay, ngayVN, tienVN } from '../../../lib/dinhDang';
-import { BaoLoi, Nhan } from '../../HuyHieu';
+import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import ONgay from '../../ONgay';
 import { TrangThai } from './KhoiChungTu';
 
@@ -76,6 +76,7 @@ function PhatSinh({ the, module, xong }) {
   const [f, setF] = useState({});
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
+  const [xoa, setXoa] = useState(null);   // phát sinh đang hỏi xoá (HopThoai thay window.confirm)
   const tai = () => api.get(`/hanh-trinh/${the.id}/phat-sinh`).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e)));
   useEffect(() => { setLoi(''); tai(); }, [the.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const q = d?.quyen || {};
@@ -94,10 +95,9 @@ function PhatSinh({ the, module, xong }) {
       setF({}); setMo(false); await tai(); xong();
     } catch (e2) { setLoi(loiCua(e2)); } finally { setDang(false); }
   }
-  async function xoa(p) {
-    if (!window.confirm(`Xoá phát sinh "${p.loai}"?${p.hoa_don ? ` Hoá đơn ${p.hoa_don.ma} sẽ bị huỷ.` : ''}`)) return;
-    setLoi('');
-    try { await api.delete(`/hanh-trinh/phat-sinh/${p.id}`); await tai(); xong(); } catch (e) { setLoi(loiCua(e)); }
+  async function xoaPhatSinh() {
+    setLoi(''); setDang(true);
+    try { await api.delete(`/hanh-trinh/phat-sinh/${xoa.id}`); setXoa(null); await tai(); xong(); } catch (e) { setLoi(loiCua(e)); setXoa(null); } finally { setDang(false); }
   }
   if (!d) return loi ? <BaoLoi>{loi}</BaoLoi> : null;
 
@@ -147,9 +147,18 @@ function PhatSinh({ the, module, xong }) {
               {p.ghi_chu && <p className="mt-0.5 text-slate-600">{p.ghi_chu}</p>}
               <p className="text-xs text-slate-500">{ngayVN(p.ngay)} · {p.nguoi || '—'}</p>
             </div>
-            {q.sua && (!p.co_phi || coPhiDuoc) && <button onClick={() => xoa(p)} className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Xoá phát sinh ${p.loai}`}><Trash2 className="size-3.5" /></button>}
+            {q.sua && (!p.co_phi || coPhiDuoc) && <button onClick={() => setXoa(p)} className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Xoá phát sinh ${p.loai}`}><Trash2 className="size-3.5" /></button>}
           </li>))}
       </ul>}
+      {xoa && (
+        <div onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setXoa(null); } }}>
+          <HopThoai tieuDe="Xoá phát sinh?" moTa={xoa.loai} dong={() => setXoa(null)}
+            chan={<><button type="button" onClick={() => setXoa(null)} className="nut nut-phu">Huỷ</button>
+              <button type="button" onClick={xoaPhatSinh} disabled={dang} className="nut nut-huy">
+                {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Trash2 className="size-4" aria-hidden />}Xoá phát sinh</button></>}>
+            <p className="text-[13px] text-slate-600">Phát sinh bị xoá, không khôi phục được.{xoa.hoa_don && ` Hoá đơn ${xoa.hoa_don.ma} sẽ bị huỷ.`}</p>
+          </HopThoai>
+        </div>)}
     </div>
   );
 }

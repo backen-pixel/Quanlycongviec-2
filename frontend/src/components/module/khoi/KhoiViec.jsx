@@ -84,7 +84,7 @@ function SuaHan({ v, luu, xong }) {
 }
 
 /** Tệp minh chứng của một việc: tải lên / dán ảnh (Ctrl+V khi đang ở trong việc) — tệp vẫn hiện ở tab Tài liệu, có nhãn tên việc. */
-function TepViec({ id, v, duocSua, taiLai, nhanDan }) {
+export function TepViec({ id, v, duocSua, taiLai, nhanDan }) {
   const [ds, setDs] = useState(null);
   const [link, setLink] = useState({});
   const [loi, setLoi] = useState('');
@@ -289,6 +289,8 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
             </span>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 empty:hidden">
+            {/* 245: phân công phát sinh (tạo / sửa ở tab Phát sinh) */}
+            {v.ps_nguon && <span title="Phân công phát sinh — xem ở tab Phát sinh"><Nhan mau="lam">Phát sinh</Nhan></span>}
             {v.uu_tien === 'cao' && !v.xong && <Nhan mau="do"><Flag className="size-3" aria-hidden />Ưu tiên cao</Nhan>}
             {v.chan_chuyen && !v.xong && <span title="Phải xong việc này mới chuyển tiếp / chốt được thẻ"><Nhan mau="vang">Chặn</Nhan></span>}
             {v.loai_tep?.length > 0 && !v.xong && <span title="Phải có ít nhất một tệp đúng loại gắn việc này mới đánh dấu xong được"><Nhan mau="vang">Cần: {tenLoaiTep(v.loai_tep)}</Nhan></span>}

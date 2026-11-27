@@ -200,7 +200,7 @@ do $$ begin
   -- việc chặn: v2 chặn → viec_chan sang giai đoạn sau trả v2; sang cột huỷ / chính giai đoạn đang đứng trả rỗng; chuyen_buoc vẫn chặn
   perform public.luu_viec_ban_ghi(pg_temp.v('c'), pg_temp.v('v2'), '{"chan_chuyen": true, "can_minh_chung": true}');
   -- 241 thêm khoá loai_tep vào viec_chan: so phần 240 (bỏ loai_tep) để test chạy được cả trước và sau 241
-  assert (select jsonb_agg(x - 'loai_tep' - 'form' - 'form_du_lieu') from jsonb_array_elements(public.viec_chan(pg_temp.v('c'), pg_temp.v('b_2'))) x) = jsonb_build_array(jsonb_build_object('id', pg_temp.v('v2'), 'tieu_de', 'Gọi khách',
+  assert (select jsonb_agg(x - 'loai_tep' - 'form' - 'form_du_lieu' - array['ps_nguon', 'ps_khoi', 'ps_khoi_loi', 'ps_loai_id', 'ps_loai', 'phong_ban_id', 'phong_ban', 'bat_dau_luc']) from jsonb_array_elements(public.viec_chan(pg_temp.v('c'), pg_temp.v('b_2'))) x) = jsonb_build_array(jsonb_build_object('id', pg_temp.v('v2'), 'tieu_de', 'Gọi khách',
     'can_minh_chung', true, 'co_minh_chung', false)), 'việc chặn: ' || public.viec_chan(pg_temp.v('c'), pg_temp.v('b_2'))::text;
   assert public.viec_chan(pg_temp.v('c'), pg_temp.v('huy')) = '[]' and public.viec_chan(pg_temp.v('c'), pg_temp.v('b_1')) = '[]', 'huỷ / đứng yên không chặn';
   begin perform public.chuyen_buoc(pg_temp.v('c'), pg_temp.v('b_2')); raise exception 'LỖI';

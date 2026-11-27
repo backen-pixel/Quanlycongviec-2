@@ -61,6 +61,7 @@ export default function ViecCuaToi() {
                       </div>
                       {v.buoc && <span className="text-[12px] text-slate-500">{v.buoc}</span>}
                       {v.checklist?.length > 0 && <span className="so text-[12px] text-slate-500">{v.checklist.filter((m) => m.xong).length}/{v.checklist.length}</span>}
+                      {v.ps_nguon && <Nhan mau="lam">Phát sinh</Nhan>}
                       {v.cung_lam && <Nhan mau="lam">Cùng làm</Nhan>}
                       {v.han && <Nhan mau={mau}><span className="so">{ngayVN(v.han)}{v.han_gio && ` ${v.han_gio}`}</span></Nhan>}
                     </li>))}

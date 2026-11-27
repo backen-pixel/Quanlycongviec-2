@@ -93,6 +93,7 @@ router.post('/:id/binh-luan/da-xem', async (req, res) => {
 });
 
 // ── Việc ──
+const KhoiPs = z.enum(['crm', 'san_xuat', 'lap_dat'], { message: 'Khối không hợp lệ' });
 const Viec = z.object({
   tieu_de: z.string().trim().min(1, 'Nhập tên việc').max(300),
   nguoi_lam_id: Uuid.nullable(),
@@ -117,6 +118,13 @@ const Viec = z.object({
   khoi_phuc_checklist: z.literal(true),
   loai_tep: z.array(z.enum(['anh', 'pdf', 'excel', 'ban_ve', 'video'], { message: 'Loại tệp minh chứng không hợp lệ' })).max(5),   // 241
   form_du_lieu: z.record(z.string(), z.unknown()),   // 242: câu trả lời form — SQL kiểm theo cấu hình form của việc
+  // 245: phân công phát sinh — nguồn, khối phân công, khối gây lỗi, loại, bộ phận; bat_dau: Chờ ↔ Đang làm (SQL kiểm ràng buộc giữa các khoá)
+  ps_nguon: z.enum(['khach', 'loi_nv'], { message: 'Nguồn phát sinh không hợp lệ' }).nullable(),
+  ps_khoi: KhoiPs.nullable(),
+  ps_khoi_loi: KhoiPs.nullable(),
+  ps_loai_id: Uuid.nullable(),
+  phong_ban_id: Uuid.nullable(),
+  bat_dau: z.boolean(),
 }).partial().strict();
 
 router.get('/:id/viec', async (req, res) => {

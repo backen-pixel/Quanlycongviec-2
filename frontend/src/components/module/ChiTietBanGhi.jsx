@@ -17,6 +17,7 @@ import KhoiBinhLuan from './khoi/KhoiBinhLuan';
 import KhoiGiaoCheo from './khoi/KhoiGiaoCheo';
 import KhoiHanhTrinh from './khoi/KhoiHanhTrinh';
 import KhoiKpi from './khoi/KhoiKpi';
+import KhoiPhanCong from './khoi/KhoiPhanCong';
 import KhoiTruong from './KhoiTruong';
 import KhoiTep from './khoi/KhoiTep';
 import KhoiViec from './khoi/KhoiViec';
@@ -620,6 +621,9 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                 </div>}
                 {/* Phát sinh (QLCV1 "shared workspace"): hành trình CRM → SX → Lắp đặt, phát sinh, việc giao chéo, lịch hẹn */}
                 <div {...an('phat_sinh')}>
+                  {/* 245: phân công phát sinh = việc của thẻ có nguồn phát sinh; đổi xong thì khối Việc tải lại */}
+                  {module.chuc_nang?.viec && <KhoiPhanCong the={d} module={module} nguoiDs={nguoiDs} duocSua={!!q.sua} hien={!an('phat_sinh').hidden}
+                    daDoi={() => { setLanViec((x) => x + 1); tai(); }} />}
                   <KhoiHanhTrinh the={d} module={module} dong={dong} xong={() => { tai(); daDoi(); }} />
                   <KhoiGiaoCheo the={d} module={module} nguoiDs={nguoiDs} xong={tai} />
                   <KhoiGiaoCheo ma="su_kien" the={d} module={module} nguoiDs={nguoiDs} xong={tai} lanMo={lanHen} />
