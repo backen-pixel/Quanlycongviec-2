@@ -142,10 +142,15 @@ export const khoiNhom = (ds) => ds.reduce((a, d, i) => {
   return a;
 }, []);
 
-function DongHang({ the, xong }) {
-  const [ds, setDs] = useState(null);
+/** Bảng dòng hàng kiểu tờ báo giá. Mặc định là dòng hàng của thẻ (tự tải / lưu).
+ *  ngoai = { ds, setDs, sua } (254): bảng do nơi khác giữ — vd. sửa dòng của đơn hàng / hoá đơn; không tự tải / lưu, không nhập Excel, không tự tính tổng. */
+export function DongHang({ the, xong, ngoai }) {
+  const [dsTrong, setDsTrong] = useState(null);
+  const ds = ngoai ? ngoai.ds : dsTrong;
+  const setDs = ngoai ? ngoai.setDs : setDsTrong;
   const [hang, setHang] = useState([]);
-  const [duocSua, setDuocSua] = useState(false);
+  const [suaTrong, setDuocSua] = useState(false);
+  const duocSua = ngoai ? ngoai.sua : suaTrong;
   const [doi, setDoi] = useState(false);
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
@@ -153,7 +158,7 @@ function DongHang({ the, xong }) {
   const [mo, setMo] = useState(() => new Set());       // dòng đang mở phần chi tiết (diễn giải, quy cách, nhóm, hệ số, tặng)
   const tai = () => api.get(`/chung-tu/ban-ghi/${the.id}/dong`).then(({ data }) => { setDs(data.dong); setDuocSua(data.sua); setDoi(false); })
     .catch((e) => { setDs([]); setLoi(loiCua(e)); });
-  useEffect(() => { setLoi(''); tai(); }, [the.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (ngoai) return; setLoi(''); tai(); }, [the.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!duocSua) return;
     api.get('/hang-hoa', { params: { he_sinh_thai_id: the.he_sinh_thai_id, cong_ty_id: the.cong_ty_id } })
@@ -249,7 +254,7 @@ function DongHang({ the, xong }) {
   return (
     <div className="the space-y-4 p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className={tieuDe}><Package className="size-3.5" aria-hidden />Bảng báo giá</h3>
+        <h3 className={tieuDe}><Package className="size-3.5" aria-hidden />{ngoai ? 'Dòng hàng' : 'Bảng báo giá'}</h3>
         {ds?.length > 0 && <span className="text-[12px] text-slate-500">{ds.length} dòng{coNhom && ` · ${khoiNhom(ds).filter((k) => k.nhom).length} nhóm`}{duocSua && ' · bấm vào ô để sửa'}</span>}
       </div>
       <BaoLoi>{loi}</BaoLoi>
@@ -286,7 +291,7 @@ function DongHang({ the, xong }) {
               </table>
             </div>
           )}
-          {ds.length > 0 && (
+          {ds.length > 0 && !ngoai && (
             <div className="flex flex-col items-end gap-1">
               <dl className="grid w-full max-w-sm grid-cols-2 gap-x-4 gap-y-1 rounded-xl bg-slate-50 px-4 py-3 text-[13px]">
                 <dt className="text-slate-500">Cộng tiền hàng</dt><dd className="so text-right">{tienVN(tong[0])}</dd>
@@ -302,13 +307,13 @@ function DongHang({ the, xong }) {
               <ChonHang hang={hang} chon={them} />
               <button onClick={() => them(null)} className="nut nut-phu !h-9 text-[13px]"><Plus className="size-4" aria-hidden />Dòng tự nhập</button>
               <button onClick={themNhom} className="nut nut-phu !h-9 text-[13px]" title="Thêm nhóm hạng mục (I. Tủ bếp, II. Đá…) — dòng trong nhóm có tổng nhóm"><Layers className="size-4" aria-hidden />Thêm nhóm</button>
-              <button onClick={() => setNhapExcel(true)} disabled={doi} title={doi ? 'Lưu dòng hàng đang sửa trước' : 'Đổ dòng hàng từ file Excel báo giá'}
+              {!ngoai && <><button onClick={() => setNhapExcel(true)} disabled={doi} title={doi ? 'Lưu dòng hàng đang sửa trước' : 'Đổ dòng hàng từ file Excel báo giá'}
                 className="nut nut-phu !h-9 text-[13px]"><FileSpreadsheet className="size-4" aria-hidden />Nhập từ Excel</button>
-              <button onClick={luu} disabled={!doi || dang} className="nut nut-chinh !h-9 text-[13px]">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu dòng hàng</button>
+              <button onClick={luu} disabled={!doi || dang} className="nut nut-chinh !h-9 text-[13px]">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu dòng hàng</button></>}
             </div>
           )}
           {nhapExcel && <HopNhapExcel theId={the.id} dong={() => setNhapExcel(false)} xong={async () => { setNhapExcel(false); await tai(); xong(); }} />}
-          {doi && <p className="text-[11.5px] text-amber-700">Chưa lưu — giá trị thẻ và báo giá mới chỉ lấy dòng hàng đã lưu.</p>}
+          {doi && !ngoai && <p className="text-[11.5px] text-amber-700">Chưa lưu — giá trị thẻ và báo giá mới chỉ lấy dòng hàng đã lưu.</p>}
         </>
       )}
     </div>

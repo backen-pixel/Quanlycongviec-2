@@ -106,6 +106,18 @@ router.patch('/:id', (req, res) => {
   return goi(res, 'doi_trang_thai_chung_tu', { p_id: req.params.id, p_trang_thai: p.data.trang_thai });
 });
 
+// 254: sửa đơn hàng / hoá đơn sau khi tạo — khoá nào gửi thì sửa; dong = thay cả danh sách (SQL kiểm trạng thái, quyền, tổng ≥ đã thu)
+router.put('/:id', (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = z.object({
+    han: Ngay.nullish(), ngay: Ngay.optional(), ghi_chu: VanBan.nullish(), dieu_khoan: VanBan.nullish(),
+    chiet_khau: Tien.optional(), chiet_khau_kieu: z.enum(['tien', 'phan_tram']).optional(),
+    dong: z.array(Dong).min(1, 'Chứng từ phải có ít nhất một dòng hàng').max(200, 'Tối đa 200 dòng hàng').optional(),
+  }).strict().refine((d) => d.chiet_khau_kieu !== 'phan_tram' || (d.chiet_khau ?? 0) <= 100, 'Chiết khấu tổng 0–100%').safeParse(req.body || {});
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  return goi(res, 'sua_chung_tu', { p_id: req.params.id, p_du_lieu: p.data });
+});
+
 router.post('/:id/thu', (req, res) => {
   if (sai(req)) return khong(res);
   const p = z.object({

@@ -3,19 +3,87 @@
  * ghi / xoá khoản thu của hoá đơn. Thanh công cụ và khung thu tiền không in (print:hidden). Quyền do hàm SQL quyết.
  * 191: hộp thoại khi chuyển (hạn, ghi chú, điều khoản), xoá báo giá nháp, tờ in có MST khách, diễn giải dòng, chiết khấu tổng,
  * điều khoản, số tiền bằng chữ.
+ * 254: sửa đơn hàng / hoá đơn sau khi tạo (đầu phiếu + dòng hàng) — HopSuaChungTu, PUT /chung-tu/:id.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Loader2, Printer, Trash2, XCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Loader2, Pencil, Printer, Trash2, XCircle } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { homNay, ngayVN, tienVN } from '../lib/dinhDang';
-import { BaoLoi } from '../components/HuyHieu';
+import { BaoLoi, HopThoai } from '../components/HuyHieu';
 import ONgay from '../components/ONgay';
-import { HINH_THUC, HopChungTu, khoiNhom, TT, TT_THEO_LOAI, TrangThai } from '../components/module/khoi/KhoiChungTu';
+import { DongHang, HINH_THUC, HopChungTu, khoiNhom, tinhDong, TT, TT_THEO_LOAI, TrangThai } from '../components/module/khoi/KhoiChungTu';
 import { tienBangChu } from '../lib/tienChu';
 
 const TEN_IN = { bao_gia: 'BÁO GIÁ', don_hang: 'ĐƠN HÀNG', hoa_don: 'HOÁ ĐƠN BÁN HÀNG' };
 const soVN = (v) => Number(v).toLocaleString('vi-VN');
+const soHoac = (v) => (v === '' || v == null ? null : Number(v));
+
+/** 254: sửa đơn hàng / hoá đơn — ngày, hạn, chiết khấu tổng, điều khoản, ghi chú, dòng hàng (đơn đã có hoá đơn: chỉ đầu phiếu). */
+function HopSuaChungTu({ c, dong, xong }) {
+  const khoaDong = c.loai === 'don_hang' && !!c.tiep?.find((x) => x.trang_thai !== 'huy');
+  const [f, setF] = useState({ ngay: c.ngay || homNay(), han: c.han || '', ghi_chu: c.ghi_chu || '', dieu_khoan: c.dieu_khoan || '',
+    chiet_khau_kieu: c.chiet_khau_kieu || 'tien', chiet_khau: Number(c.chiet_khau) || 0 });
+  const [ds, setDs] = useState(() => c.dong.map((d) => ({ ...d })));
+  const [loi, setLoi] = useState('');
+  const [dang, setDang] = useState(false);
+  const dat = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+  // như tinh_tong_chung_tu: CK tổng trừ trước thuế, thuế co theo tỉ lệ
+  const [hang, thue0] = ds.reduce((a, d) => { const [tt, th] = tinhDong(d); return [a[0] + tt, a[1] + th]; }, [0, 0]);
+  const ck = f.chiet_khau_kieu === 'phan_tram' ? Math.round(hang * (Number(f.chiet_khau) || 0) / 100) : Number(f.chiet_khau) || 0;
+  const thue = hang > 0 ? Math.round(thue0 * (hang - ck) / hang) : thue0;
+  async function luu() {
+    setLoi(''); setDang(true);
+    try {
+      const body = { ngay: f.ngay, han: f.han || null, ghi_chu: f.ghi_chu.trim() || null, dieu_khoan: f.dieu_khoan.trim() || null };
+      if (!khoaDong) {
+        Object.assign(body, { chiet_khau_kieu: f.chiet_khau_kieu, chiet_khau: Number(f.chiet_khau) || 0,
+          dong: ds.map((d) => ({ hang_hoa_id: d.hang_hoa_id || null, ten: d.ten?.trim() || null, mo_ta: d.mo_ta?.trim() || null,
+            don_vi: d.don_vi?.trim() || null, so_luong: soHoac(d.so_luong), don_gia: soHoac(d.don_gia), chiet_khau: soHoac(d.chiet_khau) || 0,
+            thue: soHoac(d.thue) || 0, nhom: d.nhom?.trim() || null, quy_cach: d.quy_cach?.trim() || null, he_so: soHoac(d.he_so) || 1,
+            tang: !!d.tang, thanh_tien_khoa: soHoac(d.thanh_tien_khoa) })) });
+      }
+      await api.put(`/chung-tu/${c.id}`, body);
+      xong();
+    } catch (e) { setLoi(loiCua(e)); setDang(false); }
+  }
+  return (
+    <HopThoai tieuDe={`Sửa ${c.loai === 'don_hang' ? 'đơn hàng' : 'hoá đơn'} ${c.ma}`} rong="max-w-6xl" dong={dong}
+      moTa={khoaDong ? 'Đơn đã lập hoá đơn — chỉ sửa ngày, hạn, điều khoản, ghi chú. Sửa dòng hàng ở hoá đơn.' : 'Sửa xong bấm Lưu — tổng tiền tính lại; hoá đơn tính lại trạng thái thu.'}
+      chan={<><button type="button" onClick={dong} className="nut nut-phu">Huỷ</button>
+        <button type="button" onClick={luu} disabled={dang || (!khoaDong && !ds.length)} className="nut nut-chinh">
+          {dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu thay đổi</button></>}>
+      <div className="space-y-4">
+        <BaoLoi>{loi}</BaoLoi>
+        <div className="grid gap-3 sm:grid-cols-4">
+          <label className="block"><span className="nhan-truong">Ngày chứng từ</span><ONgay value={f.ngay} onChange={dat('ngay')} className="o-nhap" /></label>
+          <label className="block"><span className="nhan-truong">{c.loai === 'hoa_don' ? 'Hạn thanh toán' : 'Hạn giao / thanh toán'}</span><ONgay value={f.han} onChange={dat('han')} className="o-nhap" /></label>
+          {!khoaDong && <>
+            <label className="block"><span className="nhan-truong">Chiết khấu tổng</span>
+              <select value={f.chiet_khau_kieu} onChange={dat('chiet_khau_kieu')} className="o-nhap"><option value="tien">Số tiền (đ)</option><option value="phan_tram">Phần trăm (%)</option></select></label>
+            <label className="block"><span className="nhan-truong">{f.chiet_khau_kieu === 'tien' ? 'Số tiền chiết khấu' : '% chiết khấu'}</span>
+              <input type="number" min="0" max={f.chiet_khau_kieu === 'phan_tram' ? 100 : undefined} step={f.chiet_khau_kieu === 'tien' ? 1000 : 'any'}
+                value={f.chiet_khau} onChange={dat('chiet_khau')} className="o-nhap so text-right" /></label></>}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block"><span className="nhan-truong">Điều khoản thanh toán</span>
+            <textarea value={f.dieu_khoan} onChange={dat('dieu_khoan')} maxLength={2000} rows={2} className="o-nhap !h-auto py-2 text-[13px]" /></label>
+          <label className="block"><span className="nhan-truong">Ghi chú</span>
+            <textarea value={f.ghi_chu} onChange={dat('ghi_chu')} maxLength={2000} rows={2} className="o-nhap !h-auto py-2 text-[13px]" /></label>
+        </div>
+        <DongHang the={{ id: c.id, he_sinh_thai_id: c.he_sinh_thai_id, cong_ty_id: c.cong_ty_id }} xong={() => {}} ngoai={{ ds, setDs, sua: !khoaDong }} />
+        <dl className="ml-auto grid max-w-sm grid-cols-2 gap-x-4 gap-y-1 rounded-xl bg-slate-50 px-4 py-3 text-[13px]">
+          <dt className="text-slate-500">Cộng tiền hàng</dt><dd className="so text-right">{tienVN(hang)}</dd>
+          {ck > 0 && <><dt className="text-slate-500">Chiết khấu</dt><dd className="so text-right">−{tienVN(ck)}</dd></>}
+          <dt className="text-slate-500">Thuế</dt><dd className="so text-right">{tienVN(thue)}</dd>
+          <dt className="border-t border-slate-200 pt-1.5 font-bold">Tổng cộng</dt>
+          <dd className="so border-t border-slate-200 pt-1.5 text-right text-base font-bold text-navy-900">{tienVN(hang - ck + thue)}</dd>
+          {c.loai === 'hoa_don' && Number(c.da_thu) > 0 && <><dt className="text-slate-500">Đã thu</dt><dd className="so text-right">{tienVN(c.da_thu)}</dd></>}
+        </dl>
+      </div>
+    </HopThoai>
+  );
+}
 
 function ThuTien({ c, xong }) {
   const conNo = Number(c.tong_tien) - Number(c.da_thu);
@@ -71,6 +139,7 @@ export default function ChungTuChiTiet() {
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   const [hop, setHop] = useState(false);
+  const [sua, setSua] = useState(false);   // 254
   const tai = useCallback(() => api.get(`/chung-tu/${id}`).then((r) => setC(r.data)).catch((e) => setLoi(loiCua(e))), [id]);
   useEffect(() => { setC(null); setLoi(''); tai(); }, [tai]);
   async function lam(fn) {
@@ -107,10 +176,13 @@ export default function ChungTuChiTiet() {
             <button disabled={dang} onClick={() => window.confirm(`Xoá báo giá nháp ${c.ma}? Không khôi phục được.`)
               && api.delete(`/chung-tu/${c.id}`).then(() => dieuHuong(`/modules/${c.the.module}?record=${c.the.id}`)).catch((e) => setLoi(loiCua(e)))} className="nut nut-huy">
               <Trash2 className="size-4" aria-hidden />Xoá báo giá nháp</button>)}
+          {c.loai !== 'bao_gia' && c.quyen.chot && c.trang_thai !== 'huy' && !(c.loai === 'don_hang' && c.trang_thai === 'hoan_thanh') && (
+            <button disabled={dang} onClick={() => setSua(true)} className="nut nut-phu"><Pencil className="size-4" aria-hidden />Sửa {c.loai === 'don_hang' ? 'đơn' : 'hoá đơn'}</button>)}
           <button onClick={() => window.print()} className="nut nut-phu"><Printer className="size-4" aria-hidden />In / Lưu PDF</button>
         </div>
       </div>
       <BaoLoi>{loi}</BaoLoi>
+      {sua && <HopSuaChungTu c={c} dong={() => setSua(false)} xong={async () => { setSua(false); await tai(); }} />}
       {hop && <HopChungTu den={c.loai === 'bao_gia' ? 'don_hang' : 'hoa_don'} goc={c.ma} dong={() => setHop(false)} gui={async (body) => {
         const r = await api.post(`/chung-tu/${c.id}/chuyen`, body); setHop(false); dieuHuong(`/modules/crm/docs/${r.data}`);
       }} />}

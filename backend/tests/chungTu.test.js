@@ -85,3 +85,19 @@ test('lỗi quyền từ SQL → 403 giữ câu tiếng Việt', async (t) => {
   const r = await gui(`/${ID}`);
   assert.deepStrictEqual([r.status, (await r.json()).loi], [403, 'Cần quyền "Xem giá trị tiền" của thẻ này']);
 });
+
+test('254: sửa đơn / hoá đơn — PUT /:id gọi sua_chung_tu với đúng khoá; dòng rỗng, CK % > 100, khoá lạ → 400', async (t) => {
+  const { goi, gui } = chay(t);
+  const than = { han: '2027-01-15', ghi_chu: 'Giao trước Tết', chiet_khau: 5, chiet_khau_kieu: 'phan_tram', dong: [{ ten: 'Tủ bếp', so_luong: 2, don_gia: 1000 }] };
+  assert.strictEqual((await gui(`/${ID}`, 'PUT', than)).status, 200);
+  assert.strictEqual(goi.at(-1)[0], 'sua_chung_tu');
+  assert.strictEqual(goi.at(-1)[1].p_id, ID);
+  assert.strictEqual(goi.at(-1)[1].p_du_lieu.ghi_chu, 'Giao trước Tết');
+  assert.strictEqual(goi.at(-1)[1].p_du_lieu.dong.length, 1);
+  assert.strictEqual((await gui(`/${ID}`, 'PUT', { ghi_chu: null })).status, 200, 'chỉ sửa đầu phiếu');
+  assert.ok(!('dong' in goi.at(-1)[1].p_du_lieu), 'không gửi dòng → không có khoá dong');
+  for (const sai of [{ dong: [] }, { chiet_khau: 150, chiet_khau_kieu: 'phan_tram' }, { trang_thai: 'huy' }, { han: '15/01/2027' }]) {
+    assert.strictEqual((await gui(`/${ID}`, 'PUT', sai)).status, 400, JSON.stringify(sai));
+  }
+  assert.strictEqual((await gui('/khong-phai-uuid', 'PUT', {})).status, 404);
+});
