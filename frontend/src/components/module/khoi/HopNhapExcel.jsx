@@ -19,7 +19,7 @@ import { khoiNhom, tinhDong } from './KhoiChungTu';
 const TOI_DA = 200;   // khớp giới hạn PUT dòng hàng
 let XL = null;        // thư viện xlsx, nạp lần đầu chọn file
 
-export default function HopNhapExcel({ theId, taoBaoGia = false, dong, xong }) {
+export default function HopNhapExcel({ theId, viecId, taoBaoGia = false, dong, xong }) {   // viecId (253): file gốc gắn vào việc úp báo giá
   const [tep, setTep] = useState(null);
   const [sach, setSach] = useState(null);   // workbook
   const [sheets, setSheets] = useState([]);
@@ -69,7 +69,7 @@ export default function HopNhapExcel({ theId, taoBaoGia = false, dong, xong }) {
       if (ds.length > TOI_DA) throw new Error(`Tối đa ${TOI_DA} dòng hàng (đang có ${ds.length}). Chọn "Thay dòng hàng hiện có" hoặc bớt dòng trong file.`);
       await api.put(`/chung-tu/ban-ghi/${theId}/dong`, { ds });
       // file gốc: lỗi tải lên không làm hỏng dòng hàng đã lưu, chỉ báo
-      const loiTep = await taiTepThe(theId, tep, { nhom: 'khac', ghi_chu: 'Báo giá Excel gốc' });
+      const loiTep = await taiTepThe(theId, tep, { nhom: 'khac', ghi_chu: 'Báo giá Excel gốc', ...(viecId && { viec_id: viecId }) });
       if (baoGia) {
         await api.post(`/chung-tu/ban-ghi/${theId}/bao-gia`, { ghi_chu: kq.ghi_chu?.slice(0, 2000) || null,
           ...(thay && ckTong > 0 && { chiet_khau: ckTong, chiet_khau_kieu: 'tien' }) });

@@ -5,7 +5,7 @@
  *  242: việc có form → nút "Điền …" trên dòng + tóm tắt câu trả lời khi mở; mục checklist có ưu tiên và tệp riêng. */
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, ArrowDown, ArrowUp, Check, CheckCheck, ChevronDown, ClipboardList, CopyPlus, Download, FileText, Flag, GripVertical, ListChecks, Loader2, Lock, Paperclip, Pencil, Plus,
+import { AlertTriangle, ArrowDown, ArrowUp, Check, CheckCheck, ChevronDown, ClipboardList, CopyPlus, Download, FileSpreadsheet, FileText, Flag, GripVertical, ListChecks, Loader2, Lock, Paperclip, Pencil, Plus,
   RotateCcw, Settings2, Trash2, Upload, Users, X } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
@@ -18,6 +18,7 @@ import { acceptLoaiTep, tenLoaiTep } from '../../../lib/module';
 import LichThang from '../LichThang';
 import { kyLink, taiTepThe } from './KhoiTep';
 import { HopForm, TomTatForm, chuNut, daDien, taiTepLayId, thieuBatBuoc } from './HopForm';
+import HopNhapExcel from './HopNhapExcel';
 
 // giống TIEU_DE_KHOI trong ../Khoi (bản vẽ 02)
 const tieuDe = 'flex items-center gap-2 text-[17px] font-semibold text-slate-900 [&>svg]:size-[18px] [&>svg]:shrink-0 [&>svg]:text-slate-500';
@@ -204,8 +205,9 @@ function MucChecklist({ id, m, i, v, duocSua, nguoiDs, tenNguoi, datCl }) {
 }
 
 // mo / doiMo do KhoiViec giữ: việc đổi hạn / người làm / xong là nhảy sang nhóm khác (remount) — không được tự gập lại
-function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo, taiLai, dich, keo, moForm }) {
+function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo, taiLai, dich, keo, moForm, doiThe }) {
   const [muc, setMuc] = useState('');
+  const [bg, setBg] = useState(false);   // 253: hộp úp báo giá Excel
   const [suaHan, setSuaHan] = useState(false);
   const nhanDan = useRef(null);
   // tải tệp ngay trên dòng (nút kẹp giấy hoặc kéo tệp thả vào dòng) — không cần mở việc
@@ -291,6 +293,10 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 empty:hidden">
             {/* 245: phân công phát sinh (tạo / sửa ở tab Phát sinh) */}
             {v.ps_nguon && <span title="Phân công phát sinh — xem ở tab Phát sinh"><Nhan mau="lam">Phát sinh</Nhan></span>}
+            {/* 253: như nút Upload Excel BG của QLCV1 — chỉ việc bật cờ, chưa xong */}
+            {v.up_bao_gia && !v.xong && duocSua && <button type="button" onClick={() => setBg(true)} title="Chọn file Excel báo giá → dòng hàng + báo giá nháp, xong việc"
+              className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 hover:bg-emerald-100">
+              <FileSpreadsheet className="size-3.5" aria-hidden />Úp báo giá</button>}
             {v.uu_tien === 'cao' && !v.xong && <Nhan mau="do"><Flag className="size-3" aria-hidden />Ưu tiên cao</Nhan>}
             {v.chan_chuyen && !v.xong && <span title="Phải xong việc này mới chuyển tiếp / chốt được thẻ"><Nhan mau="vang">Chặn</Nhan></span>}
             {v.loai_tep?.length > 0 && !v.xong && <span title="Phải có ít nhất một tệp đúng loại gắn việc này mới đánh dấu xong được"><Nhan mau="vang">Cần: {tenLoaiTep(v.loai_tep)}</Nhan></span>}
@@ -314,6 +320,7 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
               <Users className="size-3.5" aria-hidden />+{v.nguoi_cung.length}</span>}
           </div>
           {loiTep && <p className="mt-1 text-xs font-medium text-rose-600" role="alert">{loiTep}</p>}
+          {bg && <HopNhapExcel theId={id} viecId={v.id} taoBaoGia dong={() => setBg(false)} xong={async () => { setBg(false); await luu(v, { xong: true }); taiLai(); doiThe?.(); }} />}
         </div>
       </div>
       {mo && (
@@ -360,6 +367,9 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
             <label className="flex items-center gap-2 text-[13px] sm:col-span-3">
               <input type="checkbox" checked={!!v.can_minh_chung} onChange={(e) => luu(v, { can_minh_chung: e.target.checked })} className="size-4 accent-accent-600" />
               Cần minh chứng <span className="text-slate-500">— phải có tệp hoặc ghi chú kết quả mới đánh dấu xong</span></label>
+            <label className="flex items-center gap-2 text-[13px] sm:col-span-3">
+              <input type="checkbox" checked={!!v.up_bao_gia} onChange={(e) => luu(v, { up_bao_gia: e.target.checked })} className="size-4 accent-accent-600" />
+              Úp báo giá <span className="text-slate-500">— hiện nút nhập Excel báo giá trên việc</span></label>
             <div className="sm:col-span-3">
               <span className="nhan-truong">Loại tệp minh chứng bắt buộc</span>
               <ChonLoaiTep gt={v.loai_tep || []} doi={(x) => luu(v, { loai_tep: x })} tat={!duocSua} />
@@ -549,7 +559,7 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
                           xong: () => setKeo(null),
                         } : null;
                         return <Viec key={v.id} id={id} v={v} duocSua={duocSua && !dang} nguoiDs={nguoiDs} toiId={toiId} phuTrachId={phuTrachId} luu={luu} xoa={setXoa}
-                          mo={!!moViec[v.id]} doiMo={() => setMoViec((x) => ({ ...x, [v.id]: !x[v.id] }))} taiLai={tai} dich={dich} keo={keoV} moForm={setForm} />;
+                          mo={!!moViec[v.id]} doiMo={() => setMoViec((x) => ({ ...x, [v.id]: !x[v.id] }))} taiLai={tai} dich={dich} keo={keoV} moForm={setForm} doiThe={doiNguoi} />;
                       })}
                     </ul>
                   )}

@@ -10,7 +10,7 @@ import { ChonLoaiTep } from '../Khoi';
 import { SoanForm } from '../khoi/HopForm';
 
 const TRONG = { tieu_de: '', mo_ta: '', han_ngay: '', han_gio: '', nguoi_lam_id: '', nguoi_cung_lam: [], checklist: [], chan_chuyen: false,
-  can_minh_chung: false, uu_tien: 'thuong', loai_tep: [], form: null };   // 240: giờ hạn, người cùng làm, minh chứng, ưu tiên · 241: loại tệp minh chứng · 242: form
+  can_minh_chung: false, uu_tien: 'thuong', loai_tep: [], form: null, up_bao_gia: false };   // 253: úp báo giá   // 240: giờ hạn, người cùng làm, minh chứng, ưu tiên · 241: loại tệp minh chứng · 242: form
 const UU_TIEN = [['thap', 'Thấp'], ['thuong', 'Thường'], ['cao', 'Cao']];
 
 // bộ nhiệm vụ (235, như QLCV1): giai đoạn nhóm lead → bộ Lead; deal + khach → bộ Deal (Khách hàng dùng chung)
@@ -60,7 +60,7 @@ export function TabViecMau({ module, sua, boDau, choDau }) {
     const body = { module_id: module.id, ma_chuan: mo.ma_chuan, tieu_de: mo.tieu_de, mo_ta: mo.mo_ta || null,
       han_ngay: mo.han_ngay === '' || mo.han_ngay === null ? null : Number(mo.han_ngay), nguoi_lam_id: mo.nguoi_lam_id || null, checklist: mo.checklist, chan_chuyen: !!mo.chan_chuyen,
       han_gio: mo.han_ngay !== '' && mo.han_ngay !== null && mo.han_gio ? mo.han_gio : null, nguoi_cung_lam: mo.nguoi_cung_lam.filter((x) => x !== mo.nguoi_lam_id),
-      can_minh_chung: !!mo.can_minh_chung, uu_tien: mo.uu_tien, loai_tep: mo.loai_tep || [], form: mo.form || null, ...(mo.bo_id && { bo_id: mo.bo_id }) };
+      can_minh_chung: !!mo.can_minh_chung, uu_tien: mo.uu_tien, loai_tep: mo.loai_tep || [], form: mo.form || null, up_bao_gia: !!mo.up_bao_gia, ...(mo.bo_id && { bo_id: mo.bo_id }) };
     return goi(() => (mo.id ? api.put(`/cai-dat-module/viec-mau/${mo.id}`, body) : api.post('/cai-dat-module/viec-mau', body)), 'Đã lưu mẫu việc.')
       .then((ok) => ok && setMo(null));
   };
@@ -169,6 +169,7 @@ export function TabViecMau({ module, sua, boDau, choDau }) {
                       {m.uu_tien === 'cao' && <Nhan mau="do"><Flag className="mr-1 inline size-3" aria-hidden />Ưu tiên cao</Nhan>}
                       {m.chan_chuyen && <Nhan mau="vang">Chặn chuyển</Nhan>}
                       {m.can_minh_chung && <Nhan mau="vang">Cần minh chứng</Nhan>}
+                      {m.up_bao_gia && <Nhan mau="xanh">Úp báo giá</Nhan>}
                       {m.loai_tep?.length > 0 && <Nhan mau="vang">Cần tệp: {tenLoaiTep(m.loai_tep)}</Nhan>}
                       {m.form && <Nhan mau="lam"><ClipboardList className="mr-1 inline size-3" aria-hidden />{m.form.tieu_de} · {m.form.truong.length} trường</Nhan>}
                       <Nhan mau="xam">{m.han_ngay === null ? 'Không hạn' : `Hạn +${m.han_ngay} ngày${m.han_gio ? `, ${m.han_gio.slice(0, 5)}` : ''}`}</Nhan>
@@ -236,6 +237,11 @@ export function TabViecMau({ module, sua, boDau, choDau }) {
               <input type="checkbox" checked={!!mo.can_minh_chung} onChange={(e) => dat('can_minh_chung', e.target.checked)} className="mt-0.5" />
               <span><span className="font-semibold">Cần minh chứng</span>
                 <span className="block text-slate-500">Phải tải tệp hoặc ghi chú kết quả mới đánh dấu xong được; người phụ trách thẻ / người giám sát đánh giá Đủ / Chưa đủ.</span></span>
+            </label>
+            <label className="flex items-start gap-2 text-[13px]">
+              <input type="checkbox" checked={!!mo.up_bao_gia} onChange={(e) => dat('up_bao_gia', e.target.checked)} className="mt-0.5" />
+              <span><span className="font-semibold">Úp báo giá (Excel)</span>
+                <span className="block text-slate-500">Việc có nút "Úp báo giá": chọn file Excel → đổ dòng hàng, tạo báo giá nháp, file gốc gắn vào việc và việc tự đánh dấu xong.</span></span>
             </label>
             <div>
               <span className="nhan-truong">Loại tệp minh chứng bắt buộc</span>

@@ -395,7 +395,7 @@ export function TomTatBaoGia({ the, xong }) {
   const [c, setC] = useState(null);
   const [mo, setMo] = useState(false);
   const tai = () => api.get(`/chung-tu/ban-ghi/${the.id}`).then((r) => setC(r.data)).catch(() => setC(false));
-  useEffect(() => { setC(null); tai(); }, [the.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { tai(); }, [the]); // eslint-disable-line react-hooks/exhaustive-deps -- thẻ tải lại (vd. úp báo giá ở việc) → tải lại chứng từ
   const conNo = c ? Number(c.tong_hoa_don) - Number(c.da_thu) : 0;
   return (
     <div>
