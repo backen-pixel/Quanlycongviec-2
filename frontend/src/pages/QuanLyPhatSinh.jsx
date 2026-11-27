@@ -124,7 +124,7 @@ function Trang({ ma, module, congTy }) {
     && (!loc.nguoi || v.nguoi_lam_id === loc.nguoi || v.nguoi_cung.some((n) => n.id === loc.nguoi)) && (!loc.tao || v.tao_boi_id === loc.tao)
     && (!loc.trang || trangThai(v) === loc.trang) && (!loc.uu_tien || v.uu_tien === loc.uu_tien)
     && (!q || [v.tieu_de, v.the, `#${v.so}`, v.nguoi_lam, v.ps_loai].some((s) => s?.toLowerCase().includes(q))));
-  const hienXong = xem === 'trang_thai' || xem === 'the' || loc.xong || loc.trang === 'xong';
+  const hienXong = xem !== 'han' || loc.xong || loc.trang === 'xong';   // chỉ kiểu Hạn bỏ việc đã xong (như QLCV1 Deadline)
   const dsHien = hienXong ? loc_ : loc_.filter((v) => !v.xong);
   const soThe = new Set(dsHien.map((v) => v.ban_ghi_id)).size;
 
@@ -179,7 +179,7 @@ function Trang({ ma, module, congTy }) {
             {chon('Người nhận xử lý', 'nguoi', dsNguoi)}
             {chon('Người tạo phát sinh', 'tao', dsTao)}
             <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" className="size-4 accent-accent-600" checked={loc.xong}
-              onChange={(e) => datLoc({ xong: e.target.checked })} />Hiện cả việc đã xong (xem Hạn, Lịch)</label>
+              onChange={(e) => datLoc({ xong: e.target.checked })} />Hiện cả việc đã xong ở kiểu Hạn</label>
           </div>
         </HopLoc>
         <div className="ml-auto inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Kiểu xem">
