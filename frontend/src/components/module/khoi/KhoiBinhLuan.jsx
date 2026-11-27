@@ -2,7 +2,8 @@
  *  sửa / xoá bình luận của mình, lọc Bình luận / Thay đổi, nháp tự lưu theo thẻ; 243: trả lời theo luồng một cấp, cảm xúc,
  *  "Đã xem" dưới bình luận mới nhất của mình, bình luận riêng tư. Quyền do hàm SQL quyết; `goi` của ChiTietBanGhi tải lại thẻ.
  *  246: bình luận người khác gửi hiện ngay (kênh realtime "the:<thẻ>", chỉ mang mã → tải lại qua API), tin mẫu trả lời nhanh,
- *  lệnh "/task <Loại>: nội dung" mở hộp Phân công phát sinh điền sẵn (QLCV1 CommentSlashTaskForm). */
+ *  lệnh "/task" như QLCV1 (247, lib/lenhTask): "/task <Loại>: nội dung | hạn 12/11" hoặc "/task : nội dung | 12/11 | người" tạo việc phát sinh
+ *  ngay (người nhận theo loại / tự ghi, hạn bắt buộc) rồi đăng bình luận báo việc @nhắc người nhận. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { ArrowDown, ArrowRight, ArrowUp, CalendarPlus, CheckCheck, CircleDollarSign, Copy, CornerUpLeft, Download, Eye, FileText, Handshake, ListPlus, Loader2, Lock, Mail, MessageCircle, MessageSquare, Paperclip, Pencil, Phone, Plus, Reply, Send, SmilePlus, Sparkles, StickyNote, Trash2, UserRoundCog, Users, WandSparkles, Wrench, X, XCircle, Zap } from 'lucide-react';
@@ -15,7 +16,7 @@ import { chuCaiDau, gioCuaLuc, gioNgayVN, ngayVN } from '../../../lib/dinhDang';
 import { nhanNgay } from '../../chat/CuocTroChuyen';
 import { BaoLoi, ChuCai, HopThoai, Nhan } from '../../HuyHieu';
 import { NUT_CHU, TIEU_DE_KHOI } from '../Khoi';
-import { HopPhanCong } from './KhoiPhanCong';
+import { datHanVaoLenh, docLenhTask, khopNguoi } from '../../../lib/lenhTask';
 
 const KHO = 'ban_ghi';
 const TEP_TOI_DA = 10;   // khớp binh_luan_ban_ghi (225)
@@ -27,7 +28,6 @@ const TAT_CA = { id: 'tat_ca', ho_ten: 'Tất cả' };
 // 243: mã lưu trong DB (ban_ghi_binh_luan_cam_xuc) → emoji hiện + tên đọc
 const CAM_XUC = [['like', '👍', 'Thích'], ['tim', '❤️', 'Yêu thích'], ['cuoi', '😄', 'Vui'], ['ngac_nhien', '😮', 'Ngạc nhiên'], ['buon', '😢', 'Buồn'], ['xong', '✅', 'Đã xong']];
 const luc = gioNgayVN;
-const LENH_TASK = /^\/\s*task(?![^\s:])\s*([\s\S]*)$/i;   // "/task <Loại>: nội dung" hoặc "/task nội dung"
 const LENH_VIEC = /^\/\s*vi[eệ]c(?![^\s:])\s*:?\s*([\s\S]+)$/i;   // 247: "/việc tên việc" → thêm việc vào thẻ
 const LENH_TEN = /^\/\s*[dđ][oổ]i\s*t[eê]n(?![^\s:])\s*:?\s*([\s\S]+)$/i;   // 247: "/đổi tên: tên mới"
 // 247: màu theo loại hoạt động (ô soạn, nhãn trên bong bóng)
@@ -318,8 +318,7 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
   // 246
   const [moi, setMoi] = useState(0);            // bình luận mới tới khi đang cuộn xa đầu khối
   const [lenh, setLenh] = useState(null);       // chữ đang gõ sau "/" ở đầu ô → menu lệnh
-  const [loaiPs, setLoaiPs] = useState(null);   // loại phát sinh đang dùng (tải khi gõ "/" lần đầu)
-  const [hopPc, setHopPc] = useState(null);     // macDinh của hộp Phân công phát sinh
+  const [loaiPs, setLoaiPs] = useState(null);   // loại phát sinh đang dùng (kèm người chịu trách nhiệm, 247)
   const [tbPc, setTbPc] = useState('');
   const [iLenh, setILenh] = useState(0);        // 247: dòng đang chọn trong menu lệnh (↑ ↓)
   const [moThem, setMoThem] = useState(false);  // 247: bảng "+" của ô soạn (loại hoạt động, riêng tư, lệnh nhanh)
@@ -345,6 +344,11 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
     setSang(bid); setTimeout(() => setSang((v) => (v === bid ? null : v)), 1600);
   };
   const moiNhat = ds.find((x) => x.loai === 'binh_luan')?.luc || '';   // dòng thời gian xếp mới trước
+  const modulePs = phanCong?.module.id;
+  useEffect(() => {
+    if (!modulePs) return;
+    api.get('/cai-dat-module/phat-sinh-loai', { params: { module_id: modulePs } }).then((r) => setLoaiPs(r.data.filter((l) => l.dang_dung))).catch(() => setLoaiPs([]));
+  }, [modulePs]);
 
   // Ghi "đã xem" khi khối thực sự hiện (tab ẩn bằng hidden nên khối vẫn gắn) và mỗi lần có bình luận mới hơn lần ghi trước
   useEffect(() => {
@@ -410,11 +414,16 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
   const nguoiHop = goiY === null || !nguoiNhac ? [] : nguoiNhac.filter((m) => boDau(m.ho_ten).includes(boDau(goiY)));
   const goiYDs = goiY === null ? [] : [...(boDau(TAT_CA.ho_ten).includes(boDau(goiY)) ? [TAT_CA] : []), ...nguoiHop].slice(0, 6);
   const taiNguoiNhac = () => api.get(`/ban-ghi/${id}/nguoi-nhac`).then((r) => { setNguoiNhac(r.data); return r.data; }).catch(() => { setNguoiNhac(null); return []; });
+  // tên nhân viên theo mã (người chịu trách nhiệm theo loại, người nhận /task)
+  const tenNv = (nid) => (nguoiDs || []).find((n) => n.id === nid)?.ho_ten || nguoiNhac?.find((n) => n.id === nid)?.ho_ten || 'Người khác';
   // menu lệnh "/" (như QLCV1): giao phát sinh theo loại / tự do (246), thêm việc, đổi tên thẻ, lịch hẹn, đổi phụ trách, chuyển giai đoạn (247).
   // chu = điền sẵn vào ô rồi gõ tiếp nội dung, Enter để chạy; lam = chạy ngay khi chọn
   const lenhTatCa = lenh === null ? [] : [
-    ...(phanCong ? [...(loaiPs || []).map((l) => ({ k: `ps-${l.id}`, nhom: 'Giao phát sinh', ten: l.ten, goiY: `/task ${l.ten}: nội dung`, Icon: Wrench, mau: 'bg-amber-50 text-amber-700', chu: `/task ${l.ten}: ` })),
-      { k: 'ps', nhom: 'Giao phát sinh', ten: 'Phát sinh tự do', goiY: '/task nội dung — chọn khối, người làm trong hộp', Icon: Wrench, mau: 'bg-amber-50 text-amber-700', chu: '/task ' }] : []),
+    ...(phanCong ? [...(loaiPs || []).map((l) => ({ k: `ps-${l.id}`, nhom: 'Giao phát sinh', ten: l.ten, Icon: Wrench, mau: 'bg-amber-50 text-amber-700',
+      chu: `/task ${l.ten}: `, hanNgay: l.han_ngay,
+      goiY: (l.nguoi_phu_trach?.length ? `Chịu trách nhiệm: ${l.nguoi_phu_trach.map(tenNv).join(', ')}` : 'Chưa khai người chịu trách nhiệm — gõ @tên để giao')
+        + (l.han_ngay != null ? ` · hạn ${l.han_ngay} ngày` : '') })),
+      { k: 'ps', nhom: 'Giao phát sinh', ten: 'Tự do', goiY: 'nội dung | thời gian | người (gõ tên hoặc @tên)', Icon: Wrench, mau: 'bg-amber-50 text-amber-700', chu: '/task : ' }] : []),
     lenhThe?.themViec && { k: 'viec', nhom: 'Thẻ', ten: 'Thêm việc', goiY: '/việc tên việc', Icon: ListPlus, mau: 'bg-emerald-50 text-emerald-700', chu: '/việc ' },
     lenhThe?.doiTen && { k: 'ten', nhom: 'Thẻ', ten: 'Đổi tên thẻ', goiY: '/đổi tên: tên mới', Icon: Pencil, mau: 'bg-sky-50 text-sky-700', chu: '/đổi tên: ' },
     lenhThe?.hen && { k: 'hen', nhom: 'Thẻ', ten: 'Đặt lịch hẹn', goiY: 'Mở form lịch hẹn (khảo sát, lắp đặt, gặp khách)', Icon: CalendarPlus, mau: 'bg-violet-50 text-violet-700', lam: lenhThe.hen },
@@ -430,7 +439,11 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
   function chonLenh(x) {
     setLenh(null);
     if (x.lam) { datBl(''); x.lam(); return; }
-    datBl(x.chu);
+    // loại có hạn mặc định (245): điền sẵn "| hạn dd/mm" — vẫn sửa được ở ô Hạn của dải gợi ý
+    if (x.hanNgay != null) {
+      const d = new Date(); d.setDate(d.getDate() + x.hanNgay);
+      datBl(`${x.chu} | hạn ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`);   // con trỏ đặt trước "| hạn"
+    } else datBl(x.chu);
     requestAnimationFrame(() => { const el = oBl.current; el.focus(); el.setSelectionRange(x.chu.length, x.chu.length); });
   }
   function doiBl(v, viTri) {
@@ -438,11 +451,6 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
     if (v) setTbPc('');
     const ml = (phanCong || lenhThe) && v.match(/^\/([^:\n]{0,40})$/);
     setLenh(ml ? ml[1] : null); setILenh(0);
-    if (ml && phanCong && !loaiPs) {
-      setLoaiPs([]);
-      api.get('/cai-dat-module/phat-sinh-loai', { params: { module_id: phanCong.module.id } })
-        .then((r) => setLoaiPs(r.data.filter((l) => l.dang_dung))).catch(() => setLoaiPs([]));
-    }
     const m = v.slice(0, viTri).match(/(?:^|\s)@([^\s@]{0,30})$/);
     setGoiY(m ? m[1] : null);
     if (m && !nguoiNhac) { setNguoiNhac([]); taiNguoiNhac(); }
@@ -485,20 +493,36 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
       if (await (mv ? lenhThe.themViec(chu) : lenhThe.doiTen(chu))) { datBl(''); setTbPc(mv ? `Đã thêm việc "${chu}" vào thẻ.` : `Đã đổi tên thẻ thành "${chu}".`); }
       return;
     }
-    // 246: "/task <Loại>: nội dung" không gửi bình luận — mở hộp Phân công phát sinh điền sẵn, tạo xong mới xoá ô
-    const mt = phanCong && bl.trim().match(LENH_TASK);
-    if (mt) {
-      let dsLoai = loaiPs;   // nháp khôi phục có sẵn "/task …" mà chưa gõ "/" trong phiên này → tải loại trước khi khớp tên
-      if (!dsLoai?.length) {
-        dsLoai = await api.get('/cai-dat-module/phat-sinh-loai', { params: { module_id: phanCong.module.id } })
-          .then((r) => r.data.filter((l) => l.dang_dung)).catch(() => []);
-        setLoaiPs(dsLoai);
+    // 247: "/task …" như QLCV1 — tạo việc phát sinh ngay (khối CRM, phát sinh từ khách), người nhận theo loại hoặc tự ghi, hạn bắt buộc;
+    //      rồi đăng một bình luận báo việc @nhắc người nhận (kèm tệp đang đính). Không gửi dòng lệnh thành bình luận.
+    const lt = phanCong && docLenhTask(bl, loaiPs || []);
+    if (lt) {
+      setLenh(null); setTbPc(''); setLoiTep('');
+      const viDu = lt.kieu === 'tu_do' ? '/task : thiếu 2 tấm kính | 12/11 | Nhựt' : `/task ${lt.loai?.ten || (loaiPs?.[0]?.ten ?? 'Tên loại')}: thiếu 2 tấm kính | hạn 12/11`;
+      const bao = (m) => setLoiTep(m);
+      if (lt.kieu === 'loai' && !lt.loai) return bao(lt.tenLoai ? `Không có loại phát sinh "${lt.tenLoai}". Gõ / rồi chọn loại trong nhóm Giao phát sinh.` : `Gõ / rồi chọn loại phát sinh, hoặc dạng tự do: ${viDu}`);
+      if (!lt.tieuDe) return bao(`Ghi nội dung việc — ví dụ ${viDu}`);
+      if (lt.saiThoiGian) return bao(`Không đọc được thời gian "${lt.chuThoiGian}". Ghi dạng 12/11, 12/11 15:30, hôm nay hoặc mai.`);
+      if (!lt.han) return bao(`Chọn ngày hạn — ô "Hạn" ngay trên ô nhập, hoặc gõ ${lt.kieu === 'tu_do' ? '| 12/11 |' : '| hạn 12/11'}.`);
+      const { khop, thieu, trung } = khopNguoi(lt.nguoi, nguoiDs || []);
+      if (thieu.length || trung.length) {
+        return bao([thieu.length && `Không tìm thấy: ${thieu.join(', ')}.`, trung.length && `Trùng tên, ghi rõ hơn: ${trung.join(', ')}.`].filter(Boolean).join(' '));
       }
-      const [dau, ...sau] = mt[1].split(':');
-      const l = sau.length ? dsLoai.find((x) => boDau(x.ten.trim()) === boDau(dau.trim())) : null;
-      const tieu = (l ? sau.join(':') : mt[1]).trim();
-      setLenh(null); setTbPc('');
-      setHopPc({ tieu_de: tieu.slice(0, 200), ...(l && { ps_loai_id: l.id }) });
+      const ids = lt.kieu === 'tu_do' ? khop.map((n) => n.id) : [...(lt.loai.nguoi_phu_trach || [])];
+      for (const x of [...khop.map((n) => n.id), ...await idNhac(bl)]) if (!ids.includes(x)) ids.push(x);
+      if (!ids.length) {
+        return bao(lt.kieu === 'tu_do' ? `Ghi người chịu trách nhiệm ở ô cuối — ví dụ ${viDu}`
+          : `Loại "${lt.loai.ten}" chưa khai người chịu trách nhiệm — khai ở Cài đặt → Phát sinh, hoặc gõ @tên ngay trong câu này.`);
+      }
+      const tenNhan = ids.map(tenNv).filter((t) => t !== 'Người khác');
+      const baoViec = `⚠️ Đã tạo phát sinh «${lt.tieuDe}»${lt.loai ? ` — loại ${lt.loai.ten}` : ''} — giao ${tenNhan.map((t) => `@${t}`).join(', ')} — hạn ${lt.han.chu}`;
+      giuDay.current = true; setMoi(0);
+      const ok = await goi(async () => {
+        await api.post(`/ban-ghi/${id}/viec`, { tieu_de: lt.tieuDe.slice(0, 300), ps_nguon: 'khach', ps_khoi: 'crm', ps_loai_id: lt.loai?.id ?? null, uu_tien: 'thuong',
+          han: lt.han.ngay, han_gio: lt.han.gio, nguoi_lam_id: ids[0], nguoi_cung: ids.slice(1, 21) });
+        await api.post(`/ban-ghi/${id}/binh-luan/gui`, { noi_dung: baoViec, nhac: ids.slice(0, 20), loai: 'ghi_chu', ket_qua: null, tep: tep.map((t) => t.id), tat_ca: false, rieng: false });
+      });
+      if (ok) { datBl(''); setTep([]); setTraLoi(null); setTbPc('Đã tạo việc phát sinh — người nhận thấy ở Việc của tôi; xem ở tab Phát sinh.'); }
       return;
     }
     const than = { noi_dung: noiDung, nhac: await idNhac(bl), loai, ket_qua: loai === 'ghi_chu' ? null : ketQua.trim() || null,
@@ -574,9 +598,6 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
           )}
   </>);
   const hop = (<>
-      {hopPc && (
-        <HopPhanCong the={phanCong.the} module={phanCong.module} nguoiDs={nguoiDs} macDinh={hopPc} dong={() => setHopPc(null)}
-          daLuu={async () => { setHopPc(null); datBl(''); setTbPc('Đã tạo phân công phát sinh — xem ở tab Phát sinh.'); onMoi?.(); }} taiLai={() => {}} />)}
       {xoa && (
         <HopThoai tieuDe="Xoá bình luận?" moTa={<span className="break-words">{xoa.noi_dung.length > 120 ? `${xoa.noi_dung.slice(0, 120)}…` : xoa.noi_dung}</span>} dong={() => setXoa(null)}
           chan={<><button onClick={() => setXoa(null)} className="nut nut-phu">Huỷ</button>
@@ -599,6 +620,44 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
         oBl.current?.focus();
       } };
     const IconLoai = LOAI_HD[loai][1];
+    const lt = phanCong ? docLenhTask(bl, loaiPs || []) : null;
+    let goiYTask = null;
+    if (lt) {
+      const { khop, thieu, trung } = khopNguoi(lt.nguoi, nguoiDs || []);
+      const sai = (thieu.length > 0 || trung.length > 0) && (
+        <span className="text-rose-700">{thieu.length > 0 && ` · không tìm thấy: ${thieu.join(', ')}`}{trung.length > 0 && ` · trùng tên, ghi rõ hơn: ${trung.join(', ')}`}</span>);
+      const oHan = (
+        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+          <span className="font-semibold">Hạn:</span>
+          <input type="date" value={lt.han?.ngay || ''} onChange={(e) => datBl(datHanVaoLenh(bl, e.target.value, lt.han?.gio || ''))} aria-label="Ngày hạn việc phát sinh"
+            className="h-7 rounded-md border border-violet-200 bg-white px-1.5 text-[12px] text-slate-800" />
+          <input type="time" value={lt.han?.gio || ''} disabled={!lt.han} onChange={(e) => datBl(datHanVaoLenh(bl, lt.han.ngay, e.target.value))} aria-label="Giờ hạn (không bắt buộc)"
+            className="h-7 rounded-md border border-violet-200 bg-white px-1.5 text-[12px] text-slate-800 disabled:opacity-50" />
+          {lt.han ? <span>{lt.han.chu}</span> : <span className="font-semibold text-rose-700">bắt buộc chọn ngày</span>}
+          {lt.saiThoiGian && <span className="text-rose-700">· không đọc được "{lt.chuThoiGian}"</span>}
+        </div>);
+      const kem = tep.length > 0 && <div className="mt-0.5">{tep.length} tệp gửi kèm bình luận báo việc</div>;
+      goiYTask = lt.kieu === 'loai' && !lt.loai ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-900">
+          {lt.tenLoai ? <>Không có loại phát sinh "<b>{lt.tenLoai}</b>". </> : null}Gõ <b>/</b> rồi chọn loại phát sinh, hoặc chọn «Tự do» để ghi <span className="font-mono">/task : nội dung | 12/11 | Nhựt</span>
+        </div>
+      ) : lt.kieu === 'tu_do' ? (
+        <div className="rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-[12px] text-violet-900">
+          <div><b>📝 Việc tự do</b> · <span className="font-mono text-violet-700">nội dung | thời gian | người</span> · ô người gõ tên hoặc @tên</div>
+          <div className="mt-0.5">{khop.length ? <>Chịu trách nhiệm: <b>{khop.map((n) => n.ho_ten).join(', ')}</b></> : <span className="text-rose-700">Ghi người chịu trách nhiệm ở ô cuối — tên hoặc @tên</span>}{sai}</div>
+          {oHan}{kem}
+        </div>
+      ) : (
+        <div className="rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-[12px] text-violet-900">
+          <div><b>⚠️ {lt.loai.ten}</b> · {lt.loai.nguoi_phu_trach?.length
+            ? <>Chịu trách nhiệm: <b>{lt.loai.nguoi_phu_trach.map(tenNv).join(', ')}</b></>
+            : <span className="text-rose-700">Chưa khai người chịu trách nhiệm — gõ @tên để giao</span>}
+            {khop.length > 0 && <> · thêm <b>{khop.map((n) => n.ho_ten).join(', ')}</b></>}{sai}
+            <span className="text-violet-700"> · gõ @tên để thêm người</span></div>
+          {oHan}{kem}
+        </div>
+      );
+    }
     const cuoiCung = () => { const el = cuon.current; if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); setMoi(0); };
     return (
       <div ref={goc} className="the flex h-[min(76vh,720px)] min-h-[440px] flex-col overflow-hidden">
@@ -648,6 +707,7 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
           {popup('inset-x-2.5 bottom-full mb-2')}
           <BaoLoi>{loiTep}</BaoLoi>
           {tbPc && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-[13px] text-emerald-700">{tbPc}</p>}
+          {goiYTask && <div className="mr-14">{goiYTask}</div>}
           {traLoi && (
             <div className="flex items-start gap-2 rounded-xl border-l-4 border-accent-600 bg-accent-50/60 px-3 py-1.5 text-[12.5px]">
               <div className="min-w-0 flex-1"><div className="font-semibold text-accent-700">Trả lời {traLoi.nguoi}</div>

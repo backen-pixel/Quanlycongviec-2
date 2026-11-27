@@ -299,16 +299,20 @@ router.delete('/viec-mau/:id', async (req, res) => {
 router.get('/phat-sinh-loai', async (req, res) => {
   const m = Uuid.safeParse(req.query.module_id);
   if (!m.success) return res.status(400).json({ loi: 'Thiếu module' });
-  const { data, error } = await req.db.from('module_phat_sinh_loai').select('id, ten, co_phi, dang_dung, thu_tu, han_ngay').eq('module_id', m.data).order('thu_tu');
+  const hoi = (cot) => req.db.from('module_phat_sinh_loai').select(`id, ten, co_phi, dang_dung, thu_tu, han_ngay${cot}`).eq('module_id', m.data).order('thu_tu');
+  let { data, error } = await hoi(', nguoi_phu_trach');
+  // shortcut: DB chưa áp 247 (thiếu nguoi_phu_trach) thì trả như cũ — bỏ khi mọi DB đã qua 247
+  if (error?.code === '42703') ({ data, error } = await hoi(''));
   if (error) return traLoi(res, error);
-  res.json(data);
+  res.json(data.map((x) => ({ nguoi_phu_trach: [], ...x })));
 });
 
 const DsPhatSinhLoai = z.object({
   module_id: Uuid,
   ds: z.array(z.object({ id: Uuid.optional(), ten: z.string().trim().min(1, 'Nhập tên loại phát sinh').max(60),
     co_phi: z.boolean().optional(), dang_dung: z.boolean().optional(),
-    han_ngay: z.number().int().min(0, 'Hạn mặc định 0–365 ngày').max(365, 'Hạn mặc định 0–365 ngày').nullish() }).strict()).max(50, 'Tối đa 50 loại'),   // 245
+    han_ngay: z.number().int().min(0, 'Hạn mặc định 0–365 ngày').max(365, 'Hạn mặc định 0–365 ngày').nullish(),   // 245
+    nguoi_phu_trach: z.array(Uuid).max(10, 'Tối đa 10 người chịu trách nhiệm').optional() }).strict()).max(50, 'Tối đa 50 loại'),   // 247
 });
 router.put('/phat-sinh-loai', async (req, res) => {
   const p = DsPhatSinhLoai.safeParse(req.body);

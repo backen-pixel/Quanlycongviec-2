@@ -58,6 +58,12 @@ test('loại phát sinh (Cài đặt): PUT gọi luu_module_phat_sinh_loai, tên
   assert.strictEqual((await gui('/c/phat-sinh-loai', 'PUT', { module_id: ID, ds })).status, 200);
   assert.deepStrictEqual(goi.at(-1), ['luu_module_phat_sinh_loai', { p_module: ID, p_ds: ds }]);
   assert.strictEqual((await gui('/c/phat-sinh-loai', 'PUT', { module_id: ID, ds: [{ ten: ' ' }] })).status, 400);
+  // 247: người chịu trách nhiệm theo loại — mảng mã, tối đa 10
+  const ds2 = [{ id: LOAI, ten: 'Thêm kính', nguoi_phu_trach: [ID] }];
+  assert.strictEqual((await gui('/c/phat-sinh-loai', 'PUT', { module_id: ID, ds: ds2 })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['luu_module_phat_sinh_loai', { p_module: ID, p_ds: ds2 }]);
+  assert.strictEqual((await gui('/c/phat-sinh-loai', 'PUT', { module_id: ID, ds: [{ ten: 'X', nguoi_phu_trach: ['abc'] }] })).status, 400);
+  assert.strictEqual((await gui('/c/phat-sinh-loai', 'PUT', { module_id: ID, ds: [{ ten: 'X', nguoi_phu_trach: Array(11).fill(ID) }] })).status, 400);
 });
 
 test('lỗi quyền từ SQL → 403 giữ câu', async (t) => {
