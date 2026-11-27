@@ -34,5 +34,6 @@ begin
     'da_thu', coalesce((select sum(so_tien) from public.khoan_thu where chung_tu_id = p_id), 0),
     'quyen', jsonb_build_object('sua', public.co_quyen_ban_ghi(b.id, 'sua'), 'chot', public.co_quyen_ban_ghi(b.id, 'chot')));
 end $function$;
+revoke update (mau_in) on public.cong_ty from authenticated;
 alter table public.cong_ty drop column if exists mau_in;
 commit;

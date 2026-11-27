@@ -6,6 +6,8 @@ begin;
 
 alter table public.cong_ty add column mau_in jsonb not null default '{}'
   constraint cong_ty_mau_in_check check (jsonb_typeof(mau_in) = 'object' and pg_column_size(mau_in) <= 450000);
+-- cong_ty cấp UPDATE theo từng cột: thêm cột mới vào danh sách (RLS cong_ty vẫn quyết ai sửa)
+grant update (mau_in) on public.cong_ty to authenticated;
 
 CREATE OR REPLACE FUNCTION public.chi_tiet_chung_tu(p_id uuid)
  RETURNS jsonb
