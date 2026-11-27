@@ -177,6 +177,37 @@ function DieuKienDeal({ module, sua }) {
   );
 }
 
+// 246: tin mẫu trả lời nhanh hiện trên ô bình luận của thẻ (QLCV1: "Đã nhận deal", "Đang lên bảng vẽ")
+function TinMauBinhLuan({ module, sua }) {
+  const [chu, setChu] = useState((module.tin_mau_binh_luan || []).join('\n'));
+  const [loi, setLoi] = useState('');
+  const [tb, setTb] = useState('');
+  const [dang, setDang] = useState(false);
+  const ds = chu.split('\n').map((x) => x.trim()).filter(Boolean);
+  async function luu(e) {
+    e.preventDefault(); setDang(true); setLoi(''); setTb('');
+    try {
+      await api.put('/cai-dat-module/tin-mau-binh-luan', { module_id: module.id, ds });
+      module.tin_mau_binh_luan = ds;   // shortcut: như DieuKienDeal — sửa bộ nhớ đệm useModules để thẻ dùng ngay
+      setChu(ds.join('\n')); setTb('Đã lưu tin mẫu.');
+    } catch (e2) { setLoi(loiCua(e2)); } finally { setDang(false); }
+  }
+  return (
+    <form onSubmit={luu} className="the space-y-3 p-5">
+      <div><h3 className="font-semibold">Tin mẫu trả lời nhanh</h3>
+        <p className="text-[13px] text-slate-500">Hiện thành nút bấm trên ô bình luận của thẻ. Mỗi dòng một câu, tối đa 12 câu, mỗi câu 200 ký tự.</p></div>
+      <BaoLoi>{loi}</BaoLoi>
+      <DaLuu tb={tb} />
+      <textarea rows={4} value={chu} onChange={(e) => setChu(e.target.value)} disabled={!sua || dang} className="o-nhap !h-auto py-2"
+        placeholder={'Đã nhận deal\nĐang lên bảng vẽ'} aria-label="Tin mẫu, mỗi dòng một câu" />
+      {sua && <div className="flex items-center justify-end gap-3">
+        <span className={clsx('so text-xs', ds.length > 12 ? 'text-rose-600' : 'text-slate-500')}>{ds.length}/12 câu</span>
+        <button disabled={dang || ds.length > 12} className="nut nut-chinh">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu tin mẫu</button>
+      </div>}
+    </form>
+  );
+}
+
 function PipelineGiaiDoan({ module, hst, sua }) {
   const [plDs, , , taiPl] = useDs('/cai-dat-module/pipeline', module.id);
   // chọn công ty trước, rồi khu vực; pipeline hiện ra là pipeline đang áp cho chỗ đó (như pipeline_cua 110: khu vực > công ty > mặc định)
@@ -255,6 +286,7 @@ function PipelineGiaiDoan({ module, hst, sua }) {
         </div>)}
     </div>
       {coPipeline && <DieuKienDeal module={module} sua={sua} />}
+      <TinMauBinhLuan module={module} sua={sua} />
       {/* bản vẽ 06: mỗi pipeline một cột thẻ, chấm màu theo loại giai đoạn, chip cờ chuyển đổi */}
       <div className={clsx('grid items-start gap-6', coPipeline && 'lg:grid-cols-3')}>
         {nhom.map(([ten, dsN]) => (

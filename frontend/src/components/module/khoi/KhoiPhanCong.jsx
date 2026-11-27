@@ -61,22 +61,27 @@ function Nguoi({ v }) {
   );
 }
 
-/** Hộp tạo / sửa phân công. Sửa: có tệp theo việc (tải / dán ảnh). */
-function HopPhanCong({ the, module, nguoiDs, v, vuaTao, dong, daLuu, taiLai }) {
+/** Hộp tạo / sửa phân công. Sửa: có tệp theo việc (tải / dán ảnh). macDinh: ô điền sẵn khi tạo (lệnh /task ở bình luận, 246). */
+export function HopPhanCong({ the, module, nguoiDs, v, vuaTao, dong, daLuu, taiLai, macDinh }) {
   const [f, setF] = useState(() => (v ? {
     tieu_de: v.tieu_de, mo_ta: v.mo_ta || '', ps_nguon: v.ps_nguon, ps_khoi: v.ps_khoi, ps_khoi_loi: v.ps_khoi_loi || '', ps_loai_id: v.ps_loai_id || '',
     phong_ban_id: v.phong_ban_id || '', uu_tien: v.uu_tien || 'thuong', han: v.han || '', han_gio: v.han_gio || '',
     nguoi_lam_id: v.nguoi_lam_id || '', nguoi_cung: v.nguoi_cung.map((n) => n.id), giam_sat_id: v.giam_sat_id || '',
   } : { tieu_de: '', mo_ta: '', ps_nguon: 'khach', ps_khoi: '', ps_khoi_loi: '', ps_loai_id: '', phong_ban_id: '', uu_tien: 'thuong', han: '', han_gio: '',
-    nguoi_lam_id: '', nguoi_cung: [], giam_sat_id: '' }));
+    nguoi_lam_id: '', nguoi_cung: [], giam_sat_id: '', ...macDinh }));
   const [loai, setLoai] = useState([]);
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   const nhanDan = useRef(null);
   const { cay } = useCay();
   useEffect(() => {
-    api.get('/cai-dat-module/phat-sinh-loai', { params: { module_id: module.id } }).then((r) => setLoai(r.data)).catch(() => setLoai([]));
-  }, [module.id]);
+    api.get('/cai-dat-module/phat-sinh-loai', { params: { module_id: module.id } }).then((r) => {
+      setLoai(r.data);
+      // loại điền sẵn từ /task: hạn theo loại như khi chọn tay
+      const l = !v && macDinh?.ps_loai_id && r.data.find((x) => x.id === macDinh.ps_loai_id);
+      if (l?.han_ngay != null) setF((c) => (c.han ? c : { ...c, han: sauNgay(l.han_ngay) }));
+    }).catch(() => setLoai([]));
+  }, [module.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const doi = (x) => setF((c) => ({ ...c, ...x }));
   // loại ngừng dùng / phòng ban ngừng hoạt động: chỉ giữ khi đang được chọn
   const dsLoai = loai.filter((l) => l.dang_dung || l.id === v?.ps_loai_id);

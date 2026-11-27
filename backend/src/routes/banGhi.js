@@ -22,8 +22,9 @@ router.get('/module', async (req, res) => {
       pipeline:module_pipeline!module_pipeline_module_id_he_sinh_thai_id_fkey(id, ten, cong_ty_id, khu_vuc_id, dang_hoat_dong), cong_ty_module!inner(cong_ty_id)`)
     .eq('he_sinh_thai_id', c.data.he_sinh_thai_id).eq('dang_hoat_dong', true).eq('cong_ty_module.cong_ty_id', ct.data)
     .order('thu_tu').order('ten');
-  let { data, error } = await hoi(', chuc_nang, dieu_kien_deal');
-  // shortcut: DB chưa áp 244 (thiếu dieu_kien_deal) / 029 (thiếu chuc_nang) thì trả như cũ — bỏ khi mọi DB đã qua 244
+  let { data, error } = await hoi(', chuc_nang, dieu_kien_deal, tin_mau_binh_luan');
+  // shortcut: DB chưa áp 246 (tin_mau_binh_luan) / 244 (dieu_kien_deal) / 029 (chuc_nang) thì trả như cũ — bỏ khi mọi DB đã qua 246
+  if (error?.code === '42703') ({ data, error } = await hoi(', chuc_nang, dieu_kien_deal'));
   if (error?.code === '42703') ({ data, error } = await hoi(', chuc_nang'));
   if (error?.code === '42703') ({ data, error } = await hoi(''));
   if (error) return traLoi(res, error);

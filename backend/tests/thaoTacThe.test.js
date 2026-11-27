@@ -63,6 +63,12 @@ test('PUT /cai-dat-module/dieu-kien-deal: chỉ nhận mã điều kiện đã b
   assert.strictEqual((await gui('PUT', '/c/dieu-kien-deal', { module_id: MD, ds: ['khach', 'sdt'] })).status, 200);
   assert.deepStrictEqual(goi.at(-1), ['dat_dieu_kien_deal', { p_module: MD, p_ds: ['khach', 'sdt'] }]);
   assert.strictEqual((await gui('PUT', '/c/dieu-kien-deal', { module_id: MD, ds: ['tien'] })).status, 400);
+  // 246: tin mẫu bình luận — cắt khoảng trắng, chặn rỗng / quá dài / quá 12 câu
+  assert.strictEqual((await gui('PUT', '/c/tin-mau-binh-luan', { module_id: MD, ds: [' Đã nhận deal '] })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['dat_tin_mau_binh_luan', { p_module: MD, p_ds: ['Đã nhận deal'] }]);
+  assert.strictEqual((await gui('PUT', '/c/tin-mau-binh-luan', { module_id: MD, ds: ['  '] })).status, 400);
+  assert.strictEqual((await gui('PUT', '/c/tin-mau-binh-luan', { module_id: MD, ds: ['a'.repeat(201)] })).status, 400);
+  assert.strictEqual((await gui('PUT', '/c/tin-mau-binh-luan', { module_id: MD, ds: Array(13).fill('x') })).status, 400);
   assert.strictEqual((await gui('GET', `/b/${BG}/dieu-kien-deal`)).status, 200);
   assert.deepStrictEqual(goi.at(-1), ['kiem_dieu_kien_deal', { p_the: BG }]);
 });

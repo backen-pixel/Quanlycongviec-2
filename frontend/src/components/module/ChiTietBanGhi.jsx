@@ -660,7 +660,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                   </div>
                 </div>
                 <div {...an('binh_luan')}>
-                  <KhoiBinhLuan key={id} id={id} ds={d.dong_thoi_gian} nguoiDs={nguoiDs} duocTep={q.sua} goi={goi} dang={dang} kieu="binh_luan" onDaXem={tai} />
+                  <KhoiBinhLuan key={id} id={id} ds={d.dong_thoi_gian} nguoiDs={nguoiDs} duocTep={q.sua} goi={goi} dang={dang} kieu="binh_luan" onDaXem={tai}
+                    tinMau={module.tin_mau_binh_luan || []} phanCong={module.chuc_nang?.viec && q.sua ? { the: d, module } : null} onMoi={tai} />
                 </div>
                 <div {...an('lich_su')}>
                   <KhoiBinhLuan key={`${id}-ls`} id={id} ds={d.dong_thoi_gian} nguoiDs={nguoiDs} duocTep={false} goi={goi} dang={dang} kieu="lich_su" />

@@ -41,6 +41,16 @@ router.put('/dieu-kien-deal', async (req, res) => {
   res.json({ ok: true });
 });
 
+// 246: tin mẫu trả lời nhanh ở ô bình luận thẻ (tối đa 12 câu, mỗi câu ≤ 200 ký tự). Đọc qua GET /ban-ghi/module (tin_mau_binh_luan).
+router.put('/tin-mau-binh-luan', async (req, res) => {
+  const p = z.object({ module_id: Uuid, ds: z.array(z.string().trim().min(1, 'Tin mẫu không được trống').max(200, 'Mỗi tin mẫu tối đa 200 ký tự'))
+    .max(12, 'Tối đa 12 tin mẫu') }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('dat_tin_mau_binh_luan', { p_module: p.data.module_id, p_ds: p.data.ds });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
 // Giai đoạn của MỘT pipeline (110): ?pipeline_id=…, không có thì pipeline mặc định của module — không bao giờ trộn nhiều pipeline.
 router.get('/han', async (req, res) => {
   const p = z.object({ module_id: Uuid, pipeline_id: Uuid.optional() }).safeParse(req.query);

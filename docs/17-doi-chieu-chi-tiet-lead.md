@@ -114,10 +114,10 @@ Lập 25/11/2026. Kiểm kê 948 mục từ `LeadDetail.jsx` và các component 
 | Tệp | Tải lên nhiều tệp, xoá tệp, ghi chú tệp | Có | S | Đã có (≤ 20 MB, không nén ảnh) |
 | Tệp | Tài liệu dạng văn bản, nhãn công ty / phòng ban | Thiếu | M | Dùng mô tả hoặc bình luận |
 | Bình luận | Gửi bình luận, @nhắc tên, Ctrl+Enter | Có | S | Đã có (chưa có @Tất cả) |
-| Bình luận | Tin mẫu trả lời nhanh | Một phần | S | AI soạn nháp thay được |
-| Bình luận | Lệnh gạch chéo (/đổi tên dự án, /tiến độ, /task) | Thiếu | M | Trùng với nút sẵn có |
+| Bình luận | Tin mẫu trả lời nhanh | Có | S | 246: đặt ở Cài đặt module (tối đa 12 câu), hiện thành nút trên ô bình luận |
+| Bình luận | Lệnh gạch chéo (/đổi tên dự án, /tiến độ, /task) | Một phần | M | 246: /task (theo loại phát sinh hoặc tự do) mở hộp Phân công phát sinh điền sẵn. /tiến độ (cột Xưởng / LĐ) và /đổi tên dự án chưa làm: chưa có dự án xưởng gắn thẻ |
 | Bình luận | Dòng thời gian hệ thống (chuyển giai đoạn, sửa, người tham gia) | Có | S | Đã có |
-| Bình luận | Bình luận / hoạt động realtime, báo tin mới | Thiếu | M | Thông báo chuông là đủ |
+| Bình luận | Bình luận / hoạt động realtime, báo tin mới | Có | M | 246: kênh riêng "the:<thẻ>" (chỉ mang mã), tự tải lại, nút "N bình luận mới" khi ô soạn đã cuộn khuất |
 | Thành viên | Danh sách người tham gia, thêm, bỏ | Có | S | Đã có |
 | Thành viên | Vai trò trên thẻ (Chịu trách nhiệm / Tham gia / Giám sát / Xem), đổi vai | Một phần | M | Quyền QLCV2 theo vai trò hệ thống + phạm vi, không theo vai trên thẻ |
 | Thành viên | Tìm nhân viên, lọc công ty / khu vực, chọn nhiều, thêm người công ty SX / VC | Một phần | M | Người công ty khác thuộc phần Xưởng / LĐVC |
