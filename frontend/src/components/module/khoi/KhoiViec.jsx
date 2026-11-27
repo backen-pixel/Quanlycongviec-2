@@ -18,6 +18,7 @@ import LichThang from '../LichThang';
 import { kyLink, taiTepThe } from './KhoiTep';
 import { HopForm, TomTatForm, chuNut, daDien, taiTepLayId, thieuBatBuoc } from './HopForm';
 import HopNhapExcel from './HopNhapExcel';
+import KhoiChungTu from './KhoiChungTu';
 
 // giống TIEU_DE_KHOI trong ../Khoi (bản vẽ 02)
 const tieuDe = 'flex items-center gap-2 text-[17px] font-semibold text-slate-900 [&>svg]:size-[18px] [&>svg]:shrink-0 [&>svg]:text-slate-500';
@@ -27,6 +28,7 @@ const KY_HAN = [['qua', 'Quá hạn'], ['nay', 'Hôm nay'], ['tuan', 'Tuần nà
 const phanTram = (xong, tong) => (tong ? Math.round((xong / tong) * 100) : 0);
 const gioNay = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 /** Quá hạn: ngày đã qua, hoặc hôm nay mà giờ hạn đã qua. */
+const NUT_BG = 'inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 hover:bg-emerald-100';
 const quaHan = (v) => !v.xong && !!v.han && (v.han < homNay() || (v.han === homNay() && !!v.han_gio && v.han_gio < gioNay()));
 const chuHan = (v) => `${ngayVN(v.han)}${v.han_gio ? ` ${v.han_gio}` : ''}`;
 // lịch tháng: tô theo trạng thái (LichThang dùng buoc_id → { ten, loai })
@@ -204,9 +206,9 @@ function MucChecklist({ id, m, i, v, duocSua, nguoiDs, tenNguoi, datCl }) {
 }
 
 // mo / doiMo do KhoiViec giữ: việc đổi hạn / người làm / xong là nhảy sang nhóm khác (remount) — không được tự gập lại
-function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo, taiLai, dich, keo, moForm, doiThe }) {
+function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo, taiLai, dich, keo, moForm, doiThe, the }) {
   const [muc, setMuc] = useState('');
-  const [bg, setBg] = useState(false);   // 253: hộp úp báo giá Excel
+  const [bg, setBg] = useState(null);   // 253: 'excel' = hộp úp báo giá Excel · 'sua' = bảng dòng hàng & báo giá (việc đã xong)
   const [suaHan, setSuaHan] = useState(false);
   const nhanDan = useRef(null);
   // tải tệp ngay trên dòng (nút kẹp giấy hoặc kéo tệp thả vào dòng) — không cần mở việc
@@ -292,10 +294,14 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 empty:hidden">
             {/* 245: phân công phát sinh (tạo / sửa ở tab Phát sinh) */}
             {v.ps_nguon && <span title="Phân công phát sinh — xem ở tab Phát sinh"><Nhan mau="lam">Phát sinh</Nhan></span>}
-            {/* 253: như nút Upload Excel BG của QLCV1 — chỉ việc bật cờ, chưa xong */}
-            {v.up_bao_gia && !v.xong && duocSua && <button type="button" onClick={() => setBg(true)} title="Chọn file Excel báo giá → dòng hàng + báo giá nháp, xong việc"
-              className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 hover:bg-emerald-100">
-              <FileSpreadsheet className="size-3.5" aria-hidden />Úp báo giá</button>}
+            {/* 253: như nút Upload Excel BG của QLCV1. Việc đã xong: sửa báo giá (dòng hàng → báo giá phiên bản mới) hoặc úp file mới */}
+            {v.up_bao_gia && duocSua && !v.xong && <button type="button" onClick={() => setBg('excel')} title="Chọn file Excel báo giá → dòng hàng + báo giá nháp, xong việc"
+              className={NUT_BG}><FileSpreadsheet className="size-3.5" aria-hidden />Úp báo giá</button>}
+            {v.up_bao_gia && duocSua && v.xong && the && <>
+              <button type="button" onClick={() => setBg('sua')} title="Sửa dòng hàng rồi tạo báo giá mới (phiên bản sau)" className={NUT_BG}>
+                <Pencil className="size-3.5" aria-hidden />Sửa báo giá</button>
+              <button type="button" onClick={() => setBg('excel')} title="Chọn file Excel báo giá mới → thay dòng hàng + báo giá nháp mới" className={NUT_BG}>
+                <FileSpreadsheet className="size-3.5" aria-hidden />Úp báo giá mới</button></>}
             {v.uu_tien === 'cao' && !v.xong && <Nhan mau="do"><Flag className="size-3" aria-hidden />Ưu tiên cao</Nhan>}
             {v.chan_chuyen && !v.xong && <span title="Phải xong việc này mới chuyển tiếp / chốt được thẻ"><Nhan mau="vang">Chặn</Nhan></span>}
             {v.loai_tep?.length > 0 && !v.xong && <span title="Phải có ít nhất một tệp đúng loại gắn việc này mới đánh dấu xong được"><Nhan mau="vang">Cần: {tenLoaiTep(v.loai_tep)}</Nhan></span>}
@@ -319,7 +325,12 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
               <Users className="size-3.5" aria-hidden />+{v.nguoi_cung.length}</span>}
           </div>
           {loiTep && <p className="mt-1 text-xs font-medium text-rose-600" role="alert">{loiTep}</p>}
-          {bg && <HopNhapExcel theId={id} viecId={v.id} taoBaoGia dong={() => setBg(false)} xong={async () => { setBg(false); await luu(v, { xong: true }); taiLai(); doiThe?.(); }} />}
+          {bg === 'excel' && <HopNhapExcel theId={id} viecId={v.id} taoBaoGia dong={() => setBg(null)}
+            xong={async () => { setBg(null); if (!v.xong) await luu(v, { xong: true }); taiLai(); doiThe?.(); }} />}
+          {bg === 'sua' && the && (
+            <HopThoai tieuDe="Dòng hàng & báo giá" moTa={the.tieu_de} rong="max-w-5xl" dong={() => { setBg(null); doiThe?.(); }}>
+              <div className="space-y-5"><KhoiChungTu the={the} xong={() => doiThe?.()} /></div>
+            </HopThoai>)}
         </div>
       </div>
       {mo && (
@@ -418,7 +429,7 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
   );
 }
 
-export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = [], buocId, moduleId, congTyId, khuVucId, phuTrachId, lanTai }) {
+export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = [], buocId, moduleId, congTyId, khuVucId, phuTrachId, lanTai, the }) {   // the: thẻ (khi xem được chứng từ) — sửa báo giá từ việc
   const { toi, laQuanTriHst } = useAuth();
   const toiId = toi?.nhan_vien?.id;
   const [boMo, setBoMo] = useState(false);   // hộp Bộ nhiệm vụ (235)
@@ -546,7 +557,7 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
                           xong: () => setKeo(null),
                         } : null;
                         return <Viec key={v.id} id={id} v={v} duocSua={duocSua && !dang} nguoiDs={nguoiDs} toiId={toiId} phuTrachId={phuTrachId} luu={luu} xoa={setXoa}
-                          mo={!!moViec[v.id]} doiMo={() => setMoViec((x) => ({ ...x, [v.id]: !x[v.id] }))} taiLai={tai} dich={dich} keo={keoV} moForm={setForm} doiThe={doiNguoi} />;
+                          mo={!!moViec[v.id]} doiMo={() => setMoViec((x) => ({ ...x, [v.id]: !x[v.id] }))} taiLai={tai} dich={dich} keo={keoV} moForm={setForm} doiThe={doiNguoi} the={the} />;
                       })}
                     </ul>
                   )}

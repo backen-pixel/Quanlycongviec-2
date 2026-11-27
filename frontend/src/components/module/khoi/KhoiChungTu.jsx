@@ -191,7 +191,9 @@ function DongHang({ the, xong }) {
       <tr key={`d${i}`} className="align-top">
         <td className="px-1 py-0.5">{d.ma && <span className="block font-mono text-[11px] text-slate-400">{d.ma}</span>}
           <input value={d.ten || ''} onChange={(e) => dat(i, 'ten', e.target.value)} disabled={!duocSua} maxLength={255} className={o} aria-label={`Tên dòng ${i + 1}`} />
-          {!mo.has(i) && (d.quy_cach || d.mo_ta) && <span className="mt-0.5 block truncate text-[11px] text-slate-500">{[d.quy_cach, d.mo_ta].filter(Boolean).join(' · ')}</span>}</td>
+          {/* max-w: ô bảng không chặn rộng nên truncate cần giới hạn — mô tả dài (file Excel) không đẩy cột SL / giá ra ngoài */}
+          {!mo.has(i) && (d.quy_cach || d.mo_ta) && <span title={[d.quy_cach, d.mo_ta].filter(Boolean).join(' · ')}
+            className="mt-0.5 block max-w-[24rem] truncate text-[11px] text-slate-500">{[d.quy_cach, d.mo_ta].filter(Boolean).join(' · ')}</span>}</td>
         <td className="px-1 py-0.5"><input value={d.don_vi || ''} onChange={(e) => dat(i, 'don_vi', e.target.value)} disabled={!duocSua} maxLength={30} className={o} aria-label="Đơn vị" /></td>
         {['so_luong', 'don_gia', 'chiet_khau', 'thue'].map((k) => (
           <td key={k} className="px-1 py-0.5"><input type="number" min="0" step={k === 'so_luong' ? 'any' : k === 'don_gia' ? 1000 : 'any'} value={d[k] ?? ''}
