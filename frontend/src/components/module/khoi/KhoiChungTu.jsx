@@ -10,9 +10,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronDown, FileSpreadsheet, FileText, Layers, Loader2, Lock, Package, Plus, Search, Trash2, Wallet } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
-import { homNay, ngayVN, tienVN } from '../../../lib/dinhDang';
+import { docSoVN, homNay, ngayVN, tienVN } from '../../../lib/dinhDang';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import ONgay from '../../ONgay';
+import { tienBangChu } from '../../../lib/tienChu';
 import HopNhapExcel from './HopNhapExcel';
 
 export const TEN_LOAI = { bao_gia: 'Báo giá', don_hang: 'Đơn hàng', hoa_don: 'Hoá đơn' };
@@ -118,9 +119,15 @@ function ChonHang({ hang, chon }) {
   );
 }
 import { NUT_CHU, OBieuTuong, TIEU_DE_KHOI as tieuDe, TIEU_DE_NHO } from '../Khoi';
-const NHAN_O = { so_luong: 'Số lượng', he_so: 'Hệ số', don_gia: 'Đơn giá', chiet_khau: 'Chiết khấu %', thue: 'Thuế %' };
 const so = (v) => (v === '' || v == null ? null : Number(v));
 // cùng công thức với cột sinh của ban_ghi_dong (250): tặng = 0; có khoá thì giữ đúng số khoá (vd. số trong Excel); không thì SL × hệ số × ĐG × (100 − CK%)
+/** Ô số trong bảng: lúc không gõ hiện kiểu Việt (5.257.000 · 5,175), lúc gõ là số thô; chấp nhận dấu phẩy thập phân. */
+export function OSo({ value, onChange, ...p }) {
+  const [go, setGo] = useState(false);
+  const hien = value === '' || value == null ? '' : go || !Number.isFinite(Number(value)) ? String(value).replace('.', ',') : Number(value).toLocaleString('vi-VN', { maximumFractionDigits: 4 });
+  return <input {...p} type="text" inputMode="decimal" value={hien} onFocus={() => setGo(true)} onBlur={() => setGo(false)}
+    onChange={(e) => onChange(docSoVN(e.target.value))} />;
+}
 export const tinhDong = (d) => {
   const tt = d.tang ? 0 : d.thanh_tien_khoa != null && d.thanh_tien_khoa !== ''
     ? Number(d.thanh_tien_khoa)
@@ -180,51 +187,59 @@ function DongHang({ the, xong }) {
     } catch (e) { setLoi(loiCua(e)); } finally { setDang(false); }
   }
   const tong = (ds || []).reduce((a, d) => { const [tt, th] = tinhDong(d); return [a[0] + tt, a[1] + th]; }, [0, 0]);
-  const o = 'o-nhap !h-8 !px-2 text-[12.5px] disabled:bg-slate-50';
+  // ô nhập liền lưới như tờ báo giá: không viền, hiện nền khi rê / gõ
+  const o = 'w-full rounded bg-transparent px-1.5 py-1 text-[12.5px] text-slate-900 outline-none transition placeholder:text-slate-300 enabled:hover:bg-slate-50 focus:bg-white focus:ring-2 focus:ring-accent-500/40 disabled:text-slate-700';
+  const oSo = `${o} so text-right`;
+  const td = 'border border-slate-200 p-0.5 align-top';
   const coNhom = (ds || []).some((d) => d.nhom);
 
   const dongHang = (d, i) => {
     const [tt] = tinhDong(d);
     const khoa = d.thanh_tien_khoa != null && d.thanh_tien_khoa !== '' && !d.tang;
-    const chiTiet = mo.has(i) || (!duocSua && (d.mo_ta || d.quy_cach));
     return [
-      <tr key={`d${i}`} className="align-top">
-        <td className="px-1 py-0.5">{d.ma && <span className="block font-mono text-[11px] text-slate-400">{d.ma}</span>}
-          <input value={d.ten || ''} onChange={(e) => dat(i, 'ten', e.target.value)} disabled={!duocSua} maxLength={255} className={o} aria-label={`Tên dòng ${i + 1}`} />
-          {/* max-w: ô bảng không chặn rộng nên truncate cần giới hạn — mô tả dài (file Excel) không đẩy cột SL / giá ra ngoài */}
-          {!mo.has(i) && (d.quy_cach || d.mo_ta) && <span title={[d.quy_cach, d.mo_ta].filter(Boolean).join(' · ')}
-            className="mt-0.5 block max-w-[24rem] truncate text-[11px] text-slate-500">{[d.quy_cach, d.mo_ta].filter(Boolean).join(' · ')}</span>}</td>
-        <td className="px-1 py-0.5"><input value={d.don_vi || ''} onChange={(e) => dat(i, 'don_vi', e.target.value)} disabled={!duocSua} maxLength={30} className={o} aria-label="Đơn vị" /></td>
-        {['so_luong', 'don_gia', 'chiet_khau', 'thue'].map((k) => (
-          <td key={k} className="px-1 py-0.5"><input type="number" min="0" step={k === 'so_luong' ? 'any' : k === 'don_gia' ? 1000 : 'any'} value={d[k] ?? ''}
-            onChange={(e) => dat(i, k, e.target.value)} disabled={!duocSua || (d.tang && k !== 'so_luong')} className={`${o} so text-right`} aria-label={`${NHAN_O[k]} dòng ${i + 1}`} />
-            {k === 'so_luong' && Number(d.he_so) !== 1 && d.he_so != null && <span className="so block text-right text-[10.5px] text-slate-500">× {Number(d.he_so)}</span>}</td>))}
-        <td className="so px-1 py-2 text-right font-semibold">
-          {d.tang ? <span className="text-emerald-700">Tặng</span> : tienVN(tt)}
+      <tr key={`d${i}`} className="group/dong">
+        <td className={`${td} so w-10 py-1.5 text-center text-slate-500`}>{i + 1}</td>
+        <td className={td}>
+          <textarea value={d.ten || ''} onChange={(e) => dat(i, 'ten', e.target.value.replace(/\n/g, ' '))} disabled={!duocSua} maxLength={255} rows={1} placeholder="Tên hàng hoá / dịch vụ"
+            className={`${o} field-sizing-content resize-none font-medium leading-snug`} aria-label={`Tên dòng ${i + 1}`} />
+          {(d.ma || d.mo_ta) && !mo.has(i) && (
+            <p className="mx-1.5 mb-1 line-clamp-2 text-[11.5px] leading-snug text-slate-500" title={d.mo_ta || undefined}>
+              {d.ma && <span className="mr-1 font-mono text-slate-400">{d.ma}</span>}{d.mo_ta}</p>)}</td>
+        <td className={td}><textarea value={d.quy_cach || ''} onChange={(e) => dat(i, 'quy_cach', e.target.value)} disabled={!duocSua} maxLength={200} rows={1}
+          placeholder="—" className={`${o} field-sizing-content resize-none text-[11.5px] leading-snug`} aria-label={`Quy cách dòng ${i + 1}`} /></td>
+        <td className={td}><input value={d.don_vi || ''} onChange={(e) => dat(i, 'don_vi', e.target.value)} disabled={!duocSua} maxLength={30} className={`${o} text-center`} aria-label={`Đơn vị dòng ${i + 1}`} /></td>
+        <td className={td}><OSo value={d.so_luong} onChange={(v) => dat(i, 'so_luong', v)} disabled={!duocSua} className={oSo} aria-label={`Số lượng dòng ${i + 1}`} />
+          {Number(d.he_so) !== 1 && d.he_so != null && d.he_so !== '' && <span className="so block px-1.5 text-right text-[10.5px] text-slate-500" title="Hệ số (m², quy cách)">× {Number(d.he_so).toLocaleString('vi-VN')}</span>}</td>
+        <td className={td}>{d.tang ? <span className="block px-1.5 py-1 text-right text-slate-400">—</span>
+          : <OSo value={d.don_gia} onChange={(v) => dat(i, 'don_gia', v)} disabled={!duocSua} className={oSo} aria-label={`Đơn giá dòng ${i + 1}`} />}</td>
+        <td className={td}>{d.tang ? null : <OSo value={d.chiet_khau || ''} onChange={(v) => dat(i, 'chiet_khau', v)} disabled={!duocSua} placeholder="0" className={oSo} aria-label={`Chiết khấu % dòng ${i + 1}`} />}</td>
+        <td className={td}><OSo value={d.thue || ''} onChange={(v) => dat(i, 'thue', v)} disabled={!duocSua || d.tang} placeholder="0" className={oSo} aria-label={`Thuế % dòng ${i + 1}`} /></td>
+        <td className={`${td} so px-1.5 py-1.5 text-right font-semibold text-slate-900`}>
+          {d.tang ? <i className="font-semibold text-emerald-700">Tặng</i> : tienVN(tt)}
           {khoa && <button type="button" onClick={() => duocSua && dat(i, 'thanh_tien_khoa', null)} disabled={!duocSua}
             title={duocSua ? 'Thành tiền giữ đúng như file Excel — bấm để bỏ khoá, tính lại theo SL × ĐG' : 'Thành tiền giữ đúng như file Excel'}
             className="mt-0.5 flex w-full items-center justify-end gap-0.5 text-[10.5px] font-normal text-amber-700 enabled:hover:underline">
             <Lock className="size-3" aria-hidden />theo Excel</button>}</td>
-        <td className="whitespace-nowrap">
+        <td className="w-16 whitespace-nowrap border-y border-slate-200 pl-1 align-top">
           <button type="button" onClick={() => doiMo(i)} aria-expanded={mo.has(i)} className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            aria-label={`Chi tiết dòng ${i + 1}`} title="Diễn giải, quy cách, nhóm, hệ số, hàng tặng"><ChevronDown className={`size-3.5 transition ${mo.has(i) ? 'rotate-180' : ''}`} /></button>
+            aria-label={`Chi tiết dòng ${i + 1}`} title="Diễn giải, nhóm, hệ số, hàng tặng"><ChevronDown className={`size-3.5 transition ${mo.has(i) ? 'rotate-180' : ''}`} /></button>
           {duocSua && <button onClick={() => { setDs((x) => x.filter((_, j) => j !== i)); setMo(new Set()); setDoi(true); }} className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-            aria-label={`Bỏ dòng ${i + 1}`}><Trash2 className="size-3.5" /></button>}</td>
+            aria-label={`Bỏ dòng ${i + 1}`} title="Bỏ dòng"><Trash2 className="size-3.5" /></button>}</td>
       </tr>,
-      chiTiet && mo.has(i) && (
-        <tr key={`c${i}`}><td colSpan={8} className="px-1 pb-2">
-          <div className="grid gap-1.5 rounded-lg bg-slate-50 p-2 sm:grid-cols-2">
-            <label className="block"><span className="text-[11px] text-slate-500">Diễn giải</span>
-              <input value={d.mo_ta || ''} onChange={(e) => dat(i, 'mo_ta', e.target.value)} disabled={!duocSua} maxLength={1000} placeholder="Chất liệu, màu, ghi chú…" className={o} /></label>
-            <label className="block"><span className="text-[11px] text-slate-500">Quy cách / kích thước</span>
-              <input value={d.quy_cach || ''} onChange={(e) => dat(i, 'quy_cach', e.target.value)} disabled={!duocSua} maxLength={200} placeholder="Ngang 3650 × Cao 720" className={o} /></label>
+      mo.has(i) && (
+        <tr key={`c${i}`}><td colSpan={10} className="border border-slate-200 bg-slate-50 p-2">
+          <div className="grid gap-2 sm:grid-cols-[1fr_14rem_auto]">
+            <label className="block"><span className="text-[11px] text-slate-500">Diễn giải (in dưới tên hàng)</span>
+              <textarea value={d.mo_ta || ''} onChange={(e) => dat(i, 'mo_ta', e.target.value)} disabled={!duocSua} maxLength={1000} rows={2} placeholder="Chất liệu, màu, ghi chú…"
+                className="o-nhap !h-auto py-1.5 text-[12.5px] disabled:bg-white" /></label>
             <label className="block"><span className="text-[11px] text-slate-500">Nhóm hạng mục</span>
-              <input value={d.nhom || ''} onChange={(e) => dat(i, 'nhom', e.target.value)} disabled={!duocSua} maxLength={200} placeholder="I. TỦ BẾP" list={`nhom-${the.id}`} className={o} /></label>
-            <div className="flex items-end gap-2">
-              <label className="block w-28"><span className="text-[11px] text-slate-500">Hệ số (m², quy cách)</span>
-                <input type="number" min="0" step="any" value={d.he_so ?? 1} onChange={(e) => dat(i, 'he_so', e.target.value)} disabled={!duocSua} className={`${o} so text-right`} /></label>
-              <label className="flex h-8 items-center gap-1.5 text-[12.5px]"><input type="checkbox" checked={!!d.tang} onChange={(e) => dat(i, 'tang', e.target.checked)} disabled={!duocSua}
-                className="size-4 accent-emerald-600" />Hàng tặng / hỗ trợ</label>
+              <input value={d.nhom || ''} onChange={(e) => dat(i, 'nhom', e.target.value)} disabled={!duocSua} maxLength={200} placeholder="I. TỦ BẾP" list={`nhom-${the.id}`}
+                className="o-nhap !h-9 text-[12.5px] disabled:bg-white" /></label>
+            <div className="flex items-end gap-3">
+              <label className="block w-24"><span className="text-[11px] text-slate-500">Hệ số</span>
+                <OSo value={d.he_so ?? 1} onChange={(v) => dat(i, 'he_so', v)} disabled={!duocSua} className="o-nhap so !h-9 text-right text-[12.5px] disabled:bg-white" /></label>
+              <label className="flex h-9 items-center gap-1.5 whitespace-nowrap text-[12.5px]"><input type="checkbox" checked={!!d.tang} onChange={(e) => dat(i, 'tang', e.target.checked)} disabled={!duocSua}
+                className="size-4 accent-emerald-600" />Hàng tặng</label>
             </div>
           </div></td></tr>),
     ];
@@ -232,30 +247,38 @@ function DongHang({ the, xong }) {
 
   return (
     <div className="the space-y-4 p-5">
-      <h3 className={tieuDe}><Package className="size-3.5" aria-hidden />Dòng hàng</h3>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className={tieuDe}><Package className="size-3.5" aria-hidden />Bảng báo giá</h3>
+        {ds?.length > 0 && <span className="text-[12px] text-slate-500">{ds.length} dòng{coNhom && ` · ${khoiNhom(ds).filter((k) => k.nhom).length} nhóm`}{duocSua && ' · bấm vào ô để sửa'}</span>}
+      </div>
       <BaoLoi>{loi}</BaoLoi>
       {ds === null ? <div className="h-20 animate-pulse rounded-lg bg-slate-100" /> : (
         <>
           {!ds.length && <p className="py-2 text-center text-[13px] text-slate-500">Chưa có dòng hàng.{duocSua && ' Chọn hàng từ danh mục, thêm dòng tự nhập hoặc nhập từ file Excel báo giá.'}</p>}
           {ds.length > 0 && (
-            <div className="-mx-1 overflow-x-auto">
+            <div className="-mx-1 overflow-x-auto px-1">
               <datalist id={`nhom-${the.id}`}>{[...new Set(ds.map((d) => d.nhom).filter(Boolean))].map((n) => <option key={n} value={n} />)}</datalist>
-              <table className="w-full min-w-[660px] text-[12.5px]">
-                <thead className="text-left text-[11px] uppercase text-slate-500">
-                  <tr><th className="px-1 py-1">Hàng</th><th className="w-16 px-1">ĐVT</th><th className="w-20 px-1 text-right">SL</th><th className="w-28 px-1 text-right">Đơn giá</th>
-                    <th className="w-16 px-1 text-right">CK %</th><th className="w-14 px-1 text-right">Thuế %</th><th className="w-28 px-1 text-right">Thành tiền</th><th className="w-16" /></tr>
+              {/* như tờ in báo giá (ChungTuChiTiet): kẻ ô, STT, quy cách riêng cột, nhóm in đậm có tổng nhóm */}
+              <table className="w-full min-w-[920px] border-collapse text-[12.5px]">
+                <thead>
+                  <tr className="bg-slate-100 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
+                    <th className="border border-slate-200 px-1 py-2 text-center">STT</th><th className="border border-slate-200 px-2 text-left">Hàng hoá / dịch vụ</th>
+                    <th className="w-40 border border-slate-200 px-2 text-left">Quy cách</th><th className="w-16 border border-slate-200 px-1 text-center">ĐVT</th>
+                    <th className="w-20 border border-slate-200 px-2 text-right">SL</th><th className="w-28 border border-slate-200 px-2 text-right">Đơn giá</th>
+                    <th className="w-14 border border-slate-200 px-2 text-right">CK %</th><th className="w-14 border border-slate-200 px-2 text-right" title="Thuế %">VAT %</th>
+                    <th className="w-32 border border-slate-200 px-2 text-right">Thành tiền</th><th className="w-16 border-y border-slate-200" /></tr>
                 </thead>
                 {khoiNhom(ds).map((k) => {
                   const tongNhom = ds.slice(k.dau, k.cuoi + 1).reduce((a, d) => a + tinhDong(d)[0], 0);
                   return (
-                    <tbody key={`${k.dau}-${k.nhom}`} className={coNhom ? 'border-t-2 border-slate-100' : ''}>
+                    <tbody key={`${k.dau}-${k.nhom}`}>
                       {k.nhom && (
                         <tr className="bg-slate-50">
-                          <td colSpan={6} className="px-1 py-1">
-                            <input value={k.nhom} onChange={(e) => doiNhom(k, e.target.value)} disabled={!duocSua} maxLength={200}
-                              className="w-full rounded border-0 bg-transparent px-1 py-0.5 text-[12.5px] font-bold uppercase text-slate-800 focus:bg-white focus:ring-1 focus:ring-accent-600/40"
-                              aria-label={`Tên nhóm ${k.nhom}`} /></td>
-                          <td className="so px-1 py-1 text-right font-bold text-slate-800">{tienVN(tongNhom)}</td><td /></tr>)}
+                          <td colSpan={8} className="border border-slate-200 p-0.5">
+                            <textarea value={k.nhom} onChange={(e) => doiNhom(k, e.target.value.replace(/\n/g, ' '))} disabled={!duocSua} maxLength={200} rows={1}
+                              className={`${o} field-sizing-content resize-none font-bold uppercase leading-snug !text-navy-900`} aria-label={`Tên nhóm ${k.nhom}`} /></td>
+                          <td className="so border border-slate-200 px-1.5 py-1.5 text-right font-bold text-navy-900">{tienVN(tongNhom)}</td>
+                          <td className="border-y border-slate-200" /></tr>)}
                       {ds.slice(k.dau, k.cuoi + 1).flatMap((d, j) => dongHang(d, k.dau + j))}
                     </tbody>);
                 })}
@@ -263,11 +286,15 @@ function DongHang({ the, xong }) {
             </div>
           )}
           {ds.length > 0 && (
-            <dl className="ml-auto grid max-w-xs grid-cols-2 gap-x-4 text-[12.5px]">
-              <dt className="text-slate-500">Trước thuế</dt><dd className="so text-right">{tienVN(tong[0])}</dd>
-              <dt className="text-slate-500">Thuế</dt><dd className="so text-right">{tienVN(tong[1])}</dd>
-              <dt className="font-semibold">Tổng cộng</dt><dd className="so text-right font-bold text-navy-900">{tienVN(tong[0] + tong[1])}</dd>
-            </dl>
+            <div className="flex flex-col items-end gap-1">
+              <dl className="grid w-full max-w-sm grid-cols-2 gap-x-4 gap-y-1 rounded-xl bg-slate-50 px-4 py-3 text-[13px]">
+                <dt className="text-slate-500">Cộng tiền hàng</dt><dd className="so text-right">{tienVN(tong[0])}</dd>
+                <dt className="text-slate-500">Thuế</dt><dd className="so text-right">{tienVN(tong[1])}</dd>
+                <dt className="border-t border-slate-200 pt-1.5 font-bold">Tổng cộng</dt>
+                <dd className="so border-t border-slate-200 pt-1.5 text-right text-base font-bold text-navy-900">{tienVN(tong[0] + tong[1])}</dd>
+              </dl>
+              <p className="max-w-xl text-right text-[12.5px] italic text-slate-600"><span className="not-italic text-slate-500">Bằng chữ: </span>{tienBangChu(tong[0] + tong[1])}.</p>
+            </div>
           )}
           {duocSua && (
             <div className="flex flex-wrap items-center gap-2">
@@ -419,7 +446,7 @@ export function TomTatBaoGia({ the, xong }) {
                 <span className={`so font-bold ${conNo > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{tienVN(conNo)}</span></li>}
             </ul>)}
       {mo && (
-        <HopThoai tieuDe="Dòng hàng & báo giá" moTa={the.tieu_de} rong="max-w-5xl" dong={() => { setMo(false); tai(); xong(); }}>
+        <HopThoai tieuDe="Dòng hàng & báo giá" moTa={the.tieu_de} rong="max-w-6xl" dong={() => { setMo(false); tai(); xong(); }}>
           <div className="space-y-5"><KhoiChungTu the={the} xong={() => { tai(); xong(); }} /></div>
         </HopThoai>)}
     </div>

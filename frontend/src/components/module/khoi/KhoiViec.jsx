@@ -328,7 +328,7 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
           {bg === 'excel' && <HopNhapExcel theId={id} viecId={v.id} taoBaoGia dong={() => setBg(null)}
             xong={async () => { setBg(null); if (!v.xong) await luu(v, { xong: true }); taiLai(); doiThe?.(); }} />}
           {bg === 'sua' && the && (
-            <HopThoai tieuDe="Dòng hàng & báo giá" moTa={the.tieu_de} rong="max-w-5xl" dong={() => { setBg(null); doiThe?.(); }}>
+            <HopThoai tieuDe="Dòng hàng & báo giá" moTa={the.tieu_de} rong="max-w-6xl" dong={() => { setBg(null); doiThe?.(); }}>
               <div className="space-y-5"><KhoiChungTu the={the} xong={() => doiThe?.()} /></div>
             </HopThoai>)}
         </div>

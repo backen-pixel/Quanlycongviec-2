@@ -77,3 +77,10 @@ export function chuCaiDau(ten) {
   const t = String(ten || '').trim().split(/\s+/);
   return ((t.length > 1 ? t[0][0] : '') + (t.at(-1)?.[0] || '')).toUpperCase();
 }
+
+/** Số gõ kiểu Việt → chuỗi số chuẩn: chấm ngăn nghìn (bỏ), phẩy thập phân (phẩy cuối cùng). "3.000.000" → "3000000", "5,175" → "5.175". */
+export function docSoVN(t) {
+  const x = String(t).replace(/\./g, '').replace(/[^\d,]/g, '');
+  const i = x.lastIndexOf(',');
+  return i < 0 ? x : `${x.slice(0, i).replace(/,/g, '')}.${x.slice(i + 1)}`;
+}
