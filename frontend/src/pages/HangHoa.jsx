@@ -117,7 +117,9 @@ export default function HangHoa() {
                     return (
                       <tr key={h.id} className={h.dang_dung ? 'hover:bg-slate-50' : 'text-slate-500 hover:bg-slate-50'}>
                         <td className="sticky left-0 whitespace-nowrap bg-white px-4 py-4 font-semibold text-navy-800">{h.ma}</td>
-                        <td className="px-4 py-4"><span className="block text-sm font-semibold">{h.ten}</span>{h.mo_ta && <span className="mt-0.5 line-clamp-2 block max-w-[28rem] text-xs text-slate-500">{h.mo_ta}</span>}</td>
+                        <td className="px-4 py-4"><span className="block text-sm font-semibold">{h.ten}</span>
+                          {(h.quy_cach || Number(h.thue) > 0) && <span className="mt-0.5 block text-xs text-slate-600">{[h.quy_cach, Number(h.thue) > 0 && `VAT ${Number(h.thue)}%`].filter(Boolean).join(' · ')}</span>}
+                          {h.mo_ta && <span className="mt-0.5 line-clamp-2 block max-w-[28rem] text-xs text-slate-500">{h.mo_ta}</span>}</td>
                         <td className="px-4 py-3">{h.nhom?.ten || '—'}</td>
                         <td className="px-4 py-3">{h.don_vi}</td>
                         <td className={`so whitespace-nowrap px-4 py-3 text-right font-semibold ${h.dang_dung ? 'text-emerald-700' : ''}`}>{tienVN(h.gia_ban)}</td>
@@ -160,7 +162,7 @@ function ChonPhamVi({ value, onChange, ghiChung, congTy }) {
 function SuaHang({ hang, hst, congTy, ghiChung, dsNhom, ds, dong, xong }) {
   const moi = !hang.id;
   const [f, setF] = useState({ ma: hang.ma || '', ten: hang.ten || '', nhom: hang.nhom?.ten || '', don_vi: hang.don_vi || 'cái',
-    gia_ban: hang.gia_ban ?? '', mo_ta: hang.mo_ta || '', dang_dung: hang.dang_dung ?? true });
+    gia_ban: hang.gia_ban ?? '', mo_ta: hang.mo_ta || '', dang_dung: hang.dang_dung ?? true, thue: hang.thue ?? 0, quy_cach: hang.quy_cach || '' });
   const [phamVi, setPhamVi] = useState(moi ? 'rieng' : hang.cong_ty_id ? 'rieng' : 'chung');
   const [loi, setLoi] = useState('');
   const [dangGui, setDangGui] = useState(false);
@@ -172,7 +174,7 @@ function SuaHang({ hang, hst, congTy, ghiChung, dsNhom, ds, dong, xong }) {
     // Thêm: RPC nhập theo mã sẽ ghi đè hàng cũ cùng mã — chặn ở đây, ghi đè chỉ dành cho nhập file
     if (moi && ds?.some((h) => h.cong_ty_id === ctId && h.ma.toLowerCase() === f.ma.trim().toLowerCase())) return setLoi(`Mã ${f.ma.trim()} đã có trong phạm vi này. Sửa hàng đó thay vì thêm mới.`);
     setDangGui(true); setLoi('');
-    const dongHang = { ...f, gia_ban: f.gia_ban === '' ? 0 : Number(f.gia_ban), ...(moi ? {} : { id: hang.id }) };
+    const dongHang = { ...f, gia_ban: f.gia_ban === '' ? 0 : Number(f.gia_ban), thue: Number(f.thue) || 0, ...(moi ? {} : { id: hang.id }) };
     try {
       await api.put('/hang-hoa', { he_sinh_thai_id: hst, cong_ty_id: ctId, ds: [dongHang] });
       xong();
@@ -198,6 +200,13 @@ function SuaHang({ hang, hst, congTy, ghiChung, dsNhom, ds, dong, xong }) {
           <label className="block"><span className="nhan-truong">Giá bán (đ)</span>
             <input type="number" min="0" step="1" value={f.gia_ban} onChange={dat('gia_ban')} className="o-nhap so text-right" /></label>
         </div>
+        {/* 252: VAT mặc định + quy cách — chọn hàng vào dòng báo giá thì tự điền */}
+        <div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
+          <label className="block"><span className="nhan-truong">VAT mặc định (%)</span>
+            <input type="number" min="0" max="100" step="any" value={f.thue} onChange={dat('thue')} className="o-nhap so text-right" /></label>
+          <label className="block"><span className="nhan-truong">Quy cách / kích thước</span>
+            <input value={f.quy_cach} onChange={dat('quy_cach')} maxLength={200} placeholder="Ngang 1000 × Cao 810 × Sâu 560" className="o-nhap" /></label>
+        </div>
         <label className="block"><span className="nhan-truong">Mô tả</span><textarea value={f.mo_ta} onChange={dat('mo_ta')} rows={2} maxLength={2000} className="o-nhap !h-auto py-2" /></label>
         {!moi && <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={f.dang_dung} onChange={dat('dang_dung')} className="size-4 accent-accent-600" /> Đang dùng (bỏ chọn để ngừng bán, hàng vẫn giữ lại)</label>}
         <p className="text-xs text-slate-500">Nhóm gõ tên mới sẽ được tạo. Ghi giá bằng số nguyên, không dấu chấm.</p>
@@ -209,15 +218,19 @@ function SuaHang({ hang, hst, congTy, ghiChung, dsNhom, ds, dong, xong }) {
 
 // tiêu đề cột CSV chấp nhận có dấu / không dấu, cùng mẫu với file xuất
 const bo = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z]/g, '');
-const COT = { ma: 'ma', mahang: 'ma', ten: 'ten', tenhang: 'ten', nhom: 'nhom', nhomhang: 'nhom', donvi: 'don_vi', dvt: 'don_vi',
-  giaban: 'gia_ban', gia: 'gia_ban', mota: 'mo_ta', dangdung: 'dang_dung' };
-const MAU = '﻿Mã,Tên hàng,Nhóm,Đơn vị,Giá bán,Mô tả,Đang dùng\r\nTB-01,Tủ bếp trên MDF,Tủ bếp,m,2500000,Cánh MDF chống ẩm,Có\r\n';
+const COT = { ma: 'ma', mahang: 'ma', ten: 'ten', tenhang: 'ten', tensanpham: 'ten', nhom: 'nhom', nhomhang: 'nhom', donvi: 'don_vi', dvt: 'don_vi',
+  giaban: 'gia_ban', gia: 'gia_ban', dongia: 'gia_ban', mota: 'mo_ta', dangdung: 'dang_dung',
+  vat: 'thue', thue: 'thue', thuevat: 'thue', quycach: 'quy_cach', kichthuoc: 'quy_cach' };   // 252: VAT, quy cách
+const MAU = '﻿Mã,Tên hàng,Nhóm,Đơn vị,Giá bán,VAT %,Quy cách,Mô tả,Đang dùng\r\nTB-01,Tủ bếp trên MDF,Tủ bếp,m,2500000,8,Ngang 1000 × Cao 810,Cánh MDF chống ẩm,Có\r\n';
 
-/** CSV (Excel → Lưu thành CSV UTF-8, hoặc file xuất từ trang này) → dòng gửi API. Giá "2.500.000" → 2500000. */
+/** CSV (hoặc sheet Excel đổi sang CSV, file xuất từ trang này) → dòng gửi API. Giá "2.500.000" → 2500000.
+ *  Dòng tiêu đề = dòng đầu (trong 20 dòng) có cả cột Mã và Tên hàng — file Excel thường có tên công ty / tiêu đề phía trên. */
 export function csvThanhHang(text) {
-  const [dau, ...than] = docCsv(text);
-  if (!dau) return [];
-  const khoa = dau.map((t) => COT[bo(t)] || null);
+  const hang = docCsv(text);
+  const iDau = hang.slice(0, 20).findIndex((r) => { const k = r.map((t) => COT[bo(t || '')]); return k.includes('ma') && k.includes('ten'); });
+  if (iDau < 0) return [];
+  const [dau, ...than] = hang.slice(iDau);
+  const khoa = dau.map((t) => COT[bo(t || '')] || null);
   return than.map((h) => {
     const o = {};
     khoa.forEach((k, i) => { if (k) o[k] = (h[i] || '').trim().replace(/^'(?=[=+\-@])/, ''); });
@@ -226,10 +239,13 @@ export function csvThanhHang(text) {
     if (o.don_vi) d.don_vi = o.don_vi;
     if (o.gia_ban) d.gia_ban = Number(o.gia_ban.replace(/\D/g, '')) || 0;
     if (o.mo_ta) d.mo_ta = o.mo_ta;
+    if (o.thue) d.thue = Math.min(100, Number(o.thue.replace('%', '').replace(',', '.')) || 0) * (/^0[.,]\d+$/.test(o.thue.trim()) ? 100 : 1);
+    if (o.quy_cach) d.quy_cach = o.quy_cach.slice(0, 200);
     if (o.dang_dung) d.dang_dung = !/^(khong|0|ngung|no|false)/.test(bo(o.dang_dung));
     return d;
-  });
+  }).filter((d) => d.ma || d.ten);   // bỏ dòng trống cuối sheet
 }
+let XL = null;   // xlsx nạp khi chọn file Excel
 
 function NhapHang({ hst, congTy, ghiChung, dong, xong }) {
   const [dsDong, setDsDong] = useState(null);
@@ -241,7 +257,15 @@ function NhapHang({ hst, congTy, ghiChung, dong, xong }) {
     setLoi(''); setDsDong(null);
     const file = e.target.files?.[0];
     if (!file) return;
-    const ds = csvThanhHang(await file.text());
+    let text;
+    if (/\.xlsx?$/i.test(file.name)) {   // 252: nhập thẳng file Excel — sheet đầu, đổi sang CSV rồi đọc như CSV
+      try {
+        if (!XL) XL = await import('xlsx');
+        const wb = XL.read(await file.arrayBuffer(), { type: 'array' });
+        text = XL.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]], { blankrows: false });
+      } catch { return setLoi(`Không đọc được "${file.name}".`); }
+    } else text = await file.text();
+    const ds = csvThanhHang(text);
     if (!ds.length || ds.every((d) => !d.ma)) return setLoi('Không đọc được — dòng đầu cần cột "Mã" và "Tên hàng" (xem file mẫu).');
     if (ds.length > 2000) return setLoi(`File có ${ds.length} dòng, mỗi lần tối đa 2000. Chia nhỏ file rồi nhập lại.`);
     setDsDong(ds);
@@ -264,10 +288,10 @@ function NhapHang({ hst, congTy, ghiChung, dong, xong }) {
       chan={<><button onClick={dong} className="nut nut-phu">Đóng</button>
         {dsDong && <button onClick={nhap} disabled={dangGui} className="nut nut-chinh">{dangGui ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Upload className="size-4" aria-hidden />} Nhập {dsDong.length} dòng</button>}</>}>
       <div className="space-y-4 text-[13px]">
-        <p className="text-slate-600">Trong Excel chọn <b>Lưu thành → CSV UTF-8</b>. Cột bắt buộc: Mã, Tên hàng. Cột tuỳ chọn: Nhóm, Đơn vị, Giá bán, Mô tả, Đang dùng (Có / Không). File xuất từ trang này nhập lại được.</p>
+        <p className="text-slate-600">Chọn thẳng file Excel (.xlsx — sheet đầu tiên) hoặc CSV UTF-8. Cột bắt buộc: Mã, Tên hàng. Cột tuỳ chọn: Nhóm, Đơn vị, Giá bán, VAT %, Quy cách, Mô tả, Đang dùng (Có / Không). Dòng tiêu đề không cần ở dòng 1. File xuất từ trang này nhập lại được.</p>
         <button onClick={taiMau} className="flex items-center gap-1.5 font-semibold text-accent-600"><FileDown className="size-4" aria-hidden /> Tải file mẫu</button>
         <ChonPhamVi value={phamVi} onChange={setPhamVi} ghiChung={ghiChung} congTy={congTy} />
-        <input type="file" accept=".csv,text/csv" onChange={chonFile} className="block w-full rounded border border-dashed border-slate-300 p-4" aria-label="Chọn file CSV" />
+        <input type="file" accept=".xlsx,.xls,.csv,text/csv" onChange={chonFile} className="block w-full rounded border border-dashed border-slate-300 p-4" aria-label="Chọn file Excel hoặc CSV" />
         <BaoLoi>{loi}</BaoLoi>
         {dsDong && (
           <div className="max-h-48 overflow-auto rounded border border-slate-200">

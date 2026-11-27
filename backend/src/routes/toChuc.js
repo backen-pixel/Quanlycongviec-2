@@ -129,6 +129,14 @@ router.post('/cong-ty', async (req, res) => {
   res.status(201).json({ id: data });
 });
 
+// 251: mẫu in chứng từ theo công ty (QLCV1 PDFSettingsPage). Logo: ảnh nhúng png / jpeg / webp (không nhận svg), ≤ ~300KB.
+const chuIn = (n) => z.preprocess(rong, z.string().trim().max(n).nullable().optional());
+const MauIn = z.object({
+  logo: z.preprocess(rong, z.string().max(400_000, 'Logo quá lớn — dùng ảnh ≤ 300KB')
+    .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, 'Logo phải là ảnh PNG / JPG / WebP').nullable().optional()),
+  hotline: chuIn(100), website: chuIn(200), ngan_hang: chuIn(500), loi_chao: chuIn(1000), bao_hanh: chuIn(1000),
+  tieu_de_bao_gia: chuIn(120), tieu_de_don_hang: chuIn(120), tieu_de_hoa_don: chuIn(120), ky_trai: chuIn(60), ky_phai: chuIn(60),
+}).strict();
 const SuaCongTy = z.object({
   ten: Ten.optional(), ma: z.string().trim().min(1).max(50).optional(),
   ma_so_thue: z.preprocess(rong, z.string().trim().max(20).nullable().optional()),
@@ -139,6 +147,7 @@ const SuaCongTy = z.object({
   ty_le_tnld: z.union([z.literal(0), z.literal(0.3), z.literal(0.5)]).nullable().optional(),
   ai_bat: z.boolean().optional(),
   ai_han_muc_thang: z.number().int().min(0).max(1_000_000_000).optional(),
+  mau_in: z.lazy(() => MauIn).optional(),   // 251
 }).strict();
 router.patch('/cong-ty/:id', async (req, res) => {
   const p = SuaCongTy.safeParse(req.body);
@@ -147,6 +156,15 @@ router.patch('/cong-ty/:id', async (req, res) => {
   if (error) return traLoi(res, error);
   if (!data.length) return res.status(403).json({ loi: 'Bạn không có quyền sửa thông tin công ty' });
   res.json({ ok: true });
+});
+
+// 251: mẫu in của công ty (không nằm trong cây tổ chức vì logo lớn); RLS cong_ty quyết ai đọc được
+router.get('/cong-ty/:id/mau-in', async (req, res) => {
+  if (!Uuid.safeParse(req.params.id).success) return res.status(400).json({ loi: 'Mã công ty không hợp lệ' });
+  const { data, error } = await req.db.from('cong_ty').select('mau_in').eq('id', req.params.id).maybeSingle();
+  if (error) return traLoi(res, error);
+  if (!data) return res.status(404).json({ loi: 'Không có công ty này' });
+  res.json(data.mau_in || {});
 });
 
 module.exports = router;

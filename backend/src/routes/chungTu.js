@@ -32,6 +32,12 @@ const Dong = z.object({
   don_gia: Tien.nullish(),
   chiet_khau: z.number().min(0).max(100, 'Chiết khấu 0–100%').optional(),
   thue: z.number().min(0).max(100, 'Thuế 0–100%').optional(),
+  // 250: nhóm hạng mục, quy cách, hệ số, hàng tặng, khoá thành tiền (như QLCV1 / file Excel báo giá)
+  nhom: z.string().trim().max(200, 'Tên nhóm tối đa 200 ký tự').nullish(),
+  quy_cach: z.string().trim().max(200, 'Quy cách tối đa 200 ký tự').nullish(),
+  he_so: z.number().positive('Hệ số phải lớn hơn 0').max(1e6).optional(),
+  tang: z.boolean().optional(),
+  thanh_tien_khoa: Tien.nullish(),
 }).strict().refine((d) => d.hang_hoa_id || d.ten, 'Mỗi dòng cần chọn hàng hoặc nhập tên');
 
 router.get('/ban-ghi/:id/dong', (req, res) => (sai(req) ? khong(res) : goi(res, 'ds_dong_ban_ghi', { p_ban_ghi: req.params.id })));

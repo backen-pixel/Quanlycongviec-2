@@ -11,7 +11,7 @@ import api, { loiCua } from '../lib/api';
 import { homNay, ngayVN, tienVN } from '../lib/dinhDang';
 import { BaoLoi } from '../components/HuyHieu';
 import ONgay from '../components/ONgay';
-import { HINH_THUC, HopChungTu, TT, TT_THEO_LOAI, TrangThai } from '../components/module/khoi/KhoiChungTu';
+import { HINH_THUC, HopChungTu, khoiNhom, TT, TT_THEO_LOAI, TrangThai } from '../components/module/khoi/KhoiChungTu';
 import { tienBangChu } from '../lib/tienChu';
 
 const TEN_IN = { bao_gia: 'BÁO GIÁ', don_hang: 'ĐƠN HÀNG', hoa_don: 'HOÁ ĐƠN BÁN HÀNG' };
@@ -83,6 +83,8 @@ export default function ChungTuChiTiet() {
   const conTiep = c.tiep?.find((x) => x.trang_thai !== 'huy');
   const ct = c.cong_ty || {};
   const conNo = Number(c.tong_tien) - Number(c.da_thu);
+  const coQc = c.dong.some((d) => d.quy_cach);
+  const mi = ct.mau_in || {};   // 251: mẫu in của công ty   // cột Quy cách chỉ in khi có dòng ghi quy cách
 
   return (
     <div className="p-4 md:p-8 print:p-0">
@@ -121,10 +123,12 @@ export default function ChungTuChiTiet() {
       {/* Tờ in */}
       <article className="the mx-auto max-w-4xl bg-white p-6 text-[13px] text-slate-800 md:p-10 print:max-w-none print:border-0 print:p-0 print:shadow-none">
         <header className="flex flex-wrap justify-between gap-4 border-b border-slate-300 pb-4">
-          <div><div className="text-base font-bold uppercase text-navy-900">{ct.ten}</div>
-            {ct.dia_chi && <div>{ct.dia_chi}</div>}
-            <div className="text-slate-600">{[ct.so_dien_thoai && `ĐT: ${ct.so_dien_thoai}`, ct.email, ct.ma_so_thue && `MST: ${ct.ma_so_thue}`].filter(Boolean).join(' · ')}</div></div>
-          <div className="text-right"><h1 className="text-2xl font-bold tracking-wide text-navy-900">{TEN_IN[c.loai]}</h1>
+          <div className="flex min-w-0 gap-3">
+            {mi.logo && <img src={mi.logo} alt="" className="h-16 w-auto max-w-[140px] shrink-0 object-contain" />}
+            <div className="min-w-0"><div className="text-base font-bold uppercase text-navy-900">{ct.ten}</div>
+              {ct.dia_chi && <div>{ct.dia_chi}</div>}
+              <div className="text-slate-600">{[ct.so_dien_thoai && `ĐT: ${ct.so_dien_thoai}`, mi.hotline && `Hotline: ${mi.hotline}`, ct.email, mi.website, ct.ma_so_thue && `MST: ${ct.ma_so_thue}`].filter(Boolean).join(' · ')}</div></div></div>
+          <div className="text-right"><h1 className="text-2xl font-bold tracking-wide text-navy-900">{mi[`tieu_de_${c.loai}`] || TEN_IN[c.loai]}</h1>
             <div className="font-mono font-semibold">Số: {c.ma}</div><div>Ngày: {ngayVN(c.ngay)}</div>
             {c.han && <div>{c.loai === 'bao_gia' ? 'Hiệu lực đến' : 'Hạn thanh toán'}: {ngayVN(c.han)}</div>}</div>
         </header>
@@ -136,18 +140,29 @@ export default function ChungTuChiTiet() {
           <div className="sm:col-span-2"><span className="text-slate-500">Địa chỉ: </span>{c.khach?.dia_chi || '—'}</div>
           <div className="sm:col-span-2"><span className="text-slate-500">Nội dung: </span>{c.the.tieu_de}{c.the.phu_trach && <span className="text-slate-500"> · Phụ trách: {c.the.phu_trach}</span>}</div>
         </section>
+        {c.loai === 'bao_gia' && mi.loi_chao && <p className="mb-3 whitespace-pre-wrap">{mi.loi_chao}</p>}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] border-collapse text-[12.5px]">
             <thead><tr className="border-y border-slate-300 bg-slate-50 text-left text-[11px] uppercase text-slate-600">
-              <th className="px-2 py-2">#</th><th className="px-2">Hàng hoá / dịch vụ</th><th className="px-2">ĐVT</th><th className="px-2 text-right">SL</th>
+              <th className="px-2 py-2">#</th><th className="px-2">Hàng hoá / dịch vụ</th>{coQc && <th className="px-2">Quy cách</th>}<th className="px-2">ĐVT</th><th className="px-2 text-right">SL</th>
               <th className="px-2 text-right">Đơn giá</th><th className="px-2 text-right">CK</th><th className="px-2 text-right">Thuế</th><th className="px-2 text-right">Thành tiền</th></tr></thead>
-            <tbody>{c.dong.map((d, i) => (
-              <tr key={i} className="border-b border-slate-200">
-                <td className="px-2 py-1.5">{i + 1}</td><td className="px-2">{d.ten}{d.ma && <span className="ml-1 font-mono text-[11px] text-slate-400">{d.ma}</span>}
-                  {d.mo_ta && <div className="whitespace-pre-wrap text-[11.5px] text-slate-500">{d.mo_ta}</div>}</td>
-                <td className="px-2">{d.don_vi}</td><td className="so px-2 text-right">{soVN(d.so_luong)}</td><td className="so px-2 text-right">{soVN(d.don_gia)}</td>
-                <td className="so px-2 text-right">{Number(d.chiet_khau) ? `${soVN(d.chiet_khau)}%` : ''}</td><td className="so px-2 text-right">{Number(d.thue) ? `${soVN(d.thue)}%` : ''}</td>
-                <td className="so px-2 text-right">{soVN(d.thanh_tien)}</td></tr>))}</tbody>
+            {/* 250: dòng liền nhau cùng nhóm hạng mục in chung một khối, có tổng nhóm; hàng tặng ghi "Tặng" */}
+            {khoiNhom(c.dong).map((k) => (
+              <tbody key={k.dau}>
+                {k.nhom && <tr className="border-b border-slate-200 bg-slate-50 font-bold">
+                  <td colSpan={coQc ? 8 : 7} className="px-2 py-1.5 uppercase">{k.nhom}</td>
+                  <td className="so px-2 text-right">{soVN(c.dong.slice(k.dau, k.cuoi + 1).reduce((a, d) => a + Number(d.thanh_tien), 0))}</td></tr>}
+                {c.dong.slice(k.dau, k.cuoi + 1).map((d, j) => (
+                  <tr key={j} className="border-b border-slate-200 align-top">
+                    <td className="px-2 py-1.5">{k.dau + j + 1}</td><td className="px-2 py-1.5">{d.ten}{d.ma && <span className="ml-1 font-mono text-[11px] text-slate-400">{d.ma}</span>}
+                      {d.mo_ta && <div className="whitespace-pre-wrap text-[11.5px] text-slate-500">{d.mo_ta}</div>}</td>
+                    {coQc && <td className="px-2 py-1.5 text-[11.5px]">{d.quy_cach}</td>}
+                    <td className="px-2 py-1.5">{d.don_vi}</td>
+                    <td className="so px-2 py-1.5 text-right">{soVN(d.so_luong)}{Number(d.he_so) !== 1 && <div className="text-[10.5px] text-slate-500">× {soVN(d.he_so)}</div>}</td>
+                    <td className="so px-2 py-1.5 text-right">{d.tang ? '' : soVN(d.don_gia)}</td>
+                    <td className="so px-2 py-1.5 text-right">{Number(d.chiet_khau) && !d.tang ? `${soVN(d.chiet_khau)}%` : ''}</td><td className="so px-2 py-1.5 text-right">{Number(d.thue) ? `${soVN(d.thue)}%` : ''}</td>
+                    <td className="so px-2 py-1.5 text-right">{d.tang ? <i>Tặng</i> : soVN(d.thanh_tien)}</td></tr>))}
+              </tbody>))}
           </table>
         </div>
         <dl className="ml-auto mt-3 grid max-w-xs grid-cols-2 gap-x-4 gap-y-0.5">
@@ -162,9 +177,11 @@ export default function ChungTuChiTiet() {
         <p className="mt-3 text-right italic"><span className="text-slate-500">Bằng chữ: </span>{tienBangChu(c.tong_tien)}.</p>
         {c.dieu_khoan && <p className="mt-4 whitespace-pre-wrap"><span className="text-slate-500">Điều khoản thanh toán: </span>{c.dieu_khoan}</p>}
         {c.ghi_chu && <p className="mt-2 whitespace-pre-wrap"><span className="text-slate-500">Ghi chú: </span>{c.ghi_chu}</p>}
+        {mi.bao_hanh && <p className="mt-2 whitespace-pre-wrap"><span className="text-slate-500">Bảo hành: </span>{mi.bao_hanh}</p>}
+        {mi.ngan_hang && <p className="mt-2 whitespace-pre-wrap"><span className="text-slate-500">Thông tin chuyển khoản: </span>{mi.ngan_hang}</p>}
         <footer className="mt-10 grid grid-cols-2 text-center text-[12.5px]">
-          <div><b>Khách hàng</b><div className="text-slate-500">(Ký, ghi rõ họ tên)</div></div>
-          <div><b>Người lập</b><div className="text-slate-500">(Ký, ghi rõ họ tên)</div><div className="mt-14">{c.nguoi_tao_ten}</div></div>
+          <div><b>{mi.ky_trai || 'Khách hàng'}</b><div className="text-slate-500">(Ký, ghi rõ họ tên)</div></div>
+          <div><b>{mi.ky_phai || 'Người lập'}</b><div className="text-slate-500">(Ký, ghi rõ họ tên)</div><div className="mt-14">{c.nguoi_tao_ten}</div></div>
         </footer>
         {c.loai === 'hoa_don' && <p className="mt-6 text-center text-[11px] text-slate-400">Chứng từ nội bộ — không thay hoá đơn điện tử theo quy định thuế.</p>}
       </article>

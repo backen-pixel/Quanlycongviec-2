@@ -16,7 +16,7 @@ async function layDs(req, res) {
   const p = PhamVi.safeParse(req.query);
   if (!p.success) { res.status(400).json({ loi: 'Thiếu hệ sinh thái hoặc công ty' }); return null; }
   const { data, error } = await req.db.from('hang_hoa')
-    .select('id, cong_ty_id, ma, ten, don_vi, gia_ban, mo_ta, dang_dung, sua_luc, nhom:hang_hoa_nhom(id, ten)')
+    .select('id, cong_ty_id, ma, ten, don_vi, gia_ban, thue, quy_cach, mo_ta, dang_dung, sua_luc, nhom:hang_hoa_nhom(id, ten)')
     .eq('he_sinh_thai_id', p.data.he_sinh_thai_id).or(`cong_ty_id.is.null,cong_ty_id.eq.${p.data.cong_ty_id}`)
     .order('ma').limit(5000);
   if (error) { traLoi(res, error); return null; }
@@ -29,7 +29,7 @@ router.get('/', async (req, res) => {
 });
 
 const COT_CSV = [['ma', 'Mã'], ['ten', 'Tên hàng'], ['nhom', 'Nhóm'], ['don_vi', 'Đơn vị'], ['gia_ban', 'Giá bán'],
-  ['mo_ta', 'Mô tả'], ['dang_dung', 'Đang dùng'], ['pham_vi', 'Phạm vi']];
+  ['thue', 'VAT %'], ['quy_cach', 'Quy cách'], ['mo_ta', 'Mô tả'], ['dang_dung', 'Đang dùng'], ['pham_vi', 'Phạm vi']];   // 252: VAT, quy cách
 router.get('/csv', async (req, res) => {
   const ds = await layDs(req, res);
   if (!ds) return;
@@ -45,6 +45,8 @@ const Dong = z.object({
   ten: z.string().trim().min(1, 'Nhập tên hàng').max(255),
   don_vi: z.string().trim().max(30).optional(),
   gia_ban: z.number().min(0, 'Giá bán không âm').max(1e14).optional(),
+  thue: z.number().min(0).max(100, 'VAT 0–100%').optional(),   // 252
+  quy_cach: z.string().trim().max(200, 'Quy cách tối đa 200 ký tự').optional(),
   nhom: z.string().trim().max(100).optional(),
   mo_ta: z.string().max(2000).optional(),
   dang_dung: z.boolean().optional(),

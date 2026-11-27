@@ -32,7 +32,14 @@ test('dòng hàng: PUT gọi luu_dong_ban_ghi; số lượng 0, chiết khấu >
     assert.strictEqual((await gui(`/ban-ghi/${ID}/dong`, 'PUT', { ds: [sai] })).status, 400, JSON.stringify(sai));
   }
   assert.strictEqual((await gui('/ban-ghi/khong-phai-uuid/dong')).status, 404);
-  assert.strictEqual(goi.length, 1);
+  // 250: nhóm, quy cách, hệ số, hàng tặng, khoá thành tiền
+  const ds2 = [{ ten: 'Tủ bếp', nhom: 'I. TỦ BẾP', quy_cach: 'Ngang 3650', so_luong: 3.65, don_gia: 5800000, he_so: 1.2, tang: false, thanh_tien_khoa: 21170000 }];
+  assert.strictEqual((await gui(`/ban-ghi/${ID}/dong`, 'PUT', { ds: ds2 })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['luu_dong_ban_ghi', { p_ban_ghi: ID, p_ds: ds2 }]);
+  for (const sai of [{ ten: 'x', so_luong: 1, he_so: 0 }, { ten: 'x', so_luong: 1, thanh_tien_khoa: -1 }, { ten: 'x', so_luong: 1, nhom: 'a'.repeat(201) }, { ten: 'x', so_luong: 1, tang: 'co' }]) {
+    assert.strictEqual((await gui(`/ban-ghi/${ID}/dong`, 'PUT', { ds: [sai] })).status, 400, JSON.stringify(sai));
+  }
+  assert.strictEqual(goi.length, 2);
 });
 
 test('báo giá / chuyển / trạng thái / thu / xoá thu gọi đúng hàm', async (t) => {

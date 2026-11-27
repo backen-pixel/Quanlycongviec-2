@@ -36,8 +36,8 @@ test('GET /csv: tiêu đề tiếng Việt, nhóm theo tên, chặn công thức
   const r = await fetch(`${url}/csv?he_sinh_thai_id=${HST}&cong_ty_id=${CT}`);
   const s = await r.text();
   assert.match(r.headers.get('content-type'), /text\/csv/);
-  assert.match(s, /^\uFEFF?Mã,Tên hàng,Nhóm,Đơn vị,Giá bán,Mô tả,Đang dùng,Phạm vi\r\n/);
-  assert.match(s, /TB-01,'=SUM\(A1\),Tủ bếp,m,2500000,,Có,Dùng chung/);
+  assert.match(s, /^\uFEFF?Mã,Tên hàng,Nhóm,Đơn vị,Giá bán,VAT %,Quy cách,Mô tả,Đang dùng,Phạm vi\r\n/);
+  assert.match(s, /TB-01,'=SUM\(A1\),Tủ bếp,m,2500000,,,,Có,Dùng chung/);
 });
 
 test('PUT: gọi luu_hang_hoa; mã sai / giá âm / rỗng → 400', async (t) => {
