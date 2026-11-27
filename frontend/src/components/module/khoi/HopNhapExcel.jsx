@@ -5,10 +5,12 @@
  * (thành tiền khoá đúng số Excel; giữ hoặc thay dòng cũ). File gốc lưu thành tệp của thẻ (tab Tài liệu).
  * Tạo báo giá nháp: tổng file nhỏ hơn tổng các dòng thì phần chênh thành chiết khấu tổng (như QLCV1), ghi chú file chép vào báo giá.
  * Thư viện xlsx nạp động khi chọn file (không làm nặng trang).
+ * Xem lại trước khi nhập: sửa được từng dòng (tên, quy cách, ĐVT, SL, đơn giá, CK, thành tiền; bỏ dòng), chiết khấu tổng, ghi chú báo giá;
+ * phải tích "Đã kiểm tra thông tin báo giá" mới nhập được.
  */
 import { useState } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, FileSpreadsheet, Loader2, Lock } from 'lucide-react';
+import { AlertTriangle, FileSpreadsheet, Loader2, Lock, X } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { tienVN } from '../../../lib/dinhDang';
 import { docBaoGiaExcel, dsSheetBaoGia } from '../../../lib/docExcelBaoGia';
@@ -30,11 +32,21 @@ export default function HopNhapExcel({ theId, viecId, taoBaoGia = false, dong, x
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   const [doc, setDoc] = useState(false);
+  const [ds, setDs] = useState([]);         // dòng đang xem lại (sửa được)
+  const [ck, setCk] = useState(null);       // chiết khấu tổng người sửa; null = tự tính cho khớp tổng file
+  const [ghiChu, setGhiChu] = useState('');
+  const [daKiem, setDaKiem] = useState(false);
 
   const docSheet = (wb, s) => {
-    setSheet(s); setLoi('');
-    try { setKq(docBaoGiaExcel(XL, wb, s)); } catch (e) { setKq(null); setLoi(e.message); }
+    setSheet(s); setLoi(''); setDaKiem(false); setCk(null);
+    try { const r = docBaoGiaExcel(XL, wb, s); setKq(r); setDs(r.dong.map((d) => ({ ...d }))); setGhiChu(r.ghi_chu || ''); }
+    catch (e) { setKq(null); setDs([]); setLoi(e.message); }
   };
+  // sửa SL / đơn giá / CK → bỏ thành tiền khoá theo Excel để tính lại; sửa thành tiền → khoá đúng số đó
+  const sua = (i, k, v) => setDs((x) => x.map((d, j) => (j !== i ? d : k === 'thanh_tien'
+    ? { ...d, thanh_tien_khoa: v === '' ? null : v }
+    : { ...d, [k]: v, ...(['so_luong', 'don_gia', 'chiet_khau'].includes(k) && { thanh_tien_khoa: null }) })));
+  const bo = (i) => setDs((x) => x.filter((_, j) => j !== i));
   async function chonTep(f) {
     setLoi(''); setTep(f); setSach(null); setKq(null); setDoc(true);
     try {
@@ -46,10 +58,13 @@ export default function HopNhapExcel({ theId, viecId, taoBaoGia = false, dong, x
     } catch { setLoi(`Không đọc được "${f.name}". Chọn file Excel .xlsx hoặc .xls.`); setTep(null); } finally { setDoc(false); }
   }
 
-  const dsDong = kq?.dong || [];
+  const dsDong = ds;
   const tongDong = dsDong.reduce((a, d) => a + tinhDong(d)[0], 0);
-  // QLCV1: chênh lệch với TỔNG CỘNG của file dồn vào chiết khấu tổng (chỉ khi file nhỏ hơn — không có "phụ phí" tổng)
-  const ckTong = kq?.tong_excel != null && kq.tong_excel < tongDong ? Math.round(tongDong - kq.tong_excel) : 0;
+  // QLCV1: chênh lệch với TỔNG CỘNG của file dồn vào chiết khấu tổng (chỉ khi file nhỏ hơn — không có "phụ phí" tổng); người xem lại sửa được
+  //   tính trên dòng GỐC của file (kq.tong_dong) — sửa dòng lúc xem lại thì tổng đổi theo, không bị CK tổng bù mất
+  const ckTuTinh = kq?.tong_excel != null && kq.tong_excel < kq.tong_dong ? Math.round(kq.tong_dong - kq.tong_excel) : 0;
+  const ckTong = ck === null ? ckTuTinh : Math.max(0, Math.round(Number(ck) || 0));
+  const thieu = dsDong.some((d) => !String(d.ten || '').trim() || !(Number(d.so_luong) > 0));
 
   async function nhap() {
     setLoi(''); setDang(true);
@@ -62,16 +77,18 @@ export default function HopNhapExcel({ theId, viecId, taoBaoGia = false, dong, x
           chiet_khau: Number(d.chiet_khau) || 0, thue: Number(d.thue) || 0, nhom: d.nhom || null, quy_cach: d.quy_cach || null,
           he_so: Number(d.he_so) || 1, tang: !!d.tang, thanh_tien_khoa: d.thanh_tien_khoa == null ? null : Number(d.thanh_tien_khoa) }));
       }
-      const moi = dsDong.map((d) => ({ ten: d.ten, mo_ta: [d.ma && `Mã ${d.ma}`, d.mo_ta].filter(Boolean).join(' · ').slice(0, 1000) || null,
-        don_vi: d.don_vi || null, so_luong: d.so_luong, don_gia: d.don_gia, chiet_khau: d.chiet_khau || 0, thue: d.thue || 0,
-        nhom: d.nhom || null, quy_cach: d.quy_cach || null, he_so: d.he_so || 1, tang: !!d.tang, thanh_tien_khoa: d.thanh_tien_khoa ?? null }));
+      const soHoac = (v) => (v === '' || v == null ? null : Number(v));
+      const moi = dsDong.map((d) => ({ ten: String(d.ten).trim(), mo_ta: [d.ma && `Mã ${d.ma}`, d.mo_ta].filter(Boolean).join(' · ').slice(0, 1000) || null,
+        don_vi: String(d.don_vi || '').trim() || null, so_luong: Number(d.so_luong), don_gia: soHoac(d.don_gia), chiet_khau: Number(d.chiet_khau) || 0,
+        thue: Number(d.thue) || 0, nhom: d.nhom || null, quy_cach: String(d.quy_cach || '').trim() || null, he_so: Number(d.he_so) || 1, tang: !!d.tang,
+        thanh_tien_khoa: d.tang ? null : soHoac(d.thanh_tien_khoa) }));
       const ds = [...cu, ...moi];
       if (ds.length > TOI_DA) throw new Error(`Tối đa ${TOI_DA} dòng hàng (đang có ${ds.length}). Chọn "Thay dòng hàng hiện có" hoặc bớt dòng trong file.`);
       await api.put(`/chung-tu/ban-ghi/${theId}/dong`, { ds });
       // file gốc: lỗi tải lên không làm hỏng dòng hàng đã lưu, chỉ báo
       const loiTep = await taiTepThe(theId, tep, { nhom: 'khac', ghi_chu: 'Báo giá Excel gốc', ...(viecId && { viec_id: viecId }) });
       if (baoGia) {
-        await api.post(`/chung-tu/ban-ghi/${theId}/bao-gia`, { ghi_chu: kq.ghi_chu?.slice(0, 2000) || null,
+        await api.post(`/chung-tu/ban-ghi/${theId}/bao-gia`, { ghi_chu: ghiChu.trim().slice(0, 2000) || null,
           ...(thay && ckTong > 0 && { chiet_khau: ckTong, chiet_khau_kieu: 'tien' }) });
       }
       xong({ so: moi.length, loiTep, baoGia });
@@ -80,10 +97,11 @@ export default function HopNhapExcel({ theId, viecId, taoBaoGia = false, dong, x
 
   return (
     <div onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); dong(); } }}>
-      <HopThoai tieuDe="Nhập báo giá từ Excel" rong="max-w-4xl" dong={dong}
+      <HopThoai tieuDe="Nhập báo giá từ Excel" rong="max-w-6xl" dong={dong}
         moTa="Đọc file báo giá như QLCV1: nhiều phần I/II/III, quy cách, số lượng theo mét dài, chiết khấu nhóm, hàng tặng, tổng cộng. Thành tiền giữ đúng số trong file."
         chan={<><button type="button" onClick={dong} className="nut nut-phu">Huỷ</button>
-          <button type="button" onClick={nhap} disabled={dang || !dsDong.length} className="nut nut-chinh">
+          <button type="button" onClick={nhap} disabled={dang || !dsDong.length || !daKiem || thieu} className="nut nut-chinh"
+            title={!daKiem ? 'Tích "Đã kiểm tra thông tin báo giá" trước' : thieu ? 'Có dòng thiếu tên hoặc số lượng' : undefined}>
             {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <FileSpreadsheet className="size-4" aria-hidden />}
             Nhập {dsDong.length || ''} dòng</button></>}>
         <div className="space-y-4">
@@ -111,31 +129,51 @@ export default function HopNhapExcel({ theId, viecId, taoBaoGia = false, dong, x
               <div>
                 <p className="mb-1 text-[13px] font-semibold text-slate-700">Xem trước: {dsDong.length} dòng · {(kq.nhom || []).length} nhóm</p>
                 {!dsDong.length ? <p className="py-6 text-center text-[13px] text-slate-500">Không đọc ra dòng hàng nào trong sheet này.</p> : (
-                  <div className="-mx-1 max-h-[46vh] overflow-auto rounded-lg border border-slate-100">
-                    <table className="w-full min-w-[640px] text-[12.5px]">
-                      <thead className="sticky top-0 bg-white text-left text-[11px] uppercase text-slate-500">
-                        <tr><th className="px-2 py-1.5">Hàng</th><th className="px-1">Quy cách</th><th className="px-1">ĐVT</th><th className="px-1 text-right">SL</th>
-                          <th className="px-1 text-right">Đơn giá</th><th className="px-1 text-right">CK %</th><th className="px-2 text-right">Thành tiền</th></tr></thead>
+                  <div className="-mx-1 max-h-[50vh] overflow-auto rounded-lg border border-slate-100">
+                    <table className="w-full min-w-[900px] text-[12.5px]">
+                      <thead className="sticky top-0 z-10 bg-white text-left text-[11px] uppercase text-slate-500">
+                        <tr><th className="px-2 py-1.5">Hàng</th><th className="w-40 px-1">Quy cách</th><th className="w-16 px-1">ĐVT</th><th className="w-20 px-1 text-right">SL</th>
+                          <th className="w-28 px-1 text-right">Đơn giá</th><th className="w-16 px-1 text-right">CK %</th><th className="w-36 px-1 text-right">Thành tiền</th><th className="w-8" /></tr></thead>
                       {khoiNhom(dsDong).map((k) => (
                         <tbody key={k.dau} className="border-t border-slate-100">
                           {k.nhom && <tr className="bg-slate-50 font-bold"><td colSpan={6} className="px-2 py-1 uppercase">{k.nhom}</td>
-                            <td className="so px-2 text-right">{tienVN(dsDong.slice(k.dau, k.cuoi + 1).reduce((a, d) => a + tinhDong(d)[0], 0))}</td></tr>}
-                          {dsDong.slice(k.dau, k.cuoi + 1).map((d, j) => (
-                            <tr key={j} className="align-top">
-                              <td className="px-2 py-1">{d.ten}{d.ma && <span className="ml-1 font-mono text-[11px] text-slate-400">{d.ma}</span>}
-                                {d.mo_ta && <div className="text-[11px] text-slate-500">{d.mo_ta}</div>}</td>
-                              <td className="px-1 py-1 text-[11.5px] text-slate-600">{d.quy_cach}</td><td className="px-1 py-1">{d.don_vi}</td>
-                              <td className="so px-1 py-1 text-right">{d.so_luong}{d.he_so !== 1 && <div className="text-[10.5px] text-slate-500">× {d.he_so}</div>}</td>
-                              <td className="so px-1 py-1 text-right">{tienVN(d.don_gia)}</td><td className="so px-1 py-1 text-right">{d.chiet_khau || ''}</td>
-                              <td className="so px-2 py-1 text-right font-semibold">{d.tang ? <span className="text-emerald-700">Tặng</span> : tienVN(tinhDong(d)[0])}
-                                {d.thanh_tien_khoa != null && !d.tang && <Lock className="ml-1 inline size-3 text-amber-600" aria-label="giữ đúng số Excel" />}</td>
-                            </tr>))}
+                            <td className="so px-2 text-right">{tienVN(dsDong.slice(k.dau, k.cuoi + 1).reduce((a, d) => a + tinhDong(d)[0], 0))}</td><td /></tr>}
+                          {dsDong.slice(k.dau, k.cuoi + 1).map((d, j) => {
+                            const i = k.dau + j;
+                            const nhan = (t) => `${t} dòng ${i + 1}`;
+                            return (
+                              <tr key={i} className="align-top">
+                                <td className="px-1 py-1"><input value={d.ten || ''} onChange={(e) => sua(i, 'ten', e.target.value)} maxLength={300} aria-label={nhan('Tên hàng')}
+                                  className={clsx('o-nhap !h-8 px-2 text-[12.5px]', !String(d.ten || '').trim() && '!border-rose-400')} />
+                                  {(d.ma || d.mo_ta) && <div className="mt-0.5 px-1 text-[11px] text-slate-500">{[d.ma, d.mo_ta].filter(Boolean).join(' · ')}</div>}</td>
+                                <td className="px-1 py-1"><input value={d.quy_cach || ''} onChange={(e) => sua(i, 'quy_cach', e.target.value)} maxLength={200} aria-label={nhan('Quy cách')} className="o-nhap !h-8 px-2 text-[12.5px]" /></td>
+                                <td className="px-1 py-1"><input value={d.don_vi || ''} onChange={(e) => sua(i, 'don_vi', e.target.value)} maxLength={30} aria-label={nhan('Đơn vị')} className="o-nhap !h-8 px-2 text-[12.5px]" /></td>
+                                <td className="px-1 py-1"><input type="number" min="0" step="any" value={d.so_luong ?? ''} onChange={(e) => sua(i, 'so_luong', e.target.value)} aria-label={nhan('Số lượng')}
+                                  className={clsx('o-nhap !h-8 px-2 text-[12.5px] so text-right', !(Number(d.so_luong) > 0) && '!border-rose-400')} />
+                                  {Number(d.he_so || 1) !== 1 && <div className="mt-0.5 text-right text-[10.5px] text-slate-500">× {d.he_so}</div>}</td>
+                                <td className="px-1 py-1"><input type="number" min="0" step="any" value={d.don_gia ?? ''} onChange={(e) => sua(i, 'don_gia', e.target.value)} aria-label={nhan('Đơn giá')} className="o-nhap !h-8 px-2 text-[12.5px] so text-right" /></td>
+                                <td className="px-1 py-1"><input type="number" min="0" max="100" step="any" value={d.chiet_khau || ''} onChange={(e) => sua(i, 'chiet_khau', e.target.value)} aria-label={nhan('Chiết khấu %')} className="o-nhap !h-8 px-2 text-[12.5px] so text-right" /></td>
+                                <td className="px-1 py-1">{d.tang ? <div className="px-2 py-1.5 text-right font-semibold text-emerald-700">Tặng</div> : (
+                                  <div className="flex items-center gap-1">
+                                    <input type="number" min="0" step="1" value={d.thanh_tien_khoa ?? tinhDong(d)[0]} onChange={(e) => sua(i, 'thanh_tien', e.target.value)} aria-label={nhan('Thành tiền')}
+                                      className="o-nhap !h-8 px-2 text-[12.5px] so text-right font-semibold" />
+                                    {d.thanh_tien_khoa != null && <button type="button" onClick={() => sua(i, 'thanh_tien', '')} className="shrink-0 rounded p-0.5 text-amber-600 hover:bg-amber-50"
+                                      title="Thành tiền đang giữ đúng số nhập — bấm để tính lại theo SL × đơn giá" aria-label={nhan('Bỏ khoá thành tiền')}><Lock className="size-3.5" /></button>}
+                                  </div>)}</td>
+                                <td className="py-1"><button type="button" onClick={() => bo(i)} className="flex size-8 items-center justify-center rounded text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                                  title="Bỏ dòng này" aria-label={nhan('Bỏ')}><X className="size-4" /></button></td>
+                              </tr>);
+                          })}
                         </tbody>))}
                     </table>
                   </div>)}
               </div>
-              <dl className="ml-auto grid max-w-sm grid-cols-2 gap-x-4 text-[13px]">
+              <dl className="ml-auto grid max-w-sm grid-cols-2 items-center gap-x-4 gap-y-0.5 text-[13px]">
                 <dt className="text-slate-500">Tổng các dòng</dt><dd className="so text-right">{tienVN(tongDong)}</dd>
+                {baoGia && thay && <><dt className="text-slate-500"><label htmlFor="ck-tong-excel">Chiết khấu tổng (đ)</label></dt>
+                  <dd><input id="ck-tong-excel" type="number" min="0" step="1" value={ck ?? ckTuTinh} onChange={(e) => setCk(e.target.value)}
+                    className="o-nhap so !h-8 text-right text-[12.5px]" title="Tự tính cho khớp tổng file; sửa được" /></dd>
+                  <dt className="font-semibold">Tổng báo giá (trước thuế)</dt><dd className="so text-right font-bold">{tienVN(tongDong - ckTong)}</dd></>}
                 {kq.tong_excel != null && <><dt className="text-slate-500">Tổng cộng trong file</dt><dd className="so text-right font-semibold">{tienVN(kq.tong_excel)}</dd>
                   <dt className="text-slate-500">Chênh lệch</dt>
                   <dd className={clsx('so text-right font-semibold', Math.abs(kq.tong_excel - tongDong) > 1 ? 'text-amber-700' : 'text-emerald-700')}>
@@ -143,13 +181,20 @@ export default function HopNhapExcel({ theId, viecId, taoBaoGia = false, dong, x
               </dl>
               {kq.coc?.length > 0 && <p className="text-[12.5px] text-slate-600"><span className="font-semibold">Cọc trong file: </span>
                 {kq.coc.map((c) => `${c.ten}: ${tienVN(c.so_tien)}${c.da_nhan ? ' (đã nhận)' : c.da_nhan === false ? ' (chưa nhận)' : ''}`).join(' · ')} — nhập đợt thanh toán ở khối Báo giá · Đơn · Hoá đơn.</p>}
-              {kq.ghi_chu && <p className="whitespace-pre-wrap text-[12.5px] text-slate-600"><span className="font-semibold">Ghi chú trong file: </span>{kq.ghi_chu}</p>}
+              {baoGia && <label className="block"><span className="nhan-truong">Ghi chú báo giá (lấy từ file, sửa được)</span>
+                <textarea value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} maxLength={2000} rows={2} className="o-nhap !h-auto py-2 text-[13px]" /></label>}
               <div className="space-y-1.5 text-[13px]">
                 <label className="flex items-center gap-2"><input type="checkbox" checked={thay} onChange={(e) => setThay(e.target.checked)} className="size-4" />
                   Thay dòng hàng hiện có (bỏ tích thì thêm vào sau)</label>
                 <label className="flex items-center gap-2"><input type="checkbox" checked={baoGia} onChange={(e) => setBaoGia(e.target.checked)} className="size-4" />
-                  Tạo báo giá nháp sau khi nhập{ckTong > 0 && thay && ` — chiết khấu tổng ${tienVN(ckTong)} cho khớp tổng file`}</label>
+                  Tạo báo giá nháp sau khi nhập{ckTong > 0 && thay && ` — chiết khấu tổng ${tienVN(ckTong)}`}</label>
               </div>
+              {dsDong.length > 0 && (
+                <label className={clsx('flex items-start gap-2 rounded-xl border p-3 text-[13px]', daKiem ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50')}>
+                  <input type="checkbox" checked={daKiem} onChange={(e) => setDaKiem(e.target.checked)} className="mt-0.5 size-4" />
+                  <span><span className="font-semibold">Đã kiểm tra thông tin báo giá</span>
+                    <span className="block text-slate-600">Tên hàng, quy cách, số lượng, đơn giá, chiết khấu và tổng tiền đã đúng — bắt buộc trước khi nhập.</span></span>
+                </label>)}
             </>)}
         </div>
       </HopThoai>
