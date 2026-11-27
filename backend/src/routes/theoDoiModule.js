@@ -105,6 +105,17 @@ router.get('/lich-su-kien', async (req, res) => {
   res.json(data);
 });
 
+// 257: người tham gia / phụ trách sự kiện Xác nhận / Từ chối (null = bỏ phản hồi)
+router.post('/su-kien/:id/phan-hoi', async (req, res) => {
+  const id = Uuid.safeParse(req.params.id);
+  if (!id.success) return res.status(404).json({ loi: 'Không tìm thấy' });
+  const p = z.object({ trang_thai: z.enum(['xac_nhan', 'tu_choi']).nullable() }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: 'Phản hồi không hợp lệ' });
+  const { error } = await req.db.rpc('phan_hoi_su_kien', { p_id: id.data, p_trang_thai: p.data.trang_thai });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
 router.post('/phat-sinh/:viec/nhac', async (req, res) => {
   const p = Uuid.safeParse(req.params.viec);
   if (!p.success) return res.status(400).json({ loi: 'Mã việc không hợp lệ' });

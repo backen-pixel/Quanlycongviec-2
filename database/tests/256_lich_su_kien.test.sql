@@ -66,8 +66,8 @@ do $$ declare v jsonb; x jsonb; v_loi text; begin
   assert jsonb_array_length(pg_temp.lich('2030-02-01', '2030-02-28')) = 0, 'ngoài khoảng thì không có';
   begin perform pg_temp.lich('2030-02-01', '2030-01-01'); v_loi := null; exception when others then v_loi := sqlerrm; end;
   assert v_loi = 'Khoảng ngày không hợp lệ', coalesce(v_loi, 'không lỗi');
-  begin perform pg_temp.lich('2030-01-01', '2031-06-01'); v_loi := null; exception when others then v_loi := sqlerrm; end;
-  assert v_loi = 'Khoảng ngày tối đa 400 ngày', coalesce(v_loi, 'không lỗi');
+  begin perform pg_temp.lich('2030-01-01', '2033-06-01'); v_loi := null; exception when others then v_loi := sqlerrm; end;
+  assert v_loi like 'Khoảng ngày tối đa % ngày', coalesce(v_loi, 'không lỗi');   -- 256: 400, 257: 800
 end $$;
 
 -- QT tạo lịch lắp đặt giao NV2 (NV2 không xem được deal)

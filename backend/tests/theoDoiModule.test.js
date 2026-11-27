@@ -33,6 +33,18 @@ test('theo dõi module: gọi đúng RPC, chặn dữ liệu sai', async (t) => 
   assert.deepStrictEqual(goi.at(-1), ['nhac_viec_phat_sinh', { p_viec: BG }]);
   assert.strictEqual((await gui('/phat-sinh/abc/nhac', 'POST', {})).status, 400);
 
+  // 255–257: giao việc, lịch sự kiện, phản hồi sự kiện
+  assert.strictEqual((await fetch(`${url}/viec-nhom?cong_ty_id=${CT}&module_id=${MD}`)).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['ds_viec_nhom', { p_cong_ty: CT, p_module: MD }]);
+  assert.strictEqual((await fetch(`${url}/lich-su-kien?cong_ty_id=${CT}&tu=2026-11-01&den=2026-11-30`)).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['lich_su_kien', { p_cong_ty: CT, p_tu: '2026-11-01', p_den: '2026-11-30' }]);
+  assert.strictEqual((await fetch(`${url}/lich-su-kien?cong_ty_id=${CT}&tu=01/11/2026&den=2026-11-30`)).status, 400);
+  assert.strictEqual((await gui(`/su-kien/${BG}/phan-hoi`, 'POST', { trang_thai: 'xac_nhan' })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['phan_hoi_su_kien', { p_id: BG, p_trang_thai: 'xac_nhan' }]);
+  assert.strictEqual((await gui(`/su-kien/${BG}/phan-hoi`, 'POST', { trang_thai: null })).status, 200);
+  assert.strictEqual((await gui(`/su-kien/${BG}/phan-hoi`, 'POST', { trang_thai: 'co' })).status, 400);
+  assert.strictEqual((await gui('/su-kien/abc/phan-hoi', 'POST', { trang_thai: 'xac_nhan' })).status, 404);
+
   await fetch(`${url}/cham-soc?cong_ty_id=${CT}&module_id=${MD}`);
   assert.deepStrictEqual(goi.at(-1), ['ds_cham_soc', { p_cong_ty: CT, p_module: MD }]);
   assert.strictEqual((await fetch(`${url}/cham-soc?cong_ty_id=${CT}`)).status, 400);
