@@ -5,7 +5,7 @@
  *  lệnh "/task <Loại>: nội dung" mở hộp Phân công phát sinh điền sẵn (QLCV1 CommentSlashTaskForm). */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { ArrowDown, ArrowRight, ArrowUp, CheckCheck, CircleDollarSign, Copy, CornerUpLeft, Download, Eye, FileText, Handshake, Loader2, Lock, Mail, MessageCircle, MessageSquare, Paperclip, Pencil, Phone, Reply, Send, SmilePlus, Sparkles, StickyNote, Trash2, Users, WandSparkles, Wrench, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, CalendarPlus, CheckCheck, CircleDollarSign, Copy, CornerUpLeft, Download, Eye, FileText, Handshake, ListPlus, Loader2, Lock, Mail, MessageCircle, MessageSquare, Paperclip, Pencil, Phone, Plus, Reply, Send, SmilePlus, Sparkles, StickyNote, Trash2, UserRoundCog, Users, WandSparkles, Wrench, X, XCircle, Zap } from 'lucide-react';
 import { useAuth } from '../../../lib/auth';
 import { useTinhTrangAi } from '../../../lib/ai';
 import api, { loiCua } from '../../../lib/api';
@@ -27,7 +27,12 @@ const TAT_CA = { id: 'tat_ca', ho_ten: 'Tất cả' };
 // 243: mã lưu trong DB (ban_ghi_binh_luan_cam_xuc) → emoji hiện + tên đọc
 const CAM_XUC = [['like', '👍', 'Thích'], ['tim', '❤️', 'Yêu thích'], ['cuoi', '😄', 'Vui'], ['ngac_nhien', '😮', 'Ngạc nhiên'], ['buon', '😢', 'Buồn'], ['xong', '✅', 'Đã xong']];
 const luc = gioNgayVN;
-const LENH_TASK = /^\/\s*(?:task|viec|việc)(?![^\s:])\s*([\s\S]*)$/i;   // "/task <Loại>: nội dung" hoặc "/task nội dung"
+const LENH_TASK = /^\/\s*task(?![^\s:])\s*([\s\S]*)$/i;   // "/task <Loại>: nội dung" hoặc "/task nội dung"
+const LENH_VIEC = /^\/\s*vi[eệ]c(?![^\s:])\s*:?\s*([\s\S]+)$/i;   // 247: "/việc tên việc" → thêm việc vào thẻ
+const LENH_TEN = /^\/\s*[dđ][oổ]i\s*t[eê]n(?![^\s:])\s*:?\s*([\s\S]+)$/i;   // 247: "/đổi tên: tên mới"
+// 247: màu theo loại hoạt động (ô soạn, nhãn trên bong bóng)
+const MAU_HD = { ghi_chu: 'bg-slate-100 text-slate-600', goi_dien: 'bg-emerald-50 text-emerald-700', gap_mat: 'bg-violet-50 text-violet-700',
+  email: 'bg-sky-50 text-sky-700', zalo: 'bg-blue-50 text-blue-700', bao_gia: 'bg-amber-50 text-amber-700' };
 const boDau = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
 
 // khoá nháp = `nhap-binh-luan:<nhân viên>:<thẻ>` — theo người, để máy dùng chung không lộ nháp của người đăng nhập trước
@@ -205,7 +210,7 @@ function BongBinhLuan({ x, goc, dauCum, cuoiCum, ht }) {
         {!cuaToi && dauCum && <div className="mb-0.5 px-2 text-[11px] font-semibold text-slate-500">{x.nguoi}</div>}
         {(hd || x.rieng) && (
           <div className="mb-0.5 flex flex-wrap items-center gap-1 px-1">
-            {hd && <Nhan mau="lam"><IconHd className="size-3" aria-hidden />{hd[0]}</Nhan>}
+            {hd && <span className={clsx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold', MAU_HD[x.loai_hd])}><IconHd className="size-3" aria-hidden />{hd[0]}</span>}
             {x.rieng && <span title="Riêng tư: chỉ người viết, người được @nhắc và người phụ trách thẻ xem được"><Nhan mau="vang"><Lock className="size-3" aria-hidden />Riêng tư</Nhan></span>}
           </div>)}
         {goc && (
@@ -280,8 +285,9 @@ function BongBinhLuan({ x, goc, dauCum, cuoiCum, ht }) {
 // kieu (chia tab như QLCV1): 'binh_luan' = chỉ bình luận / hoạt động; 'lich_su' = chỉ thay đổi, không ô nhập; bỏ trống = cả hai, có chip lọc
 // onDaXem (243, không bắt buộc): gọi sau khi đã ghi "đã xem" — để nơi dùng xoá số chưa đọc (chi_tiet_ban_ghi.binh_luan_chua_doc) trên nhãn tab
 /** tinMau = module.tin_mau_binh_luan; phanCong = { the, module } khi được tạo phân công phát sinh (lệnh /task), null thì không có lệnh;
- *  onMoi: tải lại thẻ khi người khác vừa bình luận. */
-export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu, onDaXem, tinMau = [], phanCong = null, onMoi }) {
+ *  onMoi: tải lại thẻ khi người khác vừa bình luận.
+ *  lenhThe (247, lệnh "/"): { themViec(t), doiTen(t) → Promise<bool>, hen(), giao(), buoc: giai đoạn chuyển được, chuyen(g) } — thiếu hàm nào thì không có lệnh đó. */
+export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu, onDaXem, tinMau = [], phanCong = null, onMoi, lenhThe = null }) {
   const { congTy, toi } = useAuth();
   const khoaNhap = `nhap-binh-luan:${toi?.nhan_vien?.id}:${id}`;
   const [bl, setBl] = useState(() => docNhap(khoaNhap));
@@ -315,6 +321,8 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
   const [loaiPs, setLoaiPs] = useState(null);   // loại phát sinh đang dùng (tải khi gõ "/" lần đầu)
   const [hopPc, setHopPc] = useState(null);     // macDinh của hộp Phân công phát sinh
   const [tbPc, setTbPc] = useState('');
+  const [iLenh, setILenh] = useState(0);        // 247: dòng đang chọn trong menu lệnh (↑ ↓)
+  const [moThem, setMoThem] = useState(false);  // 247: bảng "+" của ô soạn (loại hoạt động, riêng tư, lệnh nhanh)
   // 247: tab Bình luận dạng nhắn tin — cũ trên, mới dưới; đang ở cuối thì giữ ở cuối khi có bình luận mới
   const cuon = useRef(null);
   const giuDay = useRef(true);
@@ -402,18 +410,35 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
   const nguoiHop = goiY === null || !nguoiNhac ? [] : nguoiNhac.filter((m) => boDau(m.ho_ten).includes(boDau(goiY)));
   const goiYDs = goiY === null ? [] : [...(boDau(TAT_CA.ho_ten).includes(boDau(goiY)) ? [TAT_CA] : []), ...nguoiHop].slice(0, 6);
   const taiNguoiNhac = () => api.get(`/ban-ghi/${id}/nguoi-nhac`).then((r) => { setNguoiNhac(r.data); return r.data; }).catch(() => { setNguoiNhac(null); return []; });
-  // menu lệnh "/": mỗi loại phát sinh một dòng + Tự do (như QLCV1 buildPhatSinhSlashCommands)
-  const lenhDs = lenh === null || !phanCong ? [] : [...(loaiPs || []).map((l) => ({ id: l.id, ten: l.ten, chu: `/task ${l.ten}: ` })),
-    { id: '', ten: 'Tự do', chu: '/task ' }].filter((x) => boDau(`task viec phat sinh ${x.ten}`).includes(boDau(lenh.replace(/^(task|viec|việc)\s*/i, ''))));
+  // menu lệnh "/" (như QLCV1): giao phát sinh theo loại / tự do (246), thêm việc, đổi tên thẻ, lịch hẹn, đổi phụ trách, chuyển giai đoạn (247).
+  // chu = điền sẵn vào ô rồi gõ tiếp nội dung, Enter để chạy; lam = chạy ngay khi chọn
+  const lenhTatCa = lenh === null ? [] : [
+    ...(phanCong ? [...(loaiPs || []).map((l) => ({ k: `ps-${l.id}`, nhom: 'Giao phát sinh', ten: l.ten, goiY: `/task ${l.ten}: nội dung`, Icon: Wrench, mau: 'bg-amber-50 text-amber-700', chu: `/task ${l.ten}: ` })),
+      { k: 'ps', nhom: 'Giao phát sinh', ten: 'Phát sinh tự do', goiY: '/task nội dung — chọn khối, người làm trong hộp', Icon: Wrench, mau: 'bg-amber-50 text-amber-700', chu: '/task ' }] : []),
+    lenhThe?.themViec && { k: 'viec', nhom: 'Thẻ', ten: 'Thêm việc', goiY: '/việc tên việc', Icon: ListPlus, mau: 'bg-emerald-50 text-emerald-700', chu: '/việc ' },
+    lenhThe?.doiTen && { k: 'ten', nhom: 'Thẻ', ten: 'Đổi tên thẻ', goiY: '/đổi tên: tên mới', Icon: Pencil, mau: 'bg-sky-50 text-sky-700', chu: '/đổi tên: ' },
+    lenhThe?.hen && { k: 'hen', nhom: 'Thẻ', ten: 'Đặt lịch hẹn', goiY: 'Mở form lịch hẹn (khảo sát, lắp đặt, gặp khách)', Icon: CalendarPlus, mau: 'bg-violet-50 text-violet-700', lam: lenhThe.hen },
+    lenhThe?.giao && { k: 'giao', nhom: 'Thẻ', ten: 'Đổi phụ trách', goiY: 'Chuyển người phụ trách, khu vực của thẻ', Icon: UserRoundCog, mau: 'bg-violet-50 text-violet-700', lam: lenhThe.giao },
+    ...(lenhThe?.buoc || []).map((g) => ({ k: `b-${g.id}`, nhom: 'Chuyển giai đoạn', ten: g.ten, Icon: g.loai === 'huy' ? XCircle : ArrowRight,
+      goiY: g.loai === 'huy' ? 'Kết thúc thẻ — phải ghi lý do' : g.chuyen_sang ? 'Thẻ tự sang pipeline kế' : 'Chuyển thẻ sang giai đoạn này',
+      mau: g.loai === 'huy' ? 'bg-rose-50 text-rose-600' : 'bg-accent-50 text-accent-700', lam: () => lenhThe.chuyen(g) })),
+  ].filter(Boolean);
+  // đã chọn lệnh soạn ("/task ", "/việc "…) và đang gõ nội dung → đóng menu để Enter là gửi
+  const daChonLenh = lenhTatCa.some((x) => x.chu && boDau(bl).startsWith(boDau(x.chu)));
+  const lenhDs = daChonLenh ? [] : lenhTatCa.filter((x) => !lenh?.trim() || boDau(`${x.nhom} ${x.ten} ${x.chu || ''}`).includes(boDau(lenh.trim())));
+  const iL = Math.min(iLenh, Math.max(lenhDs.length - 1, 0));
   function chonLenh(x) {
-    datBl(x.chu); setLenh(null);
+    setLenh(null);
+    if (x.lam) { datBl(''); x.lam(); return; }
+    datBl(x.chu);
     requestAnimationFrame(() => { const el = oBl.current; el.focus(); el.setSelectionRange(x.chu.length, x.chu.length); });
   }
   function doiBl(v, viTri) {
     datBl(v);
-    const ml = phanCong && v.match(/^\/([^:\n]{0,40})$/);
-    setLenh(ml ? ml[1] : null);
-    if (ml && !loaiPs) {
+    if (v) setTbPc('');
+    const ml = (phanCong || lenhThe) && v.match(/^\/([^:\n]{0,40})$/);
+    setLenh(ml ? ml[1] : null); setILenh(0);
+    if (ml && phanCong && !loaiPs) {
       setLoaiPs([]);
       api.get('/cai-dat-module/phat-sinh-loai', { params: { module_id: phanCong.module.id } })
         .then((r) => setLoaiPs(r.data.filter((l) => l.dang_dung))).catch(() => setLoaiPs([]));
@@ -451,6 +476,15 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
     if (dang || dangTai) return;   // Ctrl+Enter không qua nút Gửi đang khoá: chặn gửi đôi và gửi khi tệp chưa tải xong
     const noiDung = bl.trim() || tep.map((t) => t.ten).join(', ');   // chỉ gửi tệp thì lấy tên tệp làm nội dung
     if (!noiDung) return;
+    // 247: "/việc tên việc", "/đổi tên: tên mới" — chạy lệnh trên thẻ, không gửi bình luận
+    const mv = lenhThe?.themViec && bl.trim().match(LENH_VIEC);
+    const mtn = !mv && lenhThe?.doiTen && bl.trim().match(LENH_TEN);
+    if (mv || mtn) {
+      const chu = (mv || mtn)[1].trim().slice(0, 300);
+      setLenh(null); setTbPc('');
+      if (await (mv ? lenhThe.themViec(chu) : lenhThe.doiTen(chu))) { datBl(''); setTbPc(mv ? `Đã thêm việc "${chu}" vào thẻ.` : `Đã đổi tên thẻ thành "${chu}".`); }
+      return;
+    }
     // 246: "/task <Loại>: nội dung" không gửi bình luận — mở hộp Phân công phát sinh điền sẵn, tạo xong mới xoá ô
     const mt = phanCong && bl.trim().match(LENH_TASK);
     if (mt) {
@@ -516,15 +550,27 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
             </ul>
           )}
           {lenhDs.length > 0 && (
-            <ul className={clsx('absolute z-10 overflow-hidden', viTri, ' rounded-xl border border-slate-200 bg-white shadow-lg')} role="listbox" aria-label="Lệnh giao phát sinh">
-              <li className="px-3 pt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Giao phát sinh</li>
-              {lenhDs.map((x, i) => (
-                <li key={x.id || 'tu-do'}><button type="button" role="option" aria-selected={i === 0}
-                  onMouseDown={(e) => { e.preventDefault(); chonLenh(x); }}
-                  className={clsx('flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-slate-50', i === 0 && 'bg-slate-50')}>
-                  <span className="flex size-6 items-center justify-center rounded-full bg-amber-50 text-amber-700"><Wrench className="size-3.5" aria-hidden /></span>
-                  <span><b className="font-semibold">{x.ten}</b> <span className="text-slate-500">— {x.id ? `/task ${x.ten}: nội dung` : '/task nội dung, chọn loại trong hộp'}</span></span></button></li>))}
-            </ul>
+            <div className={clsx('absolute z-20 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl', viTri)}>
+              <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2 text-[11px] text-slate-500">
+                <span className="flex items-center gap-1 font-semibold uppercase tracking-wide"><Zap className="size-3.5 text-amber-500" aria-hidden />Lệnh nhanh</span>
+                <span className="max-sm:hidden">↑ ↓ chọn · Enter dùng · Esc đóng</span>
+              </div>
+              <ul className="max-h-72 overflow-y-auto py-1" role="listbox" aria-label="Lệnh nhanh">
+                {lenhDs.map((x, i) => (
+                  <li key={x.k}>
+                    {(i === 0 || lenhDs[i - 1].nhom !== x.nhom) && <div className="px-3 pb-1 pt-2 text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">{x.nhom}</div>}
+                    <button type="button" role="option" aria-selected={i === iL}
+                      ref={(el) => { if (el && i === iL) el.scrollIntoView({ block: 'nearest' }); }}   // ↑ ↓ tới dòng khuất thì cuộn menu theo
+                      onMouseDown={(e) => { e.preventDefault(); chonLenh(x); }} onMouseEnter={() => setILenh(i)}
+                      className={clsx('flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-[13px]', i === iL && 'bg-slate-100')}>
+                      <span className={clsx('flex size-8 shrink-0 items-center justify-center rounded-lg', x.mau)}><x.Icon className="size-4" aria-hidden /></span>
+                      <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-slate-800">{x.ten}</span>
+                        <span className="block truncate text-[11.5px] text-slate-500">{x.goiY}</span></span>
+                      {x.lam && <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-semibold text-slate-500">Chạy ngay</span>}
+                    </button>
+                  </li>))}
+              </ul>
+            </div>
           )}
   </>);
   const hop = (<>
@@ -552,7 +598,7 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
         if (x && x.id !== g.id && !x.cua_toi && x.nguoi && !bl.includes(`@${x.nguoi}`)) datBl(`@${x.nguoi} ${bl}`);
         oBl.current?.focus();
       } };
-    const vien = 'flex min-h-8 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[11.5px] font-semibold transition';
+    const IconLoai = LOAI_HD[loai][1];
     const cuoiCung = () => { const el = cuon.current; if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); setMoi(0); };
     return (
       <div ref={goc} className="the flex h-[min(76vh,720px)] min-h-[440px] flex-col overflow-hidden">
@@ -599,7 +645,7 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
             </div>)}
         </div>
         <form onSubmit={guiBl} className="relative space-y-2 border-t border-slate-100 bg-white p-2.5">
-          {popup('inset-x-2.5 bottom-full mb-1')}
+          {popup('inset-x-2.5 bottom-full mb-2')}
           <BaoLoi>{loiTep}</BaoLoi>
           {tbPc && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-[13px] text-emerald-700">{tbPc}</p>}
           {traLoi && (
@@ -618,20 +664,58 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
                     aria-label={`Bỏ ${t.ten} khỏi bình luận`} title="Bỏ khỏi bình luận — tệp vẫn nằm ở khối Tệp của thẻ"><X className="size-3.5" /></button>
                 </li>))}
             </ul>)}
-          <div className="-mx-2.5 flex gap-1.5 overflow-x-auto px-2.5 pb-0.5 [scrollbar-width:none]" role="radiogroup" aria-label="Loại hoạt động">
-            {Object.entries(LOAI_HD).map(([k, [ten, Icon]]) => (
-              <button key={k} type="button" role="radio" aria-checked={loai === k} onClick={() => setLoai(k)}
-                className={clsx(vien, loai === k ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900')}>
-                <Icon className="size-3.5" aria-hidden />{ten}</button>))}
-            {tinMau.length > 0 && <span className="mx-1 w-px shrink-0 bg-slate-200" aria-hidden />}
-            {tinMau.map((t) => (
-              <button key={t} type="button" title="Trả lời nhanh" onClick={() => { datBl(bl.trim() ? `${bl.trimEnd()} ${t}` : t); oBl.current?.focus(); }}
-                className={clsx(vien, 'max-w-[220px] border-dashed border-slate-300 bg-white font-medium text-slate-700 hover:border-accent-600 hover:text-accent-700')}>
-                <span className="truncate">{t}</span></button>))}
-          </div>
-          {loai !== 'ghi_chu' && <input value={ketQua} onChange={(e) => setKetQua(e.target.value)} maxLength={500} placeholder={`Kết quả ${LOAI_HD[loai][0].toLowerCase()} (không bắt buộc)`}
-            className="o-nhap !h-9" aria-label="Kết quả" />}
+          {(loai !== 'ghi_chu' || rieng) && (
+            <div className="flex flex-wrap items-center gap-1.5 pr-14">
+              {loai !== 'ghi_chu' && <>
+                <span className={clsx('flex h-8 shrink-0 items-center gap-1 rounded-full pl-2.5 pr-0.5 text-[12px] font-semibold', MAU_HD[loai])}>
+                  <IconLoai className="size-3.5" aria-hidden />{LOAI_HD[loai][0]}
+                  <button type="button" onClick={() => { setLoai('ghi_chu'); setKetQua(''); }} className="rounded-full p-1 hover:bg-black/5" aria-label={`Bỏ ${LOAI_HD[loai][0]}`}><X className="size-3.5" /></button></span>
+                <input value={ketQua} onChange={(e) => setKetQua(e.target.value)} maxLength={500} placeholder="Kết quả (không bắt buộc)" aria-label="Kết quả"
+                  className="h-8 min-w-[140px] flex-1 rounded-full border border-slate-200 bg-white px-3 text-[13px] focus:border-accent-600 focus:outline-none" />
+              </>}
+              {rieng && <span className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-amber-50 pl-2.5 pr-0.5 text-[12px] font-semibold text-amber-700"
+                title="Chỉ bạn, người được @nhắc và người phụ trách thẻ xem được (quản trị cũng không thấy)">
+                <Lock className="size-3.5" aria-hidden />Riêng tư
+                <button type="button" onClick={() => setRieng(false)} className="rounded-full p-1 hover:bg-black/5" aria-label="Tắt riêng tư"><X className="size-3.5" /></button></span>}
+            </div>)}
+          {tinMau.length > 0 && !bl.trim() && !traLoi && (
+            <div className="-mx-2.5 flex gap-1.5 overflow-x-auto px-2.5 [scrollbar-width:none]" aria-label="Trả lời nhanh">
+              {tinMau.map((t) => (
+                <button key={t} type="button" onClick={() => { datBl(t); oBl.current?.focus(); }} title="Trả lời nhanh"
+                  className="h-8 max-w-[240px] shrink-0 truncate rounded-full border border-accent-600/25 bg-accent-50/60 px-3 text-[12.5px] font-medium text-accent-700 transition hover:bg-accent-50">{t}</button>))}
+            </div>)}
+          {moThem && <>
+            <button type="button" tabIndex={-1} className="fixed inset-0 z-10 cursor-default" aria-label="Đóng bảng thêm" onClick={() => setMoThem(false)} />
+            <div className="absolute bottom-full left-2.5 z-20 mb-2 w-[min(330px,calc(100%-20px))] rounded-2xl border border-slate-200 bg-white p-3 shadow-xl"
+              onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setMoThem(false); } }}>
+              <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Loại hoạt động</div>
+              <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label="Loại hoạt động">
+                {Object.entries(LOAI_HD).map(([k, [ten, Icon]]) => (
+                  <button key={k} type="button" role="radio" aria-checked={loai === k} onClick={() => { setLoai(k); setMoThem(false); oBl.current?.focus(); }}
+                    className={clsx('flex flex-col items-center gap-1 rounded-xl border px-1 py-2 text-[11.5px] font-semibold transition',
+                      loai === k ? 'border-accent-600/50 bg-accent-50/60 text-accent-700' : 'border-transparent text-slate-600 hover:bg-slate-50')}>
+                    <span className={clsx('flex size-9 items-center justify-center rounded-full', MAU_HD[k])}><Icon className="size-4" aria-hidden /></span>{ten}</button>))}
+              </div>
+              <div className="mt-2 space-y-0.5 border-t border-slate-100 pt-2">
+                <button type="button" onClick={() => { setRieng(!rieng); setMoThem(false); oBl.current?.focus(); }}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left text-[13px] hover:bg-slate-50">
+                  <span className={clsx('flex size-8 shrink-0 items-center justify-center rounded-lg', rieng ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500')}><Lock className="size-4" aria-hidden /></span>
+                  <span className="min-w-0 flex-1"><b className="block font-semibold">{rieng ? 'Tắt riêng tư' : 'Bình luận riêng tư'}</b>
+                    <span className="block text-[11.5px] text-slate-500">Chỉ bạn, người được @nhắc và người phụ trách thẻ xem được</span></span></button>
+                {(phanCong || lenhThe) && (
+                  <button type="button" onClick={() => { setMoThem(false); doiBl('/', 1); requestAnimationFrame(() => oBl.current?.focus()); }}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left text-[13px] hover:bg-slate-50">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600"><Zap className="size-4" aria-hidden /></span>
+                    <span className="min-w-0 flex-1"><b className="block font-semibold">Lệnh nhanh</b>
+                      <span className="block text-[11.5px] text-slate-500">Giao phát sinh, thêm việc, lịch hẹn, chuyển giai đoạn… — hoặc gõ /</span></span></button>)}
+              </div>
+            </div>
+          </>}
           <div className="flex items-end gap-1 pr-14">
+            <button type="button" onClick={() => setMoThem(!moThem)} aria-expanded={moThem} title="Loại hoạt động, riêng tư, lệnh nhanh"
+              aria-label="Thêm: loại hoạt động, riêng tư, lệnh nhanh"
+              className={clsx('flex size-10 shrink-0 items-center justify-center rounded-full transition', moThem ? 'rotate-45 bg-accent-600 text-white' : 'text-accent-600 hover:bg-accent-50')}>
+              <Plus className="size-5" aria-hidden /></button>
             {duocTep && <>
               <input ref={oTep} type="file" multiple hidden onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) taiLen(f); }} />
               <button type="button" onClick={() => oTep.current.click()} disabled={!!dangTai}
@@ -639,14 +723,14 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
                 aria-label="Đính kèm tệp" title={dangTai ? `Đang tải ${dangTai}` : 'Đính kèm tệp (tối đa 20 MB mỗi tệp) — hoặc dán / kéo thả ảnh'}>
                 {dangTai ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Paperclip className="size-5" aria-hidden />}</button>
             </>}
-            <button type="button" onClick={() => setRieng(!rieng)} aria-pressed={rieng} aria-label="Riêng tư"
-              title="Riêng tư: chỉ bạn, người được @nhắc và người phụ trách thẻ xem được (quản trị cũng không thấy)"
-              className={clsx('flex size-10 shrink-0 items-center justify-center rounded-full', rieng ? 'bg-amber-100 text-amber-700' : 'text-slate-500 hover:bg-slate-100')}>
-              <Lock className="size-5" aria-hidden /></button>
+            <div className="flex min-w-0 flex-1 items-end rounded-3xl bg-slate-100 transition focus-within:bg-white focus-within:ring-2 focus-within:ring-accent-600/30">
             <textarea ref={oBl} rows={1} value={bl} onChange={(e) => doiBl(e.target.value, e.target.selectionStart)} maxLength={5000} aria-label="Bình luận"
-              placeholder={(rieng ? 'Bình luận riêng tư' : 'Aa') + ' — @ để nhắc tên' + (phanCong ? ', / để giao phát sinh' : '')}
+              placeholder={(rieng ? 'Bình luận riêng tư' : 'Aa') + ' — @ nhắc tên' + (phanCong || lenhThe ? ', / lệnh nhanh' : '')}
               onKeyDown={(e) => {
-                if (lenhDs.length && (e.key === 'Enter' || e.key === 'Tab') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); chonLenh(lenhDs[0]); return; }
+                if (lenhDs.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+                  e.preventDefault(); setILenh((iL + (e.key === 'ArrowDown' ? 1 : lenhDs.length - 1)) % lenhDs.length); return;
+                }
+                if (lenhDs.length && (e.key === 'Enter' || e.key === 'Tab') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); chonLenh(lenhDs[iL]); return; }
                 if (goiYDs.length && (e.key === 'Enter' || e.key === 'Tab')) { e.preventDefault(); chonNhac(goiYDs[0]); return; }
                 if (e.key === 'Escape' && (lenh !== null || goiY !== null || traLoi)) { e.stopPropagation(); setLenh(null); setGoiY(null); if (lenh === null && goiY === null) setTraLoi(null); return; }
                 // như Nhắn tin: Enter gửi, Shift+Enter xuống dòng (bộ gõ tiếng Việt đang ghép chữ thì không gửi)
@@ -654,10 +738,11 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
               }}
               onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length && duocTep && !e.clipboardData.getData('text/plain')) { e.preventDefault(); taiLen(f); } }}
               onBlur={() => { setGoiY(null); setLenh(null); }}
-              className="max-h-32 min-h-10 flex-1 resize-none rounded-2xl bg-slate-100 px-4 py-2.5 text-[14px] leading-snug [field-sizing:content] focus:bg-white focus:outline-none focus:ring-2 focus:ring-accent-600/30" />
+              className="max-h-32 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-4 py-2.5 text-[14px] leading-snug [field-sizing:content] focus:outline-none" />
             {aiSan && <button type="button" onClick={() => vietAi('binh_luan')} disabled={!!ai.dang} title={bl.trim() ? 'AI viết lại ý bạn đã gõ cho rõ ràng' : 'AI soạn nháp bình luận từ tình hình việc'}
-              className="flex size-10 shrink-0 items-center justify-center rounded-full text-violet-700 hover:bg-violet-50 disabled:opacity-40" aria-label="Soạn bình luận bằng AI">
-              {ai.dang === 'binh_luan' ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <WandSparkles className="size-5" aria-hidden />}</button>}
+              className="m-1 flex size-8 shrink-0 items-center justify-center rounded-full text-violet-600 hover:bg-violet-50 disabled:opacity-40" aria-label="Soạn bình luận bằng AI">
+              {ai.dang === 'binh_luan' ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <WandSparkles className="size-4" aria-hidden />}</button>}
+            </div>
             <button disabled={dang || !!dangTai || !(bl.trim() || tep.length)} aria-label="Gửi"
               className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-600 text-white disabled:bg-slate-200 disabled:text-slate-400">
               {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}</button>
@@ -703,7 +788,7 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
           <textarea ref={oBl} rows={3} value={bl} onChange={(e) => doiBl(e.target.value, e.target.selectionStart)} maxLength={5000}
             placeholder={(loai === 'ghi_chu' ? 'Bình luận — gõ @ để nhắc tên' : `Nội dung ${LOAI_HD[loai][0].toLowerCase()} — gõ @ để nhắc tên`) + (phanCong ? ', / để giao phát sinh' : '')}
             onKeyDown={(e) => {
-              if (lenhDs.length && (e.key === 'Enter' || e.key === 'Tab') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); chonLenh(lenhDs[0]); return; }
+              if (lenhDs.length && (e.key === 'Enter' || e.key === 'Tab') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); chonLenh(lenhDs[iL]); return; }
               if (e.key === 'Escape' && lenh !== null) { e.stopPropagation(); setLenh(null); return; }
               if (goiYDs.length && (e.key === 'Enter' || e.key === 'Tab')) { e.preventDefault(); chonNhac(goiYDs[0]); return; }
               if (e.key === 'Escape' && goiY !== null) { e.stopPropagation(); setGoiY(null); return; }
