@@ -116,7 +116,7 @@ export function HopPhanCong({ the, module, nguoiDs, v, vuaTao, dong, daLuu, taiL
   return (
     <div onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); dong(); } }}>
       <HopThoai tieuDe={v ? 'Sửa phân công phát sinh' : 'Thêm phân công phát sinh'} rong="max-w-2xl" dong={dong}
-        moTa="Phân công là một việc của thẻ: người được giao thấy ở Việc của tôi, được nhắc hạn."
+        moTa="Phân công là một việc của thẻ: người được giao thấy ở Giao việc (Của tôi), được nhắc hạn."
         chan={<>
           <button type="button" onClick={dong} className="nut nut-phu">{vuaTao ? 'Đóng' : 'Huỷ'}</button>
           <button type="submit" form="hop-phan-cong" disabled={dang} className="nut nut-chinh">

@@ -522,7 +522,7 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
           han: lt.han.ngay, han_gio: lt.han.gio, nguoi_lam_id: ids[0], nguoi_cung: ids.slice(1, 21) });
         await api.post(`/ban-ghi/${id}/binh-luan/gui`, { noi_dung: baoViec, nhac: ids.slice(0, 20), loai: 'ghi_chu', ket_qua: null, tep: tep.map((t) => t.id), tat_ca: false, rieng: false });
       });
-      if (ok) { datBl(''); setTep([]); setTraLoi(null); setTbPc('Đã tạo việc phát sinh — người nhận thấy ở Việc của tôi; xem ở tab Phát sinh.'); }
+      if (ok) { datBl(''); setTep([]); setTraLoi(null); setTbPc('Đã tạo việc phát sinh — người nhận thấy ở Giao việc (Của tôi); xem ở tab Phát sinh.'); }
       return;
     }
     const than = { noi_dung: noiDung, nhac: await idNhac(bl), loai, ket_qua: loai === 'ghi_chu' ? null : ketQua.trim() || null,

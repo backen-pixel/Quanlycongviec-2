@@ -7,7 +7,7 @@
  *   nút Giao việc (chọn thẻ → tên, người làm, hạn). Cả hai chế độ có thêm kiểu xem Theo người.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import { AlarmClock, BellRing, CalendarClock, CalendarDays, Check, CheckCircle2, ChevronDown, Circle, Clock, Columns3, Layers,
   ListChecks, Loader2, Lock, Plus, RefreshCw, Search, Users, Wrench, X } from 'lucide-react';
@@ -84,6 +84,12 @@ export default function QuanLyPhatSinh({ che = 'phat_sinh' }) {
 const LOC_TRONG = { phi: '', loai: '', nguon: '', khoi: '', nguoi: '', tao: '', trang: '', uu_tien: '', gd: '', xong: false };
 
 function Trang({ ma, module, congTy, cf }) {
+  const { toi } = useAuth();
+  const toiId = toi?.nhan_vien?.id;
+  const [thamUrl] = useSearchParams();
+  // Của tôi / Toàn nhóm (như QLCV1 Planner): thay trang "Việc của tôi" cũ — /modules/crm/my-tasks chuyển về đây với ?cua_toi=1
+  const [cuaToi, setCuaToi] = useState(() => { if (thamUrl.get('cua_toi') === '1') return true; try { return localStorage.getItem(`${cf.khoa}.cua_toi`) === '1'; } catch { return false; } });
+  const datCuaToi = (x) => { setCuaToi(x); try { localStorage.setItem(`${cf.khoa}.cua_toi`, x ? '1' : '0'); } catch { /* riêng tư */ } };
   const [ds, setDs] = useState(null);
   const [loi, setLoi] = useState('');
   const [tb, setTb] = useState('');
@@ -129,7 +135,8 @@ function Trang({ ma, module, congTy, cf }) {
   const dsTao = useMemo(() => [...new Map(tat.filter((v) => v.tao_boi_id).map((v) => [v.tao_boi_id, v.tao_boi])).entries()], [tat]);
   const dsGd = useMemo(() => [...new Set(tat.map((v) => v.giai_doan_viec).filter(Boolean))].map((g) => [g, g]), [tat]);   // 255
   const q = tim.trim().toLowerCase();
-  const loc_ = tat.filter((v) => (!loc.phi || (loc.phi === 'co') === !!v.co_phi)
+  const laCuaToi = (v) => v.nguoi_lam_id === toiId || v.nguoi_cung.some((n) => n.id === toiId);
+  const loc_ = tat.filter((v) => (!cuaToi || laCuaToi(v)) && (!loc.phi || (loc.phi === 'co') === !!v.co_phi)
     && (!loc.loai || v.ps_loai_id === loc.loai) && (!loc.nguon || v.ps_nguon === loc.nguon) && (!loc.khoi || v.ps_khoi === loc.khoi)
     && (!loc.nguoi || v.nguoi_lam_id === loc.nguoi || v.nguoi_cung.some((n) => n.id === loc.nguoi)) && (!loc.tao || v.tao_boi_id === loc.tao)
     && (!loc.trang || trangThai(v) === loc.trang) && (!loc.uu_tien || v.uu_tien === loc.uu_tien) && (!loc.gd || v.giai_doan_viec === loc.gd)
@@ -177,6 +184,12 @@ function Trang({ ma, module, congTy, cf }) {
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
           <input value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm việc, thẻ, #số, người nhận…" aria-label={`Tìm ${cf.don}`}
             className="o-nhap !h-10 pl-9 text-[13px]" /></label>
+        <div className="inline-flex rounded-xl bg-slate-100 p-1" role="group" aria-label="Phạm vi việc">
+          {[[false, 'Toàn nhóm'], [true, 'Của tôi']].map(([k, t]) => (
+            <button key={t} type="button" aria-pressed={cuaToi === k} onClick={() => datCuaToi(k)}
+              className={clsx('rounded-lg px-3 py-1.5 text-[13px] font-semibold transition', cuaToi === k ? 'bg-white text-accent-700 shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
+              {t}{k && toiId && <span className="so ml-1 text-[11.5px] font-normal text-slate-500">{tat.filter((v) => !v.xong && laCuaToi(v)).length}</span>}</button>))}
+        </div>
         <HopLoc khoa={`${cf.khoa}.${ma}`} chip={chip} onXoa={() => setLoc(LOC_TRONG)}>
           <div className="space-y-2.5">
             <div className="grid grid-cols-2 gap-2">

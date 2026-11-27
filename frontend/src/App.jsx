@@ -32,7 +32,6 @@ import ModuleTheoDoi from './pages/ModuleTheoDoi';
 import QuanLyPhatSinh from './pages/QuanLyPhatSinh';
 import LichHen from './pages/LichHen';
 import KeHoachTuan from './pages/KeHoachTuan';
-import ViecCuaToi from './pages/ViecCuaToi';
 import MangXaHoi from './pages/MangXaHoi';
 import ThietKeLuong from './pages/ThietKeLuong';
 import KetNoiClaude, { ChoPhepKetNoi } from './pages/KetNoiClaude';
@@ -107,7 +106,7 @@ export default function App() {
             <Route path="/modules/:ma/giao-viec" element={<QuanLyPhatSinh che="viec" />} />
             <Route path="/modules/crm/lich-hen" element={<LichHen />} />
             <Route path="/modules/ke_hoach/tuan" element={<KeHoachTuan />} />
-            <Route path="/modules/crm/my-tasks" element={<ViecCuaToi />} />
+            <Route path="/modules/crm/my-tasks" element={<Navigate to="/modules/crm/giao-viec?cua_toi=1" replace />} />
             <Route path="/modules/:ma" element={<ModulePage />} />
             <Route path="/workflows/:id" element={<ThietKeLuong />} />
             <Route path="/integrations/claude" element={<KetNoiClaude />} />
