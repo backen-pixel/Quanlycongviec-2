@@ -86,6 +86,15 @@ router.get('/phat-sinh', async (req, res) => {
   res.json(data);
 });
 
+// 255: trang Giao việc CRM — mọi việc trên các thẻ của module ở công ty (nhắc dùng chung POST /phat-sinh/:viec/nhac)
+router.get('/viec-nhom', async (req, res) => {
+  const p = Cap.safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty / module' });
+  const { data, error } = await req.db.rpc('ds_viec_nhom', { p_cong_ty: p.data.cong_ty_id, p_module: p.data.module_id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
 router.post('/phat-sinh/:viec/nhac', async (req, res) => {
   const p = Uuid.safeParse(req.params.viec);
   if (!p.success) return res.status(400).json({ loi: 'Mã việc không hợp lệ' });

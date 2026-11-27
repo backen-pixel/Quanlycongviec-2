@@ -1,7 +1,7 @@
 import { useLocation } from 'react-router-dom';
 import {
   AlarmClock, ArrowLeftRight, BarChart3, Boxes, CalendarCheck, CalendarDays, CalendarOff, ClipboardList, Contact, Factory, FileText, Handshake, History,
-  Landmark, LayoutDashboard, ListTodo, LogIn, Megaphone, Network, Package, Receipt, Settings, Share2, ShieldCheck, ShoppingCart, Store,
+  Landmark, LayoutDashboard, ListTodo, ClipboardCheck, LogIn, Megaphone, Network, Package, Receipt, Settings, Share2, ShieldCheck, ShoppingCart, Store,
   Trophy, Truck, UserPlus, Users, Wallet, Workflow,
 } from 'lucide-react';
 import { useAuth } from './auth';
@@ -102,6 +102,7 @@ export function usePhanHe() {
           { to: `/modules/${m.ma}`, nhan: m.ten, icon: ICON_MODULE[m.ma] || Boxes, end: true, chinh: true },
           ...(m.ma === 'crm' ? [{ to: `/modules/${m.ma}/customers`, nhan: 'Khách hàng', icon: Contact },
             { to: '/modules/crm/my-tasks', nhan: 'Việc của tôi', icon: ListTodo },
+            { to: '/modules/crm/giao-viec', nhan: 'Giao việc', icon: ClipboardCheck },   // 255
             { to: '/modules/crm/phat-sinh', nhan: 'Quản lý phát sinh', icon: ClipboardList }] : []),   // 248
         ] },
         ...(m.ma === 'crm' ? [

@@ -102,6 +102,7 @@ export default function App() {
             <Route path="/modules/:ma/customers/:id" element={<ChiTietKhach />} />
             <Route path="/modules/:ma/watch" element={<ModuleTheoDoi />} />
             <Route path="/modules/:ma/phat-sinh" element={<QuanLyPhatSinh />} />
+            <Route path="/modules/:ma/giao-viec" element={<QuanLyPhatSinh che="viec" />} />
             <Route path="/modules/crm/my-tasks" element={<ViecCuaToi />} />
             <Route path="/modules/:ma" element={<ModulePage />} />
             <Route path="/workflows/:id" element={<ThietKeLuong />} />

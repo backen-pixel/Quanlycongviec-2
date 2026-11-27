@@ -73,8 +73,9 @@ do $$ declare d jsonb := public.ds_phat_sinh(pg_temp.v('ct1'), pg_temp.v('crm'))
   assert public.nhac_viec_phat_sinh('60000000-0000-0000-0000-000000248001') = 0, 'chặn lặp 10 phút';
   begin perform public.nhac_viec_phat_sinh('60000000-0000-0000-0000-000000248002'); v_loi := null; exception when others then v_loi := sqlerrm; end;
   assert v_loi like '%đã xong%', 'việc xong không nhắc';
+  -- 255: việc thường cũng nhắc được (trang Giao việc) — không còn lỗi "Không có việc phát sinh"
   begin perform public.nhac_viec_phat_sinh('60000000-0000-0000-0000-000000248003'); v_loi := null; exception when others then v_loi := sqlerrm; end;
-  assert v_loi like '%Không có việc phát sinh%', 'việc thường không nhắc';
+  assert v_loi is null or v_loi not like '%Không có việc phát sinh%', 'việc thường nhắc được (255)';
 end $$;
 
 reset role;
