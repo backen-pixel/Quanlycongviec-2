@@ -546,9 +546,12 @@ grant execute on function pg_temp.bi_chan(text) to authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000061a01', 'role', 'authenticated')::text, true),
        set_config('role', 'authenticated', true);
 do $$ begin
-  assert public.duoc_vao_kenh('hop_thu:10000000-0000-0000-0000-000000061a01'), 'QA vào kênh hộp thư công ty mình';
-  assert not public.duoc_vao_kenh('hop_thu:10000000-0000-0000-0000-000000061a02'), 'ISO-5: QA không vào kênh hộp thư công ty B';
-  assert not public.duoc_vao_kenh('hop_thu:10000000-0000-0000-0000-000000061a03'), 'ISO-5: QA không vào kênh hộp thư HST khác';
+  -- 369 v2: quyền vào kênh = policy cũ (duoc_vao_kenh: nv / hoi_thoai / hst / the) HOẶC policy permissive riêng của 361 (duoc_vao_hop_thu: hop_thu:<công ty>); 361 không còn viết lại duoc_vao_kenh
+  assert public.duoc_vao_hop_thu('hop_thu:10000000-0000-0000-0000-000000061a01'), 'QA vào kênh hộp thư công ty mình';
+  assert public.duoc_vao_kenh('hst:30000000-0000-0000-0000-000000061a01') and not public.duoc_vao_kenh('hst:30000000-0000-0000-0000-000000061a02'), 'kênh hst: của HST mình được, HST khác không (kênh cũ giữ nguyên)';
+  assert not public.duoc_vao_kenh('hop_thu:10000000-0000-0000-0000-000000061a01'), 'duoc_vao_kenh (246) không còn nhánh hop_thu — quyền hop_thu chỉ qua policy riêng';
+  assert not public.duoc_vao_hop_thu('hop_thu:10000000-0000-0000-0000-000000061a02') and not public.duoc_vao_kenh('hop_thu:10000000-0000-0000-0000-000000061a02'), 'ISO-5: QA không vào kênh hộp thư công ty B';
+  assert not public.duoc_vao_hop_thu('hop_thu:10000000-0000-0000-0000-000000061a03') and not public.duoc_vao_kenh('hop_thu:10000000-0000-0000-0000-000000061a03'), 'ISO-5: QA không vào kênh hộp thư HST khác';
   assert (select count(*) from realtime.messages where event = 'hop_thu' and topic like 'hop_thu:%') = 1, 'ISO-5: QA chỉ đọc được tin hộp thư công ty A';
   assert pg_temp.bi_chan($q$insert into realtime.messages (topic, extension, event, payload)
                             values ('hst:30000000-0000-0000-0000-000000061a01', 'broadcast', 'hop_thu', '{}')$q$),

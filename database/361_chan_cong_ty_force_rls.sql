@@ -86,20 +86,20 @@ alter table public.tu_dong_nhat_ky validate constraint tu_dong_nhat_ky_ket_noi_c
 alter table public.tu_dong_nhat_ky validate constraint tu_dong_nhat_ky_hoi_thoai_cung_ct;
 
 -- ═════════════ ISO-5 / PII-8: hộp thư realtime theo công ty ═════════════
--- Bản 028 + nhánh hop_thu:<cong_ty_id> (chỉ người thấy công ty đó).
-create or replace function public.duoc_vao_kenh(p_topic text) returns boolean
+-- KHÔNG viết lại duoc_vao_kenh (bản 246 của pkmax-bit, nhánh 'the'): nhánh hop_thu:<cong_ty_id> làm bằng hàm riêng + policy PERMISSIVE riêng của đội AI trên realtime.messages
+-- (policy permissive OR với qlcv_chat_doc của 017 → chỉ THÊM quyền đọc hộp thư cho người thấy công ty đó; client vẫn không phát vào hop_thu: nhờ qlcv_chat_gui bên dưới).
+create function public.duoc_vao_hop_thu(p_topic text) returns boolean
 language plpgsql stable security definer set search_path = '' as $$
-declare v_loai text := split_part(p_topic, ':', 1); v_id uuid;
+declare v_id uuid;
 begin
+  if split_part(p_topic, ':', 1) <> 'hop_thu' then return false; end if;
   if (auth.jwt() ->> 'client_id') is not null then return false; end if; -- ứng dụng kết nối chỉ dùng cổng MCP (chỉ đọc)
   begin v_id := split_part(p_topic, ':', 2)::uuid; exception when others then return false; end;
-  return case v_loai
-    when 'nv' then v_id = public.toi()
-    when 'hoi_thoai' then public.la_thanh_vien_hoi_thoai(v_id)
-    when 'hst' then exists (select 1 from public.nhan_vien where id = public.toi() and he_sinh_thai_id = v_id)
-    when 'hop_thu' then v_id in (select public.cong_ty_cua_toi())
-    else false end;
+  return v_id in (select public.cong_ty_cua_toi());
 end $$;
+revoke execute on function public.duoc_vao_hop_thu(text) from public, anon;
+grant execute on function public.duoc_vao_hop_thu(text) to authenticated;
+create policy qlcv_hop_thu_doc on realtime.messages for select to authenticated using (public.duoc_vao_hop_thu(topic));
 
 -- Bản 035, đổi kênh: hop_thu:<công ty giữ hộp thư> và hop_thu:<công ty đang giữ thẻ> nếu khác. Vẫn chỉ phát MÃ hội thoại.
 create or replace function public.hop_thu_bao_doi() returns trigger
