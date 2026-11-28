@@ -121,4 +121,22 @@ do $$ declare v uuid := pg_temp.v('the4'); begin
   assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and nut_id like 'nut~huy~cua-nguoi-dung%' and trang_thai = 'tu_choi' and da_huy_khoa) = 1, '4: yêu cầu bị huỷ dù id nút chứa ~huy~';
 end $$;
 reset role;
+-- ── 5. từ chối của NGƯỜI (nguoi_duyet khác null) với lý do trùng lý do hệ thống được GIỮ NGUYÊN khi thẻ đóng / mở lại ──
+select pg_temp.la('00000000-0000-0000-0000-000000369e02');
+do $$ declare v uuid; begin
+  v := public.tao_ban_ghi('10000000-0000-0000-0000-000000369e01', pg_temp.v('m_crm'), '{"tieu_de": "Từ chối của người"}');
+  insert into t values ('the5', v);
+end $$;
+reset role;
+insert into public.luong_cho_duyet (he_sinh_thai_id, cong_ty_id, ban_ghi_id, luong_phien_ban_id, nut_id, vai_tro, trang_thai, nguoi_duyet, ly_do, duyet_luc)
+select '30000000-0000-0000-0000-000000369e01', '10000000-0000-0000-0000-000000369e01', pg_temp.v('the5'), (select id from public.luong_phien_ban limit 1), 'nguoi-tu-choi', 'quan_tri',
+       'tu_choi', '20000000-0000-0000-0000-000000369e02', 'thẻ đã kết thúc', now();
+select pg_temp.la('00000000-0000-0000-0000-000000369e02');
+do $$ declare v uuid := pg_temp.v('the5'); begin
+  perform public.chuyen_buoc(v, pg_temp.v('b6'));   -- đóng thẻ
+  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and nut_id = 'nguoi-tu-choi' and not da_huy_khoa and nguoi_duyet is not null) = 1, '5: từ chối của người giữ nguyên khi thẻ đóng (không đổi nut_id, không da_huy_khoa)';
+  perform public.chuyen_buoc(v, pg_temp.v('b2'));   -- mở lại
+  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and nut_id = 'nguoi-tu-choi' and not da_huy_khoa and nguoi_duyet is not null) = 1, '5: từ chối của người giữ nguyên khi thẻ mở lại';
+end $$;
+reset role;
 rollback;

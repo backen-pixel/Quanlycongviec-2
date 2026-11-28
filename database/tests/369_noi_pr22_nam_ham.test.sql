@@ -36,7 +36,7 @@ do $$ declare r record; v text; begin
   assert v !~ '~huy~' and v !~ 'luong_cho_duyet', 'chuyen_buoc không còn khối viết lại của đội AI (đã chuyển sang trigger)';
   v := (select prosrc from pg_proc where proname = 'sua_ban_ghi' and pronamespace = 'public'::regnamespace);
   assert v ~ 'Thẻ đã kết thúc' and v ~ 'han_gio', 'sua_ban_ghi phải là bản 269 (B7 + Khách)';
-  assert (select prosrc ~ 'cho_sua_nhat_ky' from pg_proc where proname = 'gop_doi_tac' and pronamespace = 'public'::regnamespace), 'gop_doi_tac (nhóm C, 369) bật cờ 359 quanh câu UPDATE';
+  assert (select prosrc ~ '_cho_sua_nhat_ky' from pg_proc where proname = 'gop_doi_tac' and pronamespace = 'public'::regnamespace), 'gop_doi_tac (nhóm C, 369) ghi dấu giao dịch 359 quanh câu UPDATE';
 
   -- trigger của đội AI thay cho phần viết lại thân hàm
   assert exists (select 1 from pg_trigger where tgname = 'huy_yeu_cau_khi_ket_thuc' and tgrelid = 'public.ban_ghi'::regclass and not tgisinternal), 'thiếu trigger huy_yeu_cau_khi_ket_thuc (357)';

@@ -7,7 +7,7 @@
 --   - ds_ban_ghi (gốc 264): bỏ bản (uuid, uuid) do 362 tạo; giữ (uuid, uuid, boolean default false); chèn trần limit 5001 (362; route cắt 5000). Lý do: trần 5000 dòng (K11) buộc sửa thân hàm.
 --   - chuyen_lead_noi_bo (gốc 110 + 352/356), luong_den (110 + 356), tao_the_khach (110 + 072 + 356): 5 tham số p_chuyen_tay (KENH-2), thông báo chỉ mã (PII-4), không ghép khách theo SĐT tin nhắn.
 --     Thông báo: nhánh gửi cho NGƯỜI phụ trách / người được giao mang tiêu đề (gui_thong_bao 356 tự thay bằng mã khi người nhận không xem được thẻ); nhánh gửi theo VAI TRÒ chỉ mang mã.
---   - gop_doi_tac (gốc 071): N1 — tu_dong_nhat_ky bất biến (359) nên gộp khách phải đổi CỘT TRỎ của dòng nhật ký cũ trong một ngữ cảnh gộp có kiểm soát: cờ app.cho_sua_nhat_ky
+--   - gop_doi_tac (gốc 071): N1 — tu_dong_nhat_ky bất biến (359) nên gộp khách phải đổi CỘT TRỎ của dòng nhật ký cũ trong một ngữ cảnh gộp có kiểm soát: cờ dấu giao dịch public._cho_sua_nhat_ky
 --     chỉ bật quanh đúng 2 câu UPDATE trong hàm gộp (doi_tac_id → khách giữ; hoi_thoai_id → hội thoại đích vì hội thoại bị gộp bị xoá, khoá ngoại cascade), thêm 1 dòng nhật ký GOP.
 --     KHÔNG nới trigger 359 (nới sẽ cho service_role chuyển nhật ký sang khách công ty khác / đặt NULL). Là hàm thứ 5 bật cờ; test 369_gop_doi_tac_nhat_ky (có ca âm).
 --   (duoc_vao_kenh: nhóm A — 361 dùng hàm duoc_vao_hop_thu + policy permissive riêng, không viết lại hàm 246.)
@@ -473,9 +473,9 @@ begin
         and exists (select 1 from public.kh_tin_nhan u where u.hoi_thoai_id = v_dich and u.ma_tin = t.ma_tin);
       update public.kh_tin_nhan set hoi_thoai_id = v_dich where hoi_thoai_id = r.id;
       get diagnostics n = row_count; v_tin := v_tin + n;
-  perform set_config('app.cho_sua_nhat_ky', '1', true);   -- 369: 359 chặn sửa tu_dong_nhat_ky; gộp khách là lối ngoại lệ có kiểm soát (chỉ quanh câu update dưới)
+  insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 369: dấu giao dịch (359) — chỉ quanh câu UPDATE cột trỏ dưới
       update public.tu_dong_nhat_ky set hoi_thoai_id = v_dich where hoi_thoai_id = r.id;
-  perform set_config('app.cho_sua_nhat_ky', '', true);
+  delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current();
       update public.kh_hoi_thoai set ban_ghi_id = coalesce(ban_ghi_id, r.ban_ghi_id),
         tin_cuoi_luc = greatest(tin_cuoi_luc, r.tin_cuoi_luc), tin_cuoi_khach = greatest(tin_cuoi_khach, r.tin_cuoi_khach)
       where id = v_dich;
@@ -486,9 +486,9 @@ begin
 
   update public.ban_ghi set doi_tac_id = p_giu where doi_tac_id = any(v_bo);
   get diagnostics v_the = row_count;
-  perform set_config('app.cho_sua_nhat_ky', '1', true);   -- 369: 359 chặn sửa tu_dong_nhat_ky; gộp khách là lối ngoại lệ có kiểm soát (chỉ quanh câu update dưới)
+  insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 369: dấu giao dịch (359) — chỉ quanh câu UPDATE cột trỏ dưới
   update public.tu_dong_nhat_ky set doi_tac_id = p_giu where doi_tac_id = any(v_bo);
-  perform set_config('app.cho_sua_nhat_ky', '', true);
+  delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current();
   delete from public.doi_tac where id = any(v_bo);
   insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, sau, cong_ty_id)
   values (auth.uid(), 'doi_tac', p_giu::text, 'GOP', jsonb_build_object('gop_tu', to_jsonb(v_bo), 'the', v_the, 'hoi_thoai', v_ht), g.cong_ty_id);

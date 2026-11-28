@@ -27,8 +27,12 @@ const NGOAI_LE = {
   '369_noi_pr22_nam_ham:nhac_viec_phat_sinh': 'chống lặp theo thong_bao.viec_id vì 356 thay nội dung thông báo bằng mã thẻ',
 };
 
-/** Tên hàm: bỏ ngoặc kép, schema (public.), chữ hoa → chữ thường. */
-function tenHam(nd) {
+// Bỏ chú thích khối và chú thích dòng trước khi quét (tránh bỏ sót tên hàm có chú thích chen giữa và tránh đếm hàm chỉ nằm trong chú thích).
+const boChuThich = (nd) => nd.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' ');
+
+/** Tên hàm: bỏ chú thích, ngoặc kép, schema (public.), chữ hoa → chữ thường. */
+function tenHam(nd0) {
+  const nd = boChuThich(nd0);
   const ten = new Set();
   const re = /create\s+(?:or\s+replace\s+)?function\s+(?:"?public"?\s*\.\s*)?"?([A-Za-z0-9_]+)"?\s*\(/gi;
   let m;
@@ -86,7 +90,7 @@ test('dải 001–045 (chế độ BÁO CÁO): in hàm cũ bị file ≥300 vi�
 });
 
 // ── Tự kiểm bộ quét: các ca giả lập Codex nêu PHẢI bị bắt ──
-test('bộ quét bắt tên hàm trong ngoặc kép / không schema / dải từ 400 / file 350', () => {
+test('bộ quét bắt tên hàm trong ngoặc kép / không schema / chú thích chen giữa / dải từ 400 / file 350', () => {
   const sql = (ten, so) => `create or replace function ${ten}(a int) returns int as $$ select ${so} $$ language sql;`;
   const goc = { '150_pkmax.sql': sql('public.duyet_luong', 1) };
   const ca = [
@@ -94,8 +98,12 @@ test('bộ quét bắt tên hàm trong ngoặc kép / không schema / dải từ
     ['không có schema', { ...goc, '360_ai.sql': sql('duyet_luong', 2) }],
     ['file 350', { ...goc, '350_ai.sql': sql('public.duyet_luong ', 2).toUpperCase() }],
     ['dải từ 400', { ...goc, '412_ai.sql': sql('public.duyet_luong', 2) }],
+    ['chú thích chen giữa schema và tên', { ...goc, '361_ai.sql': sql('public./*x*/duyet_luong', 2) }],
+    ['chú thích dòng chen giữa', { ...goc, '361_ai.sql': 'create or replace function public. -- x\n duyet_luong(a int) returns int as $$ select 2 $$ language sql;' }],
   ];
   for (const [ten, files] of ca) assert.strictEqual(quet(files).viPham.length, 1, `ca "${ten}" phải bị bắt`);
+  // hàm chỉ nằm trong chú thích KHÔNG bị tính
+  assert.strictEqual(quet({ ...goc, '361_ai.sql': '-- create or replace function public.duyet_luong(a int)\n/* create function duyet_luong(a int) */ select 1;' }).viPham.length, 0, 'tên hàm trong chú thích không phải định nghĩa');
   // ngoại lệ chỉ áp theo ĐÚNG cặp (file, hàm): cùng hàm ở file khác vẫn bị bắt
   const khac = { '150_pkmax.sql': sql('public.ds_ban_ghi', 1), '399_khac.sql': sql('public.ds_ban_ghi', 2) };
   assert.strictEqual(quet(khac).viPham.length, 1, 'ngoại lệ theo cặp: ds_ban_ghi ở file không nằm trong danh sách phải bị bắt');

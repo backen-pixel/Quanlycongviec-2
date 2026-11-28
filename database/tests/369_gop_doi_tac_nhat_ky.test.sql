@@ -1,12 +1,12 @@
--- Kiểm 369 (N1): gop_doi_tac là lối THỨ NĂM mở cờ app.cho_sua_nhat_ky của 359 — chỉ đúng 5 hàm; gộp khách chỉ đổi cột trỏ của dòng
+-- Kiểm 369 (N1): gop_doi_tac là lối THỨ NĂM ghi dấu giao dịch (public._cho_sua_nhat_ky) của 359 — chỉ đúng 5 hàm; gộp khách chỉ đổi cột trỏ của dòng
 -- nhật ký tự động cũ (doi_tac_id → khách giữ; hoi_thoai_id → hội thoại đích vì hội thoại bị gộp sẽ bị xoá, khoá ngoại cascade),
 -- không đổi nội dung / thời điểm / kết quả; mỗi lần gộp ghi đúng MỘT dòng nhật ký mới. ROLLBACK.
 begin;
 do $$ declare v text; begin
   v := (select string_agg(p.proname, ',' order by p.proname) from pg_proc p
-        where p.pronamespace = 'public'::regnamespace and p.prosrc like '%set_config(''app.cho_sua_nhat_ky'', ''1''%');
+        where p.pronamespace = 'public'::regnamespace and p.prosrc like '%insert into public._cho_sua_nhat_ky%');
   assert v = 'an_danh_hoa,an_danh_khach,chuyen_nhat_ky_ban_ghi_cu,chuyen_nhat_ky_ca_nhan_cu,gop_doi_tac',
-    'đúng 5 hàm mở cờ sửa nhật ký, đang có: ' || coalesce(v, '(không)');
+    'đúng 5 hàm ghi dấu giao dịch sửa nhật ký (đếm theo nguồn), đang có: ' || coalesce(v, '(không)');
 end $$;
 
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
@@ -49,7 +49,7 @@ do $$ declare a public.tu_dong_nhat_ky; b public.tu_dong_nhat_ky; begin
   assert (b.id, b.he_sinh_thai_id, b.cong_ty_id, b.ket_noi_id, b.viec, b.ket_qua, b.chi_tiet, b.luc)
        = (a.id, a.he_sinh_thai_id, a.cong_ty_id, a.ket_noi_id, a.viec, a.ket_qua, a.chi_tiet, a.luc), 'nội dung / thời điểm / kết quả không đổi';
   assert (select count(*) from public.nhat_ky where bang = 'doi_tac' and hanh_dong = 'GOP' and ban_ghi_id = '50000000-0000-0000-0000-000000369b01') = 1, 'đúng MỘT dòng nhật ký GOP mới';
-  assert coalesce(current_setting('app.cho_sua_nhat_ky', true), '') = '', 'cờ đã tắt sau khi gộp';
+  assert not exists (select 1 from public._cho_sua_nhat_ky), 'dấu giao dịch đã xoá sau khi gộp';
 end $$;
 
 -- ═════ TEST ÂM: ngoài hàm gộp, 359 vẫn chặn đổi cột trỏ của tu_dong_nhat_ky (không nới) ═════
