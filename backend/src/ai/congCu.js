@@ -344,6 +344,34 @@ const CONG_CU = [
         : 'Không có việc phát sinh nào khớp (trong phạm vi bạn xem được).'));
     },
   },
+  // 266 (docs/19 D2): dự án = deal đã bàn giao + chuỗi thẻ liên kết — ds_du_an(công ty đang hỏi), thẻ không xem được chỉ có tóm tắt
+  {
+    name: 'du_an',
+    nhan: 'Đang xem các dự án',
+    description: 'Dự án của công ty đang hỏi = deal CRM đã bàn giao Sản xuất + các thẻ Sản xuất / Lắp đặt liên kết (kể cả ở công ty xưởng, chỉ tóm tắt nếu '
+      + 'người hỏi không có quyền): khách, giai đoạn từng khâu, hạn, quá hạn, đã tiếp nhận, ngày giao / lắp, phụ trách, số phát sinh mở. Dùng cho '
+      + '"đơn chị Lan tới khâu nào", "dự án nào đang trễ", "mấy đơn đang lắp". tu_khoa: khách / tên deal / #số / xưởng; chi_tre = chỉ dự án có khâu quá hạn; '
+      + 'mặc định chỉ dự án đang chạy (ca_da_xong = gồm cả đã xong). Tối đa 20; không tiền, không SĐT.',
+    input_schema: { type: 'object', properties: { tu_khoa: { type: 'string', description: 'Tên khách, tên deal, #số deal hoặc tên xưởng' },
+      chi_tre: { type: 'boolean', description: 'Chỉ dự án có khâu quá hạn' }, ca_da_xong: { type: 'boolean', description: 'Gồm cả dự án đã xong' } }, additionalProperties: false },
+    schema: z.object({ tu_khoa: z.string().max(100).optional(), chi_tre: z.boolean().optional(), ca_da_xong: z.boolean().optional() }),
+    async chay(ctx, { tu_khoa: tu, chi_tre: tre, ca_da_xong: xong }) {
+      const { data, error } = await ctx.db.rpc('ds_du_an', { p_cong_ty: ctx.congTyId });
+      if (error) loi(error);
+      const ma = tu?.trim().replace(/^#/, '');
+      const cac = boDau(tu || '').split(/\s+/).filter(Boolean);
+      const khop = (p) => (ma && /^\d+$/.test(ma) ? String(p.so) === ma
+        : cac.every((t) => boDau([p.tieu_de, p.khach, p.phu_trach, ...p.the.map((x) => `${x.tieu_de} ${x.cong_ty}`)].join(' ')).includes(t)));
+      const ds = data.filter((p) => (xong || p.dang_chay) && (!tre || p.tre) && khop(p)).slice(0, 20).map((p) => ({
+        deal: `#${p.so} ${p.tieu_de}`, khach: p.khach, giai_doan_crm: p.buoc, phu_trach: p.phu_trach, ngay_lap: p.ngay_lap,
+        dang_chay: p.dang_chay, tre: p.tre, phat_sinh_mo: p.phat_sinh_mo, link: `/modules/crm?record=${p.id}`,
+        khau: p.the.map((x) => ({ module: x.module, the: `#${x.so} ${x.tieu_de}`, cong_ty: x.cong_ty, giai_doan: x.buoc, han: x.han_chot, qua_han: x.qua_han,
+          da_tiep_nhan: x.da_tiep_nhan, ngay_giao: x.ngay_giao, phu_trach: x.phu_trach, xong: !!x.ket_thuc_luc, chi_tom_tat: !x.mo_duoc })),
+      }));
+      return che(ra(ds.length ? { so_du_an: ds.length, tre: ds.filter((p) => p.tre).length, du_an: ds }
+        : 'Không có dự án nào khớp — deal chưa bàn giao Sản xuất thì chưa là dự án (hoặc ngoài phạm vi bạn xem được).'));
+    },
+  },
 ];
 
 const THEO_TEN = Object.fromEntries(CONG_CU.map((c) => [c.name, c]));

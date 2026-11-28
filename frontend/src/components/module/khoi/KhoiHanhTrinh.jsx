@@ -16,10 +16,10 @@ import { TrangThai } from './KhoiChungTu';
 import { HopBanGiaoLD, HopBanGiaoSX } from './KhoiSanXuat';
 
 import { TIEU_DE_KHOI as tieuDe } from '../Khoi';
-const CHANG = [['crm', 'CRM', Route], ['san_xuat', 'Sản xuất', Factory], ['ldvc', 'Lắp đặt', Truck]];
+export const CHANG = [['crm', 'CRM', Route], ['san_xuat', 'Sản xuất', Factory], ['ldvc', 'Lắp đặt', Truck]];   // 266: dùng lại ở Tổng quan dự án
 const MAU_BUOC = { thang: 'xanh', huy: 'do', bat_dau: 'lam' };
 
-function TheNho({ x, dong }) {
+export function TheNho({ x, dong }) {
   const noiDung = <>
     <span className="block truncate font-semibold text-navy-900">#{x.so} {x.tieu_de}</span>
     <span className="mt-1 flex flex-wrap items-center gap-1"><Nhan mau={MAU_BUOC[x.buoc_loai] || 'xam'}>{x.buoc || '—'}</Nhan>

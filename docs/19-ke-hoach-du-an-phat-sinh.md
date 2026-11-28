@@ -40,6 +40,15 @@ Lập 28/11/2026. Nối tiếp docs/18 (ERP đợt 1–2 đã xong, migration 26
 
 **Không làm:** bảng / pipeline Dự án riêng; Kanban dự án; dời Giao việc, Sự kiện, Lịch lắp (chỉ đặt link trong menu Dự án); app di động.
 
+**Đã làm (28/11/2026, migration 265–266, áp dev):**
+- D1: `ds_phat_sinh(p_cong_ty, p_module default null)` — không module = mọi module + thẻ liên kết 4 cấp ở công ty khác, quyền từng thẻ, thẻ gốc chỉ lộ khi xem được;
+  phân hệ **Dự án** (`lib/phanHe.js`, hiện khi có CRM / Sản xuất / Lắp đặt), trang `/du-an/phat-sinh` (chế độ `du_an` của QuanLyPhatSinh: chip module, công ty, deal gốc,
+  lọc Module, tạo phát sinh chọn module → thẻ), `/modules/crm/phat-sinh` chuyển hướng; công cụ AI / MCP `phat_sinh_du_an`; kho hướng dẫn + bộ kiểm.
+- D2: `ds_du_an(p_cong_ty)` — deal không huỷ có thẻ liên kết + chuỗi thẻ (tóm tắt theo quy tắc Hành trình) + phát sinh mở + đang chạy / trễ; trang **Tổng quan dự án** `/du-an`
+  (`pages/DuAnTongQuan.jsx`, dùng lại `TheNho` / `CHANG` của KhoiHanhTrinh); công cụ AI / MCP `du_an` (thay vì mở rộng `the_san_xuat`); `docs/huong-dan/du-an-dieu-phoi.md`.
+- Bỏ `ChonKy` ở Tổng quan dự án: danh sách mặc định là dự án đang chạy, có lọc "gồm đã xong" — đủ dùng, kỳ báo cáo làm sau nếu cần.
+- Thu mua – Kho (264) là phân hệ riêng, không nằm trong menu Dự án; Kế toán vẫn "sắp có".
+
 ## 4. Chia phiên
 
 | Đợt | Migration | Phiên | Điểm chạm |

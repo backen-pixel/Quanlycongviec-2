@@ -88,9 +88,10 @@ function duAn(dsModule) {
   const co = (ma) => dsModule.find((m) => m.ma === ma);
   if (!MODULE_DU_AN.some(co)) return [];
   return [{
-    ma: 'du_an', ten: 'Dự án', icon: Briefcase, mau: 'tim', vao: '/du-an/phat-sinh', duong: ['/du-an'],
+    ma: 'du_an', ten: 'Dự án', icon: Briefcase, mau: 'tim', vao: '/du-an', duong: ['/du-an'],
     nhom: [
-      { ten: 'Dự án', muc: [{ to: '/du-an/phat-sinh', nhan: 'Quản lý phát sinh', icon: ClipboardList, chinh: true, nhanNgan: 'Phát sinh' }] },
+      { ten: 'Dự án', muc: [{ to: '/du-an', nhan: 'Tổng quan dự án', icon: LayoutDashboard, end: true, chinh: true, nhanNgan: 'Tổng quan' },   // 266
+        { to: '/du-an/phat-sinh', nhan: 'Quản lý phát sinh', icon: ClipboardList, chinh: true, nhanNgan: 'Phát sinh' }] },
       ...(co('crm') ? [{ ten: 'CRM', muc: [{ to: duong('crm'), nhan: co('crm').ten, icon: Handshake, chinh: true, nhanNgan: 'CRM' }] }] : []),
       ...(co('san_xuat') ? [{ ten: 'Sản xuất', muc: [{ to: duong('san_xuat'), nhan: co('san_xuat').ten, icon: Factory, chinh: true, nhanNgan: 'Sản xuất' },
         { to: duong('san_xuat', '/settings'), nhan: 'Cài đặt Sản xuất', icon: Settings }] }] : []),
