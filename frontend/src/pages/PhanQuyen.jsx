@@ -5,6 +5,22 @@ import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { BaoLoi, DauTrang, HopThoai } from '../components/HuyHieu';
 import { PHAM_VI } from '../lib/dinhDang';
+import { PHAN_HE, phanHeQuyen, phanHeVaiTro } from '../lib/phanHeQuyen';
+
+const TEN_PH = Object.fromEntries(PHAN_HE);
+// chip lọc theo phân hệ (vai trò / ma trận quyền): chỉ hiện phân hệ có mục
+function ChipPhanHe({ dem, chon, doi, nhan }) {
+  const ds = [['', 'Tất cả', Object.values(dem).reduce((a, n) => a + n, 0)], ...PHAN_HE.filter(([k]) => dem[k]).map(([k, t]) => [k, t, dem[k]])];
+  return (
+    <div className="-mx-1 flex flex-wrap gap-1.5 px-1" role="group" aria-label={nhan}>
+      {ds.map(([k, t, n]) => (
+        <button key={k} type="button" onClick={() => doi(k)} aria-pressed={chon === k}
+          className={clsx('min-h-8 shrink-0 whitespace-nowrap rounded-full border px-3 text-xs font-semibold transition',
+            chon === k ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>
+          {t} <span className="so font-normal">{n}</span></button>))}
+    </div>
+  );
+}
 
 // Quyền trên bản ghi module: "cá nhân" = mình phụ trách, "tham gia" = mình có tên trên bản ghi.
 const PHAM_VI_BAN_GHI = { ca_nhan: 'Mình phụ trách', tham_gia: 'Mình tham gia + nhóm mình quản lý' };
@@ -21,8 +37,9 @@ function CongTac({ bat, doi, khoa, nhan }) {
   );
 }
 
-function TaoVaiTro({ hst, dsVaiTro, chepTu, dong, xong }) {
-  const [f, setF] = useState({ ma: '', ten: '', mo_ta: '', chep_tu: chepTu || '' });
+function TaoVaiTro({ hst, dsVaiTro, chepTu, phanHe, dong, xong }) {
+  const goc = dsVaiTro.find((v) => v.ma === chepTu);
+  const [f, setF] = useState({ ma: '', ten: '', mo_ta: '', chep_tu: chepTu || '', phan_he: goc ? phanHeVaiTro(goc) : phanHe || 'chung' });
   const [loi, setLoi] = useState('');
   const doi = (k) => (e) => setF({ ...f, [k]: e.target.value });
   async function luu() {
@@ -35,6 +52,9 @@ function TaoVaiTro({ hst, dsVaiTro, chepTu, dong, xong }) {
         <label className="block"><span className="nhan-truong">Tên vai trò *</span><input autoFocus value={f.ten} onChange={doi('ten')} placeholder="Kế toán trưởng" className="o-nhap" /></label>
         <label className="block"><span className="nhan-truong">Mã (không dấu) *</span><input value={f.ma} onChange={(e) => setF({ ...f, ma: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_') })} placeholder="ke_toan_truong" className="o-nhap font-mono" /></label>
         <label className="block"><span className="nhan-truong">Mô tả</span><input value={f.mo_ta} onChange={doi('mo_ta')} className="o-nhap" /></label>
+        <label className="block"><span className="nhan-truong">Phân hệ</span>
+          <select value={f.phan_he} onChange={doi('phan_he')} className="o-nhap">{PHAN_HE.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
+          <span className="mt-1 block text-xs text-slate-500">Chỉ để xếp nhóm vai trò trên trang này — quyền vẫn theo ma trận.</span></label>
         <label className="block"><span className="nhan-truong">Chép quyền từ</span>
           <select value={f.chep_tu} onChange={doi('chep_tu')} className="o-nhap"><option value="">— Không, bắt đầu trống —</option>{dsVaiTro.map((v) => <option key={v.ma} value={v.ma}>{v.ten}</option>)}</select></label>
         <BaoLoi>{loi}</BaoLoi>
@@ -53,6 +73,8 @@ export default function PhanQuyen() {
   const [loi, setLoi] = useState('');
   const [tb, setTb] = useState('');
   const [hop, setHop] = useState(null);
+  const [ph, setPh] = useState('');     // 276: lọc vai trò theo phân hệ ('' = tất cả, có tiêu đề nhóm)
+  const [phQ, setPhQ] = useState('');   // lọc ma trận quyền theo phân hệ
   const sua = laQuanTriHst();
 
   const tai = useCallback(() => api.get('/phan-quyen', { params: { he_sinh_thai_id: hst } }).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e))), [hst]);
@@ -63,9 +85,10 @@ export default function PhanQuyen() {
 
   const nhom = useMemo(() => {
     const m = {};
-    for (const x of d?.quyen || []) (m[x.nhom] ||= []).push(x);
+    for (const x of d?.quyen || []) if (!phQ || phanHeQuyen(x) === phQ) (m[x.nhom] ||= []).push(x);
     return Object.entries(m);
-  }, [d]);
+  }, [d, phQ]);
+  const demQ = useMemo(() => { const m = {}; for (const x of d?.quyen || []) m[phanHeQuyen(x)] = (m[phanHeQuyen(x)] || 0) + 1; return m; }, [d]);
   if (loi) return <div className="p-8"><BaoLoi>{loi}</BaoLoi></div>;
   if (!d || !vt || !nhap) return <div className="m-8 h-96 animate-pulse rounded-lg bg-slate-100" />;
 
@@ -78,6 +101,16 @@ export default function PhanQuyen() {
     setTb(''); setLoi('');
     try { await api.put(`/phan-quyen/${hst}/${vt.ma}/quyen`, { quyen: nhap }); setTb(`Đã lưu ma trận quyền của "${vt.ten}"`); await tai(); taiVaiTro(); } catch (e) { setTb(loiCua(e)); }
   }
+  async function doiPhanHe(v, phanHe) {
+    setTb('');
+    try { await api.put(`/phan-quyen/${hst}/${v.ma}/phan-he`, { phan_he: phanHe }); await tai(); } catch (e) { setTb(loiCua(e)); }
+  }
+  // vai trò khớp ô tìm, xếp theo phân hệ (thứ tự PHAN_HE); chip chọn một phân hệ thì chỉ hiện nhóm đó
+  const timThay = d.vai_tro.filter((v) => !q || `${v.ten} ${v.ma}`.toLowerCase().includes(q.toLowerCase()));
+  const demVt = {}; for (const v of timThay) demVt[phanHeVaiTro(v)] = (demVt[phanHeVaiTro(v)] || 0) + 1;
+  const nhomVt = PHAN_HE.filter(([k]) => demVt[k] && (!ph || ph === k)).map(([k, t]) => [k, t, timThay.filter((v) => phanHeVaiTro(v) === k)]);
+  const chonPh = (k) => { setPh(k); setPhQ(k === 'chung' ? '' : k); };   // chọn phân hệ vai trò → ma trận lọc theo cùng phân hệ
+
   async function xoa(v) {
     if (!window.confirm(`Xoá vai trò "${v.ten}"? Không hoàn tác được.`)) return;
     try { await api.delete(`/phan-quyen/${hst}/${v.ma}`); setChon('nhan_su'); await tai(); taiVaiTro(); } catch (e) { setTb(loiCua(e)); }
@@ -104,7 +137,10 @@ export default function PhanQuyen() {
           <label className="relative block"><span className="sr-only">Tìm vai trò</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm nhóm vai trò hoặc mã quyền" className="o-nhap !h-10 pl-9" /></label>
-          {d.vai_tro.filter((v) => !q || `${v.ten} ${v.ma}`.toLowerCase().includes(q.toLowerCase())).map((v, i) => (
+          <ChipPhanHe dem={demVt} chon={ph} doi={chonPh} nhan="Lọc vai trò theo phân hệ" />
+          {nhomVt.map(([k, t, ds]) => (<section key={k} className="space-y-3" aria-label={`Vai trò phân hệ ${t}`}>
+          {!ph && <h3 className="nhan-nho flex items-center gap-2 pt-1 !text-slate-500">{t}<span className="so font-normal">{ds.length}</span><span className="h-px flex-1 bg-slate-200" /></h3>}
+          {ds.map((v) => { const i = d.vai_tro.indexOf(v); return (
             <button key={v.ma} onClick={() => setChon(v.ma)} aria-pressed={vt.ma === v.ma}
               className={clsx('the block w-full p-4 text-left transition-shadow', vt.ma === v.ma ? '!border-accent-600 ring-2 ring-accent-600/20' : 'hover:!border-slate-300')}>
               <div className="flex items-start gap-3">
@@ -120,7 +156,9 @@ export default function PhanQuyen() {
                 {sua && !v.he_thong && <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); xoa(v); }} onKeyDown={(e) => e.key === 'Enter' && xoa(v)} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label={`Xoá ${v.ten}`}><Trash2 className="size-4" /></span>}
               </div>
             </button>
-          ))}
+          ); })}
+          </section>))}
+          {!nhomVt.length && <p className="py-4 text-center text-[13px] text-slate-500">Không có vai trò nào khớp.</p>}
           <p className="flex gap-2 rounded bg-accent-50 p-3 text-[13px] text-navy-800"><Info className="size-4 shrink-0" aria-hidden />Vai trò mặc định không xoá được; vai trò Quản trị luôn có toàn quyền để công ty không mất người quản trị.</p>
         </aside>
 
@@ -131,6 +169,10 @@ export default function PhanQuyen() {
               <div>
                 <div className="nhan-nho !text-accent-600">Cấu hình vai trò · <span className="font-mono normal-case">{vt.ma}</span></div>
                 <h2 className="mt-1 text-xl font-bold tracking-[-0.02em]">Thiết lập quyền: {vt.ten}</h2>
+                <label className="mt-2 flex items-center gap-2 text-[13px] text-slate-600">Phân hệ
+                  {sua ? <select value={phanHeVaiTro(vt)} onChange={(e) => doiPhanHe(vt, e.target.value)} className="o-nhap !h-8 !w-auto !px-2 text-[13px]" aria-label={`Phân hệ của ${vt.ten}`}>
+                    {PHAN_HE.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
+                    : <b className="font-semibold">{TEN_PH[phanHeVaiTro(vt)]}</b>}</label>
               </div>
             </div>
             <p className="max-w-sm rounded bg-slate-50 p-3 text-xs text-slate-600"><b>Phạm vi = cấp quản lý</b>, hẹp → rộng: bản thân (Nhân viên) ·
@@ -144,6 +186,7 @@ export default function PhanQuyen() {
               <span className="so rounded bg-white px-2 py-0.5 text-xs">{Object.keys(nhap).length} quyền đã chọn / {d.quyen.length} khả dụng</span>
               <span className="ml-auto flex items-center gap-3 text-xs text-slate-600"><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-accent-600" />Quyền được cấp</span><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-slate-300" />Bị hạn chế</span></span>
             </div>
+            <div className="border-b border-slate-200 bg-white px-5 py-3"><ChipPhanHe dem={demQ} chon={phQ} doi={setPhQ} nhan="Lọc ma trận quyền theo phân hệ" /></div>
             {nhom.map(([ten, ds]) => (
               <div key={ten} className="border-b border-slate-200 last:border-b-0">
                 {/* đầu nhóm dính khi cuộn: ma trận dài vẫn biết đang ở phân hệ nào */}
@@ -188,7 +231,7 @@ export default function PhanQuyen() {
           </div>
         </div>
       )}
-      {hop && <TaoVaiTro hst={hst} dsVaiTro={d.vai_tro} chepTu={hop.chep} dong={() => setHop(null)} xong={async (ma) => { setHop(null); await tai(); taiVaiTro(); setChon(ma); }} />}
+      {hop && <TaoVaiTro hst={hst} dsVaiTro={d.vai_tro} chepTu={hop.chep} phanHe={ph || undefined} dong={() => setHop(null)} xong={async (ma) => { setHop(null); await tai(); taiVaiTro(); setChon(ma); }} />}
     </div>
   );
 }

@@ -13,7 +13,7 @@ router.get('/', async (req, res) => {
   if (!hst.success) return res.status(400).json({ loi: 'Thiếu hệ sinh thái' });
   const db = req.db;
   const [vt, vq, q, tv] = await Promise.all([
-    db.from('vai_tro').select('ma, ten, mo_ta, he_thong, thu_tu').eq('he_sinh_thai_id', hst.data).order('thu_tu').order('ten'),
+    db.from('vai_tro').select('ma, ten, mo_ta, he_thong, thu_tu, phan_he').eq('he_sinh_thai_id', hst.data).order('thu_tu').order('ten'),
     db.from('vai_tro_quyen').select('vai_tro, quyen, pham_vi').eq('he_sinh_thai_id', hst.data),
     db.from('quyen').select('ma, nhom, ten, mo_ta, thu_tu, ap_pham_vi, module').order('thu_tu'),
     db.from('v_nhan_vien').select('vai_tro').eq('he_sinh_thai_id', hst.data).eq('con_lam', true).neq('trang_thai', 'nghi_viec'),
@@ -28,8 +28,10 @@ router.get('/', async (req, res) => {
   });
 });
 
+// 276: phân hệ của vai trò — chỉ để xếp nhóm trên trang Phân quyền, không đổi quyền
+const PHAN_HE = ['chung', 'nhan_su', 'crm', 'marketing', 'san_xuat', 'ldvc', 'thu_mua', 'ke_toan'];
 const VaiTro = z.object({ ma: Ma, ten: z.string().trim().min(1, 'Nhập tên vai trò').max(100), mo_ta: z.string().trim().max(300).optional(),
-  chep_tu: Ma.optional() });
+  chep_tu: Ma.optional(), phan_he: z.enum(PHAN_HE).optional() });
 
 router.post('/:hst', async (req, res) => {
   const p = VaiTro.safeParse(req.body);
@@ -45,7 +47,19 @@ router.post('/:hst', async (req, res) => {
       p_quyen: Object.fromEntries((q || []).map((r) => [r.quyen, r.pham_vi])) });
     if (e2) return traLoi(res, e2);
   }
+  if (d.phan_he) {
+    const { error: e3 } = await db.rpc('dat_phan_he_vai_tro', { p_hst: req.params.hst, p_ma: d.ma, p_phan_he: d.phan_he });
+    if (e3) return traLoi(res, e3);
+  }
   res.status(201).json({ ok: true });
+});
+
+router.put('/:hst/:ma/phan-he', async (req, res) => {
+  const p = z.object({ phan_he: z.enum(PHAN_HE, { message: 'Phân hệ không hợp lệ' }) }).strict().safeParse(req.body);
+  if (!p.success || !Uuid.safeParse(req.params.hst).success) return res.status(400).json({ loi: p.error?.issues[0].message || 'Dữ liệu không hợp lệ' });
+  const { error } = await req.db.rpc('dat_phan_he_vai_tro', { p_hst: req.params.hst, p_ma: req.params.ma, p_phan_he: p.data.phan_he });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
 });
 
 router.patch('/:hst/:ma', async (req, res) => {
