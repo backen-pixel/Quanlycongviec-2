@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { ArrowRight, CalendarClock, CheckCircle2, Clock, Flag, MapPin, MessageSquare, MessagesSquare, Pencil, Pin, Plus, UserPlus, X, XCircle } from 'lucide-react';
+import { mauGd } from '../../lib/mauGiaiDoan';
 import api from '../../lib/api';
 import { chuCaiDau, gioNgayVN, homNay, ngayCuaLuc, ngayVN } from '../../lib/dinhDang';
 import { ymd } from '../../lib/lich';
@@ -138,7 +139,8 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
           {buoc.filter((g) => g.id !== b.buoc_id).map((g, i) => (
             <button key={g.id} type="button" autoFocus={i === 0} onClick={() => { dong(); onChuyen(b.id, g.id); }}
               className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[12.5px] text-slate-700 hover:bg-slate-100 focus-visible:bg-slate-100 focus-visible:outline-none">
-              <span className={clsx('size-2 shrink-0 rounded-full', g.loai === 'thang' ? 'bg-emerald-500' : g.loai === 'huy' ? 'bg-rose-500' : 'bg-accent-600')} aria-hidden />{g.ten}</button>
+              <span className={clsx('size-2 shrink-0 rounded-full', !mauGd(g) && (g.loai === 'thang' ? 'bg-emerald-500' : g.loai === 'huy' ? 'bg-rose-500' : 'bg-accent-600'))}
+                style={mauGd(g) ? { backgroundColor: mauGd(g) } : undefined} aria-hidden />{g.ten}</button>
           ))}
         </div>
       )}
@@ -199,10 +201,12 @@ export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, c
           return (
             <section key={g.id} {...vung(g.id)} aria-label={`Giai đoạn ${g.ten}`}
               className={clsx('flex w-[85vw] max-w-[300px] shrink-0 snap-start flex-col rounded-2xl border border-slate-200/80 bg-slate-50 p-2.5 transition sm:w-[300px]',
-                tren === g.id && 'border-accent-600/40 bg-accent-50 ring-2 ring-accent-600/40')}>
+                tren === g.id && 'border-accent-600/40 bg-accent-50 ring-2 ring-accent-600/40')}
+              style={mauGd(g) ? { borderTop: `4px solid ${mauGd(g)}` } : undefined}>
               <header className="mb-2.5 border-b border-slate-200/80 px-1.5 pb-2.5 pt-1">
                 <div className="flex items-center gap-2">
-                  <span className={clsx('size-2 shrink-0 rounded-full', g.loai === 'thang' ? 'bg-emerald-500' : g.loai === 'huy' ? 'bg-rose-500' : 'bg-accent-600')} aria-hidden />
+                  <span className={clsx('size-2.5 shrink-0 rounded-full', !mauGd(g) && (g.loai === 'thang' ? 'bg-emerald-500' : g.loai === 'huy' ? 'bg-rose-500' : 'bg-accent-600'))}
+                    style={mauGd(g) ? { backgroundColor: mauGd(g) } : undefined} aria-hidden />
                   <h3 className="min-w-0 truncate text-[15px] font-semibold text-slate-900">{g.ten}</h3>
                   <span className="so shrink-0 rounded-full bg-slate-200/70 px-2 py-px text-[12px] font-semibold text-slate-600">{dsCot.length}</span>
                   <span className="flex-1" />

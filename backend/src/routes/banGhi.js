@@ -18,7 +18,7 @@ router.get('/module', async (req, res) => {
   if (c.error) return traLoi(res, c.error);
   if (!c.data) return res.status(404).json({ loi: 'Không tìm thấy công ty' });
   const hoi = (cot) => req.db.from('module')
-    .select(`id, ma, ten, mo_ta, mau, thu_tu${cot}, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong, nhom, chuyen_sang, pipeline_id, ma_chuan, han_ngay, bat_han, tao_lich_hen, cho_tra_ve, doanh_thu),
+    .select(`id, ma, ten, mo_ta, mau, thu_tu${cot}, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong, nhom, chuyen_sang, pipeline_id, ma_chuan, han_ngay, bat_han, tao_lich_hen, cho_tra_ve, doanh_thu, mau),
       pipeline:module_pipeline!module_pipeline_module_id_he_sinh_thai_id_fkey(id, ten, cong_ty_id, khu_vuc_id, dang_hoat_dong), cong_ty_module!inner(cong_ty_id)`)
     .eq('he_sinh_thai_id', c.data.he_sinh_thai_id).eq('dang_hoat_dong', true).eq('cong_ty_module.cong_ty_id', ct.data)
     .order('thu_tu').order('ten');

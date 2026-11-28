@@ -9,6 +9,7 @@
 import { useState } from 'react';
 import clsx from 'clsx';
 import { AlarmClock, ArrowDown, ArrowRight, ArrowUp, CalendarPlus, ChevronRight, GripVertical, Loader2, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { MAU_GD, mauGd } from '../../../lib/mauGiaiDoan';
 import api, { loiCua } from '../../../lib/api';
 import { PIPELINE, TEN_PIPELINE } from '../../../lib/module';
 import { BaoLoi, HopThoai } from '../../HuyHieu';
@@ -37,8 +38,8 @@ const maTu = (ten) => ten.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g
   .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
 
 export default function SuaPipeline({ pipeline, module: m, buoc, dong, xong }) {
-  const [ds, setDs] = useState(() => buoc.map(({ id, ten, loai, nhom, chuyen_sang, ma_chuan, bat_han, tao_lich_hen, cho_tra_ve, doanh_thu }) => ({ id, ten, loai, nhom: nhom || 'lead',
-    chuyen_sang: chuyen_sang || null, ma_chuan: ma_chuan || '', bat_han: !!bat_han, tao_lich_hen: !!tao_lich_hen, cho_tra_ve: !!cho_tra_ve, doanh_thu: doanh_thu || null })));
+  const [ds, setDs] = useState(() => buoc.map(({ id, ten, loai, nhom, chuyen_sang, ma_chuan, bat_han, tao_lich_hen, cho_tra_ve, doanh_thu, mau }) => ({ id, ten, loai, nhom: nhom || 'lead',
+    chuyen_sang: chuyen_sang || null, ma_chuan: ma_chuan || '', bat_han: !!bat_han, tao_lich_hen: !!tao_lich_hen, cho_tra_ve: !!cho_tra_ve, doanh_thu: doanh_thu || null, mau: mau || null })));
   const [loi, setLoi] = useState('');
   const [dangGui, setDangGui] = useState(false);
   const [tab, setTab] = useState('lead');
@@ -67,8 +68,8 @@ export default function SuaPipeline({ pipeline, module: m, buoc, dong, xong }) {
     try {
       await api.put(`/cai-dat-module/pipeline/${pipeline.id}`, {
         // cờ Cho trả về / Doanh thu chỉ có nghĩa ở Deal / Khách: giai đoạn bị dời sang Lead thì gửi tắt
-        buoc: ds.map(({ id, ten, loai, nhom, chuyen_sang, ma_chuan, bat_han, tao_lich_hen, cho_tra_ve, doanh_thu }) => ({ ...(id && { id }), ten: ten.trim(), loai, nhom, chuyen_sang,
-          bat_han, tao_lich_hen, cho_tra_ve: nhom !== 'lead' && cho_tra_ve, doanh_thu: nhom !== 'lead' ? doanh_thu : null,
+        buoc: ds.map(({ id, ten, loai, nhom, chuyen_sang, ma_chuan, bat_han, tao_lich_hen, cho_tra_ve, doanh_thu, mau }) => ({ ...(id && { id }), ten: ten.trim(), loai, nhom, chuyen_sang,
+          mau, bat_han, tao_lich_hen, cho_tra_ve: nhom !== 'lead' && cho_tra_ve, doanh_thu: nhom !== 'lead' ? doanh_thu : null,
           ...((ma_chuan || maTu(ten)) && { ma_chuan: ma_chuan || maTu(ten) }) })) });
       xong();
     } catch (e) { setLoi(loiCua(e)); setDangGui(false); }
@@ -117,7 +118,7 @@ export default function SuaPipeline({ pipeline, module: m, buoc, dong, xong }) {
                         className="flex size-7 shrink-0 cursor-grab items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-600 active:cursor-grabbing max-sm:hidden" aria-hidden>
                         <GripVertical className="size-4" /></span>
                       <span className="so w-5 shrink-0 text-center text-xs text-slate-400">{i + 1}</span>
-                      <span className={clsx('size-2.5 shrink-0 rounded-full', CHAM_LOAI[b.loai])} aria-hidden />
+                      <span className={clsx('size-2.5 shrink-0 rounded-full', !mauGd(b) && CHAM_LOAI[b.loai])} style={mauGd(b) ? { backgroundColor: mauGd(b) } : undefined} aria-hidden />
                       <input value={b.ten} onChange={(e) => doi(n, i, 'ten', e.target.value)} maxLength={120} placeholder="Tên giai đoạn"
                         className={clsx('o-nhap !h-9 min-w-0 flex-1 basis-40 text-[13px]', !b.ten.trim() && 'border-rose-300')} aria-label={`Tên giai đoạn ${i + 1} của ${ten}`} />
                       <select value={b.loai} onChange={(e) => doi(n, i, 'loai', e.target.value)} className="o-nhap !h-9 !w-32 text-[13px]" aria-label={`Loại giai đoạn ${i + 1}`}>
@@ -150,6 +151,14 @@ export default function SuaPipeline({ pipeline, module: m, buoc, dong, xong }) {
                           aria-label={`Tính doanh thu của giai đoạn ${i + 1}`} className="o-nhap !h-9 !w-auto text-xs">
                           <option value="">Doanh thu: —</option>
                           {Object.entries(DOANH_THU).map(([k, t]) => <option key={k} value={k}>Doanh thu: {t}</option>)}</select>)}
+                      {/* 259: màu cột trên Kanban — bỏ chọn = theo loại giai đoạn */}
+                      <span className="ml-1 flex items-center gap-1" role="group" aria-label={`Màu giai đoạn ${i + 1}`}>
+                        <span className="text-xs text-slate-500">Màu</span>
+                        {MAU_GD.map(([k, t, hex]) => (
+                          <button key={k} type="button" aria-pressed={b.mau === k} onClick={() => doi(n, i, 'mau', b.mau === k ? null : k)} title={b.mau === k ? `${t} — bấm để bỏ` : t}
+                            aria-label={`Màu ${t}`} className={clsx('size-5 rounded-full border-2 transition hover:scale-110', b.mau === k ? 'border-slate-900 ring-2 ring-white' : 'border-white shadow-sm')}
+                            style={{ backgroundColor: hex }} />))}
+                      </span>
                     </div>
                     {hienMa && (
                       <label className="ml-[3.25rem] mt-1.5 flex items-center gap-2 text-xs text-slate-500 sm:ml-[5.25rem]">Mã chuẩn

@@ -55,7 +55,7 @@ router.put('/tin-mau-binh-luan', async (req, res) => {
 router.get('/han', async (req, res) => {
   const p = z.object({ module_id: Uuid, pipeline_id: Uuid.optional() }).safeParse(req.query);
   if (!p.success) return res.status(400).json({ loi: 'Thiếu module' });
-  let q = req.db.from('module_buoc').select('id, ten, loai, thu_tu, han_ngay, nhom, chuyen_sang, ma_chuan, bat_han, tao_lich_hen, cho_tra_ve, doanh_thu, pipeline:module_pipeline!inner(id, cong_ty_id)')
+  let q = req.db.from('module_buoc').select('id, ten, loai, thu_tu, han_ngay, nhom, chuyen_sang, ma_chuan, bat_han, tao_lich_hen, cho_tra_ve, doanh_thu, mau, pipeline:module_pipeline!inner(id, cong_ty_id)')
     .eq('module_id', p.data.module_id).eq('dang_hoat_dong', true).order('thu_tu');
   q = p.data.pipeline_id ? q.eq('pipeline_id', p.data.pipeline_id) : q.is('pipeline.cong_ty_id', null);
   const { data, error } = await q;
@@ -123,6 +123,7 @@ const BuocPipeline = z.object({
     // 241: cờ giai đoạn — bắt đặt hạn khi vào, tự mở tạo lịch hẹn, cho trả về Lead / Deal, tính doanh thu
     bat_han: z.boolean().optional(), tao_lich_hen: z.boolean().optional(), cho_tra_ve: z.boolean().optional(),
     doanh_thu: z.enum(['du_kien', 'da_ky', 'hoan_thanh'], { message: 'Loại doanh thu không hợp lệ' }).nullable().optional(),
+    mau: z.enum(['xam', 'lam', 'cham', 'tim', 'hong', 'do', 'cam', 'vang', 'xanh', 'luc'], { message: 'Màu giai đoạn không hợp lệ' }).nullable().optional(),   // 259
     ma_chuan: z.string().regex(/^[a-z0-9_]{1,40}$/, 'Mã chuẩn chỉ gồm chữ thường a–z, số và _ (tối đa 40)').optional() }).strict()).min(1).max(30),
 }).strict();
 router.put('/pipeline/:id', async (req, res) => {
