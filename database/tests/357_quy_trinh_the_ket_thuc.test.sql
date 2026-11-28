@@ -88,7 +88,10 @@ end $$;
 
 -- ── Thẻ 2: yêu cầu cũ hơn lúc kết thúc (kết thúc đặt thẳng, bỏ qua chuyen_buoc) → duyet_luong cũng chặn ──
 update public.luong_cho_duyet set tao_luc = now() - interval '1 day' where ban_ghi_id = pg_temp.v('the2');
+-- tắt tạm trigger (session_replication_role = replica) để kiểm lớp phòng thủ thứ hai của duyet_luong (trigger thường huỷ yêu cầu trước)
+set local session_replication_role = replica;
 update public.ban_ghi set ket_thuc_luc = now() where id = pg_temp.v('the2');
+set local session_replication_role = origin;
 select pg_temp.la('00000000-0000-0000-0000-000000057b02');
 do $$ begin
   assert jsonb_array_length(public.ds_cho_duyet()) = 0, 'ds_cho_duyet trống';
@@ -149,7 +152,8 @@ select public.chuyen_buoc(pg_temp.v('the4'), pg_temp.v('b_crm_thuong_2'));
 reset role;
 do $$ begin
   assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = pg_temp.v('the4') and trang_thai = 'cho') = 1, '357-2: thẻ mở lại phải có yêu cầu duyệt mới';
-  assert not exists (select 1 from public.luong_cho_duyet where id = pg_temp.v('yc_cu4')), 'yêu cầu cũ đã bị dọn';
+  -- trigger huy_yeu_cau_khi_ket_thuc (357) nhả khoá bằng đổi nut_id (không xoá dòng): yêu cầu cũ còn đó, tu_choi, không còn giữ khoá duy nhất
+  assert (select trang_thai = 'tu_choi' and nut_id like '%~huy~%' from public.luong_cho_duyet where id = pg_temp.v('yc_cu4')), 'yêu cầu cũ đã bị huỷ và nhả khoá';
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000057b02');
 select public.duyet_luong((select id from public.luong_cho_duyet where ban_ghi_id = pg_temp.v('the4') and trang_thai = 'cho'), true);

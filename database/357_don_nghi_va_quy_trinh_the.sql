@@ -5,8 +5,7 @@
 --   LUONG-5: duyet_luong khoá ban_ghi (trước yêu cầu — cùng thứ tự khoá với chuyen_buoc); yêu cầu SINH TRƯỚC khi thẻ kết thúc
 --           (tao_luc < ket_thuc_luc) thì đặt 'tu_choi' "thẻ đã kết thúc", không gọi luong_di_tiep. Yêu cầu sinh CÙNG LÚC thẻ vào
 --           giai đoạn thắng / huỷ (luồng "chốt → duyệt" của 023) vẫn duyệt bình thường.
---           chuyen_buoc (bản 048): thẻ đang mở vào giai đoạn thắng / huỷ → huỷ (tu_choi) các yêu cầu 'cho' cũ, TRƯỚC khi cập nhật
---           để yêu cầu do chính bước kết thúc sinh ra (trigger) không bị huỷ. ds_cho_duyet không liệt kê yêu cầu của thẻ đã kết thúc từ trước.
+--           Huỷ yêu cầu duyệt cũ khi thẻ vào thắng / huỷ hoặc mở lại: TRIGGER huy_yeu_cau_khi_ket_thuc (mục 4), không viết lại chuyen_buoc của pkmax-bit.
 begin;
 
 -- ═════════════ 1. gui_don_nghi: bản 011 + khoá theo người ═════════════
@@ -136,55 +135,25 @@ $$;
 revoke execute on function public.ds_cho_duyet() from public, anon;
 grant execute on function public.ds_cho_duyet() to authenticated;
 
--- ═════════════ 4. chuyen_buoc: bản 048 + huỷ yêu cầu duyệt cũ khi thẻ vào thắng / huỷ ═════════════
-create or replace function public.chuyen_buoc(p_id uuid, p_buoc uuid, p_ly_do text default null) returns void
+-- ═════════════ 4. Huỷ yêu cầu duyệt khi thẻ đổi trạng thái kết thúc (TRIGGER, không viết lại chuyen_buoc của pkmax-bit) ═════════════
+-- Trước đây 357 viết lại chuyen_buoc (bản 048) → đè bản mới của pkmax-bit (054…269). Nay là trigger AFTER UPDATE trên ban_ghi, tên đứng TRƯỚC luong_khi_vao_buoc (023)
+-- nên chạy trước luồng của cột mới: yêu cầu do chính cột đích sinh ra (luồng "chốt → duyệt" của 023) được tạo SAU và không bị huỷ.
+--   · ket_thuc_luc đổi (đóng / mở lại / thắng↔huỷ / đặt thẳng bằng đường khác): mọi yêu cầu 'cho' của thẻ không còn nghĩa → tu_choi, và đổi nut_id thành nut_id || '~huy~' || id
+--     để nhả khoá duy nhất (ban_ghi, phiên bản, nút): luồng cột mới nối cùng nút duyệt vẫn sinh được yêu cầu mới, không bị ON CONFLICT nuốt. Dòng vẫn còn (lịch sử).
+--   · Yêu cầu do cột trung gian sinh ra trong cùng giao dịch (thẻ tự chuyển Lead→Deal→Khách) cũng bị huỷ khi lần UPDATE thứ hai đóng thẻ (xét cột cuối).
+--   · thắng→thắng (chuyển cột trong pipeline Khách) giữ nguyên ket_thuc_luc nên không kích hoạt.
+create function public.huy_yeu_cau_khi_ket_thuc() returns trigger
 language plpgsql security definer set search_path = '' as $$
-declare b public.ban_ghi; d public.module_buoc;
 begin
-  select * into b from public.ban_ghi where id = p_id for update;
-  if not found or not public.co_quyen_ban_ghi(p_id, 'chuyen_buoc') then
-    raise exception 'Không có quyền chuyển giai đoạn bản ghi này' using errcode = '42501';
-  end if;
-  select * into d from public.module_buoc where id = p_buoc and module_id = b.module_id and dang_hoat_dong;
-  if not found then raise exception 'Giai đoạn không thuộc module này'; end if;
-  if d.id = b.buoc_id then return; end if;
-  -- đưa thẻ ra khỏi giai đoạn kết thúc (thắng / huỷ) = mở lại: cần quyền chốt như khi chốt
-  if b.ket_thuc_luc is not null and not public.co_quyen_ban_ghi(p_id, 'chot') then
-    raise exception 'Thẻ đã kết thúc — cần quyền "Chốt / thắng" để mở lại hoặc đổi kết quả' using errcode = '42501';
-  end if;
-  if d.loai = 'thang' and not public.co_quyen_ban_ghi(p_id, 'chot') then
-    raise exception 'Cần quyền "Chốt / thắng" để đưa vào giai đoạn %', d.ten using errcode = '42501';
-  end if;
-  if d.loai = 'huy' then
-    if not public.co_quyen_ban_ghi(p_id, 'huy') then raise exception 'Cần quyền "Huỷ / thua"' using errcode = '42501'; end if;
-    if length(trim(coalesce(p_ly_do, ''))) < 3 then raise exception 'Ghi lý do huỷ / thua'; end if;
-  end if;
-  -- 357: thẻ đang mở sắp kết thúc → các yêu cầu duyệt đang chờ của nó không còn nghĩa (làm TRƯỚC khi cập nhật:
-  -- yêu cầu do chính bước kết thúc sinh ra nhờ trigger được tạo sau, không bị huỷ)
-  if d.loai in ('thang', 'huy') and b.ket_thuc_luc is null then
-    update public.luong_cho_duyet set trang_thai = 'tu_choi', ly_do = 'thẻ đã kết thúc', duyet_luc = now()
-    where ban_ghi_id = p_id and trang_thai = 'cho';
-  end if;
-  -- 357 sau soát vòng 1 (357-1, 357-2): MỞ LẠI thẻ (từ đã kết thúc về giai đoạn đang mở).
-  --  • Thẻ có thể đã đóng bằng đường đặt ket_thuc_luc thẳng (037 / 352), không qua đây nên yêu cầu cũ chưa bị huỷ; ket_thuc_luc sắp về null
-  --    thì duyet_luong không còn thấy dấu kết thúc → huỷ MỌI yêu cầu 'cho' chưa ai duyệt, kể cả cái sinh CÙNG lúc chốt
-  --    (tao_luc = ket_thuc_luc; vòng 2 357-A: bỏ sót nó thì sống lại sau khi mở lại, và chốt lại lần hai bị unique của 023 chặn).
-  --  • Yêu cầu do hệ thống huỷ vì thẻ kết thúc (chưa ai duyệt: nguoi_duyet null, lý do của 357) bị xoá để unique (ban_ghi, phiên bản, nút)
-  --    của 023 không chặn thẻ sinh yêu cầu mới khi đi lại đúng bước (on conflict do nothing của luong_di_tiep). Lịch sử huỷ vẫn nằm trong
-  --    nhat_ky (trigger update của luong_cho_duyet). Không đổi index / ràng buộc / luong_di_tiep.
-  if b.ket_thuc_luc is not null and d.loai not in ('thang', 'huy') then
-    update public.luong_cho_duyet set trang_thai = 'tu_choi', ly_do = 'thẻ đã kết thúc trước đó', duyet_luc = now()
-    where ban_ghi_id = p_id and trang_thai = 'cho' and nguoi_duyet is null;
-    delete from public.luong_cho_duyet
-    where ban_ghi_id = p_id and trang_thai = 'tu_choi' and nguoi_duyet is null and ly_do in ('thẻ đã kết thúc', 'thẻ đã kết thúc trước đó');
-  end if;
-  perform set_config('app.ly_do', coalesce(p_ly_do, ''), true);
-  update public.ban_ghi set buoc_id = d.id, cap_nhat_luc = now(),
-    ket_thuc_luc = case when d.loai in ('thang', 'huy') then now() end
-  where id = p_id;
+  update public.luong_cho_duyet
+  set trang_thai = 'tu_choi', duyet_luc = now(), nut_id = nut_id || '~huy~' || id::text,
+      ly_do = case when new.ket_thuc_luc is null then 'thẻ đã kết thúc trước đó' else 'thẻ đã kết thúc' end
+  where ban_ghi_id = new.id and trang_thai = 'cho' and nut_id not like '%~huy~%';
+  return null;
 end $$;
-revoke execute on function public.chuyen_buoc(uuid, uuid, text) from public, anon;
-grant execute on function public.chuyen_buoc(uuid, uuid, text) to authenticated;
+revoke execute on function public.huy_yeu_cau_khi_ket_thuc() from public, anon, authenticated;
+create trigger huy_yeu_cau_khi_ket_thuc after update of buoc_id, ket_thuc_luc on public.ban_ghi
+  for each row when (old.ket_thuc_luc is distinct from new.ket_thuc_luc) execute function public.huy_yeu_cau_khi_ket_thuc();
 
 insert into public.schema_migrations (ten) values ('357_don_nghi_va_quy_trinh_the');
 commit;
