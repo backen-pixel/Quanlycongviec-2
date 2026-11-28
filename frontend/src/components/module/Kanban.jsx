@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { ArrowRight, CalendarClock, CheckCircle2, Clock, Flag, MapPin, MessageSquare, MessagesSquare, Pencil, Pin, Plus, UserPlus, X, XCircle } from 'lucide-react';
+import { ArrowRight, CalendarClock, ChevronLeft, ChevronRight, CheckCircle2, Clock, Flag, MapPin, MessageSquare, MessagesSquare, Pencil, Pin, Plus, UserPlus, X, XCircle } from 'lucide-react';
 import { mauGd } from '../../lib/mauGiaiDoan';
 import api from '../../lib/api';
 import { chuCaiDau, gioNgayVN, homNay, ngayCuaLuc, ngayVN } from '../../lib/dinhDang';
@@ -176,9 +176,53 @@ function TaoNhanh({ onTao }) {
   );
 }
 
+/** Hai mũi tên mép bảng (như QLCV1): rê chuột vào mép thì cuộn ngang, càng giữ càng nhanh; bấm thì nhích một cột.
+ *  Kéo thẻ qua mép cũng cuộn. Mũi tên dính giữa màn hình khi cột dài, ẩn khi đã tới đầu / cuối. */
+function MuiTenCuon({ cuonRef }) {
+  const [coThe, setCoThe] = useState({ trai: false, phai: false });
+  const chay = useRef({ huong: 0, luc: 0, raf: 0 });
+  useEffect(() => {
+    const el = cuonRef.current;
+    if (!el) return undefined;
+    const do_ = () => setCoThe({ trai: el.scrollLeft > 1, phai: el.scrollLeft < el.scrollWidth - el.clientWidth - 1 });
+    do_();
+    el.addEventListener('scroll', do_, { passive: true });
+    const ro = new ResizeObserver(do_); ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => { el.removeEventListener('scroll', do_); ro.disconnect(); cancelAnimationFrame(chay.current.raf); };
+  }, [cuonRef]);
+  const dung = () => { cancelAnimationFrame(chay.current.raf); chay.current.huong = 0; };
+  const bat = (huong) => {
+    const c = chay.current;
+    if (c.huong === huong) return;
+    dung(); c.huong = huong; c.luc = performance.now();
+    const giam = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const buoc = () => {
+      const el = cuonRef.current;
+      if (!el || !c.huong) return;
+      const r = giam ? 1 : Math.min(1, (performance.now() - c.luc) / 900) ** 2;   // tăng tốc dần trong 0,9 giây
+      const truoc = el.scrollLeft;
+      el.scrollLeft += c.huong * (3 + r * 9);
+      if (el.scrollLeft !== truoc) c.raf = requestAnimationFrame(buoc); else c.huong = 0;
+    };
+    c.raf = requestAnimationFrame(buoc);
+  };
+  const nut = (huong, hien, Icon, nhan) => hien && (
+    <button type="button" aria-label={nhan} title={nhan}
+      onClick={() => cuonRef.current?.scrollBy({ left: huong * 312, behavior: 'smooth' })}
+      onMouseEnter={() => bat(huong)} onMouseLeave={dung} onDragEnter={() => bat(huong)} onDragOver={(e) => e.preventDefault()} onDragLeave={dung} onDrop={dung}
+      className={clsx('group absolute bottom-3 top-0 z-20 hidden w-12 flex-col items-center sm:flex', huong < 0 ? 'left-0' : 'right-0')}>
+      <span className={clsx('sticky top-1/2 flex size-10 items-center justify-center rounded-full bg-white/90 text-slate-500 opacity-60 shadow-md ring-1 ring-slate-200 transition',
+        'group-hover:scale-110 group-hover:bg-white group-hover:text-slate-800 group-hover:opacity-100 group-focus-visible:opacity-100')}>
+        <Icon className="size-6" strokeWidth={2.5} aria-hidden /></span>
+    </button>);
+  return <>{nut(-1, coThe.trai, ChevronLeft, 'Cuộn sang trái')}{nut(1, coThe.phai, ChevronRight, 'Cuộn sang phải')}</>;
+}
+
 export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, coTao, khuVuc, onLam, coSua, onGhim, tim }) {
   const [keo, setKeo] = useState(null);
   const [tren, setTren] = useState(null);
+  const cuonRef = useRef(null);
   const cot = buoc.filter((b) => hienKetThuc || !ketThuc(b));
   // đang tìm: thẻ khớp đầu tiên (cột trái nhất, trên cùng) được cuộn tới và tô sáng
   const dau = tim ? cot.map((g) => ds.find((b) => b.buoc_id === g.id)).find(Boolean)?.id : null;
@@ -194,7 +238,8 @@ export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, c
   return (
     <div className="relative">
       {/* điện thoại: mỗi cột gần đủ màn, vuốt ngang dừng đúng cột (bản vẽ m1) */}
-      <div className="hien-dan flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 sm:snap-none">
+      <MuiTenCuon cuonRef={cuonRef} />
+      <div ref={cuonRef} className="hien-dan flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 sm:snap-none">
         {cot.map((g, i) => {
           const dsCot = ds.filter((b) => b.buoc_id === g.id);
           const tong = dsCot.reduce((a, b) => a + Number(b.gia_tri || 0), 0);
