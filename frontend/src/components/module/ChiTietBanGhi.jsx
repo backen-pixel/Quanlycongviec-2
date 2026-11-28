@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Link, useSearchParams } from 'react-router-dom';
-import { AlarmClock, ArrowLeft, ArrowRight, Building2, CalendarPlus, Check, FileSpreadsheet, Flag, LayoutGrid, PanelLeftClose, PanelLeftOpen, Phone, Handshake, History, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Paperclip, Pencil, Plus, RotateCcw, ShieldCheck, Trash2, UserRoundCog, Users, Workflow, X, XCircle } from 'lucide-react';
+import { AlarmClock, ArrowLeft, ArrowRight, Building2, CalendarPlus, Check, Factory, FileSpreadsheet, Flag, LayoutGrid, PanelLeftClose, PanelLeftOpen, Phone, Handshake, History, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Paperclip, Pencil, Plus, RotateCcw, ShieldCheck, Trash2, UserRoundCog, Users, Workflow, X, XCircle } from 'lucide-react';
 import { DongChay } from '../luong/LanChay';
 import api, { loiCua } from '../../lib/api';
 import { chuCaiDau, gioNgayVN, homNay, ngayCuaLuc, ngayVN } from '../../lib/dinhDang';
@@ -28,6 +28,7 @@ import HopDatHan from './HopDatHan';
 import { useHoiLyDo } from './HopLyDo';
 import { HopChuyenCongTy, HopSangDeal, HopXoaThe } from './HopThaoTacThe';
 import HopNhapExcel from './khoi/HopNhapExcel';
+import HopKeHoachSx from './khoi/HopKeHoachSx';
 import { TomTatBaoGia } from './khoi/KhoiChungTu';
 
 const luc = gioNgayVN;
@@ -113,9 +114,10 @@ const MAU_QUAT = {
   la: ['fill-emerald-50 group-hover/nan:fill-emerald-100', 'text-emerald-600'],
   dao: ['fill-orange-50 group-hover/nan:fill-orange-100', 'text-orange-600'],
   hong: ['fill-rose-50 group-hover/nan:fill-rose-100', 'text-rose-600'],
+  tim: ['fill-violet-50 group-hover/nan:fill-violet-100', 'text-violet-600'],
   do: ['fill-red-100 group-hover/nan:fill-red-200', 'text-red-700'],
 };
-const MAU_THEO_NUT = { sang: 'xanh', ve: 'vang', giao: 'cham', hen: 'ngoc', excel: 'la', cong_ty: 'dao', xoa: 'do' };
+const MAU_THEO_NUT = { sang: 'xanh', ve: 'vang', giao: 'cham', hen: 'ngoc', excel: 'la', ke_hoach: 'tim', cong_ty: 'dao', xoa: 'do' };
 const diem = (r, a) => [r * Math.cos(a * Math.PI / 180), r * Math.sin(a * Math.PI / 180)].map((v) => v.toFixed(2)).join(' ');
 /** Múi quạt (vành khuyên) từ góc a0 xuống a1 (độ, trục y hướng xuống nên góc dương là phía dưới). */
 const mui = (r, R, a0, a1) => `M${diem(R, a0)} A${R} ${R} 0 0 0 ${diem(R, a1)} L${diem(r, a1)} A${r} ${r} 0 0 1 ${diem(r, a0)} Z`;
@@ -456,6 +458,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                       goiY: 'Tạo lịch hẹn (khảo sát, lắp đặt, gặp khách) gắn với thẻ' },
                     module.chuc_nang?.chung_tu && q.sua && q.xem_tien && { k: 'excel', ten: 'Báo giá Excel', Icon: FileSpreadsheet, bam: () => setHopTt('excel'),
                       goiY: 'Nhập dòng hàng từ file Excel báo giá, lưu file gốc vào Tài liệu' },
+                    // 270: mọi deal / khách CRM — như QLCV1 "Kế hoạch SX & VC/LĐ" (hệ sinh thái chưa có xưởng thì hộp báo)
+                    module.ma === 'crm' && q.sua && ['deal', 'khach'].includes(ht?.nhom) && { k: 'ke_hoach', ten: 'Kế hoạch SX & VC/LĐ', Icon: Factory, bam: () => setHopTt('ke_hoach'), goiY: 'Xưởng sản xuất, ngày lắp, lịch lùi theo cột xưởng, đơn vị lắp đặt' },
                     q.sua && { k: 'cong_ty', ten: 'Chuyển công ty', Icon: Building2, bam: () => setHopTt('cong_ty'), goiY: 'Chuyển thẻ sang công ty khác (khu vực, người phụ trách, lý do)' },
                     ...(q.chuyen_buoc ? buocHuy.map((g) => ({ k: g.id, ten: g.ten, Icon: XCircle, kieu: 'do', bam: () => chuyen(g), goiY: `Kết thúc thẻ ở "${g.ten}" — phải ghi lý do` })) : []),
                     q.chot && { k: 'xoa', ten: 'Xoá thẻ', Icon: Trash2, kieu: 'do', bam: () => setHopTt('xoa'), goiY: 'Xoá thẻ kèm lý do, có thể chặn SĐT khách' },
@@ -726,6 +730,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
       {sangDeal && d && <HopSangDeal the={d} khach={khach} dich={sangDeal} tenDich={TEN_PIPELINE[sangDeal.nhom === 'lead' ? sangDeal.chuyen_sang : sangDeal.nhom]}
         khuVucDs={khuVucDs} nguoiDs={nguoiDs} batBuoc={module.dieu_kien_deal || []} dong={() => setSangDeal(null)}
         xong={async () => { const b = sangDeal; setSangDeal(null); await tai(); dayBuoc(b); }} />}
+      {hopTt === 'ke_hoach' && <HopKeHoachSx the={d} dong={() => setHopTt(null)} xong={(m) => { setHopTt(null); setTb(m); tai(); daDoi(); }} />}
       {hopTt === 'cong_ty' && <HopChuyenCongTy id={id} dong={() => setHopTt(null)} xong={() => { setHopTt(null); daDoi(); dong(); }} />}
       {hopTt === 'xoa' && <HopXoaThe id={id} sdt={khach?.sdt} dong={() => setHopTt(null)} xong={() => { setHopTt(null); daDoi(); dong(); }} />}
       {hopTt === 'excel' && <HopNhapExcel theId={id} taoBaoGia dong={() => setHopTt(null)} xong={(r) => {

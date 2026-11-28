@@ -176,11 +176,13 @@ do $$ declare v_id uuid; begin
   insert into t values ('bg', v_id);
   perform public.dat_nguoi_ban_ghi(v_id, array['20000000-0000-0000-0000-000000034a14'::uuid]);
   insert into t select 'b2', id from public.module_buoc where module_id = (select v from t where k = 'crm') and thu_tu = 2;
-  -- 369: module CRM của #22 (056) có 1 pipeline 9 cột Lead→Deal→Khách (nhiều cột thắng / huỷ) → lấy cột thắng cuối không tự chuyển tiếp, và cột huỷ đầu
-  insert into t select 'thang', id from public.module_buoc where module_id = (select v from t where k = 'crm') and loai = 'thang' and chuyen_sang is null order by thu_tu limit 1;
+  insert into t select 'thang', id from public.module_buoc where module_id = (select v from t where k = 'crm') and loai = 'thang' order by thu_tu limit 1;   -- 269: CRM ba pipeline có nhiều cột thắng / huỷ
   insert into t select 'huy', id from public.module_buoc where module_id = (select v from t where k = 'crm') and loai = 'huy' order by thu_tu limit 1;
 end $$;
 reset role;
+-- 269: CRM QLCV2 chia ba pipeline — cột thắng đầu tiên có cờ tự sang Khách (056), mà thẻ ở pipeline Khách vẫn sửa được (269).
+-- Bỏ cờ cho thẻ thắng nằm lại pipeline Deal để kiểm đúng luật khoá B7.
+update public.module_buoc set chuyen_sang = null where id = (select v from t where k = 'thang');
 
 -- NV2 (tham gia, không có quyền chốt): thẻ đang mở sửa / chuyển bước như cũ
 select pg_temp.la('00000000-0000-0000-0000-000000034a14');
@@ -201,9 +203,8 @@ reset role;
 
 select pg_temp.la('00000000-0000-0000-0000-000000034a14');
 do $$ declare bg constant uuid := (select v from t where k = 'bg'); begin
-  -- 369 v2 (C-1): thẻ đã thắng nằm ở pipeline Khách (056, toàn cột thắng) — thẻ khách vẫn sửa được như main; khoá sua_ban_ghi chỉ áp thẻ kết thúc NGOÀI nhóm Khách (thẻ huỷ, xem phần huỷ bên dưới)
-  perform public.sua_ban_ghi(bg, '{"tieu_de": "Thẻ B7 (khách: NV2 sửa được)"}');
-  assert (select tieu_de from public.ban_ghi where id = bg) = 'Thẻ B7 (khách: NV2 sửa được)', 'C-1: NV2 sửa được thẻ khách (đã thắng, ở nhóm Khách)';
+  assert pg_temp.tu_choi(format('select public.sua_ban_ghi(%L, %L)', bg, '{"tieu_de": "sửa thẻ đã thắng"}')), 'B7: NV2 sửa được thẻ đã thắng';
+  assert pg_temp.tu_choi(format('select public.sua_ban_ghi(%L, %L)', bg, '{"gia_tri": 1}')), 'B7: sửa được giá trị thẻ đã thắng';
   assert pg_temp.chan(format('select public.chuyen_buoc(%L, %L)', bg, (select v from t where k = 'b2'))), 'B7: NV2 mở lại thẻ đã thắng mà không có quyền chốt';
 end $$;
 reset role;
@@ -211,7 +212,8 @@ reset role;
 select pg_temp.la('00000000-0000-0000-0000-000000034a01');
 do $$ declare bg constant uuid := (select v from t where k = 'bg'); begin
   -- ngay cả người có mọi quyền cũng phải mở lại trước khi sửa
-  perform public.sua_ban_ghi(bg, '{"tieu_de": "Thẻ B7 (sửa khi đang mở)", "gia_tri": 1000}');   -- 369 v2 (C-1): thẻ khách sửa được, trả lại giá trị cũ
+  assert pg_temp.tu_choi(format('select public.sua_ban_ghi(%L, %L)', bg, '{"tieu_de": "QA sửa thẻ đã thắng"}')), 'B7: QA sửa được thẻ đã thắng';
+  assert pg_temp.tu_choi(format('select public.sua_ban_ghi(%L, %L)', bg, '{"gia_tri": 5}')), 'B7: QA sửa được giá trị thẻ đã thắng';
 end $$;
 reset role;
 do $$ begin
