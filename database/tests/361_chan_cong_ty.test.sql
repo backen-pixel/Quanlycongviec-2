@@ -135,6 +135,18 @@ do $$ declare r record; v_loi text := ''; begin
                       where a.attrelid = k.oid and a.attnum = any (f.conkey)) = array['cong_ty_id', 'he_sinh_thai_id']) loop
     v_loi := v_loi || format(E'\n  ISO-4: %s thiếu khoá ngoại ghép (cong_ty_id, he_sinh_thai_id) → cong_ty', r.ten);
   end loop;
+  -- NỢ #22 (T-475) — ca expected-failure, KHÔNG tính là đạt: mỗi bảng nợ PHẢI còn lỗi; hết lỗi (pkmax-bit đã sửa) thì test đỏ để xoá dòng khỏi k6_no_pr22.
+  for r in select n.ten, n.kieu from k6_no_pr22 n where n.kieu = 'iso4' and exists (
+             select 1 from k6_bang k join pg_constraint f on f.conrelid = k.oid and f.contype = 'f' and f.confrelid = 'public.cong_ty'::regclass
+             where k.ten = n.ten and f.convalidated and cardinality(f.conkey) = 2
+               and (select array_agg(a.attname::text order by a.attname) from pg_attribute a where a.attrelid = k.oid and a.attnum = any (f.conkey)) = array['cong_ty_id', 'he_sinh_thai_id']) loop
+    v_loi := v_loi || format(E'\n  NỢ #22 đã trả (%s có khoá ghép ISO-4) — xoá dòng khỏi k6_no_pr22', r.ten);
+  end loop;
+  for r in select n.ten from k6_no_pr22 n join k6_bang k on k.ten = n.ten where n.kieu = 'khong_cot_cong_ty' and k.loai <> 'toan_cuc' loop
+    v_loi := v_loi || format(E'\n  NỢ #22 đã trả (%s đã có cột công ty / nối khoá ngoại) — xoá dòng khỏi k6_no_pr22', r.ten);
+  end loop;
+  raise warning 'NỢ #22 / T-475 đang được miễn (expected-failure, không phải đạt): % ca — %', (select count(*) from k6_no_pr22),
+    (select string_agg(ten || ':' || kieu, ', ' order by ten, kieu) from k6_no_pr22);
   -- ISO-4 (029–041): khoá ngoại ghép cụ thể theo T-447
   for r in select x.ten from (values ('ket_noi_kenh_ct_so_huu_cung_hst'), ('ket_noi_kenh_phu_trach_cung_hst'),
                                      ('kh_hoi_thoai_ket_noi_cung_ct'), ('tu_dong_nhat_ky_ket_noi_cung_ct'),
@@ -364,6 +376,10 @@ do $$ declare r record; v_loi text := ''; begin
   --   cong_ty_khoi — cấu trúc khối của HST (cặp công ty–khối, không dữ liệu nghiệp vụ), "ai trong HST cũng xem được" (031:287),
   --                  route GET /khoi đọc qua RLS.
   -- NỢ #22 — chờ pkmax-bit trả, phiếu T-475 (nhóm riêng k6_no_pr22, kieu doc_hst; KHÔNG phải ngoại lệ chấp nhận): đọc dòng công ty B cùng HST.
+  for r in select n.ten from k6_no_pr22 n where n.kieu = 'doc_hst' and not exists (
+             select 1 from k6_kq q where q.ten = n.ten and q.tang = 'B' and q.doc not in ('0', 'khong_quyen')) loop
+    v_loi := v_loi || format(E'\n  NỢ #22 đã trả (%s không còn đọc chéo công ty) — xoá dòng doc_hst khỏi k6_no_pr22', r.ten);
+  end loop;
   for r in select * from k6_kq
            where (doc not in ('0', 'khong_quyen') and (tang = 'C' or loai in ('ct', 'phu_thuoc_ct'))
                   and not (tang = 'B' and ten in ('cong_ty_khoi'))

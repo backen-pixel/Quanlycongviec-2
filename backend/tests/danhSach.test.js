@@ -125,3 +125,10 @@ test('/ban-ghi không chi_mo: mảng 5001 → cắt 5000 và X-Da-Cat (dạng m�
   assert.strictEqual(r.headers.get('x-da-cat'), '1');
   assert.strictEqual((await r.json()).length, 5000);
 });
+
+test('/ban-ghi/tong-quan: số liệu tổng hợp trả nguyên, KHÔNG bị cắt trần danh sách / không cờ X-Da-Cat (S-1)', async (t) => {
+  const url = await mo(t, banGhi, dbRpc(hang(5001)));
+  const r = await fetch(`${url}/tong-quan?cong_ty_id=${CT}&module_id=${MD}`);
+  assert.strictEqual(r.headers.get('x-da-cat'), null);
+  assert.strictEqual((await r.json()).length, 5001);
+});

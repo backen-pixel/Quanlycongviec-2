@@ -106,7 +106,7 @@ router.get('/tong-quan', async (req, res) => {
   const { cong_ty_id, module_id, tu, den } = p.data;
   const { data, error } = await req.db.rpc('tong_quan_module', { p_cong_ty: cong_ty_id, p_module: module_id, ...(tu && den ? { p_tu: tu, p_den: den } : {}) });
   if (error) return traLoi(res, error);
-  traMangCoTran(res, data, TRAN_DS_BAN_GHI);
+  res.json(data);   // 369 (S-1): /tong-quan là số liệu tổng hợp, không phải danh sách có trần — trả nguyên như main
 });
 
 const Truong = {

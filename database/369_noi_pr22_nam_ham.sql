@@ -1,4 +1,4 @@
--- 369 v2 (T-454 nối #22, nền main df099f0): đưa 8 hàm mà dải pkmax-bit (046–268) và dải đội AI (351–368) cùng viết lại về MỘT bản duy nhất, gộp ĐỦ thay đổi
+-- 369 v2 (T-454 nối #22, nền main df099f0): đưa 10 hàm mà dải pkmax-bit (046–268) và dải đội AI (351–368) cùng viết lại về MỘT bản duy nhất, gộp ĐỦ thay đổi
 --   của cả hai bên. Chạy SAU 368 (runner sắp theo tên: dải đội AI chạy sau nên bản của đội AI đè bản của pkmax-bit và làm mất phần của họ).
 --   Mỗi hàm lấy BẢN CUỐI TRÊN MAIN làm gốc, rồi chèn phần của đội AI:
 --   - ds_ban_ghi (gốc 264): bỏ bản (uuid, uuid) do 362 tạo; giữ (uuid, uuid, boolean default false), trả { ds, so_an } khi chi_mo; chèn trần limit 5001 (362; route cắt 5000).
@@ -8,50 +8,69 @@
 --     Thông báo: nhánh gửi cho NGƯỜI phụ trách / người được giao mang tiêu đề (gui_thong_bao của 356 tự thay bằng mã khi người nhận không xem được thẻ),
 --     nhánh gửi theo VAI TRÒ / báo quản lý chỉ mang mã (PII-4 của 356).
 --   - duoc_vao_kenh (gốc 246: nhánh 'the' của bình luận realtime): chèn nhánh 'hop_thu' của 361 (361 chạy sau 246 nên đè mất nhánh 'the').
---   - sua_ban_ghi (gốc 241, đè bản 048): chèn lại chốt B7 của 048 — thẻ đã kết thúc phải mở lại mới sửa (N2: GIỮ tới khi pkmax-bit nêu nhu cầu khác).
+--   - sua_ban_ghi (gốc 241, đè bản 048): chèn lại chốt B7 của 048 — thẻ đã kết thúc phải mở lại mới sửa (N2: GIỮ tới khi pkmax-bit nêu nhu cầu khác),
+--     NGOẠI LỆ nhóm Khách: pipeline Khách (056) toàn cột thắng nên thẻ khách luôn có ket_thuc_luc; chỉ khoá khi cột hiện tại KHÔNG thuộc nhóm 'khach' (thẻ huỷ / kết thúc ngoài Khách).
+--     Khoá 048 chèn ngay sau `if d.id = b.buoc_id then return`: đưa thẻ ra khỏi giai đoạn kết thúc cần quyền chot, TRỪ khi cùng kết quả (thắng→thắng, huỷ→huỷ; vd chuyển cột trong
+--     pipeline Khách của 056 toàn cột thắng): người chăm sóc không có chot vẫn chuyển cột trong Khách. Khối `d.loai = thang` / `t.loai = thang` của 262 cũng miễn đòi chot trong trường hợp đó.
+--   - luu_dong_ban_ghi (gốc 258; HQ-03): lối thứ hai sửa tiền của thẻ đã chốt — thẻ đã kết thúc NGOÀI nhóm Khách không sửa được dòng hàng (cùng điều kiện sua_ban_ghi).
+--     LƯU Ý: deal đã thắng nằm ở nhóm Khách (056) nên giá trị / dòng hàng của deal đã thắng vẫn sửa được như main — HQ-03 chỉ phủ thẻ huỷ; muốn khoá cả deal thắng cần quyết định riêng (PM).
+--   - chuyen_buoc: chuyển cột trong thẻ đã kết thúc CÙNG kết quả (thắng→thắng) không đòi chốt; đổi thắng↔huỷ huỷ + nhả khoá nut_id~huy~ yêu cầu duyệt của cột cũ trước khi chạy luồng cột mới.
 --   - gop_doi_tac (gốc 071): N1 — lối sửa nhật ký thứ 5: cờ app.cho_sua_nhat_ky (359) chỉ do ĐÚNG 5 hàm bật: an_danh_hoa, an_danh_khach, chuyen_nhat_ky_ca_nhan_cu,
 --     chuyen_nhat_ky_ban_ghi_cu (359) và gop_doi_tac (mục 6a). Chỉ đổi CỘT TRỎ của dòng tu_dong_nhat_ky cũ (doi_tac_id → khách giữ; hoi_thoai_id → hội thoại đích vì hội thoại
 --     bị gộp bị xoá, khoá ngoại cascade), không đổi nội dung / thời điểm / kết quả; mỗi lần gộp ghi đúng MỘT dòng nhật ký GOP. Test: 369_gop_doi_tac_nhat_ky.
+--   - nhac_viec_phat_sinh (gốc 255; HQ-12): 356 thay nội dung thông báo bằng mã thẻ cho người không xem được thẻ nên chống lặp 10 phút (so khớp NỘI DUNG) hỏng; chống lặp nay theo
+--     (việc, người nhận, 10 phút) qua cột mới thong_bao.viec_id (gắn sau khi gửi, cùng giao dịch), vẫn nhận thông báo cũ bằng nội dung. Lui: cột bị xoá.
 --   Mục 6: revoke anon thay_hang_hoa (065) và revoke kpi_nhat_ky_moi (100, trigger) — lỗ quyền của #22 (tao_the_san_xuat: 260 đã tự đặt đúng chữ ký mới).
 --   Không đổi quyền thực thi của hàm đã có (create or replace); ds_ban_ghi 3 tham số: authenticated được gọi, anon không (đặt lại tường minh).
---   Mục 0: LƯU định nghĩa + quyền THỰC TẾ của 8 hàm vào sao_luu_369.ham trước khi đổi; lui bằng 369_noi_pr22_nam_ham_rollback.sql (gọi sao_luu_369.lui()), không phụ thuộc thứ tự chạy số.
---   Giới hạn sao lưu quyền: chỉ ghi quyền EXECUTE cho 3 vai PUBLIC / anon / authenticated; quyền cấp riêng cho vai khác (vd service_role) không được phục hồi.
+--   Mục 0: LƯU định nghĩa + TOÀN BỘ ACL (proacl) của 10 hàm vào sao_luu_369.ham trước khi đổi; lui bằng 369_noi_pr22_nam_ham_rollback.sql (gọi sao_luu_369.lui()), không phụ thuộc thứ tự chạy số.
+--   ACL phục hồi đầy đủ, kể cả quyền cấp riêng cho vai khác (vai đã bị xoá thì bỏ qua).
 
 begin;
 
--- 0. LƯU trạng thái THỰC TẾ của 8 hàm sắp đổi (mọi bản chữ ký: định nghĩa đầy đủ + quyền thực thi PUBLIC / anon / authenticated) để file lui phục hồi ĐÚNG bản đó,
+-- 0. LƯU trạng thái THỰC TẾ của 10 hàm sắp đổi (mọi bản chữ ký: định nghĩa đầy đủ + TOÀN BỘ ACL proacl, kể cả quyền cấp riêng cho vai khác) để file lui phục hồi ĐÚNG bản đó,
 --    không phụ thuộc thứ tự chạy số (vd CSDL đã chạy 195 rồi mới 183). Schema sao_luu_369 không nằm trong public / không lộ qua API; lui xong thì bị xoá.
 create schema sao_luu_369;
 revoke all on schema sao_luu_369 from public, anon, authenticated;
 create table sao_luu_369.ham (
-  ten text not null, chu_ky text not null primary key, dinh_nghia text not null,
-  acl_public boolean not null, acl_anon boolean not null, acl_authenticated boolean not null
+  ten text not null, chu_ky text not null primary key, dinh_nghia text not null, acl aclitem[] not null
 );
 set local search_path = public, pg_catalog;   -- chu_ky (regprocedure::text) viết theo đường tìm kiếm này, lui() dùng cùng đường
 insert into sao_luu_369.ham
-select p.proname, p.oid::regprocedure::text, pg_get_functiondef(p.oid),
-       exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a where a.grantee = 0 and a.privilege_type = 'EXECUTE'),
-       has_function_privilege('anon', p.oid, 'execute') , has_function_privilege('authenticated', p.oid, 'execute')
+select p.proname, p.oid::regprocedure::text, pg_get_functiondef(p.oid), coalesce(p.proacl, acldefault('f', p.proowner))
 from pg_proc p
 where p.pronamespace = 'public'::regnamespace
-  and p.proname in ('ds_ban_ghi', 'chuyen_lead_noi_bo', 'chuyen_buoc', 'luong_den', 'tao_the_khach', 'gop_doi_tac', 'duoc_vao_kenh', 'sua_ban_ghi');
+  and p.proname in ('ds_ban_ghi', 'chuyen_lead_noi_bo', 'chuyen_buoc', 'luong_den', 'tao_the_khach', 'gop_doi_tac', 'duoc_vao_kenh', 'sua_ban_ghi', 'luu_dong_ban_ghi', 'nhac_viec_phat_sinh');
 
--- Phục hồi: bỏ bản chữ ký mới (không có trong bản lưu), dựng lại đúng định nghĩa + quyền đã lưu. Gọi từ 369_noi_pr22_nam_ham_rollback.sql (và test lui).
+-- Phục hồi: bỏ bản chữ ký mới (không có trong bản lưu), dựng lại đúng định nghĩa, rồi đặt ACL đúng bản lưu (thu mọi quyền hiện có, cấp lại từng quyền đã lưu,
+-- gồm vai ngoài PUBLIC / anon / authenticated; vai đã bị xoá thì bỏ qua). Gọi từ 369_noi_pr22_nam_ham_rollback.sql (và test lui).
 create function sao_luu_369.lui() returns void language plpgsql set search_path = public, pg_catalog as $f$
-declare r record;
+declare r record; a record; v_chu oid; v_vai text;
 begin
   for r in select p.oid::regprocedure::text as sig from pg_proc p
            where p.pronamespace = 'public'::regnamespace
-             and p.proname in ('ds_ban_ghi', 'chuyen_lead_noi_bo', 'chuyen_buoc', 'luong_den', 'tao_the_khach', 'gop_doi_tac', 'duoc_vao_kenh', 'sua_ban_ghi')
+             and p.proname in ('ds_ban_ghi', 'chuyen_lead_noi_bo', 'chuyen_buoc', 'luong_den', 'tao_the_khach', 'gop_doi_tac', 'duoc_vao_kenh', 'sua_ban_ghi', 'luu_dong_ban_ghi', 'nhac_viec_phat_sinh')
              and p.oid::regprocedure::text not in (select chu_ky from sao_luu_369.ham) loop
     execute 'drop function ' || r.sig;
   end loop;
   for r in select * from sao_luu_369.ham loop
     execute r.dinh_nghia;
-    execute format('revoke all on function %s from public, anon, authenticated', r.chu_ky);
-    if r.acl_public then execute format('grant execute on function %s to public', r.chu_ky); end if;
-    if r.acl_anon and not r.acl_public then execute format('grant execute on function %s to anon', r.chu_ky); end if;
-    if r.acl_authenticated and not r.acl_public then execute format('grant execute on function %s to authenticated', r.chu_ky); end if;
+    select proowner into v_chu from pg_proc where oid = r.chu_ky::regprocedure;
+    execute format('revoke all on function %s from public', r.chu_ky);
+    for a in select distinct x.grantee from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) x
+             where p.oid = r.chu_ky::regprocedure and x.grantee <> 0 and x.grantee <> p.proowner loop
+      select rolname into v_vai from pg_roles where oid = a.grantee;
+      if v_vai is not null then execute format('revoke all on function %s from %I', r.chu_ky, v_vai); end if;
+    end loop;
+    for a in select x.grantee, x.privilege_type, x.is_grantable from aclexplode(r.acl) x where x.grantee <> v_chu loop
+      if a.grantee = 0 then
+        execute format('grant %s on function %s to public%s', a.privilege_type, r.chu_ky, case when a.is_grantable then ' with grant option' else '' end);
+      else
+        select rolname into v_vai from pg_roles where oid = a.grantee;
+        if v_vai is not null then
+          execute format('grant %s on function %s to %I%s', a.privilege_type, r.chu_ky, v_vai, case when a.is_grantable then ' with grant option' else '' end);
+        end if;
+      end if;
+    end loop;
   end loop;
 end $f$;
 reset search_path;
@@ -210,7 +229,7 @@ create or replace function public.chuyen_buoc(p_id uuid, p_buoc uuid, p_ly_do te
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-declare b public.ban_ghi; d public.module_buoc; t public.module_buoc; v_loai_cu text; cu public.module_buoc; v_chan text; v_thieu text[];
+declare b public.ban_ghi; d public.module_buoc; t public.module_buoc; v_loai_cu text; cu public.module_buoc; v_chan text; v_thieu text[]; v_cung boolean;
 begin
   select * into b from public.ban_ghi where id = p_id for update;
   if not found or not public.co_quyen_ban_ghi(p_id, 'chuyen_buoc') then
@@ -220,11 +239,14 @@ begin
     and (b.buoc_id is null or pipeline_id = (select x.pipeline_id from public.module_buoc x where x.id = b.buoc_id));   -- 110: cùng pipeline
   if not found then raise exception 'Giai đoạn không thuộc module này'; end if;
   if d.id = b.buoc_id then return; end if;
-  -- đưa thẻ ra khỏi giai đoạn kết thúc (thắng / huỷ) = mở lại: cần quyền chốt như khi chốt (048)
-  if b.ket_thuc_luc is not null and not public.co_quyen_ban_ghi(p_id, 'chot') then
+  select loai into v_loai_cu from public.module_buoc where id = b.buoc_id;
+  -- cùng kết quả (thắng→thắng, vd chuyển cột trong pipeline Khách toàn cột thắng; huỷ→huỷ): không phải mở lại / đổi kết quả nên không đòi quyền chốt
+  v_cung := b.ket_thuc_luc is not null and v_loai_cu = d.loai and d.loai in ('thang', 'huy');
+  -- 048 (B7): đưa thẻ ra khỏi giai đoạn kết thúc = mở lại hoặc đổi kết quả (thắng↔huỷ): cần quyền chốt như khi chốt
+  if b.ket_thuc_luc is not null and not v_cung and not public.co_quyen_ban_ghi(p_id, 'chot') then
     raise exception 'Thẻ đã kết thúc — cần quyền "Chốt / thắng" để mở lại hoặc đổi kết quả' using errcode = '42501';
   end if;
-  if d.loai = 'thang' and not public.co_quyen_ban_ghi(p_id, 'chot') then
+  if d.loai = 'thang' and not v_cung and not public.co_quyen_ban_ghi(p_id, 'chot') then   -- 369: thắng→thắng trong thẻ đã kết thúc không đòi chốt
     raise exception 'Cần quyền "Chốt / thắng" để đưa vào giai đoạn %', d.ten using errcode = '42501';
   end if;
   if d.loai = 'huy' then
@@ -252,7 +274,7 @@ begin
   if d.chuyen_sang is not null then
     select * into t from public.module_buoc where pipeline_id = d.pipeline_id and dang_hoat_dong and nhom = d.chuyen_sang and loai <> 'huy'
     order by thu_tu limit 1;
-    if t.loai = 'thang' and not public.co_quyen_ban_ghi(p_id, 'chot') then
+    if t.loai = 'thang' and not (b.ket_thuc_luc is not null and v_loai_cu = 'thang') and not public.co_quyen_ban_ghi(p_id, 'chot') then
       raise exception 'Cần quyền "Chốt / thắng" để chuyển sang %', t.ten using errcode = '42501';
     end if;
     if t.bat_han and b.han_chot is null and coalesce(d.han_ngay, t.han_ngay) is null then
@@ -304,7 +326,13 @@ begin
     delete from public.luong_cho_duyet
     where ban_ghi_id = p_id and trang_thai = 'tu_choi' and nguoi_duyet is null and ly_do in ('thẻ đã kết thúc', 'thẻ đã kết thúc trước đó');
   end if;
-  select loai into v_loai_cu from public.module_buoc where id = b.buoc_id;
+  -- 369 (Codex lượt 2): đổi giữa hai cột kết thúc KHÁC kết quả (thắng ↔ huỷ): các yêu cầu duyệt đang chờ / do hệ thống huỷ của cột cũ giữ khoá duy nhất (ban_ghi, phiên bản, nút)
+  --   → nếu cột mới nối cùng nút duyệt, yêu cầu mới bị ON CONFLICT nuốt và yêu cầu cũ bị từ chối vì thẻ đã đóng lại. Huỷ + nhả khoá (nut_id~huy~) trước khi chạy luồng cột mới.
+  if b.ket_thuc_luc is not null and v_loai_cu in ('thang', 'huy') and coalesce(t.loai, d.loai) in ('thang', 'huy') and v_loai_cu is distinct from coalesce(t.loai, d.loai) then
+    update public.luong_cho_duyet set trang_thai = 'tu_choi', ly_do = 'thẻ đã kết thúc', duyet_luc = now(), nut_id = nut_id || '~huy~' || id::text
+    where ban_ghi_id = p_id and nguoi_duyet is null and nut_id not like '%~huy~%'
+      and (trang_thai = 'cho' or (trang_thai = 'tu_choi' and ly_do in ('thẻ đã kết thúc', 'thẻ đã kết thúc trước đó')));
+  end if;
   perform set_config('app.ly_do', coalesce(p_ly_do, ''), true);
   update public.ban_ghi set buoc_id = d.id, cap_nhat_luc = now(),
     ly_do_ket_thuc = case when d.loai = 'huy' then left(trim(p_ly_do), 500) end,   -- 181: mở lại / sang cột khác thì xoá
@@ -652,8 +680,9 @@ declare b public.ban_ghi; r public.ban_ghi; m public.module; v_gia numeric;
 begin
   select * into b from public.ban_ghi where id = p_id for update;
   if not found or not public.co_quyen_ban_ghi(p_id, 'sua') then raise exception 'Không có quyền sửa bản ghi này' using errcode = '42501'; end if;
-  -- 048 (B7): thẻ đã kết thúc phải mở lại mới sửa (241 viết lại hàm từ bản 015 nên mất chốt này)
-  if b.ket_thuc_luc is not null then
+  -- 048 (B7): thẻ đã kết thúc phải mở lại mới sửa (241 viết lại hàm từ bản 015 nên mất chốt này).
+  --   Chỉ khoá khi cột hiện tại KHÔNG thuộc nhóm 'khach': pipeline Khách (056) toàn cột thắng nên thẻ khách luôn có ket_thuc_luc và vẫn phải sửa được (như main).
+  if b.ket_thuc_luc is not null and coalesce((select mb.nhom from public.module_buoc mb where mb.id = b.buoc_id), '') <> 'khach' then
     raise exception 'Thẻ đã kết thúc (thắng / huỷ) — người có quyền "Chốt / thắng" mở lại giai đoạn trước khi sửa';
   end if;
   select * into m from public.module where id = b.module_id;
@@ -675,6 +704,102 @@ begin
     insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, sau, cong_ty_id, he_sinh_thai_id)
     values (auth.uid(), 'ban_ghi_nhay_cam', p_id::text, 'UPDATE', jsonb_build_object('cot_doi', jsonb_build_array('gia_tri')), b.cong_ty_id, b.he_sinh_thai_id);
   end if;
+end $function$;
+
+-- 9. luu_dong_ban_ghi (gốc: bản 258 của main; chèn khoá thẻ đã kết thúc, HQ-03)
+create or replace function public.luu_dong_ban_ghi(p_ban_ghi uuid, p_ds jsonb)
+ RETURNS numeric
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare b public.ban_ghi; v jsonb; h public.hang_hoa; v_i int := 0; v_tong numeric; v_cu numeric;
+begin
+  select * into b from public.ban_ghi where id = p_ban_ghi for update;
+  if not found or not public.co_quyen_ban_ghi(p_ban_ghi, 'sua') or not public.co_quyen_ban_ghi(p_ban_ghi, 'xem_nhay_cam') then
+    raise exception 'Cần quyền sửa thẻ và "Xem giá trị tiền" để sửa dòng hàng' using errcode = '42501';
+  end if;
+  -- 369 (HQ-03): lối thứ hai sửa tiền của thẻ đã chốt — cùng điều kiện sua_ban_ghi (048 B7): thẻ đã kết thúc phải mở lại mới sửa dòng hàng.
+  --   Cùng ngoại lệ nhóm 'khach' như sua_ban_ghi (deal đã thắng nằm ở Khách theo 056, hành vi main giữ nguyên) — xem T-454-noi-369-v2.md (HQ-03 chỉ phủ thẻ huỷ / thẻ kết thúc ngoài Khách).
+  if b.ket_thuc_luc is not null and coalesce((select mb.nhom from public.module_buoc mb where mb.id = b.buoc_id), '') <> 'khach' then
+    raise exception 'Thẻ đã kết thúc (thắng / huỷ) — người có quyền "Chốt / thắng" mở lại giai đoạn trước khi sửa';
+  end if;
+  if p_ds is null or jsonb_typeof(p_ds) <> 'array' then raise exception 'Danh sách dòng hàng không hợp lệ'; end if;
+  if jsonb_array_length(p_ds) > 200 then raise exception 'Mỗi thẻ tối đa 200 dòng hàng'; end if;
+  delete from public.ban_ghi_dong where ban_ghi_id = p_ban_ghi;
+  for v in select * from jsonb_array_elements(p_ds) loop
+    v_i := v_i + 1;
+    h := null;
+    if nullif(v ->> 'hang_hoa_id', '') is not null then
+      select * into h from public.hang_hoa where id = (v ->> 'hang_hoa_id')::uuid
+        and he_sinh_thai_id = b.he_sinh_thai_id and (cong_ty_id is null or cong_ty_id = b.cong_ty_id);
+      if not found then raise exception 'Dòng %: hàng không có trong danh mục của công ty này', v_i; end if;
+    end if;
+    begin
+      insert into public.ban_ghi_dong (ban_ghi_id, thu_tu, hang_hoa_id, ten, don_vi, so_luong, don_gia, chiet_khau, thue, mo_ta,
+                                       nhom, quy_cach, he_so, tang, thanh_tien_khoa, gia_von)
+      values (p_ban_ghi, v_i, h.id, coalesce(nullif(trim(v ->> 'ten'), ''), h.ten), coalesce(nullif(trim(v ->> 'don_vi'), ''), h.don_vi, 'cái'),
+        (v ->> 'so_luong')::numeric, coalesce((v ->> 'don_gia')::numeric, h.gia_ban), coalesce((v ->> 'chiet_khau')::numeric, 0),
+        coalesce((v ->> 'thue')::numeric, 0), nullif(trim(v ->> 'mo_ta'), ''),
+        nullif(trim(v ->> 'nhom'), ''), nullif(trim(v ->> 'quy_cach'), ''), coalesce((v ->> 'he_so')::numeric, 1),
+        coalesce((v ->> 'tang')::boolean, false), (v ->> 'thanh_tien_khoa')::numeric,
+        case when v ? 'gia_von' then nullif((v ->> 'gia_von'), '')::numeric else h.gia_von end);   -- 258: không gửi → giá vốn của hàng hoá
+    exception when check_violation or not_null_violation or invalid_text_representation or numeric_value_out_of_range or invalid_parameter_value then
+      raise exception 'Dòng %: dữ liệu không hợp lệ (cần tên, số lượng > 0, đơn giá ≥ 0, chiết khấu / thuế 0–100%%, diễn giải ≤ 1000 ký tự, nhóm / quy cách ≤ 200 ký tự, hệ số > 0, thành tiền khoá ≥ 0)', v_i;
+    end;
+  end loop;
+
+  select sum(thanh_tien + tien_thue) into v_tong from public.ban_ghi_dong where ban_ghi_id = p_ban_ghi;
+  if v_tong is not null then
+    select gia_tri into v_cu from public.ban_ghi_nhay_cam where ban_ghi_id = p_ban_ghi;
+    if v_cu is distinct from v_tong then
+      insert into public.ban_ghi_nhay_cam values (p_ban_ghi, v_tong) on conflict (ban_ghi_id) do update set gia_tri = excluded.gia_tri;
+      insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, sau, cong_ty_id, he_sinh_thai_id)
+      values (auth.uid(), 'ban_ghi_nhay_cam', p_ban_ghi::text, 'UPDATE', jsonb_build_object('cot_doi', jsonb_build_array('gia_tri'), 'tu', 'dong_hang'),
+              b.cong_ty_id, b.he_sinh_thai_id);
+    end if;
+  end if;
+  return coalesce(v_tong, 0);
+end $function$;
+
+-- 10. nhac_viec_phat_sinh (gốc: bản 255 của main; chống lặp theo (việc, người nhận), HQ-12) + cột thong_bao.viec_id
+alter table public.thong_bao add column if not exists viec_id uuid;
+create index if not exists thong_bao_viec_idx on public.thong_bao (nhan_vien_id, viec_id, tao_luc desc) where viec_id is not null;
+create or replace function public.nhac_viec_phat_sinh(p_viec uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_ids uuid[]; v_toi uuid := public.toi(); v_ten text; v_loai text; v public.ban_ghi_viec; b public.ban_ghi; v_nd text; v_so int := 0; n uuid;
+  v_nay date := (now() at time zone 'Asia/Ho_Chi_Minh')::date;
+begin
+  if v_toi is null then raise exception 'Chưa đăng nhập' using errcode = '42501'; end if;
+  select * into v from public.ban_ghi_viec where id = p_viec;
+  if v.id is null then raise exception 'Không có việc này'; end if;
+  v_loai := case when v.ps_nguon is not null then 'việc phát sinh' else 'việc' end;   -- 255: nhắc được mọi việc (trang Giao việc)
+  if not public.co_quyen_ban_ghi(v.ban_ghi_id, 'xem') then raise exception 'Không có quyền với thẻ này' using errcode = '42501'; end if;
+  if v.xong_luc is not null then raise exception 'Việc đã xong, không cần nhắc'; end if;
+  select * into b from public.ban_ghi where id = v.ban_ghi_id;
+  select ho_ten into v_ten from public.nhan_vien where id = v_toi;
+  v_nd := v_ten || ' nhắc ' || v_loai || ' «' || v.tieu_de || '» — ' || public.nhan_ban_ghi(b)
+    || case when v.han < v_nay then ' — quá hạn ' || to_char(v.han, 'DD/MM/YYYY')
+            when v.han is not null then ' — hạn ' || to_char(v.han, 'DD/MM/YYYY') || coalesce(' ' || to_char(v.han_gio, 'HH24:MI'), '') else '' end;
+  for n in select distinct x from unnest(array[v.nguoi_lam_id] || array(select vn.nhan_vien_id from public.ban_ghi_viec_nguoi vn where vn.viec_id = v.id)) x
+           where x is not null and x <> v_toi loop
+    -- mỗi người một lần / 10 phút cho cùng việc (bấm liên tục không dội thông báo)
+    -- 369 (HQ-12): chống lặp theo (id việc, người nhận, 10 phút) qua thong_bao.viec_id — không phụ thuộc nội dung hiển thị (356 thay bằng mã thẻ khi người nhận không xem được thẻ,
+    --   vd vừa bị gỡ khỏi thẻ nhưng vẫn được giao việc). Vẫn nhận dạng thông báo cũ chưa có viec_id bằng nội dung.
+    if not exists (select 1 from public.thong_bao t where t.nhan_vien_id = n and t.tao_luc > now() - interval '10 minutes'
+                   and (t.viec_id = p_viec or (t.ban_ghi_id = b.id and t.noi_dung like '% nhắc ' || v_loai || ' «' || replace(replace(v.tieu_de, '%', '\%'), '_', '\_') || '»%'))) then
+      select coalesce(array_agg(t.id), '{}') into v_ids from public.thong_bao t where t.nhan_vien_id = n and t.ban_ghi_id = b.id and t.tao_luc = now();
+      perform public.gui_thong_bao(b.he_sinh_thai_id, n, v_nd, b.id);
+      -- đánh dấu CHÍNH thông báo vừa gửi (dòng mới của giao dịch này, không có trong v_ids) thuộc việc này
+      update public.thong_bao set viec_id = p_viec where nhan_vien_id = n and ban_ghi_id = b.id and viec_id is null and tao_luc = now() and not (id = any(v_ids));
+      v_so := v_so + 1;
+    end if;
+  end loop;
+  return v_so;
 end $function$;
 
 -- 6. Quyền thực thi hàm của #22 mà test quét toàn CSDL (049 / 367 / 368) bắt được (lỗ của #22, vá ở đây vì không sửa file của pkmax-bit):

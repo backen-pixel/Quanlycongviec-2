@@ -131,24 +131,13 @@ do $$ declare c uuid := '10000000-0000-0000-0000-000000110c01'; q2 uuid := '4000
   assert (select buoc_id from public.ban_ghi where id = pg_temp.v('the_hcm')) = pg_temp.b(pg_temp.v('pl_q2'), 'b2'), 'HCM → Q2: b2 Q2';
 
   -- thẻ đã chốt: cùng mã thì sang, giữ ngày chốt; pipeline đích thiếu bước kết thúc cùng mã → chặn
-  -- 369 (N2, PM chốt): GIỮ quy tắc 048 — thẻ đã kết thúc phải mở lại mới sửa, kể cả đổi khu vực, tới khi pkmax-bit nêu nhu cầu khác.
-  -- 369: trên tổ hợp, B7 của main (048) cấm sua_ban_ghi với thẻ đã kết thúc → kiểm B7 chặn, rồi đổi khu vực bằng UPDATE trực tiếp (chủ CSDL) để vẫn kiểm trigger pipeline của #22
-  begin
-    perform public.sua_ban_ghi(pg_temp.v('the_dong'), jsonb_build_object('khu_vuc_id', hcm));
-    assert false, 'B7: sua_ban_ghi phải chặn thẻ đã kết thúc';
-  exception when assert_failure then raise; when others then
-    assert sqlerrm like 'Thẻ đã kết thúc%', 'B7 báo sai: ' || sqlerrm;
-  end;
-  reset role;
-  update public.ban_ghi set khu_vuc_id = hcm where id = pg_temp.v('the_dong');
-  perform set_config('role', 'authenticated', true);
+  perform public.sua_ban_ghi(pg_temp.v('the_dong'), jsonb_build_object('khu_vuc_id', hcm));
   select * into b from public.ban_ghi where id = pg_temp.v('the_dong');
   assert b.buoc_id = pg_temp.b(pg_temp.v('pl_md'), 'b8') and b.ket_thuc_luc = v_kt, 'thẻ đã chốt sang b8 mặc định, giữ ngày chốt';
   insert into t values ('the_xong', public.tao_ban_ghi(c, pg_temp.v('crm'), jsonb_build_object('tieu_de', 'Xong ở Q2', 'khu_vuc_id', q2)));
   perform public.chuyen_buoc(pg_temp.v('the_xong'), pg_temp.b(pg_temp.v('pl_q2'), 'xong_q2'));
   begin
-    reset role;   -- 369: như trên (B7 chặn sua_ban_ghi); UPDATE trực tiếp để kiểm trigger của #22
-    update public.ban_ghi set khu_vuc_id = hcm where id = pg_temp.v('the_xong');
+    perform public.sua_ban_ghi(pg_temp.v('the_xong'), jsonb_build_object('khu_vuc_id', hcm));
     assert false, 'phải chặn đổi khu vực thẻ đã đóng khi đích thiếu bước kết thúc cùng mã';
   exception when assert_failure then raise; when others then
     assert sqlerrm like '%xong_q2%', 'báo đúng mã thiếu: ' || sqlerrm;

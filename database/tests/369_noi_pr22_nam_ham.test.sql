@@ -2,7 +2,7 @@
 begin;
 do $$ declare r record; v text; begin
   -- mỗi tên hàm đúng một bản trong pg_proc
-  for r in select n, count(p.oid) as so from unnest(array['ds_ban_ghi', 'chuyen_lead_noi_bo', 'chuyen_buoc', 'luong_den', 'tao_the_khach', 'gop_doi_tac', 'duoc_vao_kenh', 'sua_ban_ghi']) n
+  for r in select n, count(p.oid) as so from unnest(array['ds_ban_ghi', 'chuyen_lead_noi_bo', 'chuyen_buoc', 'luong_den', 'tao_the_khach', 'gop_doi_tac', 'duoc_vao_kenh', 'sua_ban_ghi', 'luu_dong_ban_ghi', 'nhac_viec_phat_sinh']) n
            left join pg_proc p on p.proname = n and p.pronamespace = 'public'::regnamespace group by n loop
     assert r.so = 1, format('hàm %s phải còn đúng 1 bản, đang có %s', r.n, r.so);
   end loop;
