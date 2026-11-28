@@ -103,6 +103,9 @@ export default function App() {
             <Route path="/modules/:ma/customers" element={<KhachHang />} />
             <Route path="/modules/:ma/customers/:id" element={<ChiTietKhach />} />
             <Route path="/modules/:ma/watch" element={<ModuleTheoDoi />} />
+            {/* 265: Quản lý phát sinh về phân hệ Dự án (mọi module trong chuỗi); đường CRM cũ chuyển sang, đường theo module giữ cho link cũ */}
+            <Route path="/du-an/phat-sinh" element={<QuanLyPhatSinh che="du_an" />} />
+            <Route path="/modules/crm/phat-sinh" element={<Navigate to="/du-an/phat-sinh" replace />} />
             <Route path="/modules/:ma/phat-sinh" element={<QuanLyPhatSinh />} />
             <Route path="/modules/:ma/giao-viec" element={<QuanLyPhatSinh che="viec" />} />
             <Route path="/modules/crm/lich-hen" element={<LichHen />} />

@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router-dom';
 import {
-  AlarmClock, ArrowLeftRight, BarChart3, Boxes, CalendarCheck, CalendarDays, CalendarOff, ClipboardList, Contact, Factory, FileText, Handshake, History,
+  AlarmClock, ArrowLeftRight, BarChart3, Boxes, Briefcase, CalendarCheck, CalendarDays, CalendarOff, ClipboardList, Contact, Factory, FileText, Handshake, History,
   Landmark, LayoutDashboard, ClipboardCheck, LogIn, Megaphone, Network, Package, Receipt, Settings, Share2, ShieldCheck, ShoppingCart, Store,
   Trophy, Truck, UserPlus, Users, Wallet, Workflow,
 } from 'lucide-react';
@@ -71,6 +71,27 @@ export function cheHienTai(ma, search) {
 
 const thuoc = (path, ph) => ph.duong.some((p) => path === p || path.startsWith(`${p}/`));
 
+/** 265 (docs/19): phân hệ Dự án — "ứng dụng" tổng ERP: điều hành chuỗi deal → Sản xuất → Lắp đặt. Dự án = deal gốc + thẻ liên kết, không bảng riêng.
+ *  Hiện khi công ty có ≥ 1 module ERP mình xem được; mục vào module mở phân hệ của module đó (xưởng là công ty khác chỉ thấy Sản xuất). */
+export const MODULE_DU_AN = ['crm', 'san_xuat', 'ldvc'];
+const duong = (ma, sau = '') => `/modules/${ma}${sau}`;
+function duAn(dsModule) {
+  const co = (ma) => dsModule.find((m) => m.ma === ma);
+  if (!MODULE_DU_AN.some(co)) return [];
+  return [{
+    ma: 'du_an', ten: 'Dự án', icon: Briefcase, mau: 'tim', vao: '/du-an/phat-sinh', duong: ['/du-an'],
+    nhom: [
+      { ten: 'Dự án', muc: [{ to: '/du-an/phat-sinh', nhan: 'Quản lý phát sinh', icon: ClipboardList, chinh: true, nhanNgan: 'Phát sinh' }] },
+      ...(co('crm') ? [{ ten: 'CRM', muc: [{ to: duong('crm'), nhan: co('crm').ten, icon: Handshake, chinh: true, nhanNgan: 'CRM' }] }] : []),
+      ...(co('san_xuat') ? [{ ten: 'Sản xuất', muc: [{ to: duong('san_xuat'), nhan: co('san_xuat').ten, icon: Factory, chinh: true, nhanNgan: 'Sản xuất' },
+        { to: duong('san_xuat', '/settings'), nhan: 'Cài đặt Sản xuất', icon: Settings }] }] : []),
+      ...(co('ldvc') ? [{ ten: 'Lắp đặt – Vận chuyển', muc: [{ to: duong('ldvc'), nhan: co('ldvc').ten, icon: Truck },
+        { to: duong('ldvc', '/lich-lap'), nhan: 'Lịch lắp tuần', icon: CalendarDays }] }] : []),
+      { ten: 'Sắp có', muc: [{ nhan: 'Kế toán', icon: Landmark, sapCo: true }] },   // Thu mua – Kho là phân hệ riêng (264)
+    ],
+  }];
+}
+
 /** Danh sách phân hệ mình dùng được + phân hệ đang mở (theo URL; null = App Hub). */
 export function usePhanHe() {
   const { toi, congTyChon, congTyChung, coQuyen } = useAuth();
@@ -91,6 +112,7 @@ export function usePhanHe() {
   const loc = (ph) => ({ ...ph, nhom: ph.nhom.map((n) => ({ ...n, muc: n.muc.filter((m) => !m.quyen || coQuyen(m.quyen)) })).filter((n) => n.muc.length) });
   const ds = [
     loc(NHAN_SU),
+    ...duAn(dsModule),
     ...dsModule.map((m) => ({
       ma: `m:${m.ma}`, maModule: m.ma, ten: m.ten, icon: ICON_MODULE[m.ma] || Boxes, mau: m.mau,
       vao: `/modules/${m.ma}`, duong: [`/modules/${m.ma}`],
@@ -102,8 +124,7 @@ export function usePhanHe() {
           { to: `/modules/${m.ma}`, nhan: m.ten, icon: ICON_MODULE[m.ma] || Boxes, end: true, chinh: true },
           ...(m.ma === 'crm' ? [{ to: `/modules/${m.ma}/customers`, nhan: 'Khách hàng', icon: Contact },
             { to: '/modules/crm/giao-viec', nhan: 'Giao việc', icon: ClipboardCheck },   // 255
-            { to: '/modules/crm/lich-hen', nhan: 'Sự kiện', icon: CalendarDays },   // 256: như QLCV1 Sự kiện + Lịch lắp đặt
-            { to: '/modules/crm/phat-sinh', nhan: 'Quản lý phát sinh', icon: ClipboardList }] : []),   // 248
+            { to: '/modules/crm/lich-hen', nhan: 'Sự kiện', icon: CalendarDays }] : []),   // 256: như QLCV1 Sự kiện + Lịch lắp đặt; Quản lý phát sinh → phân hệ Dự án (265)
           ...(m.ma === 'ke_hoach' ? [{ to: '/modules/ke_hoach/tuan', nhan: 'Bảng tuần', icon: CalendarCheck }] : []),   // như QLCV1 Sheet tuần
           ...(m.ma === 'ldvc' ? [{ to: '/modules/ldvc/lich-lap', nhan: 'Lịch lắp tuần', icon: CalendarDays }] : []),   // 262
         ] },

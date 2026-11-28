@@ -78,10 +78,11 @@ router.get('/viec-cua-toi', async (req, res) => {
 });
 
 // 248: trang Quản lý phát sinh — mọi việc phát sinh trên các thẻ của module ở công ty; nhắc người nhận một việc
+// 265: không module_id = phân hệ Dự án — mọi module + thẻ liên kết ở công ty khác (quyền từng thẻ do hàm SQL quyết)
 router.get('/phat-sinh', async (req, res) => {
-  const p = Cap.safeParse(req.query);
+  const p = z.object({ cong_ty_id: Uuid, module_id: Uuid.optional() }).safeParse(req.query);
   if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty / module' });
-  const { data, error } = await req.db.rpc('ds_phat_sinh', { p_cong_ty: p.data.cong_ty_id, p_module: p.data.module_id });
+  const { data, error } = await req.db.rpc('ds_phat_sinh', { p_cong_ty: p.data.cong_ty_id, p_module: p.data.module_id ?? null });
   if (error) return traLoi(res, error);
   res.json(data);
 });

@@ -5,6 +5,8 @@
  * Tạo phát sinh: chọn thẻ rồi dùng hộp Phân công phát sinh của thẻ (KhoiPhanCong). Quyền do hàm SQL quyết (duoc_doi / duoc_sua).
  * 255: che="viec" = trang Giao việc (QLCV1 Công việc CRM / Giao việc CRM): mọi việc của các thẻ (ds_viec_nhom), lọc giai đoạn,
  *   nút Giao việc (chọn thẻ → tên, người làm, hạn). Cả hai chế độ có thêm kiểu xem Theo người.
+ * 265 (docs/19): che="du_an" = phân hệ Dự án, không :ma — phát sinh của MỌI module trong chuỗi deal → Sản xuất → Lắp đặt, kể cả thẻ ở
+ *   công ty xưởng mình xem được (ds_phat_sinh không module). Thẻ ghi thêm module, công ty, deal gốc; lọc Module; tạo: chọn module rồi thẻ.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -16,6 +18,7 @@ import { useAuth } from '../lib/auth';
 import { chuCaiDau, homNay, ngayVN } from '../lib/dinhDang';
 import { ymd } from '../lib/lich';
 import { useModules } from '../lib/module';
+import { MODULE_DU_AN } from '../lib/phanHe';
 import { BaoLoi, ChuCai, DauTrang, HopThoai, Nhan, TheSo } from '../components/HuyHieu';
 import HopLoc from '../components/HopLoc';
 import LichThang from '../components/module/LichThang';
@@ -35,6 +38,8 @@ const CHE = {
     trong: 'Chưa có việc phát sinh nào. Bấm "Tạo phát sinh", hoặc gõ /task trong bình luận của thẻ.' },
   viec: { ten: 'Giao việc', api: '/theo-doi-module/viec-nhom', don: 'việc', tab: 'cong_viec', khoa: 'giao-viec', tao: 'Giao việc',
     trong: 'Chưa có việc nào trên các thẻ. Bấm "Giao việc" để chọn thẻ và giao việc.' },
+  du_an: { ten: 'Quản lý phát sinh', api: '/theo-doi-module/phat-sinh', don: 'việc phát sinh', tab: 'phat_sinh', khoa: 'du-an-phat-sinh', tao: 'Tạo phát sinh',
+    trong: 'Chưa có việc phát sinh nào trên thẻ CRM, Sản xuất, Lắp đặt của công ty. Bấm "Tạo phát sinh", hoặc gõ /task trong bình luận của thẻ.' },
 };
 const sau = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
 
@@ -74,16 +79,20 @@ export default function QuanLyPhatSinh({ che = 'phat_sinh' }) {
   const { ma } = useParams();
   const { congTy, coQuyen } = useAuth();
   const dsModule = useModules(congTy?.id);
-  const module = dsModule?.find((m) => m.ma === ma);
-  if (dsModule && !module) return <Navigate to="/dashboard" replace />;
-  if (!module) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
-  if (!coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem module {module.ten}.</BaoLoi></div>;
-  return <Trang key={`${congTy.id}-${che}`} ma={ma} module={module} congTy={congTy} cf={{ ...CHE[che], che }} />;
+  const duAn = che === 'du_an';
+  const module = duAn ? null : dsModule?.find((m) => m.ma === ma);
+  if (!dsModule) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
+  // 265: Dự án = các module ERP công ty có và mình xem được (tạo phát sinh chọn trong số này)
+  const dsErp = dsModule.filter((m) => MODULE_DU_AN.includes(m.ma) && coQuyen(`${m.ma}.xem`));
+  if (duAn ? !dsErp.length : !module) return <Navigate to="/dashboard" replace />;
+  if (!duAn && !coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem module {module.ten}.</BaoLoi></div>;
+  return <Trang key={`${congTy.id}-${che}`} ma={ma} module={module} dsModule={dsErp} congTy={congTy} cf={{ ...CHE[che], che }} />;
 }
 
-const LOC_TRONG = { phi: '', loai: '', nguon: '', khoi: '', nguoi: '', tao: '', trang: '', uu_tien: '', gd: '', xong: false };
+const LOC_TRONG = { phi: '', loai: '', nguon: '', khoi: '', module: '', nguoi: '', tao: '', trang: '', uu_tien: '', gd: '', xong: false };
 
-function Trang({ ma, module, congTy, cf }) {
+function Trang({ ma, module, dsModule, congTy, cf }) {
+  const duAn = cf.che === 'du_an';
   const { toi } = useAuth();
   const toiId = toi?.nhan_vien?.id;
   const [thamUrl] = useSearchParams();
@@ -106,8 +115,8 @@ function Trang({ ma, module, congTy, cf }) {
   const datXem = (k) => { setXem(k); try { localStorage.setItem(`${cf.khoa}.xem`, k); } catch { /* riêng tư */ } };
   const datLoc = (x) => setLoc((l) => ({ ...l, ...x }));
 
-  const tai = useCallback(() => api.get(cf.api, { params: { cong_ty_id: congTy.id, module_id: module.id } })
-    .then((r) => { setDs(r.data); setLoi(''); }).catch((e) => { setDs((x) => x || []); setLoi(loiCua(e)); }), [cf.api, congTy.id, module.id]);
+  const tai = useCallback(() => api.get(cf.api, { params: { cong_ty_id: congTy.id, ...(module && { module_id: module.id }) } })
+    .then((r) => { setDs(r.data); setLoi(''); }).catch((e) => { setDs((x) => x || []); setLoi(loiCua(e)); }), [cf.api, congTy.id, module?.id]);
   useEffect(() => { tai(); }, [tai]);
   useEffect(() => { api.get('/ban-ghi/nguoi', { params: { cong_ty_id: congTy.id } }).then((r) => setNguoiDs(r.data)).catch(() => {}); }, [congTy.id]);
 
@@ -125,10 +134,11 @@ function Trang({ ma, module, congTy, cf }) {
     const r = await api.post(`/theo-doi-module/phat-sinh/${v.id}/nhac`);
     if (!r.data.da_gui) throw new Error('Không gửi thêm: người nhận đã được nhắc trong 10 phút qua, hoặc bạn là người nhận duy nhất.');
   }, `Đã nhắc người nhận "${v.tieu_de}".`);
-  const ht = { ma, dang, doiTrang, nhac, moDoiHan: setDoiHan, tab: cf.tab };
+  const ht = { ma, dang, doiTrang, nhac, moDoiHan: setDoiHan, tab: cf.tab, duAn, congTyId: congTy.id };
 
   // danh sách cho bộ lọc (lấy từ chính dữ liệu đang có)
   const tat = ds || [];
+  const dsMod = useMemo(() => [...new Map(tat.filter((v) => v.module_ma).map((v) => [v.module_ma, v.module_ten])).entries()], [tat]);   // 265
   const dsLoai = useMemo(() => [...new Map(tat.filter((v) => v.ps_loai_id).map((v) => [v.ps_loai_id, v.ps_loai])).entries()], [tat]);
   const dsNguoi = useMemo(() => [...new Map(tat.flatMap((v) => [[v.nguoi_lam_id, v.nguoi_lam], ...v.nguoi_cung.map((n) => [n.id, n.ho_ten])]).filter(([k]) => k)).entries()]
     .sort((a, b) => a[1].localeCompare(b[1], 'vi')), [tat]);
@@ -138,9 +148,10 @@ function Trang({ ma, module, congTy, cf }) {
   const laCuaToi = (v) => v.nguoi_lam_id === toiId || v.nguoi_cung.some((n) => n.id === toiId);
   const loc_ = tat.filter((v) => (!cuaToi || laCuaToi(v)) && (!loc.phi || (loc.phi === 'co') === !!v.co_phi)
     && (!loc.loai || v.ps_loai_id === loc.loai) && (!loc.nguon || v.ps_nguon === loc.nguon) && (!loc.khoi || v.ps_khoi === loc.khoi)
+    && (!loc.module || v.module_ma === loc.module)
     && (!loc.nguoi || v.nguoi_lam_id === loc.nguoi || v.nguoi_cung.some((n) => n.id === loc.nguoi)) && (!loc.tao || v.tao_boi_id === loc.tao)
     && (!loc.trang || trangThai(v) === loc.trang) && (!loc.uu_tien || v.uu_tien === loc.uu_tien) && (!loc.gd || v.giai_doan_viec === loc.gd)
-    && (!q || [v.tieu_de, v.the, `#${v.so}`, v.nguoi_lam, v.ps_loai, v.giai_doan_viec].some((s) => s?.toLowerCase().includes(q))));
+    && (!q || [v.tieu_de, v.the, `#${v.so}`, v.nguoi_lam, v.ps_loai, v.giai_doan_viec, v.module_ten, v.cong_ty, v.goc_the].some((s) => s?.toLowerCase().includes(q))));
   const hienXong = xem !== 'han' || loc.xong || loc.trang === 'xong';   // chỉ kiểu Hạn bỏ việc đã xong (như QLCV1 Deadline)
   const dsHien = hienXong ? loc_ : loc_.filter((v) => !v.xong);
   const soThe = new Set(dsHien.map((v) => v.ban_ghi_id)).size;
@@ -151,6 +162,7 @@ function Trang({ ma, module, congTy, cf }) {
     loc.loai && { khoa: 'loai', nhan: `Loại: ${ten(dsLoai, loc.loai)}`, bo: () => datLoc({ loai: '' }) },
     loc.nguon && { khoa: 'nguon', nhan: loc.nguon === 'khach' ? 'Từ khách' : 'Lỗi nhân viên', bo: () => datLoc({ nguon: '' }) },
     loc.khoi && { khoa: 'khoi', nhan: `Khối: ${KHOI[loc.khoi]}`, bo: () => datLoc({ khoi: '' }) },
+    loc.module && { khoa: 'module', nhan: `Module: ${ten(dsMod, loc.module)}`, bo: () => datLoc({ module: '' }) },
     loc.nguoi && { khoa: 'nguoi', nhan: `Nhận: ${ten(dsNguoi, loc.nguoi)}`, bo: () => datLoc({ nguoi: '' }) },
     loc.tao && { khoa: 'tao', nhan: `Tạo bởi: ${ten(dsTao, loc.tao)}`, bo: () => datLoc({ tao: '' }) },
     loc.trang && { khoa: 'trang', nhan: TRANG[loc.trang][0], bo: () => datLoc({ trang: '' }) },
@@ -166,10 +178,10 @@ function Trang({ ma, module, congTy, cf }) {
   const chuaXong = tat.filter((v) => !v.xong);
   return (
     <div className="p-4 md:p-8">
-      <DauTrang duong={[module.ten, cf.ten]} tieuDe={cf.ten}
-        phu={<span className="so text-[13px] text-slate-500">{dsHien.length} {cf.don} · {soThe} thẻ</span>}>
+      <DauTrang duong={[module ? module.ten : 'Dự án', cf.ten]} tieuDe={cf.ten}
+        phu={<span className="so text-[13px] text-slate-500">{dsHien.length} {cf.don} · {soThe} thẻ{duAn && ` · ${dsMod.map(([, t]) => t).join(', ') || 'CRM, Sản xuất, Lắp đặt'}`}</span>}>
         <button onClick={() => tai()} className="nut nut-phu" aria-label="Làm mới"><RefreshCw className="size-4" aria-hidden /><span className="max-sm:sr-only">Làm mới</span></button>
-        <button onClick={() => setTao('chon')} className="nut nut-chinh"><Plus className="size-4" aria-hidden />{cf.tao}</button>
+        <button onClick={() => setTao('chon')} className="nut nut-chinh" data-huong-dan="tao-phat-sinh-du-an"><Plus className="size-4" aria-hidden />{cf.tao}</button>
       </DauTrang>
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -190,10 +202,11 @@ function Trang({ ma, module, congTy, cf }) {
               className={clsx('rounded-lg px-3 py-1.5 text-[13px] font-semibold transition', cuaToi === k ? 'bg-white text-accent-700 shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
               {t}{k && toiId && <span className="so ml-1 text-[11.5px] font-normal text-slate-500">{tat.filter((v) => !v.xong && laCuaToi(v)).length}</span>}</button>))}
         </div>
-        <HopLoc khoa={`${cf.khoa}.${ma}`} chip={chip} onXoa={() => setLoc(LOC_TRONG)}>
+        <HopLoc khoa={`${cf.khoa}.${ma || 'du-an'}`} chip={chip} onXoa={() => setLoc(LOC_TRONG)}>
           <div className="space-y-2.5">
             <div className="grid grid-cols-2 gap-2">
-              {cf.che === 'phat_sinh' ? <>
+              {duAn && <div className="col-span-2">{chon('Module', 'module', dsMod)}</div>}
+              {cf.che !== 'viec' ? <>
                 {chon('Phí', 'phi', [['co', 'Chỉ có phí'], ['khong', 'Chỉ không phí']])}
                 {chon('Loại phát sinh', 'loai', dsLoai)}
                 {chon('Nguồn', 'nguon', [['khach', 'Phát sinh từ khách'], ['loi_nv', 'Lỗi từ nhân viên']])}
@@ -224,8 +237,8 @@ function Trang({ ma, module, congTy, cf }) {
             : xem === 'trang_thai' ? <XemTrangThai ds={dsHien} ht={ht} />
               : xem === 'nguoi' ? <XemTheoNguoi ds={dsHien} ht={ht} />
               : xem === 'the' ? <XemTheoThe ds={dsHien} ht={ht} />
-                : <LichThang ds={dsHien.map((v) => ({ id: v.id, tieu_de: v.tieu_de, han_chot: v.han, so: v.so, ban_ghi_id: v.ban_ghi_id }))} tenBuoc={{}}
-                    donVi="việc" goiY=" — xem ở kiểu Hạn" onMo={(v) => di(`/modules/${ma}?record=${v.ban_ghi_id}&tab_the=${cf.tab}`)} />}
+                : <LichThang ds={dsHien.map((v) => ({ id: v.id, tieu_de: v.tieu_de, han_chot: v.han, so: v.so, ban_ghi_id: v.ban_ghi_id, module_ma: v.module_ma }))} tenBuoc={{}}
+                    donVi="việc" goiY=" — xem ở kiểu Hạn" onMo={(v) => di(`/modules/${v.module_ma || ma}?record=${v.ban_ghi_id}&tab_the=${cf.tab}`)} />}
       {ds && ds.length >= 1000 && <p className="mt-3 text-[12px] text-slate-500">Chỉ hiện 1000 việc (chưa xong trước, gần hạn trước).</p>}
 
       {hoiXong && (
@@ -242,13 +255,15 @@ function Trang({ ma, module, congTy, cf }) {
           <p className="text-[13px] text-slate-600">{(() => { const h = tha.cot.tha(); return h ? <>Hạn mới: <b className="so">{ngayVN(h)}{tha.v.han_gio && ` ${tha.v.han_gio}`}</b> (cột {tha.cot.ten}).</> : 'Bỏ hạn của việc này.'; })()}</p>
         </HopThoai>)}
       {doiHan && <HopDoiHan v={doiHan} dong={() => setDoiHan(null)} luu={(h, g) => { setDoiHan(null); datHan(doiHan, h, g); }} />}
-      {tao === 'chon' && <HopChonThe ma={ma} congTyId={congTy.id} tieuDe={cf.tao} dong={() => setTao(null)} chon={(the) => setTao({ the })}
-        moTa={cf.che === 'viec' ? 'Chọn thẻ (lead / deal / khách) cần giao việc — bước sau điền tên việc, người làm, hạn.' : undefined} />}
+      {tao === 'chon' && <HopChonThe ma={ma} dsModule={duAn ? dsModule : null} congTyId={congTy.id} tieuDe={cf.tao} dong={() => setTao(null)}
+        chon={(the, m) => setTao({ the, module: m })}
+        moTa={cf.che === 'viec' ? 'Chọn thẻ (lead / deal / khách) cần giao việc — bước sau điền tên việc, người làm, hạn.'
+          : duAn ? 'Chọn module rồi thẻ của công ty đang chọn — bước sau điền nội dung, khối, người nhận, hạn.' : undefined} />}
       {tao?.the && cf.che === 'viec' && (
         <HopGiaoViec the={tao.the} nguoiDs={nguoiDs} dong={() => setTao(null)}
           xong={async (ten) => { setTao(null); setTb(`Đã giao "${ten}" trên thẻ #${tao.the.so}.`); await tai(); }} />)}
-      {tao?.the && cf.che === 'phat_sinh' && (
-        <HopPhanCong the={{ ...tao.the, cong_ty_id: congTy.id }} module={module} nguoiDs={nguoiDs} dong={() => setTao(null)}
+      {tao?.the && cf.che !== 'viec' && (
+        <HopPhanCong the={{ ...tao.the, cong_ty_id: congTy.id }} module={tao.module || module} nguoiDs={nguoiDs} dong={() => setTao(null)}
           daLuu={async () => { setTao(null); setTb(`Đã tạo phát sinh trên thẻ #${tao.the.so}.`); await tai(); }} taiLai={() => {}} />)}
     </div>
   );
@@ -278,11 +293,14 @@ function TheViec({ v, ht, keo }) {
         <NutTrang v={v} ht={ht} />
         <div className="min-w-0 flex-1">
           <p className={clsx('line-clamp-2 text-[13.5px] font-semibold text-slate-900', v.xong && 'line-through decoration-slate-400')}>{v.tieu_de}</p>
-          <Link to={`/modules/${ht.ma}?record=${v.ban_ghi_id}&tab_the=${v.ps_nguon ? 'phat_sinh' : ht.tab}`} className="so block truncate text-[12px] text-slate-500 hover:text-accent-700 hover:underline">
-            #{v.so} · {v.the}{v.buoc && ` · ${v.buoc}`}</Link>
+          <Link to={`/modules/${v.module_ma || ht.ma}?record=${v.ban_ghi_id}&tab_the=${v.ps_nguon ? 'phat_sinh' : ht.tab}`} className="so block truncate text-[12px] text-slate-500 hover:text-accent-700 hover:underline">
+            #{v.so} · {v.the}{v.buoc && ` · ${v.buoc}`}{ht.duAn && v.cong_ty_id !== ht.congTyId && ` · ${v.cong_ty}`}</Link>
+          {/* 265: thẻ liên kết (xưởng, đội lắp) — deal gốc ở công ty mình */}
+          {v.goc_the && <p className="so truncate text-[11px] text-slate-400">Deal #{v.goc_so} · {v.goc_the}</p>}
         </div>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-1">
+        {ht.duAn && v.module_ten && <span className="rounded-md bg-violet-50 px-1.5 py-0.5 text-[11px] font-semibold text-violet-700">{v.module_ten}</span>}
         {v.ps_loai && <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">{v.ps_loai}</span>}
         {v.ps_loai_id && <span className={clsx('rounded-md px-1.5 py-0.5 text-[11px] font-semibold', v.co_phi ? 'bg-amber-50 text-amber-800' : 'bg-slate-50 text-slate-500')}>{v.co_phi ? 'Có phí' : 'Không phí'}</span>}
         {v.ps_khoi && <span className="rounded-md bg-accent-50 px-1.5 py-0.5 text-[11px] font-semibold text-accent-700">{KHOI[v.ps_khoi]}</span>}
@@ -386,7 +404,9 @@ function XemTheoThe({ ds, ht }) {
             <button type="button" onClick={() => setDong((x) => ({ ...x, [d.ban_ghi_id]: mo }))} aria-expanded={mo}
               className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 bg-slate-50/70 px-4 py-3 text-left">
               <ChevronDown className={clsx('size-4 shrink-0 text-slate-400 transition', !mo && '-rotate-90')} aria-hidden />
-              <span className="min-w-0 flex-1 truncate text-[14px] font-semibold"><span className="so text-slate-500">#{d.so}</span> {d.the}</span>
+              <span className="min-w-0 flex-1 truncate text-[14px] font-semibold"><span className="so text-slate-500">#{d.so}</span> {d.the}
+                {ht.duAn && d.cong_ty_id !== ht.congTyId && <span className="font-normal text-slate-500"> · {d.cong_ty}</span>}</span>
+              {ht.duAn && d.module_ten && <Nhan mau="lam">{d.module_ten}</Nhan>}
               {d.buoc && <Nhan>{d.buoc}</Nhan>}
               <span className="so flex gap-2 text-[12px] text-slate-500">
                 <span>Chờ {dem((v) => trangThai(v) === 'cho')}</span><span>Đang {dem((v) => trangThai(v) === 'dang')}</span><span>Xong {dem((v) => v.xong)}</span>
@@ -426,27 +446,34 @@ function HopDoiHan({ v, dong, luu }) {
   );
 }
 
-/** Tạo phát sinh: chọn thẻ (tìm theo tên, SĐT, #số) — rồi mở hộp Phân công phát sinh của thẻ. */
-export function HopChonThe({ ma, congTyId, dong, chon, tieuDe = 'Tạo phát sinh', moTa = 'Chọn thẻ (deal / khách) cần phát sinh — bước sau điền nội dung, khối, người nhận, hạn.' }) {
+/** Tạo phát sinh: chọn thẻ (tìm theo tên, SĐT, #số) — rồi mở hộp Phân công phát sinh của thẻ. 265: dsModule = chọn module trước (phân hệ Dự án). */
+export function HopChonThe({ ma, dsModule, congTyId, dong, chon, tieuDe = 'Tạo phát sinh', moTa = 'Chọn thẻ (deal / khách) cần phát sinh — bước sau điền nội dung, khối, người nhận, hạn.' }) {
   const [q, setQ] = useState('');
   const [ds, setDs] = useState(null);
   const [loi, setLoi] = useState('');
+  const [mod, setMod] = useState(ma || dsModule?.[0]?.ma);
   useEffect(() => {
     if (!q.trim()) { setDs(null); return undefined; }
-    const t = setTimeout(() => api.get('/ban-ghi/tim', { params: { module: ma, q } })
+    const t = setTimeout(() => api.get('/ban-ghi/tim', { params: { module: mod, q } })
       .then((r) => { setDs(r.data.filter((b) => b.cong_ty_id === congTyId)); setLoi(''); }).catch((e) => setLoi(loiCua(e))), 250);
     return () => clearTimeout(t);
-  }, [q, ma, congTyId]);
+  }, [q, mod, congTyId]);
   return (
     <HopThoai tieuDe={tieuDe} moTa={moTa} dong={dong} rong="max-w-lg"
       chan={<button onClick={dong} className="nut nut-phu">Huỷ</button>}>
+      {dsModule && (
+        <div className="mb-3 inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="group" aria-label="Module">
+          {dsModule.map((m) => (
+            <button key={m.ma} type="button" aria-pressed={mod === m.ma} onClick={() => { setMod(m.ma); setDs(null); }}
+              className={clsx('shrink-0 rounded-lg px-3 py-1.5 text-[13px] font-semibold transition', mod === m.ma ? 'bg-white text-accent-700 shadow-sm' : 'text-slate-600 hover:text-slate-900')}>{m.ten}</button>))}
+        </div>)}
       <label className="relative block">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
         <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên khách, SĐT hoặc #số thẻ" aria-label="Tìm thẻ" className="o-nhap pl-9" /></label>
       <BaoLoi>{loi}</BaoLoi>
       <ul className="mt-3 max-h-80 divide-y divide-slate-100 overflow-y-auto">
         {ds?.map((b) => (
-          <li key={b.id}><button type="button" onClick={() => chon(b)} className="flex w-full items-center gap-2 rounded-lg px-2 py-2.5 text-left hover:bg-slate-50">
+          <li key={b.id}><button type="button" onClick={() => chon(b, dsModule?.find((m) => m.ma === mod))} className="flex w-full items-center gap-2 rounded-lg px-2 py-2.5 text-left hover:bg-slate-50">
             <span className="so text-[12px] text-slate-500">#{b.so}</span><span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold">{b.tieu_de}</span>
             {b.buoc && <Nhan>{b.buoc}</Nhan>}<ListChecks className="size-4 text-slate-300" aria-hidden /></button></li>))}
         {ds && !ds.length && <li className="py-6 text-center text-[13px] text-slate-500">Không tìm thấy thẻ nào ở công ty này.</li>}
