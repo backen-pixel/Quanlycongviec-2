@@ -42,7 +42,7 @@ Nối tiếp docs/09 (đề xuất ERP) và docs/10 (khung module) — không l�
 
 ## 4. Lộ trình — bốn đợt, đợt nào xong cũng dùng được ngay
 
-Đi đúng chiều dòng việc: deal chốt → xưởng làm → giao lắp → mua vật tư → tính lãi lỗ. Mỗi đợt chia phiên theo §5.
+Đi đúng chiều dòng việc: deal chốt → xưởng làm → giao lắp → mua vật tư → tính lãi lỗ. Mỗi đợt chia phiên theo §6 và phải đạt bốn tiêu chí §5.
 
 ### Đợt 1 — Sản xuất chạy được từ deal chốt (≈ 1 tuần)
 
@@ -96,7 +96,58 @@ Hoá đơn điện tử (MISA meInvoice): để sau, cần anh quyết (Q-E3).
 - **AI**: mỗi đợt xong thì thêm công cụ đọc (thẻ SX trễ, lịch lắp tuần, tồn kho, lãi đơn) như docs/09 §4.
 - **Không làm**: sổ cái pháp lý, BOM / định mức, QR, giờ công (chờ Q4 docs/09), job tự dồn lịch.
 
-## 5. Chia phiên
+## 5. Bốn tiêu chí bắt buộc — phân quyền · AI · MCP · hướng dẫn
+
+Một việc (1.1, 2.3…) **chưa xong** khi còn thiếu một trong bốn tiêu chí dưới đây. Mỗi tiêu chí dựa vào thứ đã có, không dựng hệ mới.
+
+### 5.1 Phân quyền
+
+Nền đã có: mỗi module có 7 quyền `<module>.xem / xem_nhay_cam / tao / sua / chuyen_buoc / chot / huy`, mỗi quyền có phạm vi
+(của mình → phòng ban → khu vực → công ty…, 008/015); quyền riêng từng người (022); ma trận quyền (MaTranQuyen).
+
+| Yêu cầu | Cách làm |
+|---|---|
+| **Mọi kiểm quyền nằm ở hàm SQL** (`co_quyen_ban_ghi`, `pham_vi_ban_ghi`), không ở Node, không theo tên vai trò | Bài học QLCV1: backend chạy service_role, RLS `USING (true)`, chặn công ty trong code → từng lộ dữ liệu chéo công ty |
+| **Xưởng, đội lắp không thấy giá** | Dòng hàng chụp sang thẻ SX / LĐVC **không có cột giá**; giá trị đơn chỉ đọc qua `xem_nhay_cam` của CRM, có nhật ký XEM |
+| **Xem chéo khâu chỉ tóm tắt** | Thẻ SX thấy deal nguồn qua `ban_ghi_lien_ket.nguon_duoc_xem` (023): tên khách, địa chỉ lắp, ngày lắp — không tiền, không SĐT nếu không có quyền khách |
+| **Quyền mới cho phần không phải thẻ** | `kho.xem`, `kho.nhap_xuat`, `kho.kiem_ke` · `thu_mua.xem`, `thu_mua.tao`, `thu_mua.duyet` · `ke_toan.xem`, `ke_toan.ghi_chi`, `ke_toan.xuat` — cùng khung phạm vi, hiện trong ma trận quyền |
+| **Ghi đè cổng giao hàng, huỷ đơn mua, điều chỉnh kho** | Cần quyền riêng (`ldvc.chot`, `thu_mua.duyet`, `kho.kiem_ke`) + lý do + nhật ký; không ai tự ghi đè cho mình mà không để lại dấu |
+| **Vai trò mẫu** | Quản đốc xưởng, Thợ, Điều phối VC, Đội lắp, Mua hàng, Thủ kho, Kế toán, Giám đốc — thêm vào bảng vai trò mẫu (`vai_tro` / `vai_tro_quyen`, 004): HST mới tự chép, HST đang có thêm bằng migration; quản trị chỉnh tiếp ở trang Phân quyền |
+| **Test quyền trong mỗi migration** | Mỗi hàm mới có test: thiếu quyền → lỗi 42501; công ty khác → không thấy; thiếu `xem_nhay_cam` → không có cột tiền |
+
+### 5.2 AI (Trợ lý trong QLCV2) và 5.3 MCP (hỏi QLCV2 từ Claude)
+
+Nền đã có: **một bộ công cụ** `backend/src/ai/congCu.js` dùng chung cho Trợ lý AI (`routes/ai.js`) và cổng MCP (`backend/src/mcp/congMcp.js`, đăng nhập OAuth
+bằng tài khoản thật). Công cụ chạy **bằng token người hỏi** nên quyền ở 5.1 tự áp — thêm một công cụ là có ở cả hai nơi.
+`viec_dang_mo` đọc được **mọi thẻ** qua `chi_tiet_ban_ghi()` → thẻ SX / LĐVC hỏi được ngay ("thẻ này kẹt ở đâu") khi đợt 1 xong.
+
+| Đợt | Công cụ đọc thêm (AI + MCP) | Câu hỏi mẫu đưa vào bộ kiểm |
+|---|---|---|
+| 1 | `the_san_xuat` (tra theo khách / mã / deal: giai đoạn, hạn, % tiến độ, việc đang chặn) · `xuong_tre_han` (thẻ SX trễ / sắp trễ theo xưởng, phân loại) | "Đơn tủ bếp chị Lan tới đâu rồi?", "Xưởng tuần này trễ mấy đơn?" |
+| 2 | `lich_lap` (giao / lắp theo ngày, tuần, đội) | "Thứ năm đội A lắp những đâu?" |
+| 3 | `ton_kho` (tồn theo hàng, kho) · `vat_tu_cho` (yêu cầu mua chưa về, theo thẻ SX / NCC) | "Còn bao nhiêu tấm MDF chống ẩm?", "Đơn nào đang chờ vật tư?" |
+| 4 | `cong_no`, `lai_don` — **chỉ khi anh duyệt Q-E5** | "Khách nào nợ quá 60 ngày?", "Đơn #183 lãi bao nhiêu?" |
+
+Giữ đúng nguyên tắc docs/07: chỉ đọc (công cụ ghi như chuyển giai đoạn SX đợi GĐ3 của docs/07, đi qua thẻ xác nhận); che SĐT / CCCD (`che()`);
+không trả tiền khi chưa có Q-E5. Mỗi đợt thêm vào bộ kiểm **câu bẫy quyền** (thợ hỏi giá đơn, công ty A hỏi đơn công ty B → từ chối)
+và **câu lệnh cài cắm** trong tiêu đề thẻ SX. MCP không có khoá "mọi công ty" — người hỏi chỉ thấy công ty mình thuộc.
+
+### 5.4 Hướng dẫn
+
+Nền đã có: kho `backend/src/ai/kien-thuc/huong-dan.json` (`man_hinh` + `viec`: việc → màn, menu, nút, các bước), công cụ `huong_dan` lọc theo quyền,
+nút "Dẫn tôi tới" chiếu sáng nút có `data-huong-dan`, và test `backend/tests/aiHuongDan.test.js` **đỏ** khi màn mới thiếu mô tả hoặc nút mất `data-huong-dan`.
+
+| Yêu cầu | Đợt 1 | Đợt 2 | Đợt 3 | Đợt 4 |
+|---|---|---|---|---|
+| Mục `viec` mới trong kho (AI tra + dẫn đường) | nhận lệnh SX, xác nhận tiếp nhận, đổi ngày lắp, đánh dấu việc xưởng | bàn giao sang lắp đặt, ghi đè cổng giao hàng, nghiệm thu, xem lịch lắp tuần | thêm NCC, yêu cầu vật tư, tạo đơn mua, nhận hàng, nhập / xuất kho, kiểm kê | xem công nợ, ghi khoản chi, xem lãi đơn, xuất Excel |
+| `data-huong-dan` trên nút chính | nút tiếp nhận, ô ngày lắp | nút bàn giao, nút ghi đè | nút tạo đơn mua, nhận hàng | nút xuất Excel |
+| Trạng thái trống có chỉ dẫn | Kanban SX trống: "Thẻ SX sinh khi deal tới cột …, cài ở Cài đặt" | Lịch lắp trống | Kho trống: "Nhập tồn đầu kỳ ở …" | Chưa có chi phí |
+| Hướng dẫn theo vai trò (1 trang / vai trò, `docs/huong-dan/`) | Quản đốc, Thợ | Điều phối VC, Đội lắp | Mua hàng, Thủ kho | Kế toán, Giám đốc |
+
+Hướng dẫn vai trò viết theo **việc hằng ngày** ("sáng mở … xem đơn mới, bấm Tiếp nhận…"), có ảnh chụp màn dev, và nạp các bước vào `huong-dan.json`
+để AI trả lời cùng một nội dung — một nguồn, không hai bản lệch nhau.
+
+## 6. Chia phiên
 
 Mỗi đợt làm trên nhánh phiên, dải số migration riêng để không đụng nhau:
 
@@ -107,9 +158,10 @@ Mỗi đợt làm trên nhánh phiên, dải số migration riêng để không 
 | 3 | 280–289 | 3.1 + 3.2 · 3.3 · 3.4 (cần 3.3 phần nhận hàng) |
 | 4 | 290–299 | 4.1 + 4.2 · 4.3 (cần đợt 2 + 3) · 4.4 + 4.5 |
 
-Mỗi phiên xong: test SQL + backend, thử trên trình duyệt dev, dọn dữ liệu thử, commit; push / production chờ anh duyệt.
+Mỗi phiên xong: test SQL + backend (gồm test quyền), test `aiHuongDan` xanh, công cụ AI mới có câu trong bộ kiểm,
+thử trên trình duyệt dev bằng **hai tài khoản** (có quyền / thiếu quyền), dọn dữ liệu thử, commit; push / production chờ anh duyệt.
 
-## 6. Cần anh quyết
+## 7. Cần anh quyết
 
 | # | Câu hỏi | Chặn việc gì | Mặc định nếu chưa trả lời |
 |---|---|---|---|
@@ -117,11 +169,13 @@ Mỗi phiên xong: test SQL + backend, thử trên trình duyệt dev, dọn d�
 | Q-E2 | Thợ / đội lắp dùng web trên điện thoại hay cần app riêng như sx-mobile, vc-mobile? | Sau đợt 2 | Web trên điện thoại |
 | Q-E3 | Có cần phát hành hoá đơn điện tử (MISA meInvoice) từ QLCV2 không? | Đợt 4 | Không — chỉ xuất tệp |
 | Q-E4 | Cần **duyệt chặng** SX và **đặt xưởng khác** (giao cho công ty xưởng khác trong hệ sinh thái) không? | Đợt 1 mở rộng | Để sau |
+| Q-E5 | AI / MCP có được đọc **số tiền** (công nợ, lãi đơn) cho người đã có quyền xem tiền không? Hiện mọi công cụ bỏ tiền | Công cụ đợt 4 | Không — AI chỉ dẫn tới trang Kế toán |
+| Q-E6 | 8 vai trò mẫu ở 5.1 có đúng cách phân việc ở xưởng / đội lắp thật không? | Đợt 1 trở đi | Dùng 8 vai trò đó, quản trị chỉnh |
 | Q2 (docs/09) | Phần mềm kế toán đang dùng (MISA / Fast / khác), nối bằng tệp hay API? | 4.5 | Xuất Excel |
 | Q3 (docs/09) | Giá vốn xuất kho: bình quân gia quyền hay nhập trước xuất trước? | 3.4, 4.3 | Bình quân gia quyền |
 | Q4 (docs/09) | Giờ công lấy từ đâu? | Ngoài phạm vi các đợt trên | Chưa làm |
 
-## 7. Một câu tóm
+## 8. Một câu tóm
 
 QLCV1 đã chứng minh nghiệp vụ (xưởng và lắp đặt dùng thật, thu mua và kho còn mỏng, kế toán mới có phần thu);
-QLCV2 làm lại bằng **chuỗi thẻ liên kết + cờ cột + sổ ghi thêm**, theo thứ tự SX → LĐVC → Thu mua – kho → Kế toán, khoảng 4–5 tuần.
+QLCV2 làm lại bằng **chuỗi thẻ liên kết + cờ cột + sổ ghi thêm**, mỗi việc đủ **phân quyền · AI · MCP · hướng dẫn**, theo thứ tự SX → LĐVC → Thu mua – kho → Kế toán, khoảng 4–5 tuần.
