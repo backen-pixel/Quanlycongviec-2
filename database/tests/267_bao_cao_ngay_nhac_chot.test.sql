@@ -79,7 +79,10 @@ do $$ declare n int; begin
 end $$;
 
 -- ── Chốt CRM cuối ngày: dời thao tác của công ty về hôm qua → N1 có 2 lead mới hôm qua ──
+-- 369 v2: 359 chặn sửa nhật ký; bài kiểm lùi ngày bằng lối ngoại lệ (chỉ quanh câu này, người chạy là chủ CSDL)
+select set_config('app.cho_sua_nhat_ky', '1', true);
 update public.nhat_ky set luc = luc - interval '1 day' where cong_ty_id = '10000000-0000-0000-0000-000000267a01';
+select set_config('app.cho_sua_nhat_ky', '', true);
 do $$ declare n int; c jsonb; begin
   n := public.bcn_chot_crm_cuoi_ngay();
   assert n = 2, format('chốt 2 phiếu (N1, N3) hôm qua, được %s', n);

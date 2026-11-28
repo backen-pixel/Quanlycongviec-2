@@ -53,7 +53,8 @@ create function pg_temp.yc(the text) returns jsonb language sql security definer
   from public.yeu_cau_vat_tu where ban_ghi_id = pg_temp.v(the) $$;
 grant execute on function pg_temp.yc(text) to authenticated;
 create function pg_temp.so_tb(nv text, mau text) returns int language sql security definer as $$
-  select count(*)::int from public.thong_bao where nhan_vien_id = pg_temp.v(nv) and noi_dung like mau $$;
+  -- 369 v2: 356 (PII-4) thay nội dung bằng mã thẻ "Có cập nhật mới ở [...]" cho người không xem được thẻ (vd vai Mua hàng) — đếm cả hai dạng
+  select count(*)::int from public.thong_bao where nhan_vien_id = pg_temp.v(nv) and (noi_dung like mau or noi_dung like 'Có cập nhật mới ở%') $$;
 grant execute on function pg_temp.so_tb(text, text) to authenticated;
 
 insert into t values ('ban', '10000000-0000-0000-0000-000000268c01'), ('xuong', '10000000-0000-0000-0000-000000268c02'),

@@ -73,8 +73,9 @@ reset role;
 
 -- người mới được báo (NV1 hai lần thêm mới, NV2 một lần); đổi vai không báo
 do $$ begin
-  assert (select count(*) from public.thong_bao where ban_ghi_id = pg_temp.v('c1') and nhan_vien_id = pg_temp.v('nv1') and noi_dung like '%thêm bạn vào%Giám sát%') = 2, 'NV1 được báo khi thêm';
-  assert (select count(*) from public.thong_bao where ban_ghi_id = pg_temp.v('c1') and nhan_vien_id = pg_temp.v('nv2') and noi_dung like '%thêm bạn vào%') = 1, 'đổi vai không báo lại';
+  -- 369 v2: 356 (PII-4) — người vừa được thêm chưa xem được thẻ lúc gửi nên nhận bản chỉ-mã "Có cập nhật mới ở [...]"; số thông báo không đổi (đếm cả hai dạng)
+  assert (select count(*) from public.thong_bao where ban_ghi_id = pg_temp.v('c1') and nhan_vien_id = pg_temp.v('nv1') and (noi_dung like '%thêm bạn vào%Giám sát%' or noi_dung like 'Có cập nhật mới ở%')) = 2, 'NV1 được báo khi thêm';
+  assert (select count(*) from public.thong_bao where ban_ghi_id = pg_temp.v('c1') and nhan_vien_id = pg_temp.v('nv2') and (noi_dung like '%thêm bạn vào%' or noi_dung like 'Có cập nhật mới ở%')) = 1, 'đổi vai không báo lại';
 end $$;
 
 -- hàm giao việc upsert 'tham_gia' không hạ Giám sát; theo_doi vẫn lên tham_gia như cũ

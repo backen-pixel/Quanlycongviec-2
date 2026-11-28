@@ -165,7 +165,7 @@ insert into public.luong (id, he_sinh_thai_id, ten, ban_nhap) values ('60000000-
     'canh', jsonb_build_array(
       jsonb_build_object('id', 'e1', 'tu', 'crm', 'tu_cong', pg_temp.v('b_crm_thuong_2'), 'den', 'tb_vt'),
       jsonb_build_object('id', 'e2', 'tu', 'tb_vt', 'tu_cong', 'ra', 'den', 'tb_pt'),
-      jsonb_build_object('id', 'e3', 'tu', 'crm', 'tu_cong', pg_temp.v('b_crm_thang_4'), 'den', 'duyet'),
+      jsonb_build_object('id', 'e3', 'tu', 'crm', 'tu_cong', pg_temp.v('b_crm_thang_6'), 'den', 'duyet'),
       jsonb_build_object('id', 'e4', 'tu', 'duyet', 'tu_cong', 'dong_y', 'den', 'sx', 'cau_hinh', jsonb_build_object('giao_cho', 'vai_tro:nhan_vien')))));
 insert into public.quan_tri_he_sinh_thai values ('30000000-0000-0000-0000-000000056b01', '20000000-0000-0000-0000-000000056b01');
 select pg_temp.la('00000000-0000-0000-0000-000000056b01');
@@ -178,7 +178,7 @@ do $$ declare v uuid; begin
   v := public.tao_ban_ghi('10000000-0000-0000-0000-000000056b01', pg_temp.v('m_crm'), '{"tieu_de": "Tủ bếp chị Cúc 0905555555"}');
   insert into t values ('don', v);
   perform public.chuyen_buoc(v, pg_temp.v('b_crm_thuong_2'));
-  perform public.chuyen_buoc(v, pg_temp.v('b_crm_thang_4'));
+  perform public.chuyen_buoc(v, pg_temp.v('b_crm_thang_6'));
 end $$;
 reset role;
 do $$ begin

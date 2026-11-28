@@ -51,6 +51,8 @@ do $$ begin
   insert into t values ('c2', public.tao_ban_ghi(pg_temp.v('ct1'), pg_temp.v('crm'), '{"tieu_de": "Thẻ 248 sẽ xoá"}'));
 end $$;
 reset role;
+-- 369 v2: 356 (PII-4) gui_thong_bao thay nội dung bằng mã thẻ cho người KHÔNG xem được thẻ; chặn lặp 10 phút của nhac_viec_phat_sinh so khớp nội dung nên test cho NV1 / NV2 tham gia thẻ (xem được) để nội dung nguyên vẹn
+insert into public.ban_ghi_nguoi (ban_ghi_id, nhan_vien_id) values (pg_temp.v('c1'), pg_temp.v('nv1')), (pg_temp.v('c1'), pg_temp.v('nv2'));
 -- việc: p1 phát sinh chưa xong (NV1 làm, NV2 cùng làm, loại có phí), p2 phát sinh đã xong, v3 việc thường, p4 phát sinh trên thẻ đã xoá
 insert into public.ban_ghi_viec (id, ban_ghi_id, tieu_de, nguoi_lam_id, han, ps_nguon, ps_khoi, ps_loai_id, tao_boi) values
   ('60000000-0000-0000-0000-000000248001', pg_temp.v('c1'), 'Thiếu kính', pg_temp.v('nv1'), current_date - 1, 'khach', 'crm', '70000000-0000-0000-0000-000000248001', pg_temp.v('qt')),
