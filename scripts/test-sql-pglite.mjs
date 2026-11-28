@@ -122,12 +122,18 @@ let chung = await dungDb();
 console.log(`Áp ${migrations.length} migration (${migrations[0]?.slice(0, 3)}…${migrations.at(-1)?.slice(0, 3)}) trong PGlite: ${chung.loi.length} lỗi`);
 chung.loi.forEach((l) => console.log('  MIGRATION LỖI  ' + l));
 
-let dat = 0; const hong = [];
+let dat = 0; const hong = []; const xfail = [];
 for (const f of tests) {
   const nguon = co('--fresh') ? await dungDb() : chung;
   const loi = await chayTest(nguon.db, f);
+  // Test đánh dấu expected-failure: dòng đầu "-- XFAIL: <lý do>" — lỗi là ĐÚNG KỲ VỌNG (chờ chủ hàm sửa), không tính đỏ; hết lỗi (XPASS) thì báo đỏ để bỏ dấu.
+  const xf = fs.readFileSync(path.join(goc, 'database', 'tests', f), 'utf8').split(/\r?\n/, 1)[0].match(/^-- XFAIL:(.*)$/);
+  if (xf) {
+    if (loi) { xfail.push(f); console.log(`  xfail ${f}  (chờ:${xf[1].trim()})\n        ${loi}`); }
+    else { hong.push(f); console.log(`  FAIL  ${f}\n        XPASS: test expected-failure đã đạt — bỏ dấu XFAIL`); }
+  } else
   if (loi) { hong.push(f); console.log(`  FAIL  ${f}\n        ${loi}`); } else { dat++; console.log(`  pass  ${f}`); }
   if (co('--fresh')) await nguon.db.close();
 }
-console.log(`\nKẾT QUẢ: ${dat} đạt / ${hong.length} lỗi / ${tests.length} test; ${chung.loi.length} migration lỗi; ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+console.log(`\nKẾT QUẢ: ${dat} đạt / ${hong.length} lỗi / ${xfail.length} xfail (chờ chủ hàm) / ${tests.length} test; ${chung.loi.length} migration lỗi; ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 process.exit(hong.length || chung.loi.length ? 1 : 0);

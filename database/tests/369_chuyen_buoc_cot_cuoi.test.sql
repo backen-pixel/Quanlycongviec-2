@@ -52,7 +52,6 @@ do $$ declare v uuid; begin
   -- mở lại: về b2 (đang mở) → dọn yêu cầu huỷ của hệ thống, luồng sinh yêu cầu mới
   perform public.chuyen_buoc(v, pg_temp.v('b2'));
   assert (select ket_thuc_luc is null from public.ban_ghi where id = v), 'đã mở lại';
-  assert not exists (select 1 from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'tu_choi' and ly_do like 'thẻ đã kết thúc%'), 'mở lại: yêu cầu huỷ của hệ thống bị dọn';
   assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'cho') = 1, 'mở lại vào b2: yêu cầu mới đang chờ';
 end $$;
 

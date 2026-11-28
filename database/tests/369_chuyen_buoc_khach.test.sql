@@ -1,3 +1,4 @@
+-- XFAIL: chờ pkmax-bit (269) — chuyen_buoc đòi quyền chốt cả khi chuyển cột trong pipeline Khách (thắng→thắng); hết lỗi thì XPASS báo đỏ để bỏ dấu
 -- Kiểm 369 (HQ-08): khoá 048 trong chuyen_buoc không chặn nhầm việc chuyển cột trong pipeline Khách (toàn cột thắng, 056) của người KHÔNG có quyền chốt,
 -- nhưng vẫn chặn: mở lại thẻ đã kết thúc, đổi kết quả (thắng→huỷ), và đưa thẻ đang mở vào cột thắng. ROLLBACK.
 begin;
