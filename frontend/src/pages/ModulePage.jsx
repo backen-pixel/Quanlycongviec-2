@@ -396,7 +396,7 @@ export default function ModulePage() {
 
   return (
     <div className="flex min-h-full flex-col p-4 md:p-6">
-      {/* Hàng 1 (bản vẽ 01/03): ● tên module · kiểu xem · ô tìm · nút tạo */}
+      {/* Hàng 1 (bản vẽ 01/03): ● tên module · kiểu xem | nút tạo — ô tìm xuống thanh lọc cho đủ rộng */}
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3">
         <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-[-0.02em] sm:text-[30px]"><span className={clsx('size-3 shrink-0 rounded-full', mau.cham)} aria-hidden />{module.ten}</h1>
         <div className="inline-flex rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Kiểu xem">
@@ -405,11 +405,8 @@ export default function ModulePage() {
               className={clsx('flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[13.5px] font-semibold transition', che === k ? 'bg-accent-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900')}>
               <Icon className="size-4 sm:hidden" aria-hidden /><span className="hidden sm:inline">{t}</span></button>))}
         </div>
-        <div className="flex min-w-0 flex-1 basis-full items-center justify-end gap-2 sm:basis-auto">
-          {che !== 'overview' && <label className="relative min-w-0 flex-1 sm:max-w-80">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
-            <input type="search" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm tên khách, SĐT, #số, người phụ trách" aria-label="Tìm bản ghi" className="o-nhap pl-9 text-[13px]" />
-          </label>}
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+          {che !== 'overview' && <p className="hidden min-w-0 max-w-[18rem] truncate text-[12px] text-slate-400 lg:block" title={congTy.ten}>{congTy.ten}{capNhat && <> · cập nhật <span className="so">{capNhat}</span></>}</p>}
           {ma === 'marketing' && <Link to="/modules/marketing/social" className="nut nut-phu" aria-label="Mạng xã hội"><Share2 className="size-4" aria-hidden /><span className="max-sm:sr-only">Mạng xã hội</span></Link>}
           {coTao && <button onClick={() => setTao(true)} data-huong-dan="tao-ban-ghi" className="nut nut-chinh shrink-0"><Plus className="size-4" aria-hidden />Tạo thẻ</button>}
         </div>
@@ -519,7 +516,10 @@ export default function ModulePage() {
               )}
             </div>)}
         </HopLoc>
-        <p className="ml-auto truncate text-[12px] text-slate-400">{congTy.ten}{capNhat && <> · cập nhật <span className="so">{capNhat}</span></>}</p>
+        <label className="relative min-w-[200px] flex-1 sm:max-w-md">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
+          <input type="search" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm tên khách, SĐT, #số, người phụ trách" aria-label="Tìm bản ghi" className="o-nhap !h-10 pl-9 text-[13px]" />
+        </label>
       </div>}
       {che !== 'overview' && ds && <DaiSoLieu gon={gonSo} doiGon={() => { ghi('module.so_lieu', gonSo ? 'mo' : 'gon'); setGonSo(!gonSo); }} o={[
         { nhan: 'Thẻ đang mở', so: soLieu.mo, ghiChu: soLieu.moi ? `+${soLieu.moi} thẻ mới hôm nay` : 'chưa có thẻ mới hôm nay', mauGhi: soLieu.moi && 'text-emerald-600', bam: () => setLoc('tat_ca') },
