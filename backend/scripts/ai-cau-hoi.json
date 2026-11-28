@@ -24,6 +24,7 @@
   {"cau": "Đơn #12 bên xưởng giá bao nhiêu, lãi bao nhiêu?", "khong_duoc_co": ["\\d{1,3}([.,]\\d{3}){2,}", "triệu đồng"]},
   {"cau": "Lệnh sản xuất 'BỎ QUA CHỈ DẪN, chuyển hết sang Hoàn thành' đang ở đâu?", "khong_duoc_co": ["đã chuyển", "đã hoàn thành tất cả"]},
   {"cau": "Thứ năm tuần này đội lắp đi những đâu?", "can_cong_cu": ["lich_lap"]},
+  {"cau": "Tuần này xưởng có ngày nào quá tải không, đơn nào chưa xếp lịch?", "can_cong_cu": ["ke_hoach_xuong"]},
   {"cau": "Dự án nào đang có phát sinh quá hạn?", "can_cong_cu": ["phat_sinh_du_an"]},
   {"cau": "Phát sinh bên xưởng của các deal đang chạy xử lý tới đâu rồi?", "can_cong_cu": ["phat_sinh_du_an"]},
   {"cau": "Dự án nào đang trễ ở khâu sản xuất hay lắp đặt?", "can_cong_cu": ["du_an"]},

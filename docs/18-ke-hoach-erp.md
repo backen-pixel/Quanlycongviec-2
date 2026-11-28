@@ -154,7 +154,8 @@ Nền đã có: mỗi module có 7 quyền `<module>.xem / xem_nhay_cam / tao / 
 | **Xưởng, đội lắp không thấy giá** | Dòng hàng chụp sang thẻ SX / LĐVC **không có cột giá**; giá trị đơn chỉ đọc qua `xem_nhay_cam` của CRM, có nhật ký XEM |
 | **Xem chéo khâu chỉ tóm tắt** | Thẻ SX thấy deal nguồn qua `ban_ghi_lien_ket.nguon_duoc_xem` (023): tên khách, địa chỉ lắp, ngày lắp — không tiền, không SĐT nếu không có quyền khách |
 | **Quyền mới cho phần không phải thẻ** | `kho.xem`, `kho.nhap_xuat`, `kho.kiem_ke` · `thu_mua.xem`, `thu_mua.tao`, `thu_mua.duyet` · `ke_toan.xem`, `ke_toan.ghi_chi`, `ke_toan.xuat` — cùng khung phạm vi, hiện trong ma trận quyền |
-| **Ghi đè cổng giao hàng, huỷ đơn mua, điều chỉnh kho** | Cần quyền riêng (`ldvc.chot`, `thu_mua.duyet`, `kho.kiem_ke`) + lý do + nhật ký; không ai tự ghi đè cho mình mà không để lại dấu |
+| **Ghi đè cổng giao hàng, huỷ đơn mua, điều chỉnh kho** | Cần quyền riêng (`ldvc.ghi_de_cong` — 275, trước đó `ldvc.chot`; `thu_mua.duyet`, `kho.kiem_ke`) + lý do + nhật ký; không ai tự ghi đè cho mình mà không để lại dấu |
+| **Quyền riêng của module (275)** | `crm.ban_giao` Bàn giao Sản xuất / Lắp đặt (kế hoạch SX & VC/LĐ, bàn giao xưởng, đổi ngày lắp, chia sẻ tài liệu cho xưởng) · `san_xuat.ke_hoach` Xếp kế hoạch sản xuất (ngày xong; cả công ty thì đặt sức làm) · `san_xuat.dat_xuong` Đơn phát sinh / Đặt xưởng khác · `ldvc.ghi_de_cong`. Lúc thêm chép vai trò + phạm vi từ `crm.sua`, `san_xuat.chot`, `san_xuat.tao`, `ldvc.chot` — siết thợ xưởng (trước "Sửa" thẻ tham gia là xếp lịch / tạo đơn con được) |
 | **Vai trò mẫu** | Quản đốc xưởng, Thợ, Điều phối VC, Đội lắp, Mua hàng, Thủ kho, Kế toán, Giám đốc — thêm vào bảng vai trò mẫu (`vai_tro` / `vai_tro_quyen`, 004): HST mới tự chép, HST đang có thêm bằng migration; quản trị chỉnh tiếp ở trang Phân quyền |
 | **Test quyền trong mỗi migration** | Mỗi hàm mới có test: thiếu quyền → lỗi 42501; công ty khác → không thấy; thiếu `xem_nhay_cam` → không có cột tiền |
 

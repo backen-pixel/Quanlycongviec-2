@@ -107,7 +107,7 @@ end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000271004');
 do $$ begin
   assert pg_temp.loi(format('select public.ke_hoach_ldvc(%L, %L, %L)', pg_temp.v('deal'), pg_temp.v('lap'), '{"ngay_giao": "2027-06-08"}'))
-    like 'Cần quyền sửa deal%', 'người ngoài không lập kế hoạch';
+    like 'Cần quyền "Bàn giao Sản xuất / Lắp đặt"%', 'người ngoài không lập kế hoạch';
 end $$;
 
 rollback;

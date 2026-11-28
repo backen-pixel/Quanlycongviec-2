@@ -84,8 +84,9 @@ insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on
 update public.nhat_ky set luc = luc - interval '1 day' where cong_ty_id = '10000000-0000-0000-0000-000000267a01';
 delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current();
 do $$ declare n int; c jsonb; begin
-  n := public.bcn_chot_crm_cuoi_ngay();
-  assert n = 2, format('chốt 2 phiếu (N1, N3) hôm qua, được %s', n);
+  n := public.bcn_chot_crm_cuoi_ngay(); -- chốt mọi công ty có CRM trong DB (kể cả dữ liệu seed) nên chỉ đếm công ty A
+  assert n >= 2 and (select count(*) from public.bcn where cong_ty_id = '10000000-0000-0000-0000-000000267a01' and ngay = pg_temp.hn() - 1 and crm is not null) = 2,
+    format('chốt 2 phiếu (N1, N3) hôm qua ở A, tổng %s', n);
   select crm into c from public.bcn where nhan_vien_id = '20000000-0000-0000-0000-000000267003' and ngay = pg_temp.hn() - 1;
   assert c is not null and (c ->> 'lead_moi')::int = 2, format('N1 hôm qua đã chốt 2 lead mới: %s', c);
   assert exists (select 1 from public.bcn where nhan_vien_id = '20000000-0000-0000-0000-000000267005' and ngay = pg_temp.hn() - 1 and crm is not null), 'N3 có phiếu đã chốt';

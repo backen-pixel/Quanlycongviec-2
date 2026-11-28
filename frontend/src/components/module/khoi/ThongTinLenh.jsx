@@ -1,0 +1,70 @@
+/**
+ * Thông tin lệnh (274, theo QLCV1 ProductionDetail: "Ngày lấy hàng", "Đội ngũ — CRM", "Đơn gốc") — cột Thông tin của thẻ Sản xuất / Lắp đặt.
+ *   Deal gốc + Sale phụ trách · đơn gốc (phát sinh / đặt xưởng khác) hoặc thẻ Sản xuất của thẻ Lắp đặt · thẻ Lắp đặt (đơn vị, cột,
+ *   ngày lấy hàng: Trễ / Sắp tới) · ngày xưởng dự kiến xong (sửa được, như trang Kế hoạch sản xuất) · các đơn con. Không tiền, không SĐT.
+ */
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { CalendarRange, CheckCircle2, Inbox } from 'lucide-react';
+import api, { loiCua } from '../../../lib/api';
+import { homNay, ngayVN } from '../../../lib/dinhDang';
+import { nhanLayHang } from '../../../lib/keHoachXuong';
+import { BaoLoi, Nhan } from '../../HuyHieu';
+import ONgay from '../../ONgay';
+
+const KIEU = { phat_sinh: 'Phát sinh', xuong_khac: 'Đặt xưởng khác', lap_dat: 'Thẻ Sản xuất' };
+
+// một thẻ trong chuỗi: số + tên (link khi xem được), công ty, cột
+function The({ x }) {
+  const ten = <><span className="so text-accent-600">#{x.so}</span> {x.tieu_de}</>;
+  return (
+    <span className="min-w-0">
+      {x.mo_duoc ? <Link to={`/modules/${x.module_ma}?record=${x.id}`} className="font-medium hover:underline">{ten}</Link> : <span className="font-medium">{ten}</span>}
+      <span className="text-slate-500"> · {x.cong_ty}{x.buoc ? ` · ${x.buoc}` : ''}</span>
+    </span>
+  );
+}
+
+export default function ThongTinLenh({ the: d, module, duocSua, lan }) {
+  const [tt, setTt] = useState(null);
+  const [loi, setLoi] = useState('');
+  const sx = module.ma === 'san_xuat';
+  const tai = () => api.get(`/ban-ghi/${d.id}/lenh`).then((r) => setTt(r.data)).catch((e) => setLoi(loiCua(e)));
+  useEffect(() => { tai(); }, [d.id, lan]); // eslint-disable-line react-hooks/exhaustive-deps
+  const datXong = async (ngay) => {
+    setLoi('');
+    try { await api.put(`/ban-ghi/${d.id}/ngay-xong`, { ngay: ngay || null }); tai(); } catch (e) { setLoi(loiCua(e)); }
+  };
+  if (!tt) return loi ? <BaoLoi>{loi}</BaoLoi> : null;
+  const ld = tt.lap_dat;
+  const nhan = ld && nhanLayHang(ld.ngay_giao, !!ld.ket_thuc_luc, homNay());
+  return (
+    <div className="space-y-1.5 text-[13px] text-slate-700">
+      {tt.deal && (
+        <p><span className="text-slate-500">Deal: </span>
+          {tt.deal.mo_duoc ? <Link to={`/modules/crm?record=${tt.deal.id}`} className="font-medium hover:underline"><span className="so text-accent-600">#{tt.deal.so}</span> {tt.deal.tieu_de}</Link>
+            : <span className="font-medium"><span className="so">#{tt.deal.so}</span> {tt.deal.tieu_de}</span>}
+          <span className="text-slate-500"> · {tt.deal.cong_ty}</span>
+          <span className="block">Sale phụ trách: <b className="font-semibold">{tt.deal.sale || 'Chưa giao'}</b></span></p>)}
+      {tt.goc && <p><span className="text-slate-500">{tt.goc.kieu === 'lap_dat' ? 'Thẻ Sản xuất: ' : `Đơn gốc (${KIEU[tt.goc.kieu] || 'liên kết'}): `}</span><The x={tt.goc} /></p>}
+      {sx && (ld ? (
+        <div className="rounded-lg bg-slate-50 px-2.5 py-2">
+          <p><span className="text-slate-500">Lắp đặt: </span><The x={ld} /></p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-1.5">
+            Lấy hàng: {ld.ngay_giao ? <b className="so">{ngayVN(ld.ngay_giao)}</b> : <span className="text-slate-400">chưa đặt</span>}
+            {nhan && <Nhan mau={nhan[0]}>{nhan[1]}</Nhan>}
+            {ld.tiep_nhan_luc ? <span className="flex items-center gap-1 text-emerald-700"><CheckCircle2 className="size-3.5" aria-hidden />đã nhận</span>
+              : <span className="flex items-center gap-1 text-amber-700"><Inbox className="size-3.5" aria-hidden />chờ nhận</span>}</p>
+        </div>) : <p className="text-slate-500">Chưa có đơn vị lắp đặt.</p>)}
+      {sx && !d.ket_thuc_luc && (
+        <label className="block" data-huong-dan="ngay-xong-xuong"><span className="nhan-truong flex items-center justify-between gap-2">Xưởng dự kiến xong
+          <Link to="/modules/san_xuat/ke-hoach" className="flex items-center gap-1 text-xs font-semibold text-accent-700 hover:underline"><CalendarRange className="size-3.5" aria-hidden />Kế hoạch</Link></span>
+          {duocSua ? <ONgay value={tt.ngay_xong_kh || ''} onChange={(e) => (e.target.value || null) !== tt.ngay_xong_kh && datXong(e.target.value)} className="o-nhap" aria-label="Ngày xưởng dự kiến xong" />
+            : <span className="so">{tt.ngay_xong_kh ? ngayVN(tt.ngay_xong_kh) : <span className="text-slate-400">chưa xếp</span>}</span>}</label>)}
+      {tt.con.length > 0 && (
+        <div><p className="text-slate-500">Đơn con:</p>
+          <ul className="mt-0.5 space-y-0.5">{tt.con.map((x) => <li key={x.id} className="flex flex-wrap gap-1"><Nhan mau="lam">{KIEU[x.kieu]}</Nhan><The x={x} /></li>)}</ul></div>)}
+      <BaoLoi>{loi}</BaoLoi>
+    </div>
+  );
+}

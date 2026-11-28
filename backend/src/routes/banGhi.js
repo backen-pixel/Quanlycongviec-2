@@ -76,6 +76,23 @@ router.get('/tim', async (req, res) => {
   res.json(data.map(({ module: _, cong_ty: c, buoc: b, ...x }) => ({ ...x, cong_ty: c?.ten, buoc: b?.ten, nhom: b?.nhom, loai: b?.loai })));
 });
 
+// 272: Kế hoạch sản xuất — lịch xưởng của một công ty (tối đa 93 ngày) + sức làm mỗi ngày
+const NgayKh = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ');
+router.get('/ke-hoach-xuong', async (req, res) => {
+  const p = z.object({ cong_ty_id: Uuid, tu: NgayKh, den: NgayKh }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('ke_hoach_xuong', { p_cong_ty: p.data.cong_ty_id, p_tu: p.data.tu, p_den: p.data.den });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+router.put('/suc-lam', async (req, res) => {
+  const p = z.object({ cong_ty_id: Uuid, so: z.number().int().min(1, 'Sức làm 1–999').max(999, 'Sức làm 1–999').nullable() }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('dat_suc_lam', { p_cong_ty: p.data.cong_ty_id, p_so: p.data.so });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
 router.get('/khu-vuc', async (req, res) => {
   const ct = Uuid.safeParse(req.query.cong_ty_id);
   if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
@@ -228,6 +245,44 @@ router.put('/:id/ngay-giao', async (req, res) => {
   const p = z.object({ ngay_giao: NgayDb }).strict().safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   const { error } = await req.db.rpc('dat_ngay_giao', { p_id: req.params.id, p_ngay: p.data.ngay_giao });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+// 274: thông tin lệnh (deal, Sale, đơn gốc, lắp đặt, đơn con); đơn phát sinh / đặt xưởng khác từ thẻ Sản xuất
+router.get('/:id/lenh', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('thong_tin_lenh', { p_the: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+router.get('/:id/xuong-khac', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('ds_xuong_khac', { p_sx: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+router.post('/:id/sx-con', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({
+    kieu: z.enum(['phat_sinh', 'xuong_khac'], { message: 'Kiểu không hợp lệ' }),
+    cong_ty_id: Uuid.nullish(),
+    tieu_de: z.string().trim().max(300, 'Tên tối đa 300 ký tự').nullish(),
+    ghi_chu: z.string().trim().max(1000, 'Ghi chú tối đa 1000 ký tự').nullish(),
+    dong_ids: z.array(Uuid).max(500).nullish(),
+  }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { kieu, ...du } = p.data;
+  const { data, error } = await req.db.rpc('tao_sx_con', { p_sx: req.params.id, p_kieu: kieu,
+    p_du_lieu: Object.fromEntries(Object.entries(du).filter(([, v]) => v != null && v !== '' && !(Array.isArray(v) && !v.length))) });
+  if (error) return traLoi(res, error);
+  res.status(201).json({ id: data });
+});
+// 272: ngày xưởng dự kiến xong (trang Kế hoạch sản xuất); null = bỏ xếp
+router.put('/:id/ngay-xong', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ ngay: NgayDb.nullable() }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('dat_ngay_xong_kh', { p_id: req.params.id, p_ngay: p.data.ngay });
   if (error) return traLoi(res, error);
   res.json({ ok: true });
 });
