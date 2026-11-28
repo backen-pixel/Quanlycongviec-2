@@ -5,8 +5,8 @@ begin;
 do $$ declare v text; begin
   v := (select string_agg(p.proname, ',' order by p.proname) from pg_proc p
         where p.pronamespace = 'public'::regnamespace and p.prosrc like '%set_config(''app.cho_sua_nhat_ky'', ''1''%');
-  assert v = 'an_danh_hoa,an_danh_khach,chuyen_nhat_ky_ban_ghi_cu,chuyen_nhat_ky_ca_nhan_cu,gop_doi_tac',
-    'đúng 5 hàm mở cờ sửa nhật ký, đang có: ' || coalesce(v, '(không)');
+  assert v = 'an_danh_hoa,an_danh_khach,chuyen_nhat_ky_ban_ghi_cu,chuyen_nhat_ky_ca_nhan_cu',
+    'đúng 4 hàm mở cờ sửa nhật ký (gop_doi_tac KHÔNG mở cờ: 359 cho phép đổi cột trỏ), đang có: ' || coalesce(v, '(không)');
 end $$;
 
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
