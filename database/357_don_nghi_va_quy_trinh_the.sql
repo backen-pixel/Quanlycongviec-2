@@ -138,22 +138,33 @@ grant execute on function public.ds_cho_duyet() to authenticated;
 -- ═════════════ 4. Huỷ yêu cầu duyệt khi thẻ đổi trạng thái kết thúc (TRIGGER, không viết lại chuyen_buoc của pkmax-bit) ═════════════
 -- Trước đây 357 viết lại chuyen_buoc (bản 048) → đè bản mới của pkmax-bit (054…269). Nay là trigger AFTER UPDATE trên ban_ghi, tên đứng TRƯỚC luong_khi_vao_buoc (023)
 -- nên chạy trước luồng của cột mới: yêu cầu do chính cột đích sinh ra (luồng "chốt → duyệt" của 023) được tạo SAU và không bị huỷ.
---   · ket_thuc_luc đổi (đóng / mở lại / thắng↔huỷ / đặt thẳng bằng đường khác): mọi yêu cầu 'cho' của thẻ không còn nghĩa → tu_choi, và đổi nut_id thành nut_id || '~huy~' || id
---     để nhả khoá duy nhất (ban_ghi, phiên bản, nút): luồng cột mới nối cùng nút duyệt vẫn sinh được yêu cầu mới, không bị ON CONFLICT nuốt. Dòng vẫn còn (lịch sử).
---   · Yêu cầu do cột trung gian sinh ra trong cùng giao dịch (thẻ tự chuyển Lead→Deal→Khách) cũng bị huỷ khi lần UPDATE thứ hai đóng thẻ (xét cột cuối).
---   · thắng→thắng (chuyển cột trong pipeline Khách) giữ nguyên ket_thuc_luc nên không kích hoạt.
+--   · Kích hoạt khi ket_thuc_luc đổi (đóng / mở lại / đặt thẳng) HOẶC khi thẻ đã kết thúc đổi KẾT QUẢ (thắng ↔ huỷ, kể cả khi ket_thuc_luc giữ nguyên trong cùng giao dịch).
+--   · Yêu cầu 'cho' → 'tu_choi' (lý do hệ thống); yêu cầu do HỆ THỐNG từ chối (nguoi_duyet null, lý do "thẻ đã kết thúc…", gồm cả duyet_luong LUONG-5) cũng được nhả khoá;
+--     từ chối của NGƯỜI dùng (nguoi_duyet not null) giữ nguyên. Nhả khoá = đổi nut_id thành nut_id || '~huy~' || id (khoá duy nhất (ban_ghi, phiên bản, nút) rảnh để cột mới
+--     nối cùng nút vẫn sinh yêu cầu mới, không bị ON CONFLICT nuốt) và đặt cột đánh dấu RIÊNG da_huy_khoa — việc đã nhả hay chưa xét theo cột này, KHÔNG theo nội dung nut_id (id nút do người dùng đặt).
+--   · Yêu cầu do cột trung gian sinh trong cùng giao dịch (thẻ tự chuyển Lead→Deal→Khách) cũng bị huỷ khi lần UPDATE thứ hai đóng thẻ (xét cột cuối).
+--   · thắng→thắng (chuyển cột trong pipeline Khách) giữ nguyên kết quả và ket_thuc_luc nên không kích hoạt.
+alter table public.luong_cho_duyet add column da_huy_khoa boolean not null default false;
 create function public.huy_yeu_cau_khi_ket_thuc() returns trigger
 language plpgsql security definer set search_path = '' as $$
+declare v_cu text; v_moi text;
 begin
-  update public.luong_cho_duyet
-  set trang_thai = 'tu_choi', duyet_luc = now(), nut_id = nut_id || '~huy~' || id::text,
-      ly_do = case when new.ket_thuc_luc is null then 'thẻ đã kết thúc trước đó' else 'thẻ đã kết thúc' end
-  where ban_ghi_id = new.id and trang_thai = 'cho' and nut_id not like '%~huy~%';
+  select loai into v_cu from public.module_buoc where id = old.buoc_id;
+  select loai into v_moi from public.module_buoc where id = new.buoc_id;
+  if old.ket_thuc_luc is distinct from new.ket_thuc_luc
+     or (old.ket_thuc_luc is not null and new.ket_thuc_luc is not null and v_cu is distinct from v_moi) then
+    update public.luong_cho_duyet
+    set trang_thai = 'tu_choi', da_huy_khoa = true, nut_id = nut_id || '~huy~' || id::text,
+        duyet_luc = case when trang_thai = 'cho' then now() else duyet_luc end,
+        ly_do = case when trang_thai <> 'cho' then ly_do when new.ket_thuc_luc is null then 'thẻ đã kết thúc trước đó' else 'thẻ đã kết thúc' end
+    where ban_ghi_id = new.id and not da_huy_khoa and nguoi_duyet is null
+      and (trang_thai = 'cho' or (trang_thai = 'tu_choi' and ly_do in ('thẻ đã kết thúc', 'thẻ đã kết thúc trước đó')));
+  end if;
   return null;
 end $$;
 revoke execute on function public.huy_yeu_cau_khi_ket_thuc() from public, anon, authenticated;
 create trigger huy_yeu_cau_khi_ket_thuc after update of buoc_id, ket_thuc_luc on public.ban_ghi
-  for each row when (old.ket_thuc_luc is distinct from new.ket_thuc_luc) execute function public.huy_yeu_cau_khi_ket_thuc();
+  for each row when (old.ket_thuc_luc is distinct from new.ket_thuc_luc or old.buoc_id is distinct from new.buoc_id) execute function public.huy_yeu_cau_khi_ket_thuc();
 
 insert into public.schema_migrations (ten) values ('357_don_nghi_va_quy_trinh_the');
 commit;
