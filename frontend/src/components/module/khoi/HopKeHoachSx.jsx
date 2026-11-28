@@ -3,10 +3,11 @@
  *   · Chưa có thẻ Sản xuất: chọn xưởng, trường của Sản xuất (Phân loại…), ngày lắp hẹn khách, xem lịch lùi theo cột của xưởng → bàn giao
  *     (deal không đổi cột — muốn chuyển cột thì kéo vào cột có cờ "Bàn giao Sản xuất" như cũ).
  *   · Đã có: thẻ Sản xuất (xưởng, cột, tiếp nhận, hạn) + đổi ngày lắp (thẻ SX nhận theo, hạn tính lại, xưởng được báo).
- *   · Vận chuyển – Lắp đặt: thẻ lắp đặt (đơn vị, cột, ngày giao, tiếp nhận) hoặc nhắc khi nào được bàn giao.
+ *   · Vận chuyển – Lắp đặt: thẻ lắp đặt (đơn vị, cột, ngày giao, tiếp nhận); chưa có thì (271) chọn đơn vị lắp + ngày lấy hàng + ghi chú VC
+ *     → tạo trước thẻ Lắp đặt (như cột "Lắp đặt tạm" QLCV1), hoặc để trống cho xưởng bàn giao sau.
  *   Quyền do hàm SQL quyết (cần quyền sửa deal).
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { CalendarClock, CheckCircle2, Factory, Inbox, Loader2, Truck } from 'lucide-react';
@@ -46,13 +47,13 @@ export default function HopKeHoachSx({ the, dong, xong }) {
   const [tr, setTr] = useState({});
   const [ngay, setNgay] = useState(the.ngay_lap || '');
   const [xacNhan, setXacNhan] = useState(false);
+  const [vc, setVc] = useState({ ct: '', ngay: '', ghi: '' });   // 271: kế hoạch lắp đặt — trống đơn vị = để xưởng bàn giao sau
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
-  useEffect(() => {
-    Promise.all([api.get(`/hanh-trinh/${the.id}`), api.get(`/hanh-trinh/${the.id}/xuong`)])
-      .then(([a, b]) => { setHt(a.data); setXg(b.data); setCt(b.data.cong_ty[0]?.id || ''); })
-      .catch((e) => setLoi(loiCua(e)));
-  }, [the.id]);
+  const tai = useCallback(() => Promise.all([api.get(`/hanh-trinh/${the.id}`), api.get(`/hanh-trinh/${the.id}/xuong`)])
+    .then(([a, b]) => { setHt(a.data); setXg(b.data); setCt((c) => c || b.data.cong_ty[0]?.id || ''); })
+    .catch((e) => setLoi(loiCua(e))), [the.id]);
+  useEffect(() => { tai(); }, [tai]);
 
   const sx = (ht?.the || []).filter((x) => x.module_ma === 'san_xuat');
   const ld = (ht?.the || []).filter((x) => x.module_ma === 'ldvc');
@@ -63,14 +64,34 @@ export default function HopKeHoachSx({ the, dong, xong }) {
   const conNgay = ngay ? Math.round((new Date(`${ngay}T00:00`) - new Date(`${homNay()}T00:00`)) / 864e5) : null;
   const thieu = xg ? xg.truong.filter((f) => f.bat_buoc && (tr[f.id] == null || tr[f.id] === '' || (Array.isArray(tr[f.id]) && !tr[f.id].length))) : [];
   const doiNgay = coSx && (ngay || null) !== (the.ngay_lap || null);
+  const lapVc = !ld.length && !!vc.ct;   // có lập kế hoạch lắp đặt lần này
+  const vcThieu = lapVc && !vc.ngay;
+  const vcSauLap = lapVc && vc.ngay && ngay && vc.ngay > ngay;
 
+  // bàn giao SX (chưa có) → đổi ngày lắp (đã có, nếu đổi) → lập kế hoạch lắp đặt (nếu chọn đơn vị). Bước sau lỗi thì tải lại, báo phần đã xong.
   async function gui() {
     setDang(true); setLoi('');
+    const xongDs = [];
     try {
-      if (coSx) { await api.put(`/ban-ghi/${the.id}/ngay-lap`, { ngay_lap: ngay || null }); xong('Đã đổi ngày lắp — thẻ Sản xuất nhận theo, hạn xưởng tính lại.'); return; }
-      const r = await api.post(`/hanh-trinh/${the.id}/san-xuat`, { cong_ty_id: ct, ngay_lap: ngay, truong: tr });
-      xong(r.data?.id ? 'Đã bàn giao Sản xuất — xưởng được báo.' : 'Bàn giao đang chờ duyệt theo quy trình.');
-    } catch (e) { setLoi(loiCua(e)); setDang(false); }
+      if (!coSx) {
+        const r = await api.post(`/hanh-trinh/${the.id}/san-xuat`, { cong_ty_id: ct, ngay_lap: ngay, truong: tr });
+        if (!r.data?.id) { xong('Bàn giao đang chờ duyệt theo quy trình — lập kế hoạch lắp đặt sau khi được duyệt.'); return; }
+        xongDs.push('đã bàn giao Sản xuất');
+      } else if (doiNgay) {
+        await api.put(`/ban-ghi/${the.id}/ngay-lap`, { ngay_lap: ngay || null });
+        xongDs.push('đã đổi ngày lắp (thẻ Sản xuất nhận theo)');
+      }
+      if (lapVc) {
+        await api.post(`/hanh-trinh/${the.id}/ke-hoach-lap-dat`, { cong_ty_id: vc.ct, ngay_giao: vc.ngay, ghi_chu: vc.ghi.trim() || null });
+        xongDs.push(`đã lập kế hoạch lắp đặt với ${xg.cong_ty_ld.find((c) => c.id === vc.ct)?.ten} — đội lắp được báo`);
+      }
+      const m = xongDs.join(', ');
+      xong(m.charAt(0).toUpperCase() + m.slice(1) + '.');
+    } catch (e) {
+      setLoi(xongDs.length ? `Đã xong: ${xongDs.join(', ')}. Bước sau lỗi: ${loiCua(e)}` : loiCua(e));
+      setDang(false);
+      if (xongDs.length) tai();
+    }
   }
 
   const sanSang = ht && xg;
@@ -79,9 +100,9 @@ export default function HopKeHoachSx({ the, dong, xong }) {
       moTa={<>Deal <b>{the.tieu_de}</b> — xưởng sản xuất, ngày lắp hẹn khách và đơn vị lắp đặt. Hạn từng cột ở xưởng tính lùi từ ngày lắp.</>}
       chan={<><button onClick={dong} className="nut nut-phu">Đóng</button>
         {sanSang && (coSx
-          ? <button onClick={gui} disabled={!doiNgay || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
-              {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <CalendarClock className="size-4" aria-hidden />}Lưu ngày lắp</button>
-          : <button onClick={gui} disabled={!ct || !ngay || thieu.length > 0 || !xacNhan || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
+          ? <button onClick={gui} disabled={!(doiNgay || lapVc) || vcThieu || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
+              {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <CalendarClock className="size-4" aria-hidden />}Lưu kế hoạch</button>
+          : <button onClick={gui} disabled={!ct || !ngay || thieu.length > 0 || !xacNhan || vcThieu || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
               {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Factory className="size-4" aria-hidden />}Bàn giao Sản xuất</button>)}</>}>
       {!sanSang ? (loi ? <BaoLoi>{loi}</BaoLoi> : <div className="h-48 animate-pulse rounded-xl bg-slate-100" />) : (
         <div className="space-y-5">
@@ -123,13 +144,28 @@ export default function HopKeHoachSx({ the, dong, xong }) {
           <section className="space-y-2">
             <h4 className={TIEU}><Truck className="size-3.5" aria-hidden />Vận chuyển – Lắp đặt</h4>
             {ld.length ? <ul className="space-y-2">{ld.map((x) => <DongThe key={x.id} x={x} dong={dong} />)}</ul>
-              : <p className="text-[13px] text-slate-600">Chưa bàn giao lắp đặt. Khi thẻ Sản xuất tới cột có cờ "Bàn giao Lắp đặt", xưởng chọn đơn vị lắp và ngày giao hàng.</p>}
+              : !xg.cong_ty_ld?.length ? <p className="text-[13px] text-slate-600">Chưa có công ty nào dùng module Lắp đặt – Vận chuyển.</p> : <>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block"><span className="nhan-truong">Đơn vị lắp đặt</span>
+                  <select value={vc.ct} onChange={(e) => setVc((x) => ({ ...x, ct: e.target.value }))} className="o-nhap">
+                    <option value="">— Để xưởng bàn giao sau —</option>
+                    {xg.cong_ty_ld.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>
+                <label className="block"><span className="nhan-truong">Ngày lấy hàng tại xưởng {vc.ct && <span className="text-rose-600">*</span>}</span>
+                  <ONgay value={vc.ngay} onChange={(e) => setVc((x) => ({ ...x, ngay: e.target.value || '' }))} disabled={!vc.ct} className="o-nhap" aria-label="Ngày lấy hàng tại xưởng" />
+                  {vcSauLap && <span className="mt-1 block text-xs text-rose-600">Lấy hàng sau ngày lắp — kiểm lại.</span>}</label>
+              </div>
+              {vc.ct && <label className="block"><span className="nhan-truong">Ghi chú cho VC / đội lắp</span>
+                <textarea rows={2} value={vc.ghi} onChange={(e) => setVc((x) => ({ ...x, ghi: e.target.value }))} maxLength={1000} className="o-nhap !h-auto py-2"
+                  placeholder="vd. hàng dễ vỡ, gọi trước 30 phút, thang máy nhỏ — cần tháo cánh" /></label>}
+              <p className="text-xs text-slate-500">{vc.ct
+                ? 'Lưu thì đơn vị lắp nhận thẻ Lắp đặt ngay (thấy trên Kanban và Lịch lắp tuần); xưởng tới cột "Bàn giao Lắp đặt" thì đội lắp được báo hàng sẵn sàng.'
+                : 'Không chọn: khi thẻ Sản xuất tới cột có cờ "Bàn giao Lắp đặt", xưởng chọn đơn vị lắp và ngày giao.'}</p></>}
           </section>
 
           {!coSx && (
             <label className="flex items-start gap-2.5 rounded-xl border border-accent-600/20 bg-accent-50/60 px-3 py-2.5 text-[13px]">
               <input type="checkbox" checked={xacNhan} onChange={(e) => setXacNhan(e.target.checked)} className="mt-0.5 size-4" />
-              <span><b>Tôi xác nhận</b> xưởng, phân loại và ngày lắp bên trên là đúng trước khi bàn giao.</span></label>)}
+              <span><b>Tôi xác nhận</b> xưởng, phân loại, ngày lắp{vc.ct ? ', đơn vị lắp và ngày lấy hàng' : ''} bên trên là đúng trước khi bàn giao.</span></label>)}
           <BaoLoi>{loi}</BaoLoi>
         </div>)}
     </HopThoai>

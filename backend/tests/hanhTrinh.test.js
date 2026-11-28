@@ -48,7 +48,12 @@ test('hành trình + tạo thẻ Sản xuất', async (t) => {
   assert.deepStrictEqual(goi.at(-1), ['tao_the_ldvc', { p_sx: ID, p_cong_ty: LOAI, p_du_lieu: { ngay_giao: '2027-03-15', buoc_id: ID } }]);
   await gui(`/h/${ID}/lap-dat`);
   assert.deepStrictEqual(goi.at(-1), ['ds_cong_ty_ldvc', { p_sx: ID }]);
-  assert.strictEqual(goi.length, 6);
+  // 271: kế hoạch lắp đặt từ deal — bắt đơn vị + ngày lấy hàng, bỏ ghi chú rỗng, không nhận buoc_id
+  assert.strictEqual((await gui(`/h/${ID}/ke-hoach-lap-dat`, 'POST', { ngay_giao: '2027-03-15' })).status, 400);
+  assert.strictEqual((await gui(`/h/${ID}/ke-hoach-lap-dat`, 'POST', { cong_ty_id: LOAI, ngay_giao: '2027-03-15', buoc_id: ID })).status, 400);
+  await gui(`/h/${ID}/ke-hoach-lap-dat`, 'POST', { cong_ty_id: LOAI, ngay_giao: '2027-03-15', ghi_chu: '' });
+  assert.deepStrictEqual(goi.at(-1), ['ke_hoach_ldvc', { p_deal: ID, p_cong_ty: LOAI, p_du_lieu: { ngay_giao: '2027-03-15' } }]);
+  assert.strictEqual(goi.length, 7);
 });
 
 test('phát sinh: có phí cần tiền, không phí bỏ tiền, khoá lạ bị chặn', async (t) => {

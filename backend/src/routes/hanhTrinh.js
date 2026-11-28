@@ -55,6 +55,22 @@ router.post('/:id/lap-dat', async (req, res) => {
   if (error) return traLoi(res, error);
   res.status(201).json({ id: data });
 });
+// 271: kế hoạch VC / LĐ từ deal — đơn vị lắp, ngày lấy hàng, ghi chú VC; tạo trước thẻ Lắp đặt từ thẻ Sản xuất của deal (quyền sửa deal)
+const KeHoachLd = z.object({
+  cong_ty_id: Uuid,
+  ngay_giao: z.string({ required_error: 'Chọn ngày lấy hàng' }).regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày lấy hàng không hợp lệ'),
+  ghi_chu: z.string().max(1000, 'Ghi chú tối đa 1000 ký tự').nullish(),
+}).strict();
+router.post('/:id/ke-hoach-lap-dat', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = KeHoachLd.safeParse(req.body || {});
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { cong_ty_id: ct, ...du } = p.data;
+  const { data, error } = await req.db.rpc('ke_hoach_ldvc', { p_deal: req.params.id, p_cong_ty: ct,
+    p_du_lieu: Object.fromEntries(Object.entries(du).filter(([, v]) => v != null && v !== '')) });
+  if (error) return traLoi(res, error);
+  res.status(201).json({ id: data });
+});
 
 // Việc giao chéo (170): tạo thẻ Không gian chung cùng công ty, nối với thẻ này. Quyền: xem thẻ nguồn + khong_gian_chung.tao.
 const GiaoCheo = z.object({
