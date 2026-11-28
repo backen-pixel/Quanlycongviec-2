@@ -24,9 +24,10 @@ router.get('/cua-toi', async (req, res) => {
 });
 
 router.post('/tinh', async (req, res) => {
-  const p = Ky.safeParse(req.body);
+  const p = Ky.extend({ lay_lai_ho_so: z.boolean().optional() }).safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty hoặc tháng' });
-  const { data, error } = await req.db.rpc('tinh_ky_luong', { p_cong_ty: p.data.cong_ty_id, p_thang: p.data.thang });
+  // lay_lai_ho_so = true: lấy lại lương / mức đóng BH / cách tính thuế HIỆN TẠI; mặc định giữ ảnh chụp của phiếu đã có (050)
+  const { data, error } = await req.db.rpc('tinh_ky_luong', { p_cong_ty: p.data.cong_ty_id, p_thang: p.data.thang, ...(p.data.lay_lai_ho_so ? { p_lay_lai_ho_so: true } : {}) });
   if (error) return traLoi(res, error);
   res.json({ id: data });
 });
