@@ -85,7 +85,7 @@ create trigger bat_cong_ty before insert on public.nhat_ky for each row execute 
 -- an_danh_hoa: bản 354
 create or replace function public.an_danh_hoa(p_nv uuid, p_ly_do text) returns uuid
 language plpgsql security definer set search_path = '' as $$
-declare v public.nhan_vien; v_auth uuid;
+declare v_dau boolean := false; v public.nhan_vien; v_auth uuid;
   -- khoá chứa dữ liệu định danh trong nhật ký cũ (truoc/sau của bảng nhan_vien, đăng nhập sai)
   k_ho_so text[] := array['ho_ten', 'email', 'so_dien_thoai', 'email_ca_nhan', 'ngay_sinh', 'gioi_tinh', 'quoc_tich', 'dan_toc', 'auth_user_id'];
 begin
@@ -125,6 +125,7 @@ begin
   where nhan_vien_id = p_nv;
 
   -- lọc nhật ký cũ (ngoại lệ hợp pháp duy nhất cho "nhật ký không sửa"): bỏ các khoá định danh
+  v_dau := not exists (select 1 from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current());   -- chỉ xoá dấu nếu CHÍNH lần gọi này tạo dấu (gọi lồng không xoá dấu của hàm ngoài)
   insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 359: dấu giao dịch — chỉ hàm DEFINER này ghi, xoá ngay sau câu sửa / xoá nhật ký
   update public.nhat_ky set truoc = truoc - k_ho_so, sau = sau - k_ho_so
   where nhan_vien_id = p_nv and bang = 'nhan_vien';
@@ -133,7 +134,7 @@ begin
 
   -- 351: bản chép 5 khoá cá nhân trong nhat_ky_ca_nhan cũng xoá luôn
   delete from public.nhat_ky_ca_nhan where nhan_vien_id = p_nv;
-  delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current();
+  if v_dau then delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current(); end if;
 
   -- dấu vết của chính việc ẩn danh (không chứa dữ liệu cá nhân)
   insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, nhan_vien_id, he_sinh_thai_id, ly_do)
@@ -144,7 +145,7 @@ end $$;
 -- an_danh_khach: bản 356
 create or replace function public.an_danh_khach(p_doi_tac uuid, p_ly_do text) returns void
 language plpgsql security definer set search_path = '' as $$
-declare
+declare v_dau boolean := false;
   d public.doi_tac; v_ids uuid[]; v_the uuid[]; v_ly_do text := trim(coalesce(p_ly_do, ''));
   k_nd text[] := array['tieu_de', 'mo_ta'];
 begin
@@ -222,18 +223,20 @@ begin
   -- bình luận trên thẻ (nhân viên hay ghi tên / SĐT khách vào đây): giữ dòng thời gian, thay nội dung
   update public.ban_ghi_binh_luan set noi_dung = '(đã ẩn danh)' where ban_ghi_id = any (v_the);
 
+  -- thông báo của thẻ (không phải nhật ký): làm TRƯỚC vùng dấu — vùng dấu chỉ bao đúng các câu sửa / xoá nhật ký
+  update public.thong_bao tb set noi_dung = public.ma_ban_ghi(b) || ' (khách đã ẩn danh)'
+  from public.ban_ghi b where tb.ban_ghi_id = b.id and b.id = any (v_the);
+
+  v_dau := not exists (select 1 from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current());   -- chỉ xoá dấu nếu CHÍNH lần gọi này tạo dấu (gọi lồng không xoá dấu của hàm ngoài)
   insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 359: dấu giao dịch — chỉ hàm DEFINER này ghi, xoá ngay sau câu sửa / xoá nhật ký
   delete from public.nhat_ky_ban_ghi_noi_dung where ban_ghi_id = any (v_the) or doi_tac_id = any (v_ids);
   -- nhật ký cũ chưa được chuyển (nếu còn) cũng bỏ hai khoá nội dung
   update public.nhat_ky set truoc = truoc - k_nd, sau = sau - k_nd
   where bang = 'ban_ghi' and ban_ghi_id = any (select x::text from unnest(v_the) x) and (truoc ?| k_nd or sau ?| k_nd);
 
-  update public.thong_bao tb set noi_dung = public.ma_ban_ghi(b) || ' (khách đã ẩn danh)'
-  from public.ban_ghi b where tb.ban_ghi_id = b.id and b.id = any (v_the);
-
   update public.tu_dong_nhat_ky set chi_tiet = null
   where doi_tac_id = any (v_ids) or hoi_thoai_id in (select h.id from public.kh_hoi_thoai h where h.doi_tac_id = any (v_ids));
-  delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current();
+  if v_dau then delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current(); end if;
 
   -- dấu vết của chính việc ẩn danh (không chứa dữ liệu cá nhân)
   insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, sau, cong_ty_id, he_sinh_thai_id, ly_do)
@@ -244,7 +247,7 @@ end $$;
 -- chuyen_nhat_ky_ca_nhan_cu: bản 351 (gọi lại được; không còn dòng để chuyển thì trả 0)
 create or replace function public.chuyen_nhat_ky_ca_nhan_cu() returns bigint
 language plpgsql security definer set search_path = '' as $$
-declare
+declare v_dau boolean := false;
   k_ca text[] := array['dan_toc', 'ngay_sinh', 'gioi_tinh', 'quoc_tich', 'email_ca_nhan'];
   v_n bigint;
 begin
@@ -257,17 +260,18 @@ begin
   from public.nhat_ky n
   where n.bang = 'nhan_vien' and n.nhan_vien_id is not null and (n.truoc ?| k_ca or n.sau ?| k_ca);
   get diagnostics v_n = row_count;
+  v_dau := not exists (select 1 from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current());   -- chỉ xoá dấu nếu CHÍNH lần gọi này tạo dấu (gọi lồng không xoá dấu của hàm ngoài)
   insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 359: dấu giao dịch — chỉ hàm DEFINER này ghi, xoá ngay sau câu sửa / xoá nhật ký
   update public.nhat_ky set truoc = truoc - k_ca, sau = sau - k_ca
   where bang = 'nhan_vien' and (truoc ?| k_ca or sau ?| k_ca);
-  delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current();
+  if v_dau then delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current(); end if;
   return v_n;
 end $$;
 
 -- chuyen_nhat_ky_ban_ghi_cu: bản 356
 create or replace function public.chuyen_nhat_ky_ban_ghi_cu() returns bigint
 language plpgsql security definer set search_path = '' as $$
-declare
+declare v_dau boolean := false;
   k_nd text[] := array['tieu_de', 'mo_ta'];
   k_uuid constant text := '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
   v_n bigint;
@@ -283,6 +287,7 @@ begin
   where n.bang = 'ban_ghi' and n.ban_ghi_id ~ k_uuid and (n.truoc ?| k_nd or n.sau ?| k_nd)
     and not exists (select 1 from public.nhat_ky_ban_ghi_noi_dung c where c.nhat_ky_id = n.id);
   get diagnostics v_n = row_count;
+  v_dau := not exists (select 1 from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current());   -- chỉ xoá dấu nếu CHÍNH lần gọi này tạo dấu (gọi lồng không xoá dấu của hàm ngoài)
   insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 359: dấu giao dịch — chỉ hàm DEFINER này ghi, xoá ngay sau câu sửa / xoá nhật ký
   update public.nhat_ky n set
     sau = (coalesce(n.sau, '{}'::jsonb) - k_nd) || coalesce((
@@ -291,7 +296,7 @@ begin
     truoc = n.truoc - k_nd
   where n.bang = 'ban_ghi' and (n.truoc ?| k_nd or n.sau ?| k_nd)
     and exists (select 1 from public.nhat_ky_ban_ghi_noi_dung c where c.nhat_ky_id = n.id);
-  delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current();
+  if v_dau then delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current(); end if;
   return v_n;
 end $$;
 

@@ -117,7 +117,7 @@ do $$ begin
                       and (truoc ? 'ho_ten' or truoc ? 'email' or sau ? 'ho_ten' or sau ? 'email') and hanh_dong <> 'AN_DANH'), 'an_danh_hoa không lọc được nhat_ky';
   assert not exists (select 1 from public.nhat_ky_ca_nhan where nhan_vien_id = '20000000-0000-0000-0000-000000059a02'), 'an_danh_hoa không xoá được nhat_ky_ca_nhan';
   assert exists (select 1 from public.nhat_ky where ban_ghi_id = '20000000-0000-0000-0000-000000059a02' and hanh_dong = 'AN_DANH'), 'thiếu dòng AN_DANH';
-  assert not exists (select 1 from public._cho_sua_nhat_ky), 'dấu giao dịch phải xoá sau sau an_danh_hoa';
+  assert not exists (select 1 from public._cho_sua_nhat_ky), 'dấu giao dịch phải xoá sau an_danh_hoa';
   assert pg_temp.chan('update public.nhat_ky set luc = now()', 'Nhật ký không được sửa'), 'sau an_danh_hoa nhật ký phải khoá lại';
 end $$;
 
@@ -126,16 +126,20 @@ insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, truoc, sau, nhan
   (null, 'nhan_vien', '20000000-0000-0000-0000-000000059a01', 'UPDATE', '{"ho_ten": "Cu", "dan_toc": "Cu"}', '{"ho_ten": "Moi", "dan_toc": "Moi"}',
    '20000000-0000-0000-0000-000000059a01', '30000000-0000-0000-0000-000000059a01');
 insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, truoc, sau, cong_ty_id, he_sinh_thai_id) values
-  (null, 'ban_ghi', '90000000-0000-0000-0000-000000059a02', 'UPDATE', '{"tieu_de": "Cu", "buoc_id": "b1"}', '{"tieu_de": "Moi", "buoc_id": "b2"}',
+  (null, 'ban_ghi', '90000000-0000-0000-0000-000000059a02', 'UPDATE', '{"tieu_de": "Cu", "buoc_id": "0b000000-0000-0000-0000-000000000001"}', '{"tieu_de": "Moi", "buoc_id": "0b000000-0000-0000-0000-000000000002"}',
    '10000000-0000-0000-0000-000000059a01', '30000000-0000-0000-0000-000000059a01');
 do $$ declare n bigint; begin
   n := public.chuyen_nhat_ky_ca_nhan_cu();
   assert n = 1, 'chuyen_nhat_ky_ca_nhan_cu: số dòng ' || n;
   assert not exists (select 1 from public.nhat_ky where bang = 'nhan_vien' and ban_ghi_id = '20000000-0000-0000-0000-000000059a01' and (truoc ? 'dan_toc' or sau ? 'dan_toc')), 'chuyen_nhat_ky_ca_nhan_cu không gỡ được khoá';
+  -- NGAY SAU hàm thứ nhất (trước khi gọi hàm thứ hai): dấu giao dịch đã xoá, sửa nhật ký bị chặn lại
+  assert not exists (select 1 from public._cho_sua_nhat_ky), 'dấu giao dịch phải xoá ngay sau chuyen_nhat_ky_ca_nhan_cu';
+  assert pg_temp.chan('update public.nhat_ky set luc = now()', 'Nhật ký không được sửa'), 'ngay sau chuyen_nhat_ky_ca_nhan_cu nhật ký phải khoá lại';
+  assert pg_temp.chan('delete from public.nhat_ky', 'Nhật ký không được sửa'), 'ngay sau chuyen_nhat_ky_ca_nhan_cu xoá nhật ký phải bị chặn';
   n := public.chuyen_nhat_ky_ban_ghi_cu();
   assert n = 1, 'chuyen_nhat_ky_ban_ghi_cu: số dòng ' || n;
   assert not exists (select 1 from public.nhat_ky where bang = 'ban_ghi' and ban_ghi_id = '90000000-0000-0000-0000-000000059a02' and (truoc ? 'tieu_de' or sau ? 'tieu_de')), 'chuyen_nhat_ky_ban_ghi_cu không gỡ được khoá';
-  assert not exists (select 1 from public._cho_sua_nhat_ky), 'dấu giao dịch phải xoá sau sau hai hàm chuyển';
+  assert not exists (select 1 from public._cho_sua_nhat_ky), 'dấu giao dịch phải xoá sau hai hàm chuyển';
   assert pg_temp.chan('delete from public.nhat_ky', 'Nhật ký không được sửa'), 'sau hàm chuyển nhật ký phải khoá lại';
 end $$;
 
@@ -153,7 +157,7 @@ do $$ begin
   assert not exists (select 1 from public.nhat_ky_ban_ghi_noi_dung where doi_tac_id = '50000000-0000-0000-0000-000000059a01'), 'an_danh_khach không xoá được nhat_ky_ban_ghi_noi_dung';
   assert (select chi_tiet from public.tu_dong_nhat_ky where doi_tac_id = '50000000-0000-0000-0000-000000059a01') is null, 'an_danh_khach không xoá được chi_tiet của tu_dong_nhat_ky';
   assert exists (select 1 from public.nhat_ky where hanh_dong = 'AN_DANH_KHACH' and ban_ghi_id = '50000000-0000-0000-0000-000000059a01'), 'thiếu dòng AN_DANH_KHACH';
-  assert not exists (select 1 from public._cho_sua_nhat_ky), 'dấu giao dịch phải xoá sau sau an_danh_khach';
+  assert not exists (select 1 from public._cho_sua_nhat_ky), 'dấu giao dịch phải xoá sau an_danh_khach';
   assert pg_temp.chan('update public.tu_dong_nhat_ky set luc = now()', 'Nhật ký không được sửa'), 'sau an_danh_khach tu_dong_nhat_ky phải khoá lại';
 end $$;
 

@@ -71,7 +71,7 @@ do $$ declare v_d uuid; begin
   update public.ban_ghi set tieu_de = tieu_de || ' (đã tư vấn)', mo_ta = 'Khách Trần Lê Khách hẹn thứ 7' where id = pg_temp.v('crm_x');
   -- dòng nhật ký CŨ chưa chuyển (dựng như trước 356) cho thẻ CRM của X
   insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, truoc, sau, cong_ty_id, he_sinh_thai_id) values
-    (null, 'ban_ghi', pg_temp.v('crm_x')::text, 'UPDATE', '{"tieu_de": "Trần Lê Khách cũ", "buoc_id": "b1"}', '{"tieu_de": "Trần Lê Khách mới", "buoc_id": "b2"}',
+    (null, 'ban_ghi', pg_temp.v('crm_x')::text, 'UPDATE', '{"tieu_de": "Trần Lê Khách cũ", "buoc_id": "0b000000-0000-0000-0000-000000000001"}', '{"tieu_de": "Trần Lê Khách mới", "buoc_id": "0b000000-0000-0000-0000-000000000002"}',
      '10000000-0000-0000-0000-000000056c01', '30000000-0000-0000-0000-000000056c01');
   -- thẻ nối từ quy trình (chép nguyên tiêu đề, không có doi_tac_id) + thẻ không liên quan
   insert into t select 'crm_lk', null where false;

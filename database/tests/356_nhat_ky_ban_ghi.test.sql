@@ -101,14 +101,14 @@ reset role;
 -- ═════════════ Dữ liệu cũ: dựng dòng như trước 356 rồi chạy khối chuyển ═════════════
 insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, truoc, sau, cong_ty_id, he_sinh_thai_id) values
   (null, 'ban_ghi', pg_temp.v('the')::text, 'UPDATE',
-   '{"tieu_de": "Cũ Lan 0911111111", "mo_ta": "mô tả cũ", "buoc_id": "b1", "doi_tac_id": null}',
-   '{"tieu_de": "Mới Lan 0911111111", "mo_ta": "mô tả cũ", "buoc_id": "b2", "doi_tac_id": null}',
+   '{"tieu_de": "Cũ Lan 0911111111", "mo_ta": "mô tả cũ", "buoc_id": "0b000000-0000-0000-0000-000000000001", "doi_tac_id": null}',
+   '{"tieu_de": "Mới Lan 0911111111", "mo_ta": "mô tả cũ", "buoc_id": "0b000000-0000-0000-0000-000000000002", "doi_tac_id": null}',
    '10000000-0000-0000-0000-000000056a01', '30000000-0000-0000-0000-000000056a01');
 do $$ declare n bigint; begin
   n := public.chuyen_nhat_ky_ban_ghi_cu();
   assert n = 1, 'chuyển nhật ký cũ: số dòng ' || n;
   assert not exists (select 1 from public.nhat_ky where bang = 'ban_ghi' and (truoc ?| array['tieu_de', 'mo_ta'] or sau ?| array['tieu_de', 'mo_ta'])), 'còn khoá nội dung sau khi chuyển';
-  assert exists (select 1 from public.nhat_ky where bang = 'ban_ghi' and truoc ->> 'buoc_id' = 'b1' and sau ->> 'buoc_id' = 'b2' and sau -> 'cot_doi_noi_dung' = '["tieu_de"]'::jsonb),
+  assert exists (select 1 from public.nhat_ky where bang = 'ban_ghi' and truoc ->> 'buoc_id' = '0b000000-0000-0000-0000-000000000001' and sau ->> 'buoc_id' = '0b000000-0000-0000-0000-000000000002' and sau -> 'cot_doi_noi_dung' = '["tieu_de"]'::jsonb),
     'dòng cũ: cột khác còn, có tên cột đổi';
   assert exists (select 1 from public.nhat_ky_ban_ghi_noi_dung where truoc ->> 'tieu_de' = 'Cũ Lan 0911111111' and sau ->> 'tieu_de' = 'Mới Lan 0911111111'
                  and truoc ->> 'mo_ta' = 'mô tả cũ'), 'giá trị cũ đã chuyển, không mất';
