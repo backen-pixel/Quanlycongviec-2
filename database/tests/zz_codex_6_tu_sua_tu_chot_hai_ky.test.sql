@@ -67,10 +67,10 @@ do $$ begin
 end $$;
 reset role;
 -- dựng thứ tự thời gian thật: lần sửa xảy ra 1 giờ trước các bước sau
-select set_config('app.cho_sua_nhat_ky', '1', true);   -- 359: dựng dữ liệu thử (giao dịch rollback)
+insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 359: dựng dữ liệu thử (giao dịch rollback)
 update public.nhat_ky_tien set luc = now() - interval '1 hour'
 where nhan_vien_id = '20000000-0000-0000-0000-0000000c0604' and cot = 'luong' and nguoi_nv = '20000000-0000-0000-0000-0000000c0602';
-select set_config('app.cho_sua_nhat_ky', '', true);
+delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current();
 do $$ begin
   assert (select count(*) from public.nhat_ky_tien where nguoi_nv = '20000000-0000-0000-0000-0000000c0602'
           and nhan_vien_id = '20000000-0000-0000-0000-0000000c0604' and cot = 'luong' and truoc = '20000000' and sau = '30000000') = 1,

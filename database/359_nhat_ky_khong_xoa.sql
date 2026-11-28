@@ -4,11 +4,11 @@
 -- 1. Sáu bảng nhật ký: nhat_ky, luong_nhat_ky, tu_dong_nhat_ky, nhat_ky_tien, nhat_ky_ca_nhan, nhat_ky_ban_ghi_noi_dung.
 --    Trigger BEFORE UPDATE / DELETE (từng dòng) và BEFORE TRUNCATE (cả câu) báo lỗi "Nhật ký không được sửa / xoá".
 --    Chặn MỌI role, kể cả service_role và chủ bảng (RLS / grant không chặn được service_role; trigger thì chặn).
---    NGOẠI LỆ có kiểm soát (đúng bốn hàm đã có, không thêm): an_danh_hoa (354), an_danh_khach (356),
---    chuyen_nhat_ky_ca_nhan_cu (351), chuyen_nhat_ky_ban_ghi_cu (356). Mỗi hàm tự đặt cờ phiên
---    app.cho_sua_nhat_ky = '1' (set_config local) chỉ quanh các câu sửa / xoá nhật ký của nó, rồi tắt.
---    Cờ chỉ có tác dụng khi current_user KHÔNG phải anon / authenticated / service_role / authenticator: trong hàm
---    SECURITY DEFINER current_user là chủ hàm, còn client tự set_config thì current_user vẫn là role của client → vẫn bị chặn.
+--    NGOẠI LỆ có kiểm soát: chỉ các hàm SECURITY DEFINER ghi DẤU THEO GIAO DỊCH vào bảng public._cho_sua_nhat_ky (khoá = txid_current()) NGAY TRƯỚC câu sửa / xoá nhật ký
+--    và xoá dấu NGAY SAU: an_danh_hoa (354), an_danh_khach (356), chuyen_nhat_ky_ca_nhan_cu (351), chuyen_nhat_ky_ban_ghi_cu (356), và gop_doi_tac (369, nhóm C).
+--    Bảng dấu: thu hết quyền của public / anon / authenticated / service_role, BẬT RLS, KHÔNG có policy — client không đọc / ghi được (kể cả service_role).
+--    Trước đây dùng cờ phiên app.cho_sua_nhat_ky: thao tác khoá ngoại (SET NULL / CASCADE) chạy dưới quyền chủ bảng nên một phiên tự đặt cờ rồi XOÁ bản ghi cha là vượt được
+--    kiểm current_user (Codex tái hiện) → bỏ hẳn cờ; trigger chặn là SECURITY DEFINER và chỉ tin dấu giao dịch.
 --    Hệ quả của việc chặn từng dòng: xoá cha có ON DELETE CASCADE / SET NULL tới nhật ký (cong_ty, ket_noi_kenh, kh_hoi_thoai,
 --    ban_ghi, doi_tac) sẽ lỗi khi còn dòng nhật ký — đúng ý "nhật ký không mất"; không đổi khoá ngoại ở đây.
 -- 2. nhat_ky.cong_ty_id: KHÔNG đặt NOT NULL — bảng cấp hệ sinh thái (khu_vuc, vai_tro, module, khoi…) và đăng nhập sai
@@ -36,12 +36,16 @@ where n.id = h.id and h.ct is not null
 
 -- ═════════════ 2. Hàm chặn sửa / xoá / làm rỗng ═════════════
 -- SECURITY INVOKER có chủ đích: current_user phải là role đang chạy (trong hàm definer = chủ hàm; client = role client).
+create table public._cho_sua_nhat_ky (txid bigint primary key);
+revoke all on public._cho_sua_nhat_ky from public, anon, authenticated, service_role;
+alter table public._cho_sua_nhat_ky enable row level security;   -- không policy: chỉ chủ bảng (hàm DEFINER) ghi / đọc
+
+-- SECURITY DEFINER có chủ đích: đọc bảng dấu (client không có quyền). Quyền ngoại lệ do DẤU giao dịch quyết, không do current_user.
 create function public.chan_sua_nhat_ky() returns trigger
-language plpgsql set search_path = '' as $$
+language plpgsql security definer set search_path = '' as $$
 begin
-  if coalesce(current_setting('app.cho_sua_nhat_ky', true), '') = '1'
-     and current_user not in ('anon', 'authenticated', 'service_role', 'authenticator') then
-    return case when tg_op = 'DELETE' then old else new end;   -- chỉ lối ngoại lệ (hàm ẩn danh / chuyển nhật ký cũ)
+  if exists (select 1 from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current()) then
+    return case when tg_op = 'DELETE' then old else new end;   -- chỉ lối ngoại lệ (hàm ẩn danh / chuyển nhật ký cũ / gộp khách)
   end if;
   raise exception 'Nhật ký không được sửa / xoá' using errcode = '42501';
 end $$;
@@ -121,7 +125,7 @@ begin
   where nhan_vien_id = p_nv;
 
   -- lọc nhật ký cũ (ngoại lệ hợp pháp duy nhất cho "nhật ký không sửa"): bỏ các khoá định danh
-  perform set_config('app.cho_sua_nhat_ky', '1', true);   -- 359: ngoại lệ có kiểm soát — chỉ hàm này đặt, chỉ quanh các câu sửa / xoá nhật ký dưới đây
+  insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 359: dấu giao dịch — chỉ hàm DEFINER này ghi, xoá ngay sau câu sửa / xoá nhật ký
   update public.nhat_ky set truoc = truoc - k_ho_so, sau = sau - k_ho_so
   where nhan_vien_id = p_nv and bang = 'nhan_vien';
   update public.nhat_ky set ban_ghi_id = p_nv::text, sau = sau - array['email', 'ip', 'thiet_bi']
@@ -129,7 +133,7 @@ begin
 
   -- 351: bản chép 5 khoá cá nhân trong nhat_ky_ca_nhan cũng xoá luôn
   delete from public.nhat_ky_ca_nhan where nhan_vien_id = p_nv;
-  perform set_config('app.cho_sua_nhat_ky', '', true);
+  delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current();
 
   -- dấu vết của chính việc ẩn danh (không chứa dữ liệu cá nhân)
   insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, nhan_vien_id, he_sinh_thai_id, ly_do)
@@ -218,7 +222,7 @@ begin
   -- bình luận trên thẻ (nhân viên hay ghi tên / SĐT khách vào đây): giữ dòng thời gian, thay nội dung
   update public.ban_ghi_binh_luan set noi_dung = '(đã ẩn danh)' where ban_ghi_id = any (v_the);
 
-  perform set_config('app.cho_sua_nhat_ky', '1', true);   -- 359: ngoại lệ có kiểm soát — chỉ hàm này đặt, chỉ quanh các câu sửa / xoá nhật ký dưới đây
+  insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 359: dấu giao dịch — chỉ hàm DEFINER này ghi, xoá ngay sau câu sửa / xoá nhật ký
   delete from public.nhat_ky_ban_ghi_noi_dung where ban_ghi_id = any (v_the) or doi_tac_id = any (v_ids);
   -- nhật ký cũ chưa được chuyển (nếu còn) cũng bỏ hai khoá nội dung
   update public.nhat_ky set truoc = truoc - k_nd, sau = sau - k_nd
@@ -229,7 +233,7 @@ begin
 
   update public.tu_dong_nhat_ky set chi_tiet = null
   where doi_tac_id = any (v_ids) or hoi_thoai_id in (select h.id from public.kh_hoi_thoai h where h.doi_tac_id = any (v_ids));
-  perform set_config('app.cho_sua_nhat_ky', '', true);
+  delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current();
 
   -- dấu vết của chính việc ẩn danh (không chứa dữ liệu cá nhân)
   insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, sau, cong_ty_id, he_sinh_thai_id, ly_do)
@@ -253,10 +257,10 @@ begin
   from public.nhat_ky n
   where n.bang = 'nhan_vien' and n.nhan_vien_id is not null and (n.truoc ?| k_ca or n.sau ?| k_ca);
   get diagnostics v_n = row_count;
-  perform set_config('app.cho_sua_nhat_ky', '1', true);   -- 359: ngoại lệ có kiểm soát — chỉ hàm này đặt, chỉ quanh các câu sửa / xoá nhật ký dưới đây
+  insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 359: dấu giao dịch — chỉ hàm DEFINER này ghi, xoá ngay sau câu sửa / xoá nhật ký
   update public.nhat_ky set truoc = truoc - k_ca, sau = sau - k_ca
   where bang = 'nhan_vien' and (truoc ?| k_ca or sau ?| k_ca);
-  perform set_config('app.cho_sua_nhat_ky', '', true);
+  delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current();
   return v_n;
 end $$;
 
@@ -279,7 +283,7 @@ begin
   where n.bang = 'ban_ghi' and n.ban_ghi_id ~ k_uuid and (n.truoc ?| k_nd or n.sau ?| k_nd)
     and not exists (select 1 from public.nhat_ky_ban_ghi_noi_dung c where c.nhat_ky_id = n.id);
   get diagnostics v_n = row_count;
-  perform set_config('app.cho_sua_nhat_ky', '1', true);   -- 359: ngoại lệ có kiểm soát — chỉ hàm này đặt, chỉ quanh các câu sửa / xoá nhật ký dưới đây
+  insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 359: dấu giao dịch — chỉ hàm DEFINER này ghi, xoá ngay sau câu sửa / xoá nhật ký
   update public.nhat_ky n set
     sau = (coalesce(n.sau, '{}'::jsonb) - k_nd) || coalesce((
             select jsonb_build_object('cot_doi_noi_dung', jsonb_agg(k)) from unnest(k_nd) k
@@ -287,7 +291,7 @@ begin
     truoc = n.truoc - k_nd
   where n.bang = 'ban_ghi' and (n.truoc ?| k_nd or n.sau ?| k_nd)
     and exists (select 1 from public.nhat_ky_ban_ghi_noi_dung c where c.nhat_ky_id = n.id);
-  perform set_config('app.cho_sua_nhat_ky', '', true);
+  delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current();
   return v_n;
 end $$;
 

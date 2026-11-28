@@ -40,7 +40,7 @@ $$;
 -- dịch nhật ký / đơn nghỉ đã có lùi 3 giờ (chạy bằng quyền cao, trước mỗi ca)
 create function pg_temp.cu() returns void language plpgsql as $$
 begin
-  perform set_config('app.cho_sua_nhat_ky', '1', true);   -- 359: dựng dữ liệu thử (giao dịch rollback) cần sửa nhật ký; chỉ role chủ mới có tác dụng
+  insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 359: dựng dữ liệu thử (giao dịch rollback) cần sửa nhật ký; chỉ role chủ mới có tác dụng
   update public.nhat_ky set luc = now() - interval '3 hours';
   update public.don_nghi set duyet_luc = now() - interval '3 hours' where duyet_luc is not null;
   -- cột / bảng mới của 050 (khi chạy thử trên bản chưa có 050 thì bỏ qua để thấy assert đỏ đúng chỗ)
@@ -48,7 +48,7 @@ begin
     execute 'update public.nhat_ky_tien set luc = now() - interval ''3 hours''';
     execute 'update public.don_nghi set huy_luc = now() - interval ''3 hours'' where huy_luc is not null';
   end if;
-  perform set_config('app.cho_sua_nhat_ky', '', true);
+  delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current();
 end $$;
 -- 01 QH quản trị HST (có phiếu, được miễn tách nhiệm) · 02 NSB nhân sự vào 01/11/2026 (không có phiếu 05–10/2026) · 03 X nhân viên
 insert into auth.users (id, email) select ('00000000-0000-0000-0000-000000050d' || lpad(n::text, 2, '0'))::uuid, 'u50d' || n || '@t.local'
