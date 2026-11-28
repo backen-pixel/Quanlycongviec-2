@@ -18,6 +18,7 @@ import ONgay from '../../ONgay';
 import { OTruong } from '../KhoiTruong';
 import { TIEU_DE_KHOI as tieuDe } from '../Khoi';
 import ThongTinLenh from './ThongTinLenh';
+import LichCongDoan from './LichCongDoan';
 
 export const LOI_BAN_GIAO = 'Cần bàn giao Sản xuất';
 export const LOI_BAN_GIAO_LD = 'Cần bàn giao Lắp đặt';
@@ -273,6 +274,7 @@ export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach,
       {d.tiep_nhan_luc && <p className="flex items-center gap-1.5 text-[13px] text-emerald-700"><CheckCircle2 className="size-4" aria-hidden />
         Đã tiếp nhận · {d.tiep_nhan_ten || '—'} · <span className="so">{gioNgayVN(d.tiep_nhan_luc)}</span></p>}
       <ThongTinLenh the={d} module={module} duocSua={duocSua && keHoach} lan={d.cap_nhat_luc} />
+      <LichCongDoan the={d} module={module} />
       {ld && (duocSua
         ? <label className="block" data-huong-dan="ngay-giao"><span className="nhan-truong">Ngày giao hàng</span>
             <ONgay value={d.ngay_giao || ''} disabled={dang} className="o-nhap" aria-label="Ngày giao hàng"
