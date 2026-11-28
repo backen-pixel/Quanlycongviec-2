@@ -430,7 +430,7 @@ end $function$;
 -- 6a. gop_doi_tac (071, #22): thân 071 + mở lối ngoại lệ của 359 quanh 2 câu update tu_dong_nhat_ky (không thì gộp khách báo "Nhật ký không được sửa / xoá")
 create or replace function public.gop_doi_tac(p_giu uuid, p_bo uuid[]) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare g public.doi_tac; r record; v_bo uuid[]; v_dich uuid; v_the int; v_ht int := 0; v_tin int := 0; n int;
+declare v_dau boolean := false; g public.doi_tac; r record; v_bo uuid[]; v_dich uuid; v_the int; v_ht int := 0; v_tin int := 0; n int;
 begin
   v_bo := array(select distinct x from unnest(p_bo) x where x is not null and x <> p_giu);
   if cardinality(v_bo) = 0 then raise exception 'Chọn ít nhất một khách để gộp vào khách được giữ'; end if;
@@ -473,9 +473,10 @@ begin
         and exists (select 1 from public.kh_tin_nhan u where u.hoi_thoai_id = v_dich and u.ma_tin = t.ma_tin);
       update public.kh_tin_nhan set hoi_thoai_id = v_dich where hoi_thoai_id = r.id;
       get diagnostics n = row_count; v_tin := v_tin + n;
+  v_dau := not exists (select 1 from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current());   -- chỉ xoá dấu nếu CHÍNH lần gọi này tạo dấu (gọi lồng không xoá dấu của hàm ngoài)
   insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 369: dấu giao dịch (359) — chỉ quanh câu UPDATE cột trỏ dưới
       update public.tu_dong_nhat_ky set hoi_thoai_id = v_dich where hoi_thoai_id = r.id;
-  delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current();
+  if v_dau then delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current(); end if;
       update public.kh_hoi_thoai set ban_ghi_id = coalesce(ban_ghi_id, r.ban_ghi_id),
         tin_cuoi_luc = greatest(tin_cuoi_luc, r.tin_cuoi_luc), tin_cuoi_khach = greatest(tin_cuoi_khach, r.tin_cuoi_khach)
       where id = v_dich;
@@ -486,9 +487,10 @@ begin
 
   update public.ban_ghi set doi_tac_id = p_giu where doi_tac_id = any(v_bo);
   get diagnostics v_the = row_count;
+  v_dau := not exists (select 1 from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current());   -- chỉ xoá dấu nếu CHÍNH lần gọi này tạo dấu (gọi lồng không xoá dấu của hàm ngoài)
   insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 369: dấu giao dịch (359) — chỉ quanh câu UPDATE cột trỏ dưới
   update public.tu_dong_nhat_ky set doi_tac_id = p_giu where doi_tac_id = any(v_bo);
-  delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current();
+  if v_dau then delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current(); end if;
   delete from public.doi_tac where id = any(v_bo);
   insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, sau, cong_ty_id)
   values (auth.uid(), 'doi_tac', p_giu::text, 'GOP', jsonb_build_object('gop_tu', to_jsonb(v_bo), 'the', v_the, 'hoi_thoai', v_ht), g.cong_ty_id);

@@ -27,12 +27,43 @@ const NGOAI_LE = {
   '369_noi_pr22_nam_ham:nhac_viec_phat_sinh': 'chống lặp theo thong_bao.viec_id vì 356 thay nội dung thông báo bằng mã thẻ',
 };
 
-// Bỏ chú thích khối và chú thích dòng trước khi quét (tránh bỏ sót tên hàm có chú thích chen giữa và tránh đếm hàm chỉ nằm trong chú thích).
-const boChuThich = (nd) => nd.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' ');
+// Bộ quét SQL biết chuỗi '…' (có '' thoát), chuỗi dollar $$…$$ / $tag$…$tag$, chú thích dòng và chú thích khối LỒNG NHAU, định danh "…".
+// Trả về mã SQL với chú thích → khoảng trắng, nội dung chuỗi / dollar → rỗng (giữ dấu phân cách). KHÔNG dùng regex xoá chú thích.
+function lamSachSql(src) {
+  let out = ''; let i = 0; const n = src.length;
+  while (i < n) {
+    const c = src[i]; const c2 = src[i + 1];
+    if (c === '-' && c2 === '-') { while (i < n && src[i] !== '\n') i++; out += ' '; continue; }
+    if (c === '/' && c2 === '*') {
+      let d = 1; i += 2;
+      while (i < n && d > 0) {
+        if (src[i] === '/' && src[i + 1] === '*') { d++; i += 2; } else if (src[i] === '*' && src[i + 1] === '/') { d--; i += 2; } else i++;
+      }
+      out += ' '; continue;
+    }
+    if (c === "'") {
+      i++;
+      while (i < n) { if (src[i] === "'") { if (src[i + 1] === "'") i += 2; else { i++; break; } } else i++; }
+      out += "''"; continue;
+    }
+    if (c === '"') { let k = i + 1; while (k < n && src[k] !== '"') k++; out += src.slice(i, k + 1); i = k + 1; continue; }
+    if (c === '$') {
+      const m = /^\$([A-Za-z_][A-Za-z0-9_]*)?\$/.exec(src.slice(i, i + 80));
+      if (m) {
+        const tag = m[0]; const k = src.indexOf(tag, i + tag.length);
+        out += tag + tag;
+        i = k < 0 ? n : k + tag.length;
+        continue;
+      }
+    }
+    out += c; i++;
+  }
+  return out;
+}
 
 /** Tên hàm: bỏ chú thích, ngoặc kép, schema (public.), chữ hoa → chữ thường. */
 function tenHam(nd0) {
-  const nd = boChuThich(nd0);
+  const nd = lamSachSql(nd0);
   const ten = new Set();
   const re = /create\s+(?:or\s+replace\s+)?function\s+(?:"?public"?\s*\.\s*)?"?([A-Za-z0-9_]+)"?\s*\(/gi;
   let m;
@@ -99,9 +130,16 @@ test('bộ quét bắt tên hàm trong ngoặc kép / không schema / chú thíc
     ['file 350', { ...goc, '350_ai.sql': sql('public.duyet_luong ', 2).toUpperCase() }],
     ['dải từ 400', { ...goc, '412_ai.sql': sql('public.duyet_luong', 2) }],
     ['chú thích chen giữa schema và tên', { ...goc, '361_ai.sql': sql('public./*x*/duyet_luong', 2) }],
+    ['định nghĩa giữa `-- /*` và `-- */`', { ...goc, '361_ai.sql': '-- /*\n' + sql('public.duyet_luong', 2) + '\n-- */' }],
+    ['select \'--\'; create … cùng dòng', { ...goc, '361_ai.sql': "select '--'; " + sql('public.duyet_luong', 2) }],
+    ['sau chú thích khối lồng nhau đã đóng', { ...goc, '361_ai.sql': '/* a /* b */ c */ ' + sql('public.duyet_luong', 2) }],
     ['chú thích dòng chen giữa', { ...goc, '361_ai.sql': 'create or replace function public. -- x\n duyet_luong(a int) returns int as $$ select 2 $$ language sql;' }],
   ];
   for (const [ten, files] of ca) assert.strictEqual(quet(files).viPham.length, 1, `ca "${ten}" phải bị bắt`);
+  // chú thích khối lồng nhau che định nghĩa: KHÔNG báo nhầm
+  assert.strictEqual(quet({ ...goc, '361_ai.sql': '/* a /* b */ ' + sql('public.duyet_luong', 2) + ' */' }).viPham.length, 0, 'định nghĩa nằm trong chú thích khối lồng nhau không bị tính');
+  // hàm chỉ có trong dollar-quote / chuỗi không phải định nghĩa
+  assert.strictEqual(quet({ ...goc, '361_ai.sql': "select $$ " + sql('public.duyet_luong', 2) + " $$; select 'x ' || ' create function public.duyet_luong(a int)';" }).viPham.length, 0, 'tên hàm trong chuỗi / dollar-quote không bị tính');
   // hàm chỉ nằm trong chú thích KHÔNG bị tính
   assert.strictEqual(quet({ ...goc, '361_ai.sql': '-- create or replace function public.duyet_luong(a int)\n/* create function duyet_luong(a int) */ select 1;' }).viPham.length, 0, 'tên hàm trong chú thích không phải định nghĩa');
   // ngoại lệ chỉ áp theo ĐÚNG cặp (file, hàm): cùng hàm ở file khác vẫn bị bắt
