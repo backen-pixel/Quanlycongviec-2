@@ -46,6 +46,12 @@ test('Tệp: liệt kê, ghi, xoá kèm đối tượng kho; id sai → 404', as
   assert.deepStrictEqual(goi.at(-1), ['sua_tep_ban_ghi', { p_id: VIEC, p_du_lieu: { nhom: 'ban_ve' } }]);
   assert.strictEqual((await gui(`/${ID}/tep/${VIEC}`, 'PATCH', { ghi_chu: null })).status, 200);
   assert.strictEqual((await gui(`/${ID}/tep/${VIEC}`, 'PATCH', {})).status, 400);
+  // 273: chia sẻ tệp CRM sang xưởng; thẻ SX đọc tệp đã chia sẻ
+  assert.strictEqual((await gui(`/${ID}/tep/${VIEC}/chia-se`, 'PUT', { chia_se: true })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['chia_se_tep', { p_id: VIEC, p_chia_se: true }]);
+  assert.strictEqual((await gui(`/${ID}/tep/${VIEC}/chia-se`, 'PUT', { chia_se: 'co' })).status, 400);
+  assert.strictEqual((await gui(`/${ID}/tep-crm`)).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['tep_tu_crm', { p_the: ID }]);
   assert.strictEqual((await gui(`/${ID}/tep/${VIEC}`, 'PATCH', { nhom: 'la' })).status, 400);
   assert.strictEqual((await gui(`/${ID}/tep/${VIEC}`, 'PATCH', { ten: 'x' })).status, 400);
   assert.strictEqual((await gui(`/${ID}/tep/${VIEC}`, 'DELETE')).status, 200);

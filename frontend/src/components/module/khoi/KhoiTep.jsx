@@ -3,7 +3,7 @@
  *  243: kiểu xem "Theo việc" (giai đoạn › việc, tệp không gắn việc vào "Chung"); tải tất cả thành ZIP cùng cấu trúc thư mục. */
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { ChevronLeft, ChevronRight, Download, FileArchive, FileText, Loader2, Paperclip, Play, Trash2, Upload, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Factory, FileArchive, FileText, Loader2, Paperclip, Play, Trash2, Upload, X } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { layClient } from '../../../lib/chat';
 import { coTep, tenAnToan, TOI_DA } from '../../../lib/chatTep';
@@ -92,7 +92,44 @@ function XemTep({ tep, url, thu, tong, truoc, sau, dong }) {
   );
 }
 
-export default function KhoiTep({ id, duocSua }) {
+/** 273: tệp Sale đã chia sẻ từ deal gốc — ở thẻ Sản xuất / Lắp đặt, chỉ xem / tải (kể cả xưởng công ty khác). */
+export function TepTuCrm({ id }) {
+  const [ds, setDs] = useState(null);
+  const [link, setLink] = useState({});
+  const [loi, setLoi] = useState('');
+  useEffect(() => {
+    setDs(null); setLoi('');
+    api.get(`/ban-ghi/${id}/tep-crm`).then(async (r) => { setDs(r.data); if (r.data.length) setLink(await kyLink(r.data)); })
+      .catch((e) => { setDs([]); setLoi(loiCua(e)); });
+  }, [id]);
+  return (
+    <div className="the space-y-3 p-5">
+      <h3 className={tieuDe}><Factory className="size-3.5" aria-hidden />Tài liệu từ CRM{ds?.length ? ` (${ds.length})` : ''}</h3>
+      <BaoLoi>{loi}</BaoLoi>
+      {ds === null ? <div className="h-12 animate-pulse rounded-lg bg-slate-100" /> : !ds.length ? (
+        <p className="text-[13px] text-slate-500">Sale chưa chia sẻ tài liệu nào từ deal (bản vẽ, số đo, hình ảnh…).</p>
+      ) : (
+        <ul className="divide-y divide-slate-100">{ds.map((t) => {
+          const url = link[t.duong];
+          return (
+            <li key={t.id} className="flex items-center gap-3 py-2">
+              <a href={url} target="_blank" rel="noreferrer" className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100" aria-label={`Mở ${t.ten}`}>
+                {laAnh(t) && url ? <img src={url} alt="" loading="lazy" className="size-full object-cover" /> : <FileText className="size-5 text-accent-600" aria-hidden />}</a>
+              <div className="min-w-0 flex-1 text-[13px]">
+                <a href={url} target="_blank" rel="noreferrer" className="block truncate font-semibold text-navy-900 hover:underline">{t.ten}</a>
+                <div className="truncate text-xs text-slate-500">{coTep(Number(t.co))} · {t.nguoi_tao || '—'} · {gioNgayVN(t.tao_luc)}</div>
+                {t.ghi_chu && <div className="truncate text-xs text-slate-600">{t.ghi_chu}</div>}
+              </div>
+              <Nhan>{TEN_NHOM[t.nhom] || 'Khác'}</Nhan>
+              <a href={linkTaiVe(url, t.ten)} className="rounded p-2 text-slate-400 hover:bg-accent-50 hover:text-accent-700" aria-label={`Tải về ${t.ten}`} title="Tải về"><Download className="size-4" aria-hidden /></a>
+            </li>);
+        })}</ul>)}
+    </div>
+  );
+}
+
+/** chiaSe (273): thẻ CRM — mỗi tệp có nút chia sẻ sang xưởng / lắp đặt (sửa được) hoặc nhãn "Đã chia sẻ xưởng" (chỉ xem). */
+export default function KhoiTep({ id, duocSua, chiaSe }) {
   const [ds, setDs] = useState(null);
   const [link, setLink] = useState({});
   const [loi, setLoi] = useState('');
@@ -183,6 +220,12 @@ export default function KhoiTep({ id, duocSua }) {
     try { await api.patch(`/ban-ghi/${id}/tep/${t.id}`, { nhom }); } catch (e) { setLoi(loiCua(e)); tai(); }
   }
 
+  async function doiChiaSe(t) {
+    setLoi('');
+    setDs((x) => x.map((y) => (y.id === t.id ? { ...y, chia_se_xuong: !t.chia_se_xuong } : y)));
+    try { await api.put(`/ban-ghi/${id}/tep/${t.id}/chia-se`, { chia_se: !t.chia_se_xuong }); } catch (e) { setLoi(loiCua(e)); tai(); }
+  }
+
   async function xacNhanXoa() {
     setDang('xoa');
     try { await api.delete(`/ban-ghi/${id}/tep/${xoa.id}`); setXoa(null); await tai(); } catch (e) { setLoi(loiCua(e)); setXoa(null); } finally { setDang(''); }
@@ -222,6 +265,13 @@ export default function KhoiTep({ id, duocSua }) {
             </select>
           ) : <Nhan>{TEN_NHOM[t.nhom] || 'Khác'}</Nhan>}
         </div>
+        {chiaSe && duocSua && (
+          <button onClick={() => doiChiaSe(t)} aria-pressed={!!t.chia_se_xuong} data-huong-dan="chia-se-xuong"
+            title={t.chia_se_xuong ? 'Xưởng / lắp đặt đang xem được tệp này — bấm để thôi chia sẻ' : 'Cho xưởng / lắp đặt của deal xem và tải tệp này'}
+            className={clsx('flex h-9 shrink-0 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold transition max-sm:order-last',
+              t.chia_se_xuong ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-slate-200 text-slate-500 hover:bg-slate-50')}>
+            <Factory className="size-3.5" aria-hidden />{t.chia_se_xuong ? 'Đã chia sẻ xưởng' : 'Chia sẻ xưởng'}</button>)}
+        {chiaSe && !duocSua && t.chia_se_xuong && <Nhan mau="xanh">Đã chia sẻ xưởng</Nhan>}
         <a href={linkTaiVe(url, t.ten)} className="rounded p-2 text-slate-400 hover:bg-accent-50 hover:text-accent-700" aria-label={`Tải về ${t.ten}`} title="Tải về"><Download className="size-4" aria-hidden /></a>
         {duocSua && <button onClick={() => setXoa(t)} className="rounded p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Xoá ${t.ten}`} title="Xoá tệp"><Trash2 className="size-4" aria-hidden /></button>}
       </li>

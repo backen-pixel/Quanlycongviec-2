@@ -1,6 +1,14 @@
 // Kế hoạch sản xuất (272): xếp thẻ Sản xuất vào ngày xưởng dự kiến xong, so với sức làm mỗi ngày.
 import { congNgay } from './lichLap.js';
 
+/** 274: nhãn ngày lấy hàng trên thẻ Sản xuất — đã qua mà thẻ Lắp đặt chưa xong = Trễ, trong 3 ngày tới = Sắp tới. */
+export function nhanLayHang(ngay, xong, hom) {
+  if (!ngay || xong) return null;
+  if (ngay < hom) return ['do', 'Trễ'];
+  if (ngay <= congNgay(hom, 3)) return ['vang', 'Sắp tới'];
+  return null;
+}
+
 /** Hạn cuối của xưởng: ngày lấy hàng (thẻ Lắp đặt) hoặc ngày lắp. */
 export const hanXuong = (b) => b.ngay_giao || b.ngay_lap || null;
 

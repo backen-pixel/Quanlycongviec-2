@@ -240,6 +240,35 @@ router.put('/:id/ngay-giao', async (req, res) => {
   if (error) return traLoi(res, error);
   res.json({ ok: true });
 });
+// 274: thông tin lệnh (deal, Sale, đơn gốc, lắp đặt, đơn con); đơn phát sinh / đặt xưởng khác từ thẻ Sản xuất
+router.get('/:id/lenh', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('thong_tin_lenh', { p_the: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+router.get('/:id/xuong-khac', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('ds_xuong_khac', { p_sx: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+router.post('/:id/sx-con', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({
+    kieu: z.enum(['phat_sinh', 'xuong_khac'], { message: 'Kiểu không hợp lệ' }),
+    cong_ty_id: Uuid.nullish(),
+    tieu_de: z.string().trim().max(300, 'Tên tối đa 300 ký tự').nullish(),
+    ghi_chu: z.string().trim().max(1000, 'Ghi chú tối đa 1000 ký tự').nullish(),
+    dong_ids: z.array(Uuid).max(500).nullish(),
+  }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { kieu, ...du } = p.data;
+  const { data, error } = await req.db.rpc('tao_sx_con', { p_sx: req.params.id, p_kieu: kieu,
+    p_du_lieu: Object.fromEntries(Object.entries(du).filter(([, v]) => v != null && v !== '' && !(Array.isArray(v) && !v.length))) });
+  if (error) return traLoi(res, error);
+  res.status(201).json({ id: data });
+});
 // 272: ngày xưởng dự kiến xong (trang Kế hoạch sản xuất); null = bỏ xếp
 router.put('/:id/ngay-xong', async (req, res) => {
   if (id404(req, res)) return;

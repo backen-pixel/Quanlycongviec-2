@@ -1,7 +1,15 @@
 // Chạy: node --test frontend/src/lib/keHoachXuong.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hanXuong, lichXuong } from './keHoachXuong.js';
+import { hanXuong, lichXuong, nhanLayHang } from './keHoachXuong.js';
+
+test('nhãn ngày lấy hàng: Trễ khi đã qua (chưa xong), Sắp tới trong 3 ngày', () => {
+  assert.deepEqual(nhanLayHang('2027-07-10', false, '2027-07-12'), ['do', 'Trễ']);
+  assert.equal(nhanLayHang('2027-07-10', true, '2027-07-12'), null, 'thẻ lắp đặt đã xong');
+  assert.deepEqual(nhanLayHang('2027-07-15', false, '2027-07-12'), ['vang', 'Sắp tới']);
+  assert.equal(nhanLayHang('2027-07-16', false, '2027-07-12'), null);
+  assert.equal(nhanLayHang(null, false, '2027-07-12'), null);
+});
 
 test('lịch xưởng: chưa xếp + trễ kế hoạch, xếp theo ngày, quá tải, sau hạn', () => {
   const the = [

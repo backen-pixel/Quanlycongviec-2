@@ -45,6 +45,22 @@ router.patch('/:id/tep/:tep', async (req, res) => {
   res.json({ ok: true });
 });
 
+// 273: chia sẻ tệp của thẻ CRM sang xưởng / lắp đặt; thẻ Sản xuất / Lắp đặt đọc tệp đã chia sẻ của deal gốc
+router.put('/:id/tep/:tep/chia-se', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = z.object({ chia_se: z.boolean() }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('chia_se_tep', { p_id: req.params.tep, p_chia_se: p.data.chia_se });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+router.get('/:id/tep-crm', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const { data, error } = await req.db.rpc('tep_tu_crm', { p_the: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
 router.delete('/:id/tep/:tep', async (req, res) => {
   if (sai(req)) return khong(res);
   const { data: duong, error } = await req.db.rpc('xoa_tep_ban_ghi', { p_id: req.params.tep });

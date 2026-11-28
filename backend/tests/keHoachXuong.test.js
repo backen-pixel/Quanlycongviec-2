@@ -33,4 +33,18 @@ test('272 kế hoạch xưởng: đọc lịch, xếp ngày xong, sức làm', a
     assert.strictEqual((await gui('/b/suc-lam', 'PUT', sai)).status, 400, JSON.stringify(sai));
   }
   assert.strictEqual(goi.length, 4);
+
+  // 274: thông tin lệnh, xưởng khác, đơn con — kiểu lạ / trường lạ bị chặn, mảng rỗng + chuỗi rỗng bỏ
+  await gui(`/b/${ID}/lenh`);
+  assert.deepStrictEqual(goi.at(-1), ['thong_tin_lenh', { p_the: ID }]);
+  await gui(`/b/${ID}/xuong-khac`);
+  assert.deepStrictEqual(goi.at(-1), ['ds_xuong_khac', { p_sx: ID }]);
+  await gui(`/b/${ID}/sx-con`, 'POST', { kieu: 'xuong_khac', cong_ty_id: ID, dong_ids: [ID], ghi_chu: '' });
+  assert.deepStrictEqual(goi.at(-1), ['tao_sx_con', { p_sx: ID, p_kieu: 'xuong_khac', p_du_lieu: { cong_ty_id: ID, dong_ids: [ID] } }]);
+  await gui(`/b/${ID}/sx-con`, 'POST', { kieu: 'phat_sinh', dong_ids: [] });
+  assert.deepStrictEqual(goi.at(-1), ['tao_sx_con', { p_sx: ID, p_kieu: 'phat_sinh', p_du_lieu: {} }]);
+  for (const sai of [{ kieu: 'khac' }, { kieu: 'phat_sinh', gia: 1 }, { kieu: 'xuong_khac', dong_ids: ['x'] }]) {
+    assert.strictEqual((await gui(`/b/${ID}/sx-con`, 'POST', sai)).status, 400, JSON.stringify(sai));
+  }
+  assert.strictEqual(goi.length, 8);
 });
