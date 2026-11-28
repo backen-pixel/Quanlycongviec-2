@@ -39,12 +39,6 @@ where n.id = h.id and h.ct is not null
 create function public.chan_sua_nhat_ky() returns trigger
 language plpgsql set search_path = '' as $$
 begin
-  -- Gộp khách (gop_doi_tac, 071 của pkmax-bit) chỉ đổi CỘT TRỎ (doi_tac_id → khách giữ lại; hoi_thoai_id → hội thoại đích vì hội thoại bị gộp bị xoá, khoá ngoại cascade) của dòng
-  -- tu_dong_nhat_ky cũ; không đổi nội dung / thời điểm / kết quả. Cho phép đúng trường hợp đó để KHÔNG phải viết lại gop_doi_tac (hàm của pkmax-bit) trong file 3xx.
-  if tg_op = 'UPDATE' and tg_table_name = 'tu_dong_nhat_ky'
-     and (to_jsonb(new) - 'doi_tac_id' - 'hoi_thoai_id') = (to_jsonb(old) - 'doi_tac_id' - 'hoi_thoai_id') then
-    return new;
-  end if;
   if coalesce(current_setting('app.cho_sua_nhat_ky', true), '') = '1'
      and current_user not in ('anon', 'authenticated', 'service_role', 'authenticator') then
     return case when tg_op = 'DELETE' then old else new end;   -- chỉ lối ngoại lệ (hàm ẩn danh / chuyển nhật ký cũ)
