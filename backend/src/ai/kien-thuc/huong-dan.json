@@ -223,6 +223,9 @@
       "buoc": ["Mở tab Kho → Thêm kho", "Nhập tên, địa chỉ → Lưu", "Kho dùng được ngay ở nhận hàng / xuất kho"] },
     { "ma": "xem_ton_kho", "viec": "Xem tồn kho, sổ kho, in sổ", "tu_khoa": ["tồn kho", "còn bao nhiêu", "sổ kho", "in sổ kho", "giá trị tồn"],
       "duong_dan": "/kho", "menu": "App Hub → Thu mua – Kho → Kho", "quyen": "kho.xem",
-      "buoc": ["Tab Tồn kho: số tồn theo hàng và kho (giá bình quân / giá trị chỉ người có quyền xem thu mua thấy)", "Tab Sổ kho: mọi lần nhập / xuất / điều chỉnh, lọc theo kho, bấm In sổ", "Hỏi Trợ lý AI \"còn bao nhiêu ván MDF\" cũng ra số tồn"] }
+      "buoc": ["Tab Tồn kho: số tồn theo hàng và kho (giá bình quân / giá trị chỉ người có quyền xem thu mua thấy)", "Tab Sổ kho: mọi lần nhập / xuất / điều chỉnh, lọc theo kho, bấm In sổ", "Hỏi Trợ lý AI \"còn bao nhiêu ván MDF\" cũng ra số tồn"] },
+    { "ma": "mua_tu_bao_gia", "viec": "Tự tạo yêu cầu mua phụ kiện và đá từ báo giá", "tu_khoa": ["phụ kiện từ báo giá", "mua đá", "mua phụ kiện", "đá bàn bếp", "phân tích báo giá", "tự tạo yêu cầu mua"],
+      "duong_dan": "/modules/san_xuat", "menu": "App Hub → Sản xuất → mở thẻ → khối Lệnh sản xuất → Phụ kiện & đá từ báo giá", "nut": "mua-tu-bao-gia", "quyen": "san_xuat.sua",
+      "buoc": ["Khi deal bàn giao cho xưởng, hệ thống đọc hạng mục báo giá / đơn hàng: dòng thuộc nhóm phụ kiện, dòng có chữ \"đá\" (mặt đá, nhóm ĐÁ) tự thành yêu cầu mua — bỏ dòng phí, chiết khấu, lắp đặt", "Người mua hàng được báo; yêu cầu mang nhãn Phụ kiện / Đá và ghi chú \"Từ báo giá\"", "Hạng mục đổi / thêm sau: mở thẻ Sản xuất bấm Phụ kiện & đá từ báo giá — chỉ tạo dòng chưa có, không trùng"] }
   ]
 }

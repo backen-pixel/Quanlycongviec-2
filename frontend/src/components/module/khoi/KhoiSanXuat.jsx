@@ -10,7 +10,7 @@
  * HopGhiDeCong (262): cổng giao hàng chặn (chưa thu đủ đợt tới hạn) → người có quyền chốt ghi đè, lý do ≥ 10 ký tự vào nhật ký.
  */
 import { useEffect, useState } from 'react';
-import { CalendarClock, CheckCircle2, Factory, Inbox, Loader2, PackagePlus, ShieldAlert, ShieldCheck, Trash2, Truck } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Factory, Inbox, Loader2, PackagePlus, ScanSearch, ShieldAlert, ShieldCheck, Trash2, Truck } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { gioNgayVN, ngayVN } from '../../../lib/dinhDang';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
@@ -138,12 +138,14 @@ function CongGiaoHang({ id, lan }) {
 
 // 264: vật tư cần mua cho thẻ Sản xuất — gửi yêu cầu (quyền sửa thẻ), xem trạng thái (chờ mua → đã đặt → đã về), huỷ khi còn chờ mua
 const TT_YC = { cho_mua: ['Chờ mua', 'vang'], da_dat: ['Đã đặt', 'lam'], da_ve: ['Đã về', 'xanh'], huy: ['Huỷ', 'xam'] };
+export const LOAI_MUA = { phu_kien: 'Phụ kiện', da: 'Đá' };   // 268: yêu cầu tự tạo từ báo giá
 function VatTu({ the: d, duocSua }) {
   const [ds, setDs] = useState(null);
   const [hang, setHang] = useState(null);
   const [form, setForm] = useState(null);   // dòng đang soạn
   const [huy, setHuy] = useState(null);     // { id, ly }
   const [loi, setLoi] = useState('');
+  const [tb, setTb] = useState('');
   const [dang, setDang] = useState(false);
   const tai = () => api.get(`/ban-ghi/${d.id}/vat-tu`).then((r) => setDs(r.data)).catch((e) => setLoi(loiCua(e)));
   useEffect(() => { tai(); }, [d.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -162,8 +164,13 @@ function VatTu({ the: d, duocSua }) {
   return (
     <div>
       <div className="mb-1 flex items-center justify-between gap-2"><p className="text-[12px] font-semibold text-slate-500">Vật tư cần mua</p>
-        {duocSua && !d.ket_thuc_luc && !form && <button onClick={moForm} data-huong-dan="yeu-cau-vat-tu" className="flex items-center gap-1 text-[12px] font-semibold text-accent-700 hover:underline">
-          <PackagePlus className="size-3.5" aria-hidden />Yêu cầu vật tư</button>}</div>
+        {duocSua && !d.ket_thuc_luc && !form && <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+          <button disabled={dang} onClick={async () => { setTb(''); let so = 0; if (await lam(async () => { so = (await api.post(`/ban-ghi/${d.id}/vat-tu/tu-bao-gia`)).data.so; })) setTb(so ? `Đã tạo ${so} yêu cầu mua phụ kiện / đá từ báo giá.` : 'Không có phụ kiện / đá mới trong báo giá.'); }}
+            data-huong-dan="mua-tu-bao-gia" title="Đọc hạng mục báo giá / đơn hàng của thẻ: dòng phụ kiện, đá chưa yêu cầu thì tạo yêu cầu mua"
+            className="flex items-center gap-1 text-[12px] font-semibold text-accent-700 hover:underline disabled:opacity-50"><ScanSearch className="size-3.5" aria-hidden />Phụ kiện & đá từ báo giá</button>
+          <button onClick={moForm} data-huong-dan="yeu-cau-vat-tu" className="flex items-center gap-1 text-[12px] font-semibold text-accent-700 hover:underline">
+            <PackagePlus className="size-3.5" aria-hidden />Yêu cầu vật tư</button></span>}</div>
+      {tb && <p role="status" className="mb-1 text-[12px] text-emerald-700">{tb}</p>}
       {!ds ? <div className="h-10 animate-pulse rounded-lg bg-slate-100" /> : (
         <ul className="divide-y divide-slate-100 text-[13px]">
           {ds.map((y) => (
@@ -172,6 +179,7 @@ function VatTu({ the: d, duocSua }) {
                 <span className="min-w-0 flex-1"><span className={clsxLite(y.trang_thai === 'huy' && 'text-slate-400 line-through')}>{y.ten}</span>
                   <span className="block text-[11.5px] text-slate-500">{[y.can_ngay && `cần ${ngayVN(y.can_ngay)}`, y.don_mua, y.nguoi_tao].filter(Boolean).join(' · ')}</span></span>
                 <span className="so shrink-0">{Number(y.so_luong).toLocaleString('vi-VN')} {y.don_vi}</span>
+                {y.loai_mua && <Nhan mau="xam">{LOAI_MUA[y.loai_mua]}</Nhan>}
                 <Nhan mau={TT_YC[y.trang_thai][1]}>{TT_YC[y.trang_thai][0]}</Nhan>
                 {duocSua && y.trang_thai === 'cho_mua' && <button onClick={() => setHuy({ id: y.id, ly: '' })} className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Huỷ yêu cầu ${y.ten}`}><Trash2 className="size-3.5" /></button>}
               </div>

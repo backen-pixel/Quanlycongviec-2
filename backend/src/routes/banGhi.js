@@ -244,6 +244,13 @@ router.get('/:id/vat-tu', async (req, res) => {
   if (error) return traLoi(res, error);
   res.json(data);
 });
+// 268: phân tích hạng mục (báo giá / đơn hàng đã chụp khi bàn giao) → yêu cầu mua phụ kiện / đá chưa có (không tạo trùng)
+router.post('/:id/vat-tu/tu-bao-gia', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('yc_mua_tu_hang_muc', { p_ban_ghi: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json({ so: data });
+});
 router.post('/:id/vat-tu', async (req, res) => {
   if (id404(req, res)) return;
   const p = z.object({ ds: z.array(z.object({ hang_hoa_id: Uuid.nullish(), ten: z.string().trim().max(300).nullish(), don_vi: z.string().trim().max(30).nullish(),
