@@ -55,6 +55,16 @@ router.post('/:id/lap-dat', async (req, res) => {
   if (error) return traLoi(res, error);
   res.status(201).json({ id: data });
 });
+// 278: bảng lịch của hộp Kế hoạch SX & VC/LĐ — số đếm lắp / lấy hàng theo ngày của xưởng + đơn vị lắp đang chọn
+router.get('/:id/lich-ke-hoach', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const Ngay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ');
+  const p = z.object({ xuong: Uuid.optional(), ld: Uuid.optional(), tu: Ngay, den: Ngay }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('lich_ke_hoach', { p_deal: req.params.id, p_xuong: p.data.xuong ?? null, p_ld: p.data.ld ?? null, p_tu: p.data.tu, p_den: p.data.den });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
 // 271: kế hoạch VC / LĐ từ deal — đơn vị lắp, ngày lấy hàng, ghi chú VC; tạo trước thẻ Lắp đặt từ thẻ Sản xuất của deal (quyền sửa deal)
 const KeHoachLd = z.object({
   cong_ty_id: Uuid,

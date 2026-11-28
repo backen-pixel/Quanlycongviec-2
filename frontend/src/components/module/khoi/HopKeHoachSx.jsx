@@ -17,6 +17,7 @@ import { lichLui } from '../../../lib/keHoachSx';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import ONgay from '../../ONgay';
 import { OTruong } from '../KhoiTruong';
+import LichKeHoach from './LichKeHoach';
 
 const TIEU = 'flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-slate-500';
 
@@ -96,7 +97,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
 
   const sanSang = ht && xg;
   return (
-    <HopThoai tieuDe="Kế hoạch SX & VC/LĐ" dong={dong} rong="max-w-2xl"
+    <HopThoai tieuDe="Kế hoạch SX & VC/LĐ" dong={dong} rong="max-w-5xl"
       moTa={<>Deal <b>{the.tieu_de}</b> — xưởng sản xuất, ngày lắp hẹn khách và đơn vị lắp đặt. Hạn từng cột ở xưởng tính lùi từ ngày lắp.</>}
       chan={<><button onClick={dong} className="nut nut-phu">Đóng</button>
         {sanSang && (coSx
@@ -105,6 +106,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
           : <button onClick={gui} disabled={!ct || !ngay || thieu.length > 0 || !xacNhan || vcThieu || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
               {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Factory className="size-4" aria-hidden />}Bàn giao Sản xuất</button>)}</>}>
       {!sanSang ? (loi ? <BaoLoi>{loi}</BaoLoi> : <div className="h-48 animate-pulse rounded-xl bg-slate-100" />) : (
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start">
         <div className="space-y-5">
           <section className="space-y-2">
             <h4 className={TIEU}><Factory className="size-3.5" aria-hidden />Sản xuất</h4>
@@ -167,6 +169,13 @@ export default function HopKeHoachSx({ the, dong, xong }) {
               <input type="checkbox" checked={xacNhan} onChange={(e) => setXacNhan(e.target.checked)} className="mt-0.5 size-4" />
               <span><b>Tôi xác nhận</b> xưởng, phân loại, ngày lắp{vc.ct ? ', đơn vị lắp và ngày lấy hàng' : ''} bên trên là đúng trước khi bàn giao.</span></label>)}
           <BaoLoi>{loi}</BaoLoi>
+        </div>
+        {/* 278: bảng lịch như QLCV1 — số đơn lắp / lấy hàng theo ngày của xưởng + đơn vị lắp đang chọn; bấm ngày để điền */}
+        <div className="lg:sticky lg:top-0">
+          <LichKeHoach theId={the.id} congTyId={the.cong_ty_id} xuong={coSx ? sx[0].cong_ty_id : ct} ld={ld[0]?.cong_ty_id || vc.ct || null}
+            ngayLap={ngay} ngayGiao={ld[0]?.ngay_giao || vc.ngay} coGiao={!ld.length && !!vc.ct}
+            chonLap={(n) => setNgay(n)} chonGiao={(n) => setVc((x) => ({ ...x, ngay: n }))} />
+        </div>
         </div>)}
     </HopThoai>
   );
