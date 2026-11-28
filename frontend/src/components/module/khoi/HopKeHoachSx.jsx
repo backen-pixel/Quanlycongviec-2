@@ -97,7 +97,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
 
   const sanSang = ht && xg;
   return (
-    <HopThoai tieuDe="Kế hoạch SX & VC/LĐ" dong={dong} rong="max-w-5xl"
+    <HopThoai tieuDe="Kế hoạch SX & VC/LĐ" dong={dong} rong="max-w-6xl"
       moTa={<>Deal <b>{the.tieu_de}</b> — xưởng sản xuất, ngày lắp hẹn khách và đơn vị lắp đặt. Hạn từng cột ở xưởng tính lùi từ ngày lắp.</>}
       chan={<><button onClick={dong} className="nut nut-phu">Đóng</button>
         {sanSang && (coSx
@@ -106,7 +106,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
           : <button onClick={gui} disabled={!ct || !ngay || thieu.length > 0 || !xacNhan || vcThieu || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
               {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Factory className="size-4" aria-hidden />}Bàn giao Sản xuất</button>)}</>}>
       {!sanSang ? (loi ? <BaoLoi>{loi}</BaoLoi> : <div className="h-48 animate-pulse rounded-xl bg-slate-100" />) : (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
         <div className="space-y-5">
           <section className="space-y-2">
             <h4 className={TIEU}><Factory className="size-3.5" aria-hidden />Sản xuất</h4>
@@ -115,7 +115,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
               <label className="block"><span className="nhan-truong">Xưởng sản xuất <span className="text-rose-600">*</span></span>
                 <select value={ct} onChange={(e) => setCt(e.target.value)} className="o-nhap">
                   {xg.cong_ty.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3">
                 {xg.truong.map((f) => (
                   <label key={f.id} className="block"><span className="nhan-truong">{f.ten}{f.bat_buoc && <span className="text-rose-600"> *</span>}</span>
                     <OTruong f={f} value={tr[f.id]} onDoi={(v) => setTr((x) => ({ ...x, [f.id]: v }))} /></label>))}
@@ -147,7 +147,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
             <h4 className={TIEU}><Truck className="size-3.5" aria-hidden />Vận chuyển – Lắp đặt</h4>
             {ld.length ? <ul className="space-y-2">{ld.map((x) => <DongThe key={x.id} x={x} dong={dong} />)}</ul>
               : !xg.cong_ty_ld?.length ? <p className="text-[13px] text-slate-600">Chưa có công ty nào dùng module Lắp đặt – Vận chuyển.</p> : <>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3">
                 <label className="block"><span className="nhan-truong">Đơn vị lắp đặt</span>
                   <select value={vc.ct} onChange={(e) => setVc((x) => ({ ...x, ct: e.target.value }))} className="o-nhap">
                     <option value="">— Để xưởng bàn giao sau —</option>
