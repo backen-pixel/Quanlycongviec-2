@@ -176,10 +176,13 @@ do $$ declare v_id uuid; begin
   insert into t values ('bg', v_id);
   perform public.dat_nguoi_ban_ghi(v_id, array['20000000-0000-0000-0000-000000034a14'::uuid]);
   insert into t select 'b2', id from public.module_buoc where module_id = (select v from t where k = 'crm') and thu_tu = 2;
-  insert into t select 'thang', id from public.module_buoc where module_id = (select v from t where k = 'crm') and loai = 'thang';
-  insert into t select 'huy', id from public.module_buoc where module_id = (select v from t where k = 'crm') and loai = 'huy';
+  insert into t select 'thang', id from public.module_buoc where module_id = (select v from t where k = 'crm') and loai = 'thang' order by thu_tu limit 1;   -- 269: CRM ba pipeline có nhiều cột thắng / huỷ
+  insert into t select 'huy', id from public.module_buoc where module_id = (select v from t where k = 'crm') and loai = 'huy' order by thu_tu limit 1;
 end $$;
 reset role;
+-- 269: CRM QLCV2 chia ba pipeline — cột thắng đầu tiên có cờ tự sang Khách (056), mà thẻ ở pipeline Khách vẫn sửa được (269).
+-- Bỏ cờ cho thẻ thắng nằm lại pipeline Deal để kiểm đúng luật khoá B7.
+update public.module_buoc set chuyen_sang = null where id = (select v from t where k = 'thang');
 
 -- NV2 (tham gia, không có quyền chốt): thẻ đang mở sửa / chuyển bước như cũ
 select pg_temp.la('00000000-0000-0000-0000-000000034a14');
