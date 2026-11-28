@@ -27,8 +27,12 @@ const NGOAI_LE = {
   '369_noi_pr22_nam_ham:nhac_viec_phat_sinh': 'chống lặp theo thong_bao.viec_id vì 356 thay nội dung thông báo bằng mã thẻ',
 };
 
-// Bộ quét SQL biết chuỗi '…' (có '' thoát), chuỗi dollar $$…$$ / $tag$…$tag$, chú thích dòng và chú thích khối LỒNG NHAU, định danh "…".
-// Trả về mã SQL với chú thích → khoảng trắng, nội dung chuỗi / dollar → rỗng (giữ dấu phân cách). KHÔNG dùng regex xoá chú thích.
+// HAI bộ quét, vi phạm = HỢP kết quả của cả hai (bộ nào thấy cũng đỏ; chấp nhận báo dư hơn bỏ sót):
+//  1. bộ regex cũ: xoá chú thích bằng regex rồi so khớp tên hàm — thô nhưng không bị lừa bởi lỗi lexer.
+//  2. bộ quét mới (lexer): biết chuỗi '…' (có '' thoát) và E'…\'…' (thoát bằng \), chuỗi dollar $$…$$ / $tag$…$tag$ (tag Unicode, dài tuỳ ý, KHÔNG mở khi $ dính liền
+//     ký tự định danh phía trước như x$$ / foo$tag$), chú thích dòng và chú thích khối LỒNG NHAU, định danh "…". Nội dung dollar-quote được quét ĐỆ QUY (định nghĩa
+//     trong DO $$ … CREATE FUNCTION … $$ vẫn bị bắt); chuỗi thường → rỗng.
+const LA_DINH_DANH = /[\p{L}\p{N}_$]/u;
 function lamSachSql(src) {
   let out = ''; let i = 0; const n = src.length;
   while (i < n) {
@@ -42,16 +46,21 @@ function lamSachSql(src) {
       out += ' '; continue;
     }
     if (c === "'") {
+      const kieuE = i > 0 && /[eE]/.test(src[i - 1]) && (i < 2 || !LA_DINH_DANH.test(src[i - 2]));
       i++;
-      while (i < n) { if (src[i] === "'") { if (src[i + 1] === "'") i += 2; else { i++; break; } } else i++; }
+      while (i < n) {
+        if (kieuE && src[i] === '\\') { i += 2; continue; }
+        if (src[i] === "'") { if (src[i + 1] === "'") i += 2; else { i++; break; } } else i++;
+      }
       out += "''"; continue;
     }
     if (c === '"') { let k = i + 1; while (k < n && src[k] !== '"') k++; out += src.slice(i, k + 1); i = k + 1; continue; }
-    if (c === '$') {
-      const m = /^\$([A-Za-z_][A-Za-z0-9_]*)?\$/.exec(src.slice(i, i + 80));
+    if (c === '$' && (i === 0 || !LA_DINH_DANH.test(src[i - 1]))) {
+      const m = /^\$([\p{L}_][\p{L}\p{N}_]*)?\$/u.exec(src.slice(i, i + 4000));
       if (m) {
         const tag = m[0]; const k = src.indexOf(tag, i + tag.length);
-        out += tag + tag;
+        const than = k < 0 ? src.slice(i + tag.length) : src.slice(i + tag.length, k);
+        out += tag + ' ' + lamSachSql(than) + ' ' + tag;
         i = k < 0 ? n : k + tag.length;
         continue;
       }
@@ -61,13 +70,16 @@ function lamSachSql(src) {
   return out;
 }
 
-/** Tên hàm: bỏ chú thích, ngoặc kép, schema (public.), chữ hoa → chữ thường. */
-function tenHam(nd0) {
-  const nd = lamSachSql(nd0);
-  const ten = new Set();
-  const re = /create\s+(?:or\s+replace\s+)?function\s+(?:"?public"?\s*\.\s*)?"?([A-Za-z0-9_]+)"?\s*\(/gi;
-  let m;
-  while ((m = re.exec(nd))) ten.add(m[1].toLowerCase());
+const RE_HAM = /create\s+(?:or\s+replace\s+)?function\s+(?:"?public"?\s*\.\s*)?"?([A-Za-z0-9_]+)"?\s*\(/gi;
+const gomTen = (nd, ten) => { let m; const re = new RegExp(RE_HAM.source, 'gi'); while ((m = re.exec(nd))) ten.add(m[1].toLowerCase()); return ten; };
+/** Bộ quét cũ (regex xoá chú thích). */
+const tenHamCu = (nd) => gomTen(nd.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' '), new Set());
+/** Bộ quét mới (lexer). */
+const tenHamMoi = (nd) => gomTen(lamSachSql(nd), new Set());
+/** Tên hàm = HỢP hai bộ quét (chuẩn hoá: bỏ ngoặc kép, schema public., chữ thường). */
+function tenHam(nd) {
+  const ten = tenHamCu(nd);
+  tenHamMoi(nd).forEach((t) => ten.add(t));
   return ten;
 }
 const soDau = (f) => Number(f.slice(0, 3));
@@ -122,27 +134,50 @@ test('dải 001–045 (chế độ BÁO CÁO): in hàm cũ bị file ≥300 vi�
 
 // ── Tự kiểm bộ quét: các ca giả lập Codex nêu PHẢI bị bắt ──
 test('bộ quét bắt tên hàm trong ngoặc kép / không schema / chú thích chen giữa / dải từ 400 / file 350', () => {
-  const sql = (ten, so) => `create or replace function ${ten}(a int) returns int as $$ select ${so} $$ language sql;`;
+  const sql = (ten, so) => 'create or replace function ' + ten + '(a int) returns int as $$ select ' + so + ' $$ language sql;';
   const goc = { '150_pkmax.sql': sql('public.duyet_luong', 1) };
+  const them = (file, nd) => ({ ...goc, [file]: nd });
   const ca = [
-    ['ngoặc kép + schema + chữ hoa', { ...goc, '360_ai.sql': sql('"public"."Duyet_Luong"', 2) }],
-    ['không có schema', { ...goc, '360_ai.sql': sql('duyet_luong', 2) }],
-    ['file 350', { ...goc, '350_ai.sql': sql('public.duyet_luong ', 2).toUpperCase() }],
-    ['dải từ 400', { ...goc, '412_ai.sql': sql('public.duyet_luong', 2) }],
-    ['chú thích chen giữa schema và tên', { ...goc, '361_ai.sql': sql('public./*x*/duyet_luong', 2) }],
-    ['định nghĩa giữa `-- /*` và `-- */`', { ...goc, '361_ai.sql': '-- /*\n' + sql('public.duyet_luong', 2) + '\n-- */' }],
-    ['select \'--\'; create … cùng dòng', { ...goc, '361_ai.sql': "select '--'; " + sql('public.duyet_luong', 2) }],
-    ['sau chú thích khối lồng nhau đã đóng', { ...goc, '361_ai.sql': '/* a /* b */ c */ ' + sql('public.duyet_luong', 2) }],
-    ['chú thích dòng chen giữa', { ...goc, '361_ai.sql': 'create or replace function public. -- x\n duyet_luong(a int) returns int as $$ select 2 $$ language sql;' }],
+    ['ngoặc kép + schema + chữ hoa', them('360_ai.sql', sql('"public"."Duyet_Luong"', 2))],
+    ['không có schema', them('360_ai.sql', sql('duyet_luong', 2))],
+    ['file 350', them('350_ai.sql', sql('public.duyet_luong ', 2).toUpperCase())],
+    ['dải từ 400', them('412_ai.sql', sql('public.duyet_luong', 2))],
+    ['chú thích chen giữa schema và tên', them('361_ai.sql', sql('public./*x*/duyet_luong', 2))],
+    ['chú thích dòng chen giữa', them('361_ai.sql', 'create or replace function public. -- x\n duyet_luong(a int) returns int as $$ select 2 $$ language sql;')],
+    ['định nghĩa giữa dòng "-- /*" và dòng "-- */"', them('361_ai.sql', '-- /*\n' + sql('public.duyet_luong', 2) + '\n-- */')],
+    ["select '--'; create … cùng dòng", them('361_ai.sql', "select '--'; " + sql('public.duyet_luong', 2))],
+    ['sau chú thích khối lồng nhau đã đóng', them('361_ai.sql', '/* a /* b */ c */ ' + sql('public.duyet_luong', 2))],
   ];
-  for (const [ten, files] of ca) assert.strictEqual(quet(files).viPham.length, 1, `ca "${ten}" phải bị bắt`);
-  // chú thích khối lồng nhau che định nghĩa: KHÔNG báo nhầm
-  assert.strictEqual(quet({ ...goc, '361_ai.sql': '/* a /* b */ ' + sql('public.duyet_luong', 2) + ' */' }).viPham.length, 0, 'định nghĩa nằm trong chú thích khối lồng nhau không bị tính');
-  // hàm chỉ có trong dollar-quote / chuỗi không phải định nghĩa
-  assert.strictEqual(quet({ ...goc, '361_ai.sql': "select $$ " + sql('public.duyet_luong', 2) + " $$; select 'x ' || ' create function public.duyet_luong(a int)';" }).viPham.length, 0, 'tên hàm trong chuỗi / dollar-quote không bị tính');
-  // hàm chỉ nằm trong chú thích KHÔNG bị tính
-  assert.strictEqual(quet({ ...goc, '361_ai.sql': '-- create or replace function public.duyet_luong(a int)\n/* create function duyet_luong(a int) */ select 1;' }).viPham.length, 0, 'tên hàm trong chú thích không phải định nghĩa');
-  // ngoại lệ chỉ áp theo ĐÚNG cặp (file, hàm): cùng hàm ở file khác vẫn bị bắt
+  for (const [ten, files] of ca) assert.strictEqual(quet(files).viPham.length, 1, 'ca "' + ten + '" phải bị bắt');
+});
+
+test('5 ca Codex (E-string, $ trong định danh, tag Unicode, tag dài, DO $$ … CREATE FUNCTION) phải bị bắt — cả bộ mới lẫn hợp hai bộ', () => {
+  const dinhNghia = 'create or replace function public.duyet_luong(a int) returns int as $f$ select 2 $f$ language sql;';
+  const tagDai = 'a'.repeat(100);
+  const ca = [
+    ['E-string có thoát \\\'', "select E'it\\'s'; " + dinhNghia],
+    ['$$ trong định danh (x$$)', 'SELECT 1 AS x$$; ' + dinhNghia],
+    ['$tag$ trong định danh (foo$tag$)', 'select foo$tag$; ' + dinhNghia],
+    ['tag không phải ASCII', 'select $tên$ chuỗi $tên$; ' + dinhNghia],
+    ['tag dài hơn 80 ký tự', 'select $' + tagDai + '$ chuỗi $' + tagDai + '$; ' + dinhNghia],
+    ['định nghĩa trong DO $$ … $$', 'DO $$ BEGIN ' + dinhNghia.toUpperCase().replaceAll('$F$', '$f$') + ' END $$;'],
+  ];
+  for (const [ten, nd] of ca) {
+    assert.ok(tenHamMoi(nd).has('duyet_luong'), 'bộ quét MỚI phải bắt ca "' + ten + '"');
+    assert.strictEqual(quet({ '150_pkmax.sql': dinhNghia, '361_ai.sql': nd }).viPham.length, 1, 'hợp hai bộ phải bắt ca "' + ten + '"');
+  }
+});
+
+test('chú thích khối lồng nhau không báo nhầm; hàm chỉ nằm trong chú thích / chuỗi không bị tính; ngoại lệ theo đúng cặp; 001–045 chỉ báo cáo', () => {
+  const sql = (ten, so) => 'create or replace function ' + ten + '(a int) returns int as $$ select ' + so + ' $$ language sql;';
+  const goc = { '150_pkmax.sql': sql('public.duyet_luong', 1) };
+  // chú thích khối lồng nhau, không định nghĩa: không báo; định nghĩa nằm trong lồng nhau: bộ MỚI không tính (bộ cũ có thể báo dư — chấp nhận)
+  assert.strictEqual(quet({ ...goc, '361_ai.sql': '/* a /* b */ c */ select 1;' }).viPham.length, 0, 'chú thích lồng nhau không có định nghĩa');
+  assert.ok(!tenHamMoi('/* a /* b */ ' + sql('public.duyet_luong', 2) + ' */').has('duyet_luong'), 'bộ mới: định nghĩa trong chú thích khối lồng nhau không bị tính');
+  // hàm chỉ nằm trong chú thích dòng / chuỗi
+  assert.strictEqual(quet({ ...goc, '361_ai.sql': '-- ' + sql('public.duyet_luong', 2) + '\n' }).viPham.length, 0, 'tên hàm trong chú thích dòng không phải định nghĩa');
+  assert.ok(!tenHamMoi("select 'x ' || ' create function public.duyet_luong(a int)';").has('duyet_luong'), 'bộ mới: tên hàm trong chuỗi thường không bị tính');
+  // ngoại lệ chỉ áp theo ĐÚNG cặp (file, hàm)
   const khac = { '150_pkmax.sql': sql('public.ds_ban_ghi', 1), '399_khac.sql': sql('public.ds_ban_ghi', 2) };
   assert.strictEqual(quet(khac).viPham.length, 1, 'ngoại lệ theo cặp: ds_ban_ghi ở file không nằm trong danh sách phải bị bắt');
   // hàm 001–045 chỉ báo cáo

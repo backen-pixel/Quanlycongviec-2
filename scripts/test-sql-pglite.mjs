@@ -59,6 +59,11 @@ const tests = fs.readdirSync(path.join(goc, 'database', 'tests')).filter((f) => 
   .filter((f) => !chon.length || chon.some((c) => f.includes(c)))
   .filter((f) => (chuoiLui ? laTestLui(f) : !laTestLui(f)));
 
+// --chuoi-lui chỉ áp chuỗi lui lên CSDL dùng chung; --fresh dựng CSDL mới cho từng test (chưa lui) → từ chối tổ hợp thay vì báo đỏ vô lý.
+if (chuoiLui && co('--fresh')) { console.error('LỖI: --chuoi-lui không dùng chung với --fresh (CSDL mới chưa được lui). Bỏ --fresh.'); process.exit(2); }
+// --tests không khớp file test nào (sau khi lọc theo chế độ) → thoát mã khác 0, không báo "0 test" như thành công.
+if (chon.length && tests.length === 0 && !co('--list')) { console.error('LỖI: --tests ' + chon.join(',') + ' không khớp file test nào' + (chuoiLui ? ' (chế độ --chuoi-lui chỉ chạy test có dòng đầu "-- CHUOI-LUI")' : '') + '.'); process.exit(2); }
+
 if (co('--list')) { console.log('MIGRATION:', migrations.join(' ')); console.log('TEST:', tests.join(' ')); process.exit(0); }
 
 const LOP_GIA_SUPABASE = `
