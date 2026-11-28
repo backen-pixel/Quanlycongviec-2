@@ -23,6 +23,7 @@ import { OTruong, useTruong } from '../components/module/KhoiTruong';
 import { KENH } from '../components/mxh/kenh';
 import { ymd } from '../lib/lich';
 import { taiCsv } from '../lib/csv';
+import { khopTim, tachTim } from '../lib/timThe';
 
 const KIEU = [['overview', 'Tổng quan', LayoutDashboard], ['kanban', 'Kanban', Columns3], ['list', 'Danh sách', List], ['activity', 'Hoạt động', CalendarClock], ['lich', 'Lịch', CalendarDays]];
 const LOC = [['tat_ca', 'Đang mở'], ['cua_toi', 'Của tôi'], ['qua_han', 'Quá hạn'], ['hom_nay', 'Đến hạn hôm nay'], ['khong_han', 'Chưa có hạn'],
@@ -224,13 +225,13 @@ export default function ModulePage() {
   const tabLoc = tabLoc_ === 'nguon' && !coKenh ? 'trang_thai' : tabLoc_;   // module không có lead từ kênh: không có tab Nguồn
   // hai tầng: coBo = lọc trong hộp + ô tìm (dải số liệu tính trên đây); loc_ = thêm trạng thái mở / của tôi / quá hạn…
   const coBo = useMemo(() => {
-    const t = tim.trim().toLowerCase().replace(/^#/, '');
-    const tSo = /^[\d .]{3,}$/.test(t) ? so_(t) : '';   // gõ SĐT có dấu cách vẫn khớp tiêu đề "Tên — 0903948706"
+    const tu = tachTim(tim);   // tên khách / lead / deal (không dấu), SĐT, #số, phụ trách, địa chỉ, nguồn, trang, nhãn, giai đoạn
+    const tenGd = Object.fromEntries((module?.buoc || []).map((x) => [x.id, x.ten]));
     const [tuNgay, denNgay] = khoangKy(mk);
     const sdt = so_(mk.sdt);   // SĐT nằm trong tiêu đề lead ("Tên — SĐT …"): so chữ số, bỏ dấu cách / chấm
     return (ds || []).filter((b) => (!mk.khu_vuc || (mk.khu_vuc === 'khong' ? !b.khu_vuc_id : b.khu_vuc_id === mk.khu_vuc))
       && (!mk.nguoi || b.phu_trach_id === mk.nguoi)
-      && (!sdt || so_(b.tieu_de).includes(sdt))
+      && (!sdt || so_(b.tieu_de).includes(sdt) || so_(b.khach_sdt).includes(sdt))
       && (!mk.buoc || b.buoc_id === mk.buoc)
       && (!mk.uu_tien || b.uu_tien === mk.uu_tien)
       && (!mk.nhan || b.nhan?.some((n) => n.id === mk.nhan))
@@ -239,9 +240,8 @@ export default function ModulePage() {
       && (!mk.chua_doc || b.tin_chua_doc > 0)
       && (!tuNgay || ymd(new Date(b.tao_luc)) >= tuNgay)
       && (!denNgay || ymd(new Date(b.tao_luc)) <= denNgay)
-      && (!t || b.tieu_de.toLowerCase().includes(t) || String(b.so) === t || (b.phu_trach || '').toLowerCase().includes(t)
-        || (tSo && so_(b.tieu_de).includes(tSo))));
-  }, [ds, mk, tim, homnay]);
+      && khopTim(b, tu, tenGd[b.buoc_id]));
+  }, [ds, mk, tim, homnay, module?.buoc]);
   const loc_ = useMemo(() => coBo.filter((b) => (loc === 'ket_thuc' ? b.ket_thuc_luc : !b.ket_thuc_luc)
     && (!DIEU_KIEN[loc] || DIEU_KIEN[loc](b, toiId))), [coBo, loc, toiId, homnay]);
   // Dải số liệu (bản vẽ 8b) — theo các ô KPI trên trang CRM của QLCV1, chỉ những số tính được từ thẻ đã tải
@@ -428,6 +428,10 @@ export default function ModulePage() {
                 {t}<span className={clsx('so rounded-full px-1.5 text-[11.5px]', pl === k ? 'bg-white/20' : 'bg-white text-slate-500')}>{trongPl(k).length}</span></button>))}
           </div>)}
         {che === 'kanban' && (plKv || pl) && <span className="hidden h-6 w-px bg-slate-200 sm:block" aria-hidden />}
+        <label className="relative min-w-[200px] flex-1 sm:max-w-md">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
+          <input type="search" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm tên khách, SĐT, mã #số, tên lead / deal, người phụ trách…" title="Gõ nhiều từ để thu hẹp, vd: lan 0903 — không cần dấu" aria-label="Tìm bản ghi" className="o-nhap !h-10 pl-9 text-[13px]" />
+        </label>
         <HopLoc khoa={`module.${ma}`} tieuDe="Bộ lọc" rong={380} onXoa={xoaLoc} chip={chips}>
           {/* tab dính trên cùng vùng cuộn của hộp */}
           <div role="tablist" aria-label="Nhóm bộ lọc" className="an-thanh-cuon sticky -top-3 z-10 -mx-3 -mt-3 flex gap-1 overflow-x-auto border-b border-slate-100 bg-white px-3 pb-2 pt-3">
@@ -516,10 +520,6 @@ export default function ModulePage() {
               )}
             </div>)}
         </HopLoc>
-        <label className="relative min-w-[200px] flex-1 sm:max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
-          <input type="search" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm tên khách, SĐT, #số, người phụ trách" aria-label="Tìm bản ghi" className="o-nhap !h-10 pl-9 text-[13px]" />
-        </label>
       </div>}
       {che !== 'overview' && ds && <DaiSoLieu gon={gonSo} doiGon={() => { ghi('module.so_lieu', gonSo ? 'mo' : 'gon'); setGonSo(!gonSo); }} o={[
         { nhan: 'Thẻ đang mở', so: soLieu.mo, ghiChu: soLieu.moi ? `+${soLieu.moi} thẻ mới hôm nay` : 'chưa có thẻ mới hôm nay', mauGhi: soLieu.moi && 'text-emerald-600', bam: () => setLoc('tat_ca') },
