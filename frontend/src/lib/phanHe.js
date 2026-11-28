@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router-dom';
 import {
-  AlarmClock, ArrowLeftRight, BarChart3, Boxes, Briefcase, CalendarCheck, CalendarDays, CalendarOff, ClipboardList, Contact, Factory, FileText, Handshake, History,
+  AlarmClock, ArrowLeftRight, BarChart3, Boxes, Briefcase, CalendarCheck, CalendarDays, CalendarOff, CalendarRange, ClipboardList, Contact, Factory, FileText, Handshake, History,
   Landmark, LayoutDashboard, ClipboardCheck, LogIn, Megaphone, Network, Package, Receipt, Settings, Share2, ShieldCheck, ShoppingCart, Store,
   Trophy, Truck, UserPlus, Users, Wallet, Workflow,
 } from 'lucide-react';
@@ -94,6 +94,7 @@ function duAn(dsModule) {
         { to: '/du-an/phat-sinh', nhan: 'Quản lý phát sinh', icon: ClipboardList, chinh: true, nhanNgan: 'Phát sinh' }] },
       ...(co('crm') ? [{ ten: 'CRM', muc: [{ to: duong('crm'), nhan: co('crm').ten, icon: Handshake, chinh: true, nhanNgan: 'CRM' }] }] : []),
       ...(co('san_xuat') ? [{ ten: 'Sản xuất', muc: [{ to: duong('san_xuat'), nhan: co('san_xuat').ten, icon: Factory, chinh: true, nhanNgan: 'Sản xuất' },
+        { to: duong('san_xuat', '/ke-hoach'), nhan: 'Kế hoạch sản xuất', icon: CalendarRange },   // 272
         { to: duong('san_xuat', '/settings'), nhan: 'Cài đặt Sản xuất', icon: Settings }] }] : []),
       ...(co('ldvc') ? [{ ten: 'Lắp đặt – Vận chuyển', muc: [{ to: duong('ldvc'), nhan: co('ldvc').ten, icon: Truck },
         { to: duong('ldvc', '/lich-lap'), nhan: 'Lịch lắp tuần', icon: CalendarDays }] }] : []),
@@ -137,6 +138,7 @@ export function usePhanHe() {
             { to: '/modules/crm/lich-hen', nhan: 'Sự kiện', icon: CalendarDays }] : []),   // 256: như QLCV1 Sự kiện + Lịch lắp đặt; Quản lý phát sinh → phân hệ Dự án (265)
           ...(m.ma === 'ke_hoach' ? [{ to: '/modules/ke_hoach/tuan', nhan: 'Bảng tuần', icon: CalendarCheck }] : []),   // như QLCV1 Sheet tuần
           ...(m.ma === 'ldvc' ? [{ to: '/modules/ldvc/lich-lap', nhan: 'Lịch lắp tuần', icon: CalendarDays }] : []),   // 262
+          ...(m.ma === 'san_xuat' ? [{ to: '/modules/san_xuat/ke-hoach', nhan: 'Kế hoạch sản xuất', icon: CalendarRange }] : []),   // 272
         ] },
         ...(m.ma === 'crm' ? [
           { ten: 'Bán hàng', muc: [

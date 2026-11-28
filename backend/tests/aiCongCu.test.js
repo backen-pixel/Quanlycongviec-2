@@ -51,6 +51,25 @@ test('262 lich_lap: mặc định 7 ngày, gọi tra_lap_dat, bỏ id, chặn kh
   assert.ok(!THEO_TEN.lich_lap.schema.safeParse({ tu: '2027-01-01', den: '2027-06-01' }).success);
 });
 
+test('272 ke_hoach_xuong: mọi công ty (null), gom theo ngày, ngày quá tải theo sức làm từng xưởng, chưa xếp / trễ kế hoạch, bỏ id', async () => {
+  const goi = [];
+  const the = [
+    { id: 'x1', so: 1, tieu_de: 'Đơn A', cong_ty_id: 'c1', ngay_xong_kh: '2027-07-13', sua: true },
+    { id: 'x2', so: 2, tieu_de: 'Đơn B', cong_ty_id: 'c1', ngay_xong_kh: '2027-07-13', sua: true },
+    { id: 'x3', so: 3, tieu_de: 'Đơn C', cong_ty_id: 'c2', ngay_xong_kh: '2027-07-13', sua: true },
+    { id: 'x4', so: 4, tieu_de: 'Đơn D', cong_ty_id: 'c1', ngay_xong_kh: null },
+    { id: 'x5', so: 5, tieu_de: 'Đơn E', cong_ty_id: 'c2', ngay_xong_kh: '2027-07-01' },
+  ];
+  const db = { rpc: async (ten, p) => (goi.push([ten, p]), { data: { suc_lam: { c1: 1, c2: 3 }, the } }) };
+  const ra = JSON.parse(await THEO_TEN.ke_hoach_xuong.chay({ db }, { tu: '2027-07-12', den: '2027-07-18' }));
+  assert.deepStrictEqual(goi[0], ['ke_hoach_xuong', { p_cong_ty: null, p_tu: '2027-07-12', p_den: '2027-07-18' }]);
+  assert.deepStrictEqual(ra.ngay_qua_tai, ['2027-07-13'], 'c1 xếp 2 > 1; c2 xếp 1 ≤ 3');
+  assert.strictEqual(ra.theo_ngay['2027-07-13'].length, 3);
+  assert.deepStrictEqual(ra.chua_xep_hoac_tre_ke_hoach.map((x) => x.so), [4, 5]);
+  assert.ok(!JSON.stringify(ra).includes('"id"') && !JSON.stringify(ra).includes('"sua"') && JSON.stringify(ra).includes('/modules/san_xuat?record=x1'));
+  assert.ok(!THEO_TEN.ke_hoach_xuong.schema.safeParse({ tu: '2027-01-01', den: '2027-06-01' }).success);
+});
+
 test('264 ton_kho / vat_tu_cho: lọc không dấu, bỏ id, có link thẻ', async () => {
   const db = { rpc: async (ten) => ({ data: ten === 'tra_ton_kho'
     ? [{ hang: 'Ván MDF 18mm', ma: 'MDF18', ton: 6 }, { hang: 'Bản lề', ma: 'BL', ton: 20 }]

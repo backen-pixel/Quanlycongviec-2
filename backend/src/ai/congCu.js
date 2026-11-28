@@ -285,6 +285,35 @@ const CONG_CU = [
       return che(ra(ds.length ? { tu: t, den: d, so_the: ds.length, the: ds } : `Không có lịch giao / lắp nào từ ${t} đến ${d} (trong phạm vi bạn xem được).`));
     },
   },
+  // 272: kế hoạch xưởng — đơn xếp theo ngày dự kiến xong, sức làm, ngày quá tải, đơn chưa xếp / trễ kế hoạch
+  {
+    name: 'ke_hoach_xuong',
+    nhan: 'Đang xem kế hoạch sản xuất',
+    description: 'Kế hoạch sản xuất (lịch xưởng) người hỏi xem được, mọi công ty xưởng họ thuộc: mỗi ngày các đơn xưởng dự kiến làm xong, sức làm (đơn / ngày), '
+      + 'ngày quá tải, đơn chưa xếp lịch hoặc trễ kế hoạch, ngày lắp / lấy hàng. Dùng cho "tuần này xưởng làm mấy đơn", "ngày nào quá tải", "đơn nào chưa xếp lịch". '
+      + 'tu / den dạng YYYY-MM-DD (tối đa 62 ngày; bỏ trống = 7 ngày từ hôm nay). Không có tiền.',
+    input_schema: { type: 'object', properties: { tu: { type: 'string', description: 'Từ ngày YYYY-MM-DD' }, den: { type: 'string', description: 'Đến ngày YYYY-MM-DD' } },
+      additionalProperties: false },
+    schema: z.object({ tu: NGAY.optional(), den: NGAY.optional() }).refine((x) => !x.tu || !x.den || x.tu <= x.den, 'tu phải trước den')
+      .refine((x) => !x.tu || !x.den || (Date.parse(x.den) - Date.parse(x.tu)) / 864e5 <= 62, 'Tối đa 62 ngày'),
+    async chay(ctx, { tu, den }) {
+      const hom = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);   // ngày theo giờ Việt Nam
+      const t = tu || hom;
+      const d = den || new Date(Date.parse(t) + 6 * 864e5).toISOString().slice(0, 10);
+      const { data, error } = await ctx.db.rpc('ke_hoach_xuong', { p_cong_ty: null, p_tu: t, p_den: d });
+      if (error) loi(error);
+      const gon = ({ id, sua: _s, cong_ty_id: _c, ...x }) => ({ ...x, link: `/modules/san_xuat?record=${id}` });
+      const xep = data.the.filter((x) => x.ngay_xong_kh && x.ngay_xong_kh >= t);
+      const theoNgay = {};
+      for (const x of xep) (theoNgay[x.ngay_xong_kh] ||= []).push(x);
+      const qua = Object.entries(theoNgay).flatMap(([n, ds]) => [...new Set(ds.map((x) => x.cong_ty_id))]
+        .filter((c) => data.suc_lam[c] && ds.filter((x) => x.cong_ty_id === c).length > data.suc_lam[c]).map(() => n));
+      if (!data.the.length) return `Không có đơn Sản xuất nào trong kế hoạch từ ${t} đến ${d} (trong phạm vi bạn xem được).`;
+      return che(ra({ tu: t, den: d, suc_lam_moi_ngay: data.suc_lam, ngay_qua_tai: [...new Set(qua)].sort(),
+        theo_ngay: Object.fromEntries(Object.entries(theoNgay).sort().map(([n, ds]) => [n, ds.map(gon)])),
+        chua_xep_hoac_tre_ke_hoach: data.the.filter((x) => !x.ket_thuc && (!x.ngay_xong_kh || x.ngay_xong_kh < t)).map(gon) }));
+    },
+  },
   // 264: kho + vật tư chờ — không giá
   {
     name: 'ton_kho',

@@ -1,0 +1,36 @@
+// Kế hoạch sản xuất (272): route gọi đúng hàm SQL, dữ liệu sai → 400 trước khi gọi DB.
+const test = require('node:test');
+const assert = require('node:assert');
+const express = require('express');
+const banGhi = require('../src/routes/banGhi');
+
+const ID = '10000000-0000-0000-0000-000000000001';
+
+test('272 kế hoạch xưởng: đọc lịch, xếp ngày xong, sức làm', async (t) => {
+  const goi = [];
+  const app = express();
+  app.use(express.json());
+  app.use((req, _r, next) => { req.db = { rpc: async (ten, p) => (goi.push([ten, p]), { data: { the: [] } }) }; next(); });
+  app.use('/b', banGhi);
+  const may = app.listen(0);
+  t.after(() => may.close());
+  const url = `http://127.0.0.1:${may.address().port}`;
+  const gui = (duong, method = 'GET', body) => fetch(url + duong, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+
+  const r = await gui(`/b/ke-hoach-xuong?cong_ty_id=${ID}&tu=2027-07-12&den=2027-07-25`);
+  assert.deepStrictEqual([r.status, await r.json()], [200, { the: [] }]);
+  assert.deepStrictEqual(goi.at(-1), ['ke_hoach_xuong', { p_cong_ty: ID, p_tu: '2027-07-12', p_den: '2027-07-25' }]);
+  assert.strictEqual((await gui(`/b/ke-hoach-xuong?cong_ty_id=${ID}&tu=12/07/2027&den=2027-07-25`)).status, 400);
+
+  await gui(`/b/${ID}/ngay-xong`, 'PUT', { ngay: '2027-07-15' });
+  assert.deepStrictEqual(goi.at(-1), ['dat_ngay_xong_kh', { p_id: ID, p_ngay: '2027-07-15' }]);
+  await gui(`/b/${ID}/ngay-xong`, 'PUT', { ngay: null });
+  assert.deepStrictEqual(goi.at(-1), ['dat_ngay_xong_kh', { p_id: ID, p_ngay: null }]);
+
+  await gui('/b/suc-lam', 'PUT', { cong_ty_id: ID, so: 4 });
+  assert.deepStrictEqual(goi.at(-1), ['dat_suc_lam', { p_cong_ty: ID, p_so: 4 }]);
+  for (const sai of [{ cong_ty_id: ID, so: 0 }, { cong_ty_id: ID, so: 1.5 }, { cong_ty_id: 'x', so: 2 }]) {
+    assert.strictEqual((await gui('/b/suc-lam', 'PUT', sai)).status, 400, JSON.stringify(sai));
+  }
+  assert.strictEqual(goi.length, 4);
+});
