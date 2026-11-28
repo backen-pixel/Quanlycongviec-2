@@ -81,6 +81,21 @@ Nối tiếp docs/09 (đề xuất ERP) và docs/10 (khung module) — không l�
 | 2.4 | **Phí VC, sự cố, nghiệm thu** | Phí VC ghi vào thẻ (tiền nhạy cảm) → vào sổ chi phí ở đợt 4. Sự cố = phát sinh loại "Sự cố" (khối đã có). Nghiệm thu: ảnh + tệp biên bản bắt buộc trước cột Thắng (việc chặn 180) |
 | 2.5 | **Đồng bộ CRM** | Thẻ LĐVC tới Nghiệm thu → deal sang pipeline Khách (cờ `dong_bo_crm` của 1.3) → bắt đầu chăm sóc sau bán (081) |
 
+**Đã làm (28/11/2026, migration 262–263, áp dev):**
+- 2.1 Cờ **Bàn giao Lắp đặt** ở giai đoạn Sản xuất → hộp chọn đơn vị lắp đặt (công ty có module Lắp đặt, khác công ty được) + ngày giao.
+  Thẻ Lắp đặt chép hạng mục; khách cùng công ty thì gắn hồ sơ, khác công ty thì mô tả có tên + SĐT + địa chỉ lắp (đội cần gọi khách).
+  Tiếp nhận như Sản xuất; ngày giao sửa ở thẻ Lắp đặt (báo xưởng + sale); ngày lắp ở deal đẩy tới cả thẻ Lắp đặt.
+- 2.2 **Cổng giao hàng**: tổng đã thu trên hoá đơn của deal ≥ tổng các đợt đã tới hạn; không có deal / lịch thanh toán thì chặn.
+  Ghi đè: quyền chốt + lý do ≥ 10 ký tự, lý do vào nhật ký. "Mặt bằng sẵn sàng" dùng việc chặn (180), không thêm mã riêng.
+- 2.3 Trang **Lịch lắp tuần** (`/modules/ldvc/lich-lap`): 7 ngày từ thứ Hai, Giao / Lắp, lọc phụ trách, xuất CSV.
+  **Chưa** tự tạo sự kiện ở module Sự kiện — lịch tuần đủ dùng; làm khi cần lịch chung.
+- 2.4 Giá trị thẻ Lắp đặt hiển thị là **Phí vận chuyển – lắp đặt**; loại phát sinh **Sự cố**; nghiệm thu bắt minh chứng bằng việc chặn có "cần minh chứng".
+- 2.5 + hai cờ dời từ đợt 1: **Deal sang giai đoạn** (`dong_bo_crm`, chỉ đi tiếp) và **Đóng hết việc** — trigger chạy với mọi đường đổi giai đoạn.
+  Cài ở tab mới **Bàn giao & đồng bộ** (Cài đặt Sản xuất / Lắp đặt); menu có thêm Cài đặt cho hai module này và Lịch lắp tuần.
+- §5: vai trò **Điều phối VC – LĐ**, **Đội lắp đặt** (263); công cụ AI / MCP `lich_lap` + 3 câu bộ kiểm; 9 mục hướng dẫn + màn Lịch lắp tuần
+  trong kho AI; `docs/huong-dan/lap-dat-dieu-phoi.md`, `lap-dat-doi.md`. Hành trình của thẻ Sản xuất / Lắp đặt giờ xem từ deal gốc.
+- Trên dev **chưa công ty nào bật module Lắp đặt – Vận chuyển** — cần gán công ty vào Khối Vận chuyển – Lắp đặt trước khi dùng.
+
 ### Đợt 3 — Thu mua + kho (≈ 1–1,5 tuần)
 
 Một module duy nhất (QLCV1 có hai module trùng nhau — bỏ cách đó).

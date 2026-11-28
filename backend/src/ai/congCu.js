@@ -264,6 +264,27 @@ const CONG_CU = [
         : 'Không có thẻ Sản xuất nào trễ hoặc sắp tới hạn (trong phạm vi bạn xem được).'));
     },
   },
+  // 262: lịch giao / lắp (module Lắp đặt – Vận chuyển)
+  {
+    name: 'lich_lap',
+    nhan: 'Đang xem lịch giao / lắp',
+    description: 'Lịch giao hàng và lắp đặt (thẻ Lắp đặt – Vận chuyển) người hỏi xem được trong khoảng ngày: ngày giao, ngày lắp, giai đoạn, '
+      + 'phụ trách, đội tham gia, đã tiếp nhận chưa. Dùng cho "thứ năm đội A lắp những đâu", "tuần này giao mấy đơn". tu / den dạng YYYY-MM-DD '
+      + '(tối đa 62 ngày; bỏ trống = 7 ngày từ hôm nay). Không có tiền.',
+    input_schema: { type: 'object', properties: { tu: { type: 'string', description: 'Từ ngày YYYY-MM-DD' }, den: { type: 'string', description: 'Đến ngày YYYY-MM-DD' } },
+      additionalProperties: false },
+    schema: z.object({ tu: NGAY.optional(), den: NGAY.optional() }).refine((x) => !x.tu || !x.den || x.tu <= x.den, 'tu phải trước den')
+      .refine((x) => !x.tu || !x.den || (Date.parse(x.den) - Date.parse(x.tu)) / 864e5 <= 62, 'Tối đa 62 ngày'),
+    async chay(ctx, { tu, den }) {
+      const hom = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);   // ngày theo giờ Việt Nam
+      const t = tu || hom;
+      const d = den || new Date(Date.parse(t) + 6 * 864e5).toISOString().slice(0, 10);
+      const { data, error } = await ctx.db.rpc('tra_lap_dat', { p_tu: t, p_den: d });
+      if (error) loi(error);
+      const ds = data.map(({ id, ...x }) => ({ ...x, link: `/modules/ldvc?record=${id}` }));
+      return che(ra(ds.length ? { tu: t, den: d, so_the: ds.length, the: ds } : `Không có lịch giao / lắp nào từ ${t} đến ${d} (trong phạm vi bạn xem được).`));
+    },
+  },
 ];
 
 const THEO_TEN = Object.fromEntries(CONG_CU.map((c) => [c.name, c]));

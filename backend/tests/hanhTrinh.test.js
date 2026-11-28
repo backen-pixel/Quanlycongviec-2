@@ -42,7 +42,13 @@ test('hành trình + tạo thẻ Sản xuất', async (t) => {
   await gui(`/h/${ID}/xuong`);
   assert.deepStrictEqual(goi.at(-1), ['ds_cong_ty_xuong', { p_deal: ID }]);
   assert.strictEqual((await gui('/h/abc/san-xuat', 'POST')).status, 404);
-  assert.strictEqual(goi.length, 4);
+  // 262: bàn giao Lắp đặt — bắt ngày giao
+  assert.strictEqual((await gui(`/h/${ID}/lap-dat`, 'POST', { cong_ty_id: LOAI })).status, 400);
+  await gui(`/h/${ID}/lap-dat`, 'POST', { cong_ty_id: LOAI, ngay_giao: '2027-03-15', buoc_id: ID });
+  assert.deepStrictEqual(goi.at(-1), ['tao_the_ldvc', { p_sx: ID, p_cong_ty: LOAI, p_du_lieu: { ngay_giao: '2027-03-15', buoc_id: ID } }]);
+  await gui(`/h/${ID}/lap-dat`);
+  assert.deepStrictEqual(goi.at(-1), ['ds_cong_ty_ldvc', { p_sx: ID }]);
+  assert.strictEqual(goi.length, 6);
 });
 
 test('phát sinh: có phí cần tiền, không phí bỏ tiền, khoá lạ bị chặn', async (t) => {

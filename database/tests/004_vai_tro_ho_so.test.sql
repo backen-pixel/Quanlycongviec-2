@@ -34,7 +34,7 @@ insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay, chuc_
    '60000000-0000-0000-0000-0000000004a1', '50000000-0000-0000-0000-0000000004a1');
 
 do $$ begin
-  assert (select count(*) from public.vai_tro where he_sinh_thai_id = '30000000-0000-0000-0000-0000000004a1') = 8, 'HST mới tự có 8 vai trò mẫu (020: thêm 3 cấp quản lý; 261: quản đốc + thợ xưởng)';
+  assert (select count(*) from public.vai_tro where he_sinh_thai_id = '30000000-0000-0000-0000-0000000004a1') = 10, 'HST mới tự có 10 vai trò mẫu (020: thêm 3 cấp quản lý; 261: quản đốc + thợ xưởng; 263: điều phối VC + đội lắp)';
   assert (select count(*) from public.vai_tro_quyen where he_sinh_thai_id = '30000000-0000-0000-0000-0000000004a2' and vai_tro = 'nhan_su') = 7,
     'nhân sự mẫu có 7 quyền (gồm duyệt nghỉ, tính lương)';
 end $$;
@@ -149,7 +149,7 @@ set local role service_role;
 do $$ declare v_hst uuid; begin
   v_hst := public.tao_workspace('00000000-0000-0000-0000-0000000004b1', 'ws-004', 'Workspace Thử', '0101', '1-50', 'Nội thất',
                                 array['hrm'], 'Chủ WS', 'ws@t.local', null);
-  assert (select count(*) from public.vai_tro where he_sinh_thai_id = v_hst) = 8, 'workspace có 8 vai trò mẫu';
+  assert (select count(*) from public.vai_tro where he_sinh_thai_id = v_hst) = 10, 'workspace có 10 vai trò mẫu';
   assert exists (select 1 from public.quan_tri_he_sinh_thai q join public.nhan_vien n on n.id = q.nhan_vien_id
                  where q.he_sinh_thai_id = v_hst and n.auth_user_id = '00000000-0000-0000-0000-0000000004b1'), 'người đăng ký là quản trị HST';
 end $$;

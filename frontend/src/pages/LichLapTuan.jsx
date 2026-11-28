@@ -1,0 +1,85 @@
+/**
+ * Lịch lắp tuần (262, docs/18 2.3) — module Lắp đặt – Vận chuyển của công ty đang chọn: 7 ngày từ thứ Hai, mỗi ngày các thẻ giao / lắp,
+ * lọc theo người phụ trách (đội), xuất CSV. Bấm thẻ mở chi tiết. Không API riêng: dùng ds_ban_ghi (quyền xem như Kanban).
+ */
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import clsx from 'clsx';
+import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
+import api, { loiCua } from '../lib/api';
+import { useAuth } from '../lib/auth';
+import { homNay, ngayVN } from '../lib/dinhDang';
+import { useModules } from '../lib/module';
+import { congNgay, dauTuan, lichTuan } from '../lib/lichLap';
+import { taiCsv } from '../lib/csv';
+import { BaoLoi, DauTrang, Nhan } from '../components/HuyHieu';
+
+const THU = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
+
+export default function LichLapTuan() {
+  const { congTy } = useAuth();
+  const dsModule = useModules(congTy?.id);
+  const module = dsModule?.find((m) => m.ma === 'ldvc');
+  const [dau, setDau] = useState(() => dauTuan(homNay()));
+  const [nguoi, setNguoi] = useState('');
+  const [ds, setDs] = useState(null);
+  const [loi, setLoi] = useState('');
+  useEffect(() => {
+    if (!module || !congTy) return;
+    setDs(null);
+    api.get('/ban-ghi', { params: { cong_ty_id: congTy.id, module_id: module.id } }).then((r) => setDs(r.data)).catch((e) => setLoi(loiCua(e)));
+  }, [module, congTy]);
+  const tenGd = useMemo(() => Object.fromEntries((module?.buoc || []).map((g) => [g.id, g.ten])), [module]);
+  const nguoiDs = useMemo(() => [...new Set((ds || []).map((b) => b.phu_trach).filter(Boolean))].sort(), [ds]);
+  const tuan = useMemo(() => lichTuan(ds, dau, nguoi), [ds, dau, nguoi]);
+  const tong = tuan.reduce((a, d) => a + d.viec.length, 0);
+  const hom = homNay();
+
+  if (dsModule && !module) return <div className="p-8"><BaoLoi>Công ty đang chọn chưa dùng module Lắp đặt – Vận chuyển.</BaoLoi></div>;
+  const xuat = () => taiCsv(`lich-lap-${dau}.csv`, [['Ngày', 'Việc', 'Số', 'Thẻ', 'Giai đoạn', 'Phụ trách', 'Ngày giao', 'Ngày lắp'],
+    ...tuan.flatMap((d) => d.viec.map(({ loai, b }) => [ngayVN(d.ngay), loai === 'giao' ? 'Giao' : 'Lắp', b.so, b.tieu_de, tenGd[b.buoc_id] || '',
+      b.phu_trach || '', b.ngay_giao ? ngayVN(b.ngay_giao) : '', b.ngay_lap ? ngayVN(b.ngay_lap) : '']))]);
+  return (
+    <div className="p-4 md:p-8">
+      <DauTrang duong={[module?.ten || 'Lắp đặt', 'Lịch lắp tuần']} tieuDe="Lịch lắp tuần"
+        phu={<span className="text-[13px] text-slate-500">{congTy?.ten}</span>} />
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1">
+          <button onClick={() => setDau(congNgay(dau, -7))} className="nut nut-phu !h-10 !px-3" aria-label="Tuần trước"><ChevronLeft className="size-4" aria-hidden /></button>
+          <button onClick={() => setDau(dauTuan(hom))} className="nut nut-phu !h-10">Tuần này</button>
+          <button onClick={() => setDau(congNgay(dau, 7))} className="nut nut-phu !h-10 !px-3" aria-label="Tuần sau"><ChevronRight className="size-4" aria-hidden /></button>
+        </div>
+        <span className="so text-[14px] font-semibold">{ngayVN(dau)} – {ngayVN(congNgay(dau, 6))}</span>
+        <span className="text-[13px] text-slate-500">· {tong} lượt giao / lắp</span>
+        <span className="flex-1" />
+        <select value={nguoi} onChange={(e) => setNguoi(e.target.value)} className="o-nhap !h-10 !w-auto text-[13px]" aria-label="Lọc theo người phụ trách">
+          <option value="">Mọi người phụ trách</option>
+          {nguoiDs.map((n) => <option key={n} value={n}>{n}</option>)}</select>
+        <button onClick={xuat} disabled={!ds} data-huong-dan="xuat-lich-lap" className="nut nut-phu !h-10"><Download className="size-4" aria-hidden />Xuất CSV</button>
+      </div>
+      <BaoLoi>{loi}</BaoLoi>
+      {!ds ? <div className="h-72 animate-pulse rounded-xl bg-slate-100" /> : (
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {tuan.map((d, i) => (
+            <section key={d.ngay} aria-label={`${THU[i]} ${ngayVN(d.ngay)}`}
+              className={clsx('the min-h-[7rem] p-3', d.ngay === hom && 'ring-2 ring-accent-600/50')}>
+              <h3 className="mb-2 flex items-baseline gap-2 text-[13px] font-semibold text-slate-900">{THU[i]}
+                <span className="so font-normal text-slate-500">{ngayVN(d.ngay)}</span>
+                {d.viec.length > 0 && <span className="so ml-auto rounded-full bg-slate-100 px-2 text-[11px] text-slate-600">{d.viec.length}</span>}</h3>
+              <ul className="space-y-1.5">
+                {d.viec.map(({ loai, b }) => (
+                  <li key={`${loai}-${b.id}`}>
+                    <Link to={`/modules/ldvc?record=${b.id}`} className="block rounded-lg border border-slate-200 px-2.5 py-2 text-[13px] hover:border-accent-600/50 hover:bg-accent-50/40">
+                      <span className="flex items-center gap-1.5"><Nhan mau={loai === 'giao' ? 'lam' : 'xanh'}>{loai === 'giao' ? 'Giao' : 'Lắp'}</Nhan>
+                        <span className="so text-[11px] text-slate-400">#{b.so}</span>{b.ket_thuc_luc && <span className="text-[11px] text-emerald-700">xong</span>}</span>
+                      <span className="mt-1 block truncate font-medium">{b.tieu_de}</span>
+                      <span className="block truncate text-[12px] text-slate-500">{[tenGd[b.buoc_id], b.phu_trach || 'Chưa giao'].filter(Boolean).join(' · ')}</span>
+                    </Link>
+                  </li>))}
+                {!d.viec.length && <li className="py-3 text-center text-[12px] text-slate-400">Không có lịch</li>}
+              </ul>
+            </section>))}
+        </div>)}
+    </div>
+  );
+}

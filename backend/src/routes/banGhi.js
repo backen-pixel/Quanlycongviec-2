@@ -18,7 +18,7 @@ router.get('/module', async (req, res) => {
   if (c.error) return traLoi(res, c.error);
   if (!c.data) return res.status(404).json({ loi: 'Không tìm thấy công ty' });
   const hoi = (cot) => req.db.from('module')
-    .select(`id, ma, ten, mo_ta, mau, thu_tu${cot}, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong, nhom, chuyen_sang, pipeline_id, ma_chuan, han_ngay, bat_han, tao_lich_hen, cho_tra_ve, doanh_thu, mau, tao_san_xuat, so_ngay_truoc_lap),
+    .select(`id, ma, ten, mo_ta, mau, thu_tu${cot}, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong, nhom, chuyen_sang, pipeline_id, ma_chuan, han_ngay, bat_han, tao_lich_hen, cho_tra_ve, doanh_thu, mau, tao_san_xuat, so_ngay_truoc_lap, tao_ldvc, cong_giao_hang, dong_het_viec, dong_bo_crm),
       pipeline:module_pipeline!module_pipeline_module_id_he_sinh_thai_id_fkey(id, ten, cong_ty_id, khu_vuc_id, dang_hoat_dong), cong_ty_module!inner(cong_ty_id)`)
     .eq('he_sinh_thai_id', c.data.he_sinh_thai_id).eq('dang_hoat_dong', true).eq('cong_ty_module.cong_ty_id', ct.data)
     .order('thu_tu').order('ten');
@@ -211,6 +211,29 @@ router.put('/:id/ngay-lap', async (req, res) => {
   const p = z.object({ ngay_lap: NgayDb.nullable() }).strict().safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   const { error } = await req.db.rpc('dat_ngay_lap', { p_id: req.params.id, p_ngay: p.data.ngay_lap });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+// 262: ngày giao (thẻ Lắp đặt), trạng thái cổng giao hàng, ghi đè cổng (quyền chốt + lý do ≥ 10 ký tự — hàm SQL kiểm)
+router.put('/:id/ngay-giao', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ ngay_giao: NgayDb }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('dat_ngay_giao', { p_id: req.params.id, p_ngay: p.data.ngay_giao });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+router.get('/:id/cong', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('trang_thai_cong', { p_id: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+router.post('/:id/ghi-de-cong', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ buoc_id: Uuid, ly_do: z.string().trim().min(10, 'Ghi lý do ghi đè (ít nhất 10 ký tự)').max(500) }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('ghi_de_cong_giao', { p_id: req.params.id, p_buoc: p.data.buoc_id, p_ly_do: p.data.ly_do });
   if (error) return traLoi(res, error);
   res.json({ ok: true });
 });

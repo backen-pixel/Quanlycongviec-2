@@ -23,6 +23,12 @@ Không xem được tiền, không vào được CRM của Kinh doanh. Các bư�
 - **Hạn** mỗi giai đoạn = ngày lắp − số ngày (cài ở **Cài đặt → Hạn xử lý → cột Trước lắp**). Kinh doanh đổi ngày lắp thì hạn tự tính lại và bạn nhận thông báo.
 - Phát sinh (làm thêm, làm lại): khối **Phát sinh** trong thẻ.
 
+## Bàn giao Lắp đặt
+
+Đóng gói xong: kéo thẻ vào cột có cờ **Bàn giao Lắp đặt** → hộp tự mở, chọn **đơn vị lắp đặt** và **ngày giao hàng** → Bàn giao.
+Đơn vị lắp đặt nhận thẻ kèm hạng mục và thông tin khách; bạn được báo khi họ tiếp nhận hoặc đổi ngày giao.
+Theo dõi ở khối **Hành trình** của thẻ (deal → xưởng → lắp đặt).
+
 ## Cài đặt (quản trị hệ sinh thái)
 
 | Việc | Ở đâu |
@@ -32,3 +38,4 @@ Không xem được tiền, không vào được CRM của Kinh doanh. Các bư�
 | Người nhận lệnh mặc định | Sản xuất → Cài đặt → Người mặc định (cột bắt đầu) |
 | Phân loại (Tủ bếp / Cửa / Cánh kính…) | Sản xuất → Cài đặt → Trường |
 | Cột Deal bắt bàn giao | CRM → Cài đặt → Sửa giai đoạn → tab Deal → nút **Bàn giao Sản xuất** |
+| Bàn giao Lắp đặt, đóng hết việc, deal tự sang giai đoạn | Sản xuất → Cài đặt → **Bàn giao & đồng bộ** |

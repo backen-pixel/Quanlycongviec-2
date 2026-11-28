@@ -13,7 +13,7 @@ import Kanban, { NguonLead, NutGhim, tachSdt, TheBanGhi } from '../components/mo
 import { TH } from '../components/module/Khoi';
 import ChiTietBanGhi from '../components/module/ChiTietBanGhi';
 import HopDatHan from '../components/module/HopDatHan';
-import { HopBanGiaoSX, LOI_BAN_GIAO } from '../components/module/khoi/KhoiSanXuat';
+import { HopBanGiaoLD, HopBanGiaoSX, HopGhiDeCong, LOI_BAN_GIAO, LOI_BAN_GIAO_LD, LOI_CONG } from '../components/module/khoi/KhoiSanXuat';
 import LichThang from '../components/module/LichThang';
 import { useCongTyChon } from '../layouts/AppLayout';
 import TongQuan from '../components/module/TongQuan';
@@ -345,6 +345,8 @@ export default function ModulePage() {
   }, [taoChoKhach, module]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // hook phải đứng trước các lệnh return sớm bên dưới
+  const [banGiaoLd, setBanGiaoLd] = useState(null);   // 262: { the, buoc } — Sản xuất vào cột "Bàn giao Lắp đặt"
+  const [ghiDe, setGhiDe] = useState(null);   // 262: { the, buoc, ly } — cổng giao hàng chặn
   const [banGiao, setBanGiao] = useState(null);   // { the, buoc }: kéo deal vào cột "Bàn giao Sản xuất" khi chưa có thẻ Sản xuất (260)
   const [datHan, setDatHan] = useState(null);   // { id, buocId, ly }: kéo vào giai đoạn bắt đặt hạn mà thẻ chưa có hạn (241)
   if (doiCt) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
@@ -401,7 +403,10 @@ export default function ModulePage() {
       if (g.tao_lich_hen) setTham((t) => { const x = new URLSearchParams(t); x.set('record', id); x.set('hen', '1'); return x; });
     } catch (e) {
       const m = loiCua(e);
-      if (m.startsWith(LOI_BAN_GIAO)) setBanGiao({ the: b, buoc: g }); else setLoi(m);
+      if (m.startsWith(LOI_BAN_GIAO)) setBanGiao({ the: b, buoc: g });
+      else if (m.startsWith(LOI_BAN_GIAO_LD)) setBanGiaoLd({ the: b, buoc: g });
+      else if (m.startsWith(LOI_CONG) && coQuyen(`${ma}.chot`)) setGhiDe({ the: b, buoc: g, ly: m });
+      else setLoi(m);
     }
     tai();
   }
@@ -720,6 +725,8 @@ export default function ModulePage() {
         xong={(id) => { setTao(false); tai(); moBg(id); }} />}
       {hopLyDo}
       {datHan && <HopDatHan buoc={tenBuoc[datHan.buocId]} dong={() => setDatHan(null)} luu={datHanRoiChuyen} />}
+      {banGiaoLd && <HopBanGiaoLD the={banGiaoLd.the} buoc={banGiaoLd.buoc} dong={() => setBanGiaoLd(null)} xong={() => { setBanGiaoLd(null); setLoi(''); tai(); }} />}
+      {ghiDe && <HopGhiDeCong the={ghiDe.the} buoc={ghiDe.buoc} lyDoChan={ghiDe.ly} dong={() => setGhiDe(null)} xong={() => { setGhiDe(null); setLoi(''); tai(); }} />}
       {banGiao && <HopBanGiaoSX the={banGiao.the} buoc={banGiao.buoc} dong={() => setBanGiao(null)} xong={(tb) => { setBanGiao(null); setLoi(tb || ''); tai(); }} />}
       {/* key theo id thẻ: đổi thẻ khi ngăn đang mở (link thẻ liên kết, thông báo) thì tab / nháp / tóm tắt của thẻ cũ không còn lại.
           Ghim chỉ biết được khi thẻ nằm trong danh sách đang tải (thẻ đã kết thúc bị ẩn thì không có nút ghim trong chi tiết). */}

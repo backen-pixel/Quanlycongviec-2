@@ -105,6 +105,7 @@ export function usePhanHe() {
             { to: '/modules/crm/lich-hen', nhan: 'Sự kiện', icon: CalendarDays },   // 256: như QLCV1 Sự kiện + Lịch lắp đặt
             { to: '/modules/crm/phat-sinh', nhan: 'Quản lý phát sinh', icon: ClipboardList }] : []),   // 248
           ...(m.ma === 'ke_hoach' ? [{ to: '/modules/ke_hoach/tuan', nhan: 'Bảng tuần', icon: CalendarCheck }] : []),   // như QLCV1 Sheet tuần
+          ...(m.ma === 'ldvc' ? [{ to: '/modules/ldvc/lich-lap', nhan: 'Lịch lắp tuần', icon: CalendarDays }] : []),   // 262
         ] },
         ...(m.ma === 'crm' ? [
           { ten: 'Bán hàng', muc: [
@@ -119,6 +120,8 @@ export function usePhanHe() {
             { to: `/modules/${m.ma}/watch`, nhan: 'Theo dõi hạn & chăm sóc', icon: AlarmClock, nhanNgan: 'Theo dõi' }] },
           { ten: 'Cài đặt', muc: [{ to: `/modules/${m.ma}/settings`, nhan: 'Cài đặt CRM', icon: Settings }] },
         ] : []),
+        // 262: Sản xuất / Lắp đặt — trang cài đặt (hạn theo ngày lắp, bàn giao & đồng bộ, người mặc định, việc mẫu…)
+        ...(['san_xuat', 'ldvc'].includes(m.ma) ? [{ ten: 'Cài đặt', muc: [{ to: `/modules/${m.ma}/settings`, nhan: `Cài đặt ${m.ten}`, icon: Settings }] }] : []),
         // Marketing (khối chung): trang nối Facebook / Zalo lấy lead về
         ...(m.ma === 'marketing' ? [{ ten: 'Kênh', muc: [{ to: '/modules/marketing/social', nhan: 'Mạng xã hội', icon: Share2 }] }] : []),
       ],

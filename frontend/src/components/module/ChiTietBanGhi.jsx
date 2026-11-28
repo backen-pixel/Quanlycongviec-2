@@ -17,7 +17,7 @@ import KhoiBinhLuan from './khoi/KhoiBinhLuan';
 import KhoiThanhVien from './khoi/KhoiThanhVien';
 import KhoiGiaoCheo from './khoi/KhoiGiaoCheo';
 import KhoiHanhTrinh from './khoi/KhoiHanhTrinh';
-import KhoiSanXuat, { HopBanGiaoSX, LOI_BAN_GIAO } from './khoi/KhoiSanXuat';
+import KhoiSanXuat, { HopBanGiaoLD, HopBanGiaoSX, HopGhiDeCong, LOI_BAN_GIAO, LOI_BAN_GIAO_LD, LOI_CONG } from './khoi/KhoiSanXuat';
 import KhoiKpi from './khoi/KhoiKpi';
 import KhoiPhanCong from './khoi/KhoiPhanCong';
 import KhoiTruong from './KhoiTruong';
@@ -267,6 +267,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const [hoiMoLai, setHoiMoLai] = useState(false);
   const [hoiLui, setHoiLui] = useState(null);  // giai đoạn lùi về đang chờ xác nhận
   const [chan, setChan] = useState(null);      // { b, ly }: lần chuyển bị việc chặn → hộp việc chặn (240)
+  const [banGiaoLd, setBanGiaoLd] = useState(null);   // 262: cột "Bàn giao Lắp đặt" của Sản xuất
+  const [ghiDe, setGhiDe] = useState(null);   // 262: { b, ly }: cổng giao hàng chặn, người có quyền chốt ghi đè
   const [banGiao, setBanGiao] = useState(null);   // giai đoạn có cờ "Bàn giao Sản xuất" mà deal chưa có thẻ Sản xuất → hộp bàn giao (260)
   const [hopHan, setHopHan] = useState(null);  // { b, ly }: giai đoạn bắt đặt hạn mà thẻ chưa có hạn → hộp "Đặt hạn cho thẻ" (241)
   // ?hen=1 (kéo thẻ trên Kanban vào giai đoạn "Tự mở tạo lịch hẹn"): đọc một lần rồi xoá khỏi URL
@@ -310,6 +312,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
       const m = loiCua(e);
       if (chuyenDen && m.includes('cần làm xong việc')) setChan(chuyenDen);
       else if (chuyenDen && m.startsWith(LOI_BAN_GIAO)) setBanGiao(chuyenDen.b);
+      else if (chuyenDen && m.startsWith(LOI_BAN_GIAO_LD)) setBanGiaoLd(chuyenDen.b);
+      else if (chuyenDen && m.startsWith(LOI_CONG) && q.chot) setGhiDe({ b: chuyenDen.b, ly: m });
       else setLoi(m);
       return false;
     } finally { setDang(false); }
@@ -586,7 +590,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                       <label className="block"><span className="nhan-truong">Ưu tiên</span>
                         <select value={d.uu_tien} onChange={(e) => sua({ uu_tien: e.target.value })} className="o-nhap">
                           {Object.entries(UU_TIEN).map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}</select></label>
-                      {q.xem_tien && <label className="block"><span className="nhan-truong">Giá trị dự kiến (đ)</span>
+                      {q.xem_tien && <label className="block"><span className="nhan-truong">{module.ma === 'ldvc' ? 'Phí vận chuyển – lắp đặt (đ)' : 'Giá trị dự kiến (đ)'}</span>
                         <input type="number" min="0" step="1000" defaultValue={d.gia_tri ?? ''} key={d.gia_tri} className="o-nhap so"
                           onBlur={(e) => { const v = e.target.value === '' ? null : Number(e.target.value); if (v !== (d.gia_tri == null ? null : Number(d.gia_tri))) sua({ gia_tri: v }); }} />
                         {d.gia_tri != null && <span className="mt-1 block text-xs text-slate-500">{tien(d.gia_tri)} · chỉ người có quyền "Xem giá trị tiền" thấy, mỗi lần mở được ghi nhật ký</span>}</label>}
@@ -602,7 +606,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                         ? <span className={clsx('so', conHan < 0 && 'text-rose-700', conHan === 0 && 'text-amber-700')}>{chuHanThe(d.han_chot, gioHan)}{conHan != null && ` · ${demNguoc(d.han_chot, gioHan)}`}</span>
                         : chuaCo('Chưa đặt')}</DongXem>
                       <DongXem nhan="Ưu tiên">{UU_TIEN[d.uu_tien]?.[0]}</DongXem>
-                      {q.xem_tien && <DongXem nhan="Giá trị">{d.gia_tri != null ? <span className="so">{tien(d.gia_tri)}</span> : chuaCo('Chưa nhập')}</DongXem>}
+                      {q.xem_tien && <DongXem nhan={module.ma === 'ldvc' ? 'Phí VC – LĐ' : 'Giá trị'}>{d.gia_tri != null ? <span className="so">{tien(d.gia_tri)}</span> : chuaCo('Chưa nhập')}</DongXem>}
                       <DongXem nhan="Mô tả">{d.mo_ta && <span className="whitespace-pre-wrap font-normal">{d.mo_ta}</span>}</DongXem>
                     </dl>
                   )}
@@ -731,6 +735,10 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
       {hopHan && <HopDatHan buoc={hopHan.b} han={d?.han_chot} gio={gioHan} dong={() => setHopHan(null)} luu={datHanRoiChuyen} />}
       {banGiao && d && <HopBanGiaoSX the={d} buoc={banGiao} dong={() => setBanGiao(null)}
         xong={(tb) => { setBanGiao(null); if (tb) setTb(tb); setLanViec((x) => x + 1); tai(); daDoi(); }} />}
+      {banGiaoLd && d && <HopBanGiaoLD the={d} buoc={banGiaoLd} dong={() => setBanGiaoLd(null)}
+        xong={() => { setBanGiaoLd(null); setLanViec((x) => x + 1); tai(); daDoi(); }} />}
+      {ghiDe && d && <HopGhiDeCong the={d} buoc={ghiDe.b} lyDoChan={ghiDe.ly} dong={() => setGhiDe(null)}
+        xong={() => { setGhiDe(null); setLanViec((x) => x + 1); tai(); daDoi(); }} />}
       {chan && (
         <HopViecChan id={id} buoc={chan.b} duocSua={!!q.sua} dong={() => setChan(null)} daDoi={() => setLanViec((x) => x + 1)}
           chuyenTiep={() => dayBuoc(chan.b, chan.ly)} />

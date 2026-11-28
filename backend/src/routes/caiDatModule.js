@@ -55,7 +55,7 @@ router.put('/tin-mau-binh-luan', async (req, res) => {
 router.get('/han', async (req, res) => {
   const p = z.object({ module_id: Uuid, pipeline_id: Uuid.optional() }).safeParse(req.query);
   if (!p.success) return res.status(400).json({ loi: 'Thiếu module' });
-  let q = req.db.from('module_buoc').select('id, ten, loai, thu_tu, han_ngay, nhom, chuyen_sang, ma_chuan, bat_han, tao_lich_hen, cho_tra_ve, doanh_thu, mau, tao_san_xuat, so_ngay_truoc_lap, pipeline:module_pipeline!inner(id, cong_ty_id)')
+  let q = req.db.from('module_buoc').select('id, ten, loai, thu_tu, han_ngay, nhom, chuyen_sang, ma_chuan, bat_han, tao_lich_hen, cho_tra_ve, doanh_thu, mau, tao_san_xuat, so_ngay_truoc_lap, tao_ldvc, cong_giao_hang, dong_het_viec, dong_bo_crm, pipeline:module_pipeline!inner(id, cong_ty_id)')
     .eq('module_id', p.data.module_id).eq('dang_hoat_dong', true).order('thu_tu');
   q = p.data.pipeline_id ? q.eq('pipeline_id', p.data.pipeline_id) : q.is('pipeline.cong_ty_id', null);
   const { data, error } = await q;
@@ -141,6 +141,27 @@ const DsHan = z.object({
   ds: z.array(z.object({ buoc_id: Uuid, han_ngay: z.number().int().min(0).max(365).nullable(),
     so_ngay_truoc_lap: z.number().int().min(0, 'Số ngày trước lắp 0–365').max(365, 'Số ngày trước lắp 0–365').nullable().optional() })).max(30),   // 260
 });
+// 262: cờ giai đoạn của Sản xuất / Lắp đặt — bàn giao Lắp đặt, cổng giao hàng, đóng hết việc, đồng bộ deal (mã chuẩn giai đoạn CRM)
+const DsCoErp = z.object({
+  module_id: Uuid,
+  ds: z.array(z.object({ buoc_id: Uuid, tao_ldvc: z.boolean().optional(), cong_giao_hang: z.boolean().optional(), dong_het_viec: z.boolean().optional(),
+    dong_bo_crm: z.string().regex(/^[a-z0-9_]{1,40}$/, 'Mã giai đoạn CRM không hợp lệ').nullable().optional() }).strict()).max(30),
+});
+router.put('/co-erp', async (req, res) => {
+  const p = DsCoErp.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('dat_co_buoc_erp', { p_module: p.data.module_id, p_ds: p.data.ds });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+router.get('/giai-doan-crm', async (req, res) => {
+  const m = Uuid.safeParse(req.query.module_id);
+  if (!m.success) return res.status(400).json({ loi: 'Thiếu module' });
+  const { data, error } = await req.db.rpc('giai_doan_crm_dong_bo', { p_module: m.data });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
 router.put('/han', async (req, res) => {
   const p = DsHan.safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });

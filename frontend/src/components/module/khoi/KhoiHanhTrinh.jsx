@@ -13,7 +13,7 @@ import { homNay, ngayVN, tienVN } from '../../../lib/dinhDang';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import ONgay from '../../ONgay';
 import { TrangThai } from './KhoiChungTu';
-import { HopBanGiaoSX } from './KhoiSanXuat';
+import { HopBanGiaoLD, HopBanGiaoSX } from './KhoiSanXuat';
 
 import { TIEU_DE_KHOI as tieuDe } from '../Khoi';
 const CHANG = [['crm', 'CRM', Route], ['san_xuat', 'Sản xuất', Factory], ['ldvc', 'Lắp đặt', Truck]];
@@ -35,6 +35,7 @@ function HanhTrinh({ the, dong, xong }) {
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
   const [hop, setHop] = useState(false);   // 260: hộp bàn giao (xưởng, phân loại, ngày lắp)
+  const [hopLd, setHopLd] = useState(false);   // 262: thẻ Sản xuất → bàn giao Lắp đặt
   const tai = () => api.get(`/hanh-trinh/${the.id}`).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e)));
   useEffect(() => { setLoi(''); tai(); }, [the.id, the.buoc_id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!d) return loi ? <BaoLoi>{loi}</BaoLoi> : <div className="the h-28 animate-pulse" />;
@@ -56,11 +57,14 @@ function HanhTrinh({ the, dong, xong }) {
                 {!ds.length && (ma === 'san_xuat' && d.tao_sx
                   ? <button onClick={() => setHop(true)} className="nut nut-phu !h-9 w-full text-[13px]">
                       <Plus className="size-4" aria-hidden />Bàn giao Sản xuất</button>
+                  : ma === 'ldvc' && d.tao_ld
+                    ? <button onClick={() => setHopLd(true)} className="nut nut-phu !h-9 w-full text-[13px]"><Plus className="size-4" aria-hidden />Bàn giao Lắp đặt</button>
                   : <p className="px-1 py-2 text-[13px] text-slate-400">Chưa có</p>)}
               </div>
             </li>
           </Fragment>))}
       </ol>
+      {hopLd && <HopBanGiaoLD the={the} dong={() => setHopLd(false)} xong={() => { setHopLd(false); tai(); xong(); }} />}
       {hop && <HopBanGiaoSX the={the} dong={() => setHop(false)} xong={(tb) => { setHop(false); setLoi(tb || ''); tai(); xong(); }} />}
     </div>
   );

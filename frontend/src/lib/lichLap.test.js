@@ -1,0 +1,23 @@
+// Chạy: node --test frontend/src/lib/lichLap.test.js
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { congNgay, dauTuan, lichTuan } from './lichLap.js';
+
+test('lịch lắp tuần: thứ Hai đầu tuần, xếp giao / lắp theo ngày, lọc phụ trách', () => {
+  assert.equal(dauTuan('2027-03-18'), '2027-03-15', 'thứ Năm → thứ Hai');
+  assert.equal(dauTuan('2027-03-21'), '2027-03-15', 'Chủ nhật vẫn thuộc tuần bắt đầu thứ Hai trước đó');
+  assert.equal(dauTuan('2027-03-15'), '2027-03-15');
+  assert.equal(congNgay('2027-02-27', 2), '2027-03-01', 'qua tháng');
+  const ds = [
+    { so: 3, ngay_giao: '2027-03-16', ngay_lap: '2027-03-18', phu_trach: 'An' },
+    { so: 1, ngay_giao: '2027-03-18', ngay_lap: '2027-03-25', phu_trach: 'Bình' },   // lắp tuần sau → chỉ hiện ngày giao
+    { so: 2, ngay_lap: '2027-03-18', phu_trach: 'An' },
+  ];
+  const t = lichTuan(ds, '2027-03-15');
+  assert.equal(t.length, 7);
+  assert.deepEqual(t[1].viec.map((v) => [v.loai, v.b.so]), [['giao', 3]]);
+  assert.deepEqual(t[3].viec.map((v) => [v.loai, v.b.so]), [['giao', 1], ['lap', 2], ['lap', 3]], 'giao trước, rồi theo số');
+  assert.equal(t.flatMap((d) => d.viec).length, 4);
+  assert.deepEqual(lichTuan(ds, '2027-03-15', 'An').flatMap((d) => d.viec).map((v) => v.b.so), [3, 2, 3]);
+  assert.equal(lichTuan(null, '2027-03-15').flatMap((d) => d.viec).length, 0);
+});

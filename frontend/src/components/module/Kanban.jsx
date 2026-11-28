@@ -97,7 +97,8 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
       {b.nhan?.length > 0 && <div className="mt-2 flex flex-wrap gap-1" aria-label="Nhãn">{b.nhan.map((n) => <Nhan key={n.id} mau={n.mau}>{n.ten}</Nhan>)}</div>}
       {diaChi && <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[12px] text-slate-500" title={diaChi}>
         <MapPin className="size-3.5 shrink-0 text-slate-400" aria-hidden /><span className="truncate">{diaChi}</span></p>}
-      {b.ngay_lap && <p className="so mt-1.5 flex items-center gap-1.5 text-[12px] text-slate-600"><Truck className="size-3.5 shrink-0 text-slate-400" aria-hidden />Lắp {ngayVN(b.ngay_lap)}</p>}
+      {(b.ngay_lap || b.ngay_giao) && <p className="so mt-1.5 flex items-center gap-1.5 text-[12px] text-slate-600"><Truck className="size-3.5 shrink-0 text-slate-400" aria-hidden />
+        {[b.ngay_giao && `Giao ${ngayVN(b.ngay_giao)}`, b.ngay_lap && `Lắp ${ngayVN(b.ngay_lap)}`].filter(Boolean).join(' · ')}</p>}
       {/* 260: tiến độ thẻ Sản xuất = việc đã xong / tổng việc (không theo vị trí cột) */}
       {b.viec?.[1] > 0 && (
         <div className="mt-2 flex items-center gap-2" title={`${b.viec[0]}/${b.viec[1]} việc xong`}>

@@ -38,6 +38,24 @@ router.post('/:id/san-xuat', async (req, res) => {
   res.status(201).json({ id: data });
 });
 
+// 262: bàn giao Lắp đặt từ thẻ Sản xuất — đơn vị lắp đặt (công ty có module Lắp đặt), ngày giao; buoc_id = chuyển thẻ SX sang cột đó luôn
+router.get('/:id/lap-dat', (req, res) => (sai(req) ? khong(res) : goi(res, 'ds_cong_ty_ldvc', { p_sx: req.params.id })));
+const BanGiaoLd = z.object({
+  cong_ty_id: Uuid.nullish(),
+  ngay_giao: z.string({ required_error: 'Chọn ngày giao hàng' }).regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày giao không hợp lệ'),
+  buoc_id: Uuid.nullish(),
+}).strict();
+router.post('/:id/lap-dat', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = BanGiaoLd.safeParse(req.body || {});
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { cong_ty_id: ct, ...du } = p.data;
+  const { data, error } = await req.db.rpc('tao_the_ldvc', { p_sx: req.params.id, p_cong_ty: ct ?? null,
+    p_du_lieu: Object.fromEntries(Object.entries(du).filter(([, v]) => v != null)) });
+  if (error) return traLoi(res, error);
+  res.status(201).json({ id: data });
+});
+
 // Việc giao chéo (170): tạo thẻ Không gian chung cùng công ty, nối với thẻ này. Quyền: xem thẻ nguồn + khong_gian_chung.tao.
 const GiaoCheo = z.object({
   tieu_de: z.string().trim().min(1, 'Nhập việc cần làm').max(300),

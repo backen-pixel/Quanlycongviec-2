@@ -38,6 +38,19 @@ test('260 the_san_xuat / xuong_tre_han: gọi tra_san_xuat bằng token người
   assert.ok(!THEO_TEN.the_san_xuat.schema.safeParse({ tu_khoa: 'x'.repeat(101) }).success);
 });
 
+test('262 lich_lap: mặc định 7 ngày, gọi tra_lap_dat, bỏ id, chặn khoảng ngày sai', async () => {
+  const goi = [];
+  const db = { rpc: async (ten, p) => (goi.push([ten, p]), { data: [{ id: 'l1', so: 3, tieu_de: 'Lắp chị Lan', ngay_giao: '2027-03-16' }] }) };
+  const ra = await THEO_TEN.lich_lap.chay({ db }, { tu: '2027-03-15', den: '2027-03-21' });
+  assert.deepStrictEqual(goi[0], ['tra_lap_dat', { p_tu: '2027-03-15', p_den: '2027-03-21' }]);
+  assert.ok(ra.includes('"so_the":1') && !ra.includes('"id"') && ra.includes('/modules/ldvc?record=l1'), ra);
+  await THEO_TEN.lich_lap.chay({ db }, {});
+  const [, p] = goi.at(-1);
+  assert.strictEqual((Date.parse(p.p_den) - Date.parse(p.p_tu)) / 864e5, 6, 'mặc định 7 ngày');
+  assert.ok(!THEO_TEN.lich_lap.schema.safeParse({ tu: '2027-03-21', den: '2027-03-15' }).success);
+  assert.ok(!THEO_TEN.lich_lap.schema.safeParse({ tu: '2027-01-01', den: '2027-06-01' }).success);
+});
+
 test('viec_dang_mo: bỏ giá trị tiền và mã nội bộ, che SĐT trong bình luận', async () => {
   const chiTiet = {
     cong_ty_id: 'ct1', so: 7, tieu_de: 'Tủ bếp chị Lan', mo_ta: 'Gọi 0912345678', gia_tri: 150000000, phu_trach: 'An', han_chot: '2026-12-01',
