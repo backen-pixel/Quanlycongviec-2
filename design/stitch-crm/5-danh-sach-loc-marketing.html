@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRM — Danh sách lead</title>
+  <!-- Google Font Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              navy: '#0f172a',
+              blue: '#2563eb',
+              bg: '#f5f7fb',
+              subtle: '#64748b',
+              border: '#e2e8f0',
+              divider: '#f1f5f9',
+              green: '#10b981',
+              money: '#047857',
+              amber: '#f59e0b',
+              red: '#ef4444',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f5f7fb;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .custom-shadow {
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
+    }
+    .tabler-num {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex bg-[#f5f7fb]">
+
+  <!-- THANH BÊN (260px, nền navy #0f172a) -->
+  <aside class="w-[260px] min-w-[260px] bg-[#0f172a] text-white flex flex-col justify-between h-screen sticky top-0 border-r border-[#1e293b] select-none z-10">
+    <div class="p-4">
+      <!-- Ô chọn công ty -->
+      <div class="flex items-center justify-between px-3 py-2.5 rounded-[10px] bg-[#1e293b]/70 border border-[#334155] cursor-pointer hover:bg-[#1e293b] transition-colors mb-6">
+        <div class="flex items-center gap-2.5 overflow-hidden">
+          <div class="w-6 h-6 rounded bg-[#2563eb] text-white font-bold text-xs flex items-center justify-center shrink-0">
+            VPT
+          </div>
+          <span class="text-[13px] font-semibold text-slate-100 truncate">Bếp Vạn Phú Thành</span>
+        </div>
+        <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+        </svg>
+      </div>
+
+      <!-- Danh mục menu điều hướng -->
+      <nav class="space-y-1">
+        <!-- Trang chủ -->
+        <a href="#" class="flex items-center gap-3 px-3 py-2 rounded-[10px] text-[14px] text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors">
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+          </svg>
+          Trang chủ
+        </a>
+
+        <!-- Nhân sự -->
+        <a href="#" class="flex items-center gap-3 px-3 py-2 rounded-[10px] text-[14px] text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors">
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+          </svg>
+          Nhân sự
+        </a>
+
+        <!-- CRM (Đang chọn) -->
+        <a href="#" class="flex items-center gap-3 px-3 py-2 rounded-[10px] text-[14px] font-medium text-white bg-[#2563eb] shadow-sm">
+          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+          </svg>
+          CRM
+        </a>
+
+        <!-- Sản xuất -->
+        <a href="#" class="flex items-center gap-3 px-3 py-2 rounded-[10px] text-[14px] text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors">
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+          </svg>
+          Sản xuất
+        </a>
+
+        <!-- Marketing -->
+        <a href="#" class="flex items-center gap-3 px-3 py-2 rounded-[10px] text-[14px] text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors">
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path>
+          </svg>
+          Marketing
+        </a>
+
+        <!-- Quy trình -->
+        <a href="#" class="flex items-center gap-3 px-3 py-2 rounded-[10px] text-[14px] text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors">
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+          </svg>
+          Quy trình
+        </a>
+      </nav>
+    </div>
+
+    <!-- Dưới cùng: người đăng nhập + Đăng xuất -->
+    <div class="p-4 border-t border-[#1e293b] flex items-center justify-between">
+      <div class="flex items-center gap-2.5 overflow-hidden">
+        <div class="w-8 h-8 rounded-full bg-slate-700 text-slate-200 text-xs font-semibold flex items-center justify-center shrink-0">
+          HT
+        </div>
+        <div class="flex flex-col overflow-hidden">
+          <span class="text-[13px] font-medium text-slate-200 truncate">Hoàng Tiến</span>
+          <span class="text-[11px] text-slate-400">Trưởng nhóm KD</span>
+        </div>
+      </div>
+      <button class="text-slate-400 hover:text-white text-[12px] transition-colors p-1" title="Đăng xuất">
+        Đăng xuất
+      </button>
+    </div>
+  </aside>
+
+  <!-- NỘI DUNG CHÍNH (Desktop canvas 1440px chuẩn) -->
+  <main class="flex-1 min-w-0 p-6 flex flex-col gap-5 relative">
+
+    <!-- ĐẦU TRANG (Một hàng duy nhất) -->
+    <header class="flex items-center justify-between gap-4">
+      <!-- Nhóm bên trái: Chấm xanh + H1 + Segmented control + Ô tìm kiếm -->
+      <div class="flex items-center gap-4">
+        <!-- Chấm xanh + H1 CRM -->
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#2563eb] inline-block"></span>
+          <h1 class="text-[30px] font-bold text-[#0f172a] tracking-tight leading-none">CRM</h1>
+        </div>
+
+        <!-- Thanh chuyển kiểu xem dạng segmented: Tổng quan | Kanban | Danh sách | Hoạt động -->
+        <div class="flex items-center bg-[#e2e8f0]/60 p-1 rounded-[10px] text-[13px] font-medium border border-[#e2e8f0]">
+          <button class="px-3 py-1.5 rounded-[8px] text-[#64748b] hover:text-[#0f172a] transition-colors">Tổng quan</button>
+          <button class="px-3 py-1.5 rounded-[8px] text-[#64748b] hover:text-[#0f172a] transition-colors">Kanban</button>
+          <button class="px-3 py-1.5 rounded-[8px] bg-[#2563eb] text-white shadow-xs font-semibold">Danh sách</button>
+          <button class="px-3 py-1.5 rounded-[8px] text-[#64748b] hover:text-[#0f172a] transition-colors">Hoạt động</button>
+        </div>
+
+        <!-- Ô tìm kiếm 256px -->
+        <div class="relative w-[256px]">
+          <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-[#64748b]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+            </svg>
+          </span>
+          <input 
+            type="text" 
+            placeholder="Tìm tiêu đề, #số, người phụ trách" 
+            class="w-full h-10 pl-9 pr-3 rounded-[10px] bg-white border border-[#e2e8f0] text-[13px] text-[#0f172a] placeholder-[#64748b] focus:outline-none focus:border-[#2563eb] focus:ring-1 focus:ring-[#2563eb]"
+          >
+        </div>
+      </div>
+
+      <!-- Bên phải ngoài cùng: Nút chính navy Tạo mới có dấu cộng -->
+      <button class="h-10 px-4 rounded-[10px] bg-[#0f172a] hover:bg-[#1e293b] text-white font-medium text-[14px] flex items-center gap-1.5 transition-colors shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+        </svg>
+        Tạo mới
+      </button>
+    </header>
+
+    <!-- HÀNG DƯỚI ĐẦU TRANG (Bộ lọc, chips, link hành động, số tổng lọc) -->
+    <div class="flex items-center justify-between gap-4 select-none relative">
+      <!-- Cụm trái: Nút viền "Bộ lọc" + Huy hiệu số 3 + 3 chip + Xoá tất cả + 2 link trạng thái -->
+      <div class="flex items-center gap-3 flex-wrap">
+        <!-- Nút viền "Bộ lọc" có huy hiệu tròn xanh số 3 -->
+        <button id="filterBtn" class="h-10 px-3.5 rounded-[10px] bg-white border border-[#2563eb] text-[#2563eb] font-semibold text-[13px] flex items-center gap-2 shadow-xs transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
+          </svg>
+          <span>Bộ lọc</span>
+          <span class="w-5 h-5 rounded-full bg-[#2563eb] text-white text-[11px] font-bold flex items-center justify-center">3</span>
+        </button>
+
+        <!-- 3 chip bấm-để-bỏ nền xanh rất nhạt có dấu ✕ -->
+        <div class="flex items-center gap-2">
+          <!-- Chip 1 -->
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] bg-[#eff6ff] text-[#2563eb] text-[12px] font-medium border border-[#bfdbfe]">
+            Đang mở
+            <button class="hover:text-blue-900 transition-colors">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+              </svg>
+            </button>
+          </span>
+
+          <!-- Chip 2 -->
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] bg-[#eff6ff] text-[#2563eb] text-[12px] font-medium border border-[#bfdbfe]">
+            Facebook
+            <button class="hover:text-blue-900 transition-colors">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+              </svg>
+            </button>
+          </span>
+
+          <!-- Chip 3 -->
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] bg-[#eff6ff] text-[#2563eb] text-[12px] font-medium border border-[#bfdbfe]">
+            Trang Bếp Vạn Phú Thành
+            <button class="hover:text-blue-900 transition-colors">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+              </svg>
+            </button>
+          </span>
+        </div>
+
+        <!-- Liên kết "Xoá tất cả" -->
+        <button class="text-[13px] text-[#64748b] hover:text-[#0f172a] underline underline-offset-2 transition-colors ml-1">
+          Xoá tất cả
+        </button>
+
+        <span class="text-[#cbd5e1] font-light">|</span>
+
+        <!-- Hai liên kết chữ nhỏ: "4 quá hạn" (đỏ) và "6 khách đang chờ" (xanh) -->
+        <div class="flex items-center gap-3 text-[13px] font-medium">
+          <a href="#" class="text-[#ef4444] hover:underline flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#ef4444]"></span>
+            4 quá hạn
+          </a>
+          <a href="#" class="text-[#2563eb] hover:underline flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#2563eb]"></span>
+            6 khách đang chờ
+          </a>
+        </div>
+      </div>
+
+      <!-- Ngoài cùng bên phải: Tổng đang lọc -->
+      <div class="text-[13px] text-[#64748b] shrink-0 font-normal">
+        Tổng đang lọc: <span class="font-bold text-[#047857] tabler-num text-[14px]">486.000.000 đ</span>
+      </div>
+    </div>
+
+    <!-- KHU VỰC CHỨA BẢNG DỮ LIỆU & HỘP THOẠI BỘ LỌC ĐÈ LÊN GÓC TRÊN TRÁI -->
+    <div class="relative w-full">
+
+      <!-- BẢNG DỮ LIỆU CHÍNH (Thẻ trắng bo 16px, viền #e2e8f0) -->
+      <div class="bg-white rounded-[16px] border border-[#e2e8f0] overflow-hidden shadow-xs">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#f8fafc] border-b border-[#e2e8f0] text-[11px] font-semibold text-[#64748b] tracking-wider uppercase select-none">
+                <th class="py-3 px-3.5 w-10 text-center">
+                  <input type="checkbox" class="rounded border-[#cbd5e1] text-[#2563eb] focus:ring-[#2563eb] h-4 w-4">
+                </th>
+                <th class="py-3 px-3.5 w-14 font-semibold">#</th>
+                <th class="py-3 px-4 font-semibold min-w-[220px]">TIÊU ĐỀ</th>
+                <th class="py-3 px-4 font-semibold min-w-[190px]">NGUỒN</th>
+                <th class="py-3 px-4 font-semibold min-w-[140px]">GIAI ĐOẠN</th>
+                <th class="py-3 px-4 font-semibold min-w-[140px]">PHỤ TRÁCH</th>
+                <th class="py-3 px-4 font-semibold min-w-[110px]">HẠN CHÓT</th>
+                <th class="py-3 px-4 font-semibold text-right min-w-[130px]">GIÁ TRỊ</th>
+                <th class="py-3 px-4 font-semibold min-w-[110px]">CẬP NHẬT</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#f1f5f9] text-[14px] text-[#0f172a]">
+              <!-- Dòng 1: Chị Lan, có badge 2, Facebook Trang Bếp Vạn Phú Thành, Gửi báo giá, quá hạn -->
+              <tr class="hover:bg-slate-50/70 transition-colors">
+                <td class="py-3.5 px-3.5 text-center">
+                  <input type="checkbox" class="rounded border-[#cbd5e1] text-[#2563eb] focus:ring-[#2563eb] h-4 w-4">
+                </td>
+                <td class="py-3.5 px-3.5 text-[13px] text-[#64748b] tabler-num">#1024</td>
+                <td class="py-3.5 px-4 font-medium flex items-center gap-2">
+                  <span class="truncate">Chị Lan — 0901234567</span>
+                  <span class="w-4 h-4 rounded-full bg-[#ef4444] text-white text-[10px] font-bold flex items-center justify-center shrink-0">2</span>
+                </td>
+                <td class="py-3.5 px-4 text-[13px] text-[#0f172a]">
+                  <div class="flex items-center gap-1.5">
+                    <!-- Line icon Facebook xám -->
+                    <svg class="w-4 h-4 text-[#64748b] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"></path>
+                    </svg>
+                    <span class="truncate">Bếp Vạn Phú Thành</span>
+                  </div>
+                </td>
+                <td class="py-3.5 px-4">
+                  <span class="inline-block px-2.5 py-1 rounded-full text-[12px] font-medium bg-[#fef3c7] text-[#92400e]">
+                    Gửi báo giá
+                  </span>
+                </td>
+                <td class="py-3.5 px-4 text-[13px] text-[#0f172a]">Nguyễn Tâm</td>
+                <td class="py-3.5 px-4 text-[13px] text-[#ef4444] font-semibold tabler-num">18/11/2026</td>
+                <td class="py-3.5 px-4 text-right text-[14px] font-semibold text-[#047857] tabler-num">48.000.000 đ</td>
+                <td class="py-3.5 px-4 text-[13px] text-[#64748b] tabler-num">19/11/2026</td>
+              </tr>
+
+              <!-- Dòng 2: Bác Tuấn, badge 5, Zalo, Đang tư vấn -->
+              <tr class="hover:bg-slate-50/70 transition-colors">
+                <td class="py-3.5 px-3.5 text-center">
+                  <input type="checkbox" class="rounded border-[#cbd5e1] text-[#2563eb] focus:ring-[#2563eb] h-4 w-4">
+                </td>
+                <td class="py-3.5 px-3.5 text-[13px] text-[#64748b] tabler-num">#1019</td>
+                <td class="py-3.5 px-4 font-medium flex items-center gap-2">
+                  <span class="truncate">Bác Tuấn — 0934552189</span>
+                  <span class="w-4 h-4 rounded-full bg-[#ef4444] text-white text-[10px] font-bold flex items-center justify-center shrink-0">5</span>
+                </td>
+                <td class="py-3.5 px-4 text-[13px] text-[#0f172a]">
+                  <div class="flex items-center gap-1.5">
+                    <!-- Line icon Zalo/chat xám -->
+                    <svg class="w-4 h-4 text-[#64748b] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                    </svg>
+                    <span class="truncate">OA Vạn Phú Thành</span>
+                  </div>
+                </td>
+                <td class="py-3.5 px-4">
+                  <span class="inline-block px-2.5 py-1 rounded-full text-[12px] font-medium bg-[#eff6ff] text-[#1d4ed8]">
+                    Đang tư vấn
+                  </span>
+                </td>
+                <td class="py-3.5 px-4 text-[13px] text-[#0f172a]">Hoàng Tiến</td>
+                <td class="py-3.5 px-4 text-[13px] text-[#ef4444] font-semibold tabler-num">19/11/2026</td>
+                <td class="py-3.5 px-4 text-right text-[14px] font-semibold text-[#047857] tabler-num">125.000.000 đ</td>
+                <td class="py-3.5 px-4 text-[13px] text-[#64748b] tabler-num">19/11/2026</td>
+              </tr>
+
+              <!-- Dòng 3: Anh Dũng, không badge, Facebook Nội thất VPT Hà Nội, Thương lượng -->
+              <tr class="hover:bg-slate-50/70 transition-colors">
+                <td class="py-3.5 px-3.5 text-center">
+                  <input type="checkbox" class="rounded border-[#cbd5e1] text-[#2563eb] focus:ring-[#2563eb] h-4 w-4">
+                </td>
+                <td class="py-3.5 px-3.5 text-[13px] text-[#64748b] tabler-num">#1015</td>
+                <td class="py-3.5 px-4 font-medium">
+                  <span class="truncate">Anh Dũng — 0971338290</span>
+                </td>
+                <td class="py-3.5 px-4 text-[13px] text-[#0f172a]">
+                  <div class="flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-[#64748b] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"></path>
+                    </svg>
+                    <span class="truncate">Nội thất VPT Hà Nội</span>
+                  </div>
+                </td>
+                <td class="py-3.5 px-4">
+                  <span class="inline-block px-2.5 py-1 rounded-full text-[12px] font-medium bg-[#f3e8ff] text-[#6b21a8]">
+                    Thương lượng
+                  </span>
+                </td>
+                <td class="py-3.5 px-4 text-[13px] text-[#0f172a]">Hoàng Tiến</td>
+                <td class="py-3.5 px-4 text-[13px] text-[#0f172a] tabler-num">24/11/2026</td>
+                <td class="py-3.5 px-4 text-right text-[14px] font-semibold text-[#047857] tabler-num">68.000.000 đ</td>
+                <td class="py-3.5 px-4 text-[13px] text-[#64748b] tabler-num">18/11/2026</td>
+              </tr>
+
+              <!-- Dòng 4: Chị Phương, Nhập tay, Mới, hạn chót — -->
+              <tr class="hover:bg-slate-50/70 transition-colors">
+                <td class="py-3.5 px-3.5 text-center">
+                  <input type="checkbox" class="rounded border-[#cbd5e1] text-[#2563eb] focus:ring-[#2563eb] h-4 w-4">
+                </td>
+                <td class="py-3.5 px-3.5 text-[13px] text-[#64748b] tabler-num">#1011</td>
+                <td class="py-3.5 px-4 font-medium">
+                  <span class="truncate">Chị Phương — 0918882412</span>
+                </td>
+                <td class="py-3.5 px-4 text-[13px] text-[#64748b]">
+                  Nhập tay
+                </td>
+                <td class="py-3.5 px-4">
+                  <span class="inline-block px-2.5 py-1 rounded-full text-[12px] font-medium bg-[#ecfdf5] text-[#047857]">
+                    Mới
+                  </span>
+                </td>
+                <td class="py-3.5 px-4 text-[13px] text-[#0f172a]">Nguyễn Tâm</td>
+                <td class="py-3.5 px-4 text-[13px] text-[#64748b] tabler-num">—</td>
+                <td class="py-3.5 px-4 text-right text-[14px] font-semibold text-[#047857] tabler-num">117.000.000 đ</td>
+                <td class="py-3.5 px-4 text-[13px] text-[#64748b] tabler-num">18/11/2026</td>
+              </tr>
+
+              <!-- Dòng 5: Chị Thảo, badge 1, Facebook Trang Bếp Vạn Phú Thành, Gửi báo giá -->
+              <tr class="hover:bg-slate-50/70 transition-colors">
+                <td class="py-3.5 px-3.5 text-center">
+                  <input type="checkbox" class="rounded border-[#cbd5e1] text-[#2563eb] focus:ring-[#2563eb] h-4 w-4">
+                </td>
+                <td class="py-3.5 px-3.5 text-[13px] text-[#64748b] tabler-num">#1008</td>
+                <td class="py-3.5 px-4 font-medium flex items-center gap-2">
+                  <span class="truncate">Chị Thảo — 0942661705</span>
+                  <span class="w-4 h-4 rounded-full bg-[#ef4444] text-white text-[10px] font-bold flex items-center justify-center shrink-0">1</span>
+                </td>
+                <td class="py-3.5 px-4 text-[13px] text-[#0f172a]">
+                  <div class="flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-[#64748b] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"></path>
+                    </svg>
+                    <span class="truncate">Bếp Vạn Phú Thành</span>
+                  </div>
+                </td>
+                <td class="py-3.5 px-4">
+                  <span class="inline-block px-2.5 py-1 rounded-full text-[12px] font-medium bg-[#fef3c7] text-[#92400e]">
+                    Gửi báo giá
+                  </span>
+                </td>
+                <td class="py-3.5 px-4 text-[13px] text-[#0f172a]">Hoàng Tiến</td>
+                <td class="py-3.5 px-4 text-[13px] text-[#ef4444] font-semibold tabler-num">17/11/2026</td>
+                <td class="py-3.5 px-4 text-right text-[14px] font-semibold text-[#047857] tabler-num">35.000.000 đ</td>
+                <td class="py-3.5 px-4 text-[13px] text-[#64748b] tabler-num">17/11/2026</td>
+              </tr>
+
+              <!-- Dòng 6: Anh Khánh, Zalo OA Vạn Phú Thành, Đang tư vấn -->
+              <tr class="hover:bg-slate-50/70 transition-colors">
+                <td class="py-3.5 px-3.5 text-center">
+                  <input type="checkbox" class="rounded border-[#cbd5e1] text-[#2563eb] focus:ring-[#2563eb] h-4 w-4">
+                </td>
+                <td class="py-3.5 px-3.5 text-[13px] text-[#64748b] tabler-num">#1002</td>
+                <td class="py-3.5 px-4 font-medium">
+                  <span class="truncate">Anh Khánh — 0965109884</span>
+                </td>
+                <td class="py-3.5 px-4 text-[13px] text-[#0f172a]">
+                  <div class="flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-[#64748b] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                    </svg>
+                    <span class="truncate">OA Vạn Phú Thành</span>
+                  </div>
+                </td>
+                <td class="py-3.5 px-4">
+                  <span class="inline-block px-2.5 py-1 rounded-full text-[12px] font-medium bg-[#eff6ff] text-[#1d4ed8]">
+                    Đang tư vấn
+                  </span>
+                </td>
+                <td class="py-3.5 px-4 text-[13px] text-[#0f172a]">Nguyễn Tâm</td>
+                <td class="py-3.5 px-4 text-[13px] text-[#0f172a] tabler-num">22/11/2026</td>
+                <td class="py-3.5 px-4 text-right text-[14px] font-semibold text-[#047857] tabler-num">52.000.000 đ</td>
+                <td class="py-3.5 px-4 text-[13px] text-[#64748b] tabler-num">16/11/2026</td>
+              </tr>
+
+              <!-- Dòng 7: Anh Minh, Nhập tay, Mới -->
+              <tr class="hover:bg-slate-50/70 transition-colors">
+                <td class="py-3.5 px-3.5 text-center">
+                  <input type="checkbox" class="rounded border-[#cbd5e1] text-[#2563eb] focus:ring-[#2563eb] h-4 w-4">
+                </td>
+                <td class="py-3.5 px-3.5 text-[13px] text-[#64748b] tabler-num">#0988</td>
+                <td class="py-3.5 px-4 font-medium">
+                  <span class="truncate">Anh Minh — 0988214371</span>
+                </td>
+                <td class="py-3.5 px-4 text-[13px] text-[#64748b]">
+                  Nhập tay
+                </td>
+                <td class="py-3.5 px-4">
+                  <span class="inline-block px-2.5 py-1 rounded-full text-[12px] font-medium bg-[#ecfdf5] text-[#047857]">
+                    Mới
+                  </span>
+                </td>
+                <td class="py-3.5 px-4 text-[13px] text-[#0f172a]">Hoàng Tiến</td>
+                <td class="py-3.5 px-4 text-[13px] text-[#ef4444] font-semibold tabler-num">16/11/2026</td>
+                <td class="py-3.5 px-4 text-right text-[14px] font-semibold text-[#047857] tabler-num">23.000.000 đ</td>
+                <td class="py-3.5 px-4 text-[13px] text-[#64748b] tabler-num">15/11/2026</td>
+              </tr>
+
+              <!-- Dòng 8: Cô Hạnh, Facebook Trang Bếp Vạn Phú Thành, Thương lượng -->
+              <tr class="hover:bg-slate-50/70 transition-colors">
+                <td class="py-3.5 px-3.5 text-center">
+                  <input type="checkbox" class="rounded border-[#cbd5e1] text-[#2563eb] focus:ring-[#2563eb] h-4 w-4">
+                </td>
+                <td class="py-3.5 px-3.5 text-[13px] text-[#64748b] tabler-num">#0984</td>
+                <td class="py-3.5 px-4 font-medium">
+                  <span class="truncate">Cô Hạnh — 0903991204</span>
+                </td>
+                <td class="py-3.5 px-4 text-[13px] text-[#0f172a]">
+                  <div class="flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-[#64748b] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"></path>
+                    </svg>
+                    <span class="truncate">Bếp Vạn Phú Thành</span>
+                  </div>
+                </td>
+                <td class="py-3.5 px-4">
+                  <span class="inline-block px-2.5 py-1 rounded-full text-[12px] font-medium bg-[#f3e8ff] text-[#6b21a8]">
+                    Thương lượng
+                  </span>
+                </td>
+                <td class="py-3.5 px-4 text-[13px] text-[#0f172a]">Nguyễn Tâm</td>
+                <td class="py-3.5 px-4 text-[13px] text-[#0f172a] tabler-num">26/11/2026</td>
+                <td class="py-3.5 px-4 text-right text-[14px] font-semibold text-[#047857] tabler-num">18.000.000 đ</td>
+                <td class="py-3.5 px-4 text-[13px] text-[#64748b] tabler-num">14/11/2026</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- HỘP THOẠI BỘ LỌC ĐANG MỞ (Rộng 320px, bo 12px, bóng đổ rõ, đặt ngay dưới nút Bộ lọc và đè lên góc trên trái của bảng) -->
+      <!-- Không có nền mờ phủ kín trang, bảng phía sau vẫn quan sát được -->
+      <div class="absolute -top-1 left-0 w-[320px] bg-white rounded-[12px] border border-[#e2e8f0] custom-shadow z-30 flex flex-col overflow-hidden">
+        
+        <!-- 1. Thanh tiêu đề nền xám nhạt, kéo được: biểu tượng tay nắm, chữ "Bộ lọc", nút ✕ -->
+        <div class="px-3.5 py-2.5 bg-[#f8fafc] border-b border-[#e2e8f0] flex items-center justify-between cursor-move select-none">
+          <div class="flex items-center gap-2 text-[#0f172a]">
+            <!-- Biểu tượng tay nắm nhiều gạch ngang -->
+            <svg class="w-4 h-4 text-[#64748b]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 12h16M4 16h16"></path>
+            </svg>
+            <span class="text-[13px] font-semibold text-[#0f172a]">Bộ lọc</span>
+          </div>
+          <button class="text-[#64748b] hover:text-[#0f172a] transition-colors p-0.5 rounded">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Thân hộp thoại cuộn nếu cần -->
+        <div class="p-3.5 space-y-4 text-[13px]">
+
+          <!-- 2. Nhóm 7 nút chọn một dạng hàng có radio button -->
+          <div class="space-y-1">
+            <!-- Hàng 1: Đang mở 42 (ĐANG CHỌN: viền và chữ xanh, nền xanh rất nhạt) -->
+            <label class="flex items-center justify-between px-2.5 py-1.5 rounded-[8px] border border-[#bfdbfe] bg-[#eff6ff] text-[#2563eb] cursor-pointer font-medium">
+              <div class="flex items-center gap-2">
+                <input type="radio" name="filter_status" checked class="w-3.5 h-3.5 text-[#2563eb] border-[#2563eb] focus:ring-[#2563eb]">
+                <span>Đang mở</span>
+              </div>
+              <span class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#dbeafe] text-[#1d4ed8] tabler-num">42</span>
+            </label>
+
+            <!-- Hàng 2: Của tôi 12 -->
+            <label class="flex items-center justify-between px-2.5 py-1.5 rounded-[8px] text-[#0f172a] hover:bg-slate-50 cursor-pointer transition-colors">
+              <div class="flex items-center gap-2">
+                <input type="radio" name="filter_status" class="w-3.5 h-3.5 text-[#2563eb] border-[#cbd5e1] focus:ring-[#2563eb]">
+                <span>Của tôi</span>
+              </div>
+              <span class="px-1.5 py-0.5 rounded-full text-[11px] font-medium bg-[#f1f5f9] text-[#64748b] tabler-num">12</span>
+            </label>
+
+            <!-- Hàng 3: Quá hạn 4 (huy hiệu đỏ nhạt) -->
+            <label class="flex items-center justify-between px-2.5 py-1.5 rounded-[8px] text-[#0f172a] hover:bg-slate-50 cursor-pointer transition-colors">
+              <div class="flex items-center gap-2">
+                <input type="radio" name="filter_status" class="w-3.5 h-3.5 text-[#2563eb] border-[#cbd5e1] focus:ring-[#2563eb]">
+                <span>Quá hạn</span>
+              </div>
+              <span class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#fee2e2] text-[#ef4444] tabler-num">4</span>
+            </label>
+
+            <!-- Hàng 4: Đến hạn hôm nay 3 -->
+            <label class="flex items-center justify-between px-2.5 py-1.5 rounded-[8px] text-[#0f172a] hover:bg-slate-50 cursor-pointer transition-colors">
+              <div class="flex items-center gap-2">
+                <input type="radio" name="filter_status" class="w-3.5 h-3.5 text-[#2563eb] border-[#cbd5e1] focus:ring-[#2563eb]">
+                <span>Đến hạn hôm nay</span>
+              </div>
+              <span class="px-1.5 py-0.5 rounded-full text-[11px] font-medium bg-[#f1f5f9] text-[#64748b] tabler-num">3</span>
+            </label>
+
+            <!-- Hàng 5: Chưa có hạn 7 -->
+            <label class="flex items-center justify-between px-2.5 py-1.5 rounded-[8px] text-[#0f172a] hover:bg-slate-50 cursor-pointer transition-colors">
+              <div class="flex items-center gap-2">
+                <input type="radio" name="filter_status" class="w-3.5 h-3.5 text-[#2563eb] border-[#cbd5e1] focus:ring-[#2563eb]">
+                <span>Chưa có hạn</span>
+              </div>
+              <span class="px-1.5 py-0.5 rounded-full text-[11px] font-medium bg-[#f1f5f9] text-[#64748b] tabler-num">7</span>
+            </label>
+
+            <!-- Hàng 6: Chưa giao 5 -->
+            <label class="flex items-center justify-between px-2.5 py-1.5 rounded-[8px] text-[#0f172a] hover:bg-slate-50 cursor-pointer transition-colors">
+              <div class="flex items-center gap-2">
+                <input type="radio" name="filter_status" class="w-3.5 h-3.5 text-[#2563eb] border-[#cbd5e1] focus:ring-[#2563eb]">
+                <span>Chưa giao</span>
+              </div>
+              <span class="px-1.5 py-0.5 rounded-full text-[11px] font-medium bg-[#f1f5f9] text-[#64748b] tabler-num">5</span>
+            </label>
+
+            <!-- Hàng 7: Đã kết thúc 118 -->
+            <label class="flex items-center justify-between px-2.5 py-1.5 rounded-[8px] text-[#0f172a] hover:bg-slate-50 cursor-pointer transition-colors">
+              <div class="flex items-center gap-2">
+                <input type="radio" name="filter_status" class="w-3.5 h-3.5 text-[#2563eb] border-[#cbd5e1] focus:ring-[#2563eb]">
+                <span>Đã kết thúc</span>
+              </div>
+              <span class="px-1.5 py-0.5 rounded-full text-[11px] font-medium bg-[#f1f5f9] text-[#64748b] tabler-num">118</span>
+            </label>
+          </div>
+
+          <!-- Vạch chia -->
+          <div class="border-t border-[#f1f5f9]"></div>
+
+          <!-- 3. Nhãn 11px IN HOA "LEAD TỪ MARKETING" -->
+          <div class="space-y-2.5">
+            <span class="block text-[11px] font-semibold text-[#64748b] tracking-wider uppercase">LEAD TỪ MARKETING</span>
+            
+            <!-- Ô chọn có nhãn "KÊNH" đang chọn "Facebook" -->
+            <div>
+              <label class="block text-[11px] font-medium text-[#64748b] uppercase mb-1">KÊNH</label>
+              <select class="w-full h-9 px-2.5 rounded-[8px] border border-[#e2e8f0] bg-white text-[13px] text-[#0f172a] focus:outline-none focus:border-[#2563eb]">
+                <option selected>Facebook</option>
+                <option>Zalo</option>
+                <option>Website</option>
+                <option>Tất cả kênh</option>
+              </select>
+            </div>
+
+            <!-- Ô chọn có nhãn "TRANG / OA" đang chọn "Bếp Vạn Phú Thành" -->
+            <div>
+              <label class="block text-[11px] font-medium text-[#64748b] uppercase mb-1">TRANG / OA</label>
+              <select class="w-full h-9 px-2.5 rounded-[8px] border border-[#e2e8f0] bg-white text-[13px] text-[#0f172a] focus:outline-none focus:border-[#2563eb]">
+                <option selected>Bếp Vạn Phú Thành</option>
+                <option>Nội thất VPT Hà Nội</option>
+                <option>OA Vạn Phú Thành</option>
+                <option>Tất cả Trang / OA</option>
+              </select>
+            </div>
+
+            <!-- Dòng hộp kiểm "Khách đang chờ trả lời" kèm huy hiệu đỏ nhạt số "6" bên phải -->
+            <label class="flex items-center justify-between pt-1 cursor-pointer select-none">
+              <div class="flex items-center gap-2">
+                <input type="checkbox" checked class="rounded border-[#cbd5e1] text-[#2563eb] focus:ring-[#2563eb] h-4 w-4">
+                <span class="text-[13px] text-[#0f172a]">Khách đang chờ trả lời</span>
+              </div>
+              <span class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#fee2e2] text-[#ef4444] tabler-num">6</span>
+            </label>
+          </div>
+
+          <!-- Vạch chia -->
+          <div class="border-t border-[#f1f5f9]"></div>
+
+          <!-- 4. Nhãn 11px IN HOA "NGÀY TẠO THẺ" -->
+          <div class="space-y-2">
+            <span class="block text-[11px] font-semibold text-[#64748b] tracking-wider uppercase">NGÀY TẠO THẺ</span>
+            <!-- Hàng 4 chip nhỏ "Tất cả | Tuần này | Tháng này | Tuỳ chỉnh" -->
+            <div class="grid grid-cols-4 gap-1.5 text-center text-[12px]">
+              <button class="py-1 rounded-[6px] border border-[#e2e8f0] bg-white text-[#64748b] hover:text-[#0f172a] transition-colors">Tất cả</button>
+              <button class="py-1 rounded-[6px] border border-[#e2e8f0] bg-white text-[#64748b] hover:text-[#0f172a] transition-colors">Tuần này</button>
+              <button class="py-1 rounded-[6px] bg-[#2563eb] text-white font-medium shadow-xs">Tháng này</button>
+              <button class="py-1 rounded-[6px] border border-[#e2e8f0] bg-white text-[#64748b] hover:text-[#0f172a] transition-colors">Tuỳ chỉnh</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Chân hộp có vạch chia: bên trái liên kết "Xoá bộ lọc", bên phải nút navy nhỏ "Xong" -->
+        <div class="px-3.5 py-2.5 bg-[#f8fafc] border-t border-[#e2e8f0] flex items-center justify-between">
+          <button class="flex items-center gap-1.5 text-[12px] text-[#64748b] hover:text-[#0f172a] transition-colors">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a5 5 0 015 5v2m0 0l-4-4m4 4l4-4"></path>
+            </svg>
+            <span>Xoá bộ lọc</span>
+          </button>
+          <button class="h-8 px-4 rounded-[8px] bg-[#0f172a] hover:bg-[#1e293b] text-white text-[12px] font-medium transition-colors shadow-xs">
+            Xong
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+</body>
+</html>

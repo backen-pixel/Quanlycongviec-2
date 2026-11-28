@@ -3,6 +3,7 @@ const express = require('express');
 const { z } = require('zod');
 const { traLoi } = require('../helpers/loiSupabase');
 const { traMangCoTran } = require('../helpers/danhSach');
+const { Khach } = require('./khachHang');
 
 const router = express.Router();
 const Uuid = z.string().uuid();
@@ -18,32 +19,87 @@ router.get('/module', async (req, res) => {
   if (c.error) return traLoi(res, c.error);
   if (!c.data) return res.status(404).json({ loi: 'Không tìm thấy công ty' });
   const hoi = (cot) => req.db.from('module')
-    .select(`id, ma, ten, mo_ta, mau, thu_tu${cot}, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong), cong_ty_module!inner(cong_ty_id)`)
+    .select(`id, ma, ten, mo_ta, mau, thu_tu${cot}, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong, nhom, chuyen_sang, pipeline_id, ma_chuan, han_ngay, bat_han, tao_lich_hen, cho_tra_ve, doanh_thu, mau, tao_san_xuat, so_ngay_truoc_lap, tao_ldvc, cong_giao_hang, dong_het_viec, dong_bo_crm),
+      pipeline:module_pipeline!module_pipeline_module_id_he_sinh_thai_id_fkey(id, ten, cong_ty_id, khu_vuc_id, dang_hoat_dong), cong_ty_module!inner(cong_ty_id)`)
     .eq('he_sinh_thai_id', c.data.he_sinh_thai_id).eq('dang_hoat_dong', true).eq('cong_ty_module.cong_ty_id', ct.data)
     .order('thu_tu').order('ten');
-  let { data, error } = await hoi(', chuc_nang');
-  // shortcut: DB chưa áp 029 (thiếu cột chuc_nang) thì trả như cũ — bỏ khi mọi DB đã qua 029
+  let { data, error } = await hoi(', chuc_nang, dieu_kien_deal, tin_mau_binh_luan');
+  // shortcut: DB chưa áp 246 (tin_mau_binh_luan) / 244 (dieu_kien_deal) / 029 (chuc_nang) thì trả như cũ — bỏ khi mọi DB đã qua 246
+  if (error?.code === '42703') ({ data, error } = await hoi(', chuc_nang, dieu_kien_deal'));
+  if (error?.code === '42703') ({ data, error } = await hoi(', chuc_nang'));
   if (error?.code === '42703') ({ data, error } = await hoi(''));
   if (error) return traLoi(res, error);
-  res.json(data.map(({ cong_ty_module: _, ...m }) => ({ ...m, buoc: m.buoc.filter((b) => b.dang_hoat_dong).sort((a, b) => a.thu_tu - b.thu_tu) })));
+  res.json(data.map(({ cong_ty_module: _, pipeline, ...m }) => {
+    const pl = pipelineCuaCongTy(pipeline, ct.data);
+    const co = new Set(pl.map((p) => p.id));
+    return { ...m, pipeline: pl, buoc: m.buoc.filter((b) => b.dang_hoat_dong && co.has(b.pipeline_id)).sort((a, b) => a.thu_tu - b.thu_tu) };
+  }));
 });
 
 const TRAN_NGUOI = 1000;
-const TRAN_DS_BAN_GHI = 5000; // khớp hàm SQL ds_ban_ghi (362): trả tối đa trần + 1 dòng
+const TRAN_DS_BAN_GHI = 5000; // khớp hàm SQL ds_ban_ghi (362 / 369): trả tối đa trần + 1 dòng
+/** Pipeline công ty dùng (110): riêng của công ty / khu vực + pipeline "chung" (của công ty nếu có, không thì mặc định HST).
+ *  Chung đứng đầu. Bước của pipeline khác (công ty khác) không trả về. */
+function pipelineCuaCongTy(ds, congTyId) {
+  const dung = ds.filter((p) => p.dang_hoat_dong && (!p.cong_ty_id || p.cong_ty_id === congTyId));
+  const chung = dung.find((p) => p.cong_ty_id && !p.khu_vuc_id) || dung.find((p) => !p.cong_ty_id);
+  return [chung, ...dung.filter((p) => p.khu_vuc_id).sort((a, b) => a.ten.localeCompare(b.ten, 'vi'))]
+    .filter(Boolean).map(({ id, ten, khu_vuc_id }) => ({ id, ten, khu_vuc_id }));
+}
+router.pipelineCuaCongTy = pipelineCuaCongTy;
+
 // Người chọn được làm phụ trách / tham gia: đồng nghiệp mình xem được (RLS nhan_vien.xem) còn làm việc ở công ty.
 router.get('/nguoi', async (req, res) => {
   const ct = Uuid.safeParse(req.query.cong_ty_id);
   if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
-  const { data, error } = await req.db.from('v_nhan_vien').select('id, ho_ten, ma_nv')
+  // 249: thêm phòng ban / khu vực / chức danh để hộp Thêm thành viên lọc như QLCV1; trần + 1 để báo đã cắt (K11)
+  const { data, error } = await req.db.from('v_nhan_vien').select('id, ho_ten, ma_nv, phong_ban_id, phong_ban, khu_vuc_id, khu_vuc, chuc_danh')
     .eq('cong_ty_id', ct.data).neq('trang_thai', 'nghi_viec').order('ho_ten').limit(TRAN_NGUOI + 1);
   if (error) return traLoi(res, error);
   traMangCoTran(res, data, TRAN_NGUOI);
 });
 
+// Tên khu vực của công ty (cả khu vực đã ngừng — thẻ cũ còn trỏ tới) để thẻ Kanban ghi khu vực như QLCV1. RLS: thành viên công ty.
+// Ô tìm lead / deal trên thanh đầu trang: theo tên / SĐT trong tiêu đề hoặc #số, mọi công ty người dùng xem được (RLS lọc), mới cập nhật trước
+router.get('/tim', async (req, res) => {
+  const p = z.object({ module: z.string().regex(/^[a-z0-9_]{1,40}$/), q: z.string().trim().min(1).max(100) }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Nhập từ khoá' });
+  const q = p.data.q.replace(/[,()*%\\]/g, ' ').trim();   // ký tự đặc biệt của bộ lọc PostgREST
+  if (!q) return res.json([]);
+  const so = /^#?\d{1,9}$/.test(q) ? Number(q.replace('#', '')) : null;
+  const sdt = q.replace(/[\s.]/g, '');   // "0903 114 863" → khớp tiêu đề "Tên — 0903114863"
+  const dk = [`tieu_de.ilike.*${q}*`, /^\d{6,}$/.test(sdt) && sdt !== q && `tieu_de.ilike.*${sdt}*`, so != null && `so.eq.${so}`].filter(Boolean).join(',');
+  const { data, error } = await req.db.from('ban_ghi')
+    .select('id, so, tieu_de, cong_ty_id, ket_thuc_luc, cap_nhat_luc, cong_ty:cong_ty(ten), buoc:module_buoc(ten, nhom, loai), module:module!inner(ma)')
+    .eq('module.ma', p.data.module).or(dk).order('cap_nhat_luc', { ascending: false }).limit(20);
+  if (error) return traLoi(res, error);
+  res.json(data.map(({ module: _, cong_ty: c, buoc: b, ...x }) => ({ ...x, cong_ty: c?.ten, buoc: b?.ten, nhom: b?.nhom, loai: b?.loai })));
+});
+
+router.get('/khu-vuc', async (req, res) => {
+  const ct = Uuid.safeParse(req.query.cong_ty_id);
+  if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
+  const { data, error } = await req.db.from('khu_vuc').select('id, ten').eq('cong_ty_id', ct.data).order('ten');
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
 router.get('/', async (req, res) => {
-  const p = z.object({ cong_ty_id: Uuid, module_id: Uuid }).safeParse(req.query);
+  const p = z.object({ cong_ty_id: Uuid, module_id: Uuid, chi_mo: z.literal('1').optional() }).safeParse(req.query);
   if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty hoặc module' });
-  const { data, error } = await req.db.rpc('ds_ban_ghi', { p_cong_ty: p.data.cong_ty_id, p_module: p.data.module_id });
+  // 195: chi_mo=1 → { ds, so_an }: bỏ thẻ đã kết thúc trước tháng này (trừ pipeline Khách); không có → mảng mọi thẻ như cũ
+  const { data, error } = await req.db.rpc('ds_ban_ghi', { p_cong_ty: p.data.cong_ty_id, p_module: p.data.module_id, ...(p.data.chi_mo && { p_chi_mo: true }) });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+// Tổng quan module (047, 052): số liệu, phễu theo giai đoạn, nguồn, người phụ trách, quá hạn — chỉ thẻ người xem thấy.
+// Có tu + den (YYYY-MM-DD) → số theo kỳ đó và kỳ liền trước; không có → tháng này.
+router.get('/tong-quan', async (req, res) => {
+  const p = z.object({ cong_ty_id: Uuid, module_id: Uuid, tu: ngay.optional(), den: ngay.optional() }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty hoặc module, hoặc ngày kỳ sai' });
+  const { cong_ty_id, module_id, tu, den } = p.data;
+  const { data, error } = await req.db.rpc('tong_quan_module', { p_cong_ty: cong_ty_id, p_module: module_id, ...(tu && den ? { p_tu: tu, p_den: den } : {}) });
   if (error) return traLoi(res, error);
   traMangCoTran(res, data, TRAN_DS_BAN_GHI);
 });
@@ -56,8 +112,11 @@ const Truong = {
   uu_tien: z.enum(['thap', 'thuong', 'cao']),
   gia_tri: z.number().int().min(0).max(1e15).nullable(),
 };
+// Trường tự thêm (075): { id trường: giá trị }. Ở đây chỉ kiểm hình dạng; kiểu theo từng trường do chuan_truong kiểm.
+const GiaTriTruong = z.record(Uuid, z.union([z.string().max(1000), z.number(), z.array(z.string().max(100)).max(50), z.null()]))
+  .refine((o) => Object.keys(o).length <= 50, 'Tối đa 50 trường');
 router.post('/', async (req, res) => {
-  const p = z.object({ cong_ty_id: Uuid, module_id: Uuid, buoc_id: Uuid.optional(), ...Truong })
+  const p = z.object({ cong_ty_id: Uuid, module_id: Uuid, buoc_id: Uuid.optional(), truong: GiaTriTruong.optional(), ...Truong })
     .partial({ mo_ta: true, phu_trach_id: true, han_chot: true, uu_tien: true, gia_tri: true }).strict().safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   const { cong_ty_id, module_id, ...du } = p.data;
@@ -66,20 +125,156 @@ router.post('/', async (req, res) => {
   res.status(201).json({ id: data });
 });
 
-router.get('/:id', async (req, res) => {
-  if (id404(req, res)) return;
-  const { data, error } = await req.db.rpc('chi_tiet_ban_ghi', { p_id: req.params.id });
+// Thao tác hàng loạt (120): mỗi thẻ đi qua hàm một-thẻ nên quyền kiểm từng thẻ. Trả { thanh_cong, tu_choi, loi: [{ id, loi }] }.
+const HangLoat = z.discriminatedUnion('viec', [
+  z.object({ viec: z.literal('phu_trach'), du_lieu: z.object({ phu_trach_id: Uuid.nullable() }).strict() }),
+  z.object({ viec: z.literal('tham_gia'), du_lieu: z.object({ nguoi: z.array(Uuid).min(1, 'Chọn người tham gia').max(20) }).strict() }),
+  z.object({ viec: z.literal('buoc'), du_lieu: z.object({ buoc_id: Uuid, ly_do: z.string().trim().max(500).optional() }).strict() }),
+  z.object({ viec: z.literal('han'), du_lieu: z.object({ han_chot: ngay.nullable() }).strict() }),
+]).and(z.object({ ids: z.array(Uuid).min(1, 'Chưa chọn thẻ nào').max(200, 'Tối đa 200 thẻ một lần') }));
+router.post('/hang-loat', async (req, res) => {
+  const p = HangLoat.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('thao_tac_hang_loat', { p_ids: p.data.ids, p_viec: p.data.viec, p_du_lieu: p.data.du_lieu });
   if (error) return traLoi(res, error);
   res.json(data);
 });
 
+router.get('/:id', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('chi_tiet_ban_ghi', { p_id: req.params.id });
+  if (error?.code === '42501') {
+    // 244: thẻ đã xoá ngoài phạm vi mọi người; quản trị HST vẫn mở được bằng link (banner "Đã xoá" + Khôi phục)
+    const x = await req.db.rpc('the_da_xoa', { p_the: req.params.id });
+    if (!x.error && x.data) return res.json(x.data);
+  }
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+// ── Thao tác thẻ (244) ──
+// Điều kiện trước khi thành Deal: { dieu_kien: [...], thieu: [...] } — giao diện hỏi trước khi bấm "Sang Deal"
+router.get('/:id/dieu-kien-deal', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('kiem_dieu_kien_deal', { p_the: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+const LyDo = z.string().trim().min(3, 'Ghi lý do (ít nhất 3 ký tự)').max(500, 'Lý do tối đa 500 ký tự');
+// Công ty chọn được khi chuyển thẻ (cùng HST, đã dùng module, mình có quyền sửa ở đó)
+router.get('/:id/cong-ty-nhan', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('cong_ty_nhan_the', { p_the: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+router.post('/:id/chuyen-cong-ty-the', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ cong_ty_id: Uuid, khu_vuc_id: Uuid.nullish(), phu_trach_id: Uuid.nullish(), ly_do: LyDo }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('chuyen_cong_ty_the', { p_the: req.params.id, p_cong_ty: p.data.cong_ty_id,
+    p_khu_vuc: p.data.khu_vuc_id ?? null, p_phu_trach: p.data.phu_trach_id ?? null, p_ly_do: p.data.ly_do });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+// Xoá thẻ: không xoá cứng — đánh dấu đã xoá kèm lý do; chan_sdt = thêm SĐT khách vào danh sách Số chặn
+router.post('/:id/xoa', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ ly_do: LyDo, chan_sdt: z.boolean().default(false) }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('xoa_the', { p_the: req.params.id, p_ly_do: p.data.ly_do, p_chan_sdt: p.data.chan_sdt });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+router.post('/:id/khoi-phuc', async (req, res) => {
+  if (id404(req, res)) return;
+  const { error } = await req.db.rpc('khoi_phuc_the', { p_the: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
 router.patch('/:id', async (req, res) => {
   if (id404(req, res)) return;
-  const p = z.object(Truong).partial().strict().safeParse(req.body);
+  // khu_vuc_id: sua_ban_ghi kiểm phạm vi của vị trí mới; khu vực có pipeline riêng thì trigger đưa thẻ sang giai đoạn tương ứng (110)
+  // 241: han_gio = giờ của hạn chót (HH:MM, null = cả ngày); không có hạn chót thì sua_ban_ghi bỏ giờ
+  const p = z.object({ ...Truong, khu_vuc_id: Uuid.nullable(), han_gio: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Giờ không hợp lệ').nullable() })
+    .partial().strict().safeParse(req.body);
   if (!p.success || !Object.keys(p.data).length) return res.status(400).json({ loi: loiDau(p) });
   const { error } = await req.db.rpc('sua_ban_ghi', { p_id: req.params.id, p_du_lieu: p.data });
   if (error) return traLoi(res, error);
   res.json({ ok: true });
+});
+
+// 260: ngày lắp — đặt ở deal (thẻ Sản xuất nhận theo, hạn tính lại); tiếp nhận lệnh ở thẻ Sản xuất; hạng mục không giá (thẻ ngoài CRM)
+const NgayDb = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ');
+router.put('/:id/ngay-lap', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ ngay_lap: NgayDb.nullable() }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('dat_ngay_lap', { p_id: req.params.id, p_ngay: p.data.ngay_lap });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+// 262: ngày giao (thẻ Lắp đặt), trạng thái cổng giao hàng, ghi đè cổng (quyền chốt + lý do ≥ 10 ký tự — hàm SQL kiểm)
+router.put('/:id/ngay-giao', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ ngay_giao: NgayDb }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('dat_ngay_giao', { p_id: req.params.id, p_ngay: p.data.ngay_giao });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+router.get('/:id/cong', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('trang_thai_cong', { p_id: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+router.post('/:id/ghi-de-cong', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ buoc_id: Uuid, ly_do: z.string().trim().min(10, 'Ghi lý do ghi đè (ít nhất 10 ký tự)').max(500) }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('ghi_de_cong_giao', { p_id: req.params.id, p_buoc: p.data.buoc_id, p_ly_do: p.data.ly_do });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+// 264: yêu cầu vật tư của thẻ Sản xuất (quyền sửa thẻ tạo; xem thẻ thì đọc) — xử lý mua ở /api/thu-mua
+router.get('/:id/vat-tu', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('ds_yeu_cau_vat_tu', { p_ban_ghi: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+// 268: phân tích hạng mục (báo giá / đơn hàng đã chụp khi bàn giao) → yêu cầu mua phụ kiện / đá chưa có (không tạo trùng)
+router.post('/:id/vat-tu/tu-bao-gia', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('yc_mua_tu_hang_muc', { p_ban_ghi: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json({ so: data });
+});
+router.post('/:id/vat-tu', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ ds: z.array(z.object({ hang_hoa_id: Uuid.nullish(), ten: z.string().trim().max(300).nullish(), don_vi: z.string().trim().max(30).nullish(),
+    so_luong: z.number({ invalid_type_error: 'Số lượng phải là số' }).positive('Số lượng phải > 0').max(1e9), can_ngay: NgayDb.nullish(),
+    ghi_chu: z.string().trim().max(1000).nullish() }).strict().refine((x) => x.hang_hoa_id || x.ten, 'Chọn hàng hoá hoặc nhập tên vật tư')).min(1).max(50) }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('tao_yeu_cau_vat_tu', { p_ban_ghi: req.params.id, p_ds: p.data.ds });
+  if (error) return traLoi(res, error);
+  res.status(201).json({ so: data });
+});
+router.post('/:id/tiep-nhan', async (req, res) => {
+  if (id404(req, res)) return;
+  const { error } = await req.db.rpc('tiep_nhan_the', { p_id: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+router.get('/:id/hang-muc', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('ds_hang_muc', { p_ban_ghi: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
 });
 
 router.post('/:id/chuyen-buoc', async (req, res) => {
@@ -91,13 +286,49 @@ router.post('/:id/chuyen-buoc', async (req, res) => {
   res.json({ ok: true });
 });
 
+const NoiDungBl = z.string().trim().min(1, 'Nhập nội dung').max(5000);
+const KetQuaBl = z.string().trim().max(500, 'Kết quả tối đa 500 ký tự').nullish();
 router.post('/:id/binh-luan', async (req, res) => {
   if (id404(req, res)) return;
-  const p = z.object({ noi_dung: z.string().trim().min(1, 'Nhập nội dung').max(5000) }).safeParse(req.body);
+  // nhac: id người được @nhắc (188) — hàm SQL bỏ người không xem được thẻ rồi gửi thông báo
+  // 225: loai / ket_qua = hoạt động (gọi điện, gặp mặt…); tep = id tệp đã tải qua POST /:id/tep (hàm SQL chỉ giữ tệp của thẻ này);
+  //      tat_ca = có "@Tất cả" → nhắc phụ trách + người tham gia
+  const p = z.object({
+    noi_dung: NoiDungBl, nhac: z.array(Uuid).max(20).default([]),
+    loai: z.enum(['ghi_chu', 'goi_dien', 'gap_mat', 'email', 'zalo', 'bao_gia']).default('ghi_chu'), ket_qua: KetQuaBl,
+    tep: z.array(Uuid).max(10, 'Mỗi bình luận tối đa 10 tệp').default([]), tat_ca: z.boolean().default(false),
+  }).safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
-  const { error } = await req.db.rpc('binh_luan_ban_ghi', { p_id: req.params.id, p_noi_dung: p.data.noi_dung });
+  const { error } = await req.db.rpc('binh_luan_ban_ghi', { p_id: req.params.id, p_noi_dung: p.data.noi_dung, p_nhac: p.data.nhac,
+    p_loai: p.data.loai, p_ket_qua: p.data.ket_qua ?? null, p_tep: p.data.tep, p_tat_ca: p.data.tat_ca });
   if (error) return traLoi(res, error);
   res.status(201).json({ ok: true });
+});
+
+// Sửa / xoá bình luận (225): hàm SQL chỉ cho người viết còn xem được thẻ. ket_qua bỏ trống = xoá kết quả.
+router.patch('/:id/binh-luan/:bl', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ noi_dung: NoiDungBl, ket_qua: KetQuaBl }).strict().safeParse(req.body);
+  if (!Uuid.safeParse(req.params.bl).success) return res.status(404).json({ loi: 'Không tìm thấy' });
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('sua_binh_luan_ban_ghi', { p_id: req.params.bl, p_noi_dung: p.data.noi_dung, p_ket_qua: p.data.ket_qua ?? null });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+router.delete('/:id/binh-luan/:bl', async (req, res) => {
+  if (id404(req, res)) return;
+  if (!Uuid.safeParse(req.params.bl).success) return res.status(404).json({ loi: 'Không tìm thấy' });
+  const { error } = await req.db.rpc('xoa_binh_luan_ban_ghi', { p_id: req.params.bl });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
+// Gợi ý khi gõ @ trong bình luận (188): người cùng công ty xem được thẻ, trừ mình
+router.get('/:id/nguoi-nhac', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('nguoi_nhac_ban_ghi', { p_id: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
 });
 
 router.put('/:id/nguoi', async (req, res) => {
@@ -105,6 +336,45 @@ router.put('/:id/nguoi', async (req, res) => {
   const p = z.object({ nguoi: z.array(Uuid).max(50) }).safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   const { error } = await req.db.rpc('dat_nguoi_ban_ghi', { p_id: req.params.id, p_nguoi: p.data.nguoi });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
+// 249: thành viên thẻ kèm vai (Chịu trách nhiệm / Tham gia / Giám sát / Xem) — thêm nhiều người, đổi vai, bỏ người
+const VaiThe = z.enum(['chiu_trach_nhiem', 'tham_gia', 'giam_sat', 'theo_doi'], { message: 'Vai thành viên không hợp lệ' });
+router.put('/:id/thanh-vien', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ them: z.array(z.object({ nhan_vien_id: Uuid, vai: VaiThe }).strict()).max(50, 'Tối đa 50 người một lần').default([]),
+    bo: z.array(Uuid).max(50).default([]) }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('luu_thanh_vien_the', { p_id: req.params.id, p_them: p.data.them, p_bo: p.data.bo });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
+// ── Trường tự thêm (075) + nhãn (076) ──
+router.put('/:id/truong', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ truong: GiaTriTruong }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('dat_truong_ban_ghi', { p_id: req.params.id, p_truong: p.data.truong });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
+// Id nhãn đang gắn thẻ (RLS ban_ghi_nhan: xem được thẻ thì xem được).
+router.get('/:id/nhan', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.from('ban_ghi_nhan').select('nhan_id').eq('ban_ghi_id', req.params.id);
+  if (error) return traLoi(res, error);
+  res.json(data.map((x) => x.nhan_id));
+});
+
+router.put('/:id/nhan', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ nhan: z.array(Uuid).max(20, 'Tối đa 20 nhãn mỗi thẻ') }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('dat_nhan_ban_ghi', { p_id: req.params.id, p_nhan: p.data.nhan });
   if (error) return traLoi(res, error);
   res.json({ ok: true });
 });
@@ -118,19 +388,14 @@ router.get('/:id/khach', async (req, res) => {
   if (!b.data) return res.status(404).json({ loi: 'Không tìm thấy' });
   if (!b.data.doi_tac_id) return res.json(null);
   const { data, error } = await req.db.from('doi_tac')
-    .select('id, cong_ty_id, loai, ten, sdt, email, dia_chi, ghi_chu, nguon, tao_luc, trung_voi_doi_tac_id, an_danh_luc, kenh:doi_tac_kenh(kenh, ten_hien_thi)')
+    .select('id, cong_ty_id, loai, ten, sdt, email, dia_chi, ghi_chu, ma_so_thue, ten_cong_ty, nguon, tao_luc, trung_voi_doi_tac_id, an_danh_luc, kenh:doi_tac_kenh(kenh, ten_hien_thi)')
     .eq('id', b.data.doi_tac_id).maybeSingle();
   if (error) return traLoi(res, error);
   res.json(data);
 });
 
-const KhachSua = z.object({
-  ten: z.string().trim().min(1, 'Nhập tên khách').max(200),
-  sdt: z.string().trim().max(30).nullable(),
-  email: z.string().trim().email('Email không hợp lệ').max(200).nullable().or(z.literal('').transform(() => null)),
-  dia_chi: z.string().trim().max(500).nullable(),
-  ghi_chu: z.string().trim().max(2000).nullable(),
-}).partial().strict();
+// cùng hình dạng với PATCH /khach-hang/:id: thêm tên công ty + MST (190), nguồn (210)
+const KhachSua = Khach.partial().strict();
 
 router.patch('/:id/khach', async (req, res) => {
   if (id404(req, res)) return;

@@ -26,6 +26,13 @@ insert into public.quan_tri_he_sinh_thai values ('30000000-0000-0000-0000-000000
 create temp table t (k text primary key, v uuid);
 grant all on t to authenticated;
 insert into t select 'm_' || ma, id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-000000025a01';
+-- 056 chia CRM mẫu thành 3 pipeline (9 giai đoạn). Test này dùng bộ 5 giai đoạn cũ làm dữ liệu thử: bỏ 4 giai đoạn mới, đánh số lại, gỡ cờ.
+delete from public.module_buoc b using public.module m
+where m.id = b.module_id and m.he_sinh_thai_id = '30000000-0000-0000-0000-000000025a01' and m.ma = 'crm'
+  and b.ten in ('Chuyển Deal', 'Lead không phù hợp', 'Khách mới', 'Chăm sóc sau bán');
+update public.module_buoc b set thu_tu = case b.ten when 'Thiết kế – báo giá' then 3 when 'Chốt hợp đồng' then 4 else 5 end, chuyen_sang = null
+from public.module m where m.id = b.module_id and m.he_sinh_thai_id = '30000000-0000-0000-0000-000000025a01' and m.ma = 'crm'
+  and b.ten in ('Thiết kế – báo giá', 'Chốt hợp đồng', 'Thua / huỷ');
 insert into t select 'b_' || m.ma || '_' || b.loai || '_' || b.thu_tu, b.id
 from public.module_buoc b join public.module m on m.id = b.module_id where m.he_sinh_thai_id = '30000000-0000-0000-0000-000000025a01';
 create function pg_temp.v(k text) returns uuid language sql as $$ select v from t where t.k = $1 $$;

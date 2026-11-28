@@ -57,7 +57,7 @@ select pg_temp.la('00000000-0000-0000-0000-000000029001');
 do $$ begin
   perform public.dat_chuc_nang_module(pg_temp.v('mkt'), '{"hoi_thoai": false}');
   assert (select chuc_nang from public.module where id = pg_temp.v('mkt')) = '{"doi_tac": true, "hoi_thoai": false}', 'gộp, giữ khoá khác';
-  begin perform public.dat_chuc_nang_module(pg_temp.v('mkt'), '{"tep": true}');
+  begin perform public.dat_chuc_nang_module(pg_temp.v('mkt'), '{"khong_co": true}');
     raise exception 'LỖI: nhận khối chưa có'; exception when raise_exception then if sqlerrm like 'LỖI%' then raise; end if; end;
   begin perform public.dat_chuc_nang_module(pg_temp.v('mkt'), '{"doi_tac": "co"}');
     raise exception 'LỖI: nhận giá trị không phải boolean'; exception when raise_exception then if sqlerrm like 'LỖI%' then raise; end if; end;

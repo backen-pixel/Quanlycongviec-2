@@ -11,7 +11,7 @@ import TinNhan from './TinNhan';
 import ThongTinHoiThoai from './ThongTinHoiThoai';
 import ChuyenTiep from './ChuyenTiep';
 
-function nhanNgay(s) {
+export function nhanNgay(s) {
   const d = new Date(s); const h = new Date(); const hq = new Date(h); hq.setDate(h.getDate() - 1);
   if (d.toDateString() === h.toDateString()) return 'Hôm nay';
   if (d.toDateString() === hq.toDateString()) return 'Hôm qua';

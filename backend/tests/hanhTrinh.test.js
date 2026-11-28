@@ -1,0 +1,124 @@
+// Hành trình + phát sinh (130): route gọi đúng hàm SQL; dữ liệu sai → 400; id sai → 404; lỗi quyền SQL → 403.
+const test = require('node:test');
+const assert = require('node:assert');
+const express = require('express');
+const hanhTrinh = require('../src/routes/hanhTrinh');
+const caiDat = require('../src/routes/caiDatModule');
+
+const ID = '10000000-0000-0000-0000-000000000001';
+const LOAI = '20000000-0000-0000-0000-000000000002';
+
+function chay(t, loi) {
+  const goi = [];
+  const app = express();
+  app.use(express.json());
+  app.use((req, _r, next) => {
+    req.db = { rpc: async (ten, p) => (goi.push([ten, p]), loi ? { error: loi } : { data: ten === 'tao_the_san_xuat' ? ID : null }) };
+    next();
+  });
+  app.use('/h', hanhTrinh);
+  app.use('/c', caiDat);
+  const may = app.listen(0);
+  t.after(() => may.close());
+  const url = `http://127.0.0.1:${may.address().port}`;
+  const gui = (duong, method = 'GET', body) => fetch(url + duong, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+  return { goi, gui };
+}
+
+test('hành trình + tạo thẻ Sản xuất', async (t) => {
+  const { goi, gui } = chay(t);
+  await gui(`/h/${ID}`);
+  assert.deepStrictEqual(goi.at(-1), ['hanh_trinh_ban_ghi', { p_id: ID }]);
+  const r = await gui(`/h/${ID}/san-xuat`, 'POST');
+  assert.deepStrictEqual([r.status, await r.json()], [201, { id: ID }]);
+  assert.deepStrictEqual(goi.at(-1), ['tao_the_san_xuat', { p_deal: ID, p_cong_ty: null, p_du_lieu: {} }]);
+  // 260: bàn giao kèm xưởng, ngày lắp, trường, cột chuyển deal tới; khoá lạ / ngày sai bị chặn trước khi gọi DB
+  await gui(`/h/${ID}/san-xuat`, 'POST', { cong_ty_id: LOAI, ngay_lap: '2027-03-20', truong: { [LOAI]: 'Tủ bếp' }, buoc_id: ID });
+  assert.deepStrictEqual(goi.at(-1), ['tao_the_san_xuat', { p_deal: ID, p_cong_ty: LOAI,
+    p_du_lieu: { ngay_lap: '2027-03-20', truong: { [LOAI]: 'Tủ bếp' }, buoc_id: ID } }]);
+  for (const sai of [{ ngay_lap: '20/03/2027' }, { cong_ty_id: 'x' }, { gia: 1 }]) {
+    assert.strictEqual((await gui(`/h/${ID}/san-xuat`, 'POST', sai)).status, 400, JSON.stringify(sai));
+  }
+  await gui(`/h/${ID}/xuong`);
+  assert.deepStrictEqual(goi.at(-1), ['ds_cong_ty_xuong', { p_deal: ID }]);
+  assert.strictEqual((await gui('/h/abc/san-xuat', 'POST')).status, 404);
+  // 262: bàn giao Lắp đặt — bắt ngày giao
+  assert.strictEqual((await gui(`/h/${ID}/lap-dat`, 'POST', { cong_ty_id: LOAI })).status, 400);
+  await gui(`/h/${ID}/lap-dat`, 'POST', { cong_ty_id: LOAI, ngay_giao: '2027-03-15', buoc_id: ID });
+  assert.deepStrictEqual(goi.at(-1), ['tao_the_ldvc', { p_sx: ID, p_cong_ty: LOAI, p_du_lieu: { ngay_giao: '2027-03-15', buoc_id: ID } }]);
+  await gui(`/h/${ID}/lap-dat`);
+  assert.deepStrictEqual(goi.at(-1), ['ds_cong_ty_ldvc', { p_sx: ID }]);
+  assert.strictEqual(goi.length, 6);
+});
+
+test('phát sinh: có phí cần tiền, không phí bỏ tiền, khoá lạ bị chặn', async (t) => {
+  const { goi, gui } = chay(t);
+  assert.strictEqual((await gui(`/h/${ID}/phat-sinh`, 'POST', { loai_id: LOAI, co_phi: true, so_tien: 500000, ghi_chu: ' Kính ' })).status, 201);
+  assert.deepStrictEqual(goi.at(-1), ['ghi_phat_sinh', { p_ban_ghi: ID, p_du_lieu: { loai_id: LOAI, co_phi: true, so_tien: 500000, ghi_chu: 'Kính' } }]);
+  await gui(`/h/${ID}/phat-sinh`, 'POST', { loai_id: LOAI, co_phi: false, so_tien: 9 });
+  assert.deepStrictEqual(goi.at(-1), ['ghi_phat_sinh', { p_ban_ghi: ID, p_du_lieu: { loai_id: LOAI, co_phi: false } }]);
+  for (const sai of [{ loai_id: LOAI, co_phi: true }, { loai_id: LOAI, co_phi: true, so_tien: -5 }, { co_phi: false }, { loai_id: LOAI, co_phi: false, la: 1 },
+    { loai_id: LOAI, co_phi: false, ngay: 'mai' }]) {
+    assert.strictEqual((await gui(`/h/${ID}/phat-sinh`, 'POST', sai)).status, 400, JSON.stringify(sai));
+  }
+  await gui(`/h/${ID}/phat-sinh`);
+  assert.deepStrictEqual(goi.at(-1), ['ds_phat_sinh_ban_ghi', { p_ban_ghi: ID }]);
+  await gui(`/h/phat-sinh/${ID}`, 'DELETE');
+  assert.deepStrictEqual(goi.at(-1), ['xoa_phat_sinh', { p_id: ID }]);
+});
+
+test('loại phát sinh (Cài đặt): PUT gọi luu_module_phat_sinh_loai, tên trống → 400', async (t) => {
+  const { goi, gui } = chay(t);
+  const ds = [{ id: LOAI, ten: 'Thêm kính', co_phi: true }, { ten: 'Sửa lỗi', co_phi: false }];
+  assert.strictEqual((await gui('/c/phat-sinh-loai', 'PUT', { module_id: ID, ds })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['luu_module_phat_sinh_loai', { p_module: ID, p_ds: ds }]);
+  assert.strictEqual((await gui('/c/phat-sinh-loai', 'PUT', { module_id: ID, ds: [{ ten: ' ' }] })).status, 400);
+  // 247: người chịu trách nhiệm theo loại — mảng mã, tối đa 10
+  const ds2 = [{ id: LOAI, ten: 'Thêm kính', nguoi_phu_trach: [ID] }];
+  assert.strictEqual((await gui('/c/phat-sinh-loai', 'PUT', { module_id: ID, ds: ds2 })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['luu_module_phat_sinh_loai', { p_module: ID, p_ds: ds2 }]);
+  assert.strictEqual((await gui('/c/phat-sinh-loai', 'PUT', { module_id: ID, ds: [{ ten: 'X', nguoi_phu_trach: ['abc'] }] })).status, 400);
+  assert.strictEqual((await gui('/c/phat-sinh-loai', 'PUT', { module_id: ID, ds: [{ ten: 'X', nguoi_phu_trach: Array(11).fill(ID) }] })).status, 400);
+});
+
+test('lỗi quyền từ SQL → 403 giữ câu', async (t) => {
+  const { gui } = chay(t, { code: '42501', message: 'Cần quyền sửa deal để tạo thẻ Sản xuất' });
+  const r = await gui(`/h/${ID}/san-xuat`, 'POST');
+  assert.deepStrictEqual([r.status, (await r.json()).loi], [403, 'Cần quyền sửa deal để tạo thẻ Sản xuất']);
+});
+
+test('việc giao chéo (170): gọi tao_viec_giao_cheo, cắt khoảng trắng, chặn khoá lạ / thiếu tiêu đề / id sai', async (t) => {
+  const { goi, gui } = chay(t);
+  const r = await gui(`/h/${ID}/giao-cheo`, 'POST', { tieu_de: ' Đo lại ', phu_trach_id: LOAI, han_chot: '2030-01-05', truong: { [LOAI]: 'Lỗi nhân viên' } });
+  assert.strictEqual(r.status, 201);
+  assert.deepStrictEqual(goi.at(-1), ['tao_viec_giao_cheo', { p_nguon: ID, p_du_lieu: { tieu_de: 'Đo lại', phu_trach_id: LOAI, han_chot: '2030-01-05', truong: { [LOAI]: 'Lỗi nhân viên' } } }]);
+  for (const sai of [{}, { tieu_de: ' ' }, { tieu_de: 'x', gia_tri: 5 }, { tieu_de: 'x', han_chot: 'mai' }, { tieu_de: 'x', module_id: ID }]) {
+    assert.strictEqual((await gui(`/h/${ID}/giao-cheo`, 'POST', sai)).status, 400, JSON.stringify(sai));
+  }
+  assert.strictEqual((await gui('/h/abc/giao-cheo', 'POST', { tieu_de: 'x' })).status, 404);
+  assert.strictEqual(goi.length, 1);
+});
+
+test('lịch hẹn từ thẻ (230): gọi tao_su_kien_tu_the, ngày bắt buộc, chặn khoá lạ / id sai; đọc trường sự kiện; lỗi quyền SQL → 403', async (t) => {
+  const { goi, gui } = chay(t);
+  const r = await gui(`/h/${ID}/su-kien`, 'POST', { tieu_de: ' Khảo sát – Chị Lan ', phu_trach_id: null, han_chot: '2030-01-05', truong: { [LOAI]: 'Khảo sát' } });
+  assert.strictEqual(r.status, 201);
+  assert.deepStrictEqual(goi.at(-1), ['tao_su_kien_tu_the', { p_nguon: ID, p_du_lieu: { tieu_de: 'Khảo sát – Chị Lan', phu_trach_id: null, han_chot: '2030-01-05', truong: { [LOAI]: 'Khảo sát' } } }]);
+  for (const sai of [{}, { tieu_de: 'x' }, { tieu_de: 'x', han_chot: null }, { tieu_de: ' ', han_chot: '2030-01-05' }, { tieu_de: 'x', han_chot: '2030-01-05', gia_tri: 5 }]) {
+    const x = await gui(`/h/${ID}/su-kien`, 'POST', sai);
+    assert.strictEqual(x.status, 400, JSON.stringify(sai));
+  }
+  assert.strictEqual((await (await gui(`/h/${ID}/su-kien`, 'POST', { tieu_de: 'x' })).json()).loi, 'Chọn ngày diễn ra');
+  assert.strictEqual((await (await gui(`/h/${ID}/su-kien`, 'POST', { tieu_de: 'x', han_chot: null })).json()).loi, 'Chọn ngày diễn ra');
+  assert.strictEqual((await (await gui(`/h/${ID}/su-kien`, 'POST', { han_chot: '2030-01-05' })).json()).loi, 'Nhập tiêu đề lịch hẹn');
+  assert.strictEqual((await gui('/h/abc/su-kien', 'POST', { tieu_de: 'x', han_chot: '2030-01-05' })).status, 404);
+  assert.strictEqual(goi.length, 1);
+  // trường chọn nhiều (mảng) đi qua được — form lịch hẹn hiện mọi trường của module Sự kiện
+  assert.strictEqual((await gui(`/h/${ID}/su-kien`, 'POST', { tieu_de: 'x', han_chot: '2030-01-05', truong: { [LOAI]: ['A', 'B'] } })).status, 201);
+  await gui(`/h/${ID}/su-kien`);
+  assert.deepStrictEqual(goi.at(-1), ['ds_su_kien_the', { p_nguon: ID }]);
+  assert.strictEqual((await gui('/h/abc/su-kien')).status, 404);
+  const cam = chay(t, { code: '42501', message: 'Không có quyền tạo bản ghi ở vị trí này' });
+  assert.strictEqual((await cam.gui(`/h/${ID}/su-kien`, 'POST', { tieu_de: 'x', han_chot: '2030-01-05' })).status, 403);
+  assert.strictEqual((await cam.gui(`/h/${ID}/su-kien`)).status, 403);
+});

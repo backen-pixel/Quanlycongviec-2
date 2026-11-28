@@ -3,14 +3,14 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import ChuongThongBao from '../components/ChuongThongBao';
 import clsx from 'clsx';
 import {
-  BookUser, Building2, Check, ChevronDown, ChevronsUpDown, CircleHelp, KeyRound, LayoutGrid, LogOut, Menu, PlugZap, Search, X,
+  BookUser, Building2, Loader2, Check, ChevronDown, ChevronsUpDown, CircleHelp, KeyRound, LayoutGrid, LogOut, Menu, PanelLeftClose, PanelLeftOpen, PlugZap, Search, X,
 } from 'lucide-react';
 import api from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useSucKhoe } from '../lib/useSucKhoe';
 import { ChuCai } from '../components/HuyHieu';
 import { chuCaiDau } from '../lib/dinhDang';
-import { MAU } from '../lib/module';
+import { MAU, useModulesNhieu } from '../lib/module';
 import { cheHienTai, SAP_CO, usePhanHe } from '../lib/phanHe';
 import { ChatProvider } from '../lib/chat';
 import BongBongChat from '../components/chat/BongBongChat';
@@ -26,10 +26,20 @@ function useDong(mo, setMo) {
   return ref;
 }
 
+/** Công ty được chọn: ở trang module chỉ những công ty có module đó (theo khối, cong_ty_module); chưa tải xong thì tạm giữ.
+ *  Công ty đang chọn luôn có mặt để ô chọn không mất giá trị. */
+export function useCongTyChon() {
+  const { toi, congTy } = useAuth();
+  const ma = useLocation().pathname.match(/^\/modules\/([^/]+)/)?.[1];
+  const dsMod = useModulesNhieu(ma ? toi.cong_ty.map((c) => c.id) : []);
+  if (!ma) return toi.cong_ty;
+  return toi.cong_ty.filter((c) => c.id === congTy?.id || !dsMod[c.id] || dsMod[c.id].some((m) => m.ma === ma));
+}
+
 function ChonCongTy() {
-  const { toi, congTy, chonCongTy } = useAuth();
+  const { congTy, chonCongTy } = useAuth();
   const nhom = {};
-  for (const c of toi.cong_ty) (nhom[c.he_sinh_thai.ten] ||= []).push(c);
+  for (const c of useCongTyChon()) (nhom[c.he_sinh_thai.ten] ||= []).push(c);
   return (
     <label className="relative hidden h-10 max-w-xs min-w-0 items-center gap-2 rounded-xl border border-accent-100 bg-accent-50 pl-3 pr-8 text-[13px] font-semibold text-navy-800 focus-within:ring-2 focus-within:ring-accent-600 lg:flex">
       <Building2 className="size-4 shrink-0 text-accent-600" aria-hidden />
@@ -73,7 +83,8 @@ function TroGiup() {
 }
 
 function TaiKhoan() {
-  const { toi, congTy, dangXuat, laQuanTriHst, tenVaiTro } = useAuth();
+  const { toi, congTy, chonCongTy, dangXuat, laQuanTriHst, tenVaiTro } = useAuth();
+  const dsCongTy = useCongTyChon();
   const [mo, setMo] = useState(false);
   const ref = useDong(mo, setMo);
   const vaiTro = laQuanTriHst() ? 'Quản trị hệ sinh thái' : tenVaiTro(toi.vai_tro?.[congTy?.id]);
@@ -88,8 +99,12 @@ function TaiKhoan() {
         <ChevronDown className="size-4 text-slate-500" aria-hidden />
       </button>
       {mo && (
-        <div className="absolute right-0 top-full z-30 mt-1 w-60 rounded-lg border border-slate-300 bg-white p-1 shadow-[0_4px_6px_-1px_rgba(15,23,42,.08)]">
+        <div className="absolute right-0 top-full z-30 mt-1 w-64 rounded-lg border border-slate-300 bg-white p-1 shadow-[0_4px_6px_-1px_rgba(15,23,42,.08)]">
           <div className="truncate px-3 py-2 text-xs text-slate-500">{toi.nhan_vien.email}</div>
+          {dsCongTy.length > 1 && (
+            <label className="block px-3 pb-2"><span className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-500"><Building2 className="size-3.5" aria-hidden />Công ty đang làm việc</span>
+              <select value={congTy?.id || ''} onChange={(e) => { chonCongTy(e.target.value); setMo(false); }} className="o-nhap !h-9 text-[13px]">
+                {dsCongTy.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>)}
           <Link to={`/employees/${toi.nhan_vien.id}`} onClick={() => setMo(false)} className="flex items-center gap-2 rounded px-3 py-2 hover:bg-slate-50">
             <BookUser className="size-4" aria-hidden /> Hồ sơ của tôi
           </Link>
@@ -104,6 +119,78 @@ function TaiKhoan() {
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+const TEN_NHOM = { lead: 'Lead', deal: 'Deal', khach: 'Khách' };
+const MAU_NHOM = { lead: 'bg-accent-50 text-accent-700', deal: 'bg-amber-50 text-amber-700', khach: 'bg-emerald-50 text-emerald-700' };
+
+/** Trang module (CRM…): ô tìm lead / deal theo tên, SĐT, #số trên mọi công ty xem được. Chọn thẻ ở công ty khác thì đổi công ty rồi mở thẻ. */
+function OTimThe({ ma }) {
+  const { congTy } = useAuth();
+  const dieuHuong = useNavigate();
+  const ref = useRef(null);
+  const [q, setQ] = useState('');
+  const [ds, setDs] = useState(null);   // null = chưa tìm
+  const [dang, setDang] = useState(false);
+  const [chon, setChon] = useState(0);
+  const [mo, setMo] = useState(false);
+  const vung = useDong(mo, setMo);
+  useEffect(() => {
+    const f = (e) => {
+      if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) { e.preventDefault(); ref.current?.focus(); }
+    };
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, []);
+  useEffect(() => {
+    const t = q.trim();
+    if (t.length < 2 && !/^#?\d+$/.test(t)) { setDs(null); return undefined; }
+    let bo = false;
+    setDang(true);
+    const h = setTimeout(() => api.get('/ban-ghi/tim', { params: { module: ma, q: t } })
+      .then((r) => { if (!bo) { setDs(r.data); setChon(0); } }).catch(() => { if (!bo) setDs([]); }).finally(() => { if (!bo) setDang(false); }), 250);
+    return () => { bo = true; clearTimeout(h); };
+  }, [q, ma]);
+  const nhieuCongTy = new Set((ds || []).map((x) => x.cong_ty_id)).size > 1 || (ds || []).some((x) => x.cong_ty_id !== congTy?.id);
+  const moThe = (x) => {   // ?company= : ModulePage tự đổi công ty đang chọn trước khi mở thẻ
+    setMo(false); setQ('');
+    dieuHuong(`/modules/${ma}?record=${x.id}${x.cong_ty_id !== congTy?.id ? `&company=${x.cong_ty_id}` : ''}`);
+  };
+  return (
+    <div ref={vung} role="search" className="relative hidden min-w-0 max-w-xl flex-1 md:block">
+      {dang ? <Loader2 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-slate-400" aria-hidden />
+        : <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />}
+      <input ref={ref} type="search" value={q} placeholder="Tìm lead / deal theo tên, SĐT, #số…" aria-label="Tìm lead / deal"
+        role="combobox" aria-expanded={mo && ds !== null} aria-controls="kq-tim-the" autoComplete="off"
+        onChange={(e) => { setQ(e.target.value); setMo(true); }} onFocus={() => setMo(true)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') { setMo(false); return; }
+          if (!ds?.length) return;
+          if (e.key === 'ArrowDown') { e.preventDefault(); setChon((i) => Math.min(i + 1, ds.length - 1)); }
+          if (e.key === 'ArrowUp') { e.preventDefault(); setChon((i) => Math.max(i - 1, 0)); }
+          if (e.key === 'Enter') { e.preventDefault(); moThe(ds[chon]); }
+        }}
+        className="h-10 w-full rounded-xl border border-transparent bg-slate-100/80 pl-9 pr-10 text-[13px] transition focus:border-cham-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-cham-500/15" />
+      <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-slate-300 bg-white px-1.5 font-mono text-[11px] text-slate-500">/</kbd>
+      {mo && ds !== null && (
+        <ul id="kq-tim-the" role="listbox" aria-label="Kết quả tìm lead / deal"
+          className="absolute inset-x-0 top-full z-30 mt-1.5 max-h-[70vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-[0_12px_30px_-12px_rgba(15,23,42,.25)]">
+          {!ds.length ? <li className="px-3 py-6 text-center text-[13px] text-slate-500">Không thấy lead / deal nào khớp "{q.trim()}".</li>
+            : ds.map((x, i) => (
+              <li key={x.id} role="option" aria-selected={i === chon}>
+                <button type="button" onMouseEnter={() => setChon(i)} onClick={() => moThe(x)}
+                  className={clsx('flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left', i === chon && 'bg-slate-100')}>
+                  <span className="so w-12 shrink-0 text-xs text-slate-400">#{x.so}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className={clsx('block truncate text-[13px] font-semibold', x.ket_thuc_luc && 'text-slate-500')}>{x.tieu_de}</span>
+                    <span className="block truncate text-xs text-slate-500">{x.buoc}{nhieuCongTy && x.cong_ty ? ` · ${x.cong_ty}` : ''}</span>
+                  </span>
+                  {x.nhom && <span className={clsx('shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold', MAU_NHOM[x.nhom])}>{TEN_NHOM[x.nhom]}</span>}
+                </button>
+              </li>))}
+        </ul>)}
     </div>
   );
 }
@@ -129,11 +216,11 @@ function OTim() {
   );
 }
 
-function Logo({ toi }) {
+function Logo({ toi, gon }) {
   return (
-    <Link to="/dashboard" className="flex items-center gap-3">
-      <span className="flex size-10 items-center justify-center rounded-xl bg-gradient-to-br from-accent-600 to-cham-500 text-white shadow-[0_8px_18px_-8px_rgba(99,102,241,.9)]"><LayoutGrid className="size-5" aria-hidden /></span>
-      <span className="leading-4">
+    <Link to="/dashboard" className="flex items-center gap-3" aria-label={gon ? 'QLCV2 — trang chủ' : undefined}>
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent-600 to-cham-500 text-white shadow-[0_8px_18px_-8px_rgba(99,102,241,.9)]"><LayoutGrid className="size-5" aria-hidden /></span>
+      <span className={clsx('leading-4', gon && 'sr-only')}>
         <span className={clsx('block text-[17px] font-bold tracking-[-0.02em]', toi && 'text-white')}>QLCV2</span>
         <span className={clsx('block text-[10px] font-semibold uppercase tracking-[0.14em]', toi ? 'text-slate-400' : 'text-slate-500')}>Enterprise core</span>
       </span>
@@ -154,21 +241,21 @@ function IconPhanHe({ ph, co = 'size-8' }) {
 }
 
 /** Nút chuyển phân hệ ở đầu thanh bên. */
-function ChuyenPhanHe({ ds, hienTai, dong }) {
+function ChuyenPhanHe({ ds, hienTai, dong, gon }) {
   const [mo, setMo] = useState(false);
   const ref = useDong(mo, setMo);
   const muc = 'flex items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] font-medium text-slate-300 hover:bg-white/5 hover:text-white';
   return (
     <div ref={ref} className="relative mx-3 mt-4">
-      <button onClick={() => setMo(!mo)} aria-expanded={mo} aria-haspopup="menu"
-        className="flex w-full items-center gap-3 rounded-xl bg-white/5 px-3 py-2.5 text-left ring-1 ring-white/10 transition hover:bg-white/10">
+      <button onClick={() => setMo(!mo)} aria-expanded={mo} aria-haspopup="menu" title={gon ? `Phân hệ: ${hienTai?.ten || 'Trang chủ'}` : undefined}
+        className={clsx('flex w-full items-center gap-3 rounded-xl bg-white/5 py-2.5 text-left ring-1 ring-white/10 transition hover:bg-white/10', gon ? 'justify-center px-0' : 'px-3')}>
         <IconPhanHe ph={hienTai} />
-        <span className="min-w-0 flex-1"><span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Phân hệ</span>
+        <span className={clsx('min-w-0 flex-1', gon && 'sr-only')}><span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Phân hệ</span>
           <span className="block truncate text-[14px] font-semibold text-white">{hienTai?.ten || 'Trang chủ'}</span></span>
-        <ChevronsUpDown className="size-4 text-slate-400" aria-hidden />
+        {!gon && <ChevronsUpDown className="size-4 text-slate-400" aria-hidden />}
       </button>
       {mo && (
-        <div role="menu" className="absolute inset-x-0 top-full z-30 mt-1.5 space-y-0.5 rounded-xl bg-navy-950 p-1.5 shadow-2xl ring-1 ring-white/10">
+        <div role="menu" className={clsx('absolute top-full z-30 mt-1.5 space-y-0.5 rounded-xl bg-navy-950 p-1.5 shadow-2xl ring-1 ring-white/10', gon ? 'left-0 w-64' : 'inset-x-0')}>
           <Link role="menuitem" to="/dashboard" onClick={() => { setMo(false); dong?.(); }} className={muc}><IconPhanHe co="size-7" />Trang chủ · App Hub</Link>
           {ds.map((ph) => (
             <Link role="menuitem" key={ph.ma} to={ph.vao} onClick={() => { setMo(false); dong?.(); }} className={clsx(muc, ph.ma === hienTai?.ma && 'bg-white/10 text-white')}>
@@ -180,53 +267,63 @@ function ChuyenPhanHe({ ds, hienTai, dong }) {
   );
 }
 
-function ThanhBen({ dong }) {
+/** Menu trái. gon = thu gọn (chỉ biểu tượng, tên hiện khi rê chuột); doiGon có thì hiện nút Ẩn / Hiện menu (máy tính). */
+function ThanhBen({ dong, gon, doiGon }) {
   const { dangXuat, congTy, toi } = useAuth();
   const { ds, hienTai } = usePhanHe();
   const dangChon = useDangChon();
-  const muc = 'flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px] font-medium transition-colors';
+  const muc = clsx('flex items-center gap-3 rounded-lg py-2.5 text-[13.5px] font-medium transition-colors', gon ? 'justify-center px-0' : 'px-3');
   const sang = 'bg-gradient-to-r from-accent-600 to-cham-500 text-white shadow-[0_8px_20px_-10px_rgba(99,102,241,.9)]';
   const ve = (m) => {
     const Icon = m.icon;
     if (m.sapCo) return (
-      <span key={m.nhan} className={clsx(muc, 'cursor-not-allowed text-slate-500')} title="Chức năng chưa có">
-        <Icon className="size-[18px] shrink-0" aria-hidden /><span className="truncate">{m.nhan}</span><span className="ml-auto shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-slate-400">Sắp có</span>
+      <span key={m.nhan} className={clsx(muc, 'cursor-not-allowed text-slate-500')} title={gon ? `${m.nhan} — chưa có` : 'Chức năng chưa có'}>
+        <Icon className="size-[18px] shrink-0" aria-hidden /><span className={clsx('truncate', gon && 'sr-only')}>{m.nhan}</span>{!gon && <span className="ml-auto shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-slate-400">Sắp có</span>}
       </span>);
     if (m.dangXuat) return (
-      <button key={m.nhan} onClick={dangXuat} className={clsx(muc, 'text-left hover:bg-white/5 hover:text-white')}><Icon className="size-[18px]" aria-hidden /> {m.nhan}</button>);
+      <button key={m.nhan} onClick={dangXuat} title={gon ? m.nhan : undefined} className={clsx(muc, 'text-left hover:bg-white/5 hover:text-white')}><Icon className="size-[18px] shrink-0" aria-hidden /><span className={clsx(gon && 'sr-only')}>{m.nhan}</span></button>);
     return (
-      <NavLink key={m.to} to={m.to} end={m.end} onClick={dong} className={({ isActive }) => clsx(muc, dangChon(m, isActive) ? sang : 'hover:bg-white/5 hover:text-white')}>
-        <Icon className="size-[18px]" aria-hidden /> {m.nhan}
+      <NavLink key={m.to} to={m.to} end={m.end} onClick={dong} title={gon ? m.nhan : undefined} className={({ isActive }) => clsx(muc, dangChon(m, isActive) ? sang : 'hover:bg-white/5 hover:text-white')}>
+        <Icon className="size-[18px] shrink-0" aria-hidden /><span className={clsx('truncate', gon && 'sr-only')}>{m.nhan}</span>
       </NavLink>);
   };
   return (
     <nav className="flex h-full flex-col bg-gradient-to-b from-navy-900 to-navy-950 text-slate-300" aria-label="Menu chính">
-      <div className="px-5 pb-1 pt-5"><Logo toi /></div>
-      <ChuyenPhanHe ds={ds} hienTai={hienTai} dong={dong} />
-      <div className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
+      <div className={clsx('flex items-center gap-2 pb-1 pt-5', gon ? 'flex-col px-3' : 'px-5')}>
+        <div className="min-w-0 flex-1"><Logo toi gon={gon} /></div>
+        {doiGon && (
+          <button onClick={doiGon} className="rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white"
+            aria-label={gon ? 'Hiện menu' : 'Ẩn menu'} title={gon ? 'Hiện menu đầy đủ' : 'Ẩn menu (chỉ giữ biểu tượng)'}>
+            {gon ? <PanelLeftOpen className="size-5" aria-hidden /> : <PanelLeftClose className="size-5" aria-hidden />}</button>)}
+      </div>
+      <ChuyenPhanHe ds={ds} hienTai={hienTai} dong={dong} gon={gon} />
+      <div className={clsx('thanh-cuon-toi flex-1 overflow-y-auto overscroll-contain py-5', gon ? 'space-y-4 px-2' : 'space-y-6 px-3')}>
         {hienTai ? hienTai.nhom.map((n) => (
           <div key={n.ten}>
-            <div className="mb-2 px-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500">{n.ten}</div>
+            {gon ? <div className="mx-3 mb-2 border-t border-white/10" role="separator" aria-label={n.ten} />
+              : <div className="mb-2 px-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500">{n.ten}</div>}
             <div className="flex flex-col gap-1">{n.muc.map(ve)}</div>
           </div>
         )) : (
           <div>
             <div className="flex flex-col gap-1">{ve({ to: '/dashboard', nhan: 'App Hub & Tổng quan', icon: LayoutGrid, end: true })}</div>
-            <div className="mb-2 mt-6 px-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500">Phân hệ</div>
+            {gon ? <div className="mx-3 my-4 border-t border-white/10" role="separator" aria-label="Phân hệ" />
+              : <div className="mb-2 mt-6 px-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500">Phân hệ</div>}
             <div className="flex flex-col gap-1">
               {ds.map((ph) => (
-                <Link key={ph.ma} to={ph.vao} onClick={dong} className={clsx(muc, 'hover:bg-white/5 hover:text-white')}>
-                  <IconPhanHe ph={ph} co="size-6" /><span className="min-w-0 flex-1 truncate">{ph.ten}</span>
+                <Link key={ph.ma} to={ph.vao} onClick={dong} title={gon ? ph.ten : undefined} className={clsx(muc, 'hover:bg-white/5 hover:text-white')}>
+                  <IconPhanHe ph={ph} co="size-6" /><span className={clsx('min-w-0 flex-1 truncate', gon && 'sr-only')}>{ph.ten}</span>
                 </Link>))}
               {SAP_CO.map((p) => ve({ nhan: p.ten, icon: p.icon, sapCo: true }))}
             </div>
           </div>
         )}
       </div>
+      {gon ? <div className="m-3 flex justify-center py-2" title={`QLCV2 v0.5 · ${congTy?.he_sinh_thai?.ten || ''}`}><span className="size-2 rounded-full bg-emerald-400 shadow-[0_0_0_3px_rgba(52,211,153,.2)]" aria-hidden /></div> : (
       <div className="m-3 rounded-xl bg-white/5 p-3 text-xs ring-1 ring-white/10">
         <div className="flex items-center gap-1.5 font-semibold text-white"><span className="size-2 rounded-full bg-emerald-400 shadow-[0_0_0_3px_rgba(52,211,153,.2)]" aria-hidden />QLCV2 v0.5</div>
         <div className="mt-1 truncate text-slate-400">{congTy?.he_sinh_thai?.ten}</div>
-      </div>
+      </div>)}
     </nav>
   );
 }
@@ -237,6 +334,7 @@ const TONG_NHOM = ['bg-blue-50 text-blue-600', 'bg-emerald-50 text-emerald-600',
 /** Điện thoại: bảng trượt từ dưới lên — chức năng của phân hệ đang mở + chuyển phân hệ. Vuốt xuống ở phần đầu để đóng. */
 function BangThem({ dong }) {
   const { toi, congTy, chonCongTy, dangXuat, laQuanTriHst, tenVaiTro } = useAuth();
+  const dsCongTy = useCongTyChon();
   const { ds: dsPh, hienTai } = usePhanHe();
   const dangChon = useDangChon();
   const [hien, setHien] = useState(false);
@@ -279,9 +377,9 @@ function BangThem({ dong }) {
             <input type="search" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm chức năng trong mọi phân hệ…" aria-label="Tìm chức năng"
               className="h-10 w-full rounded-xl bg-slate-100 pl-9 pr-3 text-[14px] focus:bg-white focus:outline-none focus:ring-2 focus:ring-accent-600/40" />
           </label>
-          {toi.cong_ty.length > 1 && !t && (
+          {dsCongTy.length > 1 && !t && (
             <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5" role="radiogroup" aria-label="Công ty đang làm việc">
-              {toi.cong_ty.map((c) => (
+              {dsCongTy.map((c) => (
                 <button key={c.id} role="radio" aria-checked={c.id === congTy?.id} onClick={() => chonCongTy(c.id)}
                   className={clsx('flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-semibold',
                     c.id === congTy?.id ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-slate-200 text-slate-600')}>
@@ -377,12 +475,17 @@ function ThanhDay({ moMenu }) {
   );
 }
 
+const KHOA_GON = 'menu-trai-thu-gon';
 export default function AppLayout() {
   const [moMenu, setMoMenu] = useState(false);
+  const [gon, setGon] = useState(() => { try { return localStorage.getItem(KHOA_GON) === '1'; } catch { return false; } });
+  const doiGon = () => setGon((x) => { try { localStorage.setItem(KHOA_GON, x ? '0' : '1'); } catch { /* trình duyệt chặn lưu: chỉ giữ trong phiên */ } return !x; });
   const [moThem, setMoThem] = useState(false);
   const { congTy } = useAuth();
   const { online, ms } = useSucKhoe();
   const loc = useLocation();
+  // trang module (CRM, Sản xuất…): thanh đầu là ô tìm lead / deal, đổi công ty ở bộ lọc trang hoặc menu tài khoản
+  const maModule = loc.pathname.match(/^\/modules\/([^/]+)/)?.[1];
   useEffect(() => {
     if (!moMenu) return undefined;
     const f = (e) => { if (e.key === 'Escape') setMoMenu(false); };
@@ -392,7 +495,7 @@ export default function AppLayout() {
   return (
     <ChatProvider>
     <div className="flex h-full">
-      <aside className="hidden w-[264px] shrink-0 print:!hidden lg:block"><ThanhBen /></aside>
+      <aside className={clsx('hidden shrink-0 transition-[width] duration-200 print:!hidden lg:block', gon ? 'w-[76px]' : 'w-[264px]')}><ThanhBen gon={gon} doiGon={doiGon} /></aside>
       {moMenu && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="hien-mo absolute inset-0 bg-navy-900/50 backdrop-blur-[4px]" onClick={() => setMoMenu(false)} />
@@ -406,8 +509,7 @@ export default function AppLayout() {
         <header className="z-20 flex h-16 shrink-0 items-center gap-3 border-b border-slate-200/70 bg-white/80 px-4 backdrop-blur-md print:hidden lg:px-8">
           <button onClick={() => setMoMenu(true)} className="hidden rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 md:block lg:hidden" aria-label="Mở menu"><Menu className="size-5" /></button>
           <span className="lg:hidden"><Logo /></span>
-          <OTim />
-          <ChonCongTy />
+          {maModule ? <OTimThe ma={maModule} /> : <><OTim /><ChonCongTy /></>}
           <div className="ml-auto flex items-center gap-1">
             <TrangThaiMay online={online} ms={ms} /><ChuongThongBao /><TroGiup />
             <span className="mx-1 hidden h-8 w-px bg-slate-200 sm:block" aria-hidden />

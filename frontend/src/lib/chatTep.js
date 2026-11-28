@@ -8,7 +8,7 @@ const daKy = new Map(); // đường dẫn → { url, het }
 export const coTep = (n) => (n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`);
 export const laAnh = (t) => (t.loai || '').startsWith('image/');
 
-function tenAnToan(ten) {
+export function tenAnToan(ten) {
   const s = ten.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^\w.-]+/g, '_');
   return s.slice(-120) || 'tep';
 }

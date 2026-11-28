@@ -5,6 +5,7 @@
  *   GET  /nhom?cong_ty_id&ngay      người trong phạm vi xem (quyền bao_cao_ngay.xem) + trạng thái phiếu
  *   GET  /:id · POST /:id/nhan-xet  xem phiếu người khác, nhận xét
  *   GET  /mau · POST /mau · PUT /mau/:id   mẫu báo cáo theo vai trò (quyền to_chuc.sua)
+ *   GET  /crm/ma-tran?cong_ty_id&tu&den[&nhan_vien_id] · GET /crm/lich-su?cong_ty_id&nhan_vien_id&ngay   (150, 267)
  */
 const express = require('express');
 const { z } = require('zod');
@@ -49,6 +50,23 @@ router.get('/nhom', async (req, res) => {
   const p = congTyNgay(req.query);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   const { data, error } = await req.db.rpc('bcn_nhom', { p_cong_ty: p.data.cong_ty_id, p_ngay: p.data.ngay });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+// 150: CRM — ma trận người × ngày, dòng thời gian việc trong ngày của một người (phạm vi bao_cao_ngay.xem)
+router.get('/crm/ma-tran', async (req, res) => {
+  const p = z.object({ cong_ty_id: Uuid, tu: Ngay, den: Ngay, nhan_vien_id: Uuid.optional() }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('bcn_crm_ma_tran', { p_cong_ty: p.data.cong_ty_id, p_tu: p.data.tu, p_den: p.data.den, p_nv: p.data.nhan_vien_id ?? null }); // 267: một người (tuần của tôi)
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+router.get('/crm/lich-su', async (req, res) => {
+  const p = z.object({ cong_ty_id: Uuid, nhan_vien_id: Uuid, ngay: Ngay }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('bcn_crm_lich_su', { p_cong_ty: p.data.cong_ty_id, p_nv: p.data.nhan_vien_id, p_ngay: p.data.ngay });
   if (error) return traLoi(res, error);
   res.json(data);
 });

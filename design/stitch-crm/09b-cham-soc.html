@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1440, initial-scale=1.0">
+  <title>CRM — Chăm sóc sau bán</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f5f7fb;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex bg-[#f5f7fb]">
+
+  <!-- SIDEBAR (260px, navy #0f172a) -->
+  <aside class="w-[260px] min-w-[260px] bg-[#0f172a] text-slate-300 flex flex-col justify-between select-none z-10 shrink-0">
+    <div>
+      <!-- Company selector -->
+      <div class="p-5 border-b border-slate-800">
+        <div class="flex items-center justify-between bg-slate-900/80 px-3 py-2.5 rounded-[10px] border border-slate-800">
+          <div class="flex items-center space-x-2.5 overflow-hidden">
+            <div class="w-7 h-7 rounded-full bg-[#2563eb] text-white flex items-center justify-center font-bold text-xs shrink-0">
+              VPT
+            </div>
+            <div class="truncate text-left">
+              <div class="text-sm font-semibold text-white truncate">Bếp Vạn Phú Thành</div>
+            </div>
+          </div>
+          <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Navigation links -->
+      <nav class="p-4 space-y-1 text-sm font-medium">
+        <a href="#" class="flex items-center gap-3 px-3 py-2 text-slate-400 hover:text-white rounded-[10px]">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          Trang chủ
+        </a>
+
+        <a href="#" class="flex items-center gap-3 px-3 py-2 text-slate-400 hover:text-white rounded-[10px]">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+          Nhân sự
+        </a>
+
+        <!-- CRM Section (Open) -->
+        <div class="pt-1">
+          <div class="flex items-center justify-between px-3 py-2 text-white font-semibold rounded-[10px]">
+            <div class="flex items-center gap-3">
+              <svg class="w-4 h-4 text-[#2563eb]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+              <span>CRM</span>
+            </div>
+            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+
+          <!-- CRM Sub-items (thụt vào) -->
+          <div class="pl-7 pr-1 mt-1 space-y-1 text-[13px]">
+            <a href="#" class="block px-3 py-1.5 text-slate-400 hover:text-white rounded-[10px]">Kanban</a>
+            <a href="#" class="block px-3 py-1.5 text-slate-400 hover:text-white rounded-[10px]">Khách hàng</a>
+            <a href="#" class="block px-3 py-1.5 text-slate-400 hover:text-white rounded-[10px]">Hàng hoá</a>
+            <a href="#" class="block px-3 py-1.5 text-slate-400 hover:text-white rounded-[10px]">Chứng từ</a>
+            <a href="#" class="block px-3 py-1.5 bg-[#2563eb] text-white font-medium rounded-[10px]">Theo dõi hạn</a>
+            <a href="#" class="block px-3 py-1.5 text-slate-400 hover:text-white rounded-[10px]">Báo cáo ngày</a>
+            <a href="#" class="block px-3 py-1.5 text-slate-400 hover:text-white rounded-[10px]">KPI</a>
+            <a href="#" class="block px-3 py-1.5 text-slate-400 hover:text-white rounded-[10px]">Báo cáo</a>
+            <a href="#" class="block px-3 py-1.5 text-slate-400 hover:text-white rounded-[10px]">Cài đặt</a>
+          </div>
+        </div>
+
+        <a href="#" class="flex items-center gap-3 px-3 py-2 text-slate-400 hover:text-white rounded-[10px] mt-1">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+          Sản xuất
+        </a>
+
+        <a href="#" class="flex items-center gap-3 px-3 py-2 text-slate-400 hover:text-white rounded-[10px]">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+          Marketing
+        </a>
+
+        <a href="#" class="flex items-center gap-3 px-3 py-2 text-slate-400 hover:text-white rounded-[10px]">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          Quy trình
+        </a>
+      </nav>
+    </div>
+
+    <!-- User footer -->
+    <div class="p-4 border-t border-slate-800">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5 overflow-hidden">
+          <div class="w-8 h-8 rounded-full bg-slate-700 text-white flex items-center justify-center font-semibold text-xs shrink-0">
+            HT
+          </div>
+          <div class="truncate text-left">
+            <div class="text-[13px] font-semibold text-white truncate">Hoàng Tiến</div>
+            <div class="text-[12px] text-slate-400 truncate">Trưởng nhóm KD</div>
+          </div>
+        </div>
+        <button title="Đăng xuất" class="text-slate-400 hover:text-white p-1 rounded-[10px] shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN AREA -->
+  <main class="flex-1 flex flex-col min-w-0 relative">
+    
+    <!-- Top Bar / Content Wrapper (p-8 = 32px padding) -->
+    <div class="p-8 flex-1 flex flex-col space-y-6">
+
+      <!-- Breadcrumb & Page Header -->
+      <div class="space-y-1">
+        <div class="text-[13px] text-[#64748b] font-medium flex items-center gap-1.5">
+          <span>CRM</span>
+          <span>›</span>
+          <span class="text-[#0f172a] font-semibold">Theo dõi hạn</span>
+        </div>
+        <h1 class="text-[30px] font-semibold text-[#0f172a] tracking-tight leading-tight">Theo dõi hạn</h1>
+      </div>
+
+      <!-- Controls: Tabs, Search, Filter (No chips) -->
+      <div class="flex items-center justify-between">
+        <!-- Segmented Tab -->
+        <div class="inline-flex p-1 bg-[#ffffff] border border-[#e2e8f0] rounded-[10px] shadow-sm">
+          <button class="px-4 py-2 text-[14px] font-medium text-[#64748b] rounded-[8px] hover:text-[#0f172a]">
+            Hạn giai đoạn <span class="num text-[13px] ml-1">(23)</span>
+          </button>
+          <button class="px-4 py-2 text-[14px] font-semibold bg-[#2563eb] text-white rounded-[8px] shadow-sm">
+            Chăm sóc sau bán <span class="num text-[13px] ml-1 opacity-90">(11)</span>
+          </button>
+        </div>
+
+        <!-- Search & Filter Button -->
+        <div class="flex items-center gap-3">
+          <!-- Always visible Search input -->
+          <div class="relative w-[320px]">
+            <input 
+              type="text" 
+              placeholder="Tìm khách hàng, số điện thoại..." 
+              class="w-full h-[40px] pl-10 pr-3 text-[14px] bg-[#ffffff] border border-[#e2e8f0] rounded-[10px] text-[#0f172a] placeholder-[#64748b] focus:outline-none focus:border-[#2563eb]"
+            >
+            <svg class="w-4 h-4 text-[#64748b] absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+            </svg>
+          </div>
+
+          <!-- Filter button: "Bộ lọc" không chip -->
+          <button class="h-[40px] px-4 flex items-center gap-2 bg-[#ffffff] border border-[#e2e8f0] text-[#0f172a] text-[14px] font-medium rounded-[10px] hover:bg-slate-50 shadow-sm">
+            <svg class="w-4 h-4 text-[#64748b]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
+            </svg>
+            <span>Bộ lọc</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Data Table Card (White #ffffff, rounded 16px, border #e2e8f0) -->
+      <div class="bg-[#ffffff] rounded-[16px] border border-[#e2e8f0] shadow-[0_1px_3px_rgba(15,23,42,0.06)] overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-[#e2e8f0] bg-slate-50/50">
+                <th class="py-3.5 px-5 text-[11px] font-semibold text-[#64748b] tracking-wider uppercase">Khách</th>
+                <th class="py-3.5 px-5 text-[11px] font-semibold text-[#64748b] tracking-wider uppercase">Đã bàn giao</th>
+                <th class="py-3.5 px-5 text-[11px] font-semibold text-[#64748b] tracking-wider uppercase">Mốc chăm sóc</th>
+                <th class="py-3.5 px-5 text-[11px] font-semibold text-[#64748b] tracking-wider uppercase">Hạn gọi</th>
+                <th class="py-3.5 px-5 text-[11px] font-semibold text-[#64748b] tracking-wider uppercase">Lần gọi cuối + kết quả ngắn</th>
+                <th class="py-3.5 px-5 text-[11px] font-semibold text-[#64748b] tracking-wider uppercase">Phụ trách</th>
+                <th class="py-3.5 px-5 text-[11px] font-semibold text-[#64748b] tracking-wider uppercase text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#f1f5f9] text-[14px]">
+              
+              <!-- Row 1: Overdue (quá hạn chữ hạn đỏ) - Chị Hương (đang mở hộp thoại) -->
+              <tr class="hover:bg-slate-50/70 transition-colors bg-blue-50/20">
+                <td class="py-3.5 px-5">
+                  <div class="font-semibold text-[#0f172a]">Chị Hương</div>
+                  <div class="text-[13px] text-[#64748b] num">0945 678 123</div>
+                </td>
+                <td class="py-3.5 px-5 num text-[#0f172a]">12/11/2026</td>
+                <td class="py-3.5 px-5">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-medium bg-amber-50 text-[#f59e0b] border border-amber-200/60">
+                    7 ngày
+                  </span>
+                </td>
+                <td class="py-3.5 px-5 font-semibold text-[#ef4444] num">
+                  19/11/2026
+                </td>
+                <td class="py-3.5 px-5 text-[13px] text-[#0f172a]">
+                  <span class="text-[#64748b] num">15/11:</span> Khách hẹn gọi lại sau giờ hành chính
+                </td>
+                <td class="py-3.5 px-5 text-[13px] text-[#0f172a]">
+                  Nguyễn Tâm
+                </td>
+                <td class="py-3.5 px-5 text-right">
+                  <button class="h-[32px] px-3 bg-[#0f172a] hover:bg-slate-800 text-white text-[13px] font-medium rounded-[10px] transition-colors">
+                    Ghi lần gọi
+                  </button>
+                </td>
+              </tr>
+
+              <!-- Row 2: Overdue (quá hạn chữ hạn đỏ) -->
+              <tr class="hover:bg-slate-50/70 transition-colors">
+                <td class="py-3.5 px-5">
+                  <div class="font-semibold text-[#0f172a]">Anh Tuấn</div>
+                  <div class="text-[13px] text-[#64748b] num">0903 948 706</div>
+                </td>
+                <td class="py-3.5 px-5 num text-[#0f172a]">18/10/2026</td>
+                <td class="py-3.5 px-5">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-medium bg-blue-50 text-[#2563eb] border border-blue-200/60">
+                    30 ngày
+                  </span>
+                </td>
+                <td class="py-3.5 px-5 font-semibold text-[#ef4444] num">
+                  18/11/2026
+                </td>
+                <td class="py-3.5 px-5 text-[13px] text-[#0f172a]">
+                  <span class="text-[#64748b] num">25/10:</span> Hài lòng ray trượt, khen phụ kiện êm
+                </td>
+                <td class="py-3.5 px-5 text-[13px] text-[#0f172a]">
+                  Hoàng Tiến
+                </td>
+                <td class="py-3.5 px-5 text-right">
+                  <button class="h-[32px] px-3 bg-[#0f172a] hover:bg-slate-800 text-white text-[13px] font-medium rounded-[10px] transition-colors">
+                    Ghi lần gọi
+                  </button>
+                </td>
+              </tr>
+
+              <!-- Row 3: Sắp đến hạn -->
+              <tr class="hover:bg-slate-50/70 transition-colors">
+                <td class="py-3.5 px-5">
+                  <div class="font-semibold text-[#0f172a]">Bác Tuấn</div>
+                  <div class="text-[13px] text-[#64748b] num">0908 654 321</div>
+                </td>
+                <td class="py-3.5 px-5 num text-[#0f172a]">14/11/2026</td>
+                <td class="py-3.5 px-5">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-medium bg-amber-50 text-[#f59e0b] border border-amber-200/60">
+                    7 ngày
+                  </span>
+                </td>
+                <td class="py-3.5 px-5 num text-[#0f172a]">
+                  21/11/2026
+                </td>
+                <td class="py-3.5 px-5 text-[13px] text-[#0f172a]">
+                  <span class="text-[#64748b] num">14/11:</span> Hoàn tất nghiệm thu bàn giao chìa khoá
+                </td>
+                <td class="py-3.5 px-5 text-[13px] text-[#0f172a]">
+                  Nguyễn Tâm
+                </td>
+                <td class="py-3.5 px-5 text-right">
+                  <button class="h-[32px] px-3 bg-[#0f172a] hover:bg-slate-800 text-white text-[13px] font-medium rounded-[10px] transition-colors">
+                    Ghi lần gọi
+                  </button>
+                </td>
+              </tr>
+
+              <!-- Row 4 -->
+              <tr class="hover:bg-slate-50/70 transition-colors">
+                <td class="py-3.5 px-5">
+                  <div class="font-semibold text-[#0f172a]">Anh Dũng</div>
+                  <div class="text-[13px] text-[#64748b] num">0912 345 678</div>
+                </td>
+                <td class="py-3.5 px-5 num text-[#0f172a]">22/10/2026</td>
+                <td class="py-3.5 px-5">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-medium bg-blue-50 text-[#2563eb] border border-blue-200/60">
+                    30 ngày
+                  </span>
+                </td>
+                <td class="py-3.5 px-5 num text-[#0f172a]">
+                  22/11/2026
+                </td>
+                <td class="py-3.5 px-5 text-[13px] text-[#0f172a]">
+                  <span class="text-[#64748b] num">30/10:</span> Bản lề hoạt động trơn tru
+                </td>
+                <td class="py-3.5 px-5 text-[13px] text-[#0f172a]">
+                  Hoàng Tiến
+                </td>
+                <td class="py-3.5 px-5 text-right">
+                  <button class="h-[32px] px-3 bg-[#0f172a] hover:bg-slate-800 text-white text-[13px] font-medium rounded-[10px] transition-colors">
+                    Ghi lần gọi
+                  </button>
+                </td>
+              </tr>
+
+              <!-- Row 5 -->
+              <tr class="hover:bg-slate-50/70 transition-colors">
+                <td class="py-3.5 px-5">
+                  <div class="font-semibold text-[#0f172a]">Chị Lan</div>
+                  <div class="text-[13px] text-[#64748b] num">0919 888 123</div>
+                </td>
+                <td class="py-3.5 px-5 num text-[#0f172a]">24/05/2026</td>
+                <td class="py-3.5 px-5">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-medium bg-purple-50 text-indigo-600 border border-purple-200/60">
+                    6 tháng
+                  </span>
+                </td>
+                <td class="py-3.5 px-5 num text-[#0f172a]">
+                  24/11/2026
+                </td>
+                <td class="py-3.5 px-5 text-[13px] text-[#0f172a]">
+                  <span class="text-[#64748b] num">26/06:</span> Đã siết lại vít tay nắm cánh tủ trên
+                </td>
+                <td class="py-3.5 px-5 text-[13px] text-[#0f172a]">
+                  Lê Hùng
+                </td>
+                <td class="py-3.5 px-5 text-right">
+                  <button class="h-[32px] px-3 bg-[#0f172a] hover:bg-slate-800 text-white text-[13px] font-medium rounded-[10px] transition-colors">
+                    Ghi lần gọi
+                  </button>
+                </td>
+              </tr>
+
+              <!-- Row 6 -->
+              <tr class="hover:bg-slate-50/70 transition-colors">
+                <td class="py-3.5 px-5">
+                  <div class="font-semibold text-[#0f172a]">Chị Mai</div>
+                  <div class="text-[13px] text-[#64748b] num">0918 334 521</div>
+                </td>
+                <td class="py-3.5 px-5 num text-[#0f172a]">27/11/2025</td>
+                <td class="py-3.5 px-5">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-medium bg-emerald-50 text-[#10b981] border border-emerald-200/60">
+                    Bảo hành 12 tháng
+                  </span>
+                </td>
+                <td class="py-3.5 px-5 num text-[#0f172a]">
+                  27/11/2026
+                </td>
+                <td class="py-3.5 px-5 text-[13px] text-[#0f172a]">
+                  <span class="text-[#64748b] num">28/05:</span> Mặt đá bàn đảo Vicostone sáng bóng
+                </td>
+                <td class="py-3.5 px-5 text-[13px] text-[#0f172a]">
+                  Trần Mai
+                </td>
+                <td class="py-3.5 px-5 text-right">
+                  <button class="h-[32px] px-3 bg-[#0f172a] hover:bg-slate-800 text-white text-[13px] font-medium rounded-[10px] transition-colors">
+                    Ghi lần gọi
+                  </button>
+                </td>
+              </tr>
+
+              <!-- Row 7 -->
+              <tr class="hover:bg-slate-50/70 transition-colors">
+                <td class="py-3.5 px-5">
+                  <div class="font-semibold text-[#0f172a]">Anh Khánh</div>
+                  <div class="text-[13px] text-[#64748b] num">0939 123 789</div>
+                </td>
+                <td class="py-3.5 px-5 num text-[#0f172a]">30/05/2026</td>
+                <td class="py-3.5 px-5">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-medium bg-purple-50 text-indigo-600 border border-purple-200/60">
+                    6 tháng
+                  </span>
+                </td>
+                <td class="py-3.5 px-5 num text-[#0f172a]">
+                  30/11/2026
+                </td>
+                <td class="py-3.5 px-5 text-[13px] text-[#0f172a]">
+                  <span class="text-[#64748b] num">02/07:</span> Hài lòng chất lượng khung nhôm inox
+                </td>
+                <td class="py-3.5 px-5 text-[13px] text-[#0f172a]">
+                  Hoàng Tiến
+                </td>
+                <td class="py-3.5 px-5 text-right">
+                  <button class="h-[32px] px-3 bg-[#0f172a] hover:bg-slate-800 text-white text-[13px] font-medium rounded-[10px] transition-colors">
+                    Ghi lần gọi
+                  </button>
+                </td>
+              </tr>
+
+              <!-- Row 8 -->
+              <tr class="hover:bg-slate-50/70 transition-colors">
+                <td class="py-3.5 px-5">
+                  <div class="font-semibold text-[#0f172a]">Anh Đức</div>
+                  <div class="text-[13px] text-[#64748b] num">0977 441 209</div>
+                </td>
+                <td class="py-3.5 px-5 num text-[#0f172a]">05/12/2025</td>
+                <td class="py-3.5 px-5">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-medium bg-emerald-50 text-[#10b981] border border-emerald-200/60">
+                    Bảo hành 12 tháng
+                  </span>
+                </td>
+                <td class="py-3.5 px-5 num text-[#0f172a]">
+                  05/12/2026
+                </td>
+                <td class="py-3.5 px-5 text-[13px] text-[#0f172a]">
+                  <span class="text-[#64748b] num">10/06:</span> Kính cánh tủ áo chuẩn, không cong vênh
+                </td>
+                <td class="py-3.5 px-5 text-[13px] text-[#0f172a]">
+                  Nguyễn Tâm
+                </td>
+                <td class="py-3.5 px-5 text-right">
+                  <button class="h-[32px] px-3 bg-[#0f172a] hover:bg-slate-800 text-white text-[13px] font-medium rounded-[10px] transition-colors">
+                    Ghi lần gọi
+                  </button>
+                </td>
+              </tr>
+
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- MODAL (Hộp thoại nhỏ đang mở giữa trang, bo 20px, nền mờ nhẹ phía sau) -->
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-[2px]">
+      <div class="bg-[#ffffff] w-[460px] rounded-[20px] shadow-[0_20px_25px_-5px_rgba(15,23,42,0.15),0_8px_10px_-6px_rgba(15,23,42,0.1)] border border-[#e2e8f0] overflow-hidden">
+        
+        <!-- Modal Header -->
+        <div class="px-6 py-5 border-b border-[#f1f5f9] flex items-center justify-between">
+          <h2 class="text-[18px] font-semibold text-[#0f172a]">Ghi lần chăm sóc — Chị Hương</h2>
+          <button class="text-slate-400 hover:text-slate-600 p-1 rounded-[8px]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+          </button>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="p-6 space-y-4">
+          <!-- Kết quả (chọn: Hài lòng / Cần bảo hành / Không nghe máy) -->
+          <div>
+            <label class="block text-[11px] font-semibold text-[#64748b] uppercase tracking-wider mb-2">
+              Kết quả
+            </label>
+            <div class="grid grid-cols-3 gap-2">
+              <label class="flex items-center justify-center h-[40px] px-2 text-[13px] font-medium rounded-[10px] border border-[#2563eb] bg-blue-50/50 text-[#2563eb] cursor-pointer">
+                <input type="radio" name="ket_qua" value="hai_long" checked class="hidden">
+                Hài lòng
+              </label>
+              <label class="flex items-center justify-center h-[40px] px-2 text-[13px] font-medium rounded-[10px] border border-[#e2e8f0] hover:bg-slate-50 text-[#0f172a] cursor-pointer">
+                <input type="radio" name="ket_qua" value="can_bao_hanh" class="hidden">
+                Cần bảo hành
+              </label>
+              <label class="flex items-center justify-center h-[40px] px-2 text-[13px] font-medium rounded-[10px] border border-[#e2e8f0] hover:bg-slate-50 text-[#0f172a] cursor-pointer">
+                <input type="radio" name="ket_qua" value="khong_nghe_may" class="hidden">
+                Không nghe máy
+              </label>
+            </div>
+          </div>
+
+          <!-- Ghi chú (ô nhiều dòng) -->
+          <div>
+            <label class="block text-[11px] font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+              Ghi chú
+            </label>
+            <textarea 
+              rows="3" 
+              placeholder="Nhập nội dung trao đổi, phản hồi của khách hàng về sản phẩm..."
+              class="w-full p-3 text-[14px] bg-[#ffffff] border border-[#e2e8f0] rounded-[10px] text-[#0f172a] placeholder-[#64748b] focus:outline-none focus:border-[#2563eb] resize-none"
+            >Khách khen bản lề giảm chấn hoạt động êm, hài lòng về tiến độ thi công. Hẹn 30 ngày sau gọi lại kiểm tra mặt đá bếp.</textarea>
+          </div>
+
+          <!-- Hẹn lần sau (ô ngày dd/mm/yyyy) -->
+          <div>
+            <label class="block text-[11px] font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+              Hẹn lần sau
+            </label>
+            <div class="relative">
+              <input 
+                type="text" 
+                value="19/12/2026"
+                placeholder="dd/mm/yyyy" 
+                class="w-full h-[40px] pl-3 pr-10 text-[14px] num bg-[#ffffff] border border-[#e2e8f0] rounded-[10px] text-[#0f172a] focus:outline-none focus:border-[#2563eb]"
+              >
+              <div class="absolute right-3 top-2.5 text-[#64748b] pointer-events-none">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="px-6 py-4 bg-slate-50/50 border-t border-[#f1f5f9] flex items-center justify-end gap-3">
+          <button class="h-[40px] px-4 text-[14px] font-medium text-[#0f172a] bg-[#ffffff] border border-[#e2e8f0] hover:bg-slate-50 rounded-[10px] transition-colors">
+            Huỷ
+          </button>
+          <button class="h-[40px] px-5 text-[14px] font-medium text-white bg-[#0f172a] hover:bg-slate-800 rounded-[10px] transition-colors shadow-sm">
+            Lưu lần gọi
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+</body>
+</html>

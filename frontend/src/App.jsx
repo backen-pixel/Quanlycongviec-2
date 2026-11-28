@@ -20,6 +20,22 @@ import NghiPhep from './pages/NghiPhep';
 import BangLuong from './pages/BangLuong';
 import LichLamViec from './pages/LichLamViec';
 import ModulePage from './pages/ModulePage';
+import ModuleTongQuan from './pages/ModuleTongQuan';
+import ModuleBaoCao from './pages/ModuleBaoCao';
+import ModuleCaiDat from './pages/ModuleCaiDat';
+import ModuleKpi from './pages/ModuleKpi';
+import HangHoa from './pages/HangHoa';
+import ChungTuDs from './pages/ChungTuDs';
+import ChungTuChiTiet from './pages/ChungTuChiTiet';
+import KhachHang, { ChiTietKhach } from './pages/KhachHang';
+import ModuleTheoDoi from './pages/ModuleTheoDoi';
+import QuanLyPhatSinh from './pages/QuanLyPhatSinh';
+import DuAnTongQuan from './pages/DuAnTongQuan';
+import LichHen from './pages/LichHen';
+import LichLapTuan from './pages/LichLapTuan';
+import MuaHang from './pages/MuaHang';
+import Kho from './pages/Kho';
+import KeHoachTuan from './pages/KeHoachTuan';
 import MangXaHoi from './pages/MangXaHoi';
 import ThietKeLuong from './pages/ThietKeLuong';
 import KetNoiClaude, { ChoPhepKetNoi } from './pages/KetNoiClaude';
@@ -77,6 +93,31 @@ export default function App() {
             <Route path="/calendar" element={<LichLamViec />} />
             <Route path="/workflows" element={<QuyTrinh />} />
             <Route path="/modules/marketing/social" element={<MangXaHoi />} />
+            <Route path="/modules/:ma/dashboard" element={<ModuleTongQuan />} />
+            <Route path="/modules/:ma/reports" element={<ModuleBaoCao />} />
+            <Route path="/modules/:ma/settings" element={<ModuleCaiDat />} />
+            <Route path="/modules/:ma/kpi" element={<ModuleKpi />} />
+            <Route path="/modules/crm/products" element={<HangHoa />} />
+            <Route path="/modules/crm/quotes" element={<ChungTuDs loai="bao_gia" />} />
+            <Route path="/modules/crm/orders" element={<ChungTuDs loai="don_hang" />} />
+            <Route path="/modules/crm/invoices" element={<ChungTuDs loai="hoa_don" />} />
+            <Route path="/modules/crm/debts" element={<ChungTuDs loai="cong_no" />} />
+            <Route path="/modules/crm/docs/:id" element={<ChungTuChiTiet />} />
+            <Route path="/modules/:ma/customers" element={<KhachHang />} />
+            <Route path="/modules/:ma/customers/:id" element={<ChiTietKhach />} />
+            <Route path="/modules/:ma/watch" element={<ModuleTheoDoi />} />
+            {/* 265: Quản lý phát sinh về phân hệ Dự án (mọi module trong chuỗi); đường CRM cũ chuyển sang, đường theo module giữ cho link cũ */}
+            <Route path="/du-an" element={<DuAnTongQuan />} />
+            <Route path="/du-an/phat-sinh" element={<QuanLyPhatSinh che="du_an" />} />
+            <Route path="/modules/crm/phat-sinh" element={<Navigate to="/du-an/phat-sinh" replace />} />
+            <Route path="/modules/:ma/phat-sinh" element={<QuanLyPhatSinh />} />
+            <Route path="/modules/:ma/giao-viec" element={<QuanLyPhatSinh che="viec" />} />
+            <Route path="/modules/crm/lich-hen" element={<LichHen />} />
+            <Route path="/modules/ldvc/lich-lap" element={<LichLapTuan />} />
+            <Route path="/mua-hang" element={<MuaHang />} />
+            <Route path="/kho" element={<Kho />} />
+            <Route path="/modules/ke_hoach/tuan" element={<KeHoachTuan />} />
+            <Route path="/modules/crm/my-tasks" element={<Navigate to="/modules/crm/giao-viec?cua_toi=1" replace />} />
             <Route path="/modules/:ma" element={<ModulePage />} />
             <Route path="/workflows/:id" element={<ThietKeLuong />} />
             <Route path="/integrations/claude" element={<KetNoiClaude />} />

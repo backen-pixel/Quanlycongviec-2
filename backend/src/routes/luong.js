@@ -20,17 +20,21 @@ router.get('/module', async (req, res) => {
   const hst = Uuid.safeParse(req.query.he_sinh_thai_id);
   if (!hst.success) return res.status(400).json({ loi: 'Thiếu hệ sinh thái' });
   const { data, error } = await req.db.from('module')
-    .select('id, ma, ten, mo_ta, mau, co_san, dang_hoat_dong, thu_tu, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong), cong_ty_module(cong_ty_id)')
-    .eq('he_sinh_thai_id', hst.data).order('thu_tu').order('ten');
+    .select(`id, ma, ten, mo_ta, mau, co_san, dang_hoat_dong, thu_tu, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong, nhom, chuyen_sang, ma_chuan,
+      pipeline:module_pipeline!inner(cong_ty_id)), cong_ty_module(cong_ty_id)`)
+    .eq('he_sinh_thai_id', hst.data).is('buoc.pipeline.cong_ty_id', null).order('thu_tu').order('ten');
   if (error) return traLoi(res, error);
+  // 110: giai đoạn của pipeline MẶC ĐỊNH (canvas nối cổng theo bước này; pipeline khu vực khớp theo ma_chuan)
   res.json(data.map(({ cong_ty_module: ct, ...m }) => ({ ...m, cong_ty_ids: ct.map((x) => x.cong_ty_id),
-    buoc: m.buoc.filter((b) => b.dang_hoat_dong).sort((a, b) => a.thu_tu - b.thu_tu) })));
+    buoc: m.buoc.filter((b) => b.dang_hoat_dong).sort((a, b) => a.thu_tu - b.thu_tu).map(({ pipeline: _, ...b }) => b) })));
 });
 
 const Module = z.object({
   he_sinh_thai_id: Uuid, ten: Ten, mo_ta: z.string().trim().max(300).optional().nullable(), mau: Mau.optional(),
   dang_hoat_dong: z.boolean().optional(),
-  buoc: z.array(z.object({ id: Uuid.optional(), ten: Ten, loai: z.enum(['bat_dau', 'thuong', 'thang', 'huy']) })).min(1).max(30),
+  // nhom / chuyen_sang (056): CRM chia pipeline Lead / Deal / Khách; thiếu khoá thì DB giữ giá trị đang lưu
+  buoc: z.array(z.object({ id: Uuid.optional(), ten: Ten, loai: z.enum(['bat_dau', 'thuong', 'thang', 'huy']),
+    nhom: z.enum(['lead', 'deal', 'khach']).nullable().optional(), chuyen_sang: z.enum(['deal', 'khach']).nullable().optional() })).min(1).max(30),
 });
 async function luuModule(req, res, id) {
   const p = Module.safeParse(req.body);

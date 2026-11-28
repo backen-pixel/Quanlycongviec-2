@@ -1,11 +1,91 @@
 import { useEffect, useState } from 'react';
-import { Building2, Globe2, Loader2, Lock, Save, Sparkles } from 'lucide-react';
+import { Building2, FileText, Globe2, ImagePlus, Loader2, Lock, Save, Sparkles, Trash2 } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useCay } from '../lib/useCay';
 import { BaoLoi, DauTrang } from '../components/HuyHieu';
 
 const so = (n) => Number(n || 0).toLocaleString('vi-VN');
+
+// 251: ảnh logo → thu về ≤ 480px cạnh dài, PNG (giữ nền trong) nếu ≤ 300KB, không thì JPEG — lưu nhúng trong cong_ty.mau_in
+function docLogo(file) {
+  return new Promise((ok, loi) => {
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { loi(new Error('Chọn ảnh PNG / JPG / WebP')); return; }
+    const anh = new Image();
+    anh.onload = () => {
+      const tl = Math.min(1, 480 / Math.max(anh.width, anh.height));
+      const c = document.createElement('canvas'); c.width = Math.round(anh.width * tl); c.height = Math.round(anh.height * tl);
+      c.getContext('2d').drawImage(anh, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(anh.src);
+      let url = c.toDataURL('image/png');
+      if (url.length > 300_000) url = c.toDataURL('image/jpeg', 0.85);
+      if (url.length > 400_000) loi(new Error('Logo quá lớn sau khi thu nhỏ — chọn ảnh đơn giản hơn')); else ok(url);
+    };
+    anh.onerror = () => loi(new Error('Không đọc được ảnh'));
+    anh.src = URL.createObjectURL(file);
+  });
+}
+const O_MAU_IN = [
+  ['hotline', 'Hotline', 100], ['website', 'Website', 200],
+  ['tieu_de_bao_gia', 'Tiêu đề báo giá', 120, 'BÁO GIÁ'], ['tieu_de_don_hang', 'Tiêu đề đơn hàng', 120, 'ĐƠN HÀNG'],
+  ['tieu_de_hoa_don', 'Tiêu đề hoá đơn', 120, 'HOÁ ĐƠN BÁN HÀNG'],
+  ['ky_trai', 'Nhãn ô ký trái', 60, 'Khách hàng'], ['ky_phai', 'Nhãn ô ký phải', 60, 'Người lập'],
+];
+const VUNG_MAU_IN = [
+  ['loi_chao', 'Lời chào (đầu báo giá)', 1000, 'Công ty xin trân trọng gửi Quý khách báo giá như sau:'],
+  ['ngan_hang', 'Tài khoản ngân hàng', 500, 'STK 0123456789 — Vietcombank CN …, chủ TK: Công ty …'],
+  ['bao_hanh', 'Bảo hành', 1000, 'Bảo hành 24 tháng phần cánh, thùng; 12 tháng phụ kiện…'],
+];
+
+/** Mẫu in báo giá / đơn / hoá đơn của công ty (như QLCV1 Cài đặt PDF): logo, hotline, website, STK, lời chào, bảo hành, tiêu đề, nhãn ký. */
+function TheMauIn({ ct, sua }) {
+  const [f, setF] = useState(null);
+  const [loi, setLoi] = useState('');
+  const [tb, setTb] = useState('');
+  const [dang, setDang] = useState(false);
+  useEffect(() => { setF(null); api.get(`/to-chuc/cong-ty/${ct.id}/mau-in`).then((r) => setF(r.data || {})).catch((e) => { setF({}); setLoi(loiCua(e)); }); }, [ct.id]);
+  if (!f) return <div className="the h-40 animate-pulse" />;
+  const dat = (k, v) => { setF((x) => ({ ...x, [k]: v })); setTb(''); };
+  async function chonLogo(e) {
+    const file = e.target.files?.[0]; e.target.value = '';
+    if (!file) return;
+    setLoi('');
+    try { dat('logo', await docLogo(file)); } catch (er) { setLoi(er.message); }
+  }
+  async function luu(e) {
+    e.preventDefault(); setDang(true); setLoi(''); setTb('');
+    try { await api.patch(`/to-chuc/cong-ty/${ct.id}`, { mau_in: f }); setTb('Đã lưu mẫu in — mở lại tờ báo giá / hoá đơn để thấy.'); } catch (er) { setLoi(loiCua(er)); }
+    setDang(false);
+  }
+  return (
+    <form onSubmit={luu} className="the p-6">
+      <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold"><FileText className="size-5 text-accent-600" aria-hidden />Mẫu in báo giá / hoá đơn</h2>
+      <p className="mb-4 text-[13px] text-slate-500">Hiện trên tờ in báo giá, đơn hàng, hoá đơn của công ty này. Bỏ trống ô nào thì tờ in không có mục đó.</p>
+      <fieldset disabled={!sua || dang} className="space-y-4">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex size-24 items-center justify-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-slate-50">
+            {f.logo ? <img src={f.logo} alt="Logo công ty" className="max-h-full max-w-full object-contain" /> : <ImagePlus className="size-7 text-slate-300" aria-hidden />}</div>
+          <div className="space-y-2">
+            <label className="nut nut-phu cursor-pointer"><ImagePlus className="size-4" aria-hidden />{f.logo ? 'Đổi logo' : 'Tải logo'}
+              <input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={chonLogo} /></label>
+            {f.logo && <button type="button" onClick={() => dat('logo', null)} className="nut nut-phu ml-2 text-rose-700"><Trash2 className="size-4" aria-hidden />Bỏ logo</button>}
+            <p className="text-[12px] text-slate-500">PNG / JPG / WebP, tự thu nhỏ còn ≤ 480px.</p>
+          </div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {O_MAU_IN.map(([k, nhan, max, goiY]) => (
+            <label key={k} className="block"><span className="nhan-truong">{nhan}</span>
+              <input value={f[k] || ''} onChange={(e) => dat(k, e.target.value)} maxLength={max} placeholder={goiY} className="o-nhap disabled:bg-slate-50" /></label>))}
+        </div>
+        {VUNG_MAU_IN.map(([k, nhan, max, goiY]) => (
+          <label key={k} className="block"><span className="nhan-truong">{nhan}</span>
+            <textarea value={f[k] || ''} onChange={(e) => dat(k, e.target.value)} maxLength={max} rows={2} placeholder={goiY} className="o-nhap !h-auto py-2 disabled:bg-slate-50" /></label>))}
+      </fieldset>
+      <div className="mt-4 space-y-3"><BaoLoi>{loi}</BaoLoi>{tb && <p role="status" className="rounded border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-2 text-[13px] text-[#065f46]">{tb}</p>}</div>
+      {sua && <div className="mt-5 flex justify-end"><button disabled={dang} className="nut nut-chinh">{dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Save className="size-4" aria-hidden />}Lưu mẫu in</button></div>}
+    </form>
+  );
+}
 
 /** Trợ lý AI của công ty: bật / tắt, hạn mức token tháng, đã dùng (sổ ai_su_dung). */
 function TheAI({ ct, sua, taiLai }) {
@@ -91,6 +171,7 @@ export default function CauHinhCongTy() {
           <div className="mt-4 space-y-3"><BaoLoi>{loi}</BaoLoi>{tb && <p role="status" className="rounded border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-2 text-[13px] text-[#065f46]">{tb}</p>}</div>
           {sua && <div className="mt-5 flex justify-end"><button disabled={dangGui} className="nut nut-chinh">{dangGui ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Save className="size-4" aria-hidden />}Lưu cấu hình</button></div>}
         </form>
+        <TheMauIn ct={ct} sua={sua} />
         <div className="space-y-6">
         <TheAI ct={ct} sua={sua} taiLai={taiLai} />
         <aside className="the h-fit p-6">
