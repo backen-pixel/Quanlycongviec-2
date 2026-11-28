@@ -5,8 +5,8 @@ begin;
 do $$ declare v text; begin
   v := (select string_agg(p.proname, ',' order by p.proname) from pg_proc p
         where p.pronamespace = 'public'::regnamespace and p.prosrc like '%set_config(''app.cho_sua_nhat_ky'', ''1''%');
-  assert v = 'an_danh_hoa,an_danh_khach,chuyen_nhat_ky_ban_ghi_cu,chuyen_nhat_ky_ca_nhan_cu',
-    'đúng 4 hàm mở cờ sửa nhật ký (gop_doi_tac KHÔNG mở cờ: 359 cho phép đổi cột trỏ), đang có: ' || coalesce(v, '(không)');
+  assert v = 'an_danh_hoa,an_danh_khach,chuyen_nhat_ky_ban_ghi_cu,chuyen_nhat_ky_ca_nhan_cu,gop_doi_tac',
+    'đúng 5 hàm mở cờ sửa nhật ký, đang có: ' || coalesce(v, '(không)');
 end $$;
 
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
@@ -50,5 +50,34 @@ do $$ declare a public.tu_dong_nhat_ky; b public.tu_dong_nhat_ky; begin
        = (a.id, a.he_sinh_thai_id, a.cong_ty_id, a.ket_noi_id, a.viec, a.ket_qua, a.chi_tiet, a.luc), 'nội dung / thời điểm / kết quả không đổi';
   assert (select count(*) from public.nhat_ky where bang = 'doi_tac' and hanh_dong = 'GOP' and ban_ghi_id = '50000000-0000-0000-0000-000000369b01') = 1, 'đúng MỘT dòng nhật ký GOP mới';
   assert coalesce(current_setting('app.cho_sua_nhat_ky', true), '') = '', 'cờ đã tắt sau khi gộp';
+end $$;
+
+-- ═════ TEST ÂM: ngoài hàm gộp, 359 vẫn chặn đổi cột trỏ của tu_dong_nhat_ky (không nới) ═════
+insert into public.cong_ty (id, he_sinh_thai_id, ma, ten) values ('10000000-0000-0000-0000-000000369b09', '30000000-0000-0000-0000-000000369b01', 'B369b', 'B369b');
+insert into public.doi_tac (id, he_sinh_thai_id, cong_ty_id, ten, sdt) values ('50000000-0000-0000-0000-000000369b09', '30000000-0000-0000-0000-000000369b01', '10000000-0000-0000-0000-000000369b09', 'Khách công ty B', '0903369999');
+create function pg_temp.chan_nk(p_sql text) returns text language plpgsql as $$
+begin execute p_sql; return null; exception when others then return sqlstate; end $$;
+do $$ declare r text; begin
+  -- chủ CSDL (không có cờ)
+  r := pg_temp.chan_nk('update public.tu_dong_nhat_ky set doi_tac_id = null');
+  assert r = '42501', 'ÂM: đặt doi_tac_id về NULL (che tên khách) phải bị chặn, được: ' || coalesce(r, '(không lỗi)');
+  r := pg_temp.chan_nk('update public.tu_dong_nhat_ky set hoi_thoai_id = null');
+  assert r = '42501', 'ÂM: đặt hoi_thoai_id về NULL phải bị chặn, được: ' || coalesce(r, '(không lỗi)');
+  r := pg_temp.chan_nk('update public.tu_dong_nhat_ky set doi_tac_id = ''50000000-0000-0000-0000-000000369b09''');
+  assert r = '42501', 'ÂM: chuyển nhật ký sang khách của công ty khác phải bị chặn, được: ' || coalesce(r, '(không lỗi)');
+  -- service_role
+  set local role service_role;
+  r := pg_temp.chan_nk('update public.tu_dong_nhat_ky set doi_tac_id = null');
+  assert r = '42501', 'ÂM (service_role): đặt doi_tac_id về NULL phải bị chặn, được: ' || coalesce(r, '(không lỗi)');
+  r := pg_temp.chan_nk('update public.tu_dong_nhat_ky set doi_tac_id = ''50000000-0000-0000-0000-000000369b09''');
+  assert r = '42501', 'ÂM (service_role): chuyển sang khách công ty khác phải bị chặn, được: ' || coalesce(r, '(không lỗi)');
+  reset role;
+  -- xoá khách chỉ còn nhật ký trỏ tới (không ràng buộc khác): khoá ngoại SET NULL cũng là UPDATE cột trỏ → bị chặn như trước
+  insert into public.doi_tac (id, he_sinh_thai_id, cong_ty_id, ten, sdt) values ('50000000-0000-0000-0000-000000369b08', '30000000-0000-0000-0000-000000369b01', '10000000-0000-0000-0000-000000369b01', 'Khách chỉ có nhật ký', '0903369888');
+  insert into public.tu_dong_nhat_ky (he_sinh_thai_id, cong_ty_id, ket_noi_id, hoi_thoai_id, doi_tac_id, viec, ket_qua, chi_tiet)
+  values ('30000000-0000-0000-0000-000000369b01', '10000000-0000-0000-0000-000000369b01', '70000000-0000-0000-0000-000000369b01', null, '50000000-0000-0000-0000-000000369b08', 'chuyen_lead', 'xong', null);
+  r := pg_temp.chan_nk('delete from public.doi_tac where id = ''50000000-0000-0000-0000-000000369b08''');
+  assert r = '42501', 'ÂM: xoá khách còn nhật ký phải bị chặn (SET NULL lặng lẽ cắt liên kết), được: ' || coalesce(r, '(không lỗi)');
+  assert (select count(*) from public.tu_dong_nhat_ky where doi_tac_id = '50000000-0000-0000-0000-000000369b08') = 1 and (select count(*) from public.tu_dong_nhat_ky where doi_tac_id = '50000000-0000-0000-0000-000000369b01') = 1, 'nhật ký không bị đổi sau các thử trên';
 end $$;
 rollback;

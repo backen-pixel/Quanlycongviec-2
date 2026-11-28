@@ -126,10 +126,14 @@ let dat = 0; const hong = []; const xfail = [];
 for (const f of tests) {
   const nguon = co('--fresh') ? await dungDb() : chung;
   const loi = await chayTest(nguon.db, f);
-  // Test đánh dấu expected-failure: dòng đầu "-- XFAIL: <lý do>" — lỗi là ĐÚNG KỲ VỌNG (chờ chủ hàm sửa), không tính đỏ; hết lỗi (XPASS) thì báo đỏ để bỏ dấu.
-  const xf = fs.readFileSync(path.join(goc, 'database', 'tests', f), 'utf8').split(/\r?\n/, 1)[0].match(/^-- XFAIL:(.*)$/);
-  if (xf) {
-    if (loi) { xfail.push(f); console.log(`  xfail ${f}  (chờ:${xf[1].trim()})\n        ${loi}`); }
+  // Test expected-failure: dòng đầu "-- XFAIL[<mẫu regex của thông điệp lỗi>]: <lý do>" — CHỈ lỗi khớp mẫu mới là đúng kỳ vọng (chờ chủ hàm sửa), không tính đỏ;
+  // lỗi KHÁC (vd hàm thiếu do migration hỏng) vẫn đỏ; hết lỗi (XPASS) cũng đỏ để bỏ dấu.
+  const dong1 = fs.readFileSync(path.join(goc, 'database', 'tests', f), 'utf8').split(/\r?\n/, 1)[0];
+  const xf = dong1.match(/^-- XFAIL\[(.+)\]:(.*)$/);
+  if (dong1.startsWith('-- XFAIL') && !xf) { hong.push(f); console.log(`  FAIL  ${f}\n        XFAIL phải ghi mẫu lỗi: -- XFAIL[mẫu]: lý do`); }
+  else if (xf) {
+    if (loi && new RegExp(xf[1]).test(loi)) { xfail.push(f); console.log(`  xfail ${f}  (chờ:${xf[2].trim()})\n        ${loi}`); }
+    else if (loi) { hong.push(f); console.log(`  FAIL  ${f}\n        XFAIL nhận sai lỗi (mong đợi /${xf[1]}/): ${loi}`); }
     else { hong.push(f); console.log(`  FAIL  ${f}\n        XPASS: test expected-failure đã đạt — bỏ dấu XFAIL`); }
   } else
   if (loi) { hong.push(f); console.log(`  FAIL  ${f}\n        ${loi}`); } else { dat++; console.log(`  pass  ${f}`); }

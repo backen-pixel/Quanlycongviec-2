@@ -1,5 +1,9 @@
--- Kiểm 369 (Codex lượt 2): đổi giữa hai cột kết thúc KHÁC kết quả (thắng → huỷ) khi cả hai cột nối CÙNG nút duyệt: yêu cầu cũ bị huỷ + nhả khoá (nut_id~huy~),
--- yêu cầu mới của cột huỷ KHÔNG bị ON CONFLICT nuốt → đúng 1 yêu cầu hợp lệ, duyệt được. Mô phỏng hai giao dịch: lùi thời điểm yêu cầu cũ / kết thúc trước lần chuyển thứ hai. ROLLBACK.
+-- Kiểm trigger huy_yeu_cau_khi_ket_thuc (357) — yêu cầu duyệt khi thẻ đổi trạng thái kết thúc; cả hai cột kết thúc nối CÙNG nút duyệt "duyet". ROLLBACK.
+--   1. thắng → huỷ ở giao dịch khác (ket_thuc_luc đổi): yêu cầu cũ bị huỷ + nhả khoá, đúng 1 yêu cầu mới hợp lệ, duyệt được.
+--   2. thắng → huỷ TRONG CÙNG giao dịch (ket_thuc_luc không đổi, chỉ đổi loại kết quả): vẫn huỷ + nhả khoá.
+--   3. yêu cầu do HỆ THỐNG từ chối (duyet_luong LUONG-5) cũng được nhả khoá khi mở lại → quay về bước duyệt sinh yêu cầu mới (ON CONFLICT không nuốt).
+--   4. id nút do người dùng đặt có chứa "~huy~" KHÔNG bị coi là đã nhả khoá (xét theo cột da_huy_khoa, không theo nội dung nut_id).
+-- Dựng dữ liệu "giao dịch trước" bằng session_replication_role = replica để KHÔNG kích trigger ở bước dựng; assert yêu cầu còn 'cho' ngay trước thao tác cần kiểm.
 begin;
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true),
@@ -22,7 +26,6 @@ insert into t select 'b' || b.thu_tu, b.id from public.module_buoc b join public
   where m.he_sinh_thai_id = '30000000-0000-0000-0000-000000369e01' and m.ma = 'crm';
 create function pg_temp.v(k text) returns uuid language sql as $$ select v from t where t.k = $1 $$;
 grant execute on function pg_temp.v(text) to authenticated;
--- b8 (Khách mới, thắng) và b7 (Thua / huỷ, huỷ) cùng nối nút "duyet"
 insert into public.luong (id, he_sinh_thai_id, ten, ban_nhap) values ('60000000-0000-0000-0000-000000369e01', '30000000-0000-0000-0000-000000369e01', 'Đơn 369e',
   jsonb_build_object(
     'nut', jsonb_build_array(
@@ -37,27 +40,85 @@ select pg_temp.la('00000000-0000-0000-0000-000000369e01');
 select public.phat_hanh_luong('60000000-0000-0000-0000-000000369e01');
 reset role;
 
+-- ── 1. thắng → huỷ, hai giao dịch ──
 select pg_temp.la('00000000-0000-0000-0000-000000369e02');
 do $$ declare v uuid; begin
   v := public.tao_ban_ghi('10000000-0000-0000-0000-000000369e01', pg_temp.v('m_crm'), '{"tieu_de": "Thẻ thắng rồi huỷ"}');
-  insert into t values ('the', v);
-  perform public.chuyen_buoc(v, pg_temp.v('b6'));   -- chốt → tự sang Khách mới (b8): sinh yêu cầu duyệt D
-  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'cho') = 1, 'thắng: 1 yêu cầu D đang chờ';
+  insert into t values ('the1', v);
+  perform public.chuyen_buoc(v, pg_temp.v('b6'));   -- chốt → tự sang Khách mới (b8): sinh yêu cầu D
+  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'cho') = 1, '1: thắng có 1 yêu cầu D đang chờ';
 end $$;
 reset role;
--- giao dịch khác: lùi yêu cầu D và thời điểm kết thúc
-update public.luong_cho_duyet set tao_luc = tao_luc - interval '2 hours' where ban_ghi_id = pg_temp.v('the');
-update public.ban_ghi set ket_thuc_luc = ket_thuc_luc - interval '1 hour' where id = pg_temp.v('the');
-
+set local session_replication_role = replica;   -- "giao dịch trước": lùi thời điểm KHÔNG kích trigger
+update public.luong_cho_duyet set tao_luc = tao_luc - interval '2 hours' where ban_ghi_id = pg_temp.v('the1');
+update public.ban_ghi set ket_thuc_luc = ket_thuc_luc - interval '1 hour' where id = pg_temp.v('the1');
+set local session_replication_role = origin;
+do $$ begin
+  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = pg_temp.v('the1') and trang_thai = 'cho' and not da_huy_khoa) = 1, '1: NGAY TRƯỚC khi chuyển, yêu cầu D vẫn đang chờ (bước dựng không kích trigger)';
+end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000369e02');
-do $$ declare v uuid := pg_temp.v('the'); yc uuid; begin
-  perform public.chuyen_buoc(v, pg_temp.v('b7'), 'khách từ chối');   -- thắng → huỷ, cột huỷ cũng nối D
-  assert (select loai from public.module_buoc where id = (select buoc_id from public.ban_ghi where id = v)) = 'huy', 'đã sang cột huỷ';
-  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'cho') = 1, 'đúng 1 yêu cầu D hợp lệ (của cột huỷ), không bị khoá duy nhất nuốt';
-  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'tu_choi' and nut_id like '%~huy~%') = 1, 'yêu cầu cũ của cột thắng bị huỷ + nhả khoá';
+do $$ declare v uuid := pg_temp.v('the1'); yc uuid; begin
+  perform public.chuyen_buoc(v, pg_temp.v('b7'), 'khách từ chối');
+  assert (select loai from public.module_buoc where id = (select buoc_id from public.ban_ghi where id = v)) = 'huy', '1: đã sang cột huỷ';
+  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'cho') = 1, '1: đúng 1 yêu cầu D hợp lệ (của cột huỷ)';
+  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'tu_choi' and da_huy_khoa and nut_id like '%~huy~%') = 1, '1: yêu cầu cũ của cột thắng bị huỷ + nhả khoá';
   select id into yc from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'cho';
   perform public.duyet_luong(yc, true);
-  assert (select trang_thai from public.luong_cho_duyet where id = yc) = 'dong_y', 'duyệt được yêu cầu của cột huỷ';
+  assert (select trang_thai from public.luong_cho_duyet where id = yc) = 'dong_y', '1: duyệt được yêu cầu của cột huỷ';
+end $$;
+
+-- ── 2. thắng → huỷ trong CÙNG giao dịch (ket_thuc_luc giữ nguyên, chỉ đổi loại kết quả) ──
+do $$ declare v uuid; k1 timestamptz; k2 timestamptz; begin
+  v := public.tao_ban_ghi('10000000-0000-0000-0000-000000369e01', pg_temp.v('m_crm'), '{"tieu_de": "Thắng huỷ cùng giao dịch"}');
+  insert into t values ('the2', v);
+  perform public.chuyen_buoc(v, pg_temp.v('b6'));
+  select ket_thuc_luc into k1 from public.ban_ghi where id = v;
+  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'cho') = 1, '2: thắng có 1 yêu cầu D';
+  perform public.chuyen_buoc(v, pg_temp.v('b7'), 'khách từ chối');
+  select ket_thuc_luc into k2 from public.ban_ghi where id = v;
+  assert k1 = k2, '2: ket_thuc_luc không đổi trong cùng giao dịch (điều kiện của ca này)';
+  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'cho') = 1, '2: đúng 1 yêu cầu D hợp lệ sau thắng → huỷ cùng giao dịch';
+  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and da_huy_khoa) = 1, '2: yêu cầu của cột thắng đã nhả khoá';
+end $$;
+reset role;
+
+-- ── 3. yêu cầu do HỆ THỐNG từ chối (duyet_luong LUONG-5) được nhả khoá khi mở lại ──
+select pg_temp.la('00000000-0000-0000-0000-000000369e02');
+do $$ declare v uuid; begin
+  v := public.tao_ban_ghi('10000000-0000-0000-0000-000000369e01', pg_temp.v('m_crm'), '{"tieu_de": "Hệ thống từ chối"}');
+  insert into t values ('the3', v);
+  perform public.chuyen_buoc(v, pg_temp.v('b6'));
+end $$;
+reset role;
+set local session_replication_role = replica;
+update public.luong_cho_duyet set tao_luc = tao_luc - interval '2 hours' where ban_ghi_id = pg_temp.v('the3');
+update public.ban_ghi set ket_thuc_luc = ket_thuc_luc - interval '1 hour' where id = pg_temp.v('the3');
+set local session_replication_role = origin;
+select pg_temp.la('00000000-0000-0000-0000-000000369e02');
+do $$ declare v uuid := pg_temp.v('the3'); begin
+  perform public.duyet_luong((select id from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'cho'), true);   -- yêu cầu cũ hơn lúc kết thúc → hệ thống từ chối
+  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'tu_choi' and nguoi_duyet is null and not da_huy_khoa) = 1, '3: yêu cầu bị hệ thống từ chối, khoá còn giữ';
+  perform public.chuyen_buoc(v, pg_temp.v('b2'));   -- mở lại (quản trị có quyền chốt) → trigger nhả khoá dòng hệ thống từ chối
+  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and da_huy_khoa) = 1, '3: dòng hệ thống từ chối đã nhả khoá khi mở lại';
+  perform public.chuyen_buoc(v, pg_temp.v('b6'));   -- quay lại cột chốt → b8 nối nút D
+  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'cho') = 1, '3: quay về bước duyệt sinh yêu cầu MỚI (không bị ON CONFLICT nuốt)';
+end $$;
+reset role;
+
+-- ── 4. id nút của người dùng chứa "~huy~" không bị bỏ sót ──
+select pg_temp.la('00000000-0000-0000-0000-000000369e02');
+do $$ declare v uuid; begin
+  v := public.tao_ban_ghi('10000000-0000-0000-0000-000000369e01', pg_temp.v('m_crm'), '{"tieu_de": "Nút có ~huy~"}');
+  insert into t values ('the4', v);
+end $$;
+reset role;
+insert into public.luong_cho_duyet (he_sinh_thai_id, cong_ty_id, ban_ghi_id, luong_phien_ban_id, nut_id, vai_tro)
+select '30000000-0000-0000-0000-000000369e01', '10000000-0000-0000-0000-000000369e01', pg_temp.v('the4'), (select id from public.luong_phien_ban limit 1), 'nut~huy~cua-nguoi-dung', 'quan_tri';
+select pg_temp.la('00000000-0000-0000-0000-000000369e02');
+do $$ declare v uuid := pg_temp.v('the4'); begin
+  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'cho' and not da_huy_khoa and nut_id = 'nut~huy~cua-nguoi-dung') = 1, '4: yêu cầu có id nút chứa ~huy~ đang chờ';
+  perform public.chuyen_buoc(v, pg_temp.v('b6'));
+  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and nut_id like 'nut~huy~cua-nguoi-dung%' and trang_thai = 'tu_choi' and da_huy_khoa) = 1, '4: yêu cầu bị huỷ dù id nút chứa ~huy~';
 end $$;
 reset role;
 rollback;

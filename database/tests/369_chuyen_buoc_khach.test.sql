@@ -1,6 +1,5 @@
--- XFAIL: chờ pkmax-bit (269) — chuyen_buoc đòi quyền chốt cả khi chuyển cột trong pipeline Khách (thắng→thắng); hết lỗi thì XPASS báo đỏ để bỏ dấu
--- Kiểm 369 (HQ-08): khoá 048 trong chuyen_buoc không chặn nhầm việc chuyển cột trong pipeline Khách (toàn cột thắng, 056) của người KHÔNG có quyền chốt,
--- nhưng vẫn chặn: mở lại thẻ đã kết thúc, đổi kết quả (thắng→huỷ), và đưa thẻ đang mở vào cột thắng. ROLLBACK.
+-- XFAIL[cần quyền "Chốt / thắng" để mở lại hoặc đổi kết quả]: chờ pkmax-bit (269) — chuyen_buoc đòi quyền chốt cả khi chuyển cột trong pipeline Khách (thắng→thắng); chỉ nhận ĐÚNG lỗi này, lỗi khác vẫn đỏ; hết lỗi thì XPASS báo đỏ để bỏ dấu
+-- Kiểm 369 (HQ-08, phần Khách): người không có quyền chốt chuyển cột trong pipeline Khách (toàn cột thắng, 056) thắng → thắng. ROLLBACK.
 begin;
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true),
@@ -53,14 +52,7 @@ do $$ declare v1 uuid := pg_temp.v('the1'); v2 uuid := pg_temp.v('the2'); r text
   assert (select ket_thuc_luc from public.ban_ghi where id = v1) = (select ket_thuc_luc from kt), 'giữ nguyên thời điểm kết thúc';
   perform public.chuyen_buoc(v1, pg_temp.v('b8'));
   assert (select buoc_id from public.ban_ghi where id = v1) = pg_temp.v('b8'), 'và chuyển ngược trong Khách';
-  -- vẫn chặn: mở lại thẻ đã kết thúc, đổi thắng → huỷ (cần quyền huỷ), đưa thẻ đang mở vào cột thắng
-  r := pg_temp.chan(format('select public.chuyen_buoc(%L, %L)', v1, pg_temp.v('b2')));
-  assert r like '42501:%', 'mở lại thẻ đã kết thúc phải bị chặn: ' || coalesce(r, '(không lỗi)');
-  r := pg_temp.chan(format('select public.chuyen_buoc(%L, %L, %L)', v1, pg_temp.v('b7'), 'khách từ chối'));
-  assert r like '42501:%', 'đổi thắng → huỷ phải bị chặn: ' || coalesce(r, '(không lỗi)');
-  r := pg_temp.chan(format('select public.chuyen_buoc(%L, %L)', v2, pg_temp.v('b8')));
-  assert r like '42501:%', 'đưa thẻ đang mở vào cột thắng khi không có chốt phải bị chặn: ' || coalesce(r, '(không lỗi)');
-  assert (select buoc_id from public.ban_ghi where id = v1) = pg_temp.v('b8') and (select ket_thuc_luc is not null from public.ban_ghi where id = v1), 'thẻ 1 vẫn ở Khách, vẫn kết thúc';
+  -- (các kiểm tra chặn quyền đã tách sang 369_chuyen_buoc_chan_quyen — luôn phải đạt)
 end $$;
 reset role;
 rollback;

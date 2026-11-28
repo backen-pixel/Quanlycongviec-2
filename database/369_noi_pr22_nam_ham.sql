@@ -1,19 +1,22 @@
 -- 369 v2 (T-454 nối #22, nền main 17a3d6b): các hàm mà dải pkmax-bit (046–299) và dải đội AI (351–368) cùng viết lại.
 --   LUẬT (PM, 28/11): không file 3xx nào create or replace một hàm có bản mới nhất ≤299 của pkmax-bit, trừ NGOẠI LỆ có lý do và có pkmax-bit xác nhận
 --   (test backend/tests/luatChuHamPkmax.test.js giữ danh sách). Phần việc của đội AI làm bằng TRIGGER / hàm riêng, không sửa thân hàm của pkmax-bit.
---   Đã chuyển ra khỏi 3xx (nhóm A): chuyen_buoc (357 → trigger huy_yeu_cau_khi_ket_thuc, 357), sua_ban_ghi (369 bỏ, 269 đủ), gop_doi_tac (359 cho phép đổi cột trỏ),
+--   Đã chuyển ra khỏi 3xx (nhóm A): chuyen_buoc (357 → trigger huy_yeu_cau_khi_ket_thuc, 357), sua_ban_ghi (369 bỏ, 269 đủ),
 --   luu_dong_ban_ghi (369 → trigger khoa_dong_hang_the_ket_thuc, mục 9).
 --   Còn giữ ở 369 — NGOẠI LỆ nhóm C (chờ pkmax-bit xác nhận):
 --   - ds_ban_ghi (gốc 264): bỏ bản (uuid, uuid) do 362 tạo; giữ (uuid, uuid, boolean default false); chèn trần limit 5001 (362; route cắt 5000). Lý do: trần 5000 dòng (K11) buộc sửa thân hàm.
 --   - chuyen_lead_noi_bo (gốc 110 + 352/356), luong_den (110 + 356), tao_the_khach (110 + 072 + 356): 5 tham số p_chuyen_tay (KENH-2), thông báo chỉ mã (PII-4), không ghép khách theo SĐT tin nhắn.
 --     Thông báo: nhánh gửi cho NGƯỜI phụ trách / người được giao mang tiêu đề (gui_thong_bao 356 tự thay bằng mã khi người nhận không xem được thẻ); nhánh gửi theo VAI TRÒ chỉ mang mã.
---   - duoc_vao_kenh (gốc 246: nhánh 'the'): chèn nhánh 'hop_thu' của 361 — 361 SIẾT kênh cũ nên không làm được bằng policy (policy permissive chỉ nới).
+--   - gop_doi_tac (gốc 071): N1 — tu_dong_nhat_ky bất biến (359) nên gộp khách phải đổi CỘT TRỎ của dòng nhật ký cũ trong một ngữ cảnh gộp có kiểm soát: cờ app.cho_sua_nhat_ky
+--     chỉ bật quanh đúng 2 câu UPDATE trong hàm gộp (doi_tac_id → khách giữ; hoi_thoai_id → hội thoại đích vì hội thoại bị gộp bị xoá, khoá ngoại cascade), thêm 1 dòng nhật ký GOP.
+--     KHÔNG nới trigger 359 (nới sẽ cho service_role chuyển nhật ký sang khách công ty khác / đặt NULL). Là hàm thứ 5 bật cờ; test 369_gop_doi_tac_nhat_ky (có ca âm).
+--   (duoc_vao_kenh: nhóm A — 361 dùng hàm duoc_vao_hop_thu + policy permissive riêng, không viết lại hàm 246.)
 --   - nhac_viec_phat_sinh (gốc 255; HQ-12): chống lặp 10 phút theo (việc, người nhận) qua cột mới thong_bao.viec_id, vì 356 thay nội dung thông báo bằng mã thẻ làm so khớp nội dung hỏng.
---   Mục 0: LƯU định nghĩa + TOÀN BỘ ACL (proacl) của 6 hàm vào sao_luu_369.ham; lui bằng 369_noi_pr22_nam_ham_rollback.sql (sao_luu_369.lui()), không phụ thuộc thứ tự chạy số.
+--   Mục 0: LƯU định nghĩa + TOÀN BỘ ACL (proacl) của 7 hàm vào sao_luu_369.ham; lui bằng 369_noi_pr22_nam_ham_rollback.sql (sao_luu_369.lui()), không phụ thuộc thứ tự chạy số.
 --   Mục 6: revoke anon thay_hang_hoa (065) và kpi_nhat_ky_moi (100, trigger) — lỗ quyền của #22.
 begin;
 
--- 0. LƯU trạng thái THỰC TẾ của 6 hàm sắp đổi (mọi bản chữ ký: định nghĩa đầy đủ + TOÀN BỘ ACL proacl, kể cả quyền cấp riêng cho vai khác) để file lui phục hồi ĐÚNG bản đó,
+-- 0. LƯU trạng thái THỰC TẾ của 7 hàm sắp đổi (mọi bản chữ ký: định nghĩa đầy đủ + TOÀN BỘ ACL proacl, kể cả quyền cấp riêng cho vai khác) để file lui phục hồi ĐÚNG bản đó,
 --    không phụ thuộc thứ tự chạy số (vd CSDL đã chạy 195 rồi mới 183). Schema sao_luu_369 không nằm trong public / không lộ qua API; lui xong thì bị xoá.
 create schema sao_luu_369;
 revoke all on schema sao_luu_369 from public, anon, authenticated;
@@ -25,7 +28,7 @@ insert into sao_luu_369.ham
 select p.proname, p.oid::regprocedure::text, pg_get_functiondef(p.oid), coalesce(p.proacl, acldefault('f', p.proowner))
 from pg_proc p
 where p.pronamespace = 'public'::regnamespace
-  and p.proname in ('ds_ban_ghi', 'chuyen_lead_noi_bo', 'luong_den', 'tao_the_khach', 'duoc_vao_kenh', 'nhac_viec_phat_sinh');
+  and p.proname in ('ds_ban_ghi', 'chuyen_lead_noi_bo', 'luong_den', 'tao_the_khach', 'gop_doi_tac', 'nhac_viec_phat_sinh');
 
 -- Phục hồi: bỏ bản chữ ký mới (không có trong bản lưu), dựng lại đúng định nghĩa, rồi đặt ACL đúng bản lưu (thu mọi quyền hiện có, cấp lại từng quyền đã lưu,
 -- gồm vai ngoài PUBLIC / anon / authenticated; vai đã bị xoá thì bỏ qua). Gọi từ 369_noi_pr22_nam_ham_rollback.sql (và test lui).
@@ -34,7 +37,7 @@ declare r record; a record; v_chu oid; v_vai text;
 begin
   for r in select p.oid::regprocedure::text as sig from pg_proc p
            where p.pronamespace = 'public'::regnamespace
-             and p.proname in ('ds_ban_ghi', 'chuyen_lead_noi_bo', 'luong_den', 'tao_the_khach', 'duoc_vao_kenh', 'nhac_viec_phat_sinh')
+             and p.proname in ('ds_ban_ghi', 'chuyen_lead_noi_bo', 'luong_den', 'tao_the_khach', 'gop_doi_tac', 'nhac_viec_phat_sinh')
              and p.oid::regprocedure::text not in (select chu_ky from sao_luu_369.ham) loop
     execute 'drop function ' || r.sig;
   end loop;
@@ -424,20 +427,72 @@ begin
   return jsonb_build_object('ban_ghi_id', v_bg, 'moi', true, 'chuyen', v_chuyen);
 end $function$;
 
--- 7. duoc_vao_kenh (gốc: bản 246 của main; chèn nhánh hop_thu của 361 — 361 chạy sau 246 nên đã đè mất nhánh 'the')
-create or replace function public.duoc_vao_kenh(p_topic text) returns boolean
-language plpgsql stable security definer set search_path = '' as $$
-declare v_loai text := split_part(p_topic, ':', 1); v_id uuid;
+-- 6a. gop_doi_tac (071, #22): thân 071 + mở lối ngoại lệ của 359 quanh 2 câu update tu_dong_nhat_ky (không thì gộp khách báo "Nhật ký không được sửa / xoá")
+create or replace function public.gop_doi_tac(p_giu uuid, p_bo uuid[]) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare g public.doi_tac; r record; v_bo uuid[]; v_dich uuid; v_the int; v_ht int := 0; v_tin int := 0; n int;
 begin
-  if (auth.jwt() ->> 'client_id') is not null then return false; end if; -- ứng dụng kết nối chỉ dùng cổng MCP (chỉ đọc)
-  begin v_id := split_part(p_topic, ':', 2)::uuid; exception when others then return false; end;
-  return case v_loai
-    when 'nv' then v_id = public.toi()
-    when 'hoi_thoai' then public.la_thanh_vien_hoi_thoai(v_id)
-    when 'hst' then exists (select 1 from public.nhan_vien where id = public.toi() and he_sinh_thai_id = v_id)
-    when 'the' then public.co_quyen_ban_ghi(v_id, 'xem')   -- 246 (main): kênh bình luận thẻ
-    when 'hop_thu' then v_id in (select public.cong_ty_cua_toi())   -- 361: chặn theo công ty (kênh hộp thư)
-    else false end;
+  v_bo := array(select distinct x from unnest(p_bo) x where x is not null and x <> p_giu);
+  if cardinality(v_bo) = 0 then raise exception 'Chọn ít nhất một khách để gộp vào khách được giữ'; end if;
+  if cardinality(v_bo) > 20 then raise exception 'Mỗi lần gộp tối đa 20 khách'; end if;
+  perform 1 from public.doi_tac where id = p_giu or id = any(v_bo) order by id for update;   -- khoá theo thứ tự: hai lần gộp chéo không treo
+  select * into g from public.doi_tac where id = p_giu;
+  if not found or (select count(*) from public.doi_tac where id = any(v_bo)) <> cardinality(v_bo) then
+    raise exception 'Không tìm thấy khách (có thể vừa bị gộp hoặc xoá)';
+  end if;
+  if not public.sua_duoc_doi_tac(p_giu) then raise exception 'Không có quyền sửa khách được giữ' using errcode = '42501'; end if;
+  if public.sdt9(g.sdt) is null then raise exception 'Khách được giữ chưa có số điện thoại'; end if;
+  for r in select d.id, d.ten, d.cong_ty_id, d.sdt from public.doi_tac d where d.id = any(v_bo) loop
+    if r.cong_ty_id <> g.cong_ty_id then raise exception 'Chỉ gộp khách cùng công ty'; end if;
+    if public.sdt9(r.sdt) is distinct from public.sdt9(g.sdt) then raise exception 'Khách "%" khác số điện thoại — chỉ gộp khách trùng SĐT', r.ten; end if;
+    if not public.sua_duoc_doi_tac(r.id) then raise exception 'Không có quyền sửa khách "%"', r.ten using errcode = '42501'; end if;
+    if exists (select 1 from public.ban_ghi b where b.doi_tac_id = r.id and not public.co_quyen_ban_ghi(b.id, 'sua')) then
+      raise exception 'Khách "%" có thẻ bạn không được sửa — nhờ quản lý gộp', r.ten using errcode = '42501';
+    end if;
+    if exists (select 1 from public.kh_hoi_thoai h where h.doi_tac_id = r.id and not public.quyen_hoi_thoai(h.id, 'sua')) then
+      raise exception 'Khách "%" có hội thoại bạn không được sửa — nhờ quản lý gộp', r.ten using errcode = '42501';
+    end if;
+  end loop;
+
+  update public.doi_tac set
+    email = coalesce(email, (select x.email from public.doi_tac x where x.id = any(v_bo) and x.email is not null order by x.cap_nhat_luc desc limit 1)),
+    dia_chi = coalesce(dia_chi, (select x.dia_chi from public.doi_tac x where x.id = any(v_bo) and x.dia_chi is not null order by x.cap_nhat_luc desc limit 1)),
+    ghi_chu = left(nullif(concat_ws(E'\n', ghi_chu,
+      (select string_agg(x.ghi_chu, E'\n' order by x.tao_luc) from public.doi_tac x where x.id = any(v_bo) and x.ghi_chu is not null)), ''), 2000),
+    cap_nhat_luc = now()
+  where id = p_giu;
+  update public.doi_tac_kenh set doi_tac_id = p_giu where doi_tac_id = any(v_bo);
+
+  -- từng hội thoại một: bản giữ đã có hội thoại ở Trang đó (kể cả vừa nhận từ bản bỏ trước) thì dồn tin, chưa có thì đổi chủ
+  for r in select h.* from public.kh_hoi_thoai h where h.doi_tac_id = any(v_bo) order by h.tao_luc loop
+    select id into v_dich from public.kh_hoi_thoai where ket_noi_id = r.ket_noi_id and doi_tac_id = p_giu;
+    if v_dich is null then
+      update public.kh_hoi_thoai set doi_tac_id = p_giu where id = r.id;
+    else
+      delete from public.kh_tin_nhan t where t.hoi_thoai_id = r.id
+        and exists (select 1 from public.kh_tin_nhan u where u.hoi_thoai_id = v_dich and u.ma_tin = t.ma_tin);
+      update public.kh_tin_nhan set hoi_thoai_id = v_dich where hoi_thoai_id = r.id;
+      get diagnostics n = row_count; v_tin := v_tin + n;
+  perform set_config('app.cho_sua_nhat_ky', '1', true);   -- 369: 359 chặn sửa tu_dong_nhat_ky; gộp khách là lối ngoại lệ có kiểm soát (chỉ quanh câu update dưới)
+      update public.tu_dong_nhat_ky set hoi_thoai_id = v_dich where hoi_thoai_id = r.id;
+  perform set_config('app.cho_sua_nhat_ky', '', true);
+      update public.kh_hoi_thoai set ban_ghi_id = coalesce(ban_ghi_id, r.ban_ghi_id),
+        tin_cuoi_luc = greatest(tin_cuoi_luc, r.tin_cuoi_luc), tin_cuoi_khach = greatest(tin_cuoi_khach, r.tin_cuoi_khach)
+      where id = v_dich;
+      delete from public.kh_hoi_thoai where id = r.id;
+    end if;
+    v_ht := v_ht + 1;
+  end loop;
+
+  update public.ban_ghi set doi_tac_id = p_giu where doi_tac_id = any(v_bo);
+  get diagnostics v_the = row_count;
+  perform set_config('app.cho_sua_nhat_ky', '1', true);   -- 369: 359 chặn sửa tu_dong_nhat_ky; gộp khách là lối ngoại lệ có kiểm soát (chỉ quanh câu update dưới)
+  update public.tu_dong_nhat_ky set doi_tac_id = p_giu where doi_tac_id = any(v_bo);
+  perform set_config('app.cho_sua_nhat_ky', '', true);
+  delete from public.doi_tac where id = any(v_bo);
+  insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, sau, cong_ty_id)
+  values (auth.uid(), 'doi_tac', p_giu::text, 'GOP', jsonb_build_object('gop_tu', to_jsonb(v_bo), 'the', v_the, 'hoi_thoai', v_ht), g.cong_ty_id);
+  return jsonb_build_object('khach', cardinality(v_bo), 'the', v_the, 'hoi_thoai', v_ht, 'tin', v_tin);
 end $$;
 
 -- 9. Khoá dòng hàng của thẻ đã kết thúc (HQ-03) bằng TRIGGER trên ban_ghi_dong — không viết lại luu_dong_ban_ghi (085, hàm của pkmax-bit).

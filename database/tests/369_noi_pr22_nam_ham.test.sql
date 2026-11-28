@@ -25,17 +25,18 @@ do $$ declare r record; v text; begin
   v := (select prosrc from pg_proc where proname = 'tao_the_khach' and pronamespace = 'public'::regnamespace);
   assert v ~ 'sdt_bi_chan' and v ~ 'buoc_bat_dau' and v ~ 'ma_ban_ghi', 'tao_the_khach thiếu phần của một bên';
 
-  -- duoc_vao_kenh: nhánh 'the' (246) + 'hop_thu' (361)
+  -- duoc_vao_kenh: bản 246 (nhánh 'the'); hop_thu của 361 làm bằng policy riêng
   v := (select prosrc from pg_proc where proname = 'duoc_vao_kenh' and pronamespace = 'public'::regnamespace);
-  assert v ~ 'hop_thu' and v ~ '''the''' and v ~ 'client_id', 'duoc_vao_kenh: cần cả nhánh hop_thu (361) và the (246)';
+  assert v ~ '''the''' and v ~ 'client_id' and v !~ 'hop_thu', 'duoc_vao_kenh phải là bản 246 (nhánh the), không bị 361 viết lại';
+  assert exists (select 1 from pg_policies where schemaname = 'realtime' and tablename = 'messages' and policyname = 'qlcv_hop_thu_doc' and permissive = 'PERMISSIVE'), '361: thiếu policy permissive qlcv_hop_thu_doc';
 
-  -- chuyen_buoc / sua_ban_ghi / luu_dong_ban_ghi / gop_doi_tac: thân là của pkmax-bit (269 / 258 / 071), không còn phần của đội AI trong thân
+  -- chuyen_buoc / sua_ban_ghi / luu_dong_ban_ghi: thân là của pkmax-bit (269 / 258), không còn phần của đội AI trong thân
   v := (select prosrc from pg_proc where proname = 'chuyen_buoc' and pronamespace = 'public'::regnamespace);
   assert v ~ 'cong_giao_hang' and v ~ 'tao_ldvc' and v ~ 'tao_san_xuat' and v ~ 'thieu_dieu_kien_deal' and v ~ 'bat_han' and v ~ 'cho_tra_ve' and v ~ 'Thẻ đã kết thúc', 'chuyen_buoc phải là bản 269 của pkmax-bit';
   assert v !~ '~huy~' and v !~ 'luong_cho_duyet', 'chuyen_buoc không còn khối viết lại của đội AI (đã chuyển sang trigger)';
   v := (select prosrc from pg_proc where proname = 'sua_ban_ghi' and pronamespace = 'public'::regnamespace);
   assert v ~ 'Thẻ đã kết thúc' and v ~ 'han_gio', 'sua_ban_ghi phải là bản 269 (B7 + Khách)';
-  assert (select prosrc !~ 'cho_sua_nhat_ky' from pg_proc where proname = 'gop_doi_tac' and pronamespace = 'public'::regnamespace), 'gop_doi_tac là bản 071 gốc (không còn cờ nhật ký trong thân)';
+  assert (select prosrc ~ 'cho_sua_nhat_ky' from pg_proc where proname = 'gop_doi_tac' and pronamespace = 'public'::regnamespace), 'gop_doi_tac (nhóm C, 369) bật cờ 359 quanh câu UPDATE';
 
   -- trigger của đội AI thay cho phần viết lại thân hàm
   assert exists (select 1 from pg_trigger where tgname = 'huy_yeu_cau_khi_ket_thuc' and tgrelid = 'public.ban_ghi'::regclass and not tgisinternal), 'thiếu trigger huy_yeu_cau_khi_ket_thuc (357)';
