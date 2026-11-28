@@ -31,6 +31,12 @@ async function chayMotLuot({ db, guiEmail, appUrl }) {
   const bcn = await db.rpc('bcn_chot_den_han');
   if (bcn.error) console.error('Thợ chạy nền: chốt báo cáo ngày lỗi:', bcn.error.message);
   else if (bcn.data) console.log(`Thợ chạy nền: đã chốt ${bcn.data} phiếu báo cáo ngày`);
+  // 267: nhắc người chưa nộp (15 phút sau giờ chốt kết quả), chốt số CRM của ngày đã qua — mỗi hàm tự chống chạy trùng
+  for (const [ten, viec] of [['bcn_nhac_chua_nop', 'nhắc chưa nộp'], ['bcn_chot_crm_cuoi_ngay', 'chốt CRM cuối ngày']]) {
+    const r = await db.rpc(ten);
+    if (r.error) console.error(`Thợ chạy nền: ${viec} lỗi:`, r.error.message);
+    else if (r.data) console.log(`Thợ chạy nền: ${viec} — ${r.data} phiếu`);
+  }
 
   // Tự nhắc hạn thẻ CRM / việc / chăm sóc (185): hàm quét cả kho thẻ nên chỉ gọi 5 phút một lần; tự chống gửi trùng; lỗi không chặn phần sau
   if (Date.now() - (nhacLuc.get(db) || 0) >= NHAC_MOI_MS) {

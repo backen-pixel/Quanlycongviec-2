@@ -42,10 +42,10 @@ test('chưa cấu hình SMTP: không gửi, báo lỗi rõ cho từng việc', a
 
 test('mỗi lượt: chốt báo cáo ngày, nhắc hạn, tin vào, rồi quy trình; các bước đầu lỗi vẫn chạy tiếp quy trình', async () => {
   const goi = [];
-  const loi = { bcn_chot_den_han: 'chưa áp 027', nhac_han_crm: 'chưa áp 185', tin_vao_nhat: 'chưa áp 030' };
+  const loi = { bcn_chot_den_han: 'chưa áp 027', bcn_nhac_chua_nop: 'chưa áp 267', nhac_han_crm: 'chưa áp 185', tin_vao_nhat: 'chưa áp 030' };
   const db = { rpc: async (ten) => { goi.push(ten); return loi[ten] ? { error: { message: loi[ten] } } : { data: [] }; } };
   assert.strictEqual(await chayMotLuot({ db, guiEmail: null, appUrl: '' }), 0);
-  assert.deepStrictEqual(goi, ['bcn_chot_den_han', 'nhac_han_crm', 'tin_vao_nhat', 'luong_chay_den_han']);
+  assert.deepStrictEqual(goi, ['bcn_chot_den_han', 'bcn_nhac_chua_nop', 'bcn_chot_crm_cuoi_ngay', 'nhac_han_crm', 'tin_vao_nhat', 'luong_chay_den_han']);
 });
 
 test('DB lỗi thì ném ra (thợ ghi log, lượt sau thử lại)', async () => {

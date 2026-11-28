@@ -38,7 +38,7 @@ export function SoLieuCrm({ crm }) {
     <section className="the overflow-hidden">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-slate-100 px-4 py-3">
         <h3 className="font-semibold">Số liệu CRM trong ngày</h3><DaChot tamTinh={crm.tam_tinh} />
-        <span className="text-[12px] text-slate-500">{crm.tam_tinh ? 'Hệ thống tự đếm tới lúc xem — chốt vào báo cáo khi bạn nộp' : 'Chốt lúc nộp báo cáo'}</span>
+        <span className="text-[12px] text-slate-500">{crm.tam_tinh ? 'Hệ thống tự đếm tới lúc xem — chốt vào báo cáo khi bạn nộp' : 'Đã chốt (nộp lại thì tính lại)'}</span>
       </div>
       <div className="space-y-3 p-4">
         <LuoiSo so={crm} />
@@ -112,22 +112,25 @@ function LichSuNgay({ congTyId, nv, ngay, so, dong, moPhieu }) {
 
 const TT = { da_nop: ['Đã nộp', 'xanh'], nhap: ['Nháp', 'vang'], chua_co: ['Chưa nộp', 'do'] };
 
-/** Ma trận CRM: người (trong phạm vi xem) × 7 ngày tới ngày đang chọn — đã nộp chưa và số chính. Bấm ô xem việc trong ngày. */
-export function MaTranCrm({ congTyId, ngay, moPhieu }) {
+/** Ma trận CRM: người (trong phạm vi xem) × 7 ngày tới ngày đang chọn — đã nộp chưa và số chính. Bấm ô xem việc trong ngày.
+ *  nhanVienId (267): chỉ một người — khối "7 ngày qua" trên phiếu của tôi. */
+export function MaTranCrm({ congTyId, ngay, moPhieu, nhanVienId }) {
   const [ds, setDs] = useState(null);
   const [loi, setLoi] = useState('');
   const [mo, setMo] = useState(null);
   const tu = cong(ngay, -6);
   useEffect(() => {
     setDs(null); setLoi('');
-    api.get('/bao-cao-ngay/crm/ma-tran', { params: { cong_ty_id: congTyId, tu, den: ngay } }).then((r) => setDs(r.data)).catch((e) => setLoi(loiCua(e)));
-  }, [congTyId, tu, ngay]);
+    api.get('/bao-cao-ngay/crm/ma-tran', { params: { cong_ty_id: congTyId, tu, den: ngay, ...(nhanVienId && { nhan_vien_id: nhanVienId }) } })
+      .then((r) => setDs(r.data)).catch((e) => setLoi(loiCua(e)));
+  }, [congTyId, tu, ngay, nhanVienId]);
   if (loi) return <BaoLoi>{loi}</BaoLoi>;
   if (!ds) return <div className="h-64 animate-pulse rounded-2xl bg-slate-100" />;
+  if (nhanVienId && !ds.length) return null;
   const cot = ds[0]?.ngay.map((o) => o.ngay) || [];
   return (
     <div className="space-y-3">
-      <p className="text-[13px] text-slate-600">Nhân viên làm CRM trong phạm vi bạn xem, 7 ngày tới {ngayVN(ngay)}. Mỗi ô: lead mới · chuyển Deal · chốt · khách đã trả lời. Bấm ô để xem việc trong ngày.</p>
+      <p className="text-[13px] text-slate-600">{nhanVienId ? `7 ngày qua của bạn tới ${ngayVN(ngay)}.` : `Nhân viên làm CRM trong phạm vi bạn xem, 7 ngày tới ${ngayVN(ngay)}.`} Mỗi ô: lead mới · chuyển Deal · chốt · khách đã trả lời. Bấm ô để xem việc trong ngày.</p>
       <div className="the overflow-x-auto">
         <table className="w-full min-w-[960px] text-[12.5px]">
           <thead className="bg-slate-50 text-left text-[11.5px] font-semibold uppercase tracking-wide text-slate-500">
