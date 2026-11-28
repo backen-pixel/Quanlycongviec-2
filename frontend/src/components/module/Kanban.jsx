@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { ArrowRight, CalendarClock, ChevronLeft, ChevronRight, CheckCircle2, Clock, Flag, MapPin, MessageSquare, MessagesSquare, Pencil, Pin, Plus, UserPlus, X, XCircle } from 'lucide-react';
+import { ArrowRight, CalendarClock, ChevronLeft, ChevronRight, CheckCircle2, Clock, Flag, Inbox, MapPin, Truck, MessageSquare, MessagesSquare, Pencil, Pin, Plus, UserPlus, X, XCircle } from 'lucide-react';
 import { mauGd } from '../../lib/mauGiaiDoan';
 import api from '../../lib/api';
 import { chuCaiDau, gioNgayVN, homNay, ngayCuaLuc, ngayVN } from '../../lib/dinhDang';
@@ -80,6 +80,7 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
       <div className="mb-2.5 flex min-h-7 items-center gap-1.5">
         {kenh.length > 0 && <HuyHieuKenh kenh={kenh} chuaDoc={b.tin_chua_doc || 0} />}
         {moi && <Nhan mau="lam">MỚI</Nhan>}
+        {b.tu_crm && !b.tiep_nhan_luc && mo && <Nhan mau="vang"><Inbox className="size-3" aria-hidden />Chờ tiếp nhận</Nhan>}
         {b.uu_tien === 'cao' && mo && <Flag className="size-3.5 shrink-0 text-rose-500" aria-label="Ưu tiên cao" />}
         <span className="so ml-auto text-[11px] text-slate-400" title={`Tạo ${gioNgayVN(b.tao_luc)}`}>#{b.so}</span>
         {onGhim && <NutGhim ghim={b.ghim} onClick={() => onGhim(b.id, !b.ghim)} className={clsx('relative z-10 -mr-1', !b.ghim && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100')} />}
@@ -96,6 +97,13 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
       {b.nhan?.length > 0 && <div className="mt-2 flex flex-wrap gap-1" aria-label="Nhãn">{b.nhan.map((n) => <Nhan key={n.id} mau={n.mau}>{n.ten}</Nhan>)}</div>}
       {diaChi && <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[12px] text-slate-500" title={diaChi}>
         <MapPin className="size-3.5 shrink-0 text-slate-400" aria-hidden /><span className="truncate">{diaChi}</span></p>}
+      {b.ngay_lap && <p className="so mt-1.5 flex items-center gap-1.5 text-[12px] text-slate-600"><Truck className="size-3.5 shrink-0 text-slate-400" aria-hidden />Lắp {ngayVN(b.ngay_lap)}</p>}
+      {/* 260: tiến độ thẻ Sản xuất = việc đã xong / tổng việc (không theo vị trí cột) */}
+      {b.viec?.[1] > 0 && (
+        <div className="mt-2 flex items-center gap-2" title={`${b.viec[0]}/${b.viec[1]} việc xong`}>
+          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100"><span className="block h-full rounded-full bg-emerald-500" style={{ width: `${Math.round((100 * b.viec[0]) / b.viec[1])}%` }} /></span>
+          <span className="so shrink-0 text-[11px] font-semibold text-slate-500">{Math.round((100 * b.viec[0]) / b.viec[1])}%</span>
+        </div>)}
       {b.xem_tien && (moRa === 'gia'
         ? <form className="relative z-10 mt-3" onSubmit={(e) => { e.preventDefault(); luu(() => api.patch(`/ban-ghi/${b.id}`, { gia_tri: nhap ? Number(nhap) : null })); }}>
             <input autoFocus inputMode="numeric" value={nhap ? Number(nhap).toLocaleString('vi-VN') : ''} onChange={(e) => setNhap(e.target.value.replace(/\D/g, '').slice(0, 15))}

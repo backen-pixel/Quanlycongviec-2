@@ -18,7 +18,7 @@ router.get('/module', async (req, res) => {
   if (c.error) return traLoi(res, c.error);
   if (!c.data) return res.status(404).json({ loi: 'Không tìm thấy công ty' });
   const hoi = (cot) => req.db.from('module')
-    .select(`id, ma, ten, mo_ta, mau, thu_tu${cot}, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong, nhom, chuyen_sang, pipeline_id, ma_chuan, han_ngay, bat_han, tao_lich_hen, cho_tra_ve, doanh_thu, mau),
+    .select(`id, ma, ten, mo_ta, mau, thu_tu${cot}, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong, nhom, chuyen_sang, pipeline_id, ma_chuan, han_ngay, bat_han, tao_lich_hen, cho_tra_ve, doanh_thu, mau, tao_san_xuat, so_ngay_truoc_lap),
       pipeline:module_pipeline!module_pipeline_module_id_he_sinh_thai_id_fkey(id, ten, cong_ty_id, khu_vuc_id, dang_hoat_dong), cong_ty_module!inner(cong_ty_id)`)
     .eq('he_sinh_thai_id', c.data.he_sinh_thai_id).eq('dang_hoat_dong', true).eq('cong_ty_module.cong_ty_id', ct.data)
     .order('thu_tu').order('ten');
@@ -202,6 +202,29 @@ router.patch('/:id', async (req, res) => {
   const { error } = await req.db.rpc('sua_ban_ghi', { p_id: req.params.id, p_du_lieu: p.data });
   if (error) return traLoi(res, error);
   res.json({ ok: true });
+});
+
+// 260: ngày lắp — đặt ở deal (thẻ Sản xuất nhận theo, hạn tính lại); tiếp nhận lệnh ở thẻ Sản xuất; hạng mục không giá (thẻ ngoài CRM)
+const NgayDb = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ');
+router.put('/:id/ngay-lap', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ ngay_lap: NgayDb.nullable() }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('dat_ngay_lap', { p_id: req.params.id, p_ngay: p.data.ngay_lap });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+router.post('/:id/tiep-nhan', async (req, res) => {
+  if (id404(req, res)) return;
+  const { error } = await req.db.rpc('tiep_nhan_the', { p_id: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+router.get('/:id/hang-muc', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('ds_hang_muc', { p_ban_ghi: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
 });
 
 router.post('/:id/chuyen-buoc', async (req, res) => {

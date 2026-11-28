@@ -19,9 +19,21 @@ async function goi(res, ten, thamSo, ma = 200) {
 }
 
 router.get('/:id', (req, res) => (sai(req) ? khong(res) : goi(res, 'hanh_trinh_ban_ghi', { p_id: req.params.id })));
+// 260: bàn giao Sản xuất — xưởng (công ty có module Sản xuất trong HST), trường (Phân loại…), ngày lắp; buoc_id = chuyển deal sang cột đó luôn
+router.get('/:id/xuong', (req, res) => (sai(req) ? khong(res) : goi(res, 'ds_cong_ty_xuong', { p_deal: req.params.id })));
+const BanGiao = z.object({
+  cong_ty_id: Uuid.nullish(),
+  ngay_lap: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày lắp không hợp lệ').nullish(),
+  truong: z.record(Uuid, z.union([z.string().max(1000), z.number(), z.array(z.string().max(100)).max(50), z.null()])).optional(),
+  buoc_id: Uuid.nullish(),
+}).strict();
 router.post('/:id/san-xuat', async (req, res) => {
   if (sai(req)) return khong(res);
-  const { data, error } = await req.db.rpc('tao_the_san_xuat', { p_deal: req.params.id });
+  const p = BanGiao.safeParse(req.body || {});
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { cong_ty_id: ct, ...du } = p.data;
+  const { data, error } = await req.db.rpc('tao_the_san_xuat', { p_deal: req.params.id, p_cong_ty: ct ?? null,
+    p_du_lieu: Object.fromEntries(Object.entries(du).filter(([, v]) => v != null)) });
   if (error) return traLoi(res, error);
   res.status(201).json({ id: data });
 });

@@ -7,6 +7,19 @@
 const { z } = require('zod');
 const { timHuongDan } = require('./huongDan');
 
+const boDau = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+/** 260: thẻ Sản xuất người hỏi xem được (mọi công ty mình thuộc) — tra_san_xuat() chạy bằng token người hỏi, không tiền, không SĐT.
+ *  Lọc từ khoá không dấu ở đây: tên thẻ, khách, phân loại, công ty xưởng, #số. */
+async function dsSanXuat(ctx, { tu_khoa: tu, chi_tre: tre } = {}) {
+  const { data, error } = await ctx.db.rpc('tra_san_xuat', { p_chi_tre: !!tre });
+  if (error) loi(error);
+  const ma = tu?.trim().replace(/^#/, '');
+  const cac = boDau(tu || '').split(/\s+/).filter(Boolean);
+  const khop = (x) => (ma && /^\d+$/.test(ma) ? String(x.so) === ma
+    : cac.every((t) => boDau([x.tieu_de, x.khach, x.phan_loai, x.cong_ty, x.giai_doan].join(' ')).includes(t)));
+  return data.filter(khop).slice(0, 20).map(({ id, ...x }) => ({ ...x, link: `/modules/san_xuat?record=${id}` }));
+}
+
 /**
  * Che số điện thoại / số giấy tờ lọt trong chữ người dùng gõ (bình luận, mô tả) trước khi gửi mô hình — N4 docs/07.
  * shortcut: chỉ bắt dạng số VN phổ biến (0xxx / +84, 12 số CCCD), chưa bắt email hay số tài khoản ngân hàng.
@@ -222,6 +235,33 @@ const CONG_CU = [
     async chay(ctx) {
       if (!ctx.banGhiId) return 'Người hỏi không mở việc nào trên màn hình. Hãy dùng tim_viec hoặc hỏi họ việc nào.';
       return che(ra((await docViec(ctx, ctx.banGhiId)).viec));
+    },
+  },
+  // 260 (docs/18 §5.2): đọc Sản xuất — dùng chung cho Trợ lý AI và cổng MCP
+  {
+    name: 'the_san_xuat',
+    nhan: 'Đang tra thẻ sản xuất',
+    description: 'Tra thẻ / lệnh Sản xuất (xưởng) người hỏi xem được, ở mọi công ty xưởng họ thuộc: giai đoạn, hạn, ngày lắp hẹn khách, đã tiếp nhận chưa, '
+      + 'phụ trách, phân loại (Tủ bếp / Cửa…), số việc xong / tổng, việc đang chặn chuyển giai đoạn, trễ hạn chưa. Dùng cho "đơn của khách X tới đâu", '
+      + '"lệnh #12 thế nào", "xưởng đang làm gì". tu_khoa: tên khách / tên thẻ / phân loại / #số (bỏ trống = thẻ mới cập nhật). Tối đa 20; không có tiền, không SĐT.',
+    input_schema: { type: 'object', properties: { tu_khoa: { type: 'string', description: 'Tên khách, tên thẻ, phân loại hoặc #số thẻ' } }, additionalProperties: false },
+    schema: z.object({ tu_khoa: z.string().max(100).optional() }),
+    async chay(ctx, vao) {
+      const ds = await dsSanXuat(ctx, vao);
+      return che(ra(ds.length ? ds : 'Không có thẻ Sản xuất nào khớp (hoặc bạn không có quyền xem Sản xuất).'));
+    },
+  },
+  {
+    name: 'xuong_tre_han',
+    nhan: 'Đang xem thẻ sản xuất trễ hạn',
+    description: 'Thẻ Sản xuất đang làm đã QUÁ HẠN hoặc tới hạn trong 2 ngày (trường "tre" = đã quá hạn), kèm giai đoạn, ngày lắp, việc đang chặn. '
+      + 'Dùng cho "xưởng trễ mấy đơn", "đơn nào sắp trễ", "tuần này cần đẩy đơn nào". Tối đa 20; không có tiền, không SĐT.',
+    input_schema: { type: 'object', properties: {}, additionalProperties: false },
+    schema: z.object({}),
+    async chay(ctx) {
+      const ds = await dsSanXuat(ctx, { chi_tre: true });
+      return che(ra(ds.length ? { qua_han: ds.filter((x) => x.tre).length, toi_han_2_ngay: ds.filter((x) => !x.tre).length, the: ds }
+        : 'Không có thẻ Sản xuất nào trễ hoặc sắp tới hạn (trong phạm vi bạn xem được).'));
     },
   },
 ];

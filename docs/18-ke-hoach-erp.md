@@ -55,7 +55,21 @@ Nối tiếp docs/09 (đề xuất ERP) và docs/10 (khung module) — không l�
 | 1.5 | **Việc + tiến độ** | Bật khối Việc / Tệp / Phát sinh cho `san_xuat`; bộ mẫu việc SX theo giai đoạn; **% tiến độ = việc đã xong / tổng việc** (không theo vị trí cột) |
 | 1.6 | **Tổng quan xưởng** | ModuleTongQuan cho SX: đúng tiến độ / trễ / chờ vật tư (sau đợt 3) / xong trong kỳ; theo phân loại xưởng |
 
-Để sau: duyệt chặng, đặt xưởng khác (liên công ty), app di động.
+Để sau: duyệt chặng, app di động.
+
+**Đã làm (28/11/2026, migration 260–261, áp dev):**
+- 1.1 Cờ cột **Bàn giao Sản xuất** (giai đoạn Deal, không ở cột huỷ) — deal chưa có thẻ SX thì không vào được cột, giao diện mở hộp Bàn giao
+  (Kanban, chi tiết thẻ, khối Hành trình). **Xưởng là công ty khác trong HST** (Hucabi, Metalla) — làm ngay ở đợt này vì dữ liệu thật đã như vậy:
+  Vạn Phú Thành bán nhưng không có xưởng. Thẻ SX thuộc công ty xưởng; khách thuộc công ty bán nên thẻ xưởng không gắn hồ sơ khách, chỉ ghi
+  "Khách — Địa chỉ lắp" vào mô tả (không SĐT). Hạng mục chụp từ đơn hàng mới nhất (chưa có đơn thì dòng hàng deal), giá = 0, đọc bằng quyền "xem".
+- 1.2 Tiếp nhận: nút + nhãn "Chờ tiếp nhận"; báo người phụ trách deal. Người mặc định cột bắt đầu ở xưởng được giao + báo khi có lệnh.
+- 1.4 Ngày lắp đặt ở deal (một nơi ghi), thẻ SX nhận theo; cột "Trước lắp" ở Cài đặt → Hạn xử lý; đổi ngày → hạn tính lại + báo xưởng.
+- 1.5 Bật Việc / Tệp / Phát sinh / Hành trình cho Sản xuất; % tiến độ trên thẻ Kanban = việc xong / tổng việc. Trường **Phân loại** (bắt buộc).
+- 1.6 Tổng quan xưởng: chờ tiếp nhận, trễ, sắp hạn, đúng tiến độ, xong tháng, theo phân loại, danh sách thẻ trễ.
+- §5: vai trò mẫu **Quản đốc xưởng**, **Thợ xưởng** (261); công cụ AI / MCP `the_san_xuat`, `xuong_tre_han` + 5 câu bộ kiểm;
+  7 mục hướng dẫn mới trong kho AI; hướng dẫn vai trò `docs/huong-dan/san-xuat-quan-doc.md`, `san-xuat-tho.md`.
+- **Dời sang đợt 2:** cờ `dong_bo_crm` (thẻ SX tới cột → deal tự sang giai đoạn tương ứng) và `dong_het_viec` — đợt 1 deal xem tiến độ xưởng
+  qua khối Hành trình. Chưa có bộ việc mẫu Sản xuất soạn sẵn — quản trị tự soạn ở Cài đặt → Việc mẫu.
 
 ### Đợt 2 — Vận chuyển – Lắp đặt (≈ 1 tuần)
 
@@ -168,7 +182,7 @@ thử trên trình duyệt dev bằng **hai tài khoản** (có quyền / thiế
 | Q-E1 | Có chuyển các đơn SX / VC **đang chạy** ở QLCV1 sang không, hay chỉ đơn mới chốt từ ngày dùng QLCV2? | Đợt 1–2 lúc lên thật | Chỉ đơn mới |
 | Q-E2 | Thợ / đội lắp dùng web trên điện thoại hay cần app riêng như sx-mobile, vc-mobile? | Sau đợt 2 | Web trên điện thoại |
 | Q-E3 | Có cần phát hành hoá đơn điện tử (MISA meInvoice) từ QLCV2 không? | Đợt 4 | Không — chỉ xuất tệp |
-| Q-E4 | Cần **duyệt chặng** SX và **đặt xưởng khác** (giao cho công ty xưởng khác trong hệ sinh thái) không? | Đợt 1 mở rộng | Để sau |
+| Q-E4 | Cần **duyệt chặng** SX không? (Giao cho xưởng công ty khác đã làm ở đợt 1 — dữ liệu thật cần.) | Đợt 1 mở rộng | Để sau |
 | Q-E5 | AI / MCP có được đọc **số tiền** (công nợ, lãi đơn) cho người đã có quyền xem tiền không? Hiện mọi công cụ bỏ tiền | Công cụ đợt 4 | Không — AI chỉ dẫn tới trang Kế toán |
 | Q-E6 | 8 vai trò mẫu ở 5.1 có đúng cách phân việc ở xưởng / đội lắp thật không? | Đợt 1 trở đi | Dùng 8 vai trò đó, quản trị chỉnh |
 | Q2 (docs/09) | Phần mềm kế toán đang dùng (MISA / Fast / khác), nối bằng tệp hay API? | 4.5 | Xuất Excel |

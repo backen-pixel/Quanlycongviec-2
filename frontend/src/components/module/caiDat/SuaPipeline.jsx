@@ -8,7 +8,7 @@
  */
 import { useState } from 'react';
 import clsx from 'clsx';
-import { AlarmClock, ArrowDown, ArrowRight, ArrowUp, CalendarPlus, ChevronRight, GripVertical, Loader2, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { AlarmClock, ArrowDown, ArrowRight, ArrowUp, CalendarPlus, ChevronRight, Factory, GripVertical, Loader2, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { MAU_GD, mauGd } from '../../../lib/mauGiaiDoan';
 import api, { loiCua } from '../../../lib/api';
 import { PIPELINE, TEN_PIPELINE } from '../../../lib/module';
@@ -31,6 +31,8 @@ const CO_BUOC = [
   ['bat_han', 'Bắt hạn', AlarmClock, 'Thẻ phải có hạn chót mới vào được giai đoạn này (chuyển vào sẽ hỏi hạn)', false],
   ['tao_lich_hen', 'Tự mở lịch hẹn', CalendarPlus, 'Vào giai đoạn này thì tự mở form tạo lịch hẹn của thẻ', false],
   ['cho_tra_ve', 'Cho trả về', RotateCcw, 'Từ giai đoạn này được trả thẻ về pipeline trước (Deal → Lead, Khách → Deal)', true],
+  // 260: chỉ giai đoạn Deal — deal vào cột này phải bàn giao cho xưởng (chọn xưởng, phân loại, ngày lắp)
+  ['tao_san_xuat', 'Bàn giao Sản xuất', Factory, 'Deal vào cột này phải bàn giao cho xưởng: chọn công ty xưởng, phân loại, ngày lắp — tạo thẻ Sản xuất kèm hạng mục (không giá)', 'deal'],
 ];
 export const DOANH_THU = { du_kien: 'Dự kiến', da_ky: 'Đã ký', hoan_thanh: 'Hoàn thành' };
 
@@ -38,8 +40,9 @@ const maTu = (ten) => ten.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g
   .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
 
 export default function SuaPipeline({ pipeline, module: m, buoc, dong, xong }) {
-  const [ds, setDs] = useState(() => buoc.map(({ id, ten, loai, nhom, chuyen_sang, ma_chuan, bat_han, tao_lich_hen, cho_tra_ve, doanh_thu, mau }) => ({ id, ten, loai, nhom: nhom || 'lead',
-    chuyen_sang: chuyen_sang || null, ma_chuan: ma_chuan || '', bat_han: !!bat_han, tao_lich_hen: !!tao_lich_hen, cho_tra_ve: !!cho_tra_ve, doanh_thu: doanh_thu || null, mau: mau || null })));
+  const [ds, setDs] = useState(() => buoc.map(({ id, ten, loai, nhom, chuyen_sang, ma_chuan, bat_han, tao_lich_hen, cho_tra_ve, doanh_thu, mau, tao_san_xuat }) => ({ id, ten, loai, nhom: nhom || 'lead',
+    chuyen_sang: chuyen_sang || null, ma_chuan: ma_chuan || '', bat_han: !!bat_han, tao_lich_hen: !!tao_lich_hen, cho_tra_ve: !!cho_tra_ve, doanh_thu: doanh_thu || null, mau: mau || null,
+    tao_san_xuat: !!tao_san_xuat })));
   const [loi, setLoi] = useState('');
   const [dangGui, setDangGui] = useState(false);
   const [tab, setTab] = useState('lead');
@@ -68,8 +71,8 @@ export default function SuaPipeline({ pipeline, module: m, buoc, dong, xong }) {
     try {
       await api.put(`/cai-dat-module/pipeline/${pipeline.id}`, {
         // cờ Cho trả về / Doanh thu chỉ có nghĩa ở Deal / Khách: giai đoạn bị dời sang Lead thì gửi tắt
-        buoc: ds.map(({ id, ten, loai, nhom, chuyen_sang, ma_chuan, bat_han, tao_lich_hen, cho_tra_ve, doanh_thu, mau }) => ({ ...(id && { id }), ten: ten.trim(), loai, nhom, chuyen_sang,
-          mau, bat_han, tao_lich_hen, cho_tra_ve: nhom !== 'lead' && cho_tra_ve, doanh_thu: nhom !== 'lead' ? doanh_thu : null,
+        buoc: ds.map(({ id, ten, loai, nhom, chuyen_sang, ma_chuan, bat_han, tao_lich_hen, cho_tra_ve, doanh_thu, mau, tao_san_xuat }) => ({ ...(id && { id }), ten: ten.trim(), loai, nhom, chuyen_sang,
+          mau, bat_han, tao_lich_hen, tao_san_xuat: nhom === 'deal' && loai !== 'huy' && !!tao_san_xuat, cho_tra_ve: nhom !== 'lead' && cho_tra_ve, doanh_thu: nhom !== 'lead' ? doanh_thu : null,
           ...((ma_chuan || maTu(ten)) && { ma_chuan: ma_chuan || maTu(ten) }) })) });
       xong();
     } catch (e) { setLoi(loiCua(e)); setDangGui(false); }
@@ -141,7 +144,7 @@ export default function SuaPipeline({ pipeline, module: m, buoc, dong, xong }) {
                     </div>
                     {/* 241: cờ giai đoạn — nút bật / tắt nhỏ; Cho trả về và Doanh thu chỉ ở Deal / Khách */}
                     <div className="ml-[3.25rem] mt-1.5 flex flex-wrap items-center gap-1.5 sm:ml-[5.25rem]">
-                      {CO_BUOC.filter(([, , , , chiSau]) => !chiSau || n !== 'lead').map(([k, nhan, Icon, goiY]) => (
+                      {CO_BUOC.filter(([k, , , , chiSau]) => (!chiSau || (chiSau === 'deal' ? n === 'deal' : n !== 'lead')) && !(k === 'tao_san_xuat' && b.loai === 'huy')).map(([k, nhan, Icon, goiY]) => (
                         <button key={k} type="button" aria-pressed={b[k]} onClick={() => doi(n, i, k, !b[k])} title={goiY}
                           className={clsx('flex h-9 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition',
                             b[k] ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-dashed border-slate-300 text-slate-500 hover:border-accent-600 hover:text-accent-700')}>

@@ -55,6 +55,10 @@ do $$ begin
 end $$;
 reset role;
 
+-- 261: trường Phân loại của Sản xuất là bắt buộc → dữ liệu bàn giao kèm phân loại
+create function pg_temp.pl() returns jsonb language sql security definer as $$
+  select jsonb_build_object('truong', jsonb_build_object(id, 'Tủ bếp')) from public.module_truong where module_id = pg_temp.v('m_san_xuat') and ten = 'Phân loại' $$;
+grant execute on function pg_temp.pl() to authenticated;
 -- NV: không cài loại được; hành trình trống + được tạo SX; tạo SX; lần 2 bị chặn
 select pg_temp.la('00000000-0000-0000-0000-000000130002');
 do $$ declare v jsonb; begin
@@ -63,8 +67,8 @@ do $$ declare v jsonb; begin
   assert (select count(*) from public.module_phat_sinh_loai where module_id = pg_temp.v('m_crm')) = 2, 'NV đọc được loại';
   v := public.hanh_trinh_ban_ghi(pg_temp.v('deal'));
   assert v -> 'goc' ->> 'module_ma' = 'crm' and jsonb_array_length(v -> 'the') = 0 and (v ->> 'tao_sx')::boolean, 'hành trình trống: ' || v::text;
-  insert into t values ('sx', public.tao_the_san_xuat(pg_temp.v('deal')));
-  begin perform public.tao_the_san_xuat(pg_temp.v('deal')); raise exception 'LỖI: tạo SX trùng';
+  insert into t values ('sx', public.tao_the_san_xuat(pg_temp.v('deal'), null, pg_temp.pl()));
+  begin perform public.tao_the_san_xuat(pg_temp.v('deal'), null, pg_temp.pl()); raise exception 'LỖI: tạo SX trùng';
     exception when raise_exception then assert sqlerrm = 'Deal này đã có thẻ Sản xuất', sqlerrm; end;
 end $$;
 reset role;
@@ -112,7 +116,7 @@ insert into public.luong (id, he_sinh_thai_id, ten, ban_nhap) values ('60000000-
 select pg_temp.la('00000000-0000-0000-0000-000000130001');
 select public.phat_hanh_luong('60000000-0000-0000-0000-000000130a01');
 do $$ declare v_sx uuid; begin
-  v_sx := public.tao_the_san_xuat(pg_temp.v('deal2'));
+  v_sx := public.tao_the_san_xuat(pg_temp.v('deal2'), null, pg_temp.pl());
   assert (select canh_id from public.ban_ghi_lien_ket where nguon_id = pg_temp.v('deal2')) = 'e_dy', 'đi đúng đường nối của quy trình';
   assert (select luong_nut from public.ban_ghi where id = v_sx) = 'sx', 'thẻ SX gắn nút quy trình';
 end $$;

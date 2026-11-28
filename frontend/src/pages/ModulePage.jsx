@@ -13,9 +13,11 @@ import Kanban, { NguonLead, NutGhim, tachSdt, TheBanGhi } from '../components/mo
 import { TH } from '../components/module/Khoi';
 import ChiTietBanGhi from '../components/module/ChiTietBanGhi';
 import HopDatHan from '../components/module/HopDatHan';
+import { HopBanGiaoSX, LOI_BAN_GIAO } from '../components/module/khoi/KhoiSanXuat';
 import LichThang from '../components/module/LichThang';
 import { useCongTyChon } from '../layouts/AppLayout';
 import TongQuan from '../components/module/TongQuan';
+import TongQuanXuong from '../components/module/TongQuanXuong';
 import ThanhHangLoat from '../components/module/ThanhHangLoat';
 import { useHoiLyDo } from '../components/module/HopLyDo';
 import ONgay from '../components/ONgay';
@@ -343,6 +345,7 @@ export default function ModulePage() {
   }, [taoChoKhach, module]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // hook phải đứng trước các lệnh return sớm bên dưới
+  const [banGiao, setBanGiao] = useState(null);   // { the, buoc }: kéo deal vào cột "Bàn giao Sản xuất" khi chưa có thẻ Sản xuất (260)
   const [datHan, setDatHan] = useState(null);   // { id, buocId, ly }: kéo vào giai đoạn bắt đặt hạn mà thẻ chưa có hạn (241)
   if (doiCt) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
   if (dsModule && !module) return <Navigate to="/dashboard" replace />;
@@ -396,7 +399,10 @@ export default function ModulePage() {
       await api.post(`/ban-ghi/${id}/chuyen-buoc`, { buoc_id: buocId, ly_do: ly }); setLoi('');
       // 241: giai đoạn "Tự mở tạo lịch hẹn" → mở chi tiết thẻ, form lịch hẹn tự mở (ChiTietBanGhi đọc ?hen=1 rồi xoá)
       if (g.tao_lich_hen) setTham((t) => { const x = new URLSearchParams(t); x.set('record', id); x.set('hen', '1'); return x; });
-    } catch (e) { setLoi(loiCua(e)); }
+    } catch (e) {
+      const m = loiCua(e);
+      if (m.startsWith(LOI_BAN_GIAO)) setBanGiao({ the: b, buoc: g }); else setLoi(m);
+    }
     tai();
   }
   const datHanRoiChuyen = async (ngay, gio) => {
@@ -597,7 +603,9 @@ export default function ModulePage() {
       <BaoLoi>{loi}</BaoLoi>
       {tbLoat && <p role="status" className="mb-2 rounded-lg bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800">{tbLoat}</p>}
 
-      {che === 'overview' ? <TongQuan congTyId={congTy.id} moduleId={module.id} laCrm={ma === 'crm'} onMo={moBg} /> : !ds ? <div className="h-72 animate-pulse rounded-xl bg-slate-100" /> : (
+      {che === 'overview' ? <div className="space-y-6">
+        {ma === 'san_xuat' && <TongQuanXuong ds={ds} buoc={buocKv} truongDs={truongDs} onMo={moBg} />}
+        <TongQuan congTyId={congTy.id} moduleId={module.id} laCrm={ma === 'crm'} onMo={moBg} /></div> : !ds ? <div className="h-72 animate-pulse rounded-xl bg-slate-100" /> : (
         <div className="min-w-0 flex-1">
           {che === 'kanban' && <Kanban buoc={buocPl} ds={dsKanban} hienKetThuc={loc === 'ket_thuc' || pl === 'khach'} onMo={moBg} onChuyen={chuyenNhanh} onTao={taoNhanh}
             coTao={coTao && loc === 'tat_ca' && (!pl || pl === 'lead')} khuVuc={khuVuc}
@@ -712,6 +720,7 @@ export default function ModulePage() {
         xong={(id) => { setTao(false); tai(); moBg(id); }} />}
       {hopLyDo}
       {datHan && <HopDatHan buoc={tenBuoc[datHan.buocId]} dong={() => setDatHan(null)} luu={datHanRoiChuyen} />}
+      {banGiao && <HopBanGiaoSX the={banGiao.the} buoc={banGiao.buoc} dong={() => setBanGiao(null)} xong={(tb) => { setBanGiao(null); setLoi(tb || ''); tai(); }} />}
       {/* key theo id thẻ: đổi thẻ khi ngăn đang mở (link thẻ liên kết, thông báo) thì tab / nháp / tóm tắt của thẻ cũ không còn lại.
           Ghim chỉ biết được khi thẻ nằm trong danh sách đang tải (thẻ đã kết thúc bị ẩn thì không có nút ghim trong chi tiết). */}
       {mo && <ChiTietBanGhi key={mo} id={mo} module={module} nguoiDs={nguoiDs} khuVucDs={khuVucDs} dong={() => moBg(null)} daDoi={tai}

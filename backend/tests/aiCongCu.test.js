@@ -21,6 +21,23 @@ test('đầu vào do mô hình sinh ra được kiểm trước khi chạy', () 
   assert.ok(!THEO_TEN.phep_cua_toi.schema.safeParse({ nam: 'năm nay' }).success);
 });
 
+test('260 the_san_xuat / xuong_tre_han: gọi tra_san_xuat bằng token người hỏi, lọc không dấu / #số, bỏ id, che SĐT', async () => {
+  const goi = [];
+  const ds = [
+    { id: 'a1', so: 12, tieu_de: 'Tủ bếp chị Lan', khach: 'Trần Thị Lan', phan_loai: 'Tủ bếp', cong_ty: 'Hucabi', giai_doan: 'Gia công', tre: true },
+    { id: 'a2', so: 13, tieu_de: 'Cửa nhôm anh Hùng 0912345678', khach: null, phan_loai: 'Cửa', cong_ty: 'Metalla', giai_doan: 'Bóc tách', tre: false },
+  ];
+  const db = { rpc: async (ten, p) => (goi.push([ten, p]), { data: ds }) };
+  const ra1 = await THEO_TEN.the_san_xuat.chay({ db }, { tu_khoa: 'tu bep LAN' });
+  assert.deepStrictEqual(goi[0], ['tra_san_xuat', { p_chi_tre: false }]);
+  assert.ok(ra1.includes('"so":12') && !ra1.includes('"so":13') && !ra1.includes('"id"') && ra1.includes('/modules/san_xuat?record=a1'), ra1);
+  assert.ok((await THEO_TEN.the_san_xuat.chay({ db }, { tu_khoa: '#13' })).includes('[SĐT]'), '#số khớp đúng mã + che SĐT trong tiêu đề');
+  const ra2 = await THEO_TEN.xuong_tre_han.chay({ db }, {});
+  assert.deepStrictEqual(goi.at(-1), ['tra_san_xuat', { p_chi_tre: true }]);
+  assert.ok(ra2.includes('"qua_han":1') && ra2.includes('"toi_han_2_ngay":1'), ra2);
+  assert.ok(!THEO_TEN.the_san_xuat.schema.safeParse({ tu_khoa: 'x'.repeat(101) }).success);
+});
+
 test('viec_dang_mo: bỏ giá trị tiền và mã nội bộ, che SĐT trong bình luận', async () => {
   const chiTiet = {
     cong_ty_id: 'ct1', so: 7, tieu_de: 'Tủ bếp chị Lan', mo_ta: 'Gọi 0912345678', gia_tri: 150000000, phu_trach: 'An', han_chot: '2026-12-01',

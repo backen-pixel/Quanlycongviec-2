@@ -13,6 +13,7 @@ import { homNay, ngayVN, tienVN } from '../../../lib/dinhDang';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import ONgay from '../../ONgay';
 import { TrangThai } from './KhoiChungTu';
+import { HopBanGiaoSX } from './KhoiSanXuat';
 
 import { TIEU_DE_KHOI as tieuDe } from '../Khoi';
 const CHANG = [['crm', 'CRM', Route], ['san_xuat', 'Sản xuất', Factory], ['ldvc', 'Lắp đặt', Truck]];
@@ -33,14 +34,9 @@ function TheNho({ x, dong }) {
 function HanhTrinh({ the, dong, xong }) {
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
-  const [dang, setDang] = useState(false);
+  const [hop, setHop] = useState(false);   // 260: hộp bàn giao (xưởng, phân loại, ngày lắp)
   const tai = () => api.get(`/hanh-trinh/${the.id}`).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e)));
   useEffect(() => { setLoi(''); tai(); }, [the.id, the.buoc_id]); // eslint-disable-line react-hooks/exhaustive-deps
-  async function taoSx() {
-    if (!window.confirm('Tạo thẻ Sản xuất cho deal này? Thẻ mới vào giai đoạn đầu của Sản xuất, giao cho người phụ trách deal.')) return;
-    setLoi(''); setDang(true);
-    try { await api.post(`/hanh-trinh/${the.id}/san-xuat`); await tai(); xong(); } catch (e) { setLoi(loiCua(e)); } finally { setDang(false); }
-  }
   if (!d) return loi ? <BaoLoi>{loi}</BaoLoi> : <div className="the h-28 animate-pulse" />;
   // cột: CRM (thẻ gốc) → Sản xuất → Lắp đặt → module khác nếu luồng đi tiếp
   const khac = [...new Map(d.the.filter((x) => !CHANG.some(([m]) => m === x.module_ma)).map((x) => [x.module_ma, [x.module_ma, x.module, Route]])).values()];
@@ -58,13 +54,14 @@ function HanhTrinh({ the, dong, xong }) {
               <div className="space-y-1.5">
                 {ds.map((x) => <TheNho key={x.id} x={x} dong={dong} />)}
                 {!ds.length && (ma === 'san_xuat' && d.tao_sx
-                  ? <button onClick={taoSx} disabled={dang} className="nut nut-phu !h-9 w-full text-[13px]">
-                      {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Plus className="size-4" aria-hidden />}Tạo thẻ Sản xuất</button>
+                  ? <button onClick={() => setHop(true)} className="nut nut-phu !h-9 w-full text-[13px]">
+                      <Plus className="size-4" aria-hidden />Bàn giao Sản xuất</button>
                   : <p className="px-1 py-2 text-[13px] text-slate-400">Chưa có</p>)}
               </div>
             </li>
           </Fragment>))}
       </ol>
+      {hop && <HopBanGiaoSX the={the} dong={() => setHop(false)} xong={(tb) => { setHop(false); setLoi(tb || ''); tai(); xong(); }} />}
     </div>
   );
 }

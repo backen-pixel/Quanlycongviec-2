@@ -307,6 +307,8 @@ function PipelineGiaiDoan({ module, hst, sua }) {
                   {b.tao_lich_hen && <Nhan mau="lam">Tự mở lịch hẹn</Nhan>}
                   {b.cho_tra_ve && <Nhan mau="xam">Cho trả về</Nhan>}
                   {b.doanh_thu && <Nhan mau="xanh">Doanh thu: {DOANH_THU[b.doanh_thu]}</Nhan>}
+                  {b.tao_san_xuat && <Nhan mau="tim">Bàn giao Sản xuất</Nhan>}
+                  {b.so_ngay_truoc_lap != null && <Nhan mau="xam">Hạn: lắp − {b.so_ngay_truoc_lap} ngày</Nhan>}
                   <span className="so text-xs text-slate-500">{b.han_ngay == null ? 'Không hạn' : `${b.han_ngay} ngày`}</span>
                 </li>))}
               {!dsN.length && <li className="py-6 text-center text-[13px] text-slate-500">Chưa có giai đoạn.</li>}
@@ -397,11 +399,14 @@ export function TabHan({ module, sua }) {
   const [loiLuu, setLoiLuu] = useState('');
   const [tb, setTb] = useState('');
   const [dangGui, setDangGui] = useState(false);
-  const doi = (i, v) => setDs(ds.map((b, j) => (j === i ? { ...b, han_ngay: v === '' ? null : Number(v) } : b)));
+  const doi = (i, v, k = 'han_ngay') => setDs(ds.map((b, j) => (j === i ? { ...b, [k]: v === '' ? null : Number(v) } : b)));
+  const theoLap = ['san_xuat', 'ldvc'].includes(module.ma);   // 260: hạn theo ngày lắp hẹn khách
+  const sai = (v) => v != null && (v < 0 || v > 365 || !Number.isInteger(v));
   async function luu() {
     setDangGui(true); setLoiLuu(''); setTb('');
     try {
-      await api.put('/cai-dat-module/han', { module_id: module.id, ds: ds.map(({ id, han_ngay }) => ({ buoc_id: id, han_ngay })) });
+      await api.put('/cai-dat-module/han', { module_id: module.id,
+        ds: ds.map(({ id, han_ngay, so_ngay_truoc_lap }) => ({ buoc_id: id, han_ngay, ...(theoLap && { so_ngay_truoc_lap: so_ngay_truoc_lap ?? null }) })) });
       setTb('Đã lưu hạn xử lý.'); taiLai();
     } catch (e) { setLoiLuu(loiCua(e)); } finally { setDangGui(false); }
   }
@@ -410,7 +415,8 @@ export function TabHan({ module, sua }) {
   return (
     <div className="the">
       <div className="border-b border-slate-200 px-5 py-4"><h2 className="text-lg font-semibold">Hạn xử lý</h2>
-        <p className="text-[13px] text-slate-500">Thẻ vào giai đoạn mà chưa có hạn sẽ được đặt hạn = hôm nay + số ngày. Để trống = không đặt. Thẻ đã có hạn giữ nguyên.</p></div>
+        <p className="text-[13px] text-slate-500">Thẻ vào giai đoạn mà chưa có hạn sẽ được đặt hạn = hôm nay + số ngày. Để trống = không đặt. Thẻ đã có hạn giữ nguyên.</p>
+        {theoLap && <p className="mt-1 text-[13px] text-slate-500" data-huong-dan="han-theo-ngay-lap"><b>Trước ngày lắp:</b> thẻ vào giai đoạn thì hạn = ngày lắp hẹn khách − số ngày (ghi đè hạn cũ); deal đổi ngày lắp thì hạn tự tính lại.</p>}</div>
       <ul className="divide-y divide-slate-100">
         {ds.map((b, i) => (
           <li key={b.id} className="flex items-center gap-3 px-5 py-2.5 text-[13px]">
@@ -421,13 +427,19 @@ export function TabHan({ module, sua }) {
                 <input type="number" min={0} max={365} value={b.han_ngay ?? ''} onChange={(e) => doi(i, e.target.value)} placeholder="—" className="o-nhap so !h-9 !w-20 text-right text-[13px]" />
                 <span className="text-slate-500">ngày</span></label>
             ) : <span className="so w-24 text-right text-slate-500">{b.han_ngay == null ? 'Không hạn' : `${b.han_ngay} ngày`}</span>}
+            {theoLap && (sua ? (
+              <label className="flex items-center gap-2"><span className="text-slate-500">Trước lắp</span>
+                <input type="number" min={0} max={365} value={b.so_ngay_truoc_lap ?? ''} onChange={(e) => doi(i, e.target.value, 'so_ngay_truoc_lap')} placeholder="—"
+                  aria-label={`Số ngày trước ngày lắp của ${b.ten}`} className="o-nhap so !h-9 !w-20 text-right text-[13px]" />
+                <span className="text-slate-500">ngày</span></label>
+            ) : <span className="so w-28 text-right text-slate-500">{b.so_ngay_truoc_lap == null ? '—' : `Lắp − ${b.so_ngay_truoc_lap} ngày`}</span>)}
           </li>))}
       </ul>
       {sua && (
         <div className="space-y-3 border-t border-slate-200 px-5 py-4">
           <BaoLoi>{loiLuu}</BaoLoi><DaLuu tb={tb} />
           <div className="flex justify-end">
-            <button onClick={luu} disabled={dangGui || ds.some((b) => b.han_ngay != null && (b.han_ngay < 0 || b.han_ngay > 365 || !Number.isInteger(b.han_ngay)))} className="nut nut-chinh">
+            <button onClick={luu} disabled={dangGui || ds.some((b) => sai(b.han_ngay) || sai(b.so_ngay_truoc_lap))} className="nut nut-chinh">
               {dangGui && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu hạn</button>
           </div>
         </div>)}

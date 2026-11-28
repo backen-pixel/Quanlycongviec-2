@@ -17,6 +17,7 @@ import KhoiBinhLuan from './khoi/KhoiBinhLuan';
 import KhoiThanhVien from './khoi/KhoiThanhVien';
 import KhoiGiaoCheo from './khoi/KhoiGiaoCheo';
 import KhoiHanhTrinh from './khoi/KhoiHanhTrinh';
+import KhoiSanXuat, { HopBanGiaoSX, LOI_BAN_GIAO } from './khoi/KhoiSanXuat';
 import KhoiKpi from './khoi/KhoiKpi';
 import KhoiPhanCong from './khoi/KhoiPhanCong';
 import KhoiTruong from './KhoiTruong';
@@ -266,6 +267,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const [hoiMoLai, setHoiMoLai] = useState(false);
   const [hoiLui, setHoiLui] = useState(null);  // giai đoạn lùi về đang chờ xác nhận
   const [chan, setChan] = useState(null);      // { b, ly }: lần chuyển bị việc chặn → hộp việc chặn (240)
+  const [banGiao, setBanGiao] = useState(null);   // giai đoạn có cờ "Bàn giao Sản xuất" mà deal chưa có thẻ Sản xuất → hộp bàn giao (260)
   const [hopHan, setHopHan] = useState(null);  // { b, ly }: giai đoạn bắt đặt hạn mà thẻ chưa có hạn → hộp "Đặt hạn cho thẻ" (241)
   // ?hen=1 (kéo thẻ trên Kanban vào giai đoạn "Tự mở tạo lịch hẹn"): đọc một lần rồi xoá khỏi URL
   const [thamUrl, setThamUrl] = useSearchParams();
@@ -306,7 +308,9 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
     setLoi(''); setTb(''); setDang(true);
     try { await fn(); await tai(); daDoi(); return true; } catch (e) {
       const m = loiCua(e);
-      if (chuyenDen && m.includes('cần làm xong việc')) setChan(chuyenDen); else setLoi(m);
+      if (chuyenDen && m.includes('cần làm xong việc')) setChan(chuyenDen);
+      else if (chuyenDen && m.startsWith(LOI_BAN_GIAO)) setBanGiao(chuyenDen.b);
+      else setLoi(m);
       return false;
     } finally { setDang(false); }
   }
@@ -603,6 +607,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                     </dl>
                   )}
                 </div>
+                <KhoiSanXuat the={d} module={module} duocSua={!!q.sua} xong={() => { tai(); daDoi(); }} />
                 <KhoiTruong id={id} module={module} giaTri={d.truong} duocSua={q.sua && !dang} goi={goi} />
                 {/* dòng hàng + báo giá / đơn / hoá đơn của thẻ (bảng đầy đủ mở trong hộp lớn) */}
                 {module.chuc_nang?.chung_tu && q.xem_tien && <TomTatBaoGia the={d} xong={tai} />}
@@ -724,6 +729,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
         setTb(`Đã nhập ${r.so} dòng hàng${r.baoGia ? ', tạo báo giá nháp (xem ở trang Báo giá)' : ''}${r.dot?.them ? `, thêm ${r.dot.them} đợt thanh toán từ cọc trong file` : ''}${r.dot?.loi ? ` (chưa ghi được đợt cọc: ${r.dot.loi})` : ''}. ${r.loiTep ? `Chưa lưu được file gốc: ${r.loiTep}` : 'File Excel gốc ở tab Tài liệu.'}`);
       }} />}
       {hopHan && <HopDatHan buoc={hopHan.b} han={d?.han_chot} gio={gioHan} dong={() => setHopHan(null)} luu={datHanRoiChuyen} />}
+      {banGiao && d && <HopBanGiaoSX the={d} buoc={banGiao} dong={() => setBanGiao(null)}
+        xong={(tb) => { setBanGiao(null); if (tb) setTb(tb); setLanViec((x) => x + 1); tai(); daDoi(); }} />}
       {chan && (
         <HopViecChan id={id} buoc={chan.b} duocSua={!!q.sua} dong={() => setChan(null)} daDoi={() => setLanViec((x) => x + 1)}
           chuyenTiep={() => dayBuoc(chan.b, chan.ly)} />
