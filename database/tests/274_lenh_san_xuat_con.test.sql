@@ -72,7 +72,7 @@ do $$ begin
   insert into t values ('sx', public.tao_the_san_xuat(pg_temp.v('deal'), pg_temp.v('xa'), jsonb_build_object('ngay_lap', '2027-09-20',
     'truong', jsonb_build_object(pg_temp.v('pl_loai'), 'Tủ bếp'))));
   insert into t values ('ld', public.ke_hoach_ldvc(pg_temp.v('deal'), pg_temp.v('lap'), '{"ngay_giao": "2027-09-18"}'));
-  assert pg_temp.loi(format('select public.tao_sx_con(%L, %L, %L)', pg_temp.v('sx'), 'phat_sinh', '{}')) like 'Cần quyền sửa thẻ Sản xuất%', 'Sale không tạo đơn con';
+  assert pg_temp.loi(format('select public.tao_sx_con(%L, %L, %L)', pg_temp.v('sx'), 'phat_sinh', '{}')) like 'Cần quyền "Đơn phát sinh / Đặt xưởng khác"%', 'Sale không tạo đơn con';
 end $$;
 
 -- ── QĐ xưởng A: thông tin lệnh, đặt xưởng B phần tủ áo, hai đơn phát sinh ──
@@ -114,12 +114,12 @@ do $$ declare v jsonb; begin
   v := public.thong_tin_lenh(pg_temp.v('xb_con'));
   assert v -> 'goc' ->> 'kieu' = 'xuong_khac' and v -> 'goc' ->> 'cong_ty' = 'Xưởng A 274' and not (v -> 'goc' ->> 'mo_duoc')::boolean, 'đơn gốc: ' || (v -> 'goc')::text;
   assert v -> 'deal' ->> 'sale' = 'NV 274-01', 'xưởng B thấy Sale';
-  assert pg_temp.loi(format('select public.tao_sx_con(%L, %L, %L)', pg_temp.v('sx'), 'phat_sinh', '{}')) like 'Cần quyền sửa thẻ Sản xuất%', 'QĐ2 không tạo từ đơn xưởng A';
+  assert pg_temp.loi(format('select public.tao_sx_con(%L, %L, %L)', pg_temp.v('sx'), 'phat_sinh', '{}')) like 'Cần quyền "Đơn phát sinh / Đặt xưởng khác"%', 'QĐ2 không tạo từ đơn xưởng A';
 end $$;
 -- ── THỢ A không tham gia: không tạo ──
 select pg_temp.la('00000000-0000-0000-0000-000000274004');
 do $$ begin
-  assert pg_temp.loi(format('select public.tao_sx_con(%L, %L, %L)', pg_temp.v('sx'), 'phat_sinh', '{}')) like 'Cần quyền sửa thẻ Sản xuất%', 'thợ không tham gia';
+  assert pg_temp.loi(format('select public.tao_sx_con(%L, %L, %L)', pg_temp.v('sx'), 'phat_sinh', '{}')) like 'Cần quyền "Đơn phát sinh / Đặt xưởng khác"%', 'thợ không tham gia';
 end $$;
 -- ── ĐP: thẻ Lắp đặt thấy thẻ SX của nó ──
 select pg_temp.la('00000000-0000-0000-0000-000000274005');

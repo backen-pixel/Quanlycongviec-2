@@ -238,7 +238,8 @@ function HangMuc({ id }) {
   );
 }
 
-export default function KhoiSanXuat({ the: d, module, duocSua, xong }) {
+/** banGiao / keHoach (275): có quyền "Bàn giao Sản xuất / Lắp đặt" (đổi ngày lắp ở deal) / "Xếp kế hoạch sản xuất" (ngày xong ở thẻ SX). */
+export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach, xong }) {
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   const lam = async (goi) => { setLoi(''); setDang(true); try { await goi(); xong(); } catch (e) { setLoi(loiCua(e)); } finally { setDang(false); } };
@@ -248,7 +249,7 @@ export default function KhoiSanXuat({ the: d, module, duocSua, xong }) {
     return (
       <div>
         <h3 className={tieuDe}><Truck className="size-3.5" aria-hidden />Ngày lắp hẹn khách</h3>
-        {duocSua
+        {duocSua && banGiao
           ? <div className="mt-2" data-huong-dan="ngay-lap"><ONgay value={d.ngay_lap || ''} disabled={dang} className="o-nhap" aria-label="Ngày lắp hẹn khách"
               onChange={(e) => (e.target.value || null) !== d.ngay_lap && lam(() => api.put(`/ban-ghi/${d.id}/ngay-lap`, { ngay_lap: e.target.value || null }))} /></div>
           : <p className="so mt-1 text-[14px]">{d.ngay_lap ? ngayVN(d.ngay_lap) : <span className="text-slate-400">Chưa hẹn</span>}</p>}
@@ -271,7 +272,7 @@ export default function KhoiSanXuat({ the: d, module, duocSua, xong }) {
         </div>)}
       {d.tiep_nhan_luc && <p className="flex items-center gap-1.5 text-[13px] text-emerald-700"><CheckCircle2 className="size-4" aria-hidden />
         Đã tiếp nhận · {d.tiep_nhan_ten || '—'} · <span className="so">{gioNgayVN(d.tiep_nhan_luc)}</span></p>}
-      <ThongTinLenh the={d} module={module} duocSua={duocSua} lan={d.cap_nhat_luc} />
+      <ThongTinLenh the={d} module={module} duocSua={duocSua && keHoach} lan={d.cap_nhat_luc} />
       {ld && (duocSua
         ? <label className="block" data-huong-dan="ngay-giao"><span className="nhan-truong">Ngày giao hàng</span>
             <ONgay value={d.ngay_giao || ''} disabled={dang} className="o-nhap" aria-label="Ngày giao hàng"

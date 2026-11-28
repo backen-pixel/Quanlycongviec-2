@@ -128,7 +128,8 @@ export function TepTuCrm({ id }) {
   );
 }
 
-/** chiaSe (273): thẻ CRM — mỗi tệp có nút chia sẻ sang xưởng / lắp đặt (sửa được) hoặc nhãn "Đã chia sẻ xưởng" (chỉ xem). */
+/** chiaSe (273, 275): thẻ CRM — 'sua' (có quyền Bàn giao Sản xuất / Lắp đặt): nút chia sẻ sang xưởng / lắp đặt trên mỗi tệp;
+ *  'xem': chỉ nhãn "Đã chia sẻ xưởng". */
 export default function KhoiTep({ id, duocSua, chiaSe }) {
   const [ds, setDs] = useState(null);
   const [link, setLink] = useState({});
@@ -265,13 +266,13 @@ export default function KhoiTep({ id, duocSua, chiaSe }) {
             </select>
           ) : <Nhan>{TEN_NHOM[t.nhom] || 'Khác'}</Nhan>}
         </div>
-        {chiaSe && duocSua && (
+        {chiaSe === 'sua' && duocSua && (
           <button onClick={() => doiChiaSe(t)} aria-pressed={!!t.chia_se_xuong} data-huong-dan="chia-se-xuong"
             title={t.chia_se_xuong ? 'Xưởng / lắp đặt đang xem được tệp này — bấm để thôi chia sẻ' : 'Cho xưởng / lắp đặt của deal xem và tải tệp này'}
             className={clsx('flex h-9 shrink-0 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold transition max-sm:order-last',
               t.chia_se_xuong ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-slate-200 text-slate-500 hover:bg-slate-50')}>
             <Factory className="size-3.5" aria-hidden />{t.chia_se_xuong ? 'Đã chia sẻ xưởng' : 'Chia sẻ xưởng'}</button>)}
-        {chiaSe && !duocSua && t.chia_se_xuong && <Nhan mau="xanh">Đã chia sẻ xưởng</Nhan>}
+        {chiaSe && !(chiaSe === 'sua' && duocSua) && t.chia_se_xuong && <Nhan mau="xanh">Đã chia sẻ xưởng</Nhan>}
         <a href={linkTaiVe(url, t.ten)} className="rounded p-2 text-slate-400 hover:bg-accent-50 hover:text-accent-700" aria-label={`Tải về ${t.ten}`} title="Tải về"><Download className="size-4" aria-hidden /></a>
         {duocSua && <button onClick={() => setXoa(t)} className="rounded p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Xoá ${t.ten}`} title="Xoá tệp"><Trash2 className="size-4" aria-hidden /></button>}
       </li>

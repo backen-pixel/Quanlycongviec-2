@@ -299,7 +299,9 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const [gonTt, setGonTt] = useState(() => { try { return localStorage.getItem('the.thong-tin-gon') === '1'; } catch { return false; } });
   const doiGonTt = () => setGonTt((x) => { try { localStorage.setItem('the.thong-tin-gon', x ? '0' : '1'); } catch { /* chặn lưu: chỉ giữ trong phiên */ } return !x; });   // hộp "Chuyển người phụ trách" (QLCV1: người + khu vực)
   const [lanHen, setLanHen] = useState(0);         // tăng → khối Lịch hẹn ở tab Phát sinh mở form tạo
-  const { coQuyen } = useAuth();
+  const { coQuyen, laQuanTriHst } = useAuth();
+  // 275: quyền riêng của module (Bàn giao, Đặt xưởng, Ghi đè cổng…) — chỉ để ẩn / hiện nút; hàm SQL quyết theo phạm vi trên thẻ
+  const coQ = (ma) => !!d && (coQuyen(ma, d.cong_ty_id) || laQuanTriHst(d.he_sinh_thai_id));
   const dsModCt = useModules(d?.cong_ty_id);
   const [khach, setKhach] = useState(null);   // khách của thẻ (KhoiKhach báo lên) và số tin nhắn (KhoiHoiThoai báo lên) → có hiện tab Hội thoại không
   const [soTin, setSoTin] = useState(null);   // null = chưa tải xong → cứ hiện tab (Marketing: Hội thoại là tab mặc định, không để nhảy từ Bình luận sang; lỗi tải cũng còn thấy)
@@ -316,7 +318,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
       if (chuyenDen && m.includes('cần làm xong việc')) setChan(chuyenDen);
       else if (chuyenDen && m.startsWith(LOI_BAN_GIAO)) setBanGiao(chuyenDen.b);
       else if (chuyenDen && m.startsWith(LOI_BAN_GIAO_LD)) setBanGiaoLd(chuyenDen.b);
-      else if (chuyenDen && m.startsWith(LOI_CONG) && q.chot) setGhiDe({ b: chuyenDen.b, ly: m });
+      else if (chuyenDen && m.startsWith(LOI_CONG) && coQ('ldvc.ghi_de_cong')) setGhiDe({ b: chuyenDen.b, ly: m });
       else setLoi(m);
       return false;
     } finally { setDang(false); }
@@ -460,11 +462,11 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                     module.chuc_nang?.chung_tu && q.sua && q.xem_tien && { k: 'excel', ten: 'Báo giá Excel', Icon: FileSpreadsheet, bam: () => setHopTt('excel'),
                       goiY: 'Nhập dòng hàng từ file Excel báo giá, lưu file gốc vào Tài liệu' },
                     // 270: mọi deal / khách CRM — như QLCV1 "Kế hoạch SX & VC/LĐ" (hệ sinh thái chưa có xưởng thì hộp báo)
-                    module.ma === 'crm' && q.sua && ['deal', 'khach'].includes(ht?.nhom) && { k: 'ke_hoach', ten: 'Kế hoạch SX & VC/LĐ', Icon: Factory, bam: () => setHopTt('ke_hoach'), goiY: 'Xưởng sản xuất, ngày lắp, lịch lùi theo cột xưởng, đơn vị lắp đặt' },
+                    module.ma === 'crm' && coQ('crm.ban_giao') && ['deal', 'khach'].includes(ht?.nhom) && { k: 'ke_hoach', ten: 'Kế hoạch SX & VC/LĐ', Icon: Factory, bam: () => setHopTt('ke_hoach'), goiY: 'Xưởng sản xuất, ngày lắp, lịch lùi theo cột xưởng, đơn vị lắp đặt' },
                     // 274: như QLCV1 ProductionDetail — đơn phát sinh cùng xưởng, tách một phần đơn sang xưởng khác
-                    module.ma === 'san_xuat' && q.sua && ht?.loai !== 'huy' && { k: 'phat_sinh_sx', ten: 'Đơn phát sinh', Icon: FilePlus2, bam: () => setHopTt('phat_sinh'),
+                    module.ma === 'san_xuat' && coQ('san_xuat.dat_xuong') && ht?.loai !== 'huy' && { k: 'phat_sinh_sx', ten: 'Đơn phát sinh', Icon: FilePlus2, bam: () => setHopTt('phat_sinh'),
                       goiY: 'Tạo thẻ Sản xuất mới cùng xưởng, giữ khách và ngày lắp, không tạo deal' },
-                    module.ma === 'san_xuat' && q.sua && ht?.loai !== 'huy' && { k: 'xuong_khac', ten: 'Đặt xưởng khác', Icon: Factory, bam: () => setHopTt('xuong_khac'),
+                    module.ma === 'san_xuat' && coQ('san_xuat.dat_xuong') && ht?.loai !== 'huy' && { k: 'xuong_khac', ten: 'Đặt xưởng khác', Icon: Factory, bam: () => setHopTt('xuong_khac'),
                       goiY: 'Chuyển một phần hạng mục sang xưởng khác (thẻ Sản xuất mới ở công ty đó)' },
                     q.sua && { k: 'cong_ty', ten: 'Chuyển công ty', Icon: Building2, bam: () => setHopTt('cong_ty'), goiY: 'Chuyển thẻ sang công ty khác (khu vực, người phụ trách, lý do)' },
                     ...(q.chuyen_buoc ? buocHuy.map((g) => ({ k: g.id, ten: g.ten, Icon: XCircle, kieu: 'do', bam: () => chuyen(g), goiY: `Kết thúc thẻ ở "${g.ten}" — phải ghi lý do` })) : []),
@@ -621,7 +623,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                     </dl>
                   )}
                 </div>
-                <KhoiSanXuat the={d} module={module} duocSua={!!q.sua} xong={() => { tai(); daDoi(); }} />
+                <KhoiSanXuat the={d} module={module} duocSua={!!q.sua} banGiao={coQ('crm.ban_giao')} keHoach={coQ('san_xuat.ke_hoach')} xong={() => { tai(); daDoi(); }} />
                 <KhoiTruong id={id} module={module} giaTri={d.truong} duocSua={q.sua && !dang} goi={goi} />
                 {/* dòng hàng + báo giá / đơn / hoá đơn của thẻ (bảng đầy đủ mở trong hộp lớn) */}
                 {module.chuc_nang?.chung_tu && q.xem_tien && <TomTatBaoGia the={d} xong={tai} />}
@@ -660,7 +662,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                 {module.chuc_nang?.tep && <div {...an('tai_lieu')}>
                   {/* 273: thẻ Sản xuất / Lắp đặt xem tệp Sale chia sẻ từ deal; thẻ CRM chọn tệp chia sẻ */}
                   {['san_xuat', 'ldvc'].includes(module.ma) && <TepTuCrm id={id} />}
-                  <KhoiTep id={id} duocSua={q.sua} chiaSe={module.ma === 'crm'} /></div>}
+                  <KhoiTep id={id} duocSua={q.sua} chiaSe={module.ma === 'crm' && (coQ('crm.ban_giao') ? 'sua' : 'xem')} /></div>}
                 {module.chuc_nang?.hoi_thoai && <div {...an('hoi_thoai')}><KhoiHoiThoai id={id} lanTai={d.cap_nhat_luc} onSo={setSoTin} /></div>}
                 <div {...an('thanh_vien')}>
                   <KhoiThanhVien the={d} duocSua={!!q.sua} goi={goi} dang={dang} />

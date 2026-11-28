@@ -35,7 +35,8 @@ from public.module m where m.id = b.module_id and m.he_sinh_thai_id = '30000000-
 insert into t select 'crm', id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-000000015a01' and ma = 'crm';
 
 do $$ begin
-  assert (select count(*) from public.quyen where module = 'crm') = 7, '7 quyền cho CRM';
+  -- 7 quyền chung của module; quyền riêng của module (vd crm.ban_giao — 275) không tính
+  assert (select count(*) from public.quyen where module = 'crm' and split_part(ma, '.', 2) in ('xem', 'xem_nhay_cam', 'tao', 'sua', 'chuyen_buoc', 'chot', 'huy')) = 7, '7 quyền cho CRM';
   assert (select count(*) from public.vai_tro_quyen where he_sinh_thai_id = '30000000-0000-0000-0000-000000015a01' and vai_tro = 'nhan_su'
           and quyen like 'crm.%') = 0, 'nhân sự mặc định không có quyền CRM';
   assert (select pham_vi from public.vai_tro_quyen where he_sinh_thai_id = '30000000-0000-0000-0000-000000015a01' and vai_tro = 'nhan_vien'

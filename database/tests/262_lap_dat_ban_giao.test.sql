@@ -166,7 +166,7 @@ end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000262005');
 do $$ begin
   assert jsonb_array_length(public.ds_ban_ghi(pg_temp.v('lap'), pg_temp.v('ldvc'))) = 0, 'đội chưa tham gia → không thấy';
-  assert pg_temp.loi(format('select public.ghi_de_cong_giao(%L, %L, %L)', pg_temp.v('ld'), pg_temp.v('ld_vc'), 'Khách cần gấp, đã hứa')) like 'Cần quyền "Chốt / thắng"%', 'đội không ghi đè';
+  assert pg_temp.loi(format('select public.ghi_de_cong_giao(%L, %L, %L)', pg_temp.v('ld'), pg_temp.v('ld_vc'), 'Khách cần gấp, đã hứa')) like 'Cần quyền "Ghi đè cổng giao hàng"%', 'đội không ghi đè';
 end $$;
 
 -- ── ĐP ghi đè (có nhật ký lý do); thu đủ thì cổng đạt ──

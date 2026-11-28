@@ -73,8 +73,8 @@ select pg_temp.la('00000000-0000-0000-0000-000000272002');
 do $$ declare v jsonb; begin
   v := public.ke_hoach_xuong(pg_temp.v('xuong'), '2027-07-12', '2027-07-25');
   assert jsonb_array_length(v -> 'the') = 1 and v -> 'the' -> 0 ->> 'id' = pg_temp.v('a')::text and not (v ->> 'sua_suc_lam')::boolean, 'thợ: ' || v::text;
-  assert pg_temp.loi(format('select public.dat_suc_lam(%L, 5)', pg_temp.v('xuong'))) like 'Cần quyền "Chốt / thắng"%', 'thợ không đặt sức làm';
-  assert pg_temp.loi(format('select public.dat_ngay_xong_kh(%L, %L)', pg_temp.v('b'), '2027-07-16')) like 'Cần quyền sửa thẻ Sản xuất%', 'thợ không xếp thẻ không tham gia';
+  assert pg_temp.loi(format('select public.dat_suc_lam(%L, 5)', pg_temp.v('xuong'))) like 'Cần quyền "Xếp kế hoạch sản xuất"%', 'thợ không đặt sức làm';
+  assert pg_temp.loi(format('select public.dat_ngay_xong_kh(%L, %L)', pg_temp.v('b'), '2027-07-16')) like 'Cần quyền "Xếp kế hoạch sản xuất"%', 'thợ không xếp thẻ không tham gia';
 end $$;
 
 -- ── NGOÀI: công ty khác ──
