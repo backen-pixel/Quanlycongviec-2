@@ -1,9 +1,9 @@
 /**
  * Tổng quan xưởng (260, docs/18 1.6) — đặt trên Tổng quan chung của module Sản xuất.
  * Đếm từ danh sách thẻ đang có trên trang (lib/tongQuanXuong): chờ tiếp nhận, trễ hạn, sắp tới hạn (≤ 2 ngày), đúng hạn, xong tháng này,
- * theo phân loại; danh sách thẻ trễ (trễ lâu nhất trước) bấm để mở. "Chờ vật tư" có sau đợt 3 (thu mua).
+ * theo phân loại, chờ vật tư (264); danh sách thẻ trễ (trễ lâu nhất trước) bấm để mở.
  */
-import { AlarmClockOff, CalendarClock, CheckCircle2, Inbox, ShieldCheck } from 'lucide-react';
+import { AlarmClockOff, CalendarClock, CheckCircle2, Inbox, PackageSearch, ShieldCheck } from 'lucide-react';
 import { homNay, ngayVN } from '../../lib/dinhDang';
 import { tomTatXuong } from '../../lib/tongQuanXuong';
 import { Khoi } from './Khoi';
@@ -16,11 +16,12 @@ export default function TongQuanXuong({ ds, buoc, truongDs, onMo }) {
   const toiDa = Math.max(1, ...Object.values(k.phan_loai));
   return (
     <div className="space-y-4" aria-label="Tổng quan xưởng">
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-6">
         <TheSo nhan="Chờ tiếp nhận" so={k.cho_nhan} icon={Inbox} tong="vang" phu="lệnh từ deal chưa bấm Tiếp nhận" />
         <TheSo nhan="Trễ hạn" so={k.tre} icon={AlarmClockOff} tong="do" phu={`trên ${k.mo} thẻ đang làm`} />
         <TheSo nhan="Sắp tới hạn" so={k.sap_han} icon={CalendarClock} tong="tim" phu="trong 2 ngày tới" />
         <TheSo nhan="Đúng tiến độ" so={k.dung_han} icon={ShieldCheck} tong="lam" phu="còn hạn hoặc chưa đặt hạn" />
+        <TheSo nhan="Chờ vật tư" so={k.cho_vat_tu} icon={PackageSearch} tong="lam" phu="thẻ còn vật tư chưa về" />
         <TheSo nhan="Xong tháng này" so={k.xong_thang} icon={CheckCircle2} tong="xanh" />
       </div>
       <div className="grid gap-4 xl:grid-cols-2">

@@ -51,6 +51,16 @@ test('262 lich_lap: mặc định 7 ngày, gọi tra_lap_dat, bỏ id, chặn kh
   assert.ok(!THEO_TEN.lich_lap.schema.safeParse({ tu: '2027-01-01', den: '2027-06-01' }).success);
 });
 
+test('264 ton_kho / vat_tu_cho: lọc không dấu, bỏ id, có link thẻ', async () => {
+  const db = { rpc: async (ten) => ({ data: ten === 'tra_ton_kho'
+    ? [{ hang: 'Ván MDF 18mm', ma: 'MDF18', ton: 6 }, { hang: 'Bản lề', ma: 'BL', ton: 20 }]
+    : [{ vat_tu: 'Tay nắm', the_id: 's1', the_so: 3, trang_thai: 'da_dat' }] }) };
+  const ra1 = await THEO_TEN.ton_kho.chay({ db }, { tu_khoa: 'van mdf' });
+  assert.ok(ra1.includes('Ván MDF') && !ra1.includes('Bản lề'), ra1);
+  const ra2 = await THEO_TEN.vat_tu_cho.chay({ db }, {});
+  assert.ok(ra2.includes('/modules/san_xuat?record=s1') && !ra2.includes('"the_id"'), ra2);
+});
+
 test('viec_dang_mo: bỏ giá trị tiền và mã nội bộ, che SĐT trong bình luận', async () => {
   const chiTiet = {
     cong_ty_id: 'ct1', so: 7, tieu_de: 'Tủ bếp chị Lan', mo_ta: 'Gọi 0912345678', gia_tri: 150000000, phu_trach: 'An', han_chot: '2026-12-01',

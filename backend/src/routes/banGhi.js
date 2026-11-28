@@ -237,6 +237,23 @@ router.post('/:id/ghi-de-cong', async (req, res) => {
   if (error) return traLoi(res, error);
   res.json({ ok: true });
 });
+// 264: yêu cầu vật tư của thẻ Sản xuất (quyền sửa thẻ tạo; xem thẻ thì đọc) — xử lý mua ở /api/thu-mua
+router.get('/:id/vat-tu', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('ds_yeu_cau_vat_tu', { p_ban_ghi: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+router.post('/:id/vat-tu', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ ds: z.array(z.object({ hang_hoa_id: Uuid.nullish(), ten: z.string().trim().max(300).nullish(), don_vi: z.string().trim().max(30).nullish(),
+    so_luong: z.number({ invalid_type_error: 'Số lượng phải là số' }).positive('Số lượng phải > 0').max(1e9), can_ngay: NgayDb.nullish(),
+    ghi_chu: z.string().trim().max(1000).nullish() }).strict().refine((x) => x.hang_hoa_id || x.ten, 'Chọn hàng hoá hoặc nhập tên vật tư')).min(1).max(50) }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('tao_yeu_cau_vat_tu', { p_ban_ghi: req.params.id, p_ds: p.data.ds });
+  if (error) return traLoi(res, error);
+  res.status(201).json({ so: data });
+});
 router.post('/:id/tiep-nhan', async (req, res) => {
   if (id404(req, res)) return;
   const { error } = await req.db.rpc('tiep_nhan_the', { p_id: req.params.id });

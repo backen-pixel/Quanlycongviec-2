@@ -107,6 +107,20 @@ Một module duy nhất (QLCV1 có hai module trùng nhau — bỏ cách đó).
 | 3.3 | **Đơn mua (PO)** | `chung_tu` thêm loại `don_mua` gắn NCC, số DM-00001; dòng chụp từ yêu cầu; trạng thái nháp → đã gửi → NCC xác nhận → về một phần → đã về / huỷ (có lý do). **Có thông báo** cho người yêu cầu khi đặt / về hàng |
 | 3.4 | **Kho** | Bảng `kho` (theo công ty) + sổ `kho_phat_sinh` ghi thêm-không-sửa: nhập (từ nhận hàng PO), xuất (cho thẻ SX), điều chỉnh kiểm kê. Tồn = cộng sổ. Phiếu nhập / xuất in được |
 
+**Đã làm (28/11/2026, migration 264, áp dev):**
+- **Khác kế hoạch:** NCC là bảng riêng `nha_cung_cap` (không dùng `doi_tac.loai = 'ncc'`: nhiều hàm khách hàng đọc `doi_tac` không lọc loại → NCC lẫn
+  vào danh sách khách) và đơn mua là `don_mua` + `don_mua_dong` (không dùng `chung_tu`: chứng từ bắt buộc gắn một thẻ CRM, quyền theo thẻ).
+- 3.2 **Yêu cầu vật tư** trên thẻ Sản xuất (khối Lệnh sản xuất): chọn hàng danh mục hoặc gõ tên, số lượng, ngày cần; chờ mua → đã đặt → đã về | huỷ.
+  Mua hàng được báo khi có yêu cầu; người yêu cầu được báo khi đặt / về. Kanban + Tổng quan xưởng có **Chờ vật tư**.
+- 3.3 **Đơn mua** DM-00001 theo công ty: lập từ yêu cầu (một yêu cầu một đơn), nháp → gửi NCC (quyền duyệt) → NCC xác nhận → về một phần → đã về;
+  huỷ khi chưa nhận (lý do, yêu cầu trở lại chờ mua). In đơn. Thủ kho thấy đơn để nhận nhưng không thấy giá.
+- 3.4 **Kho**: nhận hàng từng phần (dòng có mã hàng vào kho), xuất cho thẻ Sản xuất (không quá tồn), kiểm kê điều chỉnh; giá xuất = bình quân di động
+  (docs/09 Q3 mặc định); trigger chặn sửa / xoá sổ. Tồn kho (giá trị chỉ người có thu_mua.xem), sổ kho in được, danh sách kho.
+- Trang mới **Mua hàng** (`/mua-hang`) và **Kho** (`/kho`) trong phân hệ **Thu mua – Kho** (hiện khi có quyền).
+- §5: quyền `thu_mua.xem / tao / duyet`, `kho.xem / nhap_xuat / kiem_ke`; vai trò **Mua hàng**, **Thủ kho**; Quản lý công ty đủ quyền, Quản đốc xem tồn.
+  Công cụ AI / MCP `ton_kho`, `vat_tu_cho` (không giá) + 3 câu bộ kiểm; 9 mục hướng dẫn + 2 màn; `docs/huong-dan/thu-mua-mua-hang.md`, `thu-mua-thu-kho.md`.
+- Chưa làm: thông báo khi đơn quá hẹn giao, nhận hàng kiểm chất lượng (đạt / không đạt), nhập tồn đầu kỳ hàng loạt (đang dùng Kiểm kê từng mặt hàng).
+
 ### Đợt 4 — Kế toán quản trị (≈ 1–1,5 tuần)
 
 | # | Việc | Cách làm ở QLCV2 |

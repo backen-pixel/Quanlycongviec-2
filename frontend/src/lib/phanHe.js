@@ -34,6 +34,15 @@ const NHAN_SU = {
     ] },
   ],
 };
+// 264: Thu mua – Kho — hiện khi có quyền xem thu mua hoặc kho ở công ty đang chọn
+const THU_MUA_KHO = {
+  ma: 'thu_mua_kho', ten: 'Thu mua – Kho', icon: ShoppingCart, mau: 'vang', vao: '/mua-hang',
+  duong: ['/mua-hang', '/kho'],
+  nhom: [
+    { ten: 'Thu mua', muc: [{ to: '/mua-hang', nhan: 'Mua hàng', icon: ShoppingCart, quyen: 'thu_mua.xem', chinh: true }] },
+    { ten: 'Kho', muc: [{ to: '/kho', nhan: 'Kho', icon: Package, quyen: 'kho.xem', chinh: true }] },
+  ],
+};
 const HE_THONG = {
   ma: 'he_thong', ten: 'Hệ thống', icon: ShieldCheck, mau: 'tim', vao: '/roles',
   duong: ['/roles', '/audit-log', '/settings', '/workflows', '/signup'],
@@ -152,6 +161,7 @@ export function usePhanHe() {
       return { ma: 'm:crm', maModule: 'crm', ten: m.ten, icon: ICON_MODULE.crm, mau: m.mau, vao, duong: ['/modules/crm'],
         nhom: [{ ten: 'Công việc', muc: [{ to: vao, nhan: m.ten, icon: ICON_MODULE.crm, end: true, chinh: true }] }] };
     }),
+    ...[loc(THU_MUA_KHO)].filter((ph) => ph.nhom.length),
     loc(HE_THONG),
   ];
   return { ds, hienTai: ds.find((ph) => thuoc(pathname, ph)) || null };

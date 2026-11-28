@@ -32,6 +32,8 @@ import ModuleTheoDoi from './pages/ModuleTheoDoi';
 import QuanLyPhatSinh from './pages/QuanLyPhatSinh';
 import LichHen from './pages/LichHen';
 import LichLapTuan from './pages/LichLapTuan';
+import MuaHang from './pages/MuaHang';
+import Kho from './pages/Kho';
 import KeHoachTuan from './pages/KeHoachTuan';
 import MangXaHoi from './pages/MangXaHoi';
 import ThietKeLuong from './pages/ThietKeLuong';
@@ -110,6 +112,8 @@ export default function App() {
             <Route path="/modules/:ma/giao-viec" element={<QuanLyPhatSinh che="viec" />} />
             <Route path="/modules/crm/lich-hen" element={<LichHen />} />
             <Route path="/modules/ldvc/lich-lap" element={<LichLapTuan />} />
+            <Route path="/mua-hang" element={<MuaHang />} />
+            <Route path="/kho" element={<Kho />} />
             <Route path="/modules/ke_hoach/tuan" element={<KeHoachTuan />} />
             <Route path="/modules/crm/my-tasks" element={<Navigate to="/modules/crm/giao-viec?cua_toi=1" replace />} />
             <Route path="/modules/:ma" element={<ModulePage />} />
