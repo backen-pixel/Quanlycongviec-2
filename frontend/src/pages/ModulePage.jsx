@@ -33,7 +33,7 @@ const DIEU_KIEN = { cua_toi: (b, toi) => b.phu_trach_id === toi, chua_giao: (b) 
 // Bộ lọc trong hộp: khu vực, phụ trách, SĐT, giai đoạn, ưu tiên + dữ liệu Marketing (050) — kênh, Trang / OA, khách đang chờ, ngày tạo
 const MK0 = { khu_vuc: '', nguoi: '', sdt: '', buoc: '', uu_tien: '', nhan: '', kenh: '', trang: '', chua_doc: false, ky: '', tu: '', den: '' };
 // Bộ lọc chia tab (docs/05 HopLoc): mỗi tab gom các chip của nó để đếm số lọc đang bật
-const TAB_LOC = [['trang_thai', 'Trạng thái', ['trang_thai']], ['pham_vi', 'Phạm vi', ['khu_vuc', 'nguoi']],
+const TAB_LOC = [['pham_vi', 'Phạm vi', ['khu_vuc', 'nguoi']], ['trang_thai', 'Trạng thái', ['trang_thai']],
   ['the', 'Thẻ', ['buoc', 'uu_tien', 'nhan', 'sdt']], ['nguon', 'Nguồn', ['kenh', 'trang', 'chua_doc']], ['thoi_gian', 'Ngày tạo', ['ky']]];
 const KY = [['', 'Tất cả'], ['hom_nay', 'Hôm nay'], ['tuan', 'Tuần này'], ['thang', 'Tháng này'], ['tuy', 'Tuỳ chỉnh']];
 const so_ = (t) => (t || '').replace(/\D/g, '');
@@ -165,7 +165,7 @@ export default function ModulePage() {
   const [loc, setLoc] = useState('tat_ca');
   const [mk, setMk] = useState(MK0);
   const [tim, setTim] = useState('');
-  const [tabLoc_, setTabLoc] = useState('trang_thai');
+  const [tabLoc_, setTabLoc] = useState('pham_vi');
   const [tao, setTao] = useState(false);          // true | { id, ten } khách (mở từ hồ sơ khách, router state taoChoKhach)
   const viTri = useLocation();
   const diToi = useNavigate();
