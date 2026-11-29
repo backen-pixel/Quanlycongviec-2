@@ -54,6 +54,10 @@ test('hành trình + tạo thẻ Sản xuất', async (t) => {
   await gui(`/h/${ID}/ke-hoach-lap-dat`, 'POST', { cong_ty_id: LOAI, ngay_giao: '2027-03-15', ghi_chu: '' });
   assert.deepStrictEqual(goi.at(-1), ['ke_hoach_ldvc', { p_deal: ID, p_cong_ty: LOAI, p_du_lieu: { ngay_giao: '2027-03-15' } }]);
   assert.strictEqual(goi.length, 7);
+  // 278: bảng lịch — số đếm theo ngày
+  await gui(`/h/${ID}/lich-ke-hoach?xuong=${LOAI}&tu=2027-12-01&den=2027-12-31`);
+  assert.deepStrictEqual(goi.at(-1), ['lich_ke_hoach', { p_deal: ID, p_xuong: LOAI, p_ld: null, p_tu: '2027-12-01', p_den: '2027-12-31' }]);
+  assert.strictEqual((await gui(`/h/${ID}/lich-ke-hoach?tu=01/12/2027&den=2027-12-31`)).status, 400);
 });
 
 test('phát sinh: có phí cần tiền, không phí bỏ tiền, khoá lạ bị chặn', async (t) => {
