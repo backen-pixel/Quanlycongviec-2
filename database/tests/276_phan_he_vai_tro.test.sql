@@ -8,6 +8,11 @@ $$;
 create function pg_temp.loi(p_sql text) returns text language plpgsql as $$
 begin execute p_sql; return null; exception when others then return sqlerrm; end $$;
 grant execute on function pg_temp.loi(text) to authenticated;
+-- T-454 369 v2: chỉnh vì cửa ghi chuẩn của đội AI (367, K7b): luu_vai_tro nay nhận request_id + version + lý do + p_tao_moi.
+-- Không đổi ý kiểm phần phân hệ; version = phiên bản ma trận hiện tại (đọc bỏ qua RLS), request_id mới mỗi lần.
+create function pg_temp.k7_vm(p_hst uuid) returns int language sql security definer as $k7$
+  select coalesce(max(so_phien_ban), 0) from public.ma_tran_phien_ban where he_sinh_thai_id = p_hst $k7$;
+grant execute on function pg_temp.k7_vm(uuid) to authenticated;
 
 do $$ begin
   assert (select phan_he from public.vai_tro_mau where ma = 'quan_doc_xuong') = 'san_xuat' and (select phan_he from public.vai_tro_mau where ma = 'mua_hang') = 'thu_mua'
@@ -32,7 +37,7 @@ end $$;
 
 select pg_temp.la('00000000-0000-0000-0000-000000276001');
 do $$ begin
-  perform public.luu_vai_tro('30000000-0000-0000-0000-000000276a01', 'sale_276', 'Sale 276', null);
+  perform public.luu_vai_tro(gen_random_uuid(), '30000000-0000-0000-0000-000000276a01', pg_temp.k7_vm('30000000-0000-0000-0000-000000276a01'), 'sale_276', 'Sale 276', null, 'Thử phân hệ 276', true);
   assert (select phan_he from public.vai_tro where he_sinh_thai_id = '30000000-0000-0000-0000-000000276a01' and ma = 'sale_276') is null, 'vai trò tự tạo: chưa phân hệ (= Chung)';
   perform public.dat_phan_he_vai_tro('30000000-0000-0000-0000-000000276a01', 'sale_276', 'crm');
   assert (select phan_he from public.vai_tro where he_sinh_thai_id = '30000000-0000-0000-0000-000000276a01' and ma = 'sale_276') = 'crm', 'quản trị đặt CRM';
