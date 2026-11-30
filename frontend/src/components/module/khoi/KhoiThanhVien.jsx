@@ -125,7 +125,7 @@ function HopThemThanhVien({ the, module, dong, luu, dang }) {
   };
   return (
     <HopThoai tieuDe="Thêm thành viên" rong="max-w-2xl" dong={dong}
-      moTa={cheo ? 'Quản trị hệ sinh thái: chọn được người công ty khác. Người ngoài: Xem / Giám sát chỉ xem, Tham gia / Chịu trách nhiệm sửa được thẻ này.'
+      moTa={cheo ? 'Quản trị hệ sinh thái: chọn được người công ty khác. Người ngoài: Xem / Giám sát chỉ xem, Tham gia / Chịu trách nhiệm sửa được thẻ này. Chỉ quản trị hệ sinh thái đổi vai của họ.'
         : 'Chọn nhân viên của công ty sở hữu thẻ, gán vai rồi thêm một lượt. Người mới được báo.'}
       chan={<><button onClick={dong} className="nut nut-phu">Đóng</button>
         <button onClick={() => luu(cho.map((c) => ({ nhan_vien_id: c.id, vai: c.vai })))} disabled={!cho.length || dang} className="nut nut-chinh">
