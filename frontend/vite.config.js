@@ -33,8 +33,17 @@ const trangCongKhai = () => ({
 })
 const tep = (f) => fileURLToPath(new URL(f, import.meta.url))
 
+// Mã phiên bản mỗi lần build: commit Render đang build (RENDER_GIT_COMMIT) + giờ build. Gắn vào mã (__PHIEN_BAN__) và ghi
+// dist/phien-ban.json — trình duyệt đang mở so hai giá trị, khác nhau là đã có bản mới (lib/capNhat.jsx) → tự tải lại, khỏi xoá cache.
+const PHIEN_BAN = `${(process.env.RENDER_GIT_COMMIT || 'local').slice(0, 7)}-${Date.now().toString(36)}`
+const phienBan = () => ({
+  name: 'phien-ban',
+  config: () => ({ define: { __PHIEN_BAN__: JSON.stringify(PHIEN_BAN) } }),
+  generateBundle() { this.emitFile({ type: 'asset', fileName: 'phien-ban.json', source: JSON.stringify({ phien_ban: PHIEN_BAN }) }) },
+})
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), theMetaZalo(), trangCongKhai()],
+  plugins: [react(), tailwindcss(), theMetaZalo(), trangCongKhai(), phienBan()],
   build: { rollupOptions: { input: { main: tep('./index.html'), privacy: tep('./privacy.html'), xoa: tep('./data-deletion.html') } } },
   // dev: chuyển /api sang backend Express để khỏi lo CORS
   // API_URL: khi backend phải chạy cổng khác (vd. 4000 đang bận)

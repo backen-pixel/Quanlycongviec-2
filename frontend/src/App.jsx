@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { TuCapNhat } from './lib/capNhat';
 import { AuthProvider, useAuth } from './lib/auth';
 import { doiDuongCu } from './lib/duong';
 import AppLayout from './layouts/AppLayout';
@@ -70,6 +71,7 @@ function ChuyenDuongCu() {
 export default function App() {
   return (
     <BrowserRouter>
+      <TuCapNhat />
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<DangNhap />} />
