@@ -9,6 +9,18 @@ Khảo sát: mã QLCV2 tới migration 283; QLCV1 chỉ đọc (Work Unified và
 Một dự án = **một đơn của khách từ lúc chốt tới lúc bàn giao** (deal → sản xuất → vận chuyển, lắp đặt → mua hàng → tiền).
 Phân hệ Dự án là **một chỗ duy nhất** để người điều phối thấy mọi dự án đang ở đâu, cái nào sắp trễ, ai đang giữ việc, và mở một dự án ra là thấy hết việc, hạn, tài liệu, phát sinh, vật tư, tiền của cả chuỗi — không phải nhảy qua từng phần.
 
+## 1a. Định hướng của pkmax-bit (30/11/2026): Dự án bao trùm phần sau CRM
+
+Nguyên văn: "trang dự án là nơi tổng hợp cả phần erp lại giống như nó bao trùm lên phần sau crm". Đây là lời người làm repo, chưa phải lời duyệt của anh Hùng; nó khớp với TT2 ("trước điểm cọc là CRM, sau là ERP") và TT3 ("dự án là xương sống").
+
+Hệ quả cho thiết kế:
+- **CRM lo tới lúc chốt. Từ đó trở đi mọi thứ thuộc Dự án**: sản xuất, giao – lắp, mua hàng, kho, tiền, bảo hành. Dự án không phải "thêm một trang tổng hợp" mà là **cửa vào của cả ERP**.
+- **Thanh bên:** phân hệ Dự án gom lối vào mọi phần ERP (Sản xuất, Lắp đặt – Vận chuyển, Thu mua – Kho, Kế toán). Các phần đó vẫn là phân hệ riêng cho người chỉ làm một khâu (xưởng, đội lắp, kho là công ty hoặc vai khác — họ không thấy Dự án của công ty bán).
+- **Trang chi tiết dự án phải đủ mọi mảng ERP của một đơn**, không chỉ sản xuất và lắp đặt: thêm tab **Vật tư – Mua hàng** (264, 268) và **Tiền** (286) ngay trong đợt P2, không chờ P5.
+- **Danh sách dự án là màn điều hành ERP**: chặng của dự án đi hết vòng sau CRM (Chốt → Sản xuất → Giao, lắp → Thu tiền → Xong).
+- **Từ thẻ CRM đã bàn giao có lối "Mở dự án"**; người điều phối làm việc ở trang dự án, chỉ quay lại thẻ khi cần sửa chi tiết của khâu đó.
+- Quyền không đổi: Dự án gom thứ người xem đã được xem; thẻ công ty khác chỉ hiện tóm tắt.
+
 ## 2. Đang có gì, còn thiếu gì
 
 | Đã có (không làm lại) | Ở đâu |
