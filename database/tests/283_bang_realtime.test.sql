@@ -89,6 +89,11 @@ end $$;
 reset role;
 select set_config('app.dat_vai_the', '1', true);
 insert into public.ban_ghi_nguoi (ban_ghi_id, nhan_vien_id, vai) values (pg_temp.v('c1'), '20000000-0000-0000-0000-000000283003', 'theo_doi');
+do $$ begin   -- bản sửa 282 đánh dấu dòng chéo công ty bằng cột cheo; bản 282 cũ chưa có cột này
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'ban_ghi_nguoi' and column_name = 'cheo') then
+    execute 'update public.ban_ghi_nguoi set cheo = true where ban_ghi_id = $1 and nhan_vien_id = $2' using pg_temp.v('c1'), '20000000-0000-0000-0000-000000283003'::uuid;
+  end if;
+end $$;
 select set_config('app.dat_vai_the', '', true);
 select pg_temp.la('00000000-0000-0000-0000-000000283003');
 do $$ begin
