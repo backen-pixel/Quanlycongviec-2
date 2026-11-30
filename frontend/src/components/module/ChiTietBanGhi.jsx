@@ -11,6 +11,7 @@ import { chuHanThe, ketThuc, PIPELINE, TEN_PIPELINE, tien, tienGon, useModules, 
 import { useAuth } from '../../lib/auth';
 import { BaoLoi, ChuCai, HopThoai, Nhan } from '../HuyHieu';
 import { NutGhim } from './Kanban';
+import DangTuongTac from './DangTuongTac';
 import { DongXem, NUT_CHU, OBieuTuong, roiO, TIEU_DE_KHOI, TIEU_DE_NHO } from './Khoi';
 import { ChiaLead, KhoiHoiThoai, KhoiKhach } from './KhoiKhach';
 import KhoiBinhLuan from './khoi/KhoiBinhLuan';
@@ -262,7 +263,7 @@ function NhatKyQuyTrinh({ id, lanTai }) {
 
 /** ModulePage đặt key = id thẻ: đổi thẻ khi ngăn đang mở thì mọi trạng thái (tab, nháp, ô đang sửa) làm lại từ đầu.
  *  ghim / onGhim: ghim riêng của người xem (080) — chỉ truyền khi thẻ có trong danh sách đang tải. khuVucDs: khu vực của công ty. */
-export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim, onGhim, dong, daDoi }) {
+export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim, onGhim, dong, daDoi, khac }) {
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
@@ -427,6 +428,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
               <span>{module.ten}</span>
               {ht?.nhom && <><span aria-hidden>›</span><span>{TEN_PIPELINE[ht.nhom]}</span></>}
               <span aria-hidden>›</span><span className="so font-medium text-accent-600">#{d?.so}</span>
+              <DangTuongTac ds={khac} className="ml-1" />
             </nav>
             {!d ? <div className="mt-1 h-8 w-64 animate-pulse rounded bg-slate-100" /> : suaTen ? (
               <form onSubmit={async (e) => { e.preventDefault(); if (await sua({ tieu_de: e.target.t.value })) setSuaTen(false); }} className="mt-1 flex gap-2">

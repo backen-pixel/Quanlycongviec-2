@@ -8,6 +8,7 @@ import { ymd } from '../../lib/lich';
 import { chuHanThe, ketThuc, nhomHan, TEN_PIPELINE } from '../../lib/module';
 import { ChuCai, Nhan } from '../HuyHieu';
 import { kenhCua } from '../mxh/kenh';
+import DangTuongTac from './DangTuongTac';
 
 // Lead tự tạo có tiêu đề "Tên — SĐT[ tin đầu]": tên khách làm tiêu đề, SĐT xuống dòng riêng, tin đầu không hiện trên thẻ (xem trong chi tiết).
 export const tachSdt = (t) => {
@@ -56,7 +57,7 @@ function HuyHieuKenh({ kenh, chuaDoc }) {
 
 /** Thẻ bản ghi dùng chung cho Kanban / Hoạt động. Bố cục theo bản vẽ Stitch 01-kanban: kênh · MỚI · #số · ghim → tiêu đề → SĐT → Trang → nhãn → địa chỉ → giá trị → chân (hạn, bình luận, lúc, phụ trách).
  *  Có onLam (chỉ Kanban) thì thêm sửa giá trị nhanh + nút Chuyển giai đoạn / Bình luận khi rê chuột. */
-export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGhim, sang }) {
+export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGhim, sang, khac }) {
   const [moRa, setMoRa] = useState(null);   // 'gia' | 'buoc' | 'bl'
   const [nhap, setNhap] = useState('');
   const han = nhomHan(b.han_chot, b.han_gio);
@@ -86,6 +87,7 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
         <span className="so ml-auto text-[11px] text-slate-400" title={`Tạo ${gioNgayVN(b.tao_luc)}`}>#{b.so}</span>
         {onGhim && <NutGhim ghim={b.ghim} onClick={() => onGhim(b.id, !b.ghim)} className={clsx('relative z-10 -mr-1', !b.ghim && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100')} />}
       </div>
+      <DangTuongTac ds={khac} className="-mt-1 mb-2" />
       {/* nút mở trải lớp ::after phủ cả thẻ; các nút khác nằm z-10 bên trên */}
       <button type="button" onClick={() => onMo(b.id)} title={b.tieu_de}
         className="line-clamp-2 w-full text-left text-[15px] font-semibold leading-5 text-slate-900 outline-none after:absolute after:inset-0 after:rounded-xl">{ten}</button>
@@ -231,8 +233,9 @@ function MuiTenCuon({ cuonRef }) {
   return <>{nut(-1, coThe.trai, ChevronLeft, 'Cuộn sang trái')}{nut(1, coThe.phai, ChevronRight, 'Cuộn sang phải')}</>;
 }
 
-export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, coTao, khuVuc, onLam, coSua, onGhim, tim }) {
-  const [keo, setKeo] = useState(null);
+export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, coTao, khuVuc, onLam, coSua, onGhim, tim, khac, onKeo }) {
+  const [keo, setKeo_] = useState(null);
+  const setKeo = (id) => { setKeo_(id); onKeo?.(id); };   // 283: báo người khác "đang kéo"
   const [tren, setTren] = useState(null);
   const cuonRef = useRef(null);
   const cot = buoc.filter((b) => hienKetThuc || !ketThuc(b));
@@ -275,7 +278,7 @@ export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, c
               {i === 0 && coTao && !ketThuc(g) && <div className="mb-2"><TaoNhanh onTao={(t) => onTao(t, g.id)} /></div>}
               <div className="flex min-h-[80px] flex-1 flex-col gap-2">
                 {dsCot.map((b) => <TheBanGhi key={b.id} b={b} onMo={onMo} keo={setKeo} kv={khuVuc?.[b.khu_vuc_id]}
-                  buoc={buoc} onChuyen={onChuyen} onLam={onLam} coSua={coSua} onGhim={onGhim} sang={b.id === dau} />)}
+                  buoc={buoc} onChuyen={onChuyen} onLam={onLam} coSua={coSua} onGhim={onGhim} sang={b.id === dau} khac={khac?.[b.id]} />)}
                 {!dsCot.length && <p className="rounded-xl border border-dashed border-slate-300/80 py-8 text-center text-[12px] text-slate-400">Thả thẻ vào đây</p>}
               </div>
             </section>

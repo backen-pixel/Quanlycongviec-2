@@ -26,6 +26,7 @@ import { KENH } from '../components/mxh/kenh';
 import { ymd } from '../lib/lich';
 import { taiCsv } from '../lib/csv';
 import { khopTim, tachTim } from '../lib/timThe';
+import { useBangRealtime } from '../lib/bangRealtime';
 
 const KIEU = [['overview', 'Tổng quan', LayoutDashboard], ['kanban', 'Kanban', Columns3], ['list', 'Danh sách', List], ['activity', 'Hoạt động', CalendarClock], ['lich', 'Lịch', CalendarDays]];
 const LOC = [['tat_ca', 'Đang mở'], ['cua_toi', 'Của tôi'], ['qua_han', 'Quá hạn'], ['hom_nay', 'Đến hạn hôm nay'], ['khong_han', 'Chưa có hạn'],
@@ -263,6 +264,9 @@ export default function ModulePage() {
   }, [module, congTy, xemDong]);
   const [capNhat, setCapNhat] = useState('');
   useEffect(() => { setDs(null); setLoi(''); tai(); }, [tai]);
+  // 283: người khác đổi thẻ → tự tải lại; ai đang kéo / đang xem thẻ nào
+  const [keoId, setKeoId] = useState(null);
+  const khac = useBangRealtime({ congTyId: congTy?.id, moduleId: module?.id, ten: toi.nhan_vien.ho_ten, xem: mo, keo: keoId, taiLai: tai });
   useEffect(() => { if (congTy) api.get('/ban-ghi/nguoi', { params: { cong_ty_id: congTy.id } }).then((r) => setNguoiDs(r.data)).catch(() => {}); }, [congTy]);
   // khu vực của công ty: cho bộ lọc, và tên trên thẻ (công ty chỉ một khu vực thì thẻ không ghi — thừa)
   const [khuVucDs, setKhuVucDs] = useState([]);
@@ -614,7 +618,7 @@ export default function ModulePage() {
         <div className="min-w-0 flex-1">
           {che === 'kanban' && <Kanban buoc={buocPl} ds={dsKanban} hienKetThuc={loc === 'ket_thuc' || pl === 'khach'} onMo={moBg} onChuyen={chuyenNhanh} onTao={taoNhanh}
             coTao={coTao && loc === 'tat_ca' && (!pl || pl === 'lead')} khuVuc={khuVuc}
-            onLam={lamMot} coSua={coQuyen(`${ma}.sua`)} onGhim={ghim} tim={tim.trim()} />}
+            onLam={lamMot} coSua={coQuyen(`${ma}.sua`)} onGhim={ghim} tim={tim.trim()} khac={khac} onKeo={setKeoId} />}
 
           {che === 'list' && (
             <>
@@ -731,7 +735,7 @@ export default function ModulePage() {
       {/* key theo id thẻ: đổi thẻ khi ngăn đang mở (link thẻ liên kết, thông báo) thì tab / nháp / tóm tắt của thẻ cũ không còn lại.
           Ghim chỉ biết được khi thẻ nằm trong danh sách đang tải (thẻ đã kết thúc bị ẩn thì không có nút ghim trong chi tiết). */}
       {mo && <ChiTietBanGhi key={mo} id={mo} module={module} nguoiDs={nguoiDs} khuVucDs={khuVucDs} dong={() => moBg(null)} daDoi={tai}
-        ghim={theMo?.ghim} onGhim={theMo && ((v) => ghim(mo, v))} />}
+        ghim={theMo?.ghim} onGhim={theMo && ((v) => ghim(mo, v))} khac={khac[mo]} />}
     </div>
   );
 }
