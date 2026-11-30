@@ -128,7 +128,7 @@ export function HopThoai({ tieuDe, moTa, dong, children, chan, rong = 'max-w-lg'
           <h2 className="text-lg font-semibold">{tieuDe}</h2>
           {moTa && <p className="mt-0.5 text-[13px] text-slate-500">{moTa}</p>}
         </div>
-        <div className="overflow-y-auto px-6 py-5">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
         {chan && <div className="flex justify-end gap-2 border-t border-slate-200 px-6 py-4">{chan}</div>}
       </div>
     </div>

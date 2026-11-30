@@ -44,7 +44,7 @@ export default function LichKeHoach({ theId, congTyId, xuong, ld, ngayLap, soNga
         <button type="button" onClick={() => doiThang(1)} className="rounded p-1.5 text-slate-500 hover:bg-white" aria-label="Tháng sau"><ChevronRight className="size-4" aria-hidden /></button>
       </div>
       <div className="mt-2 flex items-center gap-1.5" role="group" aria-label="Bấm ngày để điền">
-        <span className="text-xs text-slate-500">Bấm ngày để chọn:</span>{nut('lap', 'Ngày lắp')}{nut('giao', 'Lấy hàng')}
+        <span className="text-xs text-slate-500">Chọn:</span>{nut('lap', 'Ngày lắp')}{nut('giao', 'Lấy hàng')}
       </div>
       <div className="mt-3 grid grid-cols-7 gap-1.5 text-center">
         {DAU_TUAN.map((t) => <span key={t} className="text-[11px] font-semibold uppercase text-slate-400">{t}</span>)}
@@ -53,7 +53,7 @@ export default function LichKeHoach({ theId, congTyId, xuong, ld, ngayLap, soNga
           return (
             <button key={x.ngay} type="button" disabled={qua} title={[le[x.ngay], n?.lap && `${n.lap} đơn xưởng lắp`, n?.giao && `${n.giao} lượt lấy hàng`, n?.lap_ld && `${n.lap_ld} lượt lắp của đội`].filter(Boolean).join(' · ') || undefined}
               onClick={() => (che === 'giao' ? chonGiao(x.ngay) : chonLap(x.ngay))}
-              className={clsx('flex min-h-16 flex-col items-stretch gap-0.5 rounded-lg border p-1 text-left transition disabled:cursor-default',
+              className={clsx('flex min-h-20 flex-col items-stretch gap-0.5 rounded-lg border p-1 text-left transition disabled:cursor-default',
                 !x.trongThang && 'opacity-40', qua ? 'border-transparent bg-transparent text-slate-300' : nghi ? 'border-rose-100 bg-rose-50/60 hover:border-slate-300' : 'border-slate-200 bg-white hover:border-accent-600/60',
                 trongLap(x.ngay) && 'ring-2 ring-teal-600', trongLap(x.ngay) && x.ngay !== ngayLap && 'bg-teal-50', x.ngay === ngayGiao && 'ring-2 ring-sky-600', x.ngay === hom && 'font-bold')}>
               <span className={clsx('so px-0.5 text-sm', nghi && !qua && 'text-rose-600')}>{x.so}</span>
@@ -64,10 +64,9 @@ export default function LichKeHoach({ theId, congTyId, xuong, ld, ngayLap, soNga
         })}
       </div>
       <p className="mt-2 text-[11px] leading-snug text-slate-500">
-        <span className="rounded bg-indigo-100 px-1 text-indigo-800">Lắp</span> đơn của xưởng có ngày lắp ·
-        <span className="ml-1 rounded bg-sky-100 px-1 text-sky-800">Giao</span> lượt lấy hàng ·
-        <span className="ml-1 rounded bg-teal-100 px-1 text-teal-800">Đội</span> lượt lắp của đơn vị lắp — chỉ số đếm.
-        Viền <span className="text-teal-700">xanh lá</span> = ngày lắp, <span className="text-sky-700">xanh dương</span> = lấy hàng đang chọn.</p>
+        <span className="rounded bg-indigo-100 px-1 text-indigo-800">Lắp</span> đơn xưởng ·
+        <span className="ml-1 rounded bg-sky-100 px-1 text-sky-800">Giao</span> lấy hàng ·
+        <span className="ml-1 rounded bg-teal-100 px-1 text-teal-800">Đội</span> đội lắp</p>
     </div>
   );
 }

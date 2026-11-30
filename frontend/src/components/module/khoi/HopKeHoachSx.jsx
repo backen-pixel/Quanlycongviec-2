@@ -140,8 +140,8 @@ export default function HopKeHoachSx({ the, dong, xong }) {
 
   const sanSang = ht && xg;
   return (
-    <HopThoai tieuDe="Kế hoạch SX & VC/LĐ" dong={dong} rong="max-w-6xl"
-      moTa={<>Deal <b>{the.tieu_de}</b> — xưởng sản xuất, ngày lắp hẹn khách và đơn vị lắp đặt. Hạn từng cột ở xưởng tính lùi từ ngày lắp.</>}
+    <HopThoai tieuDe="Kế hoạch SX & VC/LĐ" dong={dong} rong="!max-w-[97vw] !h-[97vh] !max-h-[97vh]"
+      moTa={<>Deal <b>{the.tieu_de}</b></>}
       chan={<><button onClick={dong} className="nut nut-phu">Đóng</button>
         {sanSang && (coSx
           ? <button onClick={gui} disabled={!(doiNgay || doiLich || lapVc) || vcThieu || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
@@ -149,13 +149,13 @@ export default function HopKeHoachSx({ the, dong, xong }) {
           : <button onClick={gui} disabled={!ct || !ngay || thieu.length > 0 || !xacNhan || vcThieu || chuaChot || q7.du === false || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
               {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Factory className="size-4" aria-hidden />}Bàn giao Sản xuất</button>)}</>}>
       {!sanSang ? (loi ? <BaoLoi>{loi}</BaoLoi> : <div className="h-48 animate-pulse rounded-xl bg-slate-100" />) : (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start">
         <div className="space-y-5">
           <section className="space-y-2">
             <h4 className={TIEU}><Factory className="size-3.5" aria-hidden />Sản xuất</h4>
             {coSx ? <ul className="space-y-2">{sx.map((x) => <DongThe key={x.id} x={x} dong={dong} />)}</ul> : <>
-              {chuaChot && <BaoLoi>Deal chưa chốt — {xg.cot_ban_giao ? <>chuyển deal tới cột "{xg.cot_ban_giao}" (hoặc cột thắng)</> : 'chuyển deal sang cột thắng'} rồi mới bàn giao Sản xuất.</BaoLoi>}
-              {!xg.cong_ty.length &&<BaoLoi>Chưa có công ty nào trong hệ sinh thái dùng module Sản xuất — bật ở trang Công ty / Khối trước.</BaoLoi>}
+              {chuaChot && <BaoLoi>Deal chưa chốt — chuyển sang cột {xg.cot_ban_giao ? `"${xg.cot_ban_giao}"` : 'thắng'} trước.</BaoLoi>}
+              {!xg.cong_ty.length && <BaoLoi>Chưa có xưởng sản xuất.</BaoLoi>}
               <label className="block"><span className="nhan-truong">Xưởng sản xuất <span className="text-rose-600">*</span></span>
                 <select value={ct} onChange={(e) => setCt(e.target.value)} className="o-nhap">
                   {xg.cong_ty.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>
@@ -167,9 +167,9 @@ export default function HopKeHoachSx({ the, dong, xong }) {
             <label className="block"><span className="nhan-truong">Ngày lắp hẹn khách {!coSx && <span className="text-rose-600">*</span>}</span>
               <ONgay value={ngay} onChange={(e) => setNgay(e.target.value || '')} className="o-nhap" aria-label="Ngày lắp hẹn khách" />
               {conNgay != null && <span className={clsx('mt-1 block text-xs', conNgay < 0 ? 'text-rose-600' : 'text-slate-500')}>
-                {conNgay < 0 ? `Đã qua ${-conNgay} ngày — chọn ngày từ hôm nay` : conNgay === 0 ? 'Hôm nay'
-                  : `Còn ${conNgay} ngày${ngayLv != null ? ` (${ngayLv} ngày làm việc)` : ''} tới ngày lắp`}</span>}
-              {!ngay && q7.somNhat && <span className="mt-1 block text-xs text-slate-500">Sớm nhất theo quy định 7 ngày: <b className="so">{ngayVN(q7.somNhat)}</b></span>}</label>
+                {conNgay < 0 ? `Đã qua ${-conNgay} ngày` : conNgay === 0 ? 'Hôm nay'
+                  : `Còn ${conNgay} ngày${ngayLv != null ? ` · ${ngayLv} ngày làm việc` : ''}`}</span>}
+              {!ngay && q7.somNhat && <span className="mt-1 block text-xs text-slate-500">Sớm nhất: <b className="so">{ngayVN(q7.somNhat)}</b></span>}</label>
             {/* 279: giờ lắp + số ngày lắp (như QLCV1 Sáng / Chiều, lắp nhiều ngày) */}
             <div className="flex flex-wrap items-end gap-2">
               <div><span className="nhan-truong">Giờ lắp</span><ChonGio gio={gio} doi={setGio} nhan="Giờ lắp khác" /></div>
@@ -178,15 +178,14 @@ export default function HopKeHoachSx({ the, dong, xong }) {
                   {[1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{n} ngày</option>)}</select></label>
             </div>
             {!coSx && (
-              <div><span className="nhan-truong">Đèn ưu tiên cho xưởng</span>
+              <div title="Không chọn: thẻ Sản xuất theo ưu tiên của deal"><span className="nhan-truong">Đèn ưu tiên</span>
                 <div className="flex flex-wrap gap-1.5" role="group" aria-label="Đèn ưu tiên">
                   {DEN.map(([k, t, cham, bat]) => (
                     <button key={k} type="button" onClick={() => setDen(den === k ? '' : k)} aria-pressed={den === k}
                       className={clsx('flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold', den === k ? bat : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>
                       <span className={clsx('size-2.5 rounded-full', cham, den === k && 'ring-1 ring-white/70')} />{t}</button>))}
-                </div>
-                <span className="mt-1 block text-xs text-slate-500">{den ? 'Thẻ Sản xuất mang mức này.' : 'Không chọn: thẻ Sản xuất theo ưu tiên của deal.'}</span></div>)}
-            {tiepNhan && <p className="text-xs text-slate-500">Xưởng tiếp nhận dự kiến: <b className="so">{ngayVN(tiepNhan)}</b> (bàn giao trước 12h tính hôm nay, từ 12h tính ngày làm việc kế tiếp).</p>}
+                </div></div>)}
+            {tiepNhan && <p className="text-xs text-slate-500" title="Bàn giao trước 12h tính hôm nay, từ 12h tính ngày làm việc kế tiếp">Xưởng nhận: <b className="so">{ngayVN(tiepNhan)}</b></p>}
           </section>
 
           {/* 280: quy định 7 ngày (QLCV1 "Kế hoạch SX — ngày lịch, tính từ lắp ngược lại") + ngày hoàn thành SX = lắp − 2 */}
@@ -204,10 +203,9 @@ export default function HopKeHoachSx({ the, dong, xong }) {
                   <span className="flex-1">Ngày hoàn thành SX</span><span className="so text-right">{ngayVN(q7.hoanThanh)}</span></li>
               </ol>
               {q7.du === false && <p className="mt-2 text-xs font-medium text-rose-700">
-                Chưa đủ 7 ngày — xưởng tiếp nhận {ngayVN(tiepNhan)}, ngày lắp sớm nhất <b className="so">{ngayVN(q7.somNhat)}</b>.{' '}
-                <button type="button" onClick={() => setNgay(q7.somNhat)} className="font-semibold underline">Chọn ngày này</button></p>}
-              {gap && <p className="mt-2 text-xs font-medium text-amber-700">Ngày lắp mới gần hơn 7 ngày — xưởng phải làm gấp, báo xưởng trước khi lưu.</p>}
-              <p className="mt-1.5 text-[11px] text-slate-500">Ngày hoàn thành SX ghi vào thẻ Sản xuất (xưởng chỉnh được trên trang Kế hoạch sản xuất) và lịch hẹn Sự kiện.</p>
+                Chưa đủ 7 ngày — sớm nhất <b className="so">{ngayVN(q7.somNhat)}</b>.{' '}
+                <button type="button" onClick={() => setNgay(q7.somNhat)} className="font-semibold underline">Chọn</button></p>}
+              {gap && <p className="mt-2 text-xs font-medium text-amber-700">Dưới 7 ngày — báo xưởng làm gấp.</p>}
             </section>)}
 
           {ngay && xuong && lich.length > 0 && (
@@ -224,13 +222,13 @@ export default function HopKeHoachSx({ the, dong, xong }) {
                   <li className="flex items-baseline gap-2 border-t border-indigo-100 pt-1 font-semibold text-indigo-900">
                     <span className="flex-1">Lắp đặt tại nhà khách</span><span className="so w-24 text-right">{ngayVN(ngay)}</span></li>
                 </ol>) : null}
-              {lich.some((r) => r.daQua) && <p className="mt-2 text-xs font-medium text-rose-700">Có cột đã quá hạn ngay từ đầu — nên lùi ngày lắp hoặc báo xưởng làm gấp.</p>}
+              {lich.some((r) => r.daQua) && <p className="mt-2 text-xs font-medium text-rose-700">Có cột đã quá hạn.</p>}
             </section>)}
 
           <section className="space-y-2">
             <h4 className={TIEU}><Truck className="size-3.5" aria-hidden />Vận chuyển – Lắp đặt</h4>
             {ld.length ? <ul className="space-y-2">{ld.map((x) => <DongThe key={x.id} x={x} dong={dong} />)}</ul>
-              : !xg.cong_ty_ld?.length ? <p className="text-[13px] text-slate-600">Chưa có công ty nào dùng module Lắp đặt – Vận chuyển.</p> : <>
+              : !xg.cong_ty_ld?.length ? <p className="text-[13px] text-slate-600">Chưa có đơn vị lắp đặt.</p> : <>
               <div className="grid gap-3">
                 <label className="block"><span className="nhan-truong">Đơn vị lắp đặt</span>
                   <select value={vc.ct} onChange={(e) => setVc((x) => ({ ...x, ct: e.target.value }))} className="o-nhap">
@@ -244,16 +242,13 @@ export default function HopKeHoachSx({ the, dong, xong }) {
               </div>
               {vc.ct && <label className="block"><span className="nhan-truong">Ghi chú cho VC / đội lắp</span>
                 <textarea rows={2} value={vc.ghi} onChange={(e) => setVc((x) => ({ ...x, ghi: e.target.value }))} maxLength={1000} className="o-nhap !h-auto py-2"
-                  placeholder="vd. hàng dễ vỡ, gọi trước 30 phút, thang máy nhỏ — cần tháo cánh" /></label>}
-              <p className="text-xs text-slate-500">{vc.ct
-                ? 'Lưu thì đơn vị lắp nhận thẻ Lắp đặt ngay (thấy trên Kanban và Lịch lắp tuần); xưởng tới cột "Bàn giao Lắp đặt" thì đội lắp được báo hàng sẵn sàng.'
-                : 'Không chọn: khi thẻ Sản xuất tới cột có cờ "Bàn giao Lắp đặt", xưởng chọn đơn vị lắp và ngày giao.'}</p></>}
+                  placeholder="vd. hàng dễ vỡ, gọi trước 30 phút" /></label>}</>}
           </section>
 
           {!coSx && (
             <label className="flex items-start gap-2.5 rounded-xl border border-accent-600/20 bg-accent-50/60 px-3 py-2.5 text-[13px]">
               <input type="checkbox" checked={xacNhan} onChange={(e) => setXacNhan(e.target.checked)} className="mt-0.5 size-4" />
-              <span><b>Tôi xác nhận</b> xưởng, phân loại, ngày lắp{vc.ct ? ', đơn vị lắp và ngày lấy hàng' : ''} bên trên là đúng trước khi bàn giao.</span></label>)}
+              <span><b>Tôi xác nhận</b> thông tin trên là đúng.</span></label>)}
           <BaoLoi>{loi}</BaoLoi>
         </div>
         {/* 278: bảng lịch như QLCV1 — số đơn lắp / lấy hàng theo ngày của xưởng + đơn vị lắp đang chọn; bấm ngày để điền */}
