@@ -56,6 +56,28 @@ Khảo sát mã tới 285 và CSDL dev (chỉ SELECT) ngày 30/11.
 | T4 | Xem tiền dự án có cần ghi nhật ký XEM như chứng từ không? | Chưa ghi |
 | T5 | Có cộng giá vốn dòng hàng / xuất kho không, và tránh đếm trùng với đơn mua thế nào? | Chưa cộng |
 
+## 5a. Hai hàm gộp cho Tổng quan dự án (docs/23 đợt T3, migration 289, 290)
+
+Route: `GET /api/du-an-gop/vat-tu?cong_ty_id=` và `/tien?cong_ty_id=`. Khối: `components/duAn/tongQuan/KhoiVatTu.jsx`, `KhoiTien.jsx` (props `{ congTyId }`, chưa gắn vào trang).
+Hàm trả **null** = người xem không có quyền với khối → khối ẩn. Mỗi hàm có khoá `can_xu_ly[]` — dòng cho hàng đợi "Cần xử lý", hình dạng `{ loai, deal_id, tieu_de, phan, the_id, mo_duoc, nguoi, so_ngay }`.
+
+**`tong_quan_vat_tu(công ty)`** — vật tư của các dự án (deal gốc) thuộc công ty, dù thẻ Sản xuất ở xưởng công ty khác.
+- `cho_mua`, `don_mua_tre` (+ `ds_don_mua_tre`), `thieu_vat_tu` (+ `ds_thieu_vat_tu`): dự án còn vật tư chưa về mà hạn hoàn thiện Sản xuất ≤ 3 ngày tới.
+- `duoi_muc_ton` luôn null: kho chưa có mức tồn tối thiểu (`chua_co = ["muc_ton"]`).
+- Quyền xét từng dòng, không cấp thêm: yêu cầu vật tư cần `thu_mua.xem` của công ty giữ yêu cầu hoặc quyền xem thẻ Sản xuất; đơn mua cần `thu_mua.xem` / `kho.xem` của công ty lập đơn. `bi_an = true` khi còn dòng không được xem.
+- **Hệ quả:** người chỉ thuộc công ty bán (không có quyền gì ở xưởng) thấy số 0 + `bi_an`, hoặc khối ẩn. Muốn họ thấy cờ "thiếu vật tư" của xưởng là NỚI quyền — cần anh quyết (T6).
+- Dòng `vat_tu_chua_ve`: `so_ngay` = số ngày còn tới hạn hoàn thiện (âm = đã quá).
+
+**`tien_cac_du_an(công ty)`** — gộp các dự án đang chạy mà người xem được xem tiền (quyền `xem_nhay_cam` trên từng deal, như `tien_du_an`).
+- Dự án = deal chưa xoá, không huỷ, đã có thẻ Sản xuất / Lắp đặt; đang chạy = còn thẻ mở hoặc còn phải thu.
+- `so_du_an`, `so_chua_hoa_don`, `doanh_thu`, `da_thu`, `con_phai_thu`, `dot_qua_han`, `tien_qua_han`, `lap_xong_chua_thu`, `ds_dot_sap_han` (7 ngày tới, ≤ 20).
+- Đợt "chưa thu đủ" tính như cổng giao hàng (262): tổng đã thu của deal trừ dần cho các đợt theo thứ tự hạn. Đợt không có hạn không tính.
+- Dòng `dot_qua_han` (`so_ngay` = số ngày quá hạn, `ghi_chu` = tên đợt) và `lap_xong_chua_thu` (lắp xong quá 3 ngày; `so_ngay` = số ngày từ lúc lắp xong).
+- Không có lãi gộp: chưa đủ nguồn chi phí (mục 1). Không ghi nhật ký XEM (như 286, câu T4).
+- Ngưỡng 3 ngày, 7 ngày đang ghi trong hàm; chuyển sang bảng cấu hình khi có (docs/23 mục 4).
+
+Thêm câu cần anh quyết — **T6:** công ty bán có được thấy số vật tư chờ mua / thiếu của xưởng (công ty khác) cho dự án của mình không? Mặc định: không.
+
 ## 6. Kiểm
 
 `database/tests/286_tien_du_an.test.sql`: số cộng đúng; Sale không thấy chi phí xưởng; quản đốc (kể cả là thành viên chéo trên deal), mua hàng xưởng, nhân viên không phụ trách, người hệ sinh thái khác đều bị chặn; deal chưa có hoá đơn trả null + `thieu_nguon`.
