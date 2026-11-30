@@ -26,6 +26,7 @@ const BanGiao = z.object({
   ngay_lap: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày lắp không hợp lệ').nullish(),
   gio_lap: z.string().regex(/^\d{2}:\d{2}$/, 'Giờ lắp không hợp lệ').nullish(),   // 279
   so_ngay_lap: z.number().int().min(1, 'Số ngày lắp 1–30').max(30, 'Số ngày lắp 1–30').nullish(),
+  uu_tien: z.enum(['thap', 'thuong', 'cao']).nullish(),   // 281: đèn ưu tiên cho xưởng
   truong: z.record(Uuid, z.union([z.string().max(1000), z.number(), z.array(z.string().max(100)).max(50), z.null()])).optional(),
   buoc_id: Uuid.nullish(),
 }).strict();
@@ -71,6 +72,7 @@ router.get('/:id/lich-ke-hoach', async (req, res) => {
 const KeHoachLd = z.object({
   cong_ty_id: Uuid,
   ngay_giao: z.string({ required_error: 'Chọn ngày lấy hàng' }).regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày lấy hàng không hợp lệ'),
+  gio_giao: z.string().regex(/^\d{2}:\d{2}$/, 'Giờ lấy hàng không hợp lệ').nullish(),   // 281
   ghi_chu: z.string().max(1000, 'Ghi chú tối đa 1000 ký tự').nullish(),
 }).strict();
 router.post('/:id/ke-hoach-lap-dat', async (req, res) => {

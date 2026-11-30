@@ -36,7 +36,7 @@ test('hành trình + tạo thẻ Sản xuất', async (t) => {
   await gui(`/h/${ID}/san-xuat`, 'POST', { cong_ty_id: LOAI, ngay_lap: '2027-03-20', truong: { [LOAI]: 'Tủ bếp' }, buoc_id: ID });
   assert.deepStrictEqual(goi.at(-1), ['tao_the_san_xuat', { p_deal: ID, p_cong_ty: LOAI,
     p_du_lieu: { ngay_lap: '2027-03-20', truong: { [LOAI]: 'Tủ bếp' }, buoc_id: ID } }]);
-  for (const sai of [{ ngay_lap: '20/03/2027' }, { cong_ty_id: 'x' }, { gia: 1 }]) {
+  for (const sai of [{ ngay_lap: '20/03/2027' }, { cong_ty_id: 'x' }, { gia: 1 }, { uu_tien: 'vang' }]) {
     assert.strictEqual((await gui(`/h/${ID}/san-xuat`, 'POST', sai)).status, 400, JSON.stringify(sai));
   }
   await gui(`/h/${ID}/xuong`);
@@ -51,8 +51,8 @@ test('hành trình + tạo thẻ Sản xuất', async (t) => {
   // 271: kế hoạch lắp đặt từ deal — bắt đơn vị + ngày lấy hàng, bỏ ghi chú rỗng, không nhận buoc_id
   assert.strictEqual((await gui(`/h/${ID}/ke-hoach-lap-dat`, 'POST', { ngay_giao: '2027-03-15' })).status, 400);
   assert.strictEqual((await gui(`/h/${ID}/ke-hoach-lap-dat`, 'POST', { cong_ty_id: LOAI, ngay_giao: '2027-03-15', buoc_id: ID })).status, 400);
-  await gui(`/h/${ID}/ke-hoach-lap-dat`, 'POST', { cong_ty_id: LOAI, ngay_giao: '2027-03-15', ghi_chu: '' });
-  assert.deepStrictEqual(goi.at(-1), ['ke_hoach_ldvc', { p_deal: ID, p_cong_ty: LOAI, p_du_lieu: { ngay_giao: '2027-03-15' } }]);
+  await gui(`/h/${ID}/ke-hoach-lap-dat`, 'POST', { cong_ty_id: LOAI, ngay_giao: '2027-03-15', gio_giao: '08:00', ghi_chu: '' });
+  assert.deepStrictEqual(goi.at(-1), ['ke_hoach_ldvc', { p_deal: ID, p_cong_ty: LOAI, p_du_lieu: { ngay_giao: '2027-03-15', gio_giao: '08:00' } }]);
   assert.strictEqual(goi.length, 7);
   // 278: bảng lịch — số đếm theo ngày
   await gui(`/h/${ID}/lich-ke-hoach?xuong=${LOAI}&tu=2027-12-01&den=2027-12-31`);
