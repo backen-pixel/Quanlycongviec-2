@@ -1,0 +1,42 @@
+/**
+ * Mảnh dùng chung của trang Dự án (284, docs/22 P1): nhãn dự báo, thanh % tiến độ, hạn đang chạy, thẻ dự án gọn (Kanban theo chặng, xem theo Hạn).
+ * Bấm thẻ mở trang chi tiết dự án /du-an/<id deal>. Không có tiền.
+ */
+import { Link } from 'react-router-dom';
+import { ngayVN } from '../../lib/dinhDang';
+import { changCua, nhanDuBao, phanTram } from '../../lib/duAn';
+import { Nhan } from '../HuyHieu';
+
+export function NhanDuBao({ p }) {
+  const [chu, mau] = nhanDuBao(p);
+  return <Nhan mau={mau}>{chu}</Nhan>;
+}
+
+/** Hạn của chặng đang chạy: đang sản xuất → hạn hoàn thiện; đang giao, lắp → ngày lắp. */
+export const hanChu = (p) => (p.han_dang_chay ? `${changCua(p) === 'san_xuat' ? 'Hạn SX' : 'Hạn lắp'} ${ngayVN(p.han_dang_chay)}` : '');
+
+/** % việc đã xong của cả chuỗi (chỉ việc mình xem được). Chưa có việc thì nói thẳng, không vẽ thanh 0%. */
+export function TienDo({ p, className }) {
+  const pt = phanTram(p);
+  if (pt === null) return <span className={`block text-xs text-slate-500 ${className || ''}`}>Chưa có việc</span>;
+  return (
+    <span className={`flex items-center gap-2 ${className || ''}`} title="Việc đã xong / tổng việc bạn xem được">
+      <span className="h-1.5 min-w-12 flex-1 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuenow={pt} aria-valuemin={0} aria-valuemax={100} aria-label="Tiến độ">
+        <span className="block h-full rounded-full bg-accent-600" style={{ width: `${pt}%` }} /></span>
+      <span className="so shrink-0 text-xs text-slate-600">{p.tien_do.xong}/{p.tien_do.tong} việc · {pt}%</span>
+    </span>
+  );
+}
+
+export function TheDuAn({ p }) {
+  return (
+    <Link to={`/du-an/${p.id}`} className="block rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] hover:border-accent-600/50 hover:bg-accent-50/40">
+      <span className="block truncate font-semibold text-navy-900"><span className="so text-slate-500">#{p.so}</span> {p.tieu_de}</span>
+      {p.khach && <span className="block truncate text-xs text-slate-500">{p.khach}</span>}
+      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1"><NhanDuBao p={p} />
+        {p.han_dang_chay && <span className="so text-xs text-slate-600">{hanChu(p)}</span>}</span>
+      <TienDo p={p} className="mt-1.5" />
+      <span className="mt-1 block truncate text-xs text-slate-500">{p.phu_trach || 'Chưa giao'}{p.phat_sinh_mo > 0 && ` · ${p.phat_sinh_mo} phát sinh mở`}</span>
+    </Link>
+  );
+}
