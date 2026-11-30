@@ -64,6 +64,8 @@ app.use('/api/hang-hoa', canDangNhap, require('./routes/hangHoa'));
 app.use('/api/chung-tu', canDangNhap, require('./routes/chungTu'));
 app.use('/api/hanh-trinh', canDangNhap, require('./routes/hanhTrinh'));
 app.use('/api/du-an', canDangNhap, require('./routes/duAn'));   // 285: chi tiết dự án
+app.use('/api/du-an-erp', canDangNhap, require('./routes/duAnErp'));        // docs/23 T2: số từng phần ERP
+app.use('/api/du-an-gop', canDangNhap, require('./routes/duAnTienGop'));    // docs/23 T3: vật tư + tiền gộp
 app.use('/api/thu-mua', canDangNhap, require('./routes/thuMua'));   // 264: thu mua + kho
 app.use('/api/khach-hang', canDangNhap, require('./routes/khachHang'));
 app.use('/api/theo-doi-module', canDangNhap, require('./routes/theoDoiModule'));
