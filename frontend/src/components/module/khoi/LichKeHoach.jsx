@@ -11,7 +11,7 @@ import { homNay } from '../../../lib/dinhDang';
 import { DAU_TUAN, oThang, useLichCongTy } from '../../../lib/lich';
 import { congNgay } from '../../../lib/lichLap';
 
-export default function LichKeHoach({ theId, congTyId, xuong, ld, ngayLap, soNgayLap = 1, ngayGiao, chonLap, chonGiao, coGiao }) {
+export default function LichKeHoach({ theId, congTyId, xuong, ld, ngayLap, soNgayLap = 1, ngayGiao, chonLap, chonGiao, coGiao, lapTu }) {
   const goc = ngayLap || homNay();
   const [th, setTh] = useState({ nam: Number(goc.slice(0, 4)), thang: Number(goc.slice(5, 7)) });
   const [che, setChe] = useState('lap');
@@ -49,7 +49,7 @@ export default function LichKeHoach({ theId, congTyId, xuong, ld, ngayLap, soNga
       <div className="mt-3 grid grid-cols-7 gap-1.5 text-center">
         {DAU_TUAN.map((t) => <span key={t} className="text-[11px] font-semibold uppercase text-slate-400">{t}</span>)}
         {o.map((x) => {
-          const n = dem[x.ngay]; const qua = x.ngay < hom; const nghi = x.thu === 0 || le[x.ngay];
+          const n = dem[x.ngay]; const qua = x.ngay < hom || (che === 'lap' && lapTu && x.ngay < lapTu); const nghi = x.thu === 0 || le[x.ngay];
           return (
             <button key={x.ngay} type="button" disabled={qua} title={[le[x.ngay], n?.lap && `${n.lap} đơn xưởng lắp`, n?.giao && `${n.giao} lượt lấy hàng`, n?.lap_ld && `${n.lap_ld} lượt lắp của đội`].filter(Boolean).join(' · ') || undefined}
               onClick={() => (che === 'giao' ? chonGiao(x.ngay) : chonLap(x.ngay))}

@@ -13,7 +13,8 @@ import clsx from 'clsx';
 import { CalendarClock, CheckCircle2, Factory, Inbox, Loader2, Truck } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { homNay, ngayVN } from '../../../lib/dinhDang';
-import { demNgayLamViec, lichLui, ngayTiepNhan } from '../../../lib/keHoachSx';
+import { demNgayLamViec, lichLui, ngayTiepNhan, quyDinh7Ngay } from '../../../lib/keHoachSx';
+import { congNgay } from '../../../lib/lichLap';
 import { useLichCongTy } from '../../../lib/lich';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import ONgay from '../../ONgay';
@@ -81,6 +82,9 @@ export default function HopKeHoachSx({ the, dong, xong }) {
   }, [hom, namLap, napDeal, napXuong]);
   const ngayLv = ngay && lichDeal.lich ? demNgayLamViec(hom, ngay, lichDeal.congNgay) : null;
   const tiepNhan = !coSx && lichXuong.lich ? ngayTiepNhan(hom, new Date().getHours(), lichXuong.congNgay) : null;
+  // 280: quy định 7 ngày — bàn giao mới: sớm nhất = tiếp nhận dự kiến + 6 (chặn); đổi ngày lắp sau bàn giao: chỉ báo gấp
+  const q7 = quyDinh7Ngay(ngay, coSx ? null : tiepNhan);
+  const gap = doiNgay && ngay && ngay < congNgay(hom, 6);
   const lapVc = !ld.length && !!vc.ct;   // có lập kế hoạch lắp đặt lần này
   const vcThieu = lapVc && !vc.ngay;
   const vcSauLap = lapVc && vc.ngay && ngay && vc.ngay > ngay;
@@ -123,7 +127,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
         {sanSang && (coSx
           ? <button onClick={gui} disabled={!(doiNgay || doiLich || lapVc) || vcThieu || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
               {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <CalendarClock className="size-4" aria-hidden />}Lưu kế hoạch</button>
-          : <button onClick={gui} disabled={!ct || !ngay || thieu.length > 0 || !xacNhan || vcThieu || chuaChot || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
+          : <button onClick={gui} disabled={!ct || !ngay || thieu.length > 0 || !xacNhan || vcThieu || chuaChot || q7.du === false || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
               {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Factory className="size-4" aria-hidden />}Bàn giao Sản xuất</button>)}</>}>
       {!sanSang ? (loi ? <BaoLoi>{loi}</BaoLoi> : <div className="h-48 animate-pulse rounded-xl bg-slate-100" />) : (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
@@ -145,7 +149,8 @@ export default function HopKeHoachSx({ the, dong, xong }) {
               <ONgay value={ngay} onChange={(e) => setNgay(e.target.value || '')} className="o-nhap" aria-label="Ngày lắp hẹn khách" />
               {conNgay != null && <span className={clsx('mt-1 block text-xs', conNgay < 0 ? 'text-rose-600' : 'text-slate-500')}>
                 {conNgay < 0 ? `Đã qua ${-conNgay} ngày — chọn ngày từ hôm nay` : conNgay === 0 ? 'Hôm nay'
-                  : `Còn ${conNgay} ngày${ngayLv != null ? ` (${ngayLv} ngày làm việc)` : ''} tới ngày lắp`}</span>}</label>
+                  : `Còn ${conNgay} ngày${ngayLv != null ? ` (${ngayLv} ngày làm việc)` : ''} tới ngày lắp`}</span>}
+              {!ngay && q7.somNhat && <span className="mt-1 block text-xs text-slate-500">Sớm nhất theo quy định 7 ngày: <b className="so">{ngayVN(q7.somNhat)}</b></span>}</label>
             {/* 279: giờ lắp + số ngày lắp (như QLCV1 Sáng / Chiều, lắp nhiều ngày) */}
             <div className="flex flex-wrap items-end gap-2">
               <div><span className="nhan-truong">Giờ lắp</span>
@@ -161,9 +166,30 @@ export default function HopKeHoachSx({ the, dong, xong }) {
             {tiepNhan && <p className="text-xs text-slate-500">Xưởng tiếp nhận dự kiến: <b className="so">{ngayVN(tiepNhan)}</b> (bàn giao trước 12h tính hôm nay, từ 12h tính ngày làm việc kế tiếp).</p>}
           </section>
 
-          {ngay && xuong && (
+          {/* 280: quy định 7 ngày (QLCV1 "Kế hoạch SX — ngày lịch, tính từ lắp ngược lại") + ngày hoàn thành SX = lắp − 2 */}
+          {ngay && (
+            <section className={clsx('rounded-xl border px-3 py-2.5', q7.du === false ? 'border-rose-200 bg-rose-50/70' : 'border-emerald-100 bg-emerald-50/60')} data-huong-dan="quy-dinh-7-ngay">
+              <h4 className={clsx(TIEU, q7.du === false ? '!text-rose-800' : '!text-emerald-800')}><CalendarClock className="size-3.5" aria-hidden />Quy định 7 ngày · lắp {ngayVN(ngay)}</h4>
+              <ol className="mt-2 space-y-1 text-[13px]">
+                {q7.buoc.map((b) => (
+                  <li key={b.ten} className="flex items-baseline gap-2">
+                    <span className="min-w-0 flex-1 text-slate-700">{b.ten}</span>
+                    <span className={clsx('so text-right font-semibold', b.tu > b.den ? 'text-rose-600' : 'text-slate-800')}>
+                      {b.tu > b.den ? 'không đủ ngày' : b.tu === b.den ? ngayVN(b.den) : b.tu ? `${ngayVN(b.tu)} → ${ngayVN(b.den)}` : `tới ${ngayVN(b.den)}`}</span>
+                  </li>))}
+                <li className="flex items-baseline gap-2 border-t border-emerald-100 pt-1 font-semibold text-emerald-900">
+                  <span className="flex-1">Ngày hoàn thành SX</span><span className="so text-right">{ngayVN(q7.hoanThanh)}</span></li>
+              </ol>
+              {q7.du === false && <p className="mt-2 text-xs font-medium text-rose-700">
+                Chưa đủ 7 ngày — xưởng tiếp nhận {ngayVN(tiepNhan)}, ngày lắp sớm nhất <b className="so">{ngayVN(q7.somNhat)}</b>.{' '}
+                <button type="button" onClick={() => setNgay(q7.somNhat)} className="font-semibold underline">Chọn ngày này</button></p>}
+              {gap && <p className="mt-2 text-xs font-medium text-amber-700">Ngày lắp mới gần hơn 7 ngày — xưởng phải làm gấp, báo xưởng trước khi lưu.</p>}
+              <p className="mt-1.5 text-[11px] text-slate-500">Ngày hoàn thành SX ghi vào thẻ Sản xuất (xưởng chỉnh được trên trang Kế hoạch sản xuất) và lịch hẹn Sự kiện.</p>
+            </section>)}
+
+          {ngay && xuong && lich.length > 0 && (
             <section className="rounded-xl border border-indigo-100 bg-indigo-50/60 px-3 py-2.5">
-              <h4 className={clsx(TIEU, '!text-indigo-800')}><CalendarClock className="size-3.5" aria-hidden />Lịch theo ngày lắp {ngayVN(ngay)} · {xuong.ten}</h4>
+              <h4 className={clsx(TIEU, '!text-indigo-800')}><CalendarClock className="size-3.5" aria-hidden />Hạn từng cột · {xuong.ten}</h4>
               {lich.length ? (
                 <ol className="mt-2 space-y-1 text-[13px]">
                   {lich.map((r, i) => (
@@ -174,7 +200,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
                     </li>))}
                   <li className="flex items-baseline gap-2 border-t border-indigo-100 pt-1 font-semibold text-indigo-900">
                     <span className="flex-1">Lắp đặt tại nhà khách</span><span className="so w-24 text-right">{ngayVN(ngay)}</span></li>
-                </ol>) : <p className="mt-1 text-[13px] text-slate-600">Xưởng chưa cài số ngày trước lắp cho cột nào (Cài đặt Sản xuất → Hạn xử lý) — thẻ chưa có hạn theo ngày lắp.</p>}
+                </ol>) : null}
               {lich.some((r) => r.daQua) && <p className="mt-2 text-xs font-medium text-rose-700">Có cột đã quá hạn ngay từ đầu — nên lùi ngày lắp hoặc báo xưởng làm gấp.</p>}
             </section>)}
 
@@ -208,7 +234,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
         {/* 278: bảng lịch như QLCV1 — số đơn lắp / lấy hàng theo ngày của xưởng + đơn vị lắp đang chọn; bấm ngày để điền */}
         <div className="lg:sticky lg:top-0">
           <LichKeHoach theId={the.id} congTyId={the.cong_ty_id} xuong={coSx ? sx[0].cong_ty_id : ct} ld={ld[0]?.cong_ty_id || vc.ct || null}
-            ngayLap={ngay} soNgayLap={soNgay} ngayGiao={ld[0]?.ngay_giao || vc.ngay} coGiao={!ld.length && !!vc.ct}
+            ngayLap={ngay} soNgayLap={soNgay} lapTu={coSx ? null : q7.somNhat} ngayGiao={ld[0]?.ngay_giao || vc.ngay} coGiao={!ld.length && !!vc.ct}
             chonLap={(n) => setNgay(n)} chonGiao={(n) => setVc((x) => ({ ...x, ngay: n }))} />
         </div>
         </div>)}

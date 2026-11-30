@@ -24,6 +24,26 @@ export function ngayTiepNhan(homNay, gio, congNgayLv) {
   return d;
 }
 
+/**
+ * 280: quy định 7 ngày (QLCV1, ngày lịch, tính lùi từ lắp D): kế hoạch tiếp nhận…D−6 (≥ 1 ngày) · gia công D−5…D−4 ·
+ *   hoàn thiện D−3…D−2 · giao hàng D−1 · lắp D. Ngày hoàn thành SX = D−2. Sớm nhất = tiếp nhận + 6; du = ngày lắp không sớm hơn.
+ */
+export function quyDinh7Ngay(ngayLap, tiepNhan) {
+  const somNhat = tiepNhan ? congNgay(tiepNhan, 6) : null;
+  if (!ngayLap) return { somNhat, du: null, buoc: [], hoanThanh: null };
+  const d = (n) => congNgay(ngayLap, -n);
+  return {
+    somNhat, du: !somNhat || ngayLap >= somNhat, hoanThanh: d(2),
+    buoc: [
+      { ten: 'Kế hoạch', tu: tiepNhan || null, den: d(6) },
+      { ten: 'Gia công', tu: d(5), den: d(4) },
+      { ten: 'Hoàn thiện', tu: d(3), den: d(2) },
+      { ten: 'Giao hàng', tu: d(1), den: d(1) },
+      { ten: 'Lắp đặt', tu: ngayLap, den: ngayLap },
+    ],
+  };
+}
+
 /** 277: lịch công đoạn của MỘT thẻ — cột đã qua (trước cột đang đứng) = xong, cột đang đứng / sau mà hạn đã qua = trễ. */
 export function lichCongDoan(buoc, hienTai, ngayLap, homNay) {
   const iHt = buoc.findIndex((b) => b.id === hienTai);

@@ -1,7 +1,19 @@
 // Chạy: node --test frontend/src/lib/keHoachSx.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { demNgayLamViec, lichCongDoan, lichLui, ngayTiepNhan } from './keHoachSx.js';
+import { demNgayLamViec, lichCongDoan, lichLui, ngayTiepNhan, quyDinh7Ngay } from './keHoachSx.js';
+
+test('280 quy định 7 ngày: sớm nhất = tiếp nhận + 6, hoàn thành = lắp − 2, qua tháng', () => {
+  const q = quyDinh7Ngay('2027-03-03', '2027-02-25');
+  assert.equal(q.somNhat, '2027-03-03');
+  assert.equal(q.du, true);
+  assert.equal(q.hoanThanh, '2027-03-01');
+  assert.deepEqual(q.buoc.map((b) => [b.ten, b.tu, b.den]), [
+    ['Kế hoạch', '2027-02-25', '2027-02-25'], ['Gia công', '2027-02-26', '2027-02-27'],
+    ['Hoàn thiện', '2027-02-28', '2027-03-01'], ['Giao hàng', '2027-03-02', '2027-03-02'], ['Lắp đặt', '2027-03-03', '2027-03-03']]);
+  assert.equal(quyDinh7Ngay('2027-03-02', '2027-02-25').du, false, 'thiếu 1 ngày');
+  assert.equal(quyDinh7Ngay('', '2027-02-25').du, null, 'chưa có ngày lắp');
+});
 
 test('279 ngày làm việc + ngày tiếp nhận dự kiến (bỏ Chủ nhật, ngày lễ)', () => {
   // 2027-03-07 là Chủ nhật; 2027-03-10 là ngày lễ thử
