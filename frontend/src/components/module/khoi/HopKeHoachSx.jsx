@@ -76,7 +76,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
   const [dang, setDang] = useState(false);
   const tai = useCallback(() => Promise.all([api.get(`/hanh-trinh/${the.id}`), api.get(`/hanh-trinh/${the.id}/xuong`)])
     .then(([a, b]) => {
-      setHt(a.data); setXg(b.data); setCt((c) => c || b.data.cong_ty[0]?.id || '');
+      setHt(a.data); setXg(b.data); setCt((c) => c || (b.data.cong_ty.length === 1 ? b.data.cong_ty[0].id : ''));   // nhiều xưởng: bắt chọn
       // 281: chưa bàn giao, deal chưa có ngày lắp → mặc định hôm nay + 9 (QLCV1)
       if (!the.ngay_lap && !a.data.the.some((x) => x.module_ma === 'san_xuat')) setNgay((n) => n || congNgay(homNay(), 9));
     })
@@ -91,6 +91,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
   const lich = lichLui(xuong?.buoc, ngay, homNay());
   const conNgay = ngay ? Math.round((new Date(`${ngay}T00:00`) - new Date(`${homNay()}T00:00`)) / 864e5) : null;
   const thieu = xg ? xg.truong.filter((f) => f.bat_buoc && (tr[f.id] == null || tr[f.id] === '' || (Array.isArray(tr[f.id]) && !tr[f.id].length))) : [];
+  const chuaChon = [!ct && 'xưởng', ...thieu.map((f) => f.ten.toLowerCase()), !ngay && 'ngày lắp'].filter(Boolean);   // bàn giao phải đủ
   const doiNgay = coSx && (ngay || null) !== (the.ngay_lap || null);
   const doiLich = coSx && ((gio || null) !== (the.gio_lap?.slice(0, 5) || null) || soNgay !== (the.so_ngay_lap || 1));
   const chuaChot = !coSx && xg && !xg.da_chot;   // 279: chỉ bàn giao khi deal đã chốt
@@ -146,7 +147,8 @@ export default function HopKeHoachSx({ the, dong, xong }) {
   return (
     <HopThoai tieuDe="Kế hoạch SX & VC/LĐ" dong={dong} rong="!max-w-[97vw] !h-[97vh] !max-h-[97vh]"
       moTa={<>Deal <b>{the.tieu_de}</b></>}
-      chan={<><button onClick={dong} className="nut nut-phu">Đóng</button>
+      chan={<>{sanSang && !coSx && chuaChon.length > 0 && <span className="mr-auto self-center text-sm font-semibold text-rose-600">Chưa chọn: {chuaChon.join(', ')}</span>}
+        <button onClick={dong} className="nut nut-phu">Đóng</button>
         {sanSang && (coSx
           ? <button onClick={gui} disabled={!(doiNgay || doiLich || lapVc) || vcThieu || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
               {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <CalendarClock className="size-4" aria-hidden />}Lưu kế hoạch</button>
@@ -161,12 +163,13 @@ export default function HopKeHoachSx({ the, dong, xong }) {
               {chuaChot && <BaoLoi>Deal chưa chốt — chuyển sang cột {xg.cot_ban_giao ? `"${xg.cot_ban_giao}"` : 'thắng'} trước.</BaoLoi>}
               {!xg.cong_ty.length && <BaoLoi>Chưa có xưởng sản xuất.</BaoLoi>}
               <div className="grid grid-cols-2 gap-2">
-                <label className="block"><span className="nhan-truong">Xưởng <span className="text-rose-600">*</span></span>
+                <label className={clsx('block rounded-lg', !ct && 'ring-2 ring-rose-400 ring-offset-2')}><span className={clsx('nhan-truong', !ct && '!text-rose-600')}>Xưởng <span className="text-rose-600">*</span></span>
                   <select value={ct} onChange={(e) => setCt(e.target.value)} className="o-nhap">
+                    <option value="" disabled>— Chọn xưởng —</option>
                     {xg.cong_ty.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>
-                {xg.truong.map((f) => (
-                  <label key={f.id} className="block"><span className="nhan-truong">{f.ten}{f.bat_buoc && <span className="text-rose-600"> *</span>}</span>
-                    <OTruong f={f} value={tr[f.id]} onDoi={(v) => setTr((x) => ({ ...x, [f.id]: v }))} /></label>))}
+                {xg.truong.map((f) => { const thieuF = thieu.includes(f); return (
+                  <label key={f.id} className={clsx('block rounded-lg', thieuF && 'ring-2 ring-rose-400 ring-offset-2')}><span className={clsx('nhan-truong', thieuF && '!text-rose-600')}>{f.ten}{f.bat_buoc && <span className="text-rose-600"> *</span>}</span>
+                    <OTruong f={f} value={tr[f.id]} onDoi={(v) => setTr((x) => ({ ...x, [f.id]: v }))} /></label>); })}
               </div></>}
             {/* Hai ngày cần nhìn kỹ: ngày lắp (teal) và ngày hoàn thiện = lắp − 2 (indigo) */}
             <label className="block rounded-xl border-2 border-teal-500 bg-teal-50 px-3 py-2">
