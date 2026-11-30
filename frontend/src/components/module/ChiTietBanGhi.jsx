@@ -145,11 +145,12 @@ function MenuTron({ nut, tat }) {
     return () => window.removeEventListener('resize', do_);
   }, [mo]);
   if (!n) return null;
-  // quạt góc phần tư, tâm đúng ở nút: mở xuống-trái (166° → 88°) hoặc xuống-phải (92° → 14°).
-  // ≤ 4 thao tác: một vòng; nhiều hơn: hai vòng (trong / ngoài) để mỗi múi vẫn đủ rộng cho biểu tượng + chữ.
-  const [A0, A1] = veTrai ? [166, 88] : [92, 14];
-  const ngoaiN = n > 4 ? n - Math.floor(n / 2) : n;
-  const vong = n > 4 ? [{ tu: 0, so: n - ngoaiN, r: 84, R: 172 }, { tu: n - ngoaiN, so: ngoaiN, r: 178, R: 266 }] : [{ tu: 0, so: n, r: 84, R: 232 }];
+  // quạt tâm đúng ở nút, rộng 100°: mở xuống-trái (176° → 76°) hoặc xuống-phải (104° → 4°).
+  // ≤ 3 thao tác: một vòng; nhiều hơn: hai vòng, chia số mục theo độ dài cung (vòng ngoài dài gấp đôi → nhận gấp đôi)
+  // để múi nào cũng đủ rộng cho biểu tượng + 2 dòng chữ, không tràn sang múi bên.
+  const [A0, A1] = veTrai ? [176, 76] : [104, 4];
+  const trongN = n > 3 ? Math.max(1, Math.round(n / 3)) : n;
+  const vong = n > 3 ? [{ tu: 0, so: trongN, r: 70, R: 180 }, { tu: trongN, so: n - trongN, r: 186, R: 320 }] : [{ tu: 0, so: n, r: 70, R: 220 }];
   const Rmax = vong.at(-1).R; const ngoai = Rmax + 8;   // mép khung ngoài
   const xs = [A0, A1].map((g) => ngoai * Math.cos(g * rad));
   const xMin = Math.min(...xs, 0) - P; const xMax = Math.max(...xs, 0) + P; const cao = ngoai + P;
@@ -171,12 +172,13 @@ function MenuTron({ nut, tat }) {
         style={{ transform: `translate(${xMin}px, ${-P}px) scale(${mo ? 1 : 0.55})`, transformOrigin: `${-xMin}px ${P}px`, opacity: mo ? 1 : 0,
           pointerEvents: mo ? 'auto' : 'none', visibility: mo ? 'visible' : 'hidden', transitionProperty: 'transform, opacity, visibility' }}>
         {/* khung ngoài: một vành trắng viền xám ôm cả quạt */}
-        <path d={mui(84 - 8, ngoai, A0 + 1.5, A1 - 1.5)} className="fill-white stroke-slate-200" strokeWidth="1.5" />
+        <path d={mui(vong[0].r - 8, ngoai, A0 + 1.5, A1 - 1.5)} className="fill-white stroke-slate-200" strokeWidth="1.5" />
         {nut.map((x, i) => {
           const { r, R, a0, a1, buoc } = muiCua(i); const giua = (a0 + a1) / 2; const rg = (r + R) / 2;
           const [cx, cy] = [rg * Math.cos(giua * Math.PI / 180), rg * Math.sin(giua * Math.PI / 180)];
           const [nen, chu] = MAU_QUAT[MAU_THEO_NUT[x.k] || (x.kieu === 'do' ? 'hong' : 'xanh')];
-          const rong = Math.min(96, (buoc * rad) * rg - 4);   // gọn trong cung giữa múi, chữ dài tự xuống dòng   // bề ngang chỗ đặt chữ theo cung giữa múi
+          // khung chữ vuông nằm gọn trong múi: cạnh ≈ 0,74 × cung giữa múi (hai múi kề nhau không chồng), không quá dày vành
+          const cung = (buoc * rad) * rg; const rong = Math.min(100, cung * 0.74); const cao = Math.min(R - r - 14, Math.max(54, cung * 0.74));
           return (
             <g key={x.k} role="menuitem" tabIndex={mo && !tat ? 0 : -1} aria-label={x.ten} aria-disabled={tat || undefined}
               onClick={() => !tat && bam(x)} onKeyDown={(e) => { if (!tat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); bam(x); } }}
@@ -184,9 +186,9 @@ function MenuTron({ nut, tat }) {
               <title>{x.goiY || x.ten}</title>
               <path d={mui(r, R, a0, a1)} strokeWidth="3" strokeLinejoin="round"
                 className={clsx('stroke-white transition-colors group-focus-visible/nan:stroke-accent-600', nen)} />
-              <foreignObject x={cx - rong / 2} y={cy - 33} width={rong} height={66} className="pointer-events-none">
+              <foreignObject x={cx - rong / 2} y={cy - cao / 2} width={rong} height={cao} className="pointer-events-none">
                 <div className="flex h-full flex-col items-center justify-center gap-1 text-center">
-                  <span className={clsx('flex size-7 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-black/5 transition-transform group-hover/nan:scale-110', chu)}>
+                  <span className={clsx('flex size-6 shrink-0 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-black/5 transition-transform group-hover/nan:scale-110', chu)}>
                     <x.Icon className="size-4" aria-hidden /></span>
                   <span className="line-clamp-2 w-full break-words text-[11px] font-semibold leading-tight text-slate-700">{x.ten}</span>
                 </div>
