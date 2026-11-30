@@ -269,6 +269,16 @@ router.post('/:id/sx-con', async (req, res) => {
   if (error) return traLoi(res, error);
   res.status(201).json({ id: data });
 });
+// 279: giờ lắp + số ngày lắp (đặt ở deal, thẻ SX / LĐ nhận theo, lịch hẹn dời theo)
+router.put('/:id/lich-lap', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ gio_lap: z.string().regex(/^\d{2}:\d{2}$/, 'Giờ lắp không hợp lệ').nullable(),
+    so_ngay_lap: z.number().int().min(1, 'Số ngày lắp 1–30').max(30, 'Số ngày lắp 1–30').nullable() }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('dat_lich_lap', { p_id: req.params.id, p_gio: p.data.gio_lap, p_so_ngay: p.data.so_ngay_lap });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
 // 272: ngày xưởng dự kiến xong (trang Kế hoạch sản xuất); null = bỏ xếp
 router.put('/:id/ngay-xong', async (req, res) => {
   if (id404(req, res)) return;

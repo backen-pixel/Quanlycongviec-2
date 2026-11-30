@@ -40,6 +40,9 @@ export default function ThongTinLenh({ the: d, module, duocSua, lan }) {
   const nhan = ld && nhanLayHang(ld.ngay_giao, !!ld.ket_thuc_luc, homNay());
   return (
     <div className="space-y-1.5 text-[13px] text-slate-700">
+      {/* 279: thẻ Lắp đặt lập sẵn từ kế hoạch — khoá ở cột đầu tới khi xưởng bàn giao (như cột "Lắp đặt tạm" QLCV1) */}
+      {tt.cho_xuong && <p className="rounded-lg bg-fuchsia-50 px-2.5 py-2 text-xs text-fuchsia-900">
+        <b>Lắp đặt tạm</b> — Sale đã lên kế hoạch, xưởng chưa bàn giao. Thẻ chưa chuyển cột được cho tới khi xưởng tới cột "Bàn giao Lắp đặt".</p>}
       {tt.deal && (
         <p><span className="text-slate-500">Deal: </span>
           {tt.deal.mo_duoc ? <Link to={`/modules/crm?record=${tt.deal.id}`} className="font-medium hover:underline"><span className="so text-accent-600">#{tt.deal.so}</span> {tt.deal.tieu_de}</Link>

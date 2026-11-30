@@ -153,7 +153,7 @@ do $$ declare v jsonb; begin
   perform public.dat_ngay_giao(pg_temp.v('ld'), '2027-03-16');
   assert (pg_temp.bg('ld')).ngay_giao = '2027-03-16', 'đổi ngày giao';
   v := public.hanh_trinh_ban_ghi(pg_temp.v('ld'));
-  assert v -> 'goc' ->> 'module_ma' = 'crm' and jsonb_array_length(v -> 'the') = 2, 'hành trình từ deal gốc: ' || v::text;
+  assert v -> 'goc' ->> 'module_ma' = 'crm' and (select count(*) from jsonb_array_elements(v -> 'the') e where e ->> 'module_ma' in ('san_xuat', 'ldvc')) = 2, 'hành trình từ deal gốc (279: lịch hẹn kế hoạch cũng nối từ deal): ' || v::text;
   v := public.tra_lap_dat('2027-03-01', '2027-03-31');
   assert jsonb_array_length(v) = 1 and v -> 0 ->> 'ngay_giao' = '2027-03-16' and (v -> 0 ->> 'da_tiep_nhan')::boolean, 'AI lịch lắp: ' || v::text;
 end $$;

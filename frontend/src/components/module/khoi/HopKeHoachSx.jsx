@@ -13,7 +13,8 @@ import clsx from 'clsx';
 import { CalendarClock, CheckCircle2, Factory, Inbox, Loader2, Truck } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { homNay, ngayVN } from '../../../lib/dinhDang';
-import { lichLui } from '../../../lib/keHoachSx';
+import { demNgayLamViec, lichLui, ngayTiepNhan } from '../../../lib/keHoachSx';
+import { useLichCongTy } from '../../../lib/lich';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import ONgay from '../../ONgay';
 import { OTruong } from '../KhoiTruong';
@@ -49,6 +50,8 @@ export default function HopKeHoachSx({ the, dong, xong }) {
   const [ngay, setNgay] = useState(the.ngay_lap || '');
   const [xacNhan, setXacNhan] = useState(false);
   const [vc, setVc] = useState({ ct: '', ngay: '', ghi: '' });   // 271: kế hoạch lắp đặt — trống đơn vị = để xưởng bàn giao sau
+  const [gio, setGio] = useState(the.gio_lap?.slice(0, 5) || '');   // 279: giờ lắp (Sáng 08:00 / Chiều 14:00 / giờ khác)
+  const [soNgay, setSoNgay] = useState(the.so_ngay_lap || 1);       // 279: lắp nhiều ngày liền
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   const tai = useCallback(() => Promise.all([api.get(`/hanh-trinh/${the.id}`), api.get(`/hanh-trinh/${the.id}/xuong`)])
@@ -65,6 +68,19 @@ export default function HopKeHoachSx({ the, dong, xong }) {
   const conNgay = ngay ? Math.round((new Date(`${ngay}T00:00`) - new Date(`${homNay()}T00:00`)) / 864e5) : null;
   const thieu = xg ? xg.truong.filter((f) => f.bat_buoc && (tr[f.id] == null || tr[f.id] === '' || (Array.isArray(tr[f.id]) && !tr[f.id].length))) : [];
   const doiNgay = coSx && (ngay || null) !== (the.ngay_lap || null);
+  const doiLich = coSx && ((gio || null) !== (the.gio_lap?.slice(0, 5) || null) || soNgay !== (the.so_ngay_lap || 1));
+  const chuaChot = !coSx && xg && !xg.da_chot;   // 279: chỉ bàn giao khi deal đã chốt
+  // 279: ngày làm việc (lịch công ty của deal) + ngày xưởng tiếp nhận dự kiến (lịch công ty xưởng)
+  const hom = homNay();
+  const lichDeal = useLichCongTy(the.cong_ty_id);
+  const lichXuong = useLichCongTy(coSx ? sx[0]?.cong_ty_id : ct);
+  const namLap = Number((ngay || hom).slice(0, 4));
+  const { napNam: napDeal } = lichDeal; const { napNam: napXuong } = lichXuong;
+  useEffect(() => {
+    for (const n of new Set([Number(hom.slice(0, 4)), namLap])) { napDeal(n); napXuong(n); }
+  }, [hom, namLap, napDeal, napXuong]);
+  const ngayLv = ngay && lichDeal.lich ? demNgayLamViec(hom, ngay, lichDeal.congNgay) : null;
+  const tiepNhan = !coSx && lichXuong.lich ? ngayTiepNhan(hom, new Date().getHours(), lichXuong.congNgay) : null;
   const lapVc = !ld.length && !!vc.ct;   // có lập kế hoạch lắp đặt lần này
   const vcThieu = lapVc && !vc.ngay;
   const vcSauLap = lapVc && vc.ngay && ngay && vc.ngay > ngay;
@@ -75,12 +91,16 @@ export default function HopKeHoachSx({ the, dong, xong }) {
     const xongDs = [];
     try {
       if (!coSx) {
-        const r = await api.post(`/hanh-trinh/${the.id}/san-xuat`, { cong_ty_id: ct, ngay_lap: ngay, truong: tr });
+        const r = await api.post(`/hanh-trinh/${the.id}/san-xuat`, { cong_ty_id: ct, ngay_lap: ngay, truong: tr, gio_lap: gio || null, so_ngay_lap: soNgay });
         if (!r.data?.id) { xong('Bàn giao đang chờ duyệt theo quy trình — lập kế hoạch lắp đặt sau khi được duyệt.'); return; }
         xongDs.push('đã bàn giao Sản xuất');
       } else if (doiNgay) {
         await api.put(`/ban-ghi/${the.id}/ngay-lap`, { ngay_lap: ngay || null });
         xongDs.push('đã đổi ngày lắp (thẻ Sản xuất nhận theo)');
+      }
+      if (doiLich) {
+        await api.put(`/ban-ghi/${the.id}/lich-lap`, { gio_lap: gio || null, so_ngay_lap: soNgay });
+        xongDs.push('đã đổi giờ / số ngày lắp');
       }
       if (lapVc) {
         await api.post(`/hanh-trinh/${the.id}/ke-hoach-lap-dat`, { cong_ty_id: vc.ct, ngay_giao: vc.ngay, ghi_chu: vc.ghi.trim() || null });
@@ -101,9 +121,9 @@ export default function HopKeHoachSx({ the, dong, xong }) {
       moTa={<>Deal <b>{the.tieu_de}</b> — xưởng sản xuất, ngày lắp hẹn khách và đơn vị lắp đặt. Hạn từng cột ở xưởng tính lùi từ ngày lắp.</>}
       chan={<><button onClick={dong} className="nut nut-phu">Đóng</button>
         {sanSang && (coSx
-          ? <button onClick={gui} disabled={!(doiNgay || lapVc) || vcThieu || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
+          ? <button onClick={gui} disabled={!(doiNgay || doiLich || lapVc) || vcThieu || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
               {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <CalendarClock className="size-4" aria-hidden />}Lưu kế hoạch</button>
-          : <button onClick={gui} disabled={!ct || !ngay || thieu.length > 0 || !xacNhan || vcThieu || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
+          : <button onClick={gui} disabled={!ct || !ngay || thieu.length > 0 || !xacNhan || vcThieu || chuaChot || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
               {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Factory className="size-4" aria-hidden />}Bàn giao Sản xuất</button>)}</>}>
       {!sanSang ? (loi ? <BaoLoi>{loi}</BaoLoi> : <div className="h-48 animate-pulse rounded-xl bg-slate-100" />) : (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
@@ -111,7 +131,8 @@ export default function HopKeHoachSx({ the, dong, xong }) {
           <section className="space-y-2">
             <h4 className={TIEU}><Factory className="size-3.5" aria-hidden />Sản xuất</h4>
             {coSx ? <ul className="space-y-2">{sx.map((x) => <DongThe key={x.id} x={x} dong={dong} />)}</ul> : <>
-              {!xg.cong_ty.length && <BaoLoi>Chưa có công ty nào trong hệ sinh thái dùng module Sản xuất — bật ở trang Công ty / Khối trước.</BaoLoi>}
+              {chuaChot && <BaoLoi>Deal chưa chốt — chuyển deal tới cột "{xg.cot_ban_giao || 'Thắng'}" (hoặc cột thắng) rồi mới bàn giao Sản xuất.</BaoLoi>}
+              {!xg.cong_ty.length &&<BaoLoi>Chưa có công ty nào trong hệ sinh thái dùng module Sản xuất — bật ở trang Công ty / Khối trước.</BaoLoi>}
               <label className="block"><span className="nhan-truong">Xưởng sản xuất <span className="text-rose-600">*</span></span>
                 <select value={ct} onChange={(e) => setCt(e.target.value)} className="o-nhap">
                   {xg.cong_ty.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>
@@ -123,7 +144,21 @@ export default function HopKeHoachSx({ the, dong, xong }) {
             <label className="block"><span className="nhan-truong">Ngày lắp hẹn khách {!coSx && <span className="text-rose-600">*</span>}</span>
               <ONgay value={ngay} onChange={(e) => setNgay(e.target.value || '')} className="o-nhap" aria-label="Ngày lắp hẹn khách" />
               {conNgay != null && <span className={clsx('mt-1 block text-xs', conNgay < 0 ? 'text-rose-600' : 'text-slate-500')}>
-                {conNgay < 0 ? `Đã qua ${-conNgay} ngày` : conNgay === 0 ? 'Hôm nay' : `Còn ${conNgay} ngày tới ngày lắp`}</span>}</label>
+                {conNgay < 0 ? `Đã qua ${-conNgay} ngày — chọn ngày từ hôm nay` : conNgay === 0 ? 'Hôm nay'
+                  : `Còn ${conNgay} ngày${ngayLv != null ? ` (${ngayLv} ngày làm việc)` : ''} tới ngày lắp`}</span>}</label>
+            {/* 279: giờ lắp + số ngày lắp (như QLCV1 Sáng / Chiều, lắp nhiều ngày) */}
+            <div className="flex flex-wrap items-end gap-2">
+              <div><span className="nhan-truong">Giờ lắp</span>
+                <div className="flex items-center gap-1">
+                  {[['08:00', 'Sáng'], ['14:00', 'Chiều']].map(([g, t]) => (
+                    <button key={g} type="button" onClick={() => setGio(gio === g ? '' : g)} aria-pressed={gio === g}
+                      className={clsx('h-9 rounded-lg border px-2.5 text-xs font-semibold', gio === g ? 'border-teal-600 bg-teal-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>{t}</button>))}
+                  <input type="time" value={gio} onChange={(e) => setGio(e.target.value)} className="o-nhap so !h-9 !w-28 text-[13px]" aria-label="Giờ lắp khác" /></div></div>
+              <label><span className="nhan-truong">Số ngày lắp</span>
+                <select value={soNgay} onChange={(e) => setSoNgay(Number(e.target.value))} className="o-nhap !h-9 !w-24 text-[13px]">
+                  {[1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{n} ngày</option>)}</select></label>
+            </div>
+            {tiepNhan && <p className="text-xs text-slate-500">Xưởng tiếp nhận dự kiến: <b className="so">{ngayVN(tiepNhan)}</b> (bàn giao trước 12h tính hôm nay, từ 12h tính ngày làm việc kế tiếp).</p>}
           </section>
 
           {ngay && xuong && (
@@ -173,7 +208,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
         {/* 278: bảng lịch như QLCV1 — số đơn lắp / lấy hàng theo ngày của xưởng + đơn vị lắp đang chọn; bấm ngày để điền */}
         <div className="lg:sticky lg:top-0">
           <LichKeHoach theId={the.id} congTyId={the.cong_ty_id} xuong={coSx ? sx[0].cong_ty_id : ct} ld={ld[0]?.cong_ty_id || vc.ct || null}
-            ngayLap={ngay} ngayGiao={ld[0]?.ngay_giao || vc.ngay} coGiao={!ld.length && !!vc.ct}
+            ngayLap={ngay} soNgayLap={soNgay} ngayGiao={ld[0]?.ngay_giao || vc.ngay} coGiao={!ld.length && !!vc.ct}
             chonLap={(n) => setNgay(n)} chonGiao={(n) => setVc((x) => ({ ...x, ngay: n }))} />
         </div>
         </div>)}

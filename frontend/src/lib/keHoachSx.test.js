@@ -1,7 +1,18 @@
 // Chạy: node --test frontend/src/lib/keHoachSx.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lichCongDoan, lichLui } from './keHoachSx.js';
+import { demNgayLamViec, lichCongDoan, lichLui, ngayTiepNhan } from './keHoachSx.js';
+
+test('279 ngày làm việc + ngày tiếp nhận dự kiến (bỏ Chủ nhật, ngày lễ)', () => {
+  // 2027-03-07 là Chủ nhật; 2027-03-10 là ngày lễ thử
+  const lv = (d) => (new Date(`${d}T00:00`).getDay() === 0 || d === '2027-03-10' ? 0 : 1);
+  assert.equal(demNgayLamViec('2027-03-05', '2027-03-12', lv), 5, 'T6 → T6 tuần sau: bỏ CN + lễ');
+  assert.equal(demNgayLamViec('2027-03-12', '2027-03-05', lv), -5);
+  assert.equal(demNgayLamViec('2027-03-05', '2027-03-05', lv), 0);
+  assert.equal(ngayTiepNhan('2027-03-05', 9, lv), '2027-03-05', 'trước 12h: hôm đó');
+  assert.equal(ngayTiepNhan('2027-03-06', 15, lv), '2027-03-08', 'thứ Bảy chiều → qua Chủ nhật → thứ Hai');
+  assert.equal(ngayTiepNhan('2027-03-09', 13, lv), '2027-03-11', 'hôm sau là lễ → ngày kế');
+});
 
 test('lịch công đoạn của thẻ: cột qua = xong, đang đứng tô, hạn qua mà chưa tới = trễ', () => {
   const buoc = [{ id: 'a', ten: 'Tiếp nhận', so_ngay_truoc_lap: 10 }, { id: 'b', ten: 'Gia công', so_ngay_truoc_lap: 6 },

@@ -254,7 +254,8 @@ export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach,
           ? <div className="mt-2" data-huong-dan="ngay-lap"><ONgay value={d.ngay_lap || ''} disabled={dang} className="o-nhap" aria-label="Ngày lắp hẹn khách"
               onChange={(e) => (e.target.value || null) !== d.ngay_lap && lam(() => api.put(`/ban-ghi/${d.id}/ngay-lap`, { ngay_lap: e.target.value || null }))} /></div>
           : <p className="so mt-1 text-[14px]">{d.ngay_lap ? ngayVN(d.ngay_lap) : <span className="text-slate-400">Chưa hẹn</span>}</p>}
-        <p className="mt-1 text-xs text-slate-500">Đổi ngày thì thẻ Sản xuất nhận theo, hạn xưởng tính lại và xưởng được báo.</p>
+        {(d.gio_lap || d.so_ngay_lap > 1) && <p className="so mt-1 text-[13px] text-slate-700">{[d.gio_lap?.slice(0, 5), d.so_ngay_lap > 1 && `${d.so_ngay_lap} ngày`].filter(Boolean).join(' · ')}</p>}
+        <p className="mt-1 text-xs text-slate-500">Đổi ngày thì thẻ Sản xuất nhận theo, hạn xưởng tính lại và xưởng được báo. Giờ / số ngày lắp đổi ở Thao tác → Kế hoạch SX & VC/LĐ.</p>
         <BaoLoi>{loi}</BaoLoi>
       </div>
     );
@@ -284,6 +285,7 @@ export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach,
             Ngày giao: {d.ngay_giao ? <b className="so">{ngayVN(d.ngay_giao)}</b> : <span className="text-slate-400">chưa đặt</span>}</p>)}
       <p className="flex items-center gap-1.5 text-[13px] text-slate-700"><CalendarClock className="size-4 text-slate-400" aria-hidden />
         Ngày lắp: {d.ngay_lap ? <b className="so">{ngayVN(d.ngay_lap)}</b> : <span className="text-slate-400">chưa hẹn</span>}
+        {d.gio_lap && <span className="so">{d.gio_lap.slice(0, 5)}</span>}{d.so_ngay_lap > 1 && <span>· {d.so_ngay_lap} ngày</span>}
         <span className="text-xs text-slate-500">(theo deal)</span></p>
       {ld && <CongGiaoHang id={d.id} lan={d.cap_nhat_luc} />}
       {!ld && <VatTu the={d} duocSua={duocSua} />}

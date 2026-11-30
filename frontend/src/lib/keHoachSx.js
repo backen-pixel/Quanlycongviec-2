@@ -8,6 +8,22 @@ export function lichLui(buoc, ngayLap, homNay) {
     .map((b) => { const ngay = congNgay(ngayLap, -b.so_ngay_truoc_lap); return { id: b.id, ten: b.ten, so_ngay: b.so_ngay_truoc_lap, ngay, daQua: ngay < homNay }; });
 }
 
+/** 279: số ngày làm việc từ `tu` (không tính) tới `den` (tính); congNgay(ngày) > 0 = ngày làm việc (lịch công ty). Âm nếu den trước tu. */
+export function demNgayLamViec(tu, den, lv) {
+  if (!tu || !den || tu === den) return 0;
+  const [a, b, dau] = tu < den ? [tu, den, 1] : [den, tu, -1];
+  let n = 0;
+  for (let d = congNgay(a, 1); d <= b; d = congNgay(d, 1)) if (lv(d) > 0) n += 1;
+  return n * dau;
+}
+
+/** 279: ngày xưởng tiếp nhận dự kiến (QLCV1): bàn giao trước 12h → hôm đó, từ 12h → hôm sau; rồi đẩy tới ngày làm việc. gio = giờ hiện tại (0–23). */
+export function ngayTiepNhan(homNay, gio, congNgayLv) {
+  let d = gio >= 12 ? congNgay(homNay, 1) : homNay;
+  for (let i = 0; i < 60 && congNgayLv(d) <= 0; i += 1) d = congNgay(d, 1);
+  return d;
+}
+
 /** 277: lịch công đoạn của MỘT thẻ — cột đã qua (trước cột đang đứng) = xong, cột đang đứng / sau mà hạn đã qua = trễ. */
 export function lichCongDoan(buoc, hienTai, ngayLap, homNay) {
   const iHt = buoc.findIndex((b) => b.id === hienTai);

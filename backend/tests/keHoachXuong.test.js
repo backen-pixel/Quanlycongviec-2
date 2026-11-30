@@ -47,4 +47,12 @@ test('272 kế hoạch xưởng: đọc lịch, xếp ngày xong, sức làm', a
     assert.strictEqual((await gui(`/b/${ID}/sx-con`, 'POST', sai)).status, 400, JSON.stringify(sai));
   }
   assert.strictEqual(goi.length, 8);
+
+  // 279: giờ + số ngày lắp
+  await gui(`/b/${ID}/lich-lap`, 'PUT', { gio_lap: '14:00', so_ngay_lap: 2 });
+  assert.deepStrictEqual(goi.at(-1), ['dat_lich_lap', { p_id: ID, p_gio: '14:00', p_so_ngay: 2 }]);
+  for (const sai of [{ gio_lap: '2pm', so_ngay_lap: 1 }, { gio_lap: null, so_ngay_lap: 0 }, { gio_lap: null }]) {
+    assert.strictEqual((await gui(`/b/${ID}/lich-lap`, 'PUT', sai)).status, 400, JSON.stringify(sai));
+  }
+  assert.strictEqual(goi.length, 9);
 });

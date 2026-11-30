@@ -24,6 +24,8 @@ router.get('/:id/xuong', (req, res) => (sai(req) ? khong(res) : goi(res, 'ds_con
 const BanGiao = z.object({
   cong_ty_id: Uuid.nullish(),
   ngay_lap: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày lắp không hợp lệ').nullish(),
+  gio_lap: z.string().regex(/^\d{2}:\d{2}$/, 'Giờ lắp không hợp lệ').nullish(),   // 279
+  so_ngay_lap: z.number().int().min(1, 'Số ngày lắp 1–30').max(30, 'Số ngày lắp 1–30').nullish(),
   truong: z.record(Uuid, z.union([z.string().max(1000), z.number(), z.array(z.string().max(100)).max(50), z.null()])).optional(),
   buoc_id: Uuid.nullish(),
 }).strict();

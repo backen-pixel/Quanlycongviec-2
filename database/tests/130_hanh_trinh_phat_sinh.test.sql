@@ -59,6 +59,7 @@ reset role;
 create function pg_temp.pl() returns jsonb language sql security definer as $$
   select jsonb_build_object('truong', jsonb_build_object(id, 'Tủ bếp')) from public.module_truong where module_id = pg_temp.v('m_san_xuat') and ten = 'Phân loại' $$;
 grant execute on function pg_temp.pl() to authenticated;
+update public.module_buoc set tao_san_xuat = true where id = (select buoc_id from public.ban_ghi where id = pg_temp.v('deal'));   -- 279: deal thử coi như đã chốt
 -- NV: không cài loại được; hành trình trống + được tạo SX; tạo SX; lần 2 bị chặn
 select pg_temp.la('00000000-0000-0000-0000-000000130002');
 do $$ declare v jsonb; begin
