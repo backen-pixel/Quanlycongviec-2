@@ -52,7 +52,8 @@ do $$ declare v jsonb; x jsonb; v_sx uuid; begin
 
   v_sx := public.tao_the_san_xuat(pg_temp.v('deal'), pg_temp.v('xuong'), jsonb_build_object('ngay_lap', '2027-05-20',
             'truong', jsonb_build_object(pg_temp.v('pl_loai'), 'Tủ bếp')));
-  x := public.hanh_trinh_ban_ghi(pg_temp.v('deal')) -> 'the' -> 0;
+  -- 279/280: bàn giao còn tạo thẻ lịch hẹn nối vào deal (cùng thời điểm) — lấy đúng thẻ Sản xuất, không dựa thứ tự
+  select e into x from jsonb_array_elements(public.hanh_trinh_ban_ghi(pg_temp.v('deal')) -> 'the') e where e ->> 'module_ma' = 'san_xuat';
   assert x ->> 'id' = v_sx::text and x ->> 'module_ma' = 'san_xuat', 'hành trình có thẻ SX';
   assert x ->> 'ngay_lap' = '2027-05-20' and x ->> 'cong_ty_id' = pg_temp.v('xuong')::text and x ? 'tiep_nhan_luc' and x ->> 'tiep_nhan_luc' is null
      and x ? 'ngay_giao', 'tóm tắt có ngày lắp, công ty, tiếp nhận, ngày giao: ' || x::text;

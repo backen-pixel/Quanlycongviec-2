@@ -48,10 +48,12 @@ router.pipelineCuaCongTy = pipelineCuaCongTy;
 // Người chọn được làm phụ trách / tham gia: đồng nghiệp mình xem được (RLS nhan_vien.xem) còn làm việc ở công ty.
 router.get('/nguoi', async (req, res) => {
   const ct = Uuid.safeParse(req.query.cong_ty_id);
-  if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
+  const hst = Uuid.safeParse(req.query.he_sinh_thai_id);   // 282: quản trị HST thêm người công ty khác — cả hệ sinh thái (RLS lọc)
+  if (!ct.success && !hst.success) return res.status(400).json({ loi: 'Thiếu công ty' });
   // 249: thêm phòng ban / khu vực / chức danh để hộp Thêm thành viên lọc như QLCV1
-  const { data, error } = await req.db.from('v_nhan_vien').select('id, ho_ten, ma_nv, phong_ban_id, phong_ban, khu_vuc_id, khu_vuc, chuc_danh')
-    .eq('cong_ty_id', ct.data).neq('trang_thai', 'nghi_viec').order('ho_ten').limit(1000);
+  const q = req.db.from('v_nhan_vien').select('id, ho_ten, ma_nv, cong_ty_id, phong_ban_id, phong_ban, khu_vuc_id, khu_vuc, chuc_danh');
+  const { data, error } = await (ct.success ? q.eq('cong_ty_id', ct.data) : q.eq('he_sinh_thai_id', hst.data))
+    .neq('trang_thai', 'nghi_viec').order('ho_ten').limit(ct.success ? 1000 : 3000);
   if (error) return traLoi(res, error);
   res.json(data);
 });

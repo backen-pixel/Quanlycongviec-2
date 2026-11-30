@@ -61,7 +61,9 @@ do $$ declare v_loi text; begin
   begin perform public.luu_thanh_vien_the(pg_temp.v('c1'), jsonb_build_array(jsonb_build_object('nhan_vien_id', pg_temp.v('nv1'), 'vai', 'chu')), '{}'); v_loi := null; exception when others then v_loi := sqlerrm; end;
   assert v_loi like 'Vai thành viên%', 'chặn vai sai';
   begin perform public.luu_thanh_vien_the(pg_temp.v('c1'), jsonb_build_array(jsonb_build_object('nhan_vien_id', pg_temp.v('nv3'), 'vai', 'tham_gia')), '{}'); v_loi := null; exception when others then v_loi := sqlerrm; end;
-  assert v_loi like '%không thuộc công ty%', 'chặn người công ty khác';
+  -- 282: QT HST thêm được người công ty khác cùng HST vào thẻ CRM (chi tiết ở 282); bỏ lại để phần sau giữ nguyên
+  assert v_loi is null, '282: QT HST thêm người công ty khác: ' || coalesce(v_loi, '');
+  perform public.luu_thanh_vien_the(pg_temp.v('c1'), '[]', array[pg_temp.v('nv3')]);
   begin perform public.luu_thanh_vien_the(pg_temp.v('c1'), '[{"nhan_vien_id": "abc", "vai": "tham_gia"}]', '{}'); v_loi := null; exception when others then v_loi := sqlerrm; end;
   assert v_loi like 'Mã nhân viên%', 'chặn mã sai';
   begin perform public.luu_thanh_vien_the(pg_temp.v('c1'), (select jsonb_agg(jsonb_build_object('nhan_vien_id', pg_temp.v('nv1'), 'vai', 'tham_gia')) from generate_series(1, 51)), '{}'); v_loi := null; exception when others then v_loi := sqlerrm; end;
