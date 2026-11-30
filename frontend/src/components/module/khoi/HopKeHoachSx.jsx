@@ -164,12 +164,15 @@ export default function HopKeHoachSx({ the, dong, xong }) {
                   <label key={f.id} className="block"><span className="nhan-truong">{f.ten}{f.bat_buoc && <span className="text-rose-600"> *</span>}</span>
                     <OTruong f={f} value={tr[f.id]} onDoi={(v) => setTr((x) => ({ ...x, [f.id]: v }))} /></label>))}
               </div></>}
-            <label className="block"><span className="nhan-truong">Ngày lắp hẹn khách {!coSx && <span className="text-rose-600">*</span>}</span>
-              <ONgay value={ngay} onChange={(e) => setNgay(e.target.value || '')} className="o-nhap" aria-label="Ngày lắp hẹn khách" />
+            <label className="block"><span className="nhan-truong">Ngày lắp {!coSx && <span className="text-rose-600">*</span>}</span>
+              <ONgay value={ngay} onChange={(e) => setNgay(e.target.value || '')} className="o-nhap" aria-label="Ngày lắp" />
               {conNgay != null && <span className={clsx('mt-1 block text-xs', conNgay < 0 ? 'text-rose-600' : 'text-slate-500')}>
                 {conNgay < 0 ? `Đã qua ${-conNgay} ngày` : conNgay === 0 ? 'Hôm nay'
                   : `Còn ${conNgay} ngày${ngayLv != null ? ` · ${ngayLv} ngày làm việc` : ''}`}</span>}
               {!ngay && q7.somNhat && <span className="mt-1 block text-xs text-slate-500">Sớm nhất: <b className="so">{ngayVN(q7.somNhat)}</b></span>}</label>
+            {/* QLCV1: ngày hoàn thiện SX = ngày lắp − 2 (tự tính, ghi vào thẻ Sản xuất + lịch hẹn) */}
+            <div><span className="nhan-truong">Ngày hoàn thiện <span className="font-normal text-slate-500">(lắp − 2)</span></span>
+              <p className="o-nhap so flex items-center bg-slate-50 font-semibold text-indigo-800" aria-label="Ngày hoàn thiện">{q7.hoanThanh ? ngayVN(q7.hoanThanh) : '—'}</p></div>
             {/* 279: giờ lắp + số ngày lắp (như QLCV1 Sáng / Chiều, lắp nhiều ngày) */}
             <div className="flex flex-wrap items-end gap-2">
               <div><span className="nhan-truong">Giờ lắp</span><ChonGio gio={gio} doi={setGio} nhan="Giờ lắp khác" /></div>
