@@ -55,7 +55,11 @@ function ChonGio({ gio, doi, nhan, tat }) {
 }
 
 // 281: đèn ưu tiên cho xưởng (QLCV1): Đỏ = cao, Xanh = thấp; không chọn = theo ưu tiên của deal
-const DEN = [['cao', 'Đỏ · Quá gấp', 'bg-rose-500', 'border-rose-500 bg-rose-500 text-white'], ['thap', 'Xanh · Có thể chậm', 'bg-emerald-500', 'border-emerald-500 bg-emerald-500 text-white']];
+const DEN = [['cao', 'Gấp', 'bg-rose-500', 'border-rose-500 bg-rose-500 text-white'], ['thap', 'Chậm được', 'bg-emerald-500', 'border-emerald-500 bg-emerald-500 text-white']];
+
+// 280: màu từng mốc trong dải quy định 7 ngày: kế hoạch · gia công · hoàn thiện · giao · lắp
+const MOC = ['bg-white text-slate-700', 'bg-amber-50 text-amber-900', 'bg-indigo-100 text-indigo-900', 'bg-sky-100 text-sky-900', 'bg-teal-600 text-white'];
+const dm = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : '');
 
 export default function HopKeHoachSx({ the, dong, xong }) {
   const [ht, setHt] = useState(null);     // hành trình: { the: [...] }
@@ -150,114 +154,103 @@ export default function HopKeHoachSx({ the, dong, xong }) {
               {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Factory className="size-4" aria-hidden />}Bàn giao Sản xuất</button>)}</>}>
       {!sanSang ? (loi ? <BaoLoi>{loi}</BaoLoi> : <div className="h-48 animate-pulse rounded-xl bg-slate-100" />) : (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start">
-        <div className="space-y-5">
-          <section className="space-y-2">
+        <div className="space-y-4">
+          <section className="space-y-2.5">
             <h4 className={TIEU}><Factory className="size-3.5" aria-hidden />Sản xuất</h4>
             {coSx ? <ul className="space-y-2">{sx.map((x) => <DongThe key={x.id} x={x} dong={dong} />)}</ul> : <>
               {chuaChot && <BaoLoi>Deal chưa chốt — chuyển sang cột {xg.cot_ban_giao ? `"${xg.cot_ban_giao}"` : 'thắng'} trước.</BaoLoi>}
               {!xg.cong_ty.length && <BaoLoi>Chưa có xưởng sản xuất.</BaoLoi>}
-              <label className="block"><span className="nhan-truong">Xưởng sản xuất <span className="text-rose-600">*</span></span>
-                <select value={ct} onChange={(e) => setCt(e.target.value)} className="o-nhap">
-                  {xg.cong_ty.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>
-              <div className="grid gap-3">
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block"><span className="nhan-truong">Xưởng <span className="text-rose-600">*</span></span>
+                  <select value={ct} onChange={(e) => setCt(e.target.value)} className="o-nhap">
+                    {xg.cong_ty.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>
                 {xg.truong.map((f) => (
                   <label key={f.id} className="block"><span className="nhan-truong">{f.ten}{f.bat_buoc && <span className="text-rose-600"> *</span>}</span>
                     <OTruong f={f} value={tr[f.id]} onDoi={(v) => setTr((x) => ({ ...x, [f.id]: v }))} /></label>))}
               </div></>}
-            <label className="block"><span className="nhan-truong">Ngày lắp {!coSx && <span className="text-rose-600">*</span>}</span>
-              <ONgay value={ngay} onChange={(e) => setNgay(e.target.value || '')} className="o-nhap" aria-label="Ngày lắp" />
-              {conNgay != null && <span className={clsx('mt-1 block text-xs', conNgay < 0 ? 'text-rose-600' : 'text-slate-500')}>
-                {conNgay < 0 ? `Đã qua ${-conNgay} ngày` : conNgay === 0 ? 'Hôm nay'
-                  : `Còn ${conNgay} ngày${ngayLv != null ? ` · ${ngayLv} ngày làm việc` : ''}`}</span>}
-              {!ngay && q7.somNhat && <span className="mt-1 block text-xs text-slate-500">Sớm nhất: <b className="so">{ngayVN(q7.somNhat)}</b></span>}</label>
-            {/* QLCV1: ngày hoàn thiện SX = ngày lắp − 2 (tự tính, ghi vào thẻ Sản xuất + lịch hẹn) */}
-            <div><span className="nhan-truong">Ngày hoàn thiện <span className="font-normal text-slate-500">(lắp − 2)</span></span>
-              <p className="o-nhap so flex items-center bg-slate-50 font-semibold text-indigo-800" aria-label="Ngày hoàn thiện">{q7.hoanThanh ? ngayVN(q7.hoanThanh) : '—'}</p></div>
-            {/* 279: giờ lắp + số ngày lắp (như QLCV1 Sáng / Chiều, lắp nhiều ngày) */}
+            {/* Hai ngày cần nhìn kỹ: ngày lắp (teal) và ngày hoàn thiện = lắp − 2 (indigo) */}
+            <label className="block rounded-xl border-2 border-teal-500 bg-teal-50 px-3 py-2">
+              <span className="flex items-baseline justify-between text-xs font-bold uppercase tracking-wide text-teal-800">Ngày lắp {!coSx && '*'}
+                {conNgay != null && <span className={clsx('so normal-case', conNgay < 0 ? 'text-rose-600' : 'text-teal-700')}>
+                  {conNgay < 0 ? `qua ${-conNgay} ngày` : conNgay === 0 ? 'hôm nay' : `còn ${conNgay} ngày${ngayLv != null ? ` · ${ngayLv} LV` : ''}`}</span>}</span>
+              <ONgay value={ngay} onChange={(e) => setNgay(e.target.value || '')} className="o-nhap mt-1 !h-11 border-teal-300 !text-lg font-bold text-teal-900" aria-label="Ngày lắp" /></label>
+            <div className="rounded-xl border-2 border-indigo-400 bg-indigo-50 px-3 py-2" title="Ngày hoàn thiện sản xuất = ngày lắp − 2">
+              <span className="text-xs font-bold uppercase tracking-wide text-indigo-800">Ngày hoàn thiện <span className="font-semibold normal-case text-indigo-500">lắp − 2</span></span>
+              <p className="so mt-0.5 text-lg font-bold text-indigo-900" aria-label="Ngày hoàn thiện">{q7.hoanThanh ? ngayVN(q7.hoanThanh) : '—'}</p></div>
             <div className="flex flex-wrap items-end gap-2">
               <div><span className="nhan-truong">Giờ lắp</span><ChonGio gio={gio} doi={setGio} nhan="Giờ lắp khác" /></div>
-              <label><span className="nhan-truong">Số ngày lắp</span>
-                <select value={soNgay} onChange={(e) => setSoNgay(Number(e.target.value))} className="o-nhap !h-9 !w-24 text-[13px]">
-                  {[1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{n} ngày</option>)}</select></label>
+              <label><span className="nhan-truong">Số ngày</span>
+                <select value={soNgay} onChange={(e) => setSoNgay(Number(e.target.value))} className="o-nhap !h-9 !w-20 text-[13px]">
+                  {[1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+              {!coSx && (
+                <div title="Đèn ưu tiên cho xưởng — không chọn: theo ưu tiên của deal"><span className="nhan-truong">Ưu tiên</span>
+                  <div className="flex gap-1" role="group" aria-label="Đèn ưu tiên">
+                    {DEN.map(([k, t, cham, bat]) => (
+                      <button key={k} type="button" onClick={() => setDen(den === k ? '' : k)} aria-pressed={den === k}
+                        className={clsx('flex h-9 items-center gap-1.5 rounded-lg border px-2 text-xs font-semibold', den === k ? bat : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>
+                        <span className={clsx('size-2.5 rounded-full', cham, den === k && 'ring-1 ring-white/70')} />{t}</button>))}
+                  </div></div>)}
             </div>
-            {!coSx && (
-              <div title="Không chọn: thẻ Sản xuất theo ưu tiên của deal"><span className="nhan-truong">Đèn ưu tiên</span>
-                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Đèn ưu tiên">
-                  {DEN.map(([k, t, cham, bat]) => (
-                    <button key={k} type="button" onClick={() => setDen(den === k ? '' : k)} aria-pressed={den === k}
-                      className={clsx('flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold', den === k ? bat : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>
-                      <span className={clsx('size-2.5 rounded-full', cham, den === k && 'ring-1 ring-white/70')} />{t}</button>))}
-                </div></div>)}
-            {tiepNhan && <p className="text-xs text-slate-500" title="Bàn giao trước 12h tính hôm nay, từ 12h tính ngày làm việc kế tiếp">Xưởng nhận: <b className="so">{ngayVN(tiepNhan)}</b></p>}
           </section>
 
-          {/* 280: quy định 7 ngày (QLCV1 "Kế hoạch SX — ngày lịch, tính từ lắp ngược lại") + ngày hoàn thành SX = lắp − 2 */}
+          {/* 280: quy định 7 ngày — dải mốc ngày lùi từ lắp (QLCV1) */}
           {ngay && (
-            <section className={clsx('rounded-xl border px-3 py-2.5', q7.du === false ? 'border-rose-200 bg-rose-50/70' : 'border-emerald-100 bg-emerald-50/60')} data-huong-dan="quy-dinh-7-ngay">
-              <h4 className={clsx(TIEU, q7.du === false ? '!text-rose-800' : '!text-emerald-800')}><CalendarClock className="size-3.5" aria-hidden />Quy định 7 ngày · lắp {ngayVN(ngay)}</h4>
-              <ol className="mt-2 space-y-1 text-[13px]">
-                {q7.buoc.map((b) => (
-                  <li key={b.ten} className="flex items-baseline gap-2">
-                    <span className="min-w-0 flex-1 text-slate-700">{b.ten}</span>
-                    <span className={clsx('so text-right font-semibold', b.tu > b.den ? 'text-rose-600' : 'text-slate-800')}>
-                      {b.tu > b.den ? 'không đủ ngày' : b.tu === b.den ? ngayVN(b.den) : b.tu ? `${ngayVN(b.tu)} → ${ngayVN(b.den)}` : `tới ${ngayVN(b.den)}`}</span>
-                  </li>))}
-                <li className="flex items-baseline gap-2 border-t border-emerald-100 pt-1 font-semibold text-emerald-900">
-                  <span className="flex-1">Ngày hoàn thành SX</span><span className="so text-right">{ngayVN(q7.hoanThanh)}</span></li>
+            <section className={clsx('rounded-xl border px-2.5 py-2', q7.du === false ? 'border-rose-300 bg-rose-50' : 'border-slate-200 bg-slate-50')} data-huong-dan="quy-dinh-7-ngay">
+              <ol className="grid grid-cols-5 gap-1 text-center">
+                {q7.buoc.map((b, i) => {
+                  const thieu = b.tu > b.den;
+                  return (
+                    <li key={b.ten} className={clsx('rounded-lg px-1 py-1.5', thieu ? 'bg-rose-100' : MOC[i])}>
+                      <p className="truncate text-[10px] font-semibold uppercase leading-tight opacity-80">{['Kế hoạch', 'Gia công', 'H.thiện', 'Giao', 'Lắp'][i]}</p>
+                      <p className="so text-sm font-bold">{thieu ? 'thiếu' : dm(b.den)}</p>
+                      {!thieu && b.tu && b.tu !== b.den && <p className="so text-[10px] opacity-70">từ {dm(b.tu)}</p>}
+                    </li>);
+                })}
               </ol>
-              {q7.du === false && <p className="mt-2 text-xs font-medium text-rose-700">
-                Chưa đủ 7 ngày — sớm nhất <b className="so">{ngayVN(q7.somNhat)}</b>.{' '}
-                <button type="button" onClick={() => setNgay(q7.somNhat)} className="font-semibold underline">Chọn</button></p>}
-              {gap && <p className="mt-2 text-xs font-medium text-amber-700">Dưới 7 ngày — báo xưởng làm gấp.</p>}
+              {q7.du === false && <p className="mt-1.5 text-xs font-semibold text-rose-700">Chưa đủ 7 ngày — sớm nhất <span className="so">{ngayVN(q7.somNhat)}</span>{' '}
+                <button type="button" onClick={() => setNgay(q7.somNhat)} className="underline">Chọn</button></p>}
+              {gap && <p className="mt-1.5 text-xs font-semibold text-amber-700">Dưới 7 ngày — báo xưởng.</p>}
             </section>)}
 
           {ngay && xuong && lich.length > 0 && (
-            <section className="rounded-xl border border-indigo-100 bg-indigo-50/60 px-3 py-2.5">
-              <h4 className={clsx(TIEU, '!text-indigo-800')}><CalendarClock className="size-3.5" aria-hidden />Hạn từng cột · {xuong.ten}</h4>
-              {lich.length ? (
-                <ol className="mt-2 space-y-1 text-[13px]">
-                  {lich.map((r, i) => (
-                    <li key={i} className="flex items-baseline gap-2">
-                      <span className="min-w-0 flex-1 text-slate-700">{r.ten}</span>
-                      <span className="text-xs text-slate-500">lắp − {r.so_ngay} ngày</span>
-                      <span className={clsx('so w-24 text-right font-semibold', r.daQua ? 'text-rose-600' : 'text-slate-800')}>{ngayVN(r.ngay)}</span>
-                    </li>))}
-                  <li className="flex items-baseline gap-2 border-t border-indigo-100 pt-1 font-semibold text-indigo-900">
-                    <span className="flex-1">Lắp đặt tại nhà khách</span><span className="so w-24 text-right">{ngayVN(ngay)}</span></li>
-                </ol>) : null}
-              {lich.some((r) => r.daQua) && <p className="mt-2 text-xs font-medium text-rose-700">Có cột đã quá hạn.</p>}
+            <section className="rounded-xl border border-slate-200 px-3 py-2">
+              <h4 className={TIEU}>Hạn cột xưởng</h4>
+              <ol className="mt-1.5 space-y-0.5 text-[13px]">
+                {lich.map((r, i) => (
+                  <li key={i} className="flex items-baseline gap-2">
+                    <span className="min-w-0 flex-1 text-slate-600">{r.ten}</span>
+                    <span className={clsx('so font-semibold', r.daQua ? 'text-rose-600' : 'text-slate-800')}>{ngayVN(r.ngay)}</span>
+                  </li>))}
+              </ol>
             </section>)}
 
-          <section className="space-y-2">
-            <h4 className={TIEU}><Truck className="size-3.5" aria-hidden />Vận chuyển – Lắp đặt</h4>
+          <section className="space-y-2.5">
+            <h4 className={TIEU}><Truck className="size-3.5" aria-hidden />Lắp đặt</h4>
             {ld.length ? <ul className="space-y-2">{ld.map((x) => <DongThe key={x.id} x={x} dong={dong} />)}</ul>
-              : !xg.cong_ty_ld?.length ? <p className="text-[13px] text-slate-600">Chưa có đơn vị lắp đặt.</p> : <>
-              <div className="grid gap-3">
-                <label className="block"><span className="nhan-truong">Đơn vị lắp đặt</span>
-                  <select value={vc.ct} onChange={(e) => setVc((x) => ({ ...x, ct: e.target.value }))} className="o-nhap">
-                    <option value="">— Để xưởng bàn giao sau —</option>
-                    {xg.cong_ty_ld.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>
-                <label className="block"><span className="nhan-truong">Ngày lấy hàng tại xưởng {vc.ct && <span className="text-rose-600">*</span>}</span>
-                  <ONgay value={vc.ngay} onChange={(e) => setVc((x) => ({ ...x, ngay: e.target.value || '' }))} disabled={!vc.ct} className="o-nhap" aria-label="Ngày lấy hàng tại xưởng" />
-                  {vcSauLap && <span className="mt-1 block text-xs text-rose-600">Lấy hàng sau ngày lắp — kiểm lại.</span>}</label>
-                {vc.ct && <div><span className="nhan-truong">Giờ lấy hàng tại xưởng</span>
-                  <ChonGio gio={vc.gio} doi={(g) => setVc((x) => ({ ...x, gio: g }))} nhan="Giờ lấy hàng khác" /></div>}
-              </div>
-              {vc.ct && <label className="block"><span className="nhan-truong">Ghi chú cho VC / đội lắp</span>
+              : !xg.cong_ty_ld?.length ? <p className="text-[13px] text-slate-500">Chưa có đội lắp.</p> : <>
+              <label className="block"><span className="nhan-truong">Đội lắp</span>
+                <select value={vc.ct} onChange={(e) => setVc((x) => ({ ...x, ct: e.target.value }))} className="o-nhap">
+                  <option value="">— Xưởng chọn sau —</option>
+                  {xg.cong_ty_ld.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>
+              {vc.ct && <>
+                <div className={clsx('rounded-xl border-2 px-3 py-2', vcSauLap ? 'border-rose-400 bg-rose-50' : 'border-sky-400 bg-sky-50')}>
+                  <span className={clsx('text-xs font-bold uppercase tracking-wide', vcSauLap ? 'text-rose-700' : 'text-sky-800')}>Lấy hàng *{vcSauLap && <span className="normal-case"> — sau ngày lắp</span>}</span>
+                  <ONgay value={vc.ngay} onChange={(e) => setVc((x) => ({ ...x, ngay: e.target.value || '' }))} className="o-nhap mt-1 !h-11 border-sky-300 !text-lg font-bold text-sky-900" aria-label="Ngày lấy hàng" />
+                  <div className="mt-1.5"><ChonGio gio={vc.gio} doi={(g) => setVc((x) => ({ ...x, gio: g }))} nhan="Giờ lấy hàng" /></div>
+                </div>
                 <textarea rows={2} value={vc.ghi} onChange={(e) => setVc((x) => ({ ...x, ghi: e.target.value }))} maxLength={1000} className="o-nhap !h-auto py-2"
-                  placeholder="vd. hàng dễ vỡ, gọi trước 30 phút" /></label>}</>}
+                  aria-label="Ghi chú cho đội lắp" placeholder="Ghi chú cho đội lắp" /></>}</>}
           </section>
 
           {!coSx && (
-            <label className="flex items-start gap-2.5 rounded-xl border border-accent-600/20 bg-accent-50/60 px-3 py-2.5 text-[13px]">
-              <input type="checkbox" checked={xacNhan} onChange={(e) => setXacNhan(e.target.checked)} className="mt-0.5 size-4" />
-              <span><b>Tôi xác nhận</b> thông tin trên là đúng.</span></label>)}
+            <label className="flex items-center gap-2.5 rounded-xl border border-accent-600/20 bg-accent-50/60 px-3 py-2 text-[13px] font-semibold">
+              <input type="checkbox" checked={xacNhan} onChange={(e) => setXacNhan(e.target.checked)} className="size-4" />Đã kiểm tra, thông tin đúng</label>)}
           <BaoLoi>{loi}</BaoLoi>
         </div>
         {/* 278: bảng lịch như QLCV1 — số đơn lắp / lấy hàng theo ngày của xưởng + đơn vị lắp đang chọn; bấm ngày để điền */}
         <div className="lg:sticky lg:top-0">
           <LichKeHoach theId={the.id} congTyId={the.cong_ty_id} xuong={coSx ? sx[0].cong_ty_id : ct} ld={ld[0]?.cong_ty_id || vc.ct || null}
-            ngayLap={ngay} soNgayLap={soNgay} lapTu={coSx ? null : q7.somNhat} ngayGiao={ld[0]?.ngay_giao || vc.ngay} coGiao={!ld.length && !!vc.ct}
+            ngayLap={ngay} ngayXong={q7.hoanThanh} soNgayLap={soNgay} lapTu={coSx ? null : q7.somNhat} ngayGiao={ld[0]?.ngay_giao || vc.ngay} coGiao={!ld.length && !!vc.ct}
             chonLap={(n) => setNgay(n)} chonGiao={(n) => setVc((x) => ({ ...x, ngay: n }))} />
         </div>
         </div>)}

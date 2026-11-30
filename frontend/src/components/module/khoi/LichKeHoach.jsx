@@ -11,7 +11,7 @@ import { homNay } from '../../../lib/dinhDang';
 import { DAU_TUAN, oThang, useLichCongTy } from '../../../lib/lich';
 import { congNgay } from '../../../lib/lichLap';
 
-export default function LichKeHoach({ theId, congTyId, xuong, ld, ngayLap, soNgayLap = 1, ngayGiao, chonLap, chonGiao, coGiao, lapTu }) {
+export default function LichKeHoach({ theId, congTyId, xuong, ld, ngayLap, ngayXong, soNgayLap = 1, ngayGiao, chonLap, chonGiao, coGiao, lapTu }) {
   const goc = ngayLap || homNay();
   const [th, setTh] = useState({ nam: Number(goc.slice(0, 4)), thang: Number(goc.slice(5, 7)) });
   const [che, setChe] = useState('lap');
@@ -55,11 +55,14 @@ export default function LichKeHoach({ theId, congTyId, xuong, ld, ngayLap, soNga
               onClick={() => (che === 'giao' ? chonGiao(x.ngay) : chonLap(x.ngay))}
               className={clsx('flex min-h-20 flex-col items-stretch gap-0.5 rounded-lg border p-1 text-left transition disabled:cursor-default',
                 !x.trongThang && 'opacity-40', qua ? 'border-transparent bg-transparent text-slate-300' : nghi ? 'border-rose-100 bg-rose-50/60 hover:border-slate-300' : 'border-slate-200 bg-white hover:border-accent-600/60',
-                trongLap(x.ngay) && 'ring-2 ring-teal-600', trongLap(x.ngay) && x.ngay !== ngayLap && 'bg-teal-50', x.ngay === ngayGiao && 'ring-2 ring-sky-600', x.ngay === hom && 'font-bold')}>
+                trongLap(x.ngay) && 'ring-2 ring-teal-600', trongLap(x.ngay) && x.ngay !== ngayLap && 'bg-teal-50', x.ngay === ngayGiao && 'ring-2 ring-sky-600', x.ngay === ngayXong && 'ring-2 ring-indigo-500', x.ngay === hom && 'font-bold')}>
               <span className={clsx('so px-0.5 text-sm', nghi && !qua && 'text-rose-600')}>{x.so}</span>
               {n?.lap > 0 && <span className="so truncate rounded bg-indigo-100 px-1 text-[11px] text-indigo-800">Lắp {n.lap}</span>}
               {n?.giao > 0 && <span className="so truncate rounded bg-sky-100 px-1 text-[11px] text-sky-800">Giao {n.giao}</span>}
               {n?.lap_ld > 0 && <span className="so truncate rounded bg-teal-100 px-1 text-[11px] text-teal-800">Đội {n.lap_ld}</span>}
+              {/* mốc của deal này — chữ đặc, dễ thấy */}
+              {[[ngayXong, 'Hoàn thiện', 'bg-indigo-600'], [ngayGiao, 'Lấy hàng', 'bg-sky-600'], [ngayLap, 'Lắp', 'bg-teal-600']].map(([d, t, mau]) => d === x.ngay &&
+                <span key={t} className={clsx('mt-auto truncate rounded px-1 text-center text-[10px] font-bold uppercase text-white', mau)}>{t}</span>)}
             </button>);
         })}
       </div>
