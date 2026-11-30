@@ -109,10 +109,12 @@ Mở thẳng một tab bằng `?tab_the=<mã>` trên đường dẫn (trang Qu�
 - **Vai:** `chiu_trach_nhiem`, `tham_gia`, `giam_sat`, `theo_doi` (hiện là "Xem").
 - **Luật:**
   - Người trong công ty: quyền theo vai trò + phạm vi như cũ. Vai trên thẻ chỉ quyết ai được báo và ai nằm trong @Tất cả.
-  - **282:** chỉ quản trị HST thêm được người công ty khác, và chỉ vào thẻ CRM / Sản xuất. Người ngoài có quyền theo vai:
+  - **282:** chỉ quản trị HST thêm được người công ty khác, và chỉ vào thẻ CRM / Sản xuất (dòng `ban_ghi_nguoi.cheo`). Người ngoài có quyền theo vai:
     - Xem / Giám sát → xem.
-    - Tham gia / Chịu trách nhiệm → xem + sửa.
-    - Không xoá, không xem tiền.
+    - Tham gia / Chịu trách nhiệm → xem + sửa (việc, tệp, trường, nhãn, phát sinh).
+    - Không xoá, không xem tiền, không quản lý thành viên, không chuyển thẻ sang công ty khác.
+    - Không đọc / trả lời tin nhắn với khách, không sửa / gắn khách, không yêu cầu vật tư, không bàn giao Lắp đặt.
+  - Hàm mới chỉ kiểm quyền sửa thẻ mà thuộc loại "đưa dữ liệu khách ra ngoài / tác động công ty khác": thêm `and not toi_la_thanh_vien_cheo(thẻ)`.
 
 ### Bình luận (`binh_luan`) và Lịch sử (`lich_su`)
 - **Hiện:** luôn có. Cùng một khối `khoi/KhoiBinhLuan.jsx`, `kieu="binh_luan"` / `"lich_su"`.

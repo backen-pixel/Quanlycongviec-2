@@ -1,4 +1,4 @@
--- Hoàn tác 282: 7 hàm về thân trước 282, bỏ hàm vai_thanh_vien_cheo và cột ban_ghi_nguoi.cheo (người ngoài hết quyền; dòng thành viên vẫn còn).
+-- Hoàn tác 282: 16 hàm + 2 chính sách tin nhắn về bản trước 282, bỏ hai hàm *_thanh_vien_cheo, trigger và cột ban_ghi_nguoi.cheo (người ngoài hết quyền; dòng thành viên vẫn còn).
 begin;
 
 CREATE OR REPLACE FUNCTION public.pham_vi_ban_ghi(p_cong_ty uuid, p_quyen text, p_ban_ghi uuid, p_phu_trach uuid, p_phong_ban uuid, p_khu_vuc uuid)
@@ -240,8 +240,266 @@ AS $function$
             else false end))))
 $function$;
 
+CREATE OR REPLACE FUNCTION public.quyen_hoi_thoai(p_hoi_thoai uuid, p_hanh_dong text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select coalesce((
+    select case when h.ban_ghi_id is not null then public.co_quyen_ban_ghi(h.ban_ghi_id, p_hanh_dong)
+                else public.pham_vi_ban_ghi(h.cong_ty_id, m.ma || '.' || p_hanh_dong, null, null, null, null) end
+    from public.kh_hoi_thoai h join public.ket_noi_kenh k on k.id = h.ket_noi_id join public.module m on m.id = k.module_id
+    where h.id = p_hoi_thoai), false)
+$function$;
+
+CREATE OR REPLACE FUNCTION public.hoi_thoai_cua_the(p_ban_ghi uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if not public.co_quyen_ban_ghi(p_ban_ghi, 'xem') then raise exception 'Không có quyền xem bản ghi này' using errcode = '42501'; end if;
+  return (select coalesce(jsonb_agg(x order by x ->> 'luc'), '[]') from (
+    select jsonb_build_object('id', t.id, 'chieu', t.chieu, 'noi_dung', t.noi_dung, 'tep', t.tep, 'luc', t.luc,
+             'nguoi_gui', (select ho_ten from public.nhan_vien where id = t.nguoi_gui), 'kenh', k.kenh, 'trang', k.ten,
+             'trang_thai', t.trang_thai, 'hoi_thoai_id', h.id, 'cua_the', h.ban_ghi_id = p_ban_ghi) x
+    from public.kh_hoi_thoai h join public.kh_tin_nhan t on t.hoi_thoai_id = h.id join public.ket_noi_kenh k on k.id = h.ket_noi_id
+    where t.ban_ghi_id = p_ban_ghi
+       or t.ban_ghi_id in (select lk.nguon_id from public.ban_ghi_lien_ket lk where lk.dich_id = p_ban_ghi and lk.canh_id = 'chuyen_cong_ty')
+       or (h.doi_tac_id = (select doi_tac_id from public.ban_ghi where id = p_ban_ghi) and public.co_quyen_ban_ghi(t.ban_ghi_id, 'xem'))
+    order by t.luc desc limit 500) s);
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.sua_duoc_doi_tac(p_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select exists (select 1 from public.doi_tac d where d.id = p_id and (
+    d.he_sinh_thai_id in (select public.hst_toi_quan_tri())
+    or (d.tao_boi = public.toi() and public.dang_lam_o(d.cong_ty_id))
+    or exists (select 1 from public.ban_ghi b where b.doi_tac_id = d.id and public.co_quyen_ban_ghi(b.id, 'sua'))))
+$function$;
+
+CREATE OR REPLACE FUNCTION public.gan_doi_tac(p_ban_ghi uuid, p_doi_tac uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if not public.co_quyen_ban_ghi(p_ban_ghi, 'sua') then raise exception 'Không có quyền sửa bản ghi này' using errcode = '42501'; end if;
+  if p_doi_tac is not null and not public.xem_duoc_doi_tac(p_doi_tac) then
+    raise exception 'Không xem được khách này' using errcode = '42501';
+  end if;
+  update public.ban_ghi set doi_tac_id = p_doi_tac, cap_nhat_luc = now() where id = p_ban_ghi;
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.tao_the_ldvc(p_sx uuid, p_cong_ty uuid DEFAULT NULL::uuid, p_du_lieu jsonb DEFAULT '{}'::jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare s public.ban_ghi; dl public.ban_ghi; v_ld uuid; v_ct uuid; v_buoc uuid; v_pt uuid; tv public.thanh_vien; v_id uuid; v_giao date;
+        v_so_ngay int; v_nguoi uuid[]; n uuid; v_deal uuid; v_ghi_chu text; v_tu_deal boolean;
+begin
+  select * into s from public.ban_ghi where id = p_sx for update;
+  -- 271: ke_hoach_ldvc đã kiểm quyền sửa deal rồi đặt cờ phiên = id thẻ Sản xuất (không gọi được qua API: chỉ hàm public lộ ra)
+  -- coalesce: cờ chưa đặt thì current_setting trả null — so sánh null làm lệnh kiểm quyền dưới bị bỏ qua
+  v_tu_deal := found and coalesce(current_setting('app.ldvc_tu_deal', true) = p_sx::text, false);
+  if not found or not (v_tu_deal or public.co_quyen_ban_ghi(p_sx, 'sua')) then raise exception 'Cần quyền sửa thẻ Sản xuất để bàn giao Lắp đặt' using errcode = '42501'; end if;
+  if (select ma from public.module where id = s.module_id) <> 'san_xuat' then raise exception 'Chỉ bàn giao Lắp đặt từ thẻ Sản xuất'; end if;
+  if exists (select 1 from public.module_buoc where id = s.buoc_id and loai = 'huy') then raise exception 'Thẻ Sản xuất đã huỷ'; end if;
+  if public.the_ldvc_cua(p_sx) is not null then raise exception 'Thẻ Sản xuất này đã bàn giao Lắp đặt'; end if;
+  if p_du_lieu is null or jsonb_typeof(p_du_lieu) <> 'object' then raise exception 'Dữ liệu bàn giao không hợp lệ'; end if;
+  v_ct := coalesce(p_cong_ty, s.cong_ty_id);
+  select m.id into v_ld from public.module m join public.cong_ty_module cm on cm.module_id = m.id and cm.cong_ty_id = v_ct
+  join public.cong_ty c on c.id = v_ct and c.he_sinh_thai_id = s.he_sinh_thai_id
+  where m.he_sinh_thai_id = s.he_sinh_thai_id and m.ma = 'ldvc' and m.dang_hoat_dong;
+  if v_ld is null then raise exception 'Công ty này chưa dùng module Lắp đặt – Vận chuyển'; end if;
+  begin v_giao := nullif(p_du_lieu ->> 'ngay_giao', '')::date; exception when others then raise exception 'Ngày giao không hợp lệ'; end;
+  if v_giao is null then raise exception 'Chọn ngày giao hàng'; end if;
+  v_ghi_chu := nullif(left(trim(coalesce(p_du_lieu ->> 'ghi_chu', '')), 1000), '');
+  v_deal := public.the_deal_goc(p_sx);
+  select * into dl from public.ban_ghi where id = v_deal;
+  -- 279: lấy hàng không ở quá khứ, không sau ngày lắp
+  if v_giao < (now() at time zone 'Asia/Ho_Chi_Minh')::date then raise exception 'Ngày lấy hàng % đã qua — chọn ngày từ hôm nay', to_char(v_giao, 'DD/MM/YYYY'); end if;
+  if v_giao > coalesce(dl.ngay_lap, s.ngay_lap) then
+    raise exception 'Ngày lấy hàng % sau ngày lắp % — chọn ngày từ ngày lắp trở về trước', to_char(v_giao, 'DD/MM/YYYY'), to_char(coalesce(dl.ngay_lap, s.ngay_lap), 'DD/MM/YYYY');
+  end if;
+
+  v_buoc := public.buoc_bat_dau(v_ld, v_ct, null);
+  if v_buoc is null then raise exception 'Module Lắp đặt chưa có giai đoạn bắt đầu'; end if;
+  select array_agg(x.nhan_vien_id order by x.thu_tu) into v_nguoi from public.module_buoc_nguoi x
+  where x.buoc_id = v_buoc and x.cong_ty_id = v_ct and exists (select 1 from public.thanh_vien t where t.nhan_vien_id = x.nhan_vien_id
+    and t.cong_ty_id = v_ct and t.tu_ngay <= current_date and (t.den_ngay is null or t.den_ngay >= current_date));
+  v_pt := v_nguoi[1];
+  if v_pt is not null then
+    select * into tv from public.thanh_vien where nhan_vien_id = v_pt and cong_ty_id = v_ct
+      and tu_ngay <= current_date and (den_ngay is null or den_ngay >= current_date) order by tu_ngay desc limit 1;
+  end if;
+  select so_ngay_truoc_lap into v_so_ngay from public.module_buoc where id = v_buoc;
+  perform pg_advisory_xact_lock(hashtext(v_ct::text || v_ld::text));
+  insert into public.ban_ghi (he_sinh_thai_id, cong_ty_id, module_id, buoc_id, so, tieu_de, mo_ta, phu_trach_id, phong_ban_id, khu_vuc_id,
+                              han_chot, uu_tien, nguoi_tao, doi_tac_id, ngay_lap, ngay_giao, gio_lap, so_ngay_lap)
+  values (s.he_sinh_thai_id, v_ct, v_ld, v_buoc,
+          coalesce((select max(so) from public.ban_ghi where cong_ty_id = v_ct and module_id = v_ld), 0) + 1,
+          s.tieu_de,
+          nullif(concat_ws(E'\n\n',
+            case when dl.id is not null and v_ct = dl.cong_ty_id then dl.mo_ta
+                 else nullif(concat_ws(E'\n\n', (select nullif(concat_ws(' — ', 'Khách: ' || d.ten, 'SĐT: ' || nullif(d.sdt, ''), 'Địa chỉ lắp: ' || nullif(d.dia_chi, '')), '')
+                                                 from public.doi_tac d where d.id = dl.doi_tac_id),
+                                       case when dl.id is null then s.mo_ta end), '') end,
+            'Ghi chú VC: ' || v_ghi_chu), ''),
+          v_pt, tv.phong_ban_id, tv.khu_vuc_id, coalesce(s.ngay_lap - v_so_ngay, v_giao), s.uu_tien, coalesce(public.toi(), s.nguoi_tao),
+          case when dl.id is not null and v_ct = dl.cong_ty_id then dl.doi_tac_id end, coalesce(dl.ngay_lap, s.ngay_lap), v_giao, coalesce(dl.gio_lap, s.gio_lap), coalesce(dl.so_ngay_lap, s.so_ngay_lap))
+  returning id into v_id;
+  insert into public.ban_ghi_nguoi (ban_ghi_id, nhan_vien_id, vai) select v_id, x, 'tham_gia' from unnest(v_nguoi) x where x is distinct from v_pt
+  on conflict do nothing;
+  insert into public.ban_ghi_lien_ket (nguon_id, dich_id, canh_id, luong_phien_ban_id, nguon_duoc_xem) values (p_sx, v_id, 'tay:ldvc', null, 'tom_tat');
+  -- 279: người lắp (phụ trách + người mặc định) vào thành viên deal nếu thuộc công ty của deal (như QLCV1 thêm người VC vào deal)
+  if dl.id is not null then
+    insert into public.ban_ghi_nguoi (ban_ghi_id, nhan_vien_id, vai)
+    select distinct dl.id, x, 'tham_gia' from unnest(coalesce(v_nguoi, '{}') || v_pt) x
+    where x is not null and x is distinct from dl.phu_trach_id and exists (select 1 from public.thanh_vien t where t.nhan_vien_id = x and t.cong_ty_id = dl.cong_ty_id
+      and t.tu_ngay <= current_date and (t.den_ngay is null or t.den_ngay >= current_date))
+    on conflict do nothing;
+  end if;
+  insert into public.ban_ghi_dong (ban_ghi_id, thu_tu, hang_hoa_id, ten, don_vi, so_luong, don_gia, chiet_khau, thue, mo_ta, nhom, quy_cach, he_so, tang)
+  select v_id, d.thu_tu, d.hang_hoa_id, d.ten, d.don_vi, d.so_luong, 0, 0, 0, d.mo_ta, d.nhom, d.quy_cach, d.he_so, d.tang
+  from public.ban_ghi_dong d where d.ban_ghi_id = p_sx;
+  foreach n in array coalesce(v_nguoi, '{}') loop
+    perform public.gui_thong_bao(s.he_sinh_thai_id, n,
+      case when v_tu_deal
+        then 'Kế hoạch lắp đặt ' || public.nhan_ban_ghi((select x from public.ban_ghi x where x.id = v_id))
+             || ' — xưởng đang sản xuất, dự kiến lấy hàng ngày ' || to_char(v_giao, 'DD/MM/YYYY') || '. Bấm "Tiếp nhận" khi nhận lệnh.'
+        else 'Lệnh lắp đặt mới ' || public.nhan_ban_ghi((select x from public.ban_ghi x where x.id = v_id))
+             || ' — giao ngày ' || to_char(v_giao, 'DD/MM/YYYY') || '. Bấm "Tiếp nhận" khi nhận lệnh.' end, v_id);
+  end loop;
+  -- tạo từ kế hoạch deal: người lập là Sale của deal — không tự báo cho mình
+  if dl.id is not null and not v_tu_deal then
+    perform public.gui_thong_bao(dl.he_sinh_thai_id, dl.phu_trach_id, public.nhan_ban_ghi(dl) || ' đã bàn giao lắp đặt cho '
+      || (select ten from public.cong_ty where id = v_ct) || ', giao ngày ' || to_char(v_giao, 'DD/MM/YYYY'), dl.id);
+  end if;
+  if nullif(p_du_lieu ->> 'buoc_id', '') is not null then perform public.chuyen_buoc(p_sx, (p_du_lieu ->> 'buoc_id')::uuid, null); end if;
+  if dl.id is not null then perform public.dong_bo_lich_hen_ke_hoach(dl.id); end if;   -- 279
+  return v_id;
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.ds_cong_ty_ldvc(p_sx uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare b public.ban_ghi; v_ld uuid;
+begin
+  select * into b from public.ban_ghi where id = p_sx;
+  if not found or not public.co_quyen_ban_ghi(p_sx, 'sua') then raise exception 'Cần quyền sửa thẻ Sản xuất để bàn giao Lắp đặt' using errcode = '42501'; end if;
+  select id into v_ld from public.module where he_sinh_thai_id = b.he_sinh_thai_id and ma = 'ldvc' and dang_hoat_dong;
+  return jsonb_build_object(
+    'cong_ty', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'ten', c.ten) order by c.id <> b.cong_ty_id, c.ten), '[]')
+                from public.cong_ty c join public.cong_ty_module cm on cm.cong_ty_id = c.id and cm.module_id = v_ld where c.he_sinh_thai_id = b.he_sinh_thai_id),
+    'ngay_lap', b.ngay_lap, 'co_ldvc', public.the_ldvc_cua(p_sx) is not null);
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.tao_yeu_cau_vat_tu(p_ban_ghi uuid, p_ds jsonb)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare b public.ban_ghi; v jsonb; n int := 0; h public.hang_hoa; nv uuid;
+begin
+  select * into b from public.ban_ghi where id = p_ban_ghi;
+  if not found or not public.co_quyen_ban_ghi(p_ban_ghi, 'sua') then raise exception 'Cần quyền sửa thẻ để yêu cầu vật tư' using errcode = '42501'; end if;
+  if (select ma from public.module where id = b.module_id) <> 'san_xuat' then raise exception 'Yêu cầu vật tư từ thẻ Sản xuất'; end if;
+  if b.ket_thuc_luc is not null then raise exception 'Thẻ đã kết thúc'; end if;
+  if p_ds is null or jsonb_typeof(p_ds) <> 'array' or jsonb_array_length(p_ds) not between 1 and 50 then raise exception 'Cần 1–50 dòng vật tư'; end if;
+  for v in select * from jsonb_array_elements(p_ds) loop
+    h := null;
+    if nullif(v ->> 'hang_hoa_id', '') is not null then
+      if not public.hang_cua_ct((v ->> 'hang_hoa_id')::uuid, b.cong_ty_id) then raise exception 'Hàng hoá không thuộc công ty này'; end if;
+      select * into h from public.hang_hoa where id = (v ->> 'hang_hoa_id')::uuid;
+    end if;
+    insert into public.yeu_cau_vat_tu (he_sinh_thai_id, cong_ty_id, ban_ghi_id, hang_hoa_id, ten, don_vi, so_luong, can_ngay, ghi_chu, nguoi_tao)
+    values (b.he_sinh_thai_id, b.cong_ty_id, p_ban_ghi, h.id, coalesce(nullif(trim(v ->> 'ten'), ''), h.ten), coalesce(nullif(v ->> 'don_vi', ''), h.don_vi),
+            (v ->> 'so_luong')::numeric, nullif(v ->> 'can_ngay', '')::date, nullif(trim(v ->> 'ghi_chu'), ''), public.toi());
+    n := n + 1;
+  end loop;
+  for nv in select public.nguoi_co_quyen(b.cong_ty_id, 'thu_mua.tao') loop
+    continue when nv = public.toi();
+    perform public.gui_thong_bao(b.he_sinh_thai_id, nv, n || ' vật tư cần mua cho ' || public.nhan_ban_ghi(b), p_ban_ghi);
+  end loop;
+  return n;
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.yc_mua_tu_hang_muc(p_ban_ghi uuid, p_kiem_quyen boolean DEFAULT true)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare b public.ban_ghi; n int; nv uuid;
+begin
+  select * into b from public.ban_ghi where id = p_ban_ghi;
+  if not found then raise exception 'Không có thẻ này'; end if;
+  if p_kiem_quyen and not public.co_quyen_ban_ghi(p_ban_ghi, 'sua') then raise exception 'Cần quyền sửa thẻ để tạo yêu cầu mua' using errcode = '42501'; end if;
+  if (select ma from public.module where id = b.module_id) <> 'san_xuat' then raise exception 'Yêu cầu mua từ thẻ Sản xuất'; end if;
+  if b.ket_thuc_luc is not null then raise exception 'Thẻ đã kết thúc'; end if;
+  insert into public.yeu_cau_vat_tu (he_sinh_thai_id, cong_ty_id, ban_ghi_id, hang_hoa_id, ten, don_vi, so_luong, ghi_chu, nguoi_tao, loai_mua, nguon_dong_id)
+  select b.he_sinh_thai_id, b.cong_ty_id, b.id,
+         -- hàng hoá của công ty bán (khác công ty xưởng) không dùng được ở kho xưởng → chỉ giữ tên
+         case when d.hang_hoa_id is not null and public.hang_cua_ct(d.hang_hoa_id, b.cong_ty_id) then d.hang_hoa_id end,
+         left(regexp_replace(trim(d.ten), '\s+', ' ', 'g'), 300), left(d.don_vi, 30), d.so_luong,
+         left(concat_ws(' · ', 'Từ báo giá', case x.loai when 'da' then 'Đá' else 'Phụ kiện' end, nullif(d.quy_cach, ''), case when d.tang then 'hàng tặng' end), 1000),
+         coalesce(b.phu_trach_id, public.toi()), x.loai, d.id
+  from public.ban_ghi_dong d
+  left join public.hang_hoa h on h.id = d.hang_hoa_id
+  left join public.hang_hoa_nhom hn on hn.id = h.nhom_id
+  cross join lateral (select public.loai_mua_ngoai(d.nhom, d.ten, hn.ten) loai) x
+  where d.ban_ghi_id = b.id and x.loai is not null and d.so_luong > 0 and length(trim(d.ten)) > 0
+    and not exists (select 1 from public.yeu_cau_vat_tu y where y.ban_ghi_id = b.id and y.nguon_dong_id = d.id)
+  order by d.thu_tu;
+  get diagnostics n = row_count;
+  if n > 0 then
+    for nv in select public.nguoi_co_quyen(b.cong_ty_id, 'thu_mua.tao') loop
+      continue when nv = public.toi();
+      perform public.gui_thong_bao(b.he_sinh_thai_id, nv, n || ' phụ kiện / đá cần mua (từ báo giá) cho ' || public.nhan_ban_ghi(b), p_ban_ghi);
+    end loop;
+  end if;
+  return n;
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.huy_yeu_cau_vat_tu(p_id uuid, p_ly_do text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare y public.yeu_cau_vat_tu;
+begin
+  select * into y from public.yeu_cau_vat_tu where id = p_id for update;
+  if not found or not (public.co_quyen_ban_ghi(y.ban_ghi_id, 'sua') or public.co_quyen(y.cong_ty_id, 'thu_mua.tao')) then
+    raise exception 'Không có quyền huỷ yêu cầu này' using errcode = '42501';
+  end if;
+  if y.trang_thai <> 'cho_mua' then raise exception 'Chỉ huỷ được yêu cầu đang chờ mua'; end if;
+  if length(trim(coalesce(p_ly_do, ''))) < 3 then raise exception 'Ghi lý do huỷ'; end if;
+  if exists (select 1 from public.don_mua_dong l join public.don_mua d on d.id = l.don_mua_id where l.yeu_cau_id = p_id and d.trang_thai = 'nhap') then
+    raise exception 'Yêu cầu đang nằm trong đơn mua nháp — bỏ dòng khỏi đơn trước';
+  end if;
+  update public.yeu_cau_vat_tu set trang_thai = 'huy', ly_do_huy = left(trim(p_ly_do), 500), cap_nhat_luc = now() where id = p_id;
+end $function$;
+
+alter policy doc on public.kh_hoi_thoai using (public.co_quyen_ban_ghi(ban_ghi_id, 'xem'));
+alter policy doc on public.kh_tin_nhan using (public.co_quyen_ban_ghi(ban_ghi_id, 'xem'));
 drop trigger if exists bo_cheo_khi_doi_cong_ty on public.ban_ghi;
 drop function if exists public.bo_cheo_khi_doi_cong_ty();
+drop function if exists public.toi_la_thanh_vien_cheo(uuid);
 drop function if exists public.vai_thanh_vien_cheo(uuid, uuid);
 alter table public.ban_ghi_nguoi drop column if exists cheo;
 

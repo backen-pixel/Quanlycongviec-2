@@ -136,6 +136,52 @@ do $$ begin
   assert pg_temp.them('a', 'tham_gia', 'tho') = 'Không có quyền sửa thẻ này', 'người ngoài không thêm / đổi vai';
   assert pg_temp.loi(format('select public.dat_nguoi_ban_ghi(%L, %L)', pg_temp.v('a'), '{}')) = 'Không có quyền sửa bản ghi này', 'người ngoài không đặt danh sách người';
 end $$;
+-- ── quyền sửa của thành viên chéo KHÔNG gồm: tin nhắn với khách, sửa / gắn khách, yêu cầu vật tư, bàn giao Lắp đặt ──
+reset role;
+insert into public.doi_tac (id, he_sinh_thai_id, cong_ty_id, loai, ten, sdt) values
+  ('40000000-0000-0000-0000-000000282d01', '30000000-0000-0000-0000-000000282a01', pg_temp.v('ban'), 'khach', 'Khách 282', '0903282282');
+update public.ban_ghi set doi_tac_id = '40000000-0000-0000-0000-000000282d01' where id = pg_temp.v('a');
+insert into public.ket_noi_kenh (id, he_sinh_thai_id, cong_ty_id, kenh, tai_khoan, ten, module_id) values
+  ('70000000-0000-0000-0000-000000282a01', '30000000-0000-0000-0000-000000282a01', pg_temp.v('ban'), 'facebook', '282282', 'Trang 282', pg_temp.v('crm'));
+insert into public.kh_hoi_thoai (id, he_sinh_thai_id, cong_ty_id, ket_noi_id, doi_tac_id, ban_ghi_id, tin_cuoi_khach) values
+  ('71000000-0000-0000-0000-000000282e01', '30000000-0000-0000-0000-000000282a01', pg_temp.v('ban'), '70000000-0000-0000-0000-000000282a01',
+   '40000000-0000-0000-0000-000000282d01', pg_temp.v('a'), now());
+insert into public.kh_tin_nhan (hoi_thoai_id, ban_ghi_id, chieu, ma_tin, noi_dung, luc) values
+  ('71000000-0000-0000-0000-000000282e01', pg_temp.v('a'), 'vao', 'm.282', 'Xin giá tủ bếp', now());
+insert into t values ('dt', '40000000-0000-0000-0000-000000282d01'), ('ht', '71000000-0000-0000-0000-000000282e01');
+-- đối chứng: Sale (người trong công ty) đọc được tin và sửa được khách
+select pg_temp.la('00000000-0000-0000-0000-000000282001');
+do $$ begin
+  assert jsonb_array_length(public.hoi_thoai_cua_the(pg_temp.v('a'))) = 1 and (select count(*) from public.kh_tin_nhan where ban_ghi_id = pg_temp.v('a')) = 1
+     and (select count(*) from public.kh_hoi_thoai where ban_ghi_id = pg_temp.v('a')) = 1, 'Sale đọc được tin nhắn + hội thoại với khách';
+end $$;
+reset role;   -- vẫn giữ danh tính Sale (claims) để gọi hàm nội bộ
+do $$ begin assert public.sua_duoc_doi_tac(pg_temp.v('dt')) and public.quyen_hoi_thoai(pg_temp.v('ht'), 'sua'), 'Sale sửa được khách, trả lời được'; end $$;
+-- thợ (thành viên chéo, vai Tham gia = sửa thẻ): thấy tên khách của thẻ nhưng không đọc / trả lời tin, không sửa / gắn khách
+select pg_temp.la('00000000-0000-0000-0000-000000282002');
+do $$ begin
+  assert pg_temp.q('a', 'sua') and public.xem_duoc_doi_tac(pg_temp.v('dt')), 'điều kiện của ca: thợ sửa được thẻ, thấy khách của thẻ';
+  assert public.hoi_thoai_cua_the(pg_temp.v('a')) = '[]'::jsonb, 'thành viên chéo không đọc tin qua hàm';
+  assert (select count(*) from public.kh_tin_nhan where ban_ghi_id = pg_temp.v('a')) = 0
+     and (select count(*) from public.kh_hoi_thoai where ban_ghi_id = pg_temp.v('a')) = 0, 'thành viên chéo không đọc tin qua bảng (RLS)';
+  assert pg_temp.loi(format('select public.gui_tin_khach(%L, %L)', pg_temp.v('ht'), 'Chào anh')) = 'Cần quyền sửa thẻ lead để trả lời', 'thành viên chéo không trả lời khách';
+  assert pg_temp.loi(format('select public.gan_doi_tac(%L, %L)', pg_temp.v('a'), pg_temp.v('dt'))) = 'Không có quyền sửa bản ghi này', 'thành viên chéo không gắn khách';
+end $$;
+reset role;   -- giữ danh tính thợ
+do $$ begin assert not public.sua_duoc_doi_tac(pg_temp.v('dt')) and not public.quyen_hoi_thoai(pg_temp.v('ht'), 'sua'), 'thành viên chéo không sửa khách / hội thoại'; end $$;
+-- Sale là thành viên chéo vai Tham gia trên thẻ Sản xuất của xưởng: sửa thẻ được, nhưng không bàn giao Lắp đặt, không yêu cầu vật tư
+select pg_temp.la('00000000-0000-0000-0000-000000282003');
+do $$ begin assert pg_temp.them('x', 'tham_gia', 'sale') is null, 'QT HST cho Sale vai Tham gia trên thẻ Sản xuất'; end $$;
+select pg_temp.la('00000000-0000-0000-0000-000000282001');
+do $$ begin
+  assert pg_temp.q('x', 'sua'), 'điều kiện của ca: Sale sửa được thẻ Sản xuất';
+  assert pg_temp.loi(format('select public.tao_the_ldvc(%L, %L, %L)', pg_temp.v('x'), pg_temp.v('ban'), '{"ngay_giao": "2027-06-08"}'))
+    = 'Cần quyền sửa thẻ Sản xuất để bàn giao Lắp đặt', 'thành viên chéo không bàn giao Lắp đặt';
+  assert pg_temp.loi(format('select public.ds_cong_ty_ldvc(%L)', pg_temp.v('x'))) = 'Cần quyền sửa thẻ Sản xuất để bàn giao Lắp đặt', 'không lấy danh sách đơn vị lắp';
+  assert pg_temp.loi(format('select public.tao_yeu_cau_vat_tu(%L, %L)', pg_temp.v('x'), '[{"ten": "Ray trượt", "so_luong": 1}]'))
+    = 'Cần quyền sửa thẻ để yêu cầu vật tư', 'thành viên chéo không yêu cầu vật tư';
+  assert pg_temp.loi(format('select public.yc_mua_tu_hang_muc(%L, true)', pg_temp.v('x'))) = 'Cần quyền sửa thẻ để tạo yêu cầu mua', 'thành viên chéo không tạo yêu cầu mua';
+end $$;
 -- ── thẻ đã xoá: ẩn với thành viên chéo như mọi người ──
 reset role;
 update public.ban_ghi set da_xoa_luc = now() where id = pg_temp.v('a');
