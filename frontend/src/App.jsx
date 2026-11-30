@@ -32,6 +32,7 @@ import KhachHang, { ChiTietKhach } from './pages/KhachHang';
 import ModuleTheoDoi from './pages/ModuleTheoDoi';
 import QuanLyPhatSinh from './pages/QuanLyPhatSinh';
 import DuAnTongQuan from './pages/DuAnTongQuan';
+import DuAnChiTiet from './pages/DuAnChiTiet';
 import LichHen from './pages/LichHen';
 import LichLapTuan from './pages/LichLapTuan';
 import KeHoachXuong from './pages/KeHoachXuong';
@@ -112,6 +113,7 @@ export default function App() {
             {/* 265: Quản lý phát sinh về phân hệ Dự án (mọi module trong chuỗi); đường CRM cũ chuyển sang, đường theo module giữ cho link cũ */}
             <Route path="/du-an" element={<DuAnTongQuan />} />
             <Route path="/du-an/phat-sinh" element={<QuanLyPhatSinh che="du_an" />} />
+            <Route path="/du-an/:deal" element={<DuAnChiTiet />} />   {/* 285: chi tiết một dự án (deal → Sản xuất → Lắp đặt) */}
             <Route path="/modules/crm/phat-sinh" element={<Navigate to="/du-an/phat-sinh" replace />} />
             <Route path="/modules/:ma/phat-sinh" element={<QuanLyPhatSinh />} />
             <Route path="/modules/:ma/giao-viec" element={<QuanLyPhatSinh che="viec" />} />
