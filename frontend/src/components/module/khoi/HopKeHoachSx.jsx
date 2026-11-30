@@ -131,7 +131,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
           <section className="space-y-2">
             <h4 className={TIEU}><Factory className="size-3.5" aria-hidden />Sản xuất</h4>
             {coSx ? <ul className="space-y-2">{sx.map((x) => <DongThe key={x.id} x={x} dong={dong} />)}</ul> : <>
-              {chuaChot && <BaoLoi>Deal chưa chốt — chuyển deal tới cột "{xg.cot_ban_giao || 'Thắng'}" (hoặc cột thắng) rồi mới bàn giao Sản xuất.</BaoLoi>}
+              {chuaChot && <BaoLoi>Deal chưa chốt — {xg.cot_ban_giao ? <>chuyển deal tới cột "{xg.cot_ban_giao}" (hoặc cột thắng)</> : 'chuyển deal sang cột thắng'} rồi mới bàn giao Sản xuất.</BaoLoi>}
               {!xg.cong_ty.length &&<BaoLoi>Chưa có công ty nào trong hệ sinh thái dùng module Sản xuất — bật ở trang Công ty / Khối trước.</BaoLoi>}
               <label className="block"><span className="nhan-truong">Xưởng sản xuất <span className="text-rose-600">*</span></span>
                 <select value={ct} onChange={(e) => setCt(e.target.value)} className="o-nhap">
