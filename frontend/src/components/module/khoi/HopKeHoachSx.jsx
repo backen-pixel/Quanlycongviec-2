@@ -58,7 +58,7 @@ function ChonGio({ gio, doi, nhan, tat }) {
 const DEN = [['cao', 'Gấp', 'bg-rose-500', 'border-rose-500 bg-rose-500 text-white'], ['thap', 'Chậm được', 'bg-emerald-500', 'border-emerald-500 bg-emerald-500 text-white']];
 
 // 280: màu từng mốc trong dải quy định 7 ngày: kế hoạch · gia công · hoàn thiện · giao · lắp
-const MOC = ['bg-white text-slate-700', 'bg-amber-50 text-amber-900', 'bg-indigo-100 text-indigo-900', 'bg-sky-100 text-sky-900', 'bg-teal-600 text-white'];
+const MOC = ['bg-slate-200 text-slate-800', 'bg-amber-200 text-amber-950', 'bg-indigo-600 text-white', 'bg-sky-200 text-sky-950', 'bg-teal-600 text-white'];
 const dm = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : '');
 
 export default function HopKeHoachSx({ the, dong, xong }) {
@@ -200,9 +200,9 @@ export default function HopKeHoachSx({ the, dong, xong }) {
                 {q7.buoc.map((b, i) => {
                   const thieu = b.tu > b.den;
                   return (
-                    <li key={b.ten} className={clsx('rounded-lg px-1 py-1.5', thieu ? 'bg-rose-100' : MOC[i])}>
-                      <p className="truncate text-[10px] font-semibold uppercase leading-tight opacity-80">{['Kế hoạch', 'Gia công', 'H.thiện', 'Giao', 'Lắp'][i]}</p>
-                      <p className="so text-sm font-bold">{thieu ? 'thiếu' : dm(b.den)}</p>
+                    <li key={b.ten} className={clsx('rounded-lg px-1 py-1.5', thieu ? 'bg-rose-600 text-white' : MOC[i])}>
+                      <p className="truncate text-[10px] font-bold uppercase leading-tight">{['Kế hoạch', 'Gia công', 'H.thiện', 'Giao', 'Lắp'][i]}</p>
+                      <p className="so text-base font-extrabold">{thieu ? 'thiếu' : dm(b.den)}</p>
                       {!thieu && b.tu && b.tu !== b.den && <p className="so text-[10px] opacity-70">từ {dm(b.tu)}</p>}
                     </li>);
                 })}
@@ -213,13 +213,13 @@ export default function HopKeHoachSx({ the, dong, xong }) {
             </section>)}
 
           {ngay && xuong && lich.length > 0 && (
-            <section className="rounded-xl border border-slate-200 px-3 py-2">
-              <h4 className={TIEU}>Hạn cột xưởng</h4>
-              <ol className="mt-1.5 space-y-0.5 text-[13px]">
+            <section className="rounded-xl border-2 border-indigo-300 bg-indigo-50 px-3 py-2">
+              <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-indigo-800"><CalendarClock className="size-3.5" aria-hidden />Hạn cột · {xuong.ten}</h4>
+              <ol className="mt-1.5 space-y-1 text-sm">
                 {lich.map((r, i) => (
                   <li key={i} className="flex items-baseline gap-2">
-                    <span className="min-w-0 flex-1 text-slate-600">{r.ten}</span>
-                    <span className={clsx('so font-semibold', r.daQua ? 'text-rose-600' : 'text-slate-800')}>{ngayVN(r.ngay)}</span>
+                    <span className="min-w-0 flex-1 font-semibold text-indigo-900">{r.ten}</span>
+                    <span className={clsx('so rounded px-1.5 font-bold', r.daQua ? 'bg-rose-600 text-white' : 'bg-white text-indigo-900')}>{ngayVN(r.ngay)}</span>
                   </li>))}
               </ol>
             </section>)}
