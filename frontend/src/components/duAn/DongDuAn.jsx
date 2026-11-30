@@ -1,5 +1,5 @@
 /**
- * Kiểu xem Danh sách của trang Dự án: mỗi dự án một dòng — đầu dòng (deal, khách, dự báo, hạn đang chạy, % tiến độ, phát sinh mở)
+ * Kiểu xem Danh sách của trang Dự án: mỗi dự án một dòng — đầu dòng (deal, khách, dự báo, phụ trách, xưởng → đội lắp, hạn đang chạy hoặc số ngày chờ, % tiến độ, phát sinh mở)
  * + ba cột CRM → Sản xuất → Lắp đặt (TheNho của khối Hành trình; module khác nếu luồng đi tiếp). Tên dự án mở trang chi tiết /du-an/<id deal>.
  */
 import { Fragment } from 'react';
@@ -9,7 +9,7 @@ import { ChevronRight, Route } from 'lucide-react';
 import { ngayVN } from '../../lib/dinhDang';
 import { Nhan } from '../HuyHieu';
 import { CHANG, TheNho } from '../module/khoi/KhoiHanhTrinh';
-import { NhanDuBao, TienDo, hanChu } from './TheDuAn';
+import { NhanDuBao, TienDo, choChu, donViChu, hanChu } from './TheDuAn';
 
 export default function DongDuAn({ p }) {
   const khac = [...new Map(p.the.filter((x) => !CHANG.some(([m]) => m === x.module_ma)).map((x) => [x.module_ma, [x.module_ma, x.module, Route]])).values()];
@@ -21,7 +21,7 @@ export default function DongDuAn({ p }) {
         {p.khach && <span className="truncate text-[13px] text-slate-600">{p.khach}</span>}
         <NhanDuBao p={p} />
         {p.phat_sinh_mo > 0 && <Nhan mau="vang">{p.phat_sinh_mo} phát sinh mở</Nhan>}
-        <span className="so ml-auto text-xs text-slate-500">{[p.phu_trach || 'Chưa giao', hanChu(p) || (p.ngay_lap && `Lắp ${ngayVN(p.ngay_lap)}`)].filter(Boolean).join(' · ')}</span>
+        <span className="so ml-auto text-xs text-slate-500">{[p.phu_trach || 'Chưa giao', donViChu(p), hanChu(p) || choChu(p) || (p.ngay_lap && `Lắp ${ngayVN(p.ngay_lap)}`)].filter(Boolean).join(' · ')}</span>
         <TienDo p={p} className="w-full sm:w-56" />
       </div>
       <ol className="flex flex-col gap-2 md:flex-row md:items-stretch">

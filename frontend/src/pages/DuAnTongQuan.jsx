@@ -1,8 +1,9 @@
 /**
- * Tổng quan dự án (266 → 284, docs/22 P1) — phân hệ Dự án: mọi deal của công ty đã bàn giao (có thẻ liên kết).
- * Bốn thẻ số bấm để lọc theo dự báo (Đang chạy · Đúng tiến độ · Nguy cơ trễ · Trễ hạn) + nhãn "Chưa có hạn" (nhóm riêng, không tính là đúng tiến độ).
- * Ba kiểu xem: Danh sách (ba cột CRM → Sản xuất → Lắp đặt) · Kanban theo chặng · Hạn. Chỉ xem; số liệu do ds_du_an tính theo quyền từng thẻ.
- * Thẻ ở công ty khác mình không xem được chỉ hiện tóm tắt. Không có tiền. Bộ lọc thu trong HopLoc (docs/05).
+ * Tổng quan dự án (266 → 284 → 287, docs/23 đợt T1) — màn làm việc hằng ngày của người quản lý tổng các dự án của công ty.
+ *   A1 dải hành trình 7 chặng (bấm để lọc) · A2 bốn thẻ số dự báo + nhãn "Chưa có hạn" · A3 "Cần xử lý hôm nay" · vùng khối ERP (T2, T3 gắn sau)
+ *   · A4 danh sách dự án ba kiểu xem: Danh sách · Kanban theo 7 chặng · Hạn.
+ * Dự án = deal đã chốt (kể cả chưa bàn giao) + chuỗi thẻ liên kết. Chỉ xem; số liệu do ds_du_an / du_an_can_xu_ly tính theo quyền từng thẻ,
+ * thẻ ở công ty khác mình không xem được chỉ hiện tóm tắt. Không có tiền. Bộ lọc chung thu trong HopLoc (docs/05), nhớ lần trước trên máy.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
@@ -10,11 +11,15 @@ import clsx from 'clsx';
 import { Activity, AlarmClockOff, AlertTriangle, CalendarClock, CalendarOff, CircleCheck, Columns3, List, RefreshCw, Search, Wrench } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { DU_BAO, dangChay, demDuBao } from '../lib/duAn';
+import { homNay, ngayVN } from '../lib/dinhDang';
+import { CHANG7, DU_BAO, LOC_TRONG, demChang, demDuBao, khopDanhSach, khopNen } from '../lib/duAn';
 import { useModules } from '../lib/module';
 import { MODULE_DU_AN } from '../lib/phanHe';
 import { BaoLoi, DauTrang, Nhan, TheSo } from '../components/HuyHieu';
 import HopLoc from '../components/HopLoc';
+import ONgay from '../components/ONgay';
+import CanXuLy from '../components/duAn/CanXuLy';
+import DaiHanhTrinh from '../components/duAn/DaiHanhTrinh';
 import DongDuAn from '../components/duAn/DongDuAn';
 import { KanbanChang, XemHan } from '../components/duAn/XemNhom';
 
@@ -26,36 +31,50 @@ export default function DuAnTongQuan() {
   return <Trang key={congTy.id} congTy={congTy} />;
 }
 
-const LOC_TRONG = { du_bao: '', xong: false, cong_ty: '', phu_trach: '' };
 const KIEU = [['ds', 'Danh sách', List], ['kanban', 'Kanban', Columns3], ['han', 'Hạn', CalendarClock]];
 const THE_SO = [['', 'Đang chạy', 'dang_chay', Activity, 'lam'], ['dung', 'Đúng tiến độ', 'dung', CircleCheck, 'xanh'],
   ['nguy_co', 'Nguy cơ trễ', 'nguy_co', AlertTriangle, 'vang'], ['tre', 'Trễ hạn', 'tre', AlarmClockOff, 'do']];
+// bộ lọc + kiểu xem lần trước, nhớ trên máy này (C1); chế độ riêng tư không ghi được thì thôi
+const KHO = 'du-an.tong-quan';
+const docNho = () => { try { return JSON.parse(localStorage.getItem(KHO)) || {}; } catch { return {}; } };
+const ghiNho = (x) => { try { localStorage.setItem(KHO, JSON.stringify(x)); } catch { /* không nhớ được cũng không sao */ } };
+const rieng = (ds, k) => [...new Set(ds.map((p) => p[k]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
 
 function Trang({ congTy }) {
+  const nho = useMemo(docNho, []);
   const [ds, setDs] = useState(null);
+  const [can, setCan] = useState(null);     // hàng đợi "Cần xử lý hôm nay"
   const [loi, setLoi] = useState('');
+  const [loiCan, setLoiCan] = useState('');
   const [tim, setTim] = useState('');
-  const [kieu, setKieu] = useState('ds');
-  const [loc, setLoc] = useState(LOC_TRONG);
+  const [kieu, setKieu] = useState(() => (KIEU.some(([k]) => k === nho.kieu) ? nho.kieu : window.innerWidth < 768 ? 'han' : 'ds'));
+  const [loc, setLoc] = useState(() => ({ ...LOC_TRONG, ...nho.loc }));
   const datLoc = (x) => setLoc((l) => ({ ...l, ...x }));
-  const tai = () => api.get('/theo-doi-module/du-an', { params: { cong_ty_id: congTy.id } })
-    .then((r) => { setDs(r.data); setLoi(''); }).catch((e) => { setDs((x) => x || []); setLoi(loiCua(e)); });
+  useEffect(() => { ghiNho({ loc, kieu }); }, [loc, kieu]);
+  const tai = () => {
+    const params = { cong_ty_id: congTy.id };
+    api.get('/theo-doi-module/du-an', { params }).then((r) => { setDs(r.data); setLoi(''); }).catch((e) => { setDs((x) => x || []); setLoi(loiCua(e)); });
+    api.get('/theo-doi-module/du-an/can-xu-ly', { params }).then((r) => { setCan(r.data); setLoiCan(''); }).catch((e) => { setCan((x) => x || []); setLoiCan(loiCua(e)); });
+  };
   useEffect(() => { tai(); }, [congTy.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tat = ds || [];
-  const dsCongTy = useMemo(() => [...new Set(tat.flatMap((p) => p.the.map((x) => x.cong_ty)).filter((c) => c && c !== congTy.ten))].sort(), [tat, congTy.ten]);
-  const dsPhuTrach = useMemo(() => [...new Set(tat.map((p) => p.phu_trach).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')), [tat]);
-  const q = tim.trim().toLowerCase();
-  // thẻ số đếm trên danh sách đã qua tìm kiếm + lọc đơn vị / phụ trách; lọc dự báo chỉ áp cho danh sách bên dưới
-  const nen = tat.filter((p) => (!loc.cong_ty || p.the.some((x) => x.cong_ty === loc.cong_ty)) && (!loc.phu_trach || p.phu_trach === loc.phu_trach)
-    && (!q || [p.tieu_de, p.khach, `#${p.so}`, p.phu_trach, ...p.the.map((x) => x.tieu_de)].some((s) => s?.toLowerCase().includes(q))));
+  const nay = homNay();
+  const dsXuong = useMemo(() => rieng(tat, 'xuong'), [tat]);
+  const dsDoiLap = useMemo(() => rieng(tat, 'doi_lap'), [tat]);
+  const dsPhuTrach = useMemo(() => rieng(tat, 'phu_trach'), [tat]);
+  // lọc nền (xưởng, đội lắp, phụ trách, ngày lắp, ô tìm) áp cho mọi khối; chặng / dự báo / đã xong chỉ áp cho danh sách bên dưới
+  const nen = tat.filter((p) => khopNen(p, loc, tim));
+  const idNen = new Set(nen.map((p) => p.id));
   const dem = demDuBao(nen);
-  // Kanban luôn có cột Xong nên gồm cả dự án đã xong; lọc theo dự báo thì chỉ còn dự án đang chạy
-  const hien = nen.filter((p) => (loc.du_bao ? dangChay(p) && p.du_bao === loc.du_bao : loc.xong || kieu === 'kanban' || dangChay(p)));
+  const hien = nen.filter((p) => khopDanhSach(p, loc, nay, kieu === 'kanban'));
   const chip = [
-    loc.du_bao && { khoa: 'du_bao', nhan: `Dự báo: ${DU_BAO[loc.du_bao][0]}`, bo: () => datLoc({ du_bao: '' }) },
-    loc.cong_ty && { khoa: 'cong_ty', nhan: `Đơn vị: ${loc.cong_ty}`, bo: () => datLoc({ cong_ty: '' }) },
+    loc.chang && { khoa: 'chang', nhan: `Chặng: ${loc.chang === 'xong' ? 'Xong tháng này' : CHANG7.find(([m]) => m === loc.chang)?.[1]}`, bo: () => datLoc({ chang: '' }) },
+    loc.du_bao && { khoa: 'du_bao', nhan: `Dự báo: ${DU_BAO[loc.du_bao]?.[0]}`, bo: () => datLoc({ du_bao: '' }) },
+    loc.xuong && { khoa: 'xuong', nhan: `Xưởng: ${loc.xuong}`, bo: () => datLoc({ xuong: '' }) },
+    loc.doi_lap && { khoa: 'doi_lap', nhan: `Đội lắp: ${loc.doi_lap}`, bo: () => datLoc({ doi_lap: '' }) },
     loc.phu_trach && { khoa: 'phu_trach', nhan: `Phụ trách: ${loc.phu_trach}`, bo: () => datLoc({ phu_trach: '' }) },
+    (loc.lap_tu || loc.lap_den) && { khoa: 'lap', nhan: `Lắp ${loc.lap_tu ? `từ ${ngayVN(loc.lap_tu)}` : ''} ${loc.lap_den ? `đến ${ngayVN(loc.lap_den)}` : ''}`.trim(), bo: () => datLoc({ lap_tu: '', lap_den: '' }) },
     loc.xong && { khoa: 'xong', nhan: 'Gồm dự án đã xong', bo: () => datLoc({ xong: false }) },
   ].filter(Boolean);
   const chon = (nhan, k, opts) => (
@@ -70,6 +89,8 @@ function Trang({ congTy }) {
         <Link to="/du-an/phat-sinh" className="nut nut-phu"><Wrench className="size-4" aria-hidden />Phát sinh</Link>
       </DauTrang>
 
+      <DaiHanhTrinh dem={demChang(nen, nay)} chon={loc.chang} onChon={(ma) => datLoc({ chang: ma })} />
+
       <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {THE_SO.map(([ma, nhan, k, Icon, tong]) => (
           <button key={k} type="button" aria-pressed={loc.du_bao === ma} onClick={() => datLoc({ du_bao: loc.du_bao === ma ? '' : ma })} title={ma ? `Chỉ xem dự án ${nhan.toLowerCase()}` : 'Xem mọi dự án đang chạy'}
@@ -78,18 +99,31 @@ function Trang({ congTy }) {
       </div>
       {(dem.chua_han > 0 || loc.du_bao === 'chua_han') && (
         <button type="button" aria-pressed={loc.du_bao === 'chua_han'} onClick={() => datLoc({ du_bao: loc.du_bao === 'chua_han' ? '' : 'chua_han' })}
-          className={clsx('mb-5 inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium', loc.du_bao === 'chua_han' ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>
+          className={clsx('mb-3 inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium', loc.du_bao === 'chua_han' ? 'border-accent-600 bg-accent-50 text-accent-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>
           <CalendarOff className="size-4" aria-hidden />Chưa có hạn: <span className="so font-semibold">{dem.chua_han}</span></button>)}
+
+      <div className="mb-6 mt-3 flex flex-col gap-6 xl:flex-row xl:items-start">
+        <CanXuLy ds={can && can.filter((r) => idNen.has(r.deal_id))} loi={loiCan} />
+        {/* Vùng các khối ERP (docs/23 nhóm B): phiên điều phối gắn khối của T2 (Sản xuất, Giao lắp, Phát sinh, Lịch tổng) và T3 (Vật tư, Tiền)
+            vào đây. Để rỗng thì vùng tự ẩn và "Cần xử lý hôm nay" chiếm cả hàng. Bộ lọc nền đang áp: biến `loc`, danh sách dự án đã lọc: `nen`. */}
+        <div data-khoi-erp className="min-w-0 flex-1 space-y-4 empty:hidden" />
+      </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <label className="relative min-w-[220px] flex-1 sm:max-w-sm">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
-          <input value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm deal, khách, #số, thẻ xưởng…" aria-label="Tìm dự án" className="o-nhap !h-10 pl-9 text-[13px]" /></label>
+          <input value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm deal, khách, #số, xưởng, thẻ…" aria-label="Tìm dự án" className="o-nhap !h-10 pl-9 text-[13px]" /></label>
         <HopLoc khoa="du-an.tong-quan" chip={chip} onXoa={() => setLoc(LOC_TRONG)}>
           <div className="space-y-2.5">
+            {chon('Chặng', 'chang', CHANG7.map(([ma, ten]) => [ma, ma === 'xong' ? 'Xong tháng này' : ten]))}
             {chon('Dự báo', 'du_bao', Object.entries(DU_BAO).map(([ma, [ten]]) => [ma, ten]))}
-            {chon('Đơn vị xưởng / lắp đặt', 'cong_ty', dsCongTy)}
+            {chon('Xưởng', 'xuong', dsXuong)}
+            {chon('Đội lắp', 'doi_lap', dsDoiLap)}
             {chon('Phụ trách deal', 'phu_trach', dsPhuTrach)}
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block"><span className="nhan-truong">Lắp từ ngày</span><ONgay value={loc.lap_tu} onChange={(e) => datLoc({ lap_tu: e.target.value })} className="o-nhap !h-9 text-[13px]" /></label>
+              <label className="block"><span className="nhan-truong">Đến ngày</span><ONgay value={loc.lap_den} onChange={(e) => datLoc({ lap_den: e.target.value })} className="o-nhap !h-9 text-[13px]" /></label>
+            </div>
             <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" className="size-4 accent-accent-600" checked={loc.xong} onChange={(e) => datLoc({ xong: e.target.checked })} />Gồm dự án đã xong</label>
           </div>
         </HopLoc>
@@ -107,8 +141,8 @@ function Trang({ congTy }) {
       <BaoLoi>{loi}</BaoLoi>
       {ds === null ? <div className="h-72 animate-pulse rounded-2xl bg-slate-100" />
         : !tat.length ? (
-          <p className="the p-10 text-center text-[13px] text-slate-500">Chưa có dự án nào — deal thành dự án khi được bàn giao Sản xuất
-            (cờ "Bàn giao Sản xuất" ở <Link to="/modules/crm/settings" className="text-accent-700 hover:underline">Cài đặt CRM → Pipeline</Link>, hoặc nút Bàn giao trong khối Hành trình của deal).</p>)
+          <p className="the p-10 text-center text-[13px] text-slate-500">Chưa có dự án nào — deal thành dự án khi đã chốt (vào cột có cờ "Bàn giao Sản xuất" ở{' '}
+            <Link to="/modules/crm/settings" className="text-accent-700 hover:underline">Cài đặt CRM → Pipeline</Link>, hoặc thắng) hay đã bàn giao Sản xuất.</p>)
         : !hien.length ? <p className="the p-10 text-center text-[13px] text-slate-500">Không có dự án nào khớp bộ lọc.</p>
           : kieu === 'kanban' ? <KanbanChang ds={hien} />
             : kieu === 'han' ? <XemHan ds={hien} />

@@ -1,10 +1,10 @@
 /**
- * Mảnh dùng chung của trang Dự án (284, docs/22 P1): nhãn dự báo, thanh % tiến độ, hạn đang chạy, thẻ dự án gọn (Kanban theo chặng, xem theo Hạn).
+ * Mảnh dùng chung của trang Dự án (284 → 287): nhãn dự báo, thanh % tiến độ, hạn đang chạy, xưởng → đội lắp, thẻ dự án gọn (Kanban theo chặng, xem theo Hạn).
  * Bấm thẻ mở trang chi tiết dự án /du-an/<id deal>. Không có tiền.
  */
 import { Link } from 'react-router-dom';
-import { ngayVN } from '../../lib/dinhDang';
-import { changCua, nhanDuBao, phanTram } from '../../lib/duAn';
+import { homNay, ngayVN } from '../../lib/dinhDang';
+import { chang7Cua, changCua, nhanDuBao, phanTram, soNgayCho } from '../../lib/duAn';
 import { Nhan } from '../HuyHieu';
 
 export function NhanDuBao({ p }) {
@@ -14,6 +14,15 @@ export function NhanDuBao({ p }) {
 
 /** Hạn của chặng đang chạy: đang sản xuất → hạn hoàn thiện; đang giao, lắp → ngày lắp. */
 export const hanChu = (p) => (p.han_dang_chay ? `${changCua(p) === 'san_xuat' ? 'Hạn SX' : 'Hạn lắp'} ${ngayVN(p.han_dang_chay)}` : '');
+
+/** Đang đứng chờ ở một chặng "chờ…" được mấy ngày (287); chặng đang làm thì không ghi. */
+export function choChu(p) {
+  const n = chang7Cua(p).startsWith('cho_') ? soNgayCho(p, homNay()) : null;
+  return n ? `Chờ ${n} ngày` : '';
+}
+
+/** Xưởng → đội lắp của dự án (tên công ty của thẻ Sản xuất / Lắp đặt đầu chuỗi). */
+export const donViChu = (p) => [p.xuong, p.doi_lap].filter(Boolean).join(' → ');
 
 /** % việc đã xong của cả chuỗi (chỉ việc mình xem được). Chưa có việc thì nói thẳng, không vẽ thanh 0%. */
 export function TienDo({ p, className }) {
@@ -34,8 +43,9 @@ export function TheDuAn({ p }) {
       <span className="block truncate font-semibold text-navy-900"><span className="so text-slate-500">#{p.so}</span> {p.tieu_de}</span>
       {p.khach && <span className="block truncate text-xs text-slate-500">{p.khach}</span>}
       <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1"><NhanDuBao p={p} />
-        {p.han_dang_chay && <span className="so text-xs text-slate-600">{hanChu(p)}</span>}</span>
+        <span className="so text-xs text-slate-600">{hanChu(p) || choChu(p)}</span></span>
       <TienDo p={p} className="mt-1.5" />
+      {donViChu(p) && <span className="mt-1 block truncate text-xs text-slate-600">{donViChu(p)}</span>}
       <span className="mt-1 block truncate text-xs text-slate-500">{p.phu_trach || 'Chưa giao'}{p.phat_sinh_mo > 0 && ` · ${p.phat_sinh_mo} phát sinh mở`}</span>
     </Link>
   );

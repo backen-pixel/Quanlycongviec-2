@@ -1,0 +1,43 @@
+/**
+ * A3 — "Cần xử lý hôm nay" của trang Tổng quan dự án (287, docs/23): hàng đợi du_an_can_xu_ly đã xếp mức gấp.
+ * Mỗi dòng: việc gì · dự án · phần nào · ai đang giữ. Tên dự án mở trang dự án; nút bên phải mở đúng thẻ gây ra dòng
+ * (thẻ công ty khác chỉ có tóm tắt thì mở trang dự án). Chỉ xem — nút Nhắc để đợt T4. Không có tiền.
+ */
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ListChecks } from 'lucide-react';
+import { PHAN, duongMo, nhanCanXuLy } from '../../lib/duAn';
+import { BaoLoi, Nhan } from '../HuyHieu';
+
+const GON = 8;
+
+export default function CanXuLy({ ds, loi }) {
+  const [het, setHet] = useState(false);
+  return (
+    <section className="the min-w-0 flex-1 p-4" aria-label="Cần xử lý hôm nay">
+      <h2 className="mb-2 flex items-center gap-2 text-lg font-semibold"><ListChecks className="size-5 text-accent-600" aria-hidden />Cần xử lý hôm nay
+        {ds?.length > 0 && <span className="so rounded-full bg-slate-100 px-2 text-[13px] text-slate-600">{ds.length}</span>}</h2>
+      <BaoLoi>{loi}</BaoLoi>
+      {ds === null ? <div className="h-40 animate-pulse rounded-lg bg-slate-100" />
+        : !ds.length ? !loi && <p className="py-6 text-center text-[13px] text-slate-500">Không có việc nào cần xử lý — chưa dự án nào trễ, chờ quá lâu hay có phát sinh quá hạn.</p>
+          : <>
+            <ul className="divide-y divide-slate-100">
+              {(het ? ds : ds.slice(0, GON)).map((r, i) => {
+                const [chu, mau] = nhanCanXuLy(r); const duong = duongMo(r);
+                return (
+                  <li key={`${r.loai}-${r.the_id}-${i}`} className="flex items-center gap-3 py-2 text-[13px]">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><Nhan mau={mau}>{chu}</Nhan>
+                        <Link to={`/du-an/${r.deal_id}`} className="min-w-0 truncate font-semibold text-navy-900 hover:text-accent-700 hover:underline"><span className="so text-slate-500">#{r.so}</span> {r.tieu_de}</Link></div>
+                      <p className="mt-0.5 truncate text-xs text-slate-500">{[PHAN[r.phan] || r.phan, r.nguoi || 'Chưa giao', r.viec, r.khach].filter(Boolean).join(' · ')}</p>
+                    </div>
+                    <Link to={duong} className="nut nut-phu !h-9 shrink-0 text-[13px]">{duong.startsWith('/du-an/') ? 'Mở dự án' : 'Mở thẻ'}</Link>
+                  </li>);
+              })}
+            </ul>
+            {ds.length > GON && <button type="button" onClick={() => setHet(!het)} className="mt-2 text-[13px] font-medium text-accent-700 hover:underline">
+              {het ? 'Thu gọn' : `Xem cả ${ds.length} việc`}</button>}
+          </>}
+    </section>
+  );
+}

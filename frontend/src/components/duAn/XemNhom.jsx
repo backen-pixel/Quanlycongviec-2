@@ -1,20 +1,20 @@
 /**
  * Hai kiểu xem gom nhóm của trang Dự án (284, docs/22 P1) — chỉ xem, không kéo thả (chuyển cột vẫn làm ở thẻ của từng phần):
- *   KanbanChang: bốn cột Chốt → Sản xuất → Giao, lắp → Xong theo chặng đang chạy.
+ *   KanbanChang: bảy cột theo hành trình (287): Chờ bàn giao → Chờ xưởng nhận → Đang sản xuất → Chờ giao → Giao, lắp → Chờ thu tiền → Xong; cuộn ngang khi chật.
  *   XemHan: nhóm theo hạn đang chạy — Quá hạn / Hôm nay / Tuần này / Tuần sau / Sau đó / Chưa có hạn; chỉ dự án đang chạy.
  */
 import clsx from 'clsx';
 import { homNay } from '../../lib/dinhDang';
-import { CHANG_DU_AN, NHOM_HAN, changCua, dangChay, gomNhom, nhomHan } from '../../lib/duAn';
+import { CHANG7, NHOM_HAN, chang7Cua, dangChay, gomNhom, nhomHan } from '../../lib/duAn';
 import { TheDuAn } from './TheDuAn';
 
 const DAU = 'mb-2 flex items-center gap-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500';
 
 export function KanbanChang({ ds }) {
   return (
-    <ol className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-      {gomNhom(ds, CHANG_DU_AN, changCua).map(([ma, ten, cac]) => (
-        <li key={ma} className="min-w-0 rounded-xl bg-slate-50 p-2" aria-label={`${ten}: ${cac.length} dự án`}>
+    <ol className="flex gap-3 overflow-x-auto pb-2">
+      {gomNhom(ds, CHANG7, chang7Cua).map(([ma, ten, cac]) => (
+        <li key={ma} className="w-60 shrink-0 rounded-xl bg-slate-50 p-2 2xl:w-auto 2xl:flex-1 2xl:shrink" aria-label={`${ten}: ${cac.length} dự án`}>
           <div className={DAU}>{ten}<span className="so rounded-full bg-white px-1.5 text-slate-600">{cac.length}</span></div>
           <div className="space-y-1.5">
             {cac.map((p) => <TheDuAn key={p.id} p={p} />)}

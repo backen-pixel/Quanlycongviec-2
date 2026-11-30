@@ -1,7 +1,57 @@
 // Chạy: node --test frontend/src/lib/duAn.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CHANG_DU_AN, NHOM_HAN, changCua, demDuBao, gomNhom, nhanDuBao, nhomHan, phanTram } from './duAn.js';
+import { CHANG_DU_AN, LOC_TRONG, NHOM_HAN, chang7Cua, changCua, dangChay, demChang, demDuBao, duongMo, gomNhom, khopDanhSach, khopNen, nhanCanXuLy,
+  nhanDuBao, nhomHan, phanTram, soNgayCho } from './duAn.js';
+
+// 287: bảy chặng. Mốc giờ ghi theo giờ máy (không có Z) để test không phụ thuộc múi giờ.
+const ds7 = [
+  { id: 'a', so: 1, tieu_de: 'Bếp chị Hà', chang7: 'cho_ban_giao', chang: 'xong', du_bao: null, cho_tu_luc: '2026-11-27T09:00:00', phu_trach: 'Lan', the: [] },
+  { id: 'b', so: 2, tieu_de: 'Tủ anh Nam', chang7: 'san_xuat', chang: 'san_xuat', du_bao: 'tre', so_ngay: 2, xuong: 'Xưởng A', phu_trach: 'Lan', ngay_lap: '2026-12-05', the: [{ tieu_de: 'Lệnh 12' }] },
+  { id: 'c', so: 3, tieu_de: 'Kệ cô Mai', chang7: 'san_xuat', chang: 'ldvc', du_bao: 'dung', so_ngay: 9, xuong: 'Xưởng B', doi_lap: 'Đội 1', phu_trach: 'Hùng', ngay_lap: '2026-12-20', the: [] },
+  { id: 'd', so: 4, tieu_de: 'Bếp cũ', chang7: 'xong', chang: 'xong', du_bao: null, cho_tu_luc: '2026-11-10T10:00:00', xuong: 'Xưởng A', the: [] },
+  { id: 'e', so: 5, tieu_de: 'Bếp tháng trước', chang7: 'xong', chang: 'xong', du_bao: null, cho_tu_luc: '2026-10-20T10:00:00', the: [] },
+];
+
+test('7 chặng: đếm theo chặng + số trễ; chặng Xong chỉ đếm tháng này; chờ bàn giao vẫn là đang chạy', () => {
+  const d = demChang(ds7, '2026-11-30');
+  assert.deepEqual([d.cho_ban_giao, d.san_xuat, d.xong, d.cho_giao], [{ so: 1, tre: 0 }, { so: 2, tre: 1 }, { so: 1, tre: 0 }, { so: 0, tre: 0 }]);
+  assert.equal(dangChay(ds7[0]), true);
+  assert.equal(demDuBao(ds7).dang_chay, 3);
+  assert.equal(nhanDuBao(ds7[0])[0], 'Chờ bàn giao');
+  assert.equal(soNgayCho(ds7[0], '2026-11-30'), 3);
+  assert.equal(soNgayCho(ds7[1], '2026-11-30'), null);
+  assert.equal(chang7Cua({ chang: 'ldvc' }), 'giao_lap');   // chưa có chang7: suy từ chặng cũ
+});
+
+test('bộ lọc chung: nền (xưởng, đội lắp, phụ trách, ngày lắp, tìm) và danh sách (chặng, dự báo, gồm đã xong)', () => {
+  const nen = (loc, tim) => ds7.filter((p) => khopNen(p, { ...LOC_TRONG, ...loc }, tim)).map((p) => p.id).join('');
+  assert.equal(nen({}), 'abcde');
+  assert.equal(nen({ xuong: 'Xưởng A' }), 'bd');
+  assert.equal(nen({ doi_lap: 'Đội 1' }), 'c');
+  assert.equal(nen({ phu_trach: 'Lan' }), 'ab');
+  assert.equal(nen({ lap_tu: '2026-12-01', lap_den: '2026-12-10' }), 'b');   // dự án chưa có ngày lắp không khớp khoảng ngày
+  assert.equal(nen({}, ' lệnh 12 '), 'b');
+  assert.equal(nen({}, 'xưởng b'), 'c');
+  const dsach = (loc, caXong) => ds7.filter((p) => khopDanhSach(p, { ...LOC_TRONG, ...loc }, '2026-11-30', caXong)).map((p) => p.id).join('');
+  assert.equal(dsach({}), 'abc');
+  assert.equal(dsach({ xong: true }), 'abcde');
+  assert.equal(dsach({}, true), 'abcde');
+  assert.equal(dsach({ chang: 'san_xuat' }), 'bc');
+  assert.equal(dsach({ chang: 'san_xuat', du_bao: 'tre' }), 'b');
+  assert.equal(dsach({ chang: 'xong' }), 'd');   // khớp số "Xong tháng này" trên dải
+  assert.equal(dsach({ du_bao: 'dung' }), 'c');
+});
+
+test('cần xử lý: nhãn từng loại và nơi mở', () => {
+  const r = (loai, so_ngay, them) => ({ loai, so_ngay, deal_id: 'D', the_id: 'T', phan: 'san_xuat', mo_duoc: true, ...them });
+  assert.deepEqual(['tre', 'phat_sinh_qua_han', 'chot_chua_ban_giao', 'xuong_chua_nhan', 'sx_xong_chua_co_doi_lap', 'nguy_co'].map((l) => nhanCanXuLy(r(l, 2))[0]),
+    ['Trễ 2 ngày', 'Phát sinh quá hạn 2 ngày', 'Chốt 2 ngày, chưa bàn giao', 'Xưởng chưa nhận 2 ngày', 'Sản xuất xong 2 ngày, chưa có đội lắp', 'Còn 2 ngày tới hạn']);
+  assert.equal(nhanCanXuLy(r('nguy_co', 0))[0], 'Hạn hôm nay');
+  assert.equal(duongMo(r('tre', 2)), '/modules/san_xuat?record=T');
+  assert.equal(duongMo(r('tre', 2, { mo_duoc: false })), '/du-an/D');           // thẻ công ty khác chỉ có tóm tắt → mở trang dự án
+  assert.equal(duongMo(r('chot_chua_ban_giao', 3, { the_id: 'D', phan: 'crm' })), '/du-an/D');
+});
 
 const ds = [
   { id: 1, chang: 'san_xuat', du_bao: 'tre', so_ngay: 2, han_dang_chay: '2026-11-28', tien_do: { xong: 3, tong: 5 } },
