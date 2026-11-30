@@ -1,6 +1,6 @@
 /**
  * Chi tiết dự án (285, docs/22 P2) — /du-an/:deal: một dự án = deal gốc + chuỗi thẻ Sản xuất / Lắp đặt, gom về một trang.
- * Đầu trang: tên, khách, nhãn chặng, ba ô CRM · Sản xuất · Lắp đặt (TheNho của khối Hành trình — bấm mở thẻ khi xem được).
+ * Đầu trang: tên, khách, chặng + dự báo theo hạn đang chạy (cùng luật với danh sách — lib/duAnChiTiet.js, không theo hạn cột của thẻ), ba ô CRM · Sản xuất · Lắp đặt (TheNho của khối Hành trình — bấm mở thẻ khi xem được).
  * Tab lưu trên ?tab=. Chỉ đọc: mọi thao tác (chuyển cột, thêm việc, tải tệp) làm trong thẻ; riêng Kế hoạch SX & VC/LĐ mở hộp sẵn có.
  * Quyền do hàm SQL chi_tiet_du_an quyết: thẻ mình không xem được chỉ có tóm tắt, không việc / tệp / nhật ký. Không có tiền.
  */
@@ -9,10 +9,14 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import { ArrowLeft, ChevronRight, Factory, FolderOpen, History, LayoutDashboard, ListChecks, Milestone, RefreshCw, Users, Wrench } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
+import { homNay } from '../lib/dinhDang';
+import { CHANG_DU_AN } from '../lib/duAn';
+import { duBaoDuAn } from '../lib/duAnChiTiet';
 import { BaoLoi, DauTrang, Nhan } from '../components/HuyHieu';
 import HopKeHoachSx from '../components/module/khoi/HopKeHoachSx';
 import { TheNho } from '../components/module/khoi/KhoiHanhTrinh';
-import { changCua, khoiCua } from '../components/duAn/chiTiet/chung';
+import { hanChu, NhanDuBao } from '../components/duAn/TheDuAn';
+import { khoiCua } from '../components/duAn/chiTiet/chung';
 import TabTongQuan from '../components/duAn/chiTiet/TabTongQuan';
 import { TabCongViec, TabPhatSinh } from '../components/duAn/chiTiet/TabCongViec';
 import TabTienDo from '../components/duAn/chiTiet/TabTienDo';
@@ -49,8 +53,7 @@ export default function DuAnChiTiet() {
   }
 
   const dl = d.deal;
-  const [chang, mauChang] = changCua(d);
-  const tre = [dl, ...d.the].some((x) => x.qua_han);
+  const db = duBaoDuAn(d, homNay());   // chặng, hạn đang chạy, dự báo — cùng luật với ds_du_an (284)
   const tabHien = TAB.some(([k]) => k === tham.get('tab')) ? tham.get('tab') : 'tong_quan';
   const Than = TAB.find(([k]) => k === tabHien)[3];
   return (
@@ -58,7 +61,8 @@ export default function DuAnChiTiet() {
       <DauTrang duong={['Dự án', 'Tổng quan dự án', `#${dl.so}`]} tieuDe={dl.tieu_de}
         phu={<span className="flex flex-wrap items-center gap-2 text-[13px] font-normal tracking-normal">
           {dl.khach && <span className="text-slate-600">{dl.khach}</span>}
-          <Nhan mau={mauChang}>{chang}</Nhan>{tre && <Nhan mau="do">Trễ hạn</Nhan>}
+          <Nhan mau="lam">Chặng: {CHANG_DU_AN.find(([ma]) => ma === db.chang)[1]}</Nhan><NhanDuBao p={db} />
+          {db.han_dang_chay && <span className="so text-slate-600">{hanChu(db)}</span>}
           {!dl.xem && <Nhan>Chỉ xem tóm tắt deal</Nhan>}</span>}>
         {ve}
         <button onClick={() => tai()} className="nut nut-phu" aria-label="Làm mới"><RefreshCw className="size-4" aria-hidden /><span className="max-sm:sr-only">Làm mới</span></button>

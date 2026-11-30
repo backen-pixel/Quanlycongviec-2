@@ -16,14 +16,6 @@ export function khoiCua(d) {
   return [...CHANG, ...khac].map(([ma, ten, Icon]) => ({ ma, ten, Icon, the: tat.filter((x) => x.module_ma === ma) }));
 }
 
-/** Nhãn chặng đang chạy: [chữ, màu Nhan]. Xưởng còn mở thì là đang sản xuất, kể cả khi thẻ Lắp đặt đã lập sẵn. */
-export function changCua(d) {
-  const mo = (ma) => d.the.some((x) => x.module_ma === ma && !x.ket_thuc_luc);
-  if (mo('san_xuat')) return ['Đang sản xuất', 'lam'];
-  if (mo('ldvc')) return ['Đang giao, lắp', 'lam'];
-  return d.the.some((x) => ['san_xuat', 'ldvc'].includes(x.module_ma)) ? ['Đã lắp xong', 'xanh'] : ['Chưa bàn giao', 'xam'];
-}
-
 export function TenThe({ x }) {
   const ten = <><span className="so text-slate-500">#{x.so}</span> {x.tieu_de}</>;
   return x.mo_duoc
