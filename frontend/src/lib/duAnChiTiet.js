@@ -26,3 +26,20 @@ export function duBaoDuAn(d, homNay) {
     so_ngay: chang !== 'xong' && han ? Math.abs(con) : null,
   };
 }
+
+// ── Tab Tiền (286, docs/22a): chỉ đặt chữ cho số tien_du_an trả về. Không có số thì nói thẳng, KHÔNG hiện 0 (TT5 luật 4). ──
+export const TEN_NGUON = { dat_xuong: 'Đặt xưởng', mua_hang: 'Mua hàng', phi_vc_ld: 'Phí vận chuyển – lắp đặt', phat_sinh: 'Phát sinh có phí', hoa_don: 'Hoá đơn' };
+
+/** Một dòng chi phí theo nguồn → { so_tien (null = không hiện số), ghi_chu }. */
+export function dongChiPhi(c) {
+  if (c.so_tien == null) return { so_tien: null, ghi_chu: c.bi_an ? 'Không có quyền xem ở công ty khác' : 'Chưa có số' };
+  return { so_tien: c.so_tien, ghi_chu: [`${c.so_dong} dòng`, c.bi_an && 'còn dòng ở công ty khác bạn không xem được'].filter(Boolean).join(' · ') };
+}
+
+/** Lãi gộp → { nhan, so_tien (null = chưa đủ số), ghi_chu }. Còn nguồn thiếu thì chỉ là tạm tính và nói rõ thiếu gì. */
+export function laiGop(t) {
+  const thieu = (t.thieu_nguon || []).map((n) => (TEN_NGUON[n] || n).toLowerCase()).join(', ');
+  if (t.lai_gop == null) return { nhan: 'Lãi gộp', so_tien: null, ghi_chu: `Chưa đủ số để tính${thieu && ` — chưa có: ${thieu}`}` };
+  return thieu ? { nhan: 'Lãi gộp tạm tính', so_tien: t.lai_gop, ghi_chu: `Chưa có: ${thieu}` }
+    : { nhan: 'Lãi gộp', so_tien: t.lai_gop, ghi_chu: 'Doanh thu trước thuế − chi phí các nguồn' };
+}

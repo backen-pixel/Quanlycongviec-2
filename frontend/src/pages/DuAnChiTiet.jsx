@@ -1,13 +1,14 @@
 /**
  * Chi tiết dự án (285, docs/22 P2) — /du-an/:deal: một dự án = deal gốc + chuỗi thẻ Sản xuất / Lắp đặt, gom về một trang.
  * Đầu trang: tên, khách, chặng + dự báo theo hạn đang chạy (cùng luật với danh sách — lib/duAnChiTiet.js, không theo hạn cột của thẻ), ba ô CRM · Sản xuất · Lắp đặt (TheNho của khối Hành trình — bấm mở thẻ khi xem được).
+ * Dự án bao trùm phần sau CRM (docs/22 mục 1a): ngoài việc / tiến độ còn có tab Vật tư – Mua hàng (264) và Tiền (286).
  * Tab lưu trên ?tab=. Chỉ đọc: mọi thao tác (chuyển cột, thêm việc, tải tệp) làm trong thẻ; riêng Kế hoạch SX & VC/LĐ mở hộp sẵn có.
- * Quyền do hàm SQL chi_tiet_du_an quyết: thẻ mình không xem được chỉ có tóm tắt, không việc / tệp / nhật ký. Không có tiền.
+ * Quyền do hàm SQL quyết: thẻ mình không xem được chỉ có tóm tắt, không việc / tệp / nhật ký / vật tư. Tiền chỉ nằm ở tab Tiền, theo quyền xem tiền của deal.
  */
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { ArrowLeft, ChevronRight, Factory, FolderOpen, History, LayoutDashboard, ListChecks, Milestone, RefreshCw, Users, Wrench } from 'lucide-react';
+import { ArrowLeft, Banknote, ChevronRight, Factory, FolderOpen, History, LayoutDashboard, ListChecks, Milestone, Package, RefreshCw, Users, Wrench } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { homNay } from '../lib/dinhDang';
 import { CHANG_DU_AN } from '../lib/duAn';
@@ -21,16 +22,19 @@ import TabTongQuan from '../components/duAn/chiTiet/TabTongQuan';
 import { TabCongViec, TabPhatSinh } from '../components/duAn/chiTiet/TabCongViec';
 import TabTienDo from '../components/duAn/chiTiet/TabTienDo';
 import { TabNhatKy, TabTaiLieu, TabThanhVien } from '../components/duAn/chiTiet/TabKhac';
+import { TabTien, TabVatTu } from '../components/duAn/chiTiet/TabErp';
 
 const TAB = [
   ['tong_quan', 'Tổng quan', LayoutDashboard, TabTongQuan],
   ['cong_viec', 'Công việc', ListChecks, TabCongViec],
   ['tien_do', 'Tiến độ', Milestone, TabTienDo],
   ['phat_sinh', 'Phát sinh', Wrench, TabPhatSinh],
+  ['vat_tu', 'Vật tư – Mua hàng', Package, TabVatTu],
   ['tai_lieu', 'Tài liệu', FolderOpen, TabTaiLieu],
   ['thanh_vien', 'Thành viên', Users, TabThanhVien],
   ['nhat_ky', 'Nhật ký', History, TabNhatKy],
-  // CHỖ CHO TAB "TIỀN" (docs/22 P5): thêm ['tien', 'Tiền', Banknote, TabTien] khi có hàm tiền dự án — chỉ hiện với người có quyền xem tiền của deal.
+  // Tiền (286): chỉ có khi xem được deal (xưởng, đội lắp không thấy tab); quyền xem tiền do hàm tien_du_an quyết khi mở tab
+  ['tien', 'Tiền', Banknote, TabTien, (d) => d.deal.xem],
 ];
 
 export default function DuAnChiTiet() {
@@ -54,8 +58,9 @@ export default function DuAnChiTiet() {
 
   const dl = d.deal;
   const db = duBaoDuAn(d, homNay());   // chặng, hạn đang chạy, dự báo — cùng luật với ds_du_an (284)
-  const tabHien = TAB.some(([k]) => k === tham.get('tab')) ? tham.get('tab') : 'tong_quan';
-  const Than = TAB.find(([k]) => k === tabHien)[3];
+  const dsTab = TAB.filter((t) => !t[4] || t[4](d));
+  const tabHien = dsTab.some(([k]) => k === tham.get('tab')) ? tham.get('tab') : 'tong_quan';
+  const Than = dsTab.find(([k]) => k === tabHien)[3];
   return (
     <div className="p-4 md:p-8">
       <DauTrang duong={['Dự án', 'Tổng quan dự án', `#${dl.so}`]} tieuDe={dl.tieu_de}
@@ -87,13 +92,13 @@ export default function DuAnChiTiet() {
       </ol>
 
       <div className="mb-4 inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Phần của dự án">
-        {TAB.map(([k, t, Icon]) => (
+        {dsTab.map(([k, t, Icon]) => (
           <button key={k} role="tab" aria-selected={tabHien === k} onClick={() => setTham(k === 'tong_quan' ? {} : { tab: k }, { replace: true })}
             className={clsx('flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-[13px] font-semibold transition',
               tabHien === k ? 'bg-navy-900 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900')}>
             <Icon className="size-4" aria-hidden />{t}</button>))}
       </div>
-      <div role="tabpanel" aria-label={TAB.find(([k]) => k === tabHien)[1]}><Than d={d} /></div>
+      <div role="tabpanel" aria-label={dsTab.find(([k]) => k === tabHien)[1]}><Than d={d} /></div>
 
       {hop && <HopKeHoachSx the={dl} dong={() => setHop(false)} xong={(m) => { setHop(false); setTb(m); tai(); }} />}
     </div>

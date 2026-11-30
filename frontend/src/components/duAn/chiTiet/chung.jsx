@@ -27,11 +27,12 @@ export function ChiTomTat({ x, gi }) {
   return <p className="rounded-lg border border-dashed border-slate-200 px-3 py-3 text-[13px] text-slate-500">Bạn chỉ xem được tóm tắt thẻ này — cần quyền ở {x.cong_ty} để xem {gi}.</p>;
 }
 
-/** Mỗi thẻ của dự án một khối. children(x) vẽ phần thân của thẻ xem được; phai(x) = góc phải đầu khối. tomTat(x) thay câu "chỉ tóm tắt" khi cần. */
-export function TheoThe({ d, gi, phai, tomTat, children }) {
+/** Mỗi thẻ của dự án một khối. children(x) vẽ phần thân của thẻ xem được; phai(x) = góc phải đầu khối. tomTat(x) thay câu "chỉ tóm tắt" khi cần.
+ *  chi = mã module: chỉ lấy thẻ của phần đó (tab Vật tư chỉ có thẻ Sản xuất). */
+export function TheoThe({ d, gi, phai, tomTat, chi, children }) {
   return (
     <div className="space-y-4">
-      {khoiCua(d).flatMap((k) => k.the.map((x) => (
+      {khoiCua(d).filter((k) => !chi || k.ma === chi).flatMap((k) => k.the.map((x) => (
         <section key={x.id} className="the p-4 sm:p-5" aria-label={`${k.ten} #${x.so} ${x.tieu_de}`}>
           <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><k.Icon className="size-3.5" aria-hidden />{k.ten}</span>

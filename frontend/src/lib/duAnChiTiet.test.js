@@ -41,3 +41,16 @@ test('chưa có hạn là nhóm riêng; chưa bàn giao là chặng Chốt; lắ
   assert.deepEqual(xong, { chang: 'xong', han_dang_chay: null, du_bao: null, so_ngay: null });
   assert.deepEqual(nhanDuBao(xong), ['Đã xong', 'xanh']);
 });
+
+test('tiền: nguồn chưa có số / bị ẩn không hiện 0; lãi gộp tạm tính nói rõ thiếu nguồn nào', async () => {
+  const { dongChiPhi, laiGop } = await import('./duAnChiTiet.js');
+  assert.deepEqual(dongChiPhi({ nguon: 'dat_xuong', so_tien: null, so_dong: 0, bi_an: false }), { so_tien: null, ghi_chu: 'Chưa có số' });
+  assert.deepEqual(dongChiPhi({ nguon: 'mua_hang', so_tien: null, so_dong: 0, bi_an: true }), { so_tien: null, ghi_chu: 'Không có quyền xem ở công ty khác' });
+  assert.deepEqual(dongChiPhi({ nguon: 'mua_hang', so_tien: 0, so_dong: 1, bi_an: false }), { so_tien: 0, ghi_chu: '1 dòng' });   // 0 thật (có dòng) thì vẫn là số
+  assert.equal(dongChiPhi({ nguon: 'phat_sinh', so_tien: 500000, so_dong: 2, bi_an: true }).ghi_chu, '2 dòng · còn dòng ở công ty khác bạn không xem được');
+  assert.deepEqual(laiGop({ lai_gop: null, thieu_nguon: ['hoa_don', 'dat_xuong'] }),
+    { nhan: 'Lãi gộp', so_tien: null, ghi_chu: 'Chưa đủ số để tính — chưa có: hoá đơn, đặt xưởng' });
+  assert.deepEqual(laiGop({ lai_gop: 1200000, thieu_nguon: ['dat_xuong', 'phi_vc_ld'] }),
+    { nhan: 'Lãi gộp tạm tính', so_tien: 1200000, ghi_chu: 'Chưa có: đặt xưởng, phí vận chuyển – lắp đặt' });
+  assert.equal(laiGop({ lai_gop: 900000, thieu_nguon: [] }).nhan, 'Lãi gộp');
+});

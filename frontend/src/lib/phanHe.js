@@ -98,7 +98,10 @@ function duAn(dsModule) {
         { to: duong('san_xuat', '/settings'), nhan: 'Cài đặt Sản xuất', icon: Settings }] }] : []),
       ...(co('ldvc') ? [{ ten: 'Lắp đặt – Vận chuyển', muc: [{ to: duong('ldvc'), nhan: co('ldvc').ten, icon: Truck },
         { to: duong('ldvc', '/lich-lap'), nhan: 'Lịch lắp tuần', icon: CalendarDays }] }] : []),
-      { ten: 'Sắp có', muc: [{ nhan: 'Kế toán', icon: Landmark, sapCo: true }] },   // Thu mua – Kho là phân hệ riêng (264)
+      // docs/22 mục 1a: Dự án là cửa vào mọi phần ERP — gom lối vào Mua hàng / Kho (lọc theo quyền thu_mua.xem / kho.xem ở usePhanHe);
+      //   phân hệ Thu mua – Kho riêng (264) vẫn giữ cho người chỉ làm kho, bấm mục ở đây là sang phân hệ đó
+      { ten: THU_MUA_KHO.ten, muc: THU_MUA_KHO.nhom.flatMap((n) => n.muc.map((m) => ({ ...m, chinh: false }))) },
+      { ten: 'Sắp có', muc: [{ nhan: 'Kế toán', icon: Landmark, sapCo: true }] },
     ],
   }];
 }
@@ -123,7 +126,7 @@ export function usePhanHe() {
   const loc = (ph) => ({ ...ph, nhom: ph.nhom.map((n) => ({ ...n, muc: n.muc.filter((m) => !m.quyen || coQuyen(m.quyen)) })).filter((n) => n.muc.length) });
   const ds = [
     loc(NHAN_SU),
-    ...duAn(dsModule),
+    ...duAn(dsModule).map(loc),
     ...dsModule.map((m) => ({
       ma: `m:${m.ma}`, maModule: m.ma, ten: m.ten, icon: ICON_MODULE[m.ma] || Boxes, mau: m.mau,
       vao: `/modules/${m.ma}`, duong: [`/modules/${m.ma}`],

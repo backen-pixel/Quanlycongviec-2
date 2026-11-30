@@ -1,4 +1,4 @@
-// Chi tiết dự án (285): route gọi đúng hàm SQL; id sai → 404 trước khi gọi DB; lỗi quyền SQL → 403.
+// Chi tiết dự án (285) + tiền dự án (286): route gọi đúng hàm SQL; id sai → 404 trước khi gọi DB; lỗi quyền SQL → 403.
 const test = require('node:test');
 const assert = require('node:assert');
 const express = require('express');
@@ -29,4 +29,16 @@ test('chi tiết dự án: lỗi quyền của SQL → 403', async (t) => {
   const { gui } = chay(t, { code: '42501', message: 'Không có quyền xem dự án này' });
   const r = await gui(`/d/${ID}`);
   assert.deepStrictEqual([r.status, await r.json()], [403, { loi: 'Không có quyền xem dự án này' }]);
+  // tiền: không có quyền xem tiền của deal → 403, không có số nào trong thân trả về
+  const tien = await gui(`/d/${ID}/tien`);
+  assert.deepStrictEqual([tien.status, Object.keys(await tien.json())], [403, ['loi']]);
+});
+
+test('tiền dự án: gọi tien_du_an, id sai không chạm DB', async (t) => {
+  const { goi, gui } = chay(t);
+  assert.strictEqual((await gui(`/d/${ID}/tien`)).status, 200);
+  assert.deepStrictEqual(goi, [['tien_du_an', { p_deal: ID }]]);
+  assert.strictEqual((await gui('/d/abc/tien')).status, 404);
+  assert.strictEqual((await gui(`/d/${ID}/tien/khac`)).status, 404);
+  assert.strictEqual(goi.length, 1);
 });
