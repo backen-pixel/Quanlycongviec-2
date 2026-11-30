@@ -22,6 +22,14 @@ import CanXuLy from '../components/duAn/CanXuLy';
 import DaiHanhTrinh from '../components/duAn/DaiHanhTrinh';
 import DongDuAn from '../components/duAn/DongDuAn';
 import { KanbanChang, XemHan } from '../components/duAn/XemNhom';
+// docs/23 nhóm B: khối từng phần ERP (T2: 288, T3: 289–290) — khối nào người xem không có quyền thì tự ẩn
+import KhoiSanXuat from '../components/duAn/tongQuan/KhoiSanXuat';
+import KhoiGiaoLap from '../components/duAn/tongQuan/KhoiGiaoLap';
+import KhoiVatTu from '../components/duAn/tongQuan/KhoiVatTu';
+import KhoiTien from '../components/duAn/tongQuan/KhoiTien';
+import KhoiPhatSinh from '../components/duAn/tongQuan/KhoiPhatSinh';
+import LichTong from '../components/duAn/tongQuan/LichTong';
+import { lamMoiTongQuanErp } from '../components/duAn/tongQuan/useTongQuanErp';
 
 export default function DuAnTongQuan() {
   const { congTy, coQuyen } = useAuth();
@@ -49,6 +57,8 @@ function Trang({ congTy }) {
   const [tim, setTim] = useState('');
   const [kieu, setKieu] = useState(() => (KIEU.some(([k]) => k === nho.kieu) ? nho.kieu : window.innerWidth < 768 ? 'han' : 'ds'));
   const [loc, setLoc] = useState(() => ({ ...LOC_TRONG, ...nho.loc }));
+  const [lan, setLan] = useState(0);   // tăng khi bấm Làm mới → các khối ERP tải lại
+  const [ngayLich, setNgayLich] = useState(null);   // { ngay, ids } — ngày đang chọn trên Lịch tổng: chỉ xem dự án có việc ngày đó
   const datLoc = (x) => setLoc((l) => ({ ...l, ...x }));
   useEffect(() => { ghiNho({ loc, kieu }); }, [loc, kieu]);
   const tai = () => {
@@ -64,7 +74,7 @@ function Trang({ congTy }) {
   const dsDoiLap = useMemo(() => rieng(tat, 'doi_lap'), [tat]);
   const dsPhuTrach = useMemo(() => rieng(tat, 'phu_trach'), [tat]);
   // lọc nền (xưởng, đội lắp, phụ trách, ngày lắp, ô tìm) áp cho mọi khối; chặng / dự báo / đã xong chỉ áp cho danh sách bên dưới
-  const nen = tat.filter((p) => khopNen(p, loc, tim));
+  const nen = tat.filter((p) => khopNen(p, loc, tim) && (!ngayLich || ngayLich.ids.has(p.id)));
   const idNen = new Set(nen.map((p) => p.id));
   const dem = demDuBao(nen);
   const hien = nen.filter((p) => khopDanhSach(p, loc, nay, kieu === 'kanban'));
@@ -76,6 +86,7 @@ function Trang({ congTy }) {
     loc.phu_trach && { khoa: 'phu_trach', nhan: `Phụ trách: ${loc.phu_trach}`, bo: () => datLoc({ phu_trach: '' }) },
     (loc.lap_tu || loc.lap_den) && { khoa: 'lap', nhan: `Lắp ${loc.lap_tu ? `từ ${ngayVN(loc.lap_tu)}` : ''} ${loc.lap_den ? `đến ${ngayVN(loc.lap_den)}` : ''}`.trim(), bo: () => datLoc({ lap_tu: '', lap_den: '' }) },
     loc.xong && { khoa: 'xong', nhan: 'Gồm dự án đã xong', bo: () => datLoc({ xong: false }) },
+    ngayLich && { khoa: 'ngay_lich', nhan: `Ngày ${ngayVN(ngayLich.ngay)} trên lịch`, bo: () => setNgayLich(null) },
   ].filter(Boolean);
   const chon = (nhan, k, opts) => (
     <label className="block"><span className="nhan-truong">{nhan}</span>
@@ -85,7 +96,7 @@ function Trang({ congTy }) {
   return (
     <div className="p-4 md:p-8">
       <DauTrang duong={['Dự án', 'Tổng quan']} tieuDe="Tổng quan dự án" phu={<Nhan mau="lam">{congTy.ten}</Nhan>}>
-        <button onClick={() => tai()} className="nut nut-phu" aria-label="Làm mới"><RefreshCw className="size-4" aria-hidden /><span className="max-sm:sr-only">Làm mới</span></button>
+        <button onClick={() => { tai(); lamMoiTongQuanErp(); setLan((x) => x + 1); }} className="nut nut-phu" aria-label="Làm mới"><RefreshCw className="size-4" aria-hidden /><span className="max-sm:sr-only">Làm mới</span></button>
         <Link to="/du-an/phat-sinh" className="nut nut-phu"><Wrench className="size-4" aria-hidden />Phát sinh</Link>
       </DauTrang>
 
@@ -106,14 +117,21 @@ function Trang({ congTy }) {
         <CanXuLy ds={can && can.filter((r) => idNen.has(r.deal_id))} loi={loiCan} />
         {/* Vùng các khối ERP (docs/23 nhóm B): phiên điều phối gắn khối của T2 (Sản xuất, Giao lắp, Phát sinh, Lịch tổng) và T3 (Vật tư, Tiền)
             vào đây. Để rỗng thì vùng tự ẩn và "Cần xử lý hôm nay" chiếm cả hàng. Bộ lọc nền đang áp: biến `loc`, danh sách dự án đã lọc: `nen`. */}
-        <div data-khoi-erp className="min-w-0 flex-1 space-y-4 empty:hidden" />
+        <div data-khoi-erp key={lan} className="min-w-0 flex-1 space-y-4 empty:hidden">
+          <KhoiSanXuat congTyId={congTy.id} />
+          <KhoiGiaoLap congTyId={congTy.id} />
+          <KhoiVatTu congTyId={congTy.id} />
+          <KhoiTien congTyId={congTy.id} />
+          <KhoiPhatSinh congTyId={congTy.id} />
+          <LichTong congTyId={congTy.id} onChonNgay={(ngay, ids) => setNgayLich(ngay ? { ngay, ids: new Set(ids) } : null)} />
+        </div>
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <label className="relative min-w-[220px] flex-1 sm:max-w-sm">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
           <input value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm deal, khách, #số, xưởng, thẻ…" aria-label="Tìm dự án" className="o-nhap !h-10 pl-9 text-[13px]" /></label>
-        <HopLoc khoa="du-an.tong-quan" chip={chip} onXoa={() => setLoc(LOC_TRONG)}>
+        <HopLoc khoa="du-an.tong-quan" chip={chip} onXoa={() => { setLoc(LOC_TRONG); setNgayLich(null); }}>
           <div className="space-y-2.5">
             {chon('Chặng', 'chang', CHANG7.map(([ma, ten]) => [ma, ma === 'xong' ? 'Xong tháng này' : ten]))}
             {chon('Dự báo', 'du_bao', Object.entries(DU_BAO).map(([ma, [ten]]) => [ma, ten]))}
