@@ -20,7 +20,7 @@ import HopLoc from '../components/HopLoc';
 import ONgay from '../components/ONgay';
 import CanXuLy from '../components/duAn/CanXuLy';
 import DaiHanhTrinh from '../components/duAn/DaiHanhTrinh';
-import DongDuAn from '../components/duAn/DongDuAn';
+import DongDuAn, { DauBangDuAn } from '../components/duAn/DongDuAn';
 import { KanbanChang, XemHan } from '../components/duAn/XemNhom';
 // docs/23 nhóm B: khối từng phần ERP (T2: 288, T3: 289–290) — khối nào người xem không có quyền thì tự ẩn
 import KhoiSanXuat from '../components/duAn/tongQuan/KhoiSanXuat';
@@ -164,7 +164,7 @@ function Trang({ congTy }) {
         : !hien.length ? <p className="the p-10 text-center text-[13px] text-slate-500">Không có dự án nào khớp bộ lọc.</p>
           : kieu === 'kanban' ? <KanbanChang ds={hien} />
             : kieu === 'han' ? <XemHan ds={hien} />
-              : <div className="space-y-3">{hien.map((p) => <DongDuAn key={p.id} p={p} />)}</div>}
+              : <div className="space-y-2"><DauBangDuAn />{hien.map((p) => <DongDuAn key={p.id} p={p} />)}</div>}
     </div>
   );
 }

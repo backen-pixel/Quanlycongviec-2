@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CHANG_DU_AN, LOC_TRONG, NHOM_HAN, chang7Cua, changCua, dangChay, demChang, demDuBao, duongMo, gomNhom, khopDanhSach, khopNen, nhanCanXuLy,
-  nhanDuBao, nhomHan, phanTram, soNgayCho } from './duAn.js';
+  nhanDuBao, nhomHan, phanTram, soNgayCho, dangO } from './duAn.js';
 
 // 287: bảy chặng. Mốc giờ ghi theo giờ máy (không có Z) để test không phụ thuộc múi giờ.
 const ds7 = [
@@ -95,4 +95,16 @@ test('CSDL chưa có khoá mới: dự án còn mở vào chặng Chốt, đã �
   assert.equal(changCua({ dang_chay: true }), 'crm');
   assert.equal(changCua({ dang_chay: false }), 'xong');
   assert.equal(nhanDuBao({ dang_chay: true })[0], 'Đang chạy');
+});
+
+test('dự án đang ở đâu: phần của ERP + giai đoạn (cột đang đứng của thẻ thuộc phần đó, thẻ còn mở trước)', () => {
+  const the = [{ module_ma: 'san_xuat', buoc: 'Đã xong', ket_thuc_luc: '2027-01-01' }, { module_ma: 'san_xuat', buoc: 'Gia công', ket_thuc_luc: null },
+    { module_ma: 'ldvc', buoc: 'Đang vận chuyển', ket_thuc_luc: null }];
+  const o = (chang7, them = {}) => { const { phan, tenPhan, giaiDoan, tenChang, viTri } = dangO({ chang7, buoc: 'Đã ký hợp đồng', the, ...them }); return [phan, tenPhan, giaiDoan, tenChang, viTri]; };
+  assert.deepEqual(o('cho_ban_giao'), ['crm', 'CRM', 'Đã ký hợp đồng', 'Chờ bàn giao', 0], 'CRM: cột của chính deal');
+  assert.deepEqual(o('cho_xuong_nhan'), ['san_xuat', 'Sản xuất', 'Gia công', 'Chờ xưởng nhận', 1], 'lấy thẻ SX còn mở, không lấy thẻ đã kết thúc');
+  assert.deepEqual(o('giao_lap'), ['ldvc', 'Lắp đặt', 'Đang vận chuyển', 'Giao, lắp', 4]);
+  assert.deepEqual(o('cho_thu_tien'), ['ke_toan', 'Kế toán', 'Chờ thu tiền', 'Chờ thu tiền', 5], 'Kế toán không có thẻ: ghi tên chặng');
+  assert.deepEqual(o('san_xuat', { the: [] }), ['san_xuat', 'Sản xuất', 'Đang sản xuất', 'Đang sản xuất', 2], 'thẻ xưởng không xem được: ghi tên chặng');
+  assert.equal(dangO({ chang: 'ldvc', dang_chay: true, the }).phan, 'ldvc', 'CSDL cũ chưa có chang7 vẫn suy được');
 });

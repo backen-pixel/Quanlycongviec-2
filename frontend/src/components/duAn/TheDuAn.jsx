@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { homNay, ngayVN } from '../../lib/dinhDang';
 import { chang7Cua, changCua, nhanDuBao, phanTram, soNgayCho } from '../../lib/duAn';
 import { Nhan } from '../HuyHieu';
+import { DangO } from './DangO';
 
 export function NhanDuBao({ p }) {
   const [chu, mau] = nhanDuBao(p);
@@ -42,6 +43,7 @@ export function TheDuAn({ p }) {
     <Link to={`/du-an/${p.id}`} className="block rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] hover:border-accent-600/50 hover:bg-accent-50/40">
       <span className="block truncate font-semibold text-navy-900"><span className="so text-slate-500">#{p.so}</span> {p.tieu_de}</span>
       {p.khach && <span className="block truncate text-xs text-slate-500">{p.khach}</span>}
+      <span className="mt-1.5 block"><DangO p={p} gon /></span>
       <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1"><NhanDuBao p={p} />
         <span className="so text-xs text-slate-600">{hanChu(p) || choChu(p)}</span></span>
       <TienDo p={p} className="mt-1.5" />

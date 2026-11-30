@@ -16,6 +16,20 @@ const TU_CHANG_CU = { crm: 'cho_ban_giao', san_xuat: 'san_xuat', ldvc: 'giao_lap
 export const chang7Cua = (p) => p.chang7 || TU_CHANG_CU[changCua(p)];
 export const dangChay = (p) => chang7Cua(p) !== 'xong';
 
+// Mỗi chặng thuộc một phần của ERP (docs/22 mục 1a) — để mỗi dự án ghi rõ đang ở PHẦN nào, GIAI ĐOẠN nào
+export const PHAN_CHANG = { cho_ban_giao: 'crm', cho_xuong_nhan: 'san_xuat', san_xuat: 'san_xuat', cho_giao: 'san_xuat', giao_lap: 'ldvc', cho_thu_tien: 'ke_toan', xong: 'xong' };
+export const TEN_PHAN = { crm: 'CRM', san_xuat: 'Sản xuất', ldvc: 'Lắp đặt', ke_toan: 'Kế toán', xong: 'Xong' };
+/**
+ * Dự án đang ở đâu: phần (crm / san_xuat / ldvc / ke_toan / xong) + giai đoạn = cột đang đứng của thẻ thuộc phần đó
+ * (thẻ còn mở trước; phần Kế toán / Xong không có thẻ → tên chặng). `tenChang` để ghi thêm khi khác tên cột ("Chờ xưởng nhận").
+ */
+export function dangO(p) {
+  const chang = chang7Cua(p); const phan = PHAN_CHANG[chang];
+  const tenChang = CHANG7.find(([m]) => m === chang)[1];
+  const the = phan === 'crm' ? p : (p.the || []).filter((x) => x.module_ma === phan).sort((a, b) => !!a.ket_thuc_luc - !!b.ket_thuc_luc)[0];
+  return { chang, phan, tenPhan: TEN_PHAN[phan], tenChang, giaiDoan: the?.buoc || tenChang, viTri: CHANG7.findIndex(([m]) => m === chang) };
+}
+
 /** % việc đã xong của cả chuỗi (chỉ việc người xem được xem); chưa có việc nào → null, không bịa 0%. */
 export const phanTram = (p) => (p.tien_do?.tong ? Math.round((p.tien_do.xong / p.tien_do.tong) * 100) : null);
 
