@@ -25,7 +25,7 @@ function The({ x }) {
   );
 }
 
-export default function ThongTinLenh({ the: d, module, duocSua, lan }) {
+export default function ThongTinLenh({ the: d, module, duocSua, lan, xong }) {   // xong: tải lại thẻ (dải mốc hạn ở đầu thẻ dời theo ngày xưởng xong)
   const [tt, setTt] = useState(null);
   const [loi, setLoi] = useState('');
   const sx = module.ma === 'san_xuat';
@@ -33,7 +33,7 @@ export default function ThongTinLenh({ the: d, module, duocSua, lan }) {
   useEffect(() => { tai(); }, [d.id, lan]); // eslint-disable-line react-hooks/exhaustive-deps
   const datXong = async (ngay) => {
     setLoi('');
-    try { await api.put(`/ban-ghi/${d.id}/ngay-xong`, { ngay: ngay || null }); tai(); } catch (e) { setLoi(loiCua(e)); }
+    try { await api.put(`/ban-ghi/${d.id}/ngay-xong`, { ngay: ngay || null }); if (xong) xong(); else tai(); } catch (e) { setLoi(loiCua(e)); }
   };
   if (!tt) return loi ? <BaoLoi>{loi}</BaoLoi> : null;
   const ld = tt.lap_dat;

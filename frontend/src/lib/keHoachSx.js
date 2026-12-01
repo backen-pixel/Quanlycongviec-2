@@ -44,6 +44,32 @@ export function quyDinh7Ngay(ngayLap, tiepNhan) {
   };
 }
 
+/**
+ * Dải mốc hạn của thẻ Sản xuất / Lắp đặt: hạn cột đang đứng → xưởng xong → lấy hàng → lắp. Mọi mốc từ ngày lắp của Kế hoạch SX & VC/LĐ ở deal.
+ *   the: chi tiết thẻ · cot: giai đoạn đang đứng · lenh: thong_tin_lenh (null = chưa tải) · sx: thẻ Sản xuất (LĐ: lấy hàng là ngày giao của chính thẻ).
+ *   Mỗi mốc { ma, ngay, gio, n }: n = số ngày còn (âm = đã qua; null khi thẻ đã kết thúc hoặc chưa có ngày).
+ *   Cột chưa cài số ngày trước lắp mà thẻ có ngày lắp → chuaKeHoach + hanCu (hạn chót đang giữ từ cột trước / deal — không đưa ra như hạn đúng).
+ */
+export function mocHanThe(the, cot, lenh, sx, homNay) {
+  const n = (ngay) => (ngay && !the.ket_thuc_luc ? Math.round((Date.parse(ngay) - Date.parse(homNay)) / 864e5) : null);
+  const moc = (ma, ngay, khac) => ({ ma, ngay: ngay || null, n: n(ngay), ...khac });
+  const lap = the.ngay_lap;
+  let hanCot;
+  if (lap && cot?.so_ngay_truoc_lap != null) {
+    const ngay = congNgay(lap, -cot.so_ngay_truoc_lap);
+    hanCot = moc('cot', ngay, { hanCu: the.han_chot && the.han_chot !== ngay ? the.han_chot : null });
+  } else if (lap) hanCot = moc('cot', null, { chuaKeHoach: true, hanCu: the.han_chot || null });
+  else hanCot = moc('cot', the.han_chot, { gio: the.han_gio });
+  const ld = sx ? lenh?.lap_dat : the;
+  const xong = lenh?.ngay_xong_kh;
+  return [
+    { ...hanCot, ten: cot?.ten },
+    ...(sx ? [moc('xong', xong, { sauHoanThien: !!(xong && lap && xong > congNgay(lap, -2)) })] : []),
+    moc('lay', ld?.ngay_giao, { gio: ld?.gio_giao, chuaDonVi: sx && !!lenh && !lenh.lap_dat }),
+    moc('lap', lap, { gio: the.gio_lap, soNgay: the.so_ngay_lap }),
+  ];
+}
+
 /** 277: lịch công đoạn của MỘT thẻ — cột đã qua (trước cột đang đứng) = xong, cột đang đứng / sau mà hạn đã qua = trễ. */
 export function lichCongDoan(buoc, hienTai, ngayLap, homNay) {
   const iHt = buoc.findIndex((b) => b.id === hienTai);

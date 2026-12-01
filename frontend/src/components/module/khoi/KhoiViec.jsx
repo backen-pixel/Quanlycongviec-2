@@ -10,6 +10,7 @@ import { AlertTriangle, ArrowDown, ArrowUp, Check, CheckCheck, ChevronDown, Clip
 import api, { loiCua } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
 import { homNay, ngayCuaLuc, ngayVN } from '../../../lib/dinhDang';
+import { congNgay } from '../../../lib/lichLap';
 import ONgay from '../../ONgay';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import { TabViecMau } from '../caiDat/TabViecMau';
@@ -55,7 +56,7 @@ function chiaNhom(ds, kieu, giaiDoan, buocId) {
   const thu = [...giaiDoan.filter((b) => b.pipeline_id === ht?.pipeline_id), ...giaiDoan.filter((b) => b.pipeline_id !== ht?.pipeline_id)];
   ds.forEach((v) => {
     const b = !v.ma_chuan || v.ma_chuan === ht?.ma_chuan ? ht : thu.find((x) => x.ma_chuan === v.ma_chuan);
-    them(b ? b.ma_chuan || b.id : '', b?.ten || 'Giai đoạn khác', v, { hienTai: !!b && b === ht, viTri: b ? thu.indexOf(b) : thu.length });
+    them(b ? b.ma_chuan || b.id : '', b?.ten || 'Giai đoạn khác', v, { hienTai: !!b && b === ht, viTri: b ? thu.indexOf(b) : thu.length, soNgay: b?.so_ngay_truoc_lap });
   });
   return [...nhom.values()].sort((a, b) => a.viTri - b.viTri);
 }
@@ -206,7 +207,7 @@ function MucChecklist({ id, m, i, v, duocSua, nguoiDs, tenNguoi, datCl }) {
 }
 
 // mo / doiMo do KhoiViec giữ: việc đổi hạn / người làm / xong là nhảy sang nhóm khác (remount) — không được tự gập lại
-function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo, taiLai, dich, keo, moForm, doiThe, the }) {
+function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo, taiLai, dich, keo, moForm, doiThe, the, hanCot }) {
   const [muc, setMuc] = useState('');
   const [bg, setBg] = useState(null);   // 253: 'excel' = hộp úp báo giá Excel · 'sua' = bảng dòng hàng & báo giá (việc đã xong)
   const [suaHan, setSuaHan] = useState(false);
@@ -319,6 +320,8 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
                       className={clsx('so rounded hover:bg-slate-100 hover:underline', qua && 'font-semibold text-rose-600')}>{qua ? 'Quá hạn' : 'Hạn'} {chuHan(v)}</button>
                   : <span className={clsx('so', qua && 'font-semibold text-rose-600')}>{qua ? 'Quá hạn' : 'Hạn'} {chuHan(v)}</span>)
                   : duocSua && !v.cho_giai_doan && !v.cho_luot && <button type="button" onClick={() => setSuaHan(true)} className="rounded font-medium text-accent-700 hover:underline">+ Đặt hạn</button>}
+              {/* hạn việc muộn hơn hạn cột theo ngày lắp (sửa tay / chờ giai đoạn) — xưởng dễ trễ lịch mà không thấy */}
+              {hanCot && v.han > hanCot && <span title={`Hạn cột theo ngày lắp là ${ngayVN(hanCot)} — việc này hạn muộn hơn`}><Nhan mau="vang">Sau hạn cột {ngayVN(hanCot).slice(0, 5)}</Nhan></span>}
               {v.nguoi_lam && v.nguoi_lam_id !== toiId && <span className="max-w-[160px] truncate">{v.nguoi_lam}</span>}
             </>)}
             {v.nguoi_cung.length > 0 && <span className="flex items-center gap-1" title={`Cùng làm: ${v.nguoi_cung.map((n) => n.ho_ten).join(', ')}`}>
@@ -427,7 +430,8 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
   );
 }
 
-export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = [], buocId, moduleId, congTyId, khuVucId, phuTrachId, lanTai, the }) {   // the: thẻ (khi xem được chứng từ) — sửa báo giá từ việc
+// the: thẻ (khi xem được chứng từ) — sửa báo giá từ việc. ngayLap: thẻ Sản xuất / Lắp đặt — nhóm giai đoạn hiện hạn cột (ngày lắp − số ngày trước lắp)
+export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = [], buocId, moduleId, congTyId, khuVucId, phuTrachId, lanTai, the, ngayLap }) {
   const { toi, laQuanTriHst } = useAuth();
   const toiId = toi?.nhan_vien?.id;
   const [boMo, setBoMo] = useState(false);   // hộp Bộ nhiệm vụ (235)
@@ -528,6 +532,7 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
               // mặc định: đóng nhóm đã xong hết, trừ giai đoạn đang đứng và nhóm có việc đang mở chi tiết (vừa tích xong việc đang sửa thì không bị giấu)
               const mo = moNhom[khoa] ?? (n.hienTai || con.length > 0 || n.ds.some((v) => moViec[v.id]));
               const trongNhom = keo && n.ds.some((v) => v.id === keo);
+              const hanCot = kieu === 'giai_doan' && ngayLap && n.soNgay != null ? congNgay(ngayLap, -n.soNgay) : null;
               return (
                 <section key={khoa} className="rounded-lg border border-slate-200">
                   <div className="flex items-center gap-2 px-3 py-1.5">
@@ -535,6 +540,8 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
                       <ChevronDown className={clsx('size-4 shrink-0 text-slate-500 transition', !mo && '-rotate-90')} aria-hidden />
                       <span className={clsx('min-w-0 truncate text-[13px] font-semibold', n.khoa === 'qua' && kieu === 'han' && 'text-rose-600')}>{n.ten}</span>
                       {n.hienTai && <Nhan mau="lam">Đang ở</Nhan>}
+                      {hanCot && <span title={`Hạn cột = ngày lắp ${ngayVN(ngayLap)} − ${n.soNgay} ngày`}
+                        className={clsx('so shrink-0 text-xs', con.length && hanCot < homNay() ? 'font-semibold text-rose-600' : 'text-slate-500')}>hạn cột {ngayVN(hanCot).slice(0, 5)}</span>}
                       <span className="so shrink-0 text-xs text-slate-500">{n.ds.length - con.length}/{n.ds.length}</span>
                     </button>
                     <ThanhTienDo xong={n.ds.length - con.length} tong={n.ds.length} nhan={`Tiến độ nhóm ${n.ten}`} lop="w-14 shrink-0 max-sm:hidden" />
@@ -555,7 +562,7 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
                           xong: () => setKeo(null),
                         } : null;
                         return <Viec key={v.id} id={id} v={v} duocSua={duocSua && !dang} nguoiDs={nguoiDs} toiId={toiId} phuTrachId={phuTrachId} luu={luu} xoa={setXoa}
-                          mo={!!moViec[v.id]} doiMo={() => setMoViec((x) => ({ ...x, [v.id]: !x[v.id] }))} taiLai={tai} dich={dich} keo={keoV} moForm={setForm} doiThe={doiNguoi} the={the} />;
+                          mo={!!moViec[v.id]} doiMo={() => setMoViec((x) => ({ ...x, [v.id]: !x[v.id] }))} taiLai={tai} dich={dich} keo={keoV} moForm={setForm} doiThe={doiNguoi} the={the} hanCot={hanCot} />;
                       })}
                     </ul>
                   )}

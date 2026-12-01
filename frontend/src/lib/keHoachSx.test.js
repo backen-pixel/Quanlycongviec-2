@@ -1,7 +1,7 @@
 // Chạy: node --test frontend/src/lib/keHoachSx.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { demNgayLamViec, lichCongDoan, lichLui, ngayTiepNhan, quyDinh7Ngay } from './keHoachSx.js';
+import { demNgayLamViec, lichCongDoan, lichLui, mocHanThe, ngayTiepNhan, quyDinh7Ngay } from './keHoachSx.js';
 
 test('280 quy định 7 ngày: sớm nhất = tiếp nhận + 6, hoàn thành = lắp − 2, qua tháng', () => {
   const q = quyDinh7Ngay('2027-03-03', '2027-02-25');
@@ -45,4 +45,22 @@ test('lịch lùi từ ngày lắp: bỏ cột chưa cài số ngày, đánh d�
     { ten: 'Đóng gói', so_ngay: 0, ngay: '2027-03-05', daQua: false },
   ]);
   assert.deepEqual(lichLui(buoc, '', '2027-02-24'), [], 'chưa có ngày lắp');
+});
+
+test('dải mốc hạn thẻ SX: hạn cột theo ngày lắp, cột chưa cài số ngày không đưa hạn cũ ra, xưởng xong sau lắp − 2', () => {
+  const the = { ngay_lap: '2027-03-10', gio_lap: '08:00', so_ngay_lap: 2, han_chot: '2027-03-01', ket_thuc_luc: null };
+  const lenh = { ngay_xong_kh: '2027-03-09', lap_dat: { ngay_giao: '2027-03-09', gio_giao: '07:30' } };
+  const [cot, xong, lay, lap] = mocHanThe(the, { ten: 'Gia công', so_ngay_truoc_lap: 5 }, lenh, true, '2027-03-04');
+  assert.deepEqual([cot.ten, cot.ngay, cot.n, cot.hanCu], ['Gia công', '2027-03-05', 1, '2027-03-01'], 'hạn cột = lắp − 5; hạn thẻ khác thì báo');
+  assert.deepEqual([xong.ngay, xong.n, xong.sauHoanThien], ['2027-03-09', 5, true], 'xưởng xong 09 > lắp − 2 = 08');
+  assert.deepEqual([lay.ngay, lay.gio, lay.chuaDonVi], ['2027-03-09', '07:30', false]);
+  assert.deepEqual([lap.ngay, lap.gio, lap.soNgay, lap.n], ['2027-03-10', '08:00', 2, 6]);
+
+  const chua = mocHanThe(the, { ten: 'Duyệt', so_ngay_truoc_lap: null }, { ngay_xong_kh: null, lap_dat: null }, true, '2027-03-04');
+  assert.deepEqual([chua[0].ngay, chua[0].chuaKeHoach, chua[0].hanCu], [null, true, '2027-03-01'], 'cột chưa cài: không có hạn theo kế hoạch');
+  assert.equal(chua[2].chuaDonVi, true, 'chưa có thẻ Lắp đặt');
+
+  const ld = mocHanThe({ ...the, ngay_lap: null, ngay_giao: '2027-03-03', ket_thuc_luc: '2027-03-03T10:00:00Z' }, null, null, false, '2027-03-04');
+  assert.equal(ld.length, 3, 'thẻ Lắp đặt không có mốc xưởng xong');
+  assert.deepEqual([ld[0].ngay, ld[0].n, ld[1].ngay, ld[1].n], ['2027-03-01', null, '2027-03-03', null], 'chưa có ngày lắp: hạn thẻ như cũ; thẻ kết thúc thì không đếm');
 });

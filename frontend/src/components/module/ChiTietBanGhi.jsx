@@ -25,6 +25,7 @@ import KhoiTruong from './KhoiTruong';
 import KhoiTep, { TepTuCrm } from './khoi/KhoiTep';
 import HopSxCon from './khoi/HopSxCon';
 import KhoiViec from './khoi/KhoiViec';
+import DaiMocHan from './khoi/DaiMocHan';
 import HopViecChan from './khoi/HopViecChan';
 import HopDatHan from './HopDatHan';
 import { useHoiLyDo } from './HopLyDo';
@@ -366,7 +367,9 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   // nút "Chuyển sang Deal" (bản vẽ 02): giai đoạn kế tiếp có cờ tự chuyển pipeline — bấm như bấm giai đoạn đó trên thanh
   const dich = ht && !ketThuc(ht) ? dsBuoc.slice(dsBuoc.indexOf(ht) + 1).find((g) => g.chuyen_sang && !ketThuc(g)) : null;
   const gioHan = d?.han_gio?.slice(0, 5) || null;   // 241: giờ của hạn chót (chi tiết trả "HH:MM:SS"); null = cả ngày
-  const conHan = d && !d.ket_thuc_luc && d.han_chot ? conNgay(d.han_chot, gioHan) : null;   // số ngày còn tới hạn thẻ; null = không đếm
+  // thẻ SX / LĐ có ngày lắp mà cột đang đứng chưa cài số ngày trước lắp: hạn chót là hạn cũ (cột trước / deal) → không đếm, không tô đỏ; dải mốc hạn báo rõ
+  const hanCu = !!d?.ngay_lap && ['san_xuat', 'ldvc'].includes(module.ma) && module.buoc?.find((b) => b.id === d.buoc_id)?.so_ngay_truoc_lap == null;
+  const conHan = d && !d.ket_thuc_luc && d.han_chot && !hanCu ? conNgay(d.han_chot, gioHan) : null;   // số ngày còn tới hạn thẻ; null = không đếm
   const { vao, truoc } = d ? lichSuBuoc(d, dsBuoc, ht) : { vao: {} };
   // hạn của giai đoạn đang đứng = ngày vào giai đoạn + số ngày cài ở Cài đặt → Hạn xử lý (054)
   const hanBuoc = d && !d.ket_thuc_luc && ht?.han_ngay != null && vao[ht.id] ? congNgay(vao[ht.id], ht.han_ngay) : null;
@@ -395,6 +398,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const soBl = d?.dong_thoi_gian.filter((x) => x.loai === 'binh_luan').length;
   // tab Hội thoại chỉ hiện khi khách của thẻ đã nối kênh hoặc thẻ đã có tin nhắn (panel vẫn gắn ẩn để đếm tin)
   const coHoiThoai = !!module.chuc_nang?.hoi_thoai && (khach?.kenh?.length > 0 || soTin !== 0);
+  const lenhSx = ['san_xuat', 'ldvc'].includes(module.ma);   // thẻ nhận lệnh từ kế hoạch deal: có dải mốc hạn
   // tab như chi tiết lead / deal QLCV1 (bỏ tab Bán hàng — dòng hàng / chứng từ của thẻ nằm trong Thông tin, khối TomTatBaoGia): Công việc · Phát sinh · Tài liệu · Facebook / Zalo OA · Thành viên · Bình luận · Lịch sử
   const kenh = (khach?.kenh || []).map((c) => c.kenh);
   const tenKenh = kenh.length === 1 && kenh[0] === 'facebook' ? 'Facebook' : kenh.length === 1 && kenh[0] === 'zalo' ? 'Zalo OA' : 'Hội thoại';
@@ -503,11 +507,13 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                   {ht?.loai === 'huy' && <Nhan mau="do">Đã dừng ở "{ht.ten}"</Nhan>}
                   <span className="ml-auto flex flex-wrap gap-1.5">
                     {hanBuoc && <ChipHan nhan="Hạn giai đoạn" ngay={hanBuoc} dem title={`Vào "${ht.ten}" ${ngayCuaLuc(vao[ht.id])}, hạn xử lý ${ht.han_ngay} ngày`} />}
-                    {d.han_chot && <ChipHan nhan="Hạn thẻ" ngay={d.han_chot} gio={gioHan} dem={conHan != null} />}
+                    {d.han_chot && !lenhSx && <ChipHan nhan="Hạn thẻ" ngay={d.han_chot} gio={gioHan} dem={conHan != null} />}
                   </span>
                 </div>
                 <ThanhTienTrinh buoc={buocTt} hienTai={d.buoc_id} duoc={q.chuyen_buoc && !dang} chuyen={chuyen} vao={vao} />
               </div>
+              {/* thẻ Sản xuất / Lắp đặt: hạn thẻ nằm trong dải mốc (hạn cột → xưởng xong → lấy hàng → lắp) */}
+              {lenhSx && <DaiMocHan the={d} module={module} />}
             </div>
           )}
           {loi && <div className="px-5 pt-3 sm:px-6 lg:pb-3"><BaoLoi>{loi}</BaoLoi></div>}
@@ -623,7 +629,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                       <DongXem nhan="Phụ trách">{d.phu_trach || chuaCo('Chưa giao')}</DongXem>
                       <DongXem nhan="Khu vực">{khuVucDs.find((k) => k.id === d.khu_vuc_id)?.ten}</DongXem>
                       <DongXem nhan="Hạn chót">{d.han_chot
-                        ? <span className={clsx('so', conHan < 0 && 'text-rose-700', conHan === 0 && 'text-amber-700')}>{chuHanThe(d.han_chot, gioHan)}{conHan != null && ` · ${demNguoc(d.han_chot, gioHan)}`}</span>
+                        ? <span className={clsx('so', conHan < 0 && 'text-rose-700', conHan === 0 && 'text-amber-700')}>{chuHanThe(d.han_chot, gioHan)}{conHan != null && ` · ${demNguoc(d.han_chot, gioHan)}`}
+                          {hanCu && <span className="font-normal text-slate-500"> · hạn cũ, cột này chưa có hạn theo kế hoạch</span>}</span>
                         : chuaCo('Chưa đặt')}</DongXem>
                       <DongXem nhan="Ưu tiên">{UU_TIEN[d.uu_tien]?.[0]}</DongXem>
                       {q.xem_tien && <DongXem nhan={module.ma === 'ldvc' ? 'Phí VC – LĐ' : 'Giá trị'}>{d.gia_tri != null ? <span className="so">{tien(d.gia_tri)}</span> : chuaCo('Chưa nhập')}</DongXem>}
@@ -655,7 +662,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                 {module.ma === 'marketing' && q.chot && !d.ket_thuc_luc && <ChiaLead id={id} xong={() => { tai(); daDoi(); }} />}
                 {module.chuc_nang?.viec && <div {...an('cong_viec')}>
                   <KhoiViec id={id} duocSua={q.sua} nguoiDs={nguoiDs} doiNguoi={tai} the={module.chuc_nang?.chung_tu && q.xem_tien ? d : null} giaiDoan={module.buoc} buocId={d.buoc_id} moduleId={module.id} congTyId={d.cong_ty_id} khuVucId={d.khu_vuc_id}
-                    phuTrachId={d.phu_trach_id} lanTai={lanViec} />
+                    phuTrachId={d.phu_trach_id} lanTai={lanViec} ngayLap={lenhSx ? d.ngay_lap : null} />
                 </div>}
                 {/* Phát sinh (QLCV1 "shared workspace"): hành trình CRM → SX → Lắp đặt, phát sinh, việc giao chéo, lịch hẹn */}
                 <div {...an('phat_sinh')}>
