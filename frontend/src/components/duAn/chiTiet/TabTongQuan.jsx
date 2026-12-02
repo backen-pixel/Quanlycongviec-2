@@ -1,11 +1,13 @@
 /**
- * Tab Tổng quan của Chi tiết dự án (285; 403: dải 5 giai đoạn mỗi phần): tiến độ = việc xong / tổng việc của các thẻ mình xem được (docs/22 L6 — không theo vị trí cột),
+ * Tab Tổng quan của Chi tiết dự án (285; 403: dải 5 giai đoạn mỗi phần): % hoàn thành theo 7 chặng (5.6, như danh sách) kèm việc xong / tổng việc của các thẻ mình xem được,
  * ngày lắp, ngày hoàn thiện (lắp − 2) và dải quy định 7 ngày (280), hồ sơ liên thông = các thẻ của chuỗi (đơn vị, cột, tiếp nhận, ngày giao).
  */
 import clsx from 'clsx';
 import { AlarmClockOff, CalendarClock, CheckCircle2, Inbox, Link2, ListChecks, OctagonAlert, Wrench } from 'lucide-react';
 import { homNay, ngayVN } from '../../../lib/dinhDang';
 import { quyDinh7Ngay } from '../../../lib/keHoachSx';
+import { CACH_TINH_HOAN_THANH, CHANG7, phanTramHoanThanh } from '../../../lib/duAn';
+import { chang7ChiTiet } from '../../../lib/duAnChiTiet';
 import { Nhan, TheSo } from '../../HuyHieu';
 import { O, TieuDeThe } from '../../hoSo/TheHoSo';
 import { khoiCua, TenThe } from './chung';
@@ -23,7 +25,9 @@ export default function TabTongQuan({ d }) {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <TheSo nhan="Tiến độ" so={tong ? Math.round((xong / tong) * 100) : '—'} donVi={tong ? '%' : ''} icon={ListChecks} tong="lam" phu={tong ? `${xong} / ${tong} việc xong` : 'Chưa có việc'} />
+        {/* 5.6: % hoàn thành theo 7 chặng — cùng cách tính với danh sách dự án */}
+        <span title={CACH_TINH_HOAN_THANH}><TheSo nhan="Hoàn thành" so={phanTramHoanThanh(chang7ChiTiet(d))} donVi="%" icon={ListChecks} tong="lam"
+          phu={`${CHANG7.find(([m]) => m === chang7ChiTiet(d))[1]} · ${tong ? `${xong} / ${tong} việc xong` : 'chưa có việc'}`} /></span>
         <TheSo nhan="Việc đang chặn" so={d.viec.filter((v) => v.dang_chan).length} icon={OctagonAlert} tong="do" phu="Chặn chuyển cột" />
         <TheSo nhan="Việc quá hạn" so={d.viec.filter((v) => !v.xong && v.han && v.han < hom).length} icon={AlarmClockOff} tong="vang" />
         <TheSo nhan="Phát sinh mở" so={d.phat_sinh.filter((p) => p.kieu === 'viec' && !p.xong).length} icon={Wrench} tong="tim" />

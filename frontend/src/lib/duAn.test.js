@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CHANG_DU_AN, LOC_TRONG, NHOM_HAN, chang7Cua, changCua, dangChay, demChang, demDuBao, duongMo, gomNhom, khopDanhSach, khopNen, nhanCanXuLy,
-  nhanDuBao, nhomHan, phanTram, soNgayCho, dangO, viecTiepTheo } from './duAn.js';
+  nhanDuBao, nhomHan, phanTram, phanTramHoanThanh, TRONG_SO_CHANG, CACH_TINH_HOAN_THANH, soNgayCho, dangO, viecTiepTheo } from './duAn.js';
 
 // 287: bảy chặng. Mốc giờ ghi theo giờ máy (không có Z) để test không phụ thuộc múi giờ.
 const ds7 = [
@@ -116,4 +116,11 @@ test('việc tiếp theo của Sale: dòng cần xử lý thắng; không có th
   assert.equal(viecTiepTheo({ chang7: 'san_xuat', doi_lap: 'Đội 1' }), null);
   assert.equal(viecTiepTheo({ chang7: 'xong' }), null);
   assert.equal(viecTiepTheo({ chang7: 'giao_lap' }), null);
+});
+
+test('5.6 % hoàn thành theo chặng: trọng số cộng 100, mỗi chặng = tổng các chặng trước', () => {
+  assert.equal(Object.values(TRONG_SO_CHANG).reduce((a, b) => a + b, 0), 100);
+  assert.deepEqual(['cho_ban_giao', 'cho_xuong_nhan', 'san_xuat', 'cho_giao', 'giao_lap', 'cho_thu_tien', 'xong'].map(phanTramHoanThanh), [0, 10, 15, 60, 65, 95, 100]);
+  assert.equal(phanTramHoanThanh('khac'), null);
+  assert.match(CACH_TINH_HOAN_THANH, /Đang sản xuất 45%/);
 });

@@ -1,7 +1,7 @@
 // Chạy: node --test frontend/src/lib/duAnChiTiet.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { duBaoDuAn } from './duAnChiTiet.js';
+import { chang7ChiTiet, duBaoDuAn } from './duAnChiTiet.js';
 import { nhanDuBao } from './duAn.js';
 
 const NAY = '2026-11-30';
@@ -53,4 +53,16 @@ test('tiền: nguồn chưa có số / bị ẩn không hiện 0; lãi gộp t�
   assert.deepEqual(laiGop({ lai_gop: 1200000, thieu_nguon: ['dat_xuong', 'phi_vc_ld'] }),
     { nhan: 'Lãi gộp tạm tính', so_tien: 1200000, ghi_chu: 'Chưa có: đặt xưởng, phí vận chuyển – lắp đặt' });
   assert.equal(laiGop({ lai_gop: 900000, thieu_nguon: [] }).nhan, 'Lãi gộp');
+});
+
+test('5.6 chặng của trang chi tiết: cùng luật 7 chặng với danh sách', () => {
+  assert.equal(chang7ChiTiet(da([])), 'cho_ban_giao');
+  assert.equal(chang7ChiTiet(da([], { ket_thuc_luc: '2026-11-01', buoc_loai: 'thang' })), 'cho_ban_giao', 'deal thắng chưa bàn giao');
+  assert.equal(chang7ChiTiet(da([], { ket_thuc_luc: '2026-11-01', buoc_loai: 'thuong' })), 'xong');
+  assert.equal(chang7ChiTiet(da([the('san_xuat')])), 'cho_xuong_nhan');
+  assert.equal(chang7ChiTiet(da([the('san_xuat', { tiep_nhan_luc: '2026-11-20' }), the('ldvc')])), 'san_xuat', 'thẻ lắp lập sẵn vẫn đang SX');
+  assert.equal(chang7ChiTiet(da([the('san_xuat', { ket_thuc_luc: '2026-11-25' })])), 'cho_giao');
+  assert.equal(chang7ChiTiet(da([the('san_xuat', { ket_thuc_luc: '2026-11-25' }), the('ldvc', { tiep_nhan_luc: '2026-11-26' })])), 'cho_giao', 'chưa có ngày giao');
+  assert.equal(chang7ChiTiet(da([the('ldvc', { tiep_nhan_luc: '2026-11-26', ngay_giao: '2026-12-08' })])), 'giao_lap');
+  assert.equal(chang7ChiTiet(da([the('ldvc', { ket_thuc_luc: '2026-12-09' })])), 'xong');
 });

@@ -27,6 +27,21 @@ export function duBaoDuAn(d, homNay) {
   };
 }
 
+/**
+ * 5.6: chặng (7 chặng của ds_du_an 287) của MỘT dự án ở trang chi tiết — cùng luật với danh sách để % hoàn thành hai nơi khớp nhau.
+ * shortcut: lắp xong luôn coi là 'xong' — "chờ thu tiền" cần kiểm tiền theo quyền nên chỉ danh sách (máy chủ) biết; cần khớp tuyệt đối thì
+ *   trả chang7 từ chi_tiet_du_an (migration mới).
+ */
+export function chang7ChiTiet(d) {
+  const sx = d.the.filter((x) => x.module_ma === 'san_xuat'); const ld = d.the.filter((x) => x.module_ma === 'ldvc');
+  const sxMo = sx.filter((x) => !x.ket_thuc_luc); const ldMo = ld.filter((x) => !x.ket_thuc_luc);
+  if (sxMo.length) return sx.some((x) => x.tiep_nhan_luc) ? 'san_xuat' : 'cho_xuong_nhan';
+  if (ldMo.length) return ldMo.some((x) => x.tiep_nhan_luc && x.ngay_giao) ? 'giao_lap' : 'cho_giao';
+  if (ld.length) return 'xong';
+  if (sx.length) return 'cho_giao';
+  return !d.deal.ket_thuc_luc || d.deal.buoc_loai === 'thang' ? 'cho_ban_giao' : 'xong';
+}
+
 // ── Tab Tiền (286, docs/22a): chỉ đặt chữ cho số tien_du_an trả về. Không có số thì nói thẳng, KHÔNG hiện 0 (TT5 luật 4). ──
 export const TEN_NGUON = { dat_xuong: 'Đặt xưởng', mua_hang: 'Mua hàng', phi_vc_ld: 'Phí vận chuyển – lắp đặt', phat_sinh: 'Phát sinh có phí', hoa_don: 'Hoá đơn' };
 

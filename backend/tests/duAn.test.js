@@ -9,11 +9,13 @@ const ID = '10000000-0000-0000-0000-000000000001';
 function chay(t, loi) {
   const goi = [];
   const app = express();
+  app.use(express.json());
   app.use((req, _r, next) => { req.db = { rpc: async (ten, p) => (goi.push([ten, p]), loi ? { error: loi } : { data: { deal: { id: ID }, the: [] } }) }; next(); });
   app.use('/d', duAn);
   const may = app.listen(0);
   t.after(() => may.close());
-  return { goi, gui: (duong) => fetch(`http://127.0.0.1:${may.address().port}${duong}`) };
+  const goc = `http://127.0.0.1:${may.address().port}`;
+  return { goi, gui: Object.assign((duong) => fetch(`${goc}${duong}`), { goc }) };
 }
 
 test('chi tiết dự án: gọi chi_tiet_du_an, id sai không chạm DB', async (t) => {
@@ -49,4 +51,21 @@ test('giai đoạn dự án (403): gọi giai_doan_du_an, id sai không chạm D
   assert.deepStrictEqual(goi, [['giai_doan_du_an', { p_deal: ID }]]);
   assert.strictEqual((await gui('/d/abc/giai-doan')).status, 404);
   assert.strictEqual(goi.length, 1);
+});
+
+test('cờ quyền + sổ quyết định / rủi ro (422): đọc, ghi gọi đúng hàm; dữ liệu sai không chạm DB', async (t) => {
+  const { goi, gui } = chay(t);
+  const ghi = (deal, body) => fetch(gui.goc + `/d/${deal}/so`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  assert.strictEqual((await gui(`/d/${ID}/quyen`)).status, 200);
+  assert.strictEqual((await gui(`/d/${ID}/so`)).status, 200);
+  assert.deepStrictEqual(goi, [['quyen_du_an', { p_deal: ID }], ['ds_nhat_ky_du_an', { p_deal: ID }]]);
+  const r = await ghi(ID, { loai: 'rui_ro', noi_dung: '  Khách dời lắp  ' });
+  assert.strictEqual(r.status, 201);
+  assert.deepStrictEqual(goi.at(-1), ['ghi_nhat_ky_du_an', { p_deal: ID, p_loai: 'rui_ro', p_noi_dung: 'Khách dời lắp' }]);
+  const truoc = goi.length;
+  assert.strictEqual((await ghi(ID, { loai: 'khac', noi_dung: 'x' })).status, 400);
+  assert.strictEqual((await ghi(ID, { loai: 'hop', noi_dung: '   ' })).status, 400);
+  assert.strictEqual((await ghi(ID, { loai: 'hop', noi_dung: 'x', them: 1 })).status, 400);
+  assert.strictEqual((await ghi('abc', { loai: 'hop', noi_dung: 'x' })).status, 404);
+  assert.strictEqual(goi.length, truoc);
 });

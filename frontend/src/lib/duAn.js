@@ -30,6 +30,18 @@ export function dangO(p) {
   return { chang, phan, tenPhan: TEN_PHAN[phan], tenChang, giaiDoan: the?.buoc || tenChang, viTri: CHANG7.findIndex(([m]) => m === chang) };
 }
 
+/**
+ * Báo cáo PM 5.6 — % HOÀN THÀNH dự án = phần hành trình 7 chặng đã đi qua, theo trọng số công sức (cộng 100).
+ * Đang ở chặng nào thì cộng trọng số các chặng TRƯỚC nó: chờ bàn giao 0% · chờ xưởng nhận 10% · đang sản xuất 15% · chờ giao 60%
+ * · giao, lắp 65% · chờ thu tiền 95% · xong 100%. Chỉ dựa vào chặng (tóm tắt thẻ ai cũng thấy) nên không phụ thuộc việc mình xem được.
+ */
+export const TRONG_SO_CHANG = { cho_ban_giao: 10, cho_xuong_nhan: 5, san_xuat: 45, cho_giao: 5, giao_lap: 30, cho_thu_tien: 5, xong: 0 };
+export const phanTramHoanThanh = (chang7) => {
+  const i = CHANG7.findIndex(([m]) => m === chang7);
+  return i < 0 ? null : CHANG7.slice(0, i).reduce((t, [m]) => t + TRONG_SO_CHANG[m], 0);
+};
+export const CACH_TINH_HOAN_THANH = `Hoàn thành theo chặng đã qua: ${CHANG7.filter(([m]) => TRONG_SO_CHANG[m]).map(([m, t]) => `${t} ${TRONG_SO_CHANG[m]}%`).join(' · ')}`;
+
 /** % việc đã xong của cả chuỗi (chỉ việc người xem được xem); chưa có việc nào → null, không bịa 0%. */
 export const phanTram = (p) => (p.tien_do?.tong ? Math.round((p.tien_do.xong / p.tien_do.tong) * 100) : null);
 

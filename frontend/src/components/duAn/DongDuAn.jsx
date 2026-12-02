@@ -21,7 +21,7 @@ const DAU_O = 'text-[11px] font-semibold uppercase tracking-wide text-slate-500'
 export function DauBangDuAn() {
   return (
     <div className={clsx('hidden px-4 pb-1', LUOI)} aria-hidden>
-      {['Dự án', 'Đang ở', 'Hành trình', 'Tiến độ', 'Trạng thái', 'Hạn', 'Phụ trách', ''].map((t, i) => <span key={i} className={DAU_O}>{t}</span>)}
+      {['Dự án', 'Đang ở', 'Hành trình', 'Hoàn thành', 'Trạng thái', 'Hạn', 'Phụ trách', ''].map((t, i) => <span key={i} className={DAU_O}>{t}</span>)}
     </div>
   );
 }

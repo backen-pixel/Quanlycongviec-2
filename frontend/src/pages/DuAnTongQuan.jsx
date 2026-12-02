@@ -33,11 +33,11 @@ import { lamMoiTongQuanErp } from '../components/duAn/tongQuan/useTongQuanErp';
 
 export default function DuAnTongQuan() {
   const { congTy, coQuyen, toi } = useAuth();
-  const tenToi = toi?.nhan_vien?.ho_ten || '';   // 402: lọc nhanh "Của tôi" = phụ trách deal là mình (Sale / PM điều khiển dự án của mình)
+  const coToi = !!toi?.nhan_vien?.id;   // 421: "Của tôi" = phụ trách deal là mình, máy chủ lọc theo id (không theo họ tên)
   const dsModule = useModules(congTy?.id);
   if (!dsModule) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
   if (!dsModule.some((m) => MODULE_DU_AN.includes(m.ma) && coQuyen(`${m.ma}.xem`))) return <Navigate to="/dashboard" replace />;
-  return <Trang key={congTy.id} congTy={congTy} tenToi={tenToi} />;
+  return <Trang key={congTy.id} congTy={congTy} coToi={coToi} />;
 }
 
 const KIEU = [['ds', 'Danh sách', List], ['kanban', 'Kanban', Columns3], ['han', 'Hạn', CalendarClock]];
@@ -49,7 +49,7 @@ const docNho = () => { try { return JSON.parse(localStorage.getItem(KHO)) || {};
 const ghiNho = (x) => { try { localStorage.setItem(KHO, JSON.stringify(x)); } catch { /* không nhớ được cũng không sao */ } };
 const rieng = (ds, k) => [...new Set(ds.map((p) => p[k]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
 
-function Trang({ congTy, tenToi }) {
+function Trang({ congTy, coToi }) {
   const nho = useMemo(docNho, []);
   const [tham] = useSearchParams();
   const [ds, setDs] = useState(null);
@@ -58,18 +58,19 @@ function Trang({ congTy, tenToi }) {
   const [loiCan, setLoiCan] = useState('');
   const [tim, setTim] = useState('');
   const [kieu, setKieu] = useState(() => (KIEU.some(([k]) => k === nho.kieu) ? nho.kieu : window.innerWidth < 768 ? 'han' : 'ds'));
-  // docs/26 M3: /du-an?cua_toi=1 mở thẳng "Dự án của tôi" (lọc phụ trách deal = mình)
-  const [loc, setLoc] = useState(() => ({ ...LOC_TRONG, ...nho.loc, ...(tham.get('cua_toi') === '1' && tenToi && { phu_trach: tenToi }) }));
+  const [loc, setLoc] = useState(() => ({ ...LOC_TRONG, ...nho.loc }));
+  // docs/26 M3: /du-an?cua_toi=1 mở thẳng "Dự án của tôi"; 421: máy chủ lọc phụ trách deal = mình theo id
+  const [cuaToi, setCuaToi] = useState(() => coToi && (tham.get('cua_toi') === '1' || !!nho.cua_toi));
   const [lan, setLan] = useState(0);   // tăng khi bấm Làm mới → các khối ERP tải lại
   const [ngayLich, setNgayLich] = useState(null);   // { ngay, ids } — ngày đang chọn trên Lịch tổng: chỉ xem dự án có việc ngày đó
   const datLoc = (x) => setLoc((l) => ({ ...l, ...x }));
-  useEffect(() => { ghiNho({ loc, kieu }); }, [loc, kieu]);
+  useEffect(() => { ghiNho({ loc, kieu, cua_toi: cuaToi }); }, [loc, kieu, cuaToi]);
   const tai = () => {
     const params = { cong_ty_id: congTy.id };
-    api.get('/theo-doi-module/du-an', { params }).then((r) => { setDs(r.data); setLoi(''); }).catch((e) => { setDs((x) => x || []); setLoi(loiCua(e)); });
+    api.get('/theo-doi-module/du-an', { params: { ...params, ...(cuaToi && { cua_toi: 1 }) } }).then((r) => { setDs(r.data); setLoi(''); }).catch((e) => { setDs((x) => x || []); setLoi(loiCua(e)); });
     api.get('/theo-doi-module/du-an/can-xu-ly', { params }).then((r) => { setCan(r.data); setLoiCan(''); }).catch((e) => { setCan((x) => x || []); setLoiCan(loiCua(e)); });
   };
-  useEffect(() => { tai(); }, [congTy.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { tai(); }, [congTy.id, cuaToi]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tat = ds || [];
   const nay = homNay();
@@ -81,7 +82,6 @@ function Trang({ congTy, tenToi }) {
   const idNen = new Set(nen.map((p) => p.id));
   const dem = demDuBao(nen);
   const hien = nen.filter((p) => khopDanhSach(p, loc, nay, kieu === 'kanban'));
-  const cuaToi = !!tenToi && loc.phu_trach === tenToi;
   // M3: việc tiếp theo của Sale = dòng "Cần xử lý" gấp nhất của dự án (hàng đợi đã xếp gấp trước), không có thì suy từ chặng
   const canDau = useMemo(() => { const m = new Map(); for (const r of can || []) if (!m.has(r.deal_id)) m.set(r.deal_id, r); return m; }, [can]);
   const chip = [
@@ -151,8 +151,8 @@ function Trang({ congTy, tenToi }) {
             <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" className="size-4 accent-accent-600" checked={loc.xong} onChange={(e) => datLoc({ xong: e.target.checked })} />Gồm dự án đã xong</label>
           </div>
         </HopLoc>
-        {tenToi && <button type="button" onClick={() => datLoc({ phu_trach: loc.phu_trach === tenToi ? '' : tenToi })} aria-pressed={loc.phu_trach === tenToi}
-          className={clsx('nut !h-10 text-[13px]', loc.phu_trach === tenToi ? 'nut-chinh' : 'nut-phu')} title="Dự án mình phụ trách deal">
+        {coToi && <button type="button" onClick={() => { setDs(null); setCuaToi(!cuaToi); }} aria-pressed={cuaToi}
+          className={clsx('nut !h-10 text-[13px]', cuaToi ? 'nut-chinh' : 'nut-phu')} title="Dự án mình phụ trách deal" data-huong-dan="du-an-cua-toi">
           <UserRound className="size-4" aria-hidden />Của tôi</button>}
         <div className="ml-auto flex items-center gap-3">
           <span className="so text-[13px] text-slate-500">{hien.length} dự án</span>
@@ -167,6 +167,7 @@ function Trang({ congTy, tenToi }) {
 
       <BaoLoi>{loi}</BaoLoi>
       {ds === null ? <div className="h-72 animate-pulse rounded-2xl bg-slate-100" />
+        : !tat.length && cuaToi ? <p className="the p-10 text-center text-[13px] text-slate-500">Bạn chưa phụ trách deal nào đã thành dự án. Bấm lại "Của tôi" để xem mọi dự án.</p>
         : !tat.length ? (
           <p className="the p-10 text-center text-[13px] text-slate-500">Chưa có dự án nào — deal thành dự án khi đã chốt (vào cột có cờ "Bàn giao Sản xuất" ở{' '}
             <Link to="/modules/crm/settings" className="text-accent-700 hover:underline">Cài đặt CRM → Pipeline</Link>, hoặc thắng) hay đã bàn giao Sản xuất.</p>)

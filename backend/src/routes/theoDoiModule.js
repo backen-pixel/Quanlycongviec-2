@@ -77,6 +77,15 @@ router.get('/viec-cua-toi', async (req, res) => {
   res.json(data);
 });
 
+// 420: Việc tôi giao (vai=giao) · Việc tôi giám sát (vai=giam_sat) — việc chưa xong trên thẻ mình xem được của công ty đang chọn
+router.get('/viec-theo-vai', async (req, res) => {
+  const p = z.object({ cong_ty_id: Uuid, vai: z.enum(['giao', 'giam_sat']) }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty / vai' });
+  const { data, error } = await req.db.rpc('viec_theo_vai', { p_cong_ty: p.data.cong_ty_id, p_vai: p.data.vai });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
 // 248: trang Quản lý phát sinh — mọi việc phát sinh trên các thẻ của module ở công ty; nhắc người nhận một việc
 // 265: không module_id = phân hệ Dự án — mọi module + thẻ liên kết ở công ty khác (quyền từng thẻ do hàm SQL quyết)
 router.get('/phat-sinh', async (req, res) => {
@@ -88,10 +97,11 @@ router.get('/phat-sinh', async (req, res) => {
 });
 
 // 266: Tổng quan dự án — deal đã bàn giao + thẻ liên kết (quyền từng thẻ do hàm SQL quyết, thẻ không xem được chỉ tóm tắt)
+// 421: cua_toi=1 → chỉ dự án mình phụ trách deal, lọc theo id ở máy chủ (không theo họ tên)
 router.get('/du-an', async (req, res) => {
-  const p = z.object({ cong_ty_id: Uuid }).safeParse(req.query);
+  const p = z.object({ cong_ty_id: Uuid, cua_toi: z.enum(['1']).optional() }).safeParse(req.query);
   if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty' });
-  const { data, error } = await req.db.rpc('ds_du_an', { p_cong_ty: p.data.cong_ty_id });
+  const { data, error } = await req.db.rpc(p.data.cua_toi ? 'ds_du_an_cua_toi' : 'ds_du_an', { p_cong_ty: p.data.cong_ty_id });
   if (error) return traLoi(res, error);
   res.json(data);
 });
