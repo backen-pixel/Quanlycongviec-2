@@ -70,6 +70,14 @@ test('phát sinh: có phí cần tiền, không phí bỏ tiền, khoá lạ b�
     { loai_id: LOAI, co_phi: false, ngay: 'mai' }]) {
     assert.strictEqual((await gui(`/h/${ID}/phat-sinh`, 'POST', sai)).status, 400, JSON.stringify(sai));
   }
+  // 425: phát sinh giảm (số dương = số giảm, lý do ở ghi_chu) + số ngày ảnh hưởng hạn
+  await gui(`/h/${ID}/phat-sinh`, 'POST', { loai_id: LOAI, co_phi: true, giam: true, so_tien: 2000000, ghi_chu: 'Khách bớt tủ', so_ngay_han: 5 });
+  assert.deepStrictEqual(goi.at(-1), ['ghi_phat_sinh', { p_ban_ghi: ID,
+    p_du_lieu: { loai_id: LOAI, co_phi: true, giam: true, so_tien: 2000000, ghi_chu: 'Khách bớt tủ', so_ngay_han: 5 } }]);
+  for (const sai of [{ loai_id: LOAI, co_phi: false, giam: true }, { loai_id: LOAI, co_phi: false, so_ngay_han: 0 },
+    { loai_id: LOAI, co_phi: false, so_ngay_han: 1.5 }, { loai_id: LOAI, co_phi: false, so_ngay_han: 366 }]) {
+    assert.strictEqual((await gui(`/h/${ID}/phat-sinh`, 'POST', sai)).status, 400, JSON.stringify(sai));
+  }
   await gui(`/h/${ID}/phat-sinh`);
   assert.deepStrictEqual(goi.at(-1), ['ds_phat_sinh_ban_ghi', { p_ban_ghi: ID }]);
   await gui(`/h/phat-sinh/${ID}`, 'DELETE');
