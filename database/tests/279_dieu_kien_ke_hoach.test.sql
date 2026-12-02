@@ -127,7 +127,7 @@ select pg_temp.la('00000000-0000-0000-0000-000000279001');
 do $$ begin
   assert pg_temp.loi(format('select public.dat_ngay_lap(%L, %L)', pg_temp.v('deal'), pg_temp.ngay(-1))) like 'Ngày lắp % đã qua%', 'đổi ngày lắp về quá khứ';
   assert pg_temp.loi(format('select public.dat_ngay_lap(%L, %L)', pg_temp.v('deal'), pg_temp.ngay(17))) like 'Ngày lắp % trước ngày lấy hàng%', 'ngày lắp trước lấy hàng';
-  perform public.dat_ngay_lap(pg_temp.v('deal'), pg_temp.ngay(22)::date);
+  perform public.dat_ngay_lap(pg_temp.v('deal'), pg_temp.ngay(22)::date, 'Thử dời ngày', 'noi_bo');
   perform public.dat_lich_lap(pg_temp.v('deal'), '08:00', 3);
   assert pg_temp.loi(format('select public.dat_lich_lap(%L, %L, 0)', pg_temp.v('deal'), '08:00')) = 'Số ngày lắp 1–30', 'số ngày lắp sai';
 end $$;

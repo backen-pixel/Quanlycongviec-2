@@ -102,7 +102,7 @@ end $$;
 -- ── 3b. Đơn phát sinh từ deal ──
 select pg_temp.la('00000000-0000-0000-0000-000000296002');
 do $$ begin
-  perform public.dat_ngay_lap(pg_temp.v('deal'), pg_temp.ngay(15));
+  perform public.dat_ngay_lap(pg_temp.v('deal'), pg_temp.ngay(15), 'Thử dời ngày', 'noi_bo');
   assert pg_temp.loi(format('select public.tao_sx_con(%L, %L, %L)', pg_temp.v('deal'), 'xuong_khac', jsonb_build_object('cong_ty_id', pg_temp.v('ban'))))
     like 'Từ deal chỉ tạo được đơn phát sinh%', 'Sale không đặt xưởng khác';
   assert pg_temp.loi(format('select public.tao_sx_con(%L, %L)', pg_temp.v('sx'), 'phat_sinh')) like 'Cần quyền "Đơn phát sinh%', 'Sale không có quyền trên thẻ SX (như cũ)';

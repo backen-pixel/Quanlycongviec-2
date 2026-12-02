@@ -1,5 +1,7 @@
 /** Hộp "Gia hạn" (296, TT4): dời hạn chót đã có thì ghi bên gây trễ + lý do, vào nhật ký thẻ (QLCV1 bắt lý do mỗi lần dời hạn).
  *  405: cả bỏ hạn (moi = null: hỏi bên gây trễ) và kéo sớm hạn (chỉ hỏi lý do, không gửi bên).
+ *  416 / 415: dùng lại cho dời ngày lắp và đề nghị đổi hạn — tieuDe đổi tên hộp, children hiện trên ô nhập (chọn ngày, xem trước ảnh hưởng),
+ *  nut: chữ nút lưu. 417: goiY = lý do gợi ý khi chọn "Khách" (hạn chốt của khách quá hạn / chốt trễ) — bấm để điền.
  *  luu({ ly_do, ben_tre }) trả chuỗi lỗi hoặc rỗng khi xong. */
 import { useState } from 'react';
 import { CalendarClock, Loader2 } from 'lucide-react';
@@ -8,13 +10,13 @@ import { BaoLoi, HopThoai } from '../HuyHieu';
 
 const BEN = [['khach', 'Khách'], ['noi_bo', 'Nội bộ'], ['ben_thu_ba', 'Bên thứ ba']];
 
-export default function HopGiaHan({ cu, moi, dong, luu }) {
+export default function HopGiaHan({ cu, moi, dong, luu, tieuDe: ten, children, nut, goiY = [], chan: khoa }) {
   const [ben, setBen] = useState('khach');
   const [ly, setLy] = useState('');
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState('');
   const som = moi && cu && moi < cu;   // kéo sớm: không có bên gây trễ
-  const tieuDe = !moi ? 'Bỏ hạn' : som ? 'Kéo sớm hạn' : 'Gia hạn';
+  const tieuDe = ten || (!moi ? 'Bỏ hạn' : som ? 'Kéo sớm hạn' : 'Gia hạn');
   const ok = async () => {
     setDang(true); setLoi('');
     const l = await luu({ ly_do: ly.trim(), ...(!som && { ben_tre: ben }) });
@@ -22,17 +24,22 @@ export default function HopGiaHan({ cu, moi, dong, luu }) {
   };
   return (
     <div onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); dong(); } }}>
-      <HopThoai tieuDe={tieuDe} moTa={moi ? `Hạn ${ngayVN(cu)} → ${ngayVN(moi)}` : `Bỏ hạn ${ngayVN(cu)}`} dong={dong}
+      <HopThoai tieuDe={tieuDe} moTa={moi ? `${ten ? '' : 'Hạn '}${cu ? ngayVN(cu) : 'chưa có'} → ${ngayVN(moi)}` : cu ? `Bỏ ${ten ? '' : 'hạn '}${ngayVN(cu)}` : null} dong={dong}
         chan={<><button type="button" onClick={dong} className="nut nut-phu">Huỷ</button>
-          <button type="button" onClick={ok} disabled={ly.trim().length < 3 || dang} className="nut nut-chinh">
-            {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <CalendarClock className="size-4" aria-hidden />}{tieuDe}</button></>}>
+          <button type="button" onClick={ok} disabled={ly.trim().length < 3 || dang || khoa} className="nut nut-chinh">
+            {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <CalendarClock className="size-4" aria-hidden />}{nut || tieuDe}</button></>}>
         <div className="space-y-3">
+          {children}
           {!som && <fieldset><legend className="nhan-truong">Bên gây trễ *</legend>
             <div className="flex flex-wrap gap-2">{BEN.map(([k, t]) => (
               <label key={k} className="flex items-center gap-1.5 text-sm"><input type="radio" name="ben_tre" checked={ben === k} onChange={() => setBen(k)} />{t}</label>))}</div>
           </fieldset>}
           <label className="block"><span className="nhan-truong">Lý do *</span>
             <input value={ly} onChange={(e) => setLy(e.target.value)} maxLength={500} placeholder="Vd: khách chưa duyệt bản vẽ" className="o-nhap" autoFocus /></label>
+          {(som || ben === 'khach') && goiY.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 text-xs"><span className="text-slate-500">Khách chưa chốt đúng hạn:</span>
+              {goiY.map((g) => <button key={g} type="button" onClick={() => setLy(g)} className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100">{g}</button>)}
+            </div>)}
         </div>
         <BaoLoi>{loi}</BaoLoi>
       </HopThoai>

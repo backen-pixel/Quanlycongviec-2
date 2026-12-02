@@ -130,7 +130,7 @@ do $$ declare v jsonb; begin
 end $$;
 -- ── SALE đổi ngày lắp: đơn xưởng B (tầng 2) nhận theo ──
 select pg_temp.la('00000000-0000-0000-0000-000000274001');
-do $$ begin perform public.dat_ngay_lap(pg_temp.v('deal'), '2027-09-25'); end $$;
+do $$ begin perform public.dat_ngay_lap(pg_temp.v('deal'), '2027-09-25', 'Thử dời ngày', 'noi_bo'); end $$;
 reset role;
 do $$ begin
   assert (pg_temp.bg('xb_con')).ngay_lap = '2027-09-25', 'đơn xưởng B nhận ngày lắp mới';

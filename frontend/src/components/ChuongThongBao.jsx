@@ -5,6 +5,7 @@ import { Bell, Check, ShieldCheck, X } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { gioNgayVN } from '../lib/dinhDang';
+import { DeNghiHanCho } from './module/DeNghiHan';
 
 const luc = gioNgayVN;
 
@@ -17,6 +18,7 @@ export default function ChuongThongBao() {
   const [mo, setMo] = useState(false);
   const [tb, setTb] = useState({ chua_doc: 0, du_lieu: null });
   const [cho, setCho] = useState([]);
+  const [deNghi, setDeNghi] = useState([]);   // 415: đề nghị đổi hạn chờ tôi duyệt
   const [loi, setLoi] = useState('');
   const ref = useRef(null);
   const di = useNavigate();
@@ -24,6 +26,7 @@ export default function ChuongThongBao() {
   const tai = useCallback(() => Promise.all([
     api.get('/luong/thong-bao').then((r) => setTb(r.data)),
     api.get('/luong/cho-duyet').then((r) => setCho(r.data)),
+    api.get('/han/de-nghi').then((r) => setDeNghi(r.data)).catch(() => {}),   // DB chưa áp 415 thì bỏ qua
   ]).catch(() => {}), []);
   useEffect(() => {
     tai();
@@ -40,7 +43,7 @@ export default function ChuongThongBao() {
     return () => { document.removeEventListener('mousedown', f); window.removeEventListener('keydown', g); };
   }, [mo]);
 
-  const so = (tb.chua_doc || 0) + cho.length;
+  const so = (tb.chua_doc || 0) + cho.length + deNghi.length;
   async function duyet(r, dongY) {
     const ly = dongY ? undefined : window.prompt(`Lý do từ chối "${r.tieu_de}":`);
     if (!dongY && !ly) return;
@@ -82,6 +85,7 @@ export default function ChuongThongBao() {
               </ul>
             </section>
           )}
+          <DeNghiHanCho ds={deNghi} tai={tai} dong={() => setMo(false)} />
           <div className="flex items-center justify-between px-4 py-2.5">
             <span className="font-semibold">Thông báo</span>
             {tb.chua_doc > 0 && <button onClick={() => api.post('/luong/thong-bao/da-doc', {}).then(tai)} className="text-[12px] font-semibold text-accent-600 hover:underline">Đánh dấu đã đọc</button>}

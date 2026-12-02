@@ -63,6 +63,7 @@ app.use('/api/kpi', canDangNhap, require('./routes/kpiModule'));
 app.use('/api/hang-hoa', canDangNhap, require('./routes/hangHoa'));
 app.use('/api/chung-tu', canDangNhap, require('./routes/chungTu'));
 app.use('/api/hanh-trinh', canDangNhap, require('./routes/hanhTrinh'));
+app.use('/api/han', canDangNhap, require('./routes/hanThe'));   // 415 đề nghị đổi hạn, 417 hạn chốt của khách
 app.use('/api/du-an', canDangNhap, require('./routes/duAn'));   // 285: chi tiết dự án
 app.use('/api/du-an-erp', canDangNhap, require('./routes/duAnErp'));        // docs/23 T2: số từng phần ERP
 app.use('/api/du-an-gop', canDangNhap, require('./routes/duAnTienGop'));    // docs/23 T3: vật tư + tiền gộp
