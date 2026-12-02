@@ -87,7 +87,8 @@ end $$;
 reset role;
 do $$ begin
   assert (pg_temp.bg('ld')).cong_ty_id = pg_temp.v('lap') and (pg_temp.bg('ld')).ngay_giao = '2027-06-08' and (pg_temp.bg('ld')).ngay_lap = '2027-06-10', 'thẻ lắp đặt: công ty, ngày giao, ngày lắp';
-  assert (pg_temp.bg('ld')).mo_ta like 'Khách: Anh Nam 271 — SĐT: 0903271271 — Địa chỉ lắp: 5 Hai Bà Trưng%' and (pg_temp.bg('ld')).mo_ta like '%Ghi chú VC: Thang máy nhỏ, gọi trước 30 phút',
+  assert (pg_temp.bg('ld')).mo_ta like 'Khách: A. N. 271 — Địa chỉ lắp: 5 Hai Bà Trưng%'   -- 298: tên viết tắt, không SĐT
+     and (pg_temp.bg('ld')).mo_ta not like '%0903271271%' and (pg_temp.bg('ld')).mo_ta like '%Ghi chú VC: Thang máy nhỏ, gọi trước 30 phút',
     'mô tả: khách + ghi chú VC: ' || (pg_temp.bg('ld')).mo_ta;
   assert (pg_temp.bg('ld')).phu_trach_id = pg_temp.v('dp') and pg_temp.so_tb('dp', 'Kế hoạch lắp đặt%xưởng đang sản xuất, dự kiến lấy hàng ngày 08/06/2027%') = 1, 'báo điều phối kiểu kế hoạch';
   assert pg_temp.so_tb('sale', '%đã bàn giao lắp đặt%') = 0, 'không tự báo cho Sale vừa lập';

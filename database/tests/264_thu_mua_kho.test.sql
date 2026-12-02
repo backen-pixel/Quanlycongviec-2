@@ -180,7 +180,9 @@ do $$ begin
   assert exists (select 1 from public.vai_tro_quyen where vai_tro = 'mua_hang' and quyen = 'thu_mua.duyet')
      and not exists (select 1 from public.vai_tro_quyen where vai_tro = 'thu_kho' and quyen like 'thu_mua.%')
      and not exists (select 1 from public.vai_tro_quyen where vai_tro in ('mua_hang', 'thu_kho') and quyen like 'crm.%'), 'quyền vai trò';
-  assert exists (select 1 from public.vai_tro_quyen where vai_tro = 'quan_tri' and quyen = 'kho.kiem_ke' and he_sinh_thai_id <> '30000000-0000-0000-0000-000000264a01'), 'HST có sẵn: quản lý công ty có quyền kho';
+  -- chỉ kiểm khi CSDL có HST khác (CSDL thử có dữ liệu); PGlite rỗng thì bỏ qua
+  assert not exists (select 1 from public.he_sinh_thai where id <> '30000000-0000-0000-0000-000000264a01')
+      or exists (select 1 from public.vai_tro_quyen where vai_tro = 'quan_tri' and quyen = 'kho.kiem_ke' and he_sinh_thai_id <> '30000000-0000-0000-0000-000000264a01'), 'HST có sẵn: quản lý công ty có quyền kho';
 end $$;
 
 rollback;

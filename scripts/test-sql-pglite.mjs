@@ -91,6 +91,8 @@ create function storage.filename(name text) returns text language sql immutable 
 grant usage on schema auth, extensions, realtime, storage, public to anon, authenticated, service_role;
 grant execute on all functions in schema auth, extensions, realtime, storage to anon, authenticated, service_role;
 grant select on all tables in schema realtime, storage to authenticated;
+-- như Supabase thật: authenticated được ghi storage.objects, RLS của từng bucket mới là chỗ chặn (060 kiểm RLS kho tệp thẻ)
+grant insert, update, delete on storage.objects to authenticated;
 grant insert on realtime.messages to authenticated;
 alter default privileges in schema public grant all on tables to service_role;
 alter default privileges in schema public grant all on sequences to service_role;

@@ -105,3 +105,13 @@ test('mẫu: giờ hạn, người cùng làm, minh chứng, ưu tiên; bộ: tu
   assert.deepStrictEqual(goi.at(-1), ['luu_viec_bo', { p_module: MD, p_id: ID, p_du_lieu: { ten: 'Bộ', tuan_tu: true } }]);
   assert.strictEqual((await gui('PUT', `/c/viec-bo/${ID}`, { module_id: MD, ten: 'Bộ', tuan_tu: 'co' })).status, 400);
 });
+
+// 291: bộ theo phân loại — chuyển nguyên giá trị đã cắt khoảng trắng; rỗng / quá dài bị chặn
+test('bộ: phân loại', async (t) => {
+  const { goi, gui } = mo(t);
+  assert.strictEqual((await gui('POST', '/c/viec-bo', { module_id: MD, ten: 'Bộ tủ bếp', loai: 'chung', phan_loai: ' Tủ bếp ' })).status, 201);
+  assert.deepStrictEqual(goi.at(-1)[1].p_du_lieu, { ten: 'Bộ tủ bếp', loai: 'chung', phan_loai: 'Tủ bếp' });
+  for (const phan_loai of ['', 'x'.repeat(101), 3]) {
+    assert.strictEqual((await gui('POST', '/c/viec-bo', { module_id: MD, ten: 'B', loai: 'chung', phan_loai })).status, 400, JSON.stringify(phan_loai));
+  }
+});

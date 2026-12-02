@@ -4,7 +4,7 @@
  */
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { ArrowRightLeft, CalendarClock, Layers, ListPlus, Megaphone, PhoneOff, Receipt, Tag, ThumbsDown, Trophy, UserCheck } from 'lucide-react';
+import { ArrowRightLeft, CalendarClock, Columns3, Layers, ListPlus, Megaphone, PhoneOff, Receipt, Tag, ThumbsDown, Trophy, UserCheck, Users } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { useModules } from '../lib/module';
 import { BaoLoi, DauTrang, Nhan } from '../components/HuyHieu';
@@ -17,12 +17,16 @@ import { TabNguoiMacDinh } from '../components/module/caiDat/TabNguoiMacDinh';
 import { TabPhatSinh } from '../components/module/caiDat/TabPhatSinh';
 import { TabLyDo } from '../components/module/caiDat/TabLyDo';
 import { TabErp } from '../components/module/caiDat/TabErp';
+import { TabThanhVienSx } from '../components/module/caiDat/TabThanhVienSx';
+import { TabGiaiDoanTt } from '../components/module/caiDat/TabGiaiDoanTt';
 
-const TAB = [['stages', 'Pipeline & nhiệm vụ', Layers, TabGiaiDoan], ['sources', 'Nguồn lead', Megaphone, TabNguon], ['deadlines', 'Hạn xử lý', CalendarClock, TabHan], ['assignees', 'Người mặc định', UserCheck, TabNguoiMacDinh],
+const TAB = [['stages', 'Pipeline & nhiệm vụ', Layers, TabGiaiDoan], ['summary', '5 giai đoạn', Columns3, TabGiaiDoanTt],   // 403
+  ['sources', 'Nguồn lead', Megaphone, TabNguon], ['deadlines', 'Hạn xử lý', CalendarClock, TabHan], ['assignees', 'Người mặc định', UserCheck, TabNguoiMacDinh],
   ['lost', 'Lý do thua', ThumbsDown, TabLyDo],
   ['fields', 'Trường', ListPlus, TabTruong], ['tags', 'Nhãn', Tag, TabNhan], ['kpi', 'KPI', Trophy, TabKpi], ['blocked', 'Số chặn', PhoneOff, TabSoChan],
   ['extras', 'Phát sinh', Receipt, TabPhatSinh],
-  ['erp', 'Bàn giao & đồng bộ', ArrowRightLeft, TabErp, ['san_xuat', 'ldvc']]];   // 262: [.., module dùng được]
+  ['erp', 'Bàn giao & đồng bộ', ArrowRightLeft, TabErp, ['san_xuat', 'ldvc']],   // 262: [.., module dùng được]
+  ['members', 'Thành viên dự án', Users, TabThanhVienSx, ['san_xuat']]];   // 293
 
 export default function ModuleCaiDat() {
   const { ma } = useParams();

@@ -3,6 +3,7 @@ import {
   AlarmClock, ArrowLeftRight, BarChart3, Boxes, Briefcase, CalendarCheck, CalendarDays, CalendarOff, CalendarRange, ClipboardList, Contact, Factory, FileText, Handshake, History,
   Landmark, LayoutDashboard, ClipboardCheck, LogIn, Megaphone, Network, Package, Receipt, Settings, Share2, ShieldCheck, ShoppingCart, Store,
   Trophy, Truck, UserPlus, Users, Wallet, Workflow,
+  Trash2,
 } from 'lucide-react';
 import { useAuth } from './auth';
 import { useModules, useModulesNhieu } from './module';
@@ -45,11 +46,12 @@ const THU_MUA_KHO = {
 };
 const HE_THONG = {
   ma: 'he_thong', ten: 'Hệ thống', icon: ShieldCheck, mau: 'tim', vao: '/roles',
-  duong: ['/roles', '/audit-log', '/settings', '/workflows', '/signup'],
+  duong: ['/roles', '/audit-log', '/thung-rac', '/settings', '/workflows', '/signup'],
   nhom: [
     { ten: 'Bảo mật', muc: [
       { to: '/roles', nhan: 'Phân quyền & Vai trò', icon: ShieldCheck, chinh: true, nhanNgan: 'Phân quyền' },
       { to: '/audit-log', nhan: 'Nhật ký truy cập', icon: History, quyen: 'nhat_ky.xem', chinh: true, nhanNgan: 'Nhật ký' },
+      { to: '/thung-rac', nhan: 'Thùng rác', icon: Trash2 },   // 297: chỉ quản trị HST xem được (hàm SQL chặn)
     ] },
     { ten: 'Cấu hình', muc: [
       { to: '/settings', nhan: 'Cấu hình công ty', icon: Settings, chinh: true, nhanNgan: 'Cấu hình' },
@@ -92,12 +94,14 @@ function duAn(dsModule) {
     nhom: [
       { ten: 'Dự án', muc: [{ to: '/du-an', nhan: 'Tổng quan dự án', icon: LayoutDashboard, end: true, chinh: true, nhanNgan: 'Tổng quan' },   // 266
         { to: '/du-an/phat-sinh', nhan: 'Quản lý phát sinh', icon: ClipboardList, chinh: true, nhanNgan: 'Phát sinh' }] },
-      ...(co('crm') ? [{ ten: 'CRM', muc: [{ to: duong('crm'), nhan: co('crm').ten, icon: Handshake, chinh: true, nhanNgan: 'CRM' }] }] : []),
+      ...(co('crm') ? [{ ten: 'CRM', muc: [{ to: duong('crm'), nhan: co('crm').ten, icon: Handshake, chinh: true, nhanNgan: 'CRM' },
+        { to: duong('crm', '/settings'), nhan: 'Cài đặt CRM', icon: Settings }] }] : []),
       ...(co('san_xuat') ? [{ ten: 'Sản xuất', muc: [{ to: duong('san_xuat'), nhan: co('san_xuat').ten, icon: Factory, chinh: true, nhanNgan: 'Sản xuất' },
         { to: duong('san_xuat', '/ke-hoach'), nhan: 'Kế hoạch sản xuất', icon: CalendarRange },   // 272
         { to: duong('san_xuat', '/settings'), nhan: 'Cài đặt Sản xuất', icon: Settings }] }] : []),
       ...(co('ldvc') ? [{ ten: 'Lắp đặt – Vận chuyển', muc: [{ to: duong('ldvc'), nhan: co('ldvc').ten, icon: Truck },
-        { to: duong('ldvc', '/lich-lap'), nhan: 'Lịch lắp tuần', icon: CalendarDays }] }] : []),
+        { to: duong('ldvc', '/lich-lap'), nhan: 'Lịch lắp tuần', icon: CalendarDays },
+        { to: duong('ldvc', '/settings'), nhan: `Cài đặt ${co('ldvc').ten}`, icon: Settings }] }] : []),
       // docs/22 mục 1a: Dự án là cửa vào mọi phần ERP — gom lối vào Mua hàng / Kho (lọc theo quyền thu_mua.xem / kho.xem ở usePhanHe);
       //   phân hệ Thu mua – Kho riêng (264) vẫn giữ cho người chỉ làm kho, bấm mục ở đây là sang phân hệ đó
       { ten: THU_MUA_KHO.ten, muc: THU_MUA_KHO.nhom.flatMap((n) => n.muc.map((m) => ({ ...m, chinh: false }))) },

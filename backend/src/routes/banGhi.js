@@ -19,7 +19,7 @@ router.get('/module', async (req, res) => {
   if (!c.data) return res.status(404).json({ loi: 'Không tìm thấy công ty' });
   const hoi = (cot) => req.db.from('module')
     .select(`id, ma, ten, mo_ta, mau, thu_tu${cot}, buoc:module_buoc(id, ten, loai, thu_tu, dang_hoat_dong, nhom, chuyen_sang, pipeline_id, ma_chuan, han_ngay, bat_han, tao_lich_hen, cho_tra_ve, doanh_thu, mau, tao_san_xuat, so_ngay_truoc_lap, tao_ldvc, cong_giao_hang, dong_het_viec, dong_bo_crm),
-      pipeline:module_pipeline!module_pipeline_module_id_he_sinh_thai_id_fkey(id, ten, cong_ty_id, khu_vuc_id, dang_hoat_dong), cong_ty_module!inner(cong_ty_id)`)
+      pipeline:module_pipeline!module_pipeline_module_id_he_sinh_thai_id_fkey(id, ten, cong_ty_id, khu_vuc_id, phan_loai, dang_hoat_dong), cong_ty_module!inner(cong_ty_id)`)
     .eq('he_sinh_thai_id', c.data.he_sinh_thai_id).eq('dang_hoat_dong', true).eq('cong_ty_module.cong_ty_id', ct.data)
     .order('thu_tu').order('ten');
   let { data, error } = await hoi(', chuc_nang, dieu_kien_deal, tin_mau_binh_luan');
@@ -61,6 +61,24 @@ router.get('/nguoi', async (req, res) => {
 
 // Tên khu vực của công ty (cả khu vực đã ngừng — thẻ cũ còn trỏ tới) để thẻ Kanban ghi khu vực như QLCV1. RLS: thành viên công ty.
 // Ô tìm lead / deal trên thanh đầu trang: theo tên / SĐT trong tiêu đề hoặc #số, mọi công ty người dùng xem được (RLS lọc), mới cập nhật trước
+// 298: lịch lấy hàng – lắp (tra_lap_dat: thẻ Lắp đặt xem được, có giờ, số ngày lắp, người tham gia) — tối đa 62 ngày
+router.get('/lich-lap', async (req, res) => {
+  const Ngay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ');
+  const p = z.object({ tu: Ngay, den: Ngay }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  if ((Date.parse(p.data.den) - Date.parse(p.data.tu)) / 864e5 > 62 || p.data.den < p.data.tu) return res.status(400).json({ loi: 'Khoảng ngày tối đa 62 ngày' });
+  const { data, error } = await req.db.rpc('tra_lap_dat', { p_tu: p.data.tu, p_den: p.data.den });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+// 297: thùng rác — thẻ đã xoá trong các HST mình quản trị (hàm SQL chặn người không phải quản trị HST)
+router.get('/thung-rac', async (req, res) => {
+  const p = z.object({ module: z.string().regex(/^[a-z0-9_]{1,40}$/).optional(), tim: z.string().trim().max(100).optional() }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('ds_the_da_xoa', { p_module_ma: p.data.module ?? null, p_tim: p.data.tim || null });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
 router.get('/tim', async (req, res) => {
   const p = z.object({ module: z.string().regex(/^[a-z0-9_]{1,40}$/), q: z.string().trim().min(1).max(100) }).safeParse(req.query);
   if (!p.success) return res.status(400).json({ loi: 'Nhập từ khoá' });
@@ -205,6 +223,24 @@ router.post('/:id/xoa', async (req, res) => {
   if (error) return traLoi(res, error);
   res.json(data);
 });
+// 297: thẻ đã kết thúc còn việc chưa xong — đóng các việc đã chọn, kèm lý do
+router.post('/:id/dong-viec-con-mo', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ ids: z.array(Uuid).min(1, 'Chưa chọn việc nào').max(200), ly_do: LyDo }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('dong_viec_con_mo', { p_the: req.params.id, p_ids: p.data.ids, p_ly_do: p.data.ly_do });
+  if (error) return traLoi(res, error);
+  res.json({ so: data });
+});
+// 404: nhắc phụ trách thẻ — người xem được thẻ, hoặc Sale của deal gốc nhắc thẻ Sản xuất / Lắp đặt công ty khác (nhac_chuoi kiểm)
+router.post('/:id/nhac-chuoi', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ loi_nhan: z.string().trim().max(300, 'Lời nhắn tối đa 300 ký tự').optional() }).strict().safeParse(req.body || {});
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('nhac_chuoi', { p_the: req.params.id, p_loi_nhan: p.data.loi_nhan || null });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
 router.post('/:id/khoi-phuc', async (req, res) => {
   if (id404(req, res)) return;
   const { error } = await req.db.rpc('khoi_phuc_the', { p_the: req.params.id });
@@ -216,7 +252,9 @@ router.patch('/:id', async (req, res) => {
   if (id404(req, res)) return;
   // khu_vuc_id: sua_ban_ghi kiểm phạm vi của vị trí mới; khu vực có pipeline riêng thì trigger đưa thẻ sang giai đoạn tương ứng (110)
   // 241: han_gio = giờ của hạn chót (HH:MM, null = cả ngày); không có hạn chót thì sua_ban_ghi bỏ giờ
-  const p = z.object({ ...Truong, khu_vuc_id: Uuid.nullable(), han_gio: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Giờ không hợp lệ').nullable() })
+  // 296: ly_do + ben_tre = lý do gia hạn khi hạn chót đổi (vào nhật ký thẻ)
+  const p = z.object({ ...Truong, khu_vuc_id: Uuid.nullable(), han_gio: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Giờ không hợp lệ').nullable(),
+    ly_do: z.string().trim().max(500, 'Lý do tối đa 500 ký tự'), ben_tre: z.enum(['khach', 'noi_bo', 'ben_thu_ba'], { message: 'Bên gây trễ không hợp lệ' }) })
     .partial().strict().safeParse(req.body);
   if (!p.success || !Object.keys(p.data).length) return res.status(400).json({ loi: loiDau(p) });
   const { error } = await req.db.rpc('sua_ban_ghi', { p_id: req.params.id, p_du_lieu: p.data });
@@ -242,6 +280,37 @@ router.put('/:id/ngay-giao', async (req, res) => {
   const { error } = await req.db.rpc('dat_ngay_giao', { p_id: req.params.id, p_ngay: p.data.ngay_giao });
   if (error) return traLoi(res, error);
   res.json({ ok: true });
+});
+// 299: tab Thu mua của deal — danh sách cần mua phân tích từ dòng hàng / báo giá (phụ kiện, đá, kính, thiết bị) + trạng thái yêu cầu;
+//   gửi mua sớm (chưa bàn giao xưởng) các dòng đã chọn, bắt lý do — quyền do hàm SQL quyết
+router.get('/:id/du-kien-mua', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('du_kien_mua', { p_deal: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+router.post('/:id/gui-mua-som', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ dong_ids: z.array(Uuid).min(1, 'Chưa chọn dòng nào').max(200), ly_do: LyDo }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('gui_mua_som', { p_deal: req.params.id, p_dong: p.data.dong_ids, p_ly_do: p.data.ly_do });
+  if (error) return traLoi(res, error);
+  res.status(201).json({ so: data });
+});
+// 298: giờ lấy hàng trên thẻ Lắp đặt (null = bỏ giờ); SĐT khách của lệnh lắp — mỗi lần xem ghi nhật ký (đội lắp không thấy SĐT trong mô tả)
+router.put('/:id/gio-giao', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ gio_giao: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Giờ không hợp lệ').nullable() }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('dat_gio_giao', { p_id: req.params.id, p_gio: p.data.gio_giao });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+router.get('/:id/sdt-khach', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('xem_sdt_lenh_lap', { p_the: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json({ sdt: data });
 });
 // 274: thông tin lệnh (deal, Sale, đơn gốc, lắp đặt, đơn con); đơn phát sinh / đặt xưởng khác từ thẻ Sản xuất
 router.get('/:id/lenh', async (req, res) => {

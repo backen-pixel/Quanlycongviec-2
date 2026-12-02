@@ -21,3 +21,11 @@ test('lịch lắp tuần: thứ Hai đầu tuần, xếp giao / lắp theo ngà
   assert.deepEqual(lichTuan(ds, '2027-03-15', 'An').flatMap((d) => d.viec).map((v) => v.b.so), [3, 2, 3]);
   assert.equal(lichTuan(null, '2027-03-15').flatMap((d) => d.viec).length, 0);
 });
+
+test('298: lắp nhiều ngày hiện ở từng ngày; lọc khớp cả người tham gia', () => {
+  const ds = [{ so: 7, ngay_lap: '2027-03-14', so_ngay_lap: 3, phu_trach: 'Điều phối', nguoi_tham_gia: ['Thợ A'] }];   // bắt đầu Chủ nhật tuần trước
+  const t = lichTuan(ds, '2027-03-15');
+  assert.deepEqual(t.flatMap((d) => d.viec.map((v) => [d.ngay, v.thu, v.tong])), [['2027-03-15', 2, 3], ['2027-03-16', 3, 3]]);
+  assert.equal(lichTuan(ds, '2027-03-15', 'Thợ A').flatMap((d) => d.viec).length, 2, 'người tham gia');
+  assert.equal(lichTuan(ds, '2027-03-15', 'Thợ B').flatMap((d) => d.viec).length, 0);
+});

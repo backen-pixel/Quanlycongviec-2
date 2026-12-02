@@ -1,5 +1,5 @@
 /**
- * Tab Tổng quan của Chi tiết dự án (285): tiến độ = việc xong / tổng việc của các thẻ mình xem được (docs/22 L6 — không theo vị trí cột),
+ * Tab Tổng quan của Chi tiết dự án (285; 403: dải 5 giai đoạn mỗi phần): tiến độ = việc xong / tổng việc của các thẻ mình xem được (docs/22 L6 — không theo vị trí cột),
  * ngày lắp, ngày hoàn thiện (lắp − 2) và dải quy định 7 ngày (280), hồ sơ liên thông = các thẻ của chuỗi (đơn vị, cột, tiếp nhận, ngày giao).
  */
 import clsx from 'clsx';
@@ -9,6 +9,7 @@ import { quyDinh7Ngay } from '../../../lib/keHoachSx';
 import { Nhan, TheSo } from '../../HuyHieu';
 import { O, TieuDeThe } from '../../hoSo/TheHoSo';
 import { khoiCua, TenThe } from './chung';
+import DaiGiaiDoan from './DaiGiaiDoan';
 
 const dm = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '');
 
@@ -27,6 +28,8 @@ export default function TabTongQuan({ d }) {
         <TheSo nhan="Việc quá hạn" so={d.viec.filter((v) => !v.xong && v.han && v.han < hom).length} icon={AlarmClockOff} tong="vang" />
         <TheSo nhan="Phát sinh mở" so={d.phat_sinh.filter((p) => p.kieu === 'viec' && !p.xong).length} icon={Wrench} tong="tim" />
       </div>
+
+      <DaiGiaiDoan d={d} />
 
       <section className="the p-5 sm:p-6">
         <TieuDeThe icon={CalendarClock} phu="Tính lùi từ ngày lắp: giao hàng trước 1 ngày, hoàn thiện trước 2 ngày">Lịch lắp và quy định 7 ngày</TieuDeThe>

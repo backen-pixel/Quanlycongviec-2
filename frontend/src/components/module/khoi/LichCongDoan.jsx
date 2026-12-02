@@ -21,9 +21,9 @@ export default function LichCongDoan({ the: d, module }) {
       <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-slate-500">
         <CalendarClock className="size-3.5" aria-hidden />Lịch công đoạn
         {con != null && !d.ket_thuc_luc && <span className={clsx('ml-auto normal-case tracking-normal', con < 0 ? 'text-rose-600' : con <= 3 ? 'text-amber-700' : 'text-slate-500')}>
-          {con < 0 ? `qua ngày lắp ${-con} ngày` : con === 0 ? 'lắp hôm nay' : `còn ${con} ngày tới lắp`}</span>}</p>
-      {!d.ngay_lap ? <p className="mt-1 text-[13px] text-slate-500">Chưa có ngày lắp — hạn từng cột chưa tính.</p>
-        : !ds.length ? <p className="mt-1 text-[13px] text-slate-500">Chưa cột nào cài số ngày trước lắp (Cài đặt → Hạn xử lý).</p> : (
+          {con < 0 ? `quá ${-con} ngày` : con === 0 ? 'lắp hôm nay' : `còn ${con} ngày`}</span>}</p>
+      {!d.ngay_lap ? <p className="mt-1 text-[13px] text-slate-500">Chưa có ngày lắp</p>
+        : !ds.length ? <p className="mt-1 text-[13px] text-slate-500" title="Cài ở Cài đặt → Hạn xử lý">Cột chưa cài số ngày trước lắp</p> : (
         <ol className="mt-1.5 space-y-1 text-[13px]" aria-label="Hạn từng cột theo ngày lắp">
           {ds.map((r) => (
             <li key={r.id} className={clsx('flex items-center gap-2', r.dang && 'font-semibold text-navy-900', r.xong && 'text-slate-400')}>
@@ -34,7 +34,7 @@ export default function LichCongDoan({ the: d, module }) {
               <span className={clsx('so w-12 text-right', r.tre && 'font-semibold text-rose-600')}>{ngayVN(r.ngay).slice(0, 5)}</span>
             </li>))}
           <li className="flex items-center gap-2 border-t border-slate-100 pt-1 font-semibold text-indigo-900">
-            <CalendarClock className="size-4 shrink-0" aria-hidden /><span className="flex-1">Lắp đặt tại nhà khách</span>
+            <CalendarClock className="size-4 shrink-0" aria-hidden /><span className="flex-1">Lắp đặt</span>
             <span className="so w-12 text-right">{ngayVN(d.ngay_lap).slice(0, 5)}</span></li>
         </ol>)}
       {/* 280: quy định 7 ngày tính lùi từ ngày lắp — để đối chiếu với hạn từng cột ở trên (cột chưa cài số ngày thì đây là mốc tham chiếu) */}

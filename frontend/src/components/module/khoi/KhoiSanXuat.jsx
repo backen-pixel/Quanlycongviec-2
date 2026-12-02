@@ -6,11 +6,12 @@
  *   · deal CRM: ngày lắp (lời hứa với khách — thẻ Sản xuất nhận theo, hạn xưởng tính lại, xưởng được báo).
  *   · thẻ Sản xuất: tiếp nhận lệnh, ngày lắp (theo deal), hạng mục KHÔNG giá.
  *   · thẻ Lắp đặt (262): tiếp nhận, ngày giao (sửa ở đây — xưởng + deal được báo), ngày lắp, cổng giao hàng, hạng mục.
- * HopBanGiaoLD (262): thẻ Sản xuất vào cột có cờ "Bàn giao Lắp đặt" → chọn đơn vị lắp đặt + ngày giao.
- * HopGhiDeCong (262): cổng giao hàng chặn (chưa thu đủ đợt tới hạn) → người có quyền chốt ghi đè, lý do ≥ 10 ký tự vào nhật ký.
+ * HopBanGiaoLD (262, 298): thẻ Sản xuất vào cột có cờ "Bàn giao Lắp đặt" → chọn đơn vị lắp đặt + ngày giao, giờ lấy hàng, ghi chú VC.
+ * HopGhiDeCong (262): cổng giao hàng chặn (chưa thu đủ đợt tới hạn) → người có quyền "Ghi đè cổng giao hàng" ghi đè, lý do ≥ 10 ký tự vào nhật ký.
+ * XemSdt (298, docs/13 TT6 luật 6): thẻ Lắp đặt không ghi SĐT khách — bấm xem, mỗi lần ghi nhật ký.
  */
 import { useEffect, useState } from 'react';
-import { CalendarClock, CheckCircle2, Factory, Inbox, Loader2, PackagePlus, ScanSearch, ShieldAlert, ShieldCheck, Trash2, Truck } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Factory, Inbox, Loader2, PackagePlus, Phone, ScanSearch, ShieldAlert, ShieldCheck, Trash2, Truck } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { gioNgayVN, ngayVN } from '../../../lib/dinhDang';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
@@ -73,6 +74,8 @@ export function HopBanGiaoLD({ the, buoc, dong, xong }) {
   const [d, setD] = useState(null);
   const [ct, setCt] = useState('');
   const [ngay, setNgay] = useState('');
+  const [gio, setGio] = useState('');
+  const [ghi, setGhi] = useState('');
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   useEffect(() => {
@@ -80,12 +83,12 @@ export function HopBanGiaoLD({ the, buoc, dong, xong }) {
   }, [the.id]);
   async function gui() {
     setDang(true); setLoi('');
-    try { await api.post(`/hanh-trinh/${the.id}/lap-dat`, { cong_ty_id: ct, ngay_giao: ngay, ...(buoc && { buoc_id: buoc.id }) }); xong(); }
+    try { await api.post(`/hanh-trinh/${the.id}/lap-dat`, { cong_ty_id: ct, ngay_giao: ngay, ...(gio && { gio_giao: gio }), ...(ghi.trim() && { ghi_chu: ghi.trim() }), ...(buoc && { buoc_id: buoc.id }) }); xong(); }
     catch (e) { setLoi(loiCua(e)); setDang(false); }
   }
   return (
     <HopThoai tieuDe="Bàn giao Lắp đặt" dong={dong}
-      moTa={<>Thẻ <b>{the.tieu_de}</b>{buoc ? <> vào cột <b>{buoc.ten}</b></> : null} — đơn vị lắp đặt nhận lệnh kèm hạng mục, tên + SĐT + địa chỉ khách.</>}
+      moTa={<>Thẻ <b>{the.tieu_de}</b>{buoc ? <> vào cột <b>{buoc.ten}</b></> : null} — đơn vị lắp đặt nhận lệnh kèm hạng mục, tên viết tắt + địa chỉ khách (SĐT bấm xem, có ghi nhật ký).</>}
       chan={<><button onClick={dong} className="nut nut-phu">Huỷ</button>
         <button onClick={gui} disabled={!d || !ct || !ngay || dang} data-huong-dan="ban-giao-lap-dat" className="nut nut-chinh">
           {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Truck className="size-4" aria-hidden />}Bàn giao</button></>}>
@@ -98,6 +101,10 @@ export function HopBanGiaoLD({ the, buoc, dong, xong }) {
           <label className="block"><span className="nhan-truong">Ngày giao hàng <span className="text-rose-600">*</span></span>
             <ONgay value={ngay} onChange={(e) => setNgay(e.target.value || '')} className="o-nhap" aria-label="Ngày giao hàng" />
             <span className="mt-1 block text-xs text-slate-500">Ngày lắp theo deal: {d.ngay_lap ? <b className="so">{ngayVN(d.ngay_lap)}</b> : 'chưa hẹn'}.</span></label>
+          <label className="block"><span className="nhan-truong">Giờ lấy hàng</span>
+            <input type="time" value={gio} onChange={(e) => setGio(e.target.value)} className="o-nhap so" aria-label="Giờ lấy hàng" /></label>
+          <label className="block"><span className="nhan-truong">Ghi chú vận chuyển</span>
+            <input value={ghi} onChange={(e) => setGhi(e.target.value)} maxLength={1000} placeholder="Vd: thang máy nhỏ, gọi trước 30 phút" className="o-nhap" /></label>
           <BaoLoi>{loi}</BaoLoi>
         </div>)}
     </HopThoai>
@@ -139,8 +146,8 @@ function CongGiaoHang({ id, lan }) {
 }
 
 // 264: vật tư cần mua cho thẻ Sản xuất — gửi yêu cầu (quyền sửa thẻ), xem trạng thái (chờ mua → đã đặt → đã về), huỷ khi còn chờ mua
-const TT_YC = { cho_mua: ['Chờ mua', 'vang'], da_dat: ['Đã đặt', 'lam'], da_ve: ['Đã về', 'xanh'], huy: ['Huỷ', 'xam'] };
-export const LOAI_MUA = { phu_kien: 'Phụ kiện', da: 'Đá' };   // 268: yêu cầu tự tạo từ báo giá
+export const TT_YC = { cho_mua: ['Chờ mua', 'vang'], da_dat: ['Đã đặt', 'lam'], da_ve: ['Đã về', 'xanh'], huy: ['Huỷ', 'xam'] };
+export const LOAI_MUA = { phu_kien: 'Phụ kiện', da: 'Đá', kinh: 'Kính', thiet_bi: 'Thiết bị' };   // 268, 299: yêu cầu tự tạo từ báo giá
 function VatTu({ the: d, duocSua }) {
   const [ds, setDs] = useState(null);
   const [hang, setHang] = useState(null);
@@ -239,6 +246,22 @@ function HangMuc({ id }) {
   );
 }
 
+/** 298: SĐT khách của lệnh lắp — không ghi trong mô tả; bấm xem, mỗi lần ghi nhật ký (docs/13 TT6 luật 6) */
+function XemSdt({ id }) {
+  const [sdt, setSdt] = useState(null);
+  const [loi, setLoi] = useState('');
+  const [dang, setDang] = useState(false);
+  useEffect(() => { setSdt(null); setLoi(''); }, [id]);
+  const xem = async () => { setDang(true); setLoi(''); try { setSdt((await api.get(`/ban-ghi/${id}/sdt-khach`)).data.sdt || ''); } catch (e) { setLoi(loiCua(e)); } finally { setDang(false); } };
+  return (
+    <p className="flex flex-wrap items-center gap-1.5 text-[13px] text-slate-700"><Phone className="size-4 text-slate-400" aria-hidden />SĐT khách:
+      {sdt ? <a href={`tel:${sdt}`} className="so font-semibold text-accent-700 hover:underline">{sdt}</a>
+        : sdt === '' ? <span className="text-slate-400">chưa có</span>
+        : <button type="button" onClick={xem} disabled={dang} className="text-xs font-semibold text-accent-700 hover:underline" title="Mỗi lần xem được ghi nhật ký">Xem SĐT</button>}
+      {loi && <span className="text-xs text-rose-600">{loi}</span>}</p>
+  );
+}
+
 /** banGiao / keHoach (275): có quyền "Bàn giao Sản xuất / Lắp đặt" (đổi ngày lắp ở deal) / "Xếp kế hoạch sản xuất" (ngày xong ở thẻ SX). */
 export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach, xong }) {
   const [loi, setLoi] = useState('');
@@ -268,7 +291,7 @@ export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach,
       <h3 className={tieuDe}>{ld ? <Truck className="size-3.5" aria-hidden /> : <Factory className="size-3.5" aria-hidden />}{ld ? 'Lệnh lắp đặt' : 'Lệnh sản xuất'}</h3>
       {nguon && !d.tiep_nhan_luc && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2.5 text-[13px] text-amber-800">
-          <Inbox className="size-4 shrink-0" aria-hidden /><span className="min-w-0 flex-1">Chưa tiếp nhận lệnh từ <b>#{nguon.so} {nguon.tieu_de}</b> ({nguon.cong_ty}).</span>
+          <Inbox className="size-4 shrink-0" aria-hidden /><span className="min-w-0 flex-1" title={`Lệnh từ #${nguon.so} ${nguon.tieu_de} (${nguon.cong_ty})`}>Chưa tiếp nhận <b>#{nguon.so}</b></span>
           {duocSua && <button onClick={() => lam(() => api.post(`/ban-ghi/${d.id}/tiep-nhan`))} disabled={dang} data-huong-dan="tiep-nhan-san-xuat" className="nut nut-chinh !h-9 text-[13px]">
             {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <CheckCircle2 className="size-4" aria-hidden />}Tiếp nhận</button>}
         </div>)}
@@ -283,11 +306,17 @@ export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach,
             <span className="mt-1 block text-xs text-slate-500">Đổi ngày thì xưởng và người phụ trách deal được báo.</span></label>
         : <p className="flex items-center gap-1.5 text-[13px] text-slate-700"><Truck className="size-4 text-slate-400" aria-hidden />
             Ngày giao: {d.ngay_giao ? <b className="so">{ngayVN(d.ngay_giao)}</b> : <span className="text-slate-400">chưa đặt</span>}</p>)}
+      {ld && (duocSua   // 298: giờ lấy hàng sửa được trên thẻ (trước chỉ đặt lúc Sale lập kế hoạch)
+        ? <label className="block"><span className="nhan-truong">Giờ lấy hàng</span>
+            <input type="time" defaultValue={d.gio_giao?.slice(0, 5) || ''} key={d.gio_giao || ''} disabled={dang} className="o-nhap so" aria-label="Giờ lấy hàng"
+              onBlur={(e) => (e.target.value || null) !== (d.gio_giao?.slice(0, 5) || null) && lam(() => api.put(`/ban-ghi/${d.id}/gio-giao`, { gio_giao: e.target.value || null }))} /></label>
+        : d.gio_giao && <p className="so text-[13px] text-slate-700">Giờ lấy hàng: {d.gio_giao.slice(0, 5)}</p>)}
+      {ld && <XemSdt id={d.id} />}
       <p className="flex items-center gap-1.5 text-[13px] text-slate-700"><CalendarClock className="size-4 text-slate-400" aria-hidden />
         Ngày lắp: {d.ngay_lap ? <b className="so">{ngayVN(d.ngay_lap)}</b> : <span className="text-slate-400">chưa hẹn</span>}
         {d.gio_lap && <span className="so">{d.gio_lap.slice(0, 5)}</span>}{d.so_ngay_lap > 1 && <span>· {d.so_ngay_lap} ngày</span>}
         <span className="text-xs text-slate-500">(theo deal)</span></p>
-      {ld && <CongGiaoHang id={d.id} lan={d.cap_nhat_luc} />}
+      {ld && module.buoc?.some((b) => b.cong_giao_hang) && <CongGiaoHang id={d.id} lan={d.cap_nhat_luc} />}
       {!ld && <VatTu the={d} duocSua={duocSua} />}
       <div>
         <p className="mb-1 text-[12px] font-semibold text-slate-500">Hạng mục</p>

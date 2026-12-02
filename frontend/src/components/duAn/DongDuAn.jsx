@@ -39,7 +39,8 @@ function Han({ p }) {
   );
 }
 
-export default function DongDuAn({ p }) {
+/** tiep (docs/26 M3, chỉ ở "Dự án của tôi"): { chu, mau } việc tiếp theo của Sale; false = không có việc; undefined = không hiện */
+export default function DongDuAn({ p, tiep }) {
   const [mo, setMo] = useState(false);
   const khac = [...new Map(p.the.filter((x) => !CHANG.some(([m]) => m === x.module_ma)).map((x) => [x.module_ma, [x.module_ma, x.module, Route]])).values()];
   const cot = [...CHANG, ...khac].map(([ma, ten, Icon]) => [ma, ten, Icon, ma === 'crm' ? [p] : p.the.filter((x) => x.module_ma === ma)]);
@@ -54,7 +55,10 @@ export default function DongDuAn({ p }) {
         <DangO p={p} />
         <ChamHanhTrinh p={p} />
         <TienDo p={p} />
-        <span className="flex flex-wrap items-center gap-1"><NhanDuBao p={p} />{p.phat_sinh_mo > 0 && <Nhan mau="vang">{p.phat_sinh_mo} phát sinh</Nhan>}</span>
+        <span className="flex flex-wrap items-center gap-1"><NhanDuBao p={p} />{p.phat_sinh_mo > 0 && <Nhan mau="vang">{p.phat_sinh_mo} phát sinh</Nhan>}
+          {tiep !== undefined && <span className="block w-full text-xs"><span className="text-slate-500">Tiếp: </span>
+            {tiep ? <span className={clsx('font-semibold', tiep.mau === 'do' ? 'text-rose-700' : tiep.mau === 'vang' ? 'text-amber-700' : 'text-slate-700')}>{tiep.chu}</span>
+              : <span className="text-slate-400">—</span>}</span>}</span>
         <Han p={p} />
         <span className="flex min-w-0 items-center gap-2">
           <ChuCai chu={chuCaiDau(p.phu_trach || '?')} co="ti" />

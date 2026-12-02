@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CHANG_DU_AN, LOC_TRONG, NHOM_HAN, chang7Cua, changCua, dangChay, demChang, demDuBao, duongMo, gomNhom, khopDanhSach, khopNen, nhanCanXuLy,
-  nhanDuBao, nhomHan, phanTram, soNgayCho, dangO } from './duAn.js';
+  nhanDuBao, nhomHan, phanTram, soNgayCho, dangO, viecTiepTheo } from './duAn.js';
 
 // 287: bảy chặng. Mốc giờ ghi theo giờ máy (không có Z) để test không phụ thuộc múi giờ.
 const ds7 = [
@@ -107,4 +107,13 @@ test('dự án đang ở đâu: phần của ERP + giai đoạn (cột đang đ�
   assert.deepEqual(o('cho_thu_tien'), ['ke_toan', 'Kế toán', 'Chờ thu tiền', 'Chờ thu tiền', 5], 'Kế toán không có thẻ: ghi tên chặng');
   assert.deepEqual(o('san_xuat', { the: [] }), ['san_xuat', 'Sản xuất', 'Đang sản xuất', 'Đang sản xuất', 2], 'thẻ xưởng không xem được: ghi tên chặng');
   assert.equal(dangO({ chang: 'ldvc', dang_chay: true, the }).phan, 'ldvc', 'CSDL cũ chưa có chang7 vẫn suy được');
+});
+test('việc tiếp theo của Sale: dòng cần xử lý thắng; không có thì suy từ chặng', () => {
+  assert.deepEqual(viecTiepTheo({ chang7: 'san_xuat' }, { loai: 'tre', so_ngay: 3 }), { chu: 'Trễ 3 ngày', mau: 'do' });
+  assert.deepEqual(viecTiepTheo({ chang7: 'cho_ban_giao' }), { chu: 'Bàn giao xưởng', mau: 'vang' });
+  assert.deepEqual(viecTiepTheo({ chang7: 'cho_giao' }), { chu: 'Chọn đơn vị lắp', mau: 'vang' });
+  assert.deepEqual(viecTiepTheo({ chang7: 'cho_giao', doi_lap: 'Đội 1' }), { chu: 'Xác nhận ngày lắp với khách', mau: 'xam' });
+  assert.equal(viecTiepTheo({ chang7: 'san_xuat', doi_lap: 'Đội 1' }), null);
+  assert.equal(viecTiepTheo({ chang7: 'xong' }), null);
+  assert.equal(viecTiepTheo({ chang7: 'giao_lap' }), null);
 });

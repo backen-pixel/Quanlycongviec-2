@@ -77,21 +77,24 @@ router.get('/pipeline', async (req, res) => {
   const m = Uuid.safeParse(req.query.module_id);
   if (!m.success) return res.status(400).json({ loi: 'Thiếu module' });
   const { data, error } = await req.db.from('module_pipeline')
-    .select('id, ten, cong_ty_id, khu_vuc_id, cong_ty:cong_ty(ten), khu_vuc:khu_vuc(ten)').eq('module_id', m.data).eq('dang_hoat_dong', true);
+    .select('id, ten, cong_ty_id, khu_vuc_id, phan_loai, cong_ty:cong_ty(ten), khu_vuc:khu_vuc(ten)').eq('module_id', m.data).eq('dang_hoat_dong', true);
   if (error) return traLoi(res, error);
   const ds = data.map(({ cong_ty: c, khu_vuc: k, ...p }) => ({ ...p, cong_ty_ten: c?.ten || null, khu_vuc_ten: k?.ten || null }));
   // mặc định trước, rồi theo công ty, chung công ty trước khu vực
   ds.sort((a, b) => (!!a.cong_ty_id - !!b.cong_ty_id) || (a.cong_ty_ten || '').localeCompare(b.cong_ty_ten || '', 'vi')
-    || (!!a.khu_vuc_id - !!b.khu_vuc_id) || (a.khu_vuc_ten || '').localeCompare(b.khu_vuc_ten || '', 'vi'));
+    || (!!a.khu_vuc_id - !!b.khu_vuc_id) || (a.khu_vuc_ten || '').localeCompare(b.khu_vuc_ten || '', 'vi')
+    || (!!a.phan_loai - !!b.phan_loai) || (a.phan_loai || '').localeCompare(b.phan_loai || '', 'vi'));
   res.json(ds);
 });
 
 router.post('/pipeline', async (req, res) => {
-  const p = z.object({ module_id: Uuid, cong_ty_id: Uuid, khu_vuc_id: Uuid.nullable().optional(), ten: z.string().trim().max(120).optional() })
+  const p = z.object({ module_id: Uuid, cong_ty_id: Uuid, khu_vuc_id: Uuid.nullable().optional(), ten: z.string().trim().max(120).optional(),
+    phan_loai: z.string().trim().min(1).max(100).nullable().optional() })   // 292: pipeline theo phân loại; trống = mọi loại
     .strict().safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   const d = p.data;
-  const { data, error } = await req.db.rpc('tao_pipeline', { p_module: d.module_id, p_cong_ty: d.cong_ty_id, p_khu_vuc: d.khu_vuc_id ?? null, p_ten: d.ten || null });
+  const { data, error } = await req.db.rpc('tao_pipeline', { p_module: d.module_id, p_cong_ty: d.cong_ty_id, p_khu_vuc: d.khu_vuc_id ?? null, p_ten: d.ten || null,
+    p_phan_loai: d.phan_loai ?? null });
   if (error) return traLoi(res, error);
   res.status(201).json({ id: data });
 });
@@ -160,6 +163,25 @@ router.get('/giai-doan-crm', async (req, res) => {
   const { data, error } = await req.db.rpc('giai_doan_crm_dong_bo', { p_module: m.data });
   if (error) return traLoi(res, error);
   res.json(data);
+});
+
+// 403: 5 giai đoạn tóm tắt của module — tên (mặc định theo loại module) + từng cột của một pipeline: gd hiệu lực (cờ, không thì tự đoán), co = cờ đã đặt
+router.get('/giai-doan-tt', async (req, res) => {
+  const p = z.object({ module_id: Uuid, pipeline_id: Uuid }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu module / pipeline' });
+  const [ten, gd] = await Promise.all([req.db.rpc('ten_gd_tt', { p_module: p.data.module_id }), req.db.rpc('gd_tt_pipeline', { p_pipeline: p.data.pipeline_id })]);
+  if (ten.error || gd.error) return traLoi(res, ten.error || gd.error);
+  res.json({ ten: ten.data, gd: gd.data });
+});
+// chỉ quản trị HST (luu_giai_doan_tt kiểm); gd null = bỏ cờ, về tự đoán
+const GiaiDoanTt = z.object({ module_id: Uuid, ten: z.array(z.string().trim().min(1, 'Nhập tên giai đoạn').max(60)).length(5).optional(),
+  ds: z.array(z.object({ buoc_id: Uuid, gd: z.number().int().min(1).max(5).nullable() }).strict()).max(200).optional() }).strict();
+router.put('/giai-doan-tt', async (req, res) => {
+  const p = GiaiDoanTt.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('luu_giai_doan_tt', { p_module: p.data.module_id, p_ten: p.data.ten ?? null, p_ds: p.data.ds ?? null });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
 });
 
 router.put('/han', async (req, res) => {
@@ -238,6 +260,23 @@ router.put('/nguoi-mac-dinh', async (req, res) => {
   res.json({ ok: true });
 });
 
+// ── Thành viên dự án của xưởng (293): CRM bàn giao Sản xuất thì đội này vào thẻ SX (dự án) ──
+router.get('/sx-thanh-vien', async (req, res) => {
+  const ct = Uuid.safeParse(req.query.cong_ty_id);
+  if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
+  const { data, error } = await req.db.from('sx_thanh_vien').select('nhan_vien_id').eq('cong_ty_id', ct.data).order('thu_tu');
+  if (error) return traLoi(res, error);
+  res.json(data.map((r) => r.nhan_vien_id));
+});
+const DsSxThanhVien = z.object({ cong_ty_id: Uuid, ds: z.array(Uuid).max(30, 'Tối đa 30 người') }).strict();
+router.put('/sx-thanh-vien', async (req, res) => {
+  const p = DsSxThanhVien.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('luu_sx_thanh_vien', { p_cong_ty: p.data.cong_ty_id, p_ds: p.data.ds });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
 // ── Mẫu việc theo giai đoạn (140): gắn ma_chuan, dùng chung mọi pipeline; thẻ vào giai đoạn tự sinh việc ──
 router.get('/viec-mau', async (req, res) => {
   const m = Uuid.safeParse(req.query.module_id);
@@ -282,7 +321,7 @@ router.post('/viec-mau', (req, res) => luuViecMau(req, res, null));
 router.get('/viec-bo', async (req, res) => {
   const m = Uuid.safeParse(req.query.module_id);
   if (!m.success) return res.status(400).json({ loi: 'Thiếu module' });
-  const { data, error } = await req.db.from('module_viec_bo').select('id, loai, ten, mac_dinh, thu_tu, cong_ty_id, khu_vuc_id, tuan_tu').eq('module_id', m.data).order('thu_tu');
+  const { data, error } = await req.db.from('module_viec_bo').select('id, loai, ten, mac_dinh, thu_tu, cong_ty_id, khu_vuc_id, tuan_tu, phan_loai').eq('module_id', m.data).order('thu_tu');
   if (error) return traLoi(res, error);
   res.json(data);
 });
@@ -293,6 +332,7 @@ const ViecBo = z.object({
   mac_dinh: z.boolean().optional(),
   cong_ty_id: Uuid.nullable().optional(),   // 237: chỗ áp dụng (chỉ khi thêm); trống = dùng chung mọi công ty
   khu_vuc_id: Uuid.nullable().optional(),
+  phan_loai: z.string().trim().min(1).max(100).nullable().optional(),   // 291: giá trị trường "Phân loại" (chỉ khi thêm); trống = mọi loại
   tuan_tu: z.boolean().optional(),          // 240: hạn tuần tự — xong việc trước mới tính hạn việc sau
 }).strict();
 const luuViecBo = async (req, res, id) => {

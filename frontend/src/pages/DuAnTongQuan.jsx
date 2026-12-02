@@ -6,13 +6,13 @@
  * thẻ ở công ty khác mình không xem được chỉ hiện tóm tắt. Không có tiền. Bộ lọc chung thu trong HopLoc (docs/05), nhớ lần trước trên máy.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { Activity, AlarmClockOff, AlertTriangle, CalendarClock, CalendarOff, CircleCheck, Columns3, List, RefreshCw, Search, Wrench } from 'lucide-react';
+import { Activity, AlarmClockOff, AlertTriangle, CalendarClock, CalendarOff, CircleCheck, Columns3, List, RefreshCw, Search, UserRound, Wrench } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { homNay, ngayVN } from '../lib/dinhDang';
-import { CHANG7, DU_BAO, LOC_TRONG, demChang, demDuBao, khopDanhSach, khopNen } from '../lib/duAn';
+import { CHANG7, DU_BAO, LOC_TRONG, demChang, demDuBao, khopDanhSach, khopNen, viecTiepTheo } from '../lib/duAn';
 import { useModules } from '../lib/module';
 import { MODULE_DU_AN } from '../lib/phanHe';
 import { BaoLoi, DauTrang, Nhan, TheSo } from '../components/HuyHieu';
@@ -32,11 +32,12 @@ import LichTong from '../components/duAn/tongQuan/LichTong';
 import { lamMoiTongQuanErp } from '../components/duAn/tongQuan/useTongQuanErp';
 
 export default function DuAnTongQuan() {
-  const { congTy, coQuyen } = useAuth();
+  const { congTy, coQuyen, toi } = useAuth();
+  const tenToi = toi?.nhan_vien?.ho_ten || '';   // 402: lọc nhanh "Của tôi" = phụ trách deal là mình (Sale / PM điều khiển dự án của mình)
   const dsModule = useModules(congTy?.id);
   if (!dsModule) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
   if (!dsModule.some((m) => MODULE_DU_AN.includes(m.ma) && coQuyen(`${m.ma}.xem`))) return <Navigate to="/dashboard" replace />;
-  return <Trang key={congTy.id} congTy={congTy} />;
+  return <Trang key={congTy.id} congTy={congTy} tenToi={tenToi} />;
 }
 
 const KIEU = [['ds', 'Danh sách', List], ['kanban', 'Kanban', Columns3], ['han', 'Hạn', CalendarClock]];
@@ -48,15 +49,17 @@ const docNho = () => { try { return JSON.parse(localStorage.getItem(KHO)) || {};
 const ghiNho = (x) => { try { localStorage.setItem(KHO, JSON.stringify(x)); } catch { /* không nhớ được cũng không sao */ } };
 const rieng = (ds, k) => [...new Set(ds.map((p) => p[k]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
 
-function Trang({ congTy }) {
+function Trang({ congTy, tenToi }) {
   const nho = useMemo(docNho, []);
+  const [tham] = useSearchParams();
   const [ds, setDs] = useState(null);
   const [can, setCan] = useState(null);     // hàng đợi "Cần xử lý hôm nay"
   const [loi, setLoi] = useState('');
   const [loiCan, setLoiCan] = useState('');
   const [tim, setTim] = useState('');
   const [kieu, setKieu] = useState(() => (KIEU.some(([k]) => k === nho.kieu) ? nho.kieu : window.innerWidth < 768 ? 'han' : 'ds'));
-  const [loc, setLoc] = useState(() => ({ ...LOC_TRONG, ...nho.loc }));
+  // docs/26 M3: /du-an?cua_toi=1 mở thẳng "Dự án của tôi" (lọc phụ trách deal = mình)
+  const [loc, setLoc] = useState(() => ({ ...LOC_TRONG, ...nho.loc, ...(tham.get('cua_toi') === '1' && tenToi && { phu_trach: tenToi }) }));
   const [lan, setLan] = useState(0);   // tăng khi bấm Làm mới → các khối ERP tải lại
   const [ngayLich, setNgayLich] = useState(null);   // { ngay, ids } — ngày đang chọn trên Lịch tổng: chỉ xem dự án có việc ngày đó
   const datLoc = (x) => setLoc((l) => ({ ...l, ...x }));
@@ -78,6 +81,9 @@ function Trang({ congTy }) {
   const idNen = new Set(nen.map((p) => p.id));
   const dem = demDuBao(nen);
   const hien = nen.filter((p) => khopDanhSach(p, loc, nay, kieu === 'kanban'));
+  const cuaToi = !!tenToi && loc.phu_trach === tenToi;
+  // M3: việc tiếp theo của Sale = dòng "Cần xử lý" gấp nhất của dự án (hàng đợi đã xếp gấp trước), không có thì suy từ chặng
+  const canDau = useMemo(() => { const m = new Map(); for (const r of can || []) if (!m.has(r.deal_id)) m.set(r.deal_id, r); return m; }, [can]);
   const chip = [
     loc.chang && { khoa: 'chang', nhan: `Chặng: ${loc.chang === 'xong' ? 'Xong tháng này' : CHANG7.find(([m]) => m === loc.chang)?.[1]}`, bo: () => datLoc({ chang: '' }) },
     loc.du_bao && { khoa: 'du_bao', nhan: `Dự báo: ${DU_BAO[loc.du_bao]?.[0]}`, bo: () => datLoc({ du_bao: '' }) },
@@ -95,7 +101,7 @@ function Trang({ congTy }) {
 
   return (
     <div className="p-4 md:p-8">
-      <DauTrang duong={['Dự án', 'Tổng quan']} tieuDe="Tổng quan dự án" phu={<Nhan mau="lam">{congTy.ten}</Nhan>}>
+      <DauTrang duong={['Dự án', cuaToi ? 'Của tôi' : 'Tổng quan']} tieuDe={cuaToi ? 'Dự án của tôi' : 'Tổng quan dự án'} phu={<Nhan mau="lam">{congTy.ten}</Nhan>}>
         <button onClick={() => { tai(); lamMoiTongQuanErp(); setLan((x) => x + 1); }} className="nut nut-phu" aria-label="Làm mới"><RefreshCw className="size-4" aria-hidden /><span className="max-sm:sr-only">Làm mới</span></button>
         <Link to="/du-an/phat-sinh" className="nut nut-phu"><Wrench className="size-4" aria-hidden />Phát sinh</Link>
       </DauTrang>
@@ -145,6 +151,9 @@ function Trang({ congTy }) {
             <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" className="size-4 accent-accent-600" checked={loc.xong} onChange={(e) => datLoc({ xong: e.target.checked })} />Gồm dự án đã xong</label>
           </div>
         </HopLoc>
+        {tenToi && <button type="button" onClick={() => datLoc({ phu_trach: loc.phu_trach === tenToi ? '' : tenToi })} aria-pressed={loc.phu_trach === tenToi}
+          className={clsx('nut !h-10 text-[13px]', loc.phu_trach === tenToi ? 'nut-chinh' : 'nut-phu')} title="Dự án mình phụ trách deal">
+          <UserRound className="size-4" aria-hidden />Của tôi</button>}
         <div className="ml-auto flex items-center gap-3">
           <span className="so text-[13px] text-slate-500">{hien.length} dự án</span>
           <div className="flex gap-0.5 rounded-lg bg-slate-100 p-0.5" role="group" aria-label="Kiểu xem">
@@ -164,7 +173,7 @@ function Trang({ congTy }) {
         : !hien.length ? <p className="the p-10 text-center text-[13px] text-slate-500">Không có dự án nào khớp bộ lọc.</p>
           : kieu === 'kanban' ? <KanbanChang ds={hien} />
             : kieu === 'han' ? <XemHan ds={hien} />
-              : <div className="space-y-2"><DauBangDuAn />{hien.map((p) => <DongDuAn key={p.id} p={p} />)}</div>}
+              : <div className="space-y-2"><DauBangDuAn />{hien.map((p) => <DongDuAn key={p.id} p={p} tiep={cuaToi ? viecTiepTheo(p, canDau.get(p.id)) || false : undefined} />)}</div>}
     </div>
   );
 }

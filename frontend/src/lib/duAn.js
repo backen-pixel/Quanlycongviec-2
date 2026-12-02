@@ -108,5 +108,20 @@ export function nhanCanXuLy(r) {
     default: return ['Cần xem', 'xam'];
   }
 }
+/**
+ * Việc tiếp theo của Sale cho một dự án (màn "Dự án của tôi", docs/26 M3): dòng "Cần xử lý" gấp nhất của dự án (r) nếu có,
+ * không thì suy từ chặng. → { chu, mau } | null (không có việc gì Sale phải làm lúc này).
+ */
+export function viecTiepTheo(p, r) {
+  if (r) { const [chu, mau] = nhanCanXuLy(r); return { chu, mau }; }
+  switch (chang7Cua(p)) {
+    case 'cho_ban_giao': return { chu: 'Bàn giao xưởng', mau: 'vang' };
+    case 'cho_xuong_nhan': return { chu: 'Nhắc xưởng tiếp nhận', mau: 'xam' };
+    case 'san_xuat': return p.doi_lap ? null : { chu: 'Lập kế hoạch giao, lắp', mau: 'xam' };
+    case 'cho_giao': return p.doi_lap ? { chu: 'Xác nhận ngày lắp với khách', mau: 'xam' } : { chu: 'Chọn đơn vị lắp', mau: 'vang' };
+    case 'cho_thu_tien': return { chu: 'Báo kế toán thu đợt còn lại', mau: 'vang' };
+    default: return null;
+  }
+}
 /** Nơi mở của một dòng: thẻ gây ra nó nếu mình mở được và nó không phải deal; còn lại mở trang dự án. */
 export const duongMo = (r) => (r.mo_duoc && r.the_id !== r.deal_id ? `/modules/${r.phan}?record=${r.the_id}` : `/du-an/${r.deal_id}`);

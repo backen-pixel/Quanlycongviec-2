@@ -144,6 +144,11 @@ export function HopPhanCong({ the, module, nguoiDs, v, vuaTao, dong, daLuu, taiL
             <select value={f.ps_khoi} onChange={(e) => doi({ ps_khoi: e.target.value })} required className="o-nhap">
               <option value="">— Chọn khối —</option>
               {KHOI.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+          {/* 404: việc phân công nằm trên deal — người làm chỉ chọn được trong công ty của deal; xưởng / đội lắp công ty khác không thấy */}
+          {module.ma === 'crm' && ['san_xuat', 'lap_dat'].includes(f.ps_khoi) && (
+            <p role="note" className="rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-800">
+              Việc này nằm trên deal: người làm chọn trong công ty của deal. Nếu {f.ps_khoi === 'san_xuat' ? 'xưởng' : 'đội lắp'} ở công ty khác, họ sẽ không thấy việc này —
+              {f.ps_khoi === 'san_xuat' ? ' dùng "Đơn phát sinh" của deal để xưởng nhận lệnh,' : ''} hoặc bấm Nhắc ở trang Dự án (tab Tổng quan → Hành trình theo giai đoạn).</p>)}
           <label className="block"><span className="nhan-truong">Loại phát sinh</span>
             <select value={f.ps_loai_id} onChange={(e) => chonLoai(e.target.value)} className="o-nhap">
               <option value="">{dsLoai.length ? '— Không chọn —' : 'Chưa có loại — thêm ở Cài đặt → Phát sinh'}</option>

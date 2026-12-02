@@ -366,11 +366,14 @@ export default function ModulePage() {
   // tab Khách lấy cả thẻ đã kết thúc; tạo nhanh chỉ ở Lead (thẻ mới luôn bắt đầu từ Lead)
   // 110: công ty có ≥ 2 pipeline (khu vực có giai đoạn riêng) → Kanban bắt chọn một khu vực (?khu_vuc=<id>|chung), không gộp cột.
   // Tab đổi cột chứ không lọc thẻ nên nằm ngoài HopLoc (docs/05 §9); thẻ ở pipeline khác không có cột nên không hiện.
-  const plDs = module.pipeline || [];
-  const plKv = plDs.length > 1 ? (plDs.find((p) => (p.khu_vuc_id || 'chung') === tham.get('khu_vuc')) || plDs[0]) : null;
+  // 292: pipeline theo phân loại — khoá tab = khu vực (+ ':' + loại); thứ tự: chung trước, rồi khu vực, loại sau
+  const khoaPl = (p) => `${p.khu_vuc_id || 'chung'}${p.phan_loai ? `:${p.phan_loai}` : ''}`;
+  const plDs = (module.pipeline || []).filter((p) => p.dang_hoat_dong !== false)
+    .sort((a, b) => !!a.khu_vuc_id - !!b.khu_vuc_id || !!a.phan_loai - !!b.phan_loai);
+  const plKv = plDs.length > 1 ? (plDs.find((p) => khoaPl(p) === tham.get('khu_vuc')) || plDs[0]) : null;
   const buocKv = plKv ? module.buoc.filter((g) => g.pipeline_id === plKv.id) : module.buoc;
   const idKv = new Set(buocKv.map((g) => g.id));
-  const doiKv = (p) => setTham((t) => { const x = new URLSearchParams(t); x.set('khu_vuc', p.khu_vuc_id || 'chung'); return x; }, { replace: true });
+  const doiKv = (p) => setTham((t) => { const x = new URLSearchParams(t); x.set('khu_vuc', khoaPl(p)); return x; }, { replace: true });
   const coPipeline = buocKv.some((g) => g.nhom);
   const pl = coPipeline ? (PIPELINE.some(([k]) => k === tham.get('pipeline')) ? tham.get('pipeline') : 'lead') : null;
   const buocPl = pl ? buocKv.filter((g) => g.nhom === pl) : buocKv;
@@ -409,7 +412,7 @@ export default function ModulePage() {
       const m = loiCua(e);
       if (m.startsWith(LOI_BAN_GIAO)) setBanGiao({ the: b, buoc: g });
       else if (m.startsWith(LOI_BAN_GIAO_LD)) setBanGiaoLd({ the: b, buoc: g });
-      else if (m.startsWith(LOI_CONG) && coQuyen(`${ma}.chot`)) setGhiDe({ the: b, buoc: g, ly: m });
+      else if (m.startsWith(LOI_CONG) && coQuyen('ldvc.ghi_de_cong')) setGhiDe({ the: b, buoc: g, ly: m });   // 298: cùng quyền với chi tiết thẻ (275)
       else setLoi(m);
     }
     tai();
@@ -498,7 +501,7 @@ export default function ModulePage() {
             {plDs.map((p) => (
               <button key={p.id} role="tab" aria-selected={plKv.id === p.id} onClick={() => doiKv(p)} title={`Cột theo pipeline "${p.ten}"`}
                 className={clsx('shrink-0 rounded-lg px-3.5 py-1.5 text-[13px] font-semibold', plKv.id === p.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
-                {p.khu_vuc_id ? (khuVucDs.find((k) => k.id === p.khu_vuc_id)?.ten || p.ten) : 'Chung'}</button>))}
+                {[p.khu_vuc_id ? (khuVucDs.find((k) => k.id === p.khu_vuc_id)?.ten || p.ten) : 'Chung', p.phan_loai].filter(Boolean).join(' · ')}</button>))}
           </div>)}
         {che === 'kanban' && pl && (
           <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Pipeline">

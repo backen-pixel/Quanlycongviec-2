@@ -107,7 +107,7 @@ function TuongTac({ x, tl, cap2 }) {
 
 // tl (243, chỉ tab Bình luận): { con: Map gốc → trả lời (cũ trước), daXem, thaCamXuc, moCx, datMoCx, traLoi, datTraLoi, guiTraLoi }
 function DongThoiGian({ ds, re, link, sua, datSua, luuSua, hoiXoa, dang, tl }) {
-  const icon = { binh_luan: MessageSquare, tao: Sparkles, buoc: ArrowRight, sua: Pencil, gia_tri: CircleDollarSign, nguoi: Users };
+  const icon = { binh_luan: MessageSquare, tao: Sparkles, buoc: ArrowRight, sua: Pencil, gia_tri: CircleDollarSign, nguoi: Users, xoa_viec: Trash2, xoa_tep: Trash2, dong_viec: CheckCheck };
   const laCon = new Set([...(tl?.con?.values() || [])].flat().map((x) => x.id));
   const mot = (x, i, cap2) => {
         const hd = x.loai === 'binh_luan' && x.loai_hd && x.loai_hd !== 'ghi_chu' ? LOAI_HD[x.loai_hd] : null;
@@ -160,6 +160,10 @@ function DongThoiGian({ ds, re, link, sua, datSua, luuSua, hoiXoa, dang, tl }) {
               {x.doi?.phu_trach && <p>Phụ trách: <b>{x.doi.phu_trach.cu || 'chưa giao'}</b> → <b>{x.doi.phu_trach.moi || 'chưa giao'}</b></p>}
               {x.loai === 'gia_tri' && <p>Cập nhật giá trị tiền</p>}
               {x.loai === 'nguoi' && <p>Cập nhật người tham gia</p>}
+              {x.loai === 'xoa_viec' && <p>Xoá việc <b>{x.ten}</b></p>}
+              {x.loai === 'xoa_tep' && <p>Xoá tệp <b>{x.ten}</b></p>}
+              {x.loai === 'dong_viec' && <p>Đóng <b className="so">{x.so}</b> việc còn mở</p>}
+              {!['binh_luan', 'buoc'].includes(x.loai) && x.ly_do && <p className="text-slate-500">Lý do: {x.ly_do}</p>}
               {tl && x.loai === 'binh_luan' && !dangSua && <TuongTac x={x} tl={tl} cap2={cap2} />}
               {x.id && tl?.daXem?.binh_luan_id === x.id && tl.daXem.nguoi.length > 0 && (
                 <p className="mt-1 flex items-center gap-1 text-xs text-slate-500"><Eye className="size-3.5 shrink-0" aria-hidden />Đã xem: {tl.daXem.nguoi.join(', ')}</p>)}

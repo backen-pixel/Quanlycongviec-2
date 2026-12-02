@@ -42,3 +42,11 @@ test('tiền dự án: gọi tien_du_an, id sai không chạm DB', async (t) => 
   assert.strictEqual((await gui(`/d/${ID}/tien/khac`)).status, 404);
   assert.strictEqual(goi.length, 1);
 });
+
+test('giai đoạn dự án (403): gọi giai_doan_du_an, id sai không chạm DB', async (t) => {
+  const { goi, gui } = chay(t);
+  assert.strictEqual((await gui(`/d/${ID}/giai-doan`)).status, 200);
+  assert.deepStrictEqual(goi, [['giai_doan_du_an', { p_deal: ID }]]);
+  assert.strictEqual((await gui('/d/abc/giai-doan')).status, 404);
+  assert.strictEqual(goi.length, 1);
+});

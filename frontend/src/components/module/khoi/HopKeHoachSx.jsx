@@ -20,6 +20,7 @@ import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import ONgay from '../../ONgay';
 import { OTruong } from '../KhoiTruong';
 import LichKeHoach from './LichKeHoach';
+import DoiXuongSx from './DoiXuongSx';
 
 const TIEU = 'flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-slate-500';
 
@@ -54,6 +55,43 @@ function ChonGio({ gio, doi, nhan, tat }) {
   );
 }
 
+/** 402: Sale (PM) điều khiển Lắp đặt từ deal — đổi ngày / giờ lấy hàng khi thẻ chưa xong; đổi đơn vị lắp khi đơn vị cũ chưa tiếp nhận. Quyền do hàm SQL quyết. */
+function DieuKhienLd({ theId, ld, dsCt, xong }) {
+  const [loi, setLoi] = useState('');
+  const [dang, setDang] = useState(false);
+  const [doi, setDoi] = useState(null);   // { ct, ly } khi mở đổi đơn vị
+  if (ld.ket_thuc_luc) return null;
+  const lam = async (fn) => { setDang(true); setLoi(''); try { await fn(); setDoi(null); xong(); } catch (e) { setLoi(loiCua(e)); } finally { setDang(false); } };
+  const khac = dsCt.filter((c) => c.id !== ld.cong_ty_id);
+  return (
+    <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50/60 p-3 text-[13px]">
+      <div className="grid grid-cols-2 gap-2">
+        <label className="block"><span className="nhan-truong">Ngày lấy hàng</span>
+          <ONgay value={ld.ngay_giao || ''} disabled={dang} className="o-nhap !h-9" aria-label="Ngày lấy hàng"
+            onChange={(e) => e.target.value && e.target.value !== ld.ngay_giao && lam(() => api.put(`/ban-ghi/${ld.id}/ngay-giao`, { ngay_giao: e.target.value }))} /></label>
+        <div><span className="nhan-truong">Giờ lấy hàng</span>
+          <ChonGio gio={ld.gio_giao?.slice(0, 5) || ''} tat={dang} nhan="Giờ lấy hàng" doi={(g) => lam(() => api.put(`/ban-ghi/${ld.id}/gio-giao`, { gio_giao: g || null }))} /></div>
+      </div>
+      {!ld.tiep_nhan_luc && khac.length > 0 && (doi ? (
+        <div className="space-y-2">
+          <div className="grid gap-2 sm:grid-cols-2">
+            <select value={doi.ct} onChange={(e) => setDoi((x) => ({ ...x, ct: e.target.value }))} className="o-nhap !h-9" aria-label="Đơn vị lắp mới">
+              <option value="">— Đơn vị lắp mới —</option>{khac.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select>
+            <input value={doi.ly} onChange={(e) => setDoi((x) => ({ ...x, ly: e.target.value }))} maxLength={500} placeholder="Lý do *" className="o-nhap !h-9" aria-label="Lý do đổi đơn vị lắp" />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setDoi(null)} className="nut nut-phu !h-8 text-xs">Thôi</button>
+            <button type="button" disabled={dang || !doi.ct || doi.ly.trim().length < 3} onClick={() => lam(() => api.post(`/hanh-trinh/${theId}/doi-lap-dat`, { cong_ty_id: doi.ct, ly_do: doi.ly.trim() }))}
+              className="nut nut-chinh !h-8 text-xs">{dang && <Loader2 className="size-3.5 animate-spin" aria-hidden />}Đổi đơn vị lắp</button>
+          </div>
+        </div>)
+        : <button type="button" onClick={() => setDoi({ ct: '', ly: '' })} className="text-xs font-semibold text-accent-700 hover:underline"
+            title="Đơn vị lắp chưa tiếp nhận — đổi được; hai bên được báo">Đổi đơn vị lắp</button>)}
+      <BaoLoi>{loi}</BaoLoi>
+    </div>
+  );
+}
+
 // 281: đèn ưu tiên cho xưởng (QLCV1): Đỏ = cao, Xanh = thấp; không chọn = theo ưu tiên của deal
 const DEN = [['cao', 'Gấp', 'bg-rose-500', 'border-rose-500 bg-rose-500 text-white'], ['thap', 'Chậm được', 'bg-emerald-500', 'border-emerald-500 bg-emerald-500 text-white']];
 
@@ -72,6 +110,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
   const [den, setDen] = useState('');   // 271: kế hoạch lắp đặt — trống đơn vị = để xưởng bàn giao sau
   const [gio, setGio] = useState(the.gio_lap?.slice(0, 5) || '');   // 279: giờ lắp (Sáng 08:00 / Chiều 14:00 / giờ khác)
   const [soNgay, setSoNgay] = useState(the.so_ngay_lap || 1);       // 279: lắp nhiều ngày liền
+  const [boTv, setBoTv] = useState([]);   // 293: người trong đội xưởng CRM bỏ ra, không vào dự án
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   const tai = useCallback(() => Promise.all([api.get(`/hanh-trinh/${the.id}`), api.get(`/hanh-trinh/${the.id}/xuong`)])
@@ -119,7 +158,8 @@ export default function HopKeHoachSx({ the, dong, xong }) {
     const xongDs = [];
     try {
       if (!coSx) {
-        const r = await api.post(`/hanh-trinh/${the.id}/san-xuat`, { cong_ty_id: ct, ngay_lap: ngay, truong: tr, gio_lap: gio || null, so_ngay_lap: soNgay, uu_tien: den || null });
+        const r = await api.post(`/hanh-trinh/${the.id}/san-xuat`, { cong_ty_id: ct, ngay_lap: ngay, truong: tr, gio_lap: gio || null, so_ngay_lap: soNgay, uu_tien: den || null,
+          thanh_vien: (xuong?.thanh_vien || []).map((n) => n.id).filter((id) => !boTv.includes(id)) });
         if (!r.data?.id) { xong('Bàn giao đang chờ duyệt theo quy trình — lập kế hoạch lắp đặt sau khi được duyệt.'); return; }
         xongDs.push('đã bàn giao Sản xuất');
       } else if (doiNgay) {
@@ -159,7 +199,8 @@ export default function HopKeHoachSx({ the, dong, xong }) {
         <div className="space-y-4">
           <section className="space-y-2.5">
             <h4 className={TIEU}><Factory className="size-3.5" aria-hidden />Sản xuất</h4>
-            {coSx ? <ul className="space-y-2">{sx.map((x) => <DongThe key={x.id} x={x} dong={dong} />)}</ul> : <>
+            {coSx ? <><ul className="space-y-2">{sx.map((x) => <DongThe key={x.id} x={x} dong={dong} />)}</ul>
+              <DoiXuongSx theId={the.id} sx={sx[0]} xg={xg} xong={tai} /></> : <>
               {chuaChot && <BaoLoi>Deal chưa chốt — chuyển sang cột {xg.cot_ban_giao ? `"${xg.cot_ban_giao}"` : 'thắng'} trước.</BaoLoi>}
               {!xg.cong_ty.length && <BaoLoi>Chưa có xưởng sản xuất.</BaoLoi>}
               <div className="grid grid-cols-2 gap-2">
@@ -170,7 +211,16 @@ export default function HopKeHoachSx({ the, dong, xong }) {
                 {xg.truong.map((f) => { const thieuF = thieu.includes(f); return (
                   <label key={f.id} className={clsx('block rounded-lg', thieuF && 'ring-2 ring-rose-400 ring-offset-2')}><span className={clsx('nhan-truong', thieuF && '!text-rose-600')}>{f.ten}{f.bat_buoc && <span className="text-rose-600"> *</span>}</span>
                     <OTruong f={f} value={tr[f.id]} onDoi={(v) => setTr((x) => ({ ...x, [f.id]: v }))} /></label>); })}
-              </div></>}
+              </div>
+              {/* 293: đội thành viên dự án cài ở Cài đặt Sản xuất của xưởng — bỏ tích thì người đó không vào dự án */}
+              {xuong?.thanh_vien?.length > 0 && (
+                <fieldset><legend className="nhan-truong">Thành viên dự án</legend>
+                  <div className="flex flex-wrap gap-1.5">
+                    {xuong.thanh_vien.map((n) => { const co = !boTv.includes(n.id); return (
+                      <label key={n.id} className={clsx('flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-[13px]', co ? 'border-teal-500 bg-teal-50 text-teal-900' : 'border-slate-200 bg-white text-slate-500')}>
+                        <input type="checkbox" checked={co} className="size-3.5"
+                          onChange={() => setBoTv((b) => (co ? [...b, n.id] : b.filter((x) => x !== n.id)))} />{n.ho_ten}</label>); })}
+                  </div></fieldset>)}</>}
             {/* Hai ngày cần nhìn kỹ: ngày lắp (teal) và ngày hoàn thiện = lắp − 2 (indigo) */}
             <label className="block rounded-xl border-2 border-teal-500 bg-teal-50 px-3 py-2">
               <span className="flex items-baseline justify-between text-xs font-bold uppercase tracking-wide text-teal-800">Ngày lắp {!coSx && '*'}
@@ -229,7 +279,8 @@ export default function HopKeHoachSx({ the, dong, xong }) {
 
           <section className="space-y-2.5">
             <h4 className={TIEU}><Truck className="size-3.5" aria-hidden />Lắp đặt</h4>
-            {ld.length ? <ul className="space-y-2">{ld.map((x) => <DongThe key={x.id} x={x} dong={dong} />)}</ul>
+            {ld.length ? <><ul className="space-y-2">{ld.map((x) => <DongThe key={x.id} x={x} dong={dong} />)}</ul>
+              <DieuKhienLd theId={the.id} ld={ld[0]} dsCt={xg.cong_ty_ld || []} xong={tai} /></>
               : !xg.cong_ty_ld?.length ? <p className="text-[13px] text-slate-500">Chưa có đội lắp.</p> : <>
               <label className="block"><span className="nhan-truong">Đội lắp</span>
                 <select value={vc.ct} onChange={(e) => setVc((x) => ({ ...x, ct: e.target.value }))} className="o-nhap">

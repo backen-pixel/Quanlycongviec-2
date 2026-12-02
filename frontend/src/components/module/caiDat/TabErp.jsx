@@ -1,7 +1,7 @@
 /**
  * Tab "Bàn giao & đồng bộ" (262) — Cài đặt module Sản xuất / Lắp đặt: cờ từng giai đoạn
  *   · Bàn giao Lắp đặt (Sản xuất): thẻ vào cột phải có thẻ Lắp đặt — hộp chọn đơn vị lắp đặt + ngày giao.
- *   · Cổng giao hàng (Lắp đặt): các đợt thanh toán đã tới hạn của deal phải thu đủ; người có quyền chốt ghi đè kèm lý do.
+ *   · Cổng giao hàng (Lắp đặt): các đợt thanh toán đã tới hạn của deal phải thu đủ; người có quyền "Ghi đè cổng giao hàng" ghi đè kèm lý do.
  *   · Đóng hết việc: thẻ vào cột thì mọi việc còn mở được đánh dấu xong.
  *   · Deal sang giai đoạn: thẻ vào cột thì deal gốc tự tới giai đoạn CRM cùng mã (chỉ đi tiếp).
  * Chỉ quản trị HST sửa (dat_co_buoc_erp kiểm).
@@ -43,7 +43,7 @@ export function TabErp({ module, sua }) {
       <div className="border-b border-slate-200 px-5 py-4"><h2 className="text-lg font-semibold">Bàn giao & đồng bộ</h2>
         <p className="text-[13px] text-slate-500">
           {sx ? 'Cột có cờ "Bàn giao Lắp đặt": thẻ vào cột phải bàn giao cho đơn vị lắp đặt (chọn đơn vị + ngày giao).'
-            : 'Cột có "Cổng giao hàng": các đợt thanh toán đã tới hạn của deal phải thu đủ mới vào được; người có quyền chốt ghi đè kèm lý do (lưu nhật ký).'}
+            : 'Cột có "Cổng giao hàng": các đợt thanh toán đã tới hạn của deal phải thu đủ mới vào được; người có quyền "Ghi đè cổng giao hàng" ghi đè kèm lý do (lưu nhật ký).'}
           {' '}"Deal sang" kéo deal gốc tới giai đoạn CRM đó khi thẻ vào cột (chỉ đi tiếp, không kéo lùi).</p></div>
       <ul className="divide-y divide-slate-100">
         {ds.map((b, i) => b.loai !== 'huy' && (

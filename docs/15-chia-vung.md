@@ -35,6 +35,9 @@ Còn trống (26/11): vai MinDuc, người duyệt giao diện, chia màn với 
 - **Vì sao đổi số không đủ:** thứ tự chạy theo tên file (`scripts/test-sql-pglite.mjs` sắp theo tên). Hai bên cùng
   `create or replace` một hàm thì file số lớn hơn thắng. Thân của bên kia mất mà **không báo lỗi**. Trùng hàm phải gộp thân (mục 3).
 - **Đội AI đã giữ** (PM quyết 26/11): 350 = sửa lương (PR #27, đã gộp); 351–368 = chuỗi Móng (351–353 là PR #26); 369 = nối 5 hàm với #22. Số trống tiếp: 370.
+- **pkmax-bit hết dải ≤ 299** (01/12: 291–299 trên nhánh `viec/pkmax-bit`, chưa gộp). Dùng tiếp **400 trở đi** [đề xuất 01/12, pkmax-bit chọn;
+  chờ anh xác nhận]. Đã dùng: 400 = mô tả quyền theo 291–299 (chỉ dữ liệu). Lưu ý: 400+ chạy SAU mọi file 3xx của đội AI —
+  migration 400+ mà `create or replace` hàm đội AI cũng sửa thì thắng thân bên kia (mục 3): phải gộp thân trước.
 
 ## 3. Ai sửa hàm nào
 

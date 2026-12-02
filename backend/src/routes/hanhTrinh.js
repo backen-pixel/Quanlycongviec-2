@@ -29,6 +29,7 @@ const BanGiao = z.object({
   uu_tien: z.enum(['thap', 'thuong', 'cao']).nullish(),   // 281: đèn ưu tiên cho xưởng
   truong: z.record(Uuid, z.union([z.string().max(1000), z.number(), z.array(z.string().max(100)).max(50), z.null()])).optional(),
   buoc_id: Uuid.nullish(),
+  thanh_vien: z.array(Uuid).max(30).optional(),   // 293: người của đội xưởng CRM giữ lại; không gửi = cả đội
 }).strict();
 router.post('/:id/san-xuat', async (req, res) => {
   if (sai(req)) return khong(res);
@@ -41,11 +42,43 @@ router.post('/:id/san-xuat', async (req, res) => {
   res.status(201).json({ id: data });
 });
 
+// 295: Sale đổi xưởng / phân loại khi xưởng chưa tiếp nhận (đổi tại chỗ thẻ Sản xuất của deal); null = giữ
+const DoiSx = z.object({
+  cong_ty_id: Uuid.nullish(),
+  phan_loai: z.string().trim().min(1).max(100).nullish(),
+  ly_do: z.string({ required_error: 'Ghi lý do đổi' }).trim().min(3, 'Ghi lý do đổi').max(500),
+}).strict();
+router.post('/:id/doi-san-xuat', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = DoiSx.safeParse(req.body || {});
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('doi_ban_giao_sx', { p_deal: req.params.id, p_cong_ty: p.data.cong_ty_id ?? null,
+    p_phan_loai: p.data.phan_loai ?? null, p_ly_do: p.data.ly_do });
+  if (error) return traLoi(res, error);
+  res.json({ id: data });
+});
+
+// 402: Sale đổi đơn vị lắp khi đơn vị cũ chưa tiếp nhận (đổi tại chỗ thẻ Lắp đặt của deal)
+const DoiLd = z.object({
+  cong_ty_id: Uuid,
+  ly_do: z.string({ required_error: 'Ghi lý do đổi' }).trim().min(3, 'Ghi lý do đổi').max(500),
+}).strict();
+router.post('/:id/doi-lap-dat', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = DoiLd.safeParse(req.body || {});
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('doi_don_vi_lap', { p_deal: req.params.id, p_cong_ty: p.data.cong_ty_id, p_ly_do: p.data.ly_do });
+  if (error) return traLoi(res, error);
+  res.json({ id: data });
+});
+
 // 262: bàn giao Lắp đặt từ thẻ Sản xuất — đơn vị lắp đặt (công ty có module Lắp đặt), ngày giao; buoc_id = chuyển thẻ SX sang cột đó luôn
 router.get('/:id/lap-dat', (req, res) => (sai(req) ? khong(res) : goi(res, 'ds_cong_ty_ldvc', { p_sx: req.params.id })));
 const BanGiaoLd = z.object({
   cong_ty_id: Uuid.nullish(),
   ngay_giao: z.string({ required_error: 'Chọn ngày giao hàng' }).regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày giao không hợp lệ'),
+  gio_giao: z.string().regex(/^\d{2}:\d{2}$/, 'Giờ lấy hàng không hợp lệ').nullish(),   // 298
+  ghi_chu: z.string().max(1000, 'Ghi chú tối đa 1000 ký tự').nullish(),
   buoc_id: Uuid.nullish(),
 }).strict();
 router.post('/:id/lap-dat', async (req, res) => {

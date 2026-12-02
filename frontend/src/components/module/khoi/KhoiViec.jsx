@@ -431,7 +431,7 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
 }
 
 // the: thẻ (khi xem được chứng từ) — sửa báo giá từ việc. ngayLap: thẻ Sản xuất / Lắp đặt — nhóm giai đoạn hiện hạn cột (ngày lắp − số ngày trước lắp)
-export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = [], buocId, moduleId, congTyId, khuVucId, phuTrachId, lanTai, the, ngayLap }) {
+export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = [], buocId, moduleId, congTyId, khuVucId, phuTrachId, lanTai, the, ngayLap, truong }) {   // truong: giá trị trường tự thêm của thẻ (291 — lấy phân loại)
   const { toi, laQuanTriHst } = useAuth();
   const toiId = toi?.nhan_vien?.id;
   const [boMo, setBoMo] = useState(false);   // hộp Bộ nhiệm vụ (235)
@@ -457,6 +457,14 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
   useEffect(() => { setDs(null); setLoi(''); setThieu(0); setMoNhom({}); setMoViec({}); tai(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   // hộp việc chặn ở ngăn thẻ vừa tích xong việc → tải lại, giữ nhóm / việc đang mở
   useEffect(() => { if (lanTai) tai(); }, [lanTai]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 291: phân loại của thẻ (giá trị trường "Phân loại") — chỉ tải định nghĩa trường khi module có bộ theo loại
+  const [plId, setPlId] = useState(null);
+  const coBoLoai = dsBo.some((x) => x.phan_loai);
+  useEffect(() => {
+    if (coBoLoai && moduleId) api.get('/cai-dat-module/truong', { params: { module_id: moduleId } })
+      .then((r) => setPlId(r.data.find((f) => f.ten === 'Phân loại')?.id || null)).catch(() => {});
+  }, [coBoLoai, moduleId]);
+  const phanLoai = (plId && truong?.[plId]) || '';
 
   async function goi(fn) {
     setLoi(''); setDang(true);
@@ -485,7 +493,8 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
   const loaiHt = nhomHt === 'lead' ? 'lead' : nhomHt === 'deal' || nhomHt === 'khach' ? 'deal' : 'chung';
   const boDung = dsBo.filter((x) => daGan.includes(x.id));
   // 237: chỉ bộ cùng chỗ hoặc rộng hơn chỗ của thẻ (dùng chung / công ty / khu vực)
-  const hopCho = (x) => !x.cong_ty_id || (x.cong_ty_id === congTyId && (!x.khu_vuc_id || x.khu_vuc_id === khuVucId));
+  const hopCho = (x) => (!x.cong_ty_id || (x.cong_ty_id === congTyId && (!x.khu_vuc_id || x.khu_vuc_id === khuVucId)))
+    && (!x.phan_loai || x.phan_loai === phanLoai);   // 291: bộ theo phân loại chỉ gắn vào thẻ cùng loại
   const boChua = dsBo.filter((x) => x.loai === loaiHt && hopCho(x) && !daGan.includes(x.id));
   const xong = ds?.filter((v) => v.xong).length || 0;
   const soQuaHan = ds?.filter(quaHan).length || 0;
@@ -603,7 +612,7 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
         <HopThoai tieuDe="Bộ nhiệm vụ" rong="max-w-3xl" dong={() => { setBoMo(false); tai(); }}
           moTa={laQuanTriHst() ? 'Sửa ở đây áp cho mọi thẻ của module từ nay; thẻ đang có bấm "Bù việc còn thiếu".' : 'Chỉ quản trị hệ sinh thái sửa được bộ nhiệm vụ.'}
           chan={<button onClick={() => { setBoMo(false); tai(); }} className="nut nut-chinh">Xong</button>}>
-          <TabViecMau module={{ id: moduleId }} sua={laQuanTriHst()} choDau={{ cong_ty_id: congTyId, khu_vuc_id: khuVucId }}
+          <TabViecMau module={{ id: moduleId }} sua={laQuanTriHst()} choDau={{ cong_ty_id: congTyId, khu_vuc_id: khuVucId, phan_loai: phanLoai }}
             boDau={['deal', 'khach'].includes(giaiDoan.find((b) => b.id === buocId)?.nhom) ? 'deal' : 'lead'} />
         </HopThoai>
       )}

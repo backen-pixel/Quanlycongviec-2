@@ -28,8 +28,12 @@ test('tạo pipeline: gọi tao_pipeline; thiếu công ty → 400', async (t) =
   const { goi, gui } = mo(t);
   const r = await gui('POST', '/c/pipeline', { module_id: MD, cong_ty_id: CT, khu_vuc_id: KV });
   assert.strictEqual(r.status, 201);
-  assert.deepStrictEqual(goi.at(-1), ['tao_pipeline', { p_module: MD, p_cong_ty: CT, p_khu_vuc: KV, p_ten: null }]);
+  assert.deepStrictEqual(goi.at(-1), ['tao_pipeline', { p_module: MD, p_cong_ty: CT, p_khu_vuc: KV, p_ten: null, p_phan_loai: null }]);
   assert.strictEqual((await gui('POST', '/c/pipeline', { module_id: MD })).status, 400);
+  // 292: pipeline theo phân loại
+  assert.strictEqual((await gui('POST', '/c/pipeline', { module_id: MD, cong_ty_id: CT, phan_loai: ' Tủ bếp ' })).status, 201);
+  assert.strictEqual(goi.at(-1)[1].p_phan_loai, 'Tủ bếp');
+  assert.strictEqual((await gui('POST', '/c/pipeline', { module_id: MD, cong_ty_id: CT, phan_loai: '' })).status, 400);
 });
 
 test('sửa pipeline: gọi luu_pipeline; mã chuẩn sai → 400', async (t) => {

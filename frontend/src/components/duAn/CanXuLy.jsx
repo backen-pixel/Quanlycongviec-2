@@ -1,13 +1,14 @@
 /**
  * A3 — "Cần xử lý hôm nay" của trang Tổng quan dự án (287, docs/23): hàng đợi du_an_can_xu_ly đã xếp mức gấp.
  * Mỗi dòng: việc gì · dự án · phần nào · ai đang giữ. Tên dự án mở trang dự án; nút bên phải mở đúng thẻ gây ra dòng
- * (thẻ công ty khác chỉ có tóm tắt thì mở trang dự án). Chỉ xem — nút Nhắc để đợt T4. Không có tiền.
+ * (thẻ công ty khác chỉ có tóm tắt thì mở trang dự án). Nút Nhắc (404) gửi thông báo cho người đang giữ thẻ (nhac_chuoi — Sale nhắc được thẻ công ty khác của deal mình). Không có tiền.
  */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ListChecks } from 'lucide-react';
 import { PHAN, duongMo, nhanCanXuLy } from '../../lib/duAn';
 import { BaoLoi, Nhan } from '../HuyHieu';
+import { NutNhac } from './HopNhac';
 
 const GON = 8;
 
@@ -31,6 +32,7 @@ export default function CanXuLy({ ds, loi }) {
                         <Link to={`/du-an/${r.deal_id}`} className="min-w-0 truncate font-semibold text-navy-900 hover:text-accent-700 hover:underline"><span className="so text-slate-500">#{r.so}</span> {r.tieu_de}</Link></div>
                       <p className="mt-0.5 truncate text-xs text-slate-500">{[PHAN[r.phan] || r.phan, r.nguoi || 'Chưa giao', r.viec, r.khach].filter(Boolean).join(' · ')}</p>
                     </div>
+                    {r.nguoi && <NutNhac id={r.the_id} ten={`#${r.so} ${r.tieu_de}`} />}
                     <Link to={duong} className="nut nut-phu !h-9 shrink-0 text-[13px]">{duong.startsWith('/du-an/') ? 'Mở dự án' : 'Mở thẻ'}</Link>
                   </li>);
               })}

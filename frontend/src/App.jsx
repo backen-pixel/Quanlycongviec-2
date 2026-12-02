@@ -14,6 +14,7 @@ import DanhMucChucDanh from './pages/DanhMucChucDanh';
 import ToChuc from './pages/ToChuc';
 import PhanQuyen from './pages/PhanQuyen';
 import NhatKy from './pages/NhatKy';
+import ThungRac from './pages/ThungRac';
 import CauHinhCongTy from './pages/CauHinhCongTy';
 import QuyTrinh from './pages/QuyTrinh';
 import ThueVung from './pages/ThueVung';
@@ -90,6 +91,7 @@ export default function App() {
             <Route path="/organization" element={<ToChuc />} />
             <Route path="/roles" element={<PhanQuyen />} />
             <Route path="/audit-log" element={<NhatKy />} />
+            <Route path="/thung-rac" element={<ThungRac />} />
             <Route path="/settings" element={<CauHinhCongTy />} />
             <Route path="/tax" element={<ThueVung />} />
             <Route path="/leave" element={<NghiPhep />} />

@@ -33,16 +33,16 @@ export default function DaiMocHan({ the: d, module }) {
       <ol className={clsx('grid grid-cols-2 gap-2', sx ? 'sm:grid-cols-4' : 'sm:grid-cols-3')} aria-label="Mốc hạn theo kế hoạch">
         {ds.map((m) => {
           const ghi = [
-            m.ma === 'cot' && m.hanCu && `${m.chuaKeHoach ? 'Thẻ đang giữ hạn cũ' : 'Hạn thẻ đang ghi'} ${ngan(m.hanCu)}`,
-            m.sauHoanThien && 'Sau mốc hoàn thiện (lắp − 2 ngày)',
-            m.soNgay > 1 && `${m.soNgay} ngày liền`,
+            m.ma === 'cot' && m.hanCu && `${m.chuaKeHoach ? 'hạn cũ' : 'thẻ ghi'} ${ngan(m.hanCu)}`,
+            m.sauHoanThien && 'sau lắp − 2',
+            m.soNgay > 1 && `${m.soNgay} ngày`,
           ].filter(Boolean).join(' · ');
-          const trong = m.ma === 'cot' ? (m.chuaKeHoach ? 'Cột này chưa có hạn theo kế hoạch' : 'Chưa có hạn')
-            : m.ma === 'xong' ? 'Xưởng chưa xếp' : m.ma === 'lay' ? (m.chuaDonVi ? 'Chưa có đơn vị lắp' : 'Chưa đặt') : 'Chưa hẹn';
+          const trong = m.ma === 'cot' ? 'Chưa có' : m.ma === 'xong' ? 'Chưa xếp' : m.ma === 'lay' ? (m.chuaDonVi ? 'Chưa có đơn vị' : 'Chưa đặt') : 'Chưa hẹn';
           return (
             <li key={m.ma} className={clsx('min-w-0 rounded-lg border px-3 py-1.5', !m.ngay ? 'border-dashed border-slate-300 bg-white text-slate-600'
               : MAU[m.n == null ? 'xam' : m.n < 0 ? 'do' : m.n <= 2 ? 'vang' : 'thuong'])}
-              title={m.ma === 'cot' && m.chuaKeHoach ? 'Cài số ngày trước lắp cho cột này ở Cài đặt → Hạn xử lý để có hạn theo ngày lắp' : undefined}>
+              title={m.ma === 'cot' && m.chuaKeHoach ? 'Cột chưa cài số ngày trước lắp (Cài đặt → Hạn xử lý) — chưa có hạn theo kế hoạch'
+                : m.sauHoanThien ? 'Xưởng xếp xong sau mốc hoàn thiện (ngày lắp − 2)' : undefined}>
               <span className="block truncate text-[11px] font-semibold uppercase tracking-wide opacity-80">{NHAN[m.ma]}{m.ma === 'cot' && m.ten && ` · ${m.ten}`}</span>
               {m.ngay ? <span className="so block text-[13px] font-semibold">{chuHanThe(m.ngay, m.gio, true)}{m.n != null && ` · ${dem(m.n)}`}</span>
                 : <span className="block text-[13px]">{trong}</span>}
@@ -50,10 +50,9 @@ export default function DaiMocHan({ the: d, module }) {
             </li>);
         })}
       </ol>
-      {dl && <p className="mt-1.5 px-1 text-xs text-slate-500">Theo kế hoạch của deal{' '}
-        {dl.mo_duoc ? <Link to={`/modules/crm?record=${dl.id}`} className="font-medium text-accent-700 hover:underline">#{dl.so} {dl.tieu_de}</Link>
-          : <span className="font-medium">#{dl.so} {dl.tieu_de}</span>}
-        {dl.sale && ` · Sale ${dl.sale}`}. Sale đổi ngày lắp thì các mốc tự dời.</p>}
+      {dl && <p className="mt-1 truncate px-1 text-xs text-slate-500" title="Mốc tính từ ngày lắp của deal — Sale đổi ngày lắp thì mốc tự dời">
+        Kế hoạch: {dl.mo_duoc ? <Link to={`/modules/crm?record=${dl.id}`} className="font-medium text-accent-700 hover:underline">Deal #{dl.so}</Link>
+          : <span className="font-medium">Deal #{dl.so}</span>}{dl.sale && ` · ${dl.sale}`}</p>}
     </div>
   );
 }

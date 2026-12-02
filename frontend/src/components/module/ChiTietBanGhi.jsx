@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlarmClock, ArrowLeft, ArrowRight, Briefcase, Building2, CalendarPlus, Check, Factory, FilePlus2, FileSpreadsheet, Flag, LayoutGrid, PanelLeftClose, PanelLeftOpen, Phone, Handshake, History, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Paperclip, Pencil, Plus, RotateCcw, ShieldCheck, Trash2, UserRoundCog, Users, Workflow, X, XCircle } from 'lucide-react';
+import { AlarmClock, ArrowLeft, ArrowRight, Briefcase, Building2, CalendarPlus, Check, Factory, FilePlus2, FileSpreadsheet, Flag, LayoutGrid, PanelLeftClose, PanelLeftOpen, Phone, ShoppingCart, Handshake, History, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Paperclip, Pencil, Plus, RotateCcw, ShieldCheck, Trash2, UserRoundCog, Users, Workflow, X, XCircle } from 'lucide-react';
 import { DongChay } from '../luong/LanChay';
 import api, { loiCua } from '../../lib/api';
 import { chuCaiDau, gioNgayVN, homNay, ngayCuaLuc, ngayVN } from '../../lib/dinhDang';
@@ -28,6 +28,9 @@ import KhoiViec from './khoi/KhoiViec';
 import DaiMocHan from './khoi/DaiMocHan';
 import HopViecChan from './khoi/HopViecChan';
 import HopDatHan from './HopDatHan';
+import HopGiaHan from './HopGiaHan';
+import ViecConMo from './ViecConMo';
+import KhoiThuMua from './khoi/KhoiThuMua';
 import { useHoiLyDo } from './HopLyDo';
 import { HopChuyenCongTy, HopSangDeal, HopXoaThe } from './HopThaoTacThe';
 import HopNhapExcel from './khoi/HopNhapExcel';
@@ -277,6 +280,9 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const [banGiaoLd, setBanGiaoLd] = useState(null);   // 262: cột "Bàn giao Lắp đặt" của Sản xuất
   const [ghiDe, setGhiDe] = useState(null);   // 262: { b, ly }: cổng giao hàng chặn, người có quyền chốt ghi đè
   const [banGiao, setBanGiao] = useState(null);   // giai đoạn có cờ "Bàn giao Sản xuất" mà deal chưa có thẻ Sản xuất → hộp bàn giao (260)
+  const [giaHan, setGiaHan] = useState(null);   // 296: { han_chot, han_gio } — dời hạn đã có thì hỏi bên gây trễ + lý do
+  // 405: thẻ CRM / Sản xuất / Lắp đặt đã có hạn — mọi ô đổi hạn (kể cả bỏ hạn) đi qua hộp Gia hạn; máy chủ cũng bắt
+  const hoiLyDoHan = ['crm', 'san_xuat', 'ldvc'].includes(module.ma);
   const [hopHan, setHopHan] = useState(null);  // { b, ly }: giai đoạn bắt đặt hạn mà thẻ chưa có hạn → hộp "Đặt hạn cho thẻ" (241)
   // ?hen=1 (kéo thẻ trên Kanban vào giai đoạn "Tự mở tạo lịch hẹn"): đọc một lần rồi xoá khỏi URL
   const [thamUrl, setThamUrl] = useSearchParams();
@@ -407,6 +413,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
     module.chuc_nang?.viec && ['cong_viec', 'Công việc', ListChecks],
     ['phat_sinh', 'Phát sinh', Handshake],
     module.chuc_nang?.tep && ['tai_lieu', 'Tài liệu', Paperclip],
+    module.ma === 'crm' && module.chuc_nang?.chung_tu && ['thu_mua', 'Thu mua', ShoppingCart],   // 299: cần mua từ báo giá
     coHoiThoai && ['hoi_thoai', tenKenh, MessagesSquare],
     ['thanh_vien', `Thành viên (${(d?.phu_trach_id ? 1 : 0) + (d?.nguoi || []).length})`, Users],
     // 243: số bình luận người khác viết mà mình chưa xem
@@ -475,6 +482,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                     module.ma === 'crm' && ['deal', 'khach'].includes(ht?.nhom) && { k: 'du_an', ten: 'Mở dự án', Icon: Briefcase, bam: () => dieuHuong(`/du-an/${id}`),
                       goiY: 'Trang dự án của đơn này: sản xuất, giao lắp, vật tư, tiền' },
                     module.ma === 'crm' && coQ('crm.ban_giao') && ['deal', 'khach'].includes(ht?.nhom) && { k: 'ke_hoach', ten: 'Kế hoạch SX & VC/LĐ', Icon: Factory, bam: () => setHopTt('ke_hoach'), goiY: 'Xưởng sản xuất, ngày lắp, lịch lùi theo cột xưởng, đơn vị lắp đặt' },
+                    module.ma === 'crm' && coQ('crm.ban_giao') && ['deal', 'khach'].includes(ht?.nhom) && { k: 'phat_sinh_deal', ten: 'Đơn phát sinh', Icon: FilePlus2, bam: () => setHopTt('phat_sinh'),
+                      goiY: 'Thẻ Sản xuất mới cùng xưởng của deal (làm thêm, bổ sung), không tạo deal mới' },   // 296
                     // 274: như QLCV1 ProductionDetail — đơn phát sinh cùng xưởng, tách một phần đơn sang xưởng khác
                     module.ma === 'san_xuat' && coQ('san_xuat.dat_xuong') && ht?.loai !== 'huy' && { k: 'phat_sinh_sx', ten: 'Đơn phát sinh', Icon: FilePlus2, bam: () => setHopTt('phat_sinh'),
                       goiY: 'Tạo thẻ Sản xuất mới cùng xưởng, giữ khách và ngày lắp, không tạo deal' },
@@ -549,7 +558,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                       chon: q.sua && <input ref={oNgayNhanh} type="datetime-local" tabIndex={-1} aria-hidden value={d.han_chot ? `${d.han_chot}T${gioHan || '00:00'}` : ''}
                         className="pointer-events-none absolute inset-x-0 bottom-0 h-0 w-full opacity-0"
                         onChange={(e) => { const [n, g] = e.target.value ? e.target.value.split('T') : [null, null]; const gio = g && g.slice(0, 5) !== '00:00' ? g.slice(0, 5) : null;
-                          if (n !== d.han_chot || gio !== gioHan) sua({ han_chot: n, han_gio: gio }); }} />,
+                          if (hoiLyDoHan && d.han_chot && n !== d.han_chot) setGiaHan({ han_chot: n, han_gio: gio }); else if (n !== d.han_chot || gio !== gioHan) sua({ han_chot: n, han_gio: gio }); }} />,
                       o: d.han_chot ? <span className={clsx('so flex size-10 items-center justify-center rounded-full text-[11px] font-bold ring-1', conHan < 0 ? 'bg-rose-50 text-rose-700 ring-rose-100' : conHan != null && conHan <= 3 ? 'bg-amber-50 text-amber-700 ring-amber-100' : 'bg-slate-50 text-slate-600 ring-slate-200')}>{ngayVN(d.han_chot).slice(0, 5)}</span>
                         : <span className="flex size-10 items-center justify-center rounded-full border-2 border-dashed border-slate-300 text-slate-500"><AlarmClock className="size-4" aria-hidden /></span> },
                     // giá trị: bấm mở ô nhập nhỏ cạnh dải
@@ -607,7 +616,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                         {module.pipeline?.length > 1 && <span className="mt-1 block text-xs text-slate-500">Khu vực có pipeline riêng thì thẻ sang pipeline đó, về giai đoạn tương ứng.</span>}</label>}
                       <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-2">
                         <label className="block"><span className="nhan-truong">Hạn chót</span>
-                          <ONgay value={d.han_chot || ''} onChange={(e) => (e.target.value || null) !== d.han_chot && sua({ han_chot: e.target.value || null })} className="o-nhap" /></label>
+                          <ONgay value={d.han_chot || ''} onChange={(e) => { const n = e.target.value || null; if (n === d.han_chot) return;
+                            if (hoiLyDoHan && d.han_chot) setGiaHan({ han_chot: n }); else sua({ han_chot: n }); }} className="o-nhap" /></label>
                         <label className="block"><span className="nhan-truong">Giờ</span>
                           <input type="time" defaultValue={gioHan || ''} key={`${d.han_chot}-${gioHan}`} disabled={!d.han_chot} className="o-nhap so"
                             title={d.han_chot ? 'Bỏ trống = cả ngày' : 'Đặt ngày hạn trước'}
@@ -630,7 +640,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                       <DongXem nhan="Khu vực">{khuVucDs.find((k) => k.id === d.khu_vuc_id)?.ten}</DongXem>
                       <DongXem nhan="Hạn chót">{d.han_chot
                         ? <span className={clsx('so', conHan < 0 && 'text-rose-700', conHan === 0 && 'text-amber-700')}>{chuHanThe(d.han_chot, gioHan)}{conHan != null && ` · ${demNguoc(d.han_chot, gioHan)}`}
-                          {hanCu && <span className="font-normal text-slate-500"> · hạn cũ, cột này chưa có hạn theo kế hoạch</span>}</span>
+                          {hanCu && <span className="font-normal text-slate-500" title="Cột này chưa có hạn theo kế hoạch"> · hạn cũ</span>}</span>
                         : chuaCo('Chưa đặt')}</DongXem>
                       <DongXem nhan="Ưu tiên">{UU_TIEN[d.uu_tien]?.[0]}</DongXem>
                       {q.xem_tien && <DongXem nhan={module.ma === 'ldvc' ? 'Phí VC – LĐ' : 'Giá trị'}>{d.gia_tri != null ? <span className="so">{tien(d.gia_tri)}</span> : chuaCo('Chưa nhập')}</DongXem>}
@@ -661,8 +671,9 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                 </div>
                 {module.ma === 'marketing' && q.chot && !d.ket_thuc_luc && <ChiaLead id={id} xong={() => { tai(); daDoi(); }} />}
                 {module.chuc_nang?.viec && <div {...an('cong_viec')}>
+                  {d.ket_thuc_luc && <ViecConMo id={id} duocSua={!!q.sua} lanTai={lanViec} xong={() => { setLanViec((x) => x + 1); tai(); }} />}
                   <KhoiViec id={id} duocSua={q.sua} nguoiDs={nguoiDs} doiNguoi={tai} the={module.chuc_nang?.chung_tu && q.xem_tien ? d : null} giaiDoan={module.buoc} buocId={d.buoc_id} moduleId={module.id} congTyId={d.cong_ty_id} khuVucId={d.khu_vuc_id}
-                    phuTrachId={d.phu_trach_id} lanTai={lanViec} ngayLap={lenhSx ? d.ngay_lap : null} />
+                    phuTrachId={d.phu_trach_id} lanTai={lanViec} ngayLap={lenhSx ? d.ngay_lap : null} truong={d.truong} />
                 </div>}
                 {/* Phát sinh (QLCV1 "shared workspace"): hành trình CRM → SX → Lắp đặt, phát sinh, việc giao chéo, lịch hẹn */}
                 <div {...an('phat_sinh')}>
@@ -678,6 +689,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                   {/* 273: thẻ Sản xuất / Lắp đặt xem tệp Sale chia sẻ từ deal; thẻ CRM chọn tệp chia sẻ */}
                   {['san_xuat', 'ldvc'].includes(module.ma) && <TepTuCrm id={id} />}
                   <KhoiTep id={id} duocSua={q.sua} chiaSe={module.ma === 'crm' && (coQ('crm.ban_giao') ? 'sua' : 'xem')} /></div>}
+                {module.ma === 'crm' && module.chuc_nang?.chung_tu && <div {...an('thu_mua')}><KhoiThuMua the={d} hien={!an('thu_mua').hidden} lan={d.cap_nhat_luc} /></div>}
                 {module.chuc_nang?.hoi_thoai && <div {...an('hoi_thoai')}><KhoiHoiThoai id={id} lanTai={d.cap_nhat_luc} onSo={setSoTin} /></div>}
                 <div {...an('thanh_vien')}>
                   <KhoiThanhVien the={d} module={module} duocSua={!!q.sua} goi={goi} dang={dang} />
@@ -756,14 +768,17 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
       {sangDeal && d && <HopSangDeal the={d} khach={khach} dich={sangDeal} tenDich={TEN_PIPELINE[sangDeal.nhom === 'lead' ? sangDeal.chuyen_sang : sangDeal.nhom]}
         khuVucDs={khuVucDs} nguoiDs={nguoiDs} batBuoc={module.dieu_kien_deal || []} dong={() => setSangDeal(null)}
         xong={async () => { const b = sangDeal; setSangDeal(null); await tai(); dayBuoc(b); }} />}
-      {(hopTt === 'phat_sinh' || hopTt === 'xuong_khac') && <HopSxCon the={d} kieu={hopTt} dong={() => { setHopTt(null); daDoi(); }} />}
+      {(hopTt === 'phat_sinh' || hopTt === 'xuong_khac') && <HopSxCon the={d} kieu={hopTt} oLai={module.ma === 'crm'} dong={() => { setHopTt(null); daDoi(); }} />}
       {hopTt === 'ke_hoach' && <HopKeHoachSx the={d} dong={() => setHopTt(null)} xong={(m) => { setHopTt(null); setTb(m); tai(); daDoi(); }} />}
       {hopTt === 'cong_ty' && <HopChuyenCongTy id={id} dong={() => setHopTt(null)} xong={() => { setHopTt(null); daDoi(); dong(); }} />}
       {hopTt === 'xoa' && <HopXoaThe id={id} sdt={khach?.sdt} dong={() => setHopTt(null)} xong={() => { setHopTt(null); daDoi(); dong(); }} />}
       {hopTt === 'excel' && <HopNhapExcel theId={id} taoBaoGia dong={() => setHopTt(null)} xong={(r) => {
         setHopTt(null); tai(); daDoi();
-        setTb(`Đã nhập ${r.so} dòng hàng${r.baoGia ? ', tạo báo giá nháp (xem ở trang Báo giá)' : ''}${r.dot?.them ? `, thêm ${r.dot.them} đợt thanh toán từ cọc trong file` : ''}${r.dot?.loi ? ` (chưa ghi được đợt cọc: ${r.dot.loi})` : ''}. ${r.loiTep ? `Chưa lưu được file gốc: ${r.loiTep}` : 'File Excel gốc ở tab Tài liệu.'}`);
+        setTb(`Đã nhập ${r.so} dòng hàng${r.baoGia ? ', tạo báo giá nháp (xem ở trang Báo giá)' : ''}${r.dot?.them ? `, thêm ${r.dot.them} đợt thanh toán từ cọc trong file` : ''}${r.dot?.loi ? ` (chưa ghi được đợt cọc: ${r.dot.loi})` : ''}. ${r.loiTep ? `Chưa lưu được file gốc: ${r.loiTep}` : 'File Excel gốc ở tab Tài liệu.'} Món cần mua (phụ kiện, đá, kính, thiết bị) xem ở tab Thu mua.`);
       }} />}
+      {giaHan && <HopGiaHan cu={d.han_chot} moi={giaHan.han_chot} dong={() => setGiaHan(null)} luu={async (x) => {
+        try { await api.patch(`/ban-ghi/${id}`, { ...giaHan, ...x }); } catch (e) { return loiCua(e); }
+        setGiaHan(null); await tai(); daDoi(); return ''; }} />}
       {hopHan && <HopDatHan buoc={hopHan.b} han={d?.han_chot} gio={gioHan} dong={() => setHopHan(null)} luu={datHanRoiChuyen} />}
       {banGiao && d && <HopBanGiaoSX the={d} buoc={banGiao} dong={() => setBanGiao(null)}
         xong={(tb) => { setBanGiao(null); if (tb) setTb(tb); setLanViec((x) => x + 1); tai(); daDoi(); }} />}

@@ -10,7 +10,7 @@ import { Factory, FilePlus2, Loader2 } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { BaoLoi, HopThoai } from '../../HuyHieu';
 
-export default function HopSxCon({ the, kieu, dong }) {
+export default function HopSxCon({ the, kieu, dong, oLai }) {   // oLai: mở từ deal (296) — tạo xong ở lại deal
   const ps = kieu === 'phat_sinh';
   const di = useNavigate();
   const [ds, setDs] = useState(null);   // xuong_khac: { cong_ty, hang_muc }
@@ -34,7 +34,7 @@ export default function HopSxCon({ the, kieu, dong }) {
       const r = await api.post(`/ban-ghi/${the.id}/sx-con`, { kieu, tieu_de: ten.trim() || null, ghi_chu: ghi.trim() || null,
         ...(!ps && { cong_ty_id: ct, dong_ids: tat ? [] : [...chon] }) });
       dong();
-      di(`/modules/san_xuat?record=${r.data.id}`);
+      if (!oLai) di(`/modules/san_xuat?record=${r.data.id}`);
     } catch (e) { setLoi(loiCua(e)); setDang(false); }
   }
 

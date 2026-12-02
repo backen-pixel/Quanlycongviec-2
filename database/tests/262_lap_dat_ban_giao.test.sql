@@ -129,7 +129,7 @@ do $$ declare v jsonb; begin
   insert into t values ('ld', public.tao_the_ldvc(pg_temp.v('sx'), pg_temp.v('lap'), jsonb_build_object('ngay_giao', '2027-03-15', 'buoc_id', pg_temp.v('sx_xong'))));
   assert (pg_temp.bg('ld')).cong_ty_id = pg_temp.v('lap') and (pg_temp.bg('ld')).phu_trach_id = pg_temp.v('dp'), 'thẻ Lắp đặt ở công ty lắp, người mặc định phụ trách';
   assert (pg_temp.bg('ld')).ngay_giao = '2027-03-15' and (pg_temp.bg('ld')).ngay_lap = '2027-03-20' and (pg_temp.bg('ld')).han_chot = '2027-03-15', 'ngày giao / lắp / hạn';
-  assert (pg_temp.bg('ld')).mo_ta like 'Khách: Chị Lan 262 — SĐT: 0903262262 — Địa chỉ lắp: 12 Lê Lợi%' and (pg_temp.bg('ld')).doi_tac_id is null, 'đội lắp có tên + SĐT + địa chỉ';
+  assert (pg_temp.bg('ld')).mo_ta like 'Khách: C. L. 262 — Địa chỉ lắp: 12 Lê Lợi%' and (pg_temp.bg('ld')).doi_tac_id is null, 'đội lắp: tên viết tắt + địa chỉ, không SĐT (298)';
   assert pg_temp.loi(format('select public.ds_hang_muc(%L)', pg_temp.v('ld'))) like 'Không có quyền xem%', 'xưởng không mở thẻ Lắp đặt công ty khác';
   assert pg_temp.gd('sx') = (select ten from public.module_buoc where id = pg_temp.v('sx_xong')) and pg_temp.viec_mo('sx') = 0, 'SX sang cột xong + đóng hết việc';
   assert pg_temp.loi(format('select public.tao_the_ldvc(%L, %L, %L)', pg_temp.v('sx'), pg_temp.v('lap'), '{"ngay_giao": "2027-03-15"}')) = 'Thẻ Sản xuất này đã bàn giao Lắp đặt', 'không trùng';
