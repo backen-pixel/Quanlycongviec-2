@@ -1,0 +1,153 @@
+/**
+ * Bảng điều phối đội lắp (5.9) — /modules/ldvc/dieu-phoi: mỗi đội (người phụ trách thẻ Lắp đặt) một hàng × 7 ngày từ thứ Hai, thẻ nằm theo
+ * ngày lấy hàng / ngày lắp (cùng dữ liệu Lịch lắp tuần: GET /ban-ghi/lich-lap). Ô có ≥ 2 thẻ lắp hoặc ≥ 2 thẻ lấy hàng cùng giờ: cảnh báo trùng lịch.
+ * Người có quyền ldvc.sua kéo thả (hoặc bấm "Đổi" — dùng được bằng bàn phím) để đổi ngày lấy hàng (dat_ngay_giao), giờ lấy hàng (dat_gio_giao),
+ * đội (sửa phụ trách). Hàm SQL kiểm quyền sửa từng thẻ. Ngày lắp đặt ở deal — không đổi ở đây. Logic: lib/dieuPhoiLap.js.
+ */
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import clsx from 'clsx';
+import { AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
+import api, { loiCua } from '../lib/api';
+import { useAuth } from '../lib/auth';
+import { homNay, ngayVN } from '../lib/dinhDang';
+import { useModules } from '../lib/module';
+import { congNgay, dauTuan } from '../lib/lichLap';
+import { bangDieuPhoi, CHUA_GIAO, idDoi, keoTha } from '../lib/dieuPhoiLap';
+import { BaoLoi, DauTrang, HopThoai, Nhan } from '../components/HuyHieu';
+
+const THU = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+
+export default function DieuPhoiLap() {
+  const { congTy, coQuyen } = useAuth();
+  const dsModule = useModules(congTy?.id);
+  const module = dsModule?.find((m) => m.ma === 'ldvc');
+  const [dau, setDau] = useState(() => dauTuan(homNay()));
+  const [ds, setDs] = useState(null);
+  const [nguoiDs, setNguoiDs] = useState([]);
+  const [loi, setLoi] = useState('');
+  const [tb, setTb] = useState('');
+  const [keo, setKeo] = useState(null);   // { v, ngay } đang kéo
+  const [hop, setHop] = useState(null);   // thẻ đang mở hộp Đổi
+  const [dang, setDang] = useState(false);
+  const sua = !!congTy && coQuyen('ldvc.sua');
+  const tai = useCallback(() => {
+    if (!module || !congTy) return;
+    api.get('/ban-ghi/lich-lap', { params: { tu: dau, den: congNgay(dau, 6) } })
+      .then((r) => setDs(r.data.filter((b) => b.cong_ty_id === congTy.id))).catch((e) => { setDs([]); setLoi(loiCua(e)); });
+  }, [module, congTy, dau]);
+  useEffect(() => { setDs(null); setLoi(''); tai(); }, [tai]);
+  useEffect(() => { if (congTy) api.get('/ban-ghi/nguoi', { params: { cong_ty_id: congTy.id } }).then((r) => setNguoiDs(r.data)).catch(() => {}); }, [congTy]);
+  const bang = useMemo(() => bangDieuPhoi(ds, dau), [ds, dau]);
+  const hom = homNay();
+
+  // Gọi lần lượt các đường ghi sẵn có (chỉ trường có trong body); lỗi quyền / dữ liệu do hàm SQL trả về.
+  const ghi = async (b, { ngay_giao, gio_giao, phu_trach_id }) => {
+    setDang(true); setLoi(''); setTb('');
+    try {
+      if (ngay_giao !== undefined) await api.put(`/ban-ghi/${b.id}/ngay-giao`, { ngay_giao });
+      if (gio_giao !== undefined) await api.put(`/ban-ghi/${b.id}/gio-giao`, { gio_giao });
+      if (phu_trach_id !== undefined) await api.patch(`/ban-ghi/${b.id}`, { phu_trach_id });
+      setTb(`Đã cập nhật #${b.so}`);
+      return true;
+    } catch (e) { setLoi(`#${b.so}: ${loiCua(e)}`); return false; } finally { setDang(false); tai(); }
+  };
+  const tha = (denDoi, denNgay) => {
+    if (!keo) return;
+    const { v, ngay } = keo;
+    setKeo(null);
+    const k = keoTha(v, ngay, denDoi, denNgay);
+    if (!k) return;
+    if (k.loi) { setLoi(`#${v.b.so}: ${k.loi}`); return; }
+    const id = k.doi !== undefined ? idDoi(nguoiDs, k.doi) : null;
+    if (id?.loi) { setLoi(`#${v.b.so}: ${id.loi}`); return; }
+    if (k.canh_bao && !window.confirm(`#${v.b.so}: ${k.canh_bao} (${ngayVN(v.b.ngay_lap)}). Vẫn đổi?`)) return;
+    ghi(v.b, { ...(k.ngay_giao && { ngay_giao: k.ngay_giao }), ...(id && { phu_trach_id: id.id }) });
+  };
+
+  if (dsModule && !module) return <div className="p-8"><BaoLoi>Công ty đang chọn chưa dùng module Lắp đặt – Vận chuyển.</BaoLoi></div>;
+  const soTrung = Object.keys(bang.trung).length;
+  return (
+    <div className="p-4 md:p-8">
+      <DauTrang duong={[module?.ten || 'Lắp đặt', 'Bảng điều phối đội']} tieuDe="Bảng điều phối đội lắp"
+        phu={<span className="text-[13px] text-slate-500">{congTy?.ten}{sua ? ' · kéo thẻ để đổi ngày lấy hàng hoặc đội' : ' · chỉ xem'}</span>}>
+        <Link to="/modules/ldvc/lich-lap" className="nut nut-phu"><CalendarDays className="size-4" aria-hidden />Lịch lắp tuần</Link>
+      </DauTrang>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1">
+          <button onClick={() => setDau(congNgay(dau, -7))} className="nut nut-phu !h-10 !px-3" aria-label="Tuần trước"><ChevronLeft className="size-4" aria-hidden /></button>
+          <button onClick={() => setDau(dauTuan(hom))} className="nut nut-phu !h-10">Tuần này</button>
+          <button onClick={() => setDau(congNgay(dau, 7))} className="nut nut-phu !h-10 !px-3" aria-label="Tuần sau"><ChevronRight className="size-4" aria-hidden /></button>
+        </div>
+        <span className="so text-[14px] font-semibold">{ngayVN(dau)} – {ngayVN(congNgay(dau, 6))}</span>
+        {soTrung > 0 && <span className="flex items-center gap-1 text-[13px] font-semibold text-amber-700"><AlertTriangle className="size-4" aria-hidden />{soTrung} ô trùng lịch</span>}
+      </div>
+      {tb && <p role="status" className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800">{tb}</p>}
+      <div className="mb-3"><BaoLoi>{loi}</BaoLoi></div>
+      {!ds ? <div className="h-72 animate-pulse rounded-xl bg-slate-100" /> : (
+        <div className="the overflow-x-auto p-0">
+          <table className={clsx('w-full min-w-[60rem] table-fixed border-collapse text-[13px]', dang && 'opacity-60')}>
+            <caption className="sr-only">Đội lắp theo ngày, tuần {ngayVN(dau)}</caption>
+            <thead><tr className="bg-slate-50 text-left text-[12px] text-slate-600">
+              <th scope="col" className="w-40 px-3 py-2">Đội</th>
+              {bang.ngay.map((n, i) => <th key={n} scope="col" className={clsx('px-2 py-2', n === hom && 'text-accent-700')}>{THU[i]} <span className="so font-normal">{ngayVN(n).slice(0, 5)}</span></th>)}
+            </tr></thead>
+            <tbody>
+              {bang.doi.map((doi) => (
+                <tr key={doi || 'chua'} className="border-t border-slate-200 align-top">
+                  <th scope="row" className="px-3 py-2 text-left font-semibold text-slate-800">{doi || <span className="font-normal text-slate-500">Chưa giao đội</span>}</th>
+                  {bang.ngay.map((n) => {
+                    const k = `${doi}|${n}`;
+                    return (
+                      <td key={n} onDragOver={(e) => { if (keo) e.preventDefault(); }} onDrop={(e) => { e.preventDefault(); tha(doi, n); }}
+                        className={clsx('h-20 space-y-1 border-l border-slate-100 p-1.5', n === hom && 'bg-accent-50/40', bang.trung[k] && 'bg-amber-50 ring-2 ring-inset ring-amber-400')}>
+                        {bang.trung[k] && <p className="flex items-center gap-1 text-[11px] font-semibold text-amber-800"><AlertTriangle className="size-3.5" aria-hidden />Trùng: {bang.trung[k]}</p>}
+                        {(bang.o[k] || []).map((v) => (
+                          <div key={`${v.loai}-${v.b.id}-${v.thu || 0}`} draggable={sua && !dang} onDragStart={() => setKeo({ v, ngay: n })} onDragEnd={() => setKeo(null)}
+                            className={clsx('rounded-lg border bg-white px-2 py-1.5', sua && 'cursor-grab active:cursor-grabbing', v.b.ket_thuc ? 'border-slate-200 opacity-60' : 'border-slate-300')}>
+                            <span className="flex items-center gap-1"><Nhan mau={v.loai === 'giao' ? 'lam' : 'xanh'}>{v.loai === 'giao' ? 'Lấy' : 'Lắp'}</Nhan>
+                              <span className="so text-[11px] text-slate-500">{(v.loai === 'giao' ? v.b.gio_giao : v.b.gio_lap) || ''}{v.tong ? ` ${v.thu}/${v.tong}` : ''}</span>
+                              {sua && !v.b.ket_thuc && <button type="button" onClick={() => setHop(v.b)} className="ml-auto rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                                aria-label={`Đổi ngày lấy hàng hoặc đội của #${v.b.so}`}><Pencil className="size-3.5" aria-hidden /></button>}</span>
+                            <Link to={`/modules/ldvc?record=${v.b.id}`} className="mt-0.5 block truncate font-medium hover:text-accent-700 hover:underline" title={v.b.tieu_de}>
+                              <span className="so text-slate-400">#{v.b.so}</span> {v.b.tieu_de}</Link>
+                          </div>))}
+                      </td>);
+                  })}
+                </tr>))}
+            </tbody>
+          </table>
+        </div>)}
+      {hop && <HopDoi b={hop} nguoiDs={nguoiDs} dong={() => setHop(null)} luu={async (body) => { if (await ghi(hop, body)) setHop(null); }} dang={dang} />}
+    </div>
+  );
+}
+
+/** Hộp Đổi (thay cho kéo thả, dùng được bằng bàn phím): ngày + giờ lấy hàng, đội. Chỉ gửi trường đã đổi. */
+function HopDoi({ b, nguoiDs, dong, luu, dang }) {
+  const hienTai = idDoi(nguoiDs, b.phu_trach || CHUA_GIAO);
+  const dau = { ngay: b.ngay_giao || '', gio: b.gio_giao || '', doi: hienTai.loi ? '?' : hienTai.id || '' };   // '?' = trùng tên / đã rời: giữ nguyên
+  const [f, setF] = useState(dau);
+  const doi = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const gui = () => luu({
+    ...(f.ngay && f.ngay !== dau.ngay && { ngay_giao: f.ngay }),
+    ...(f.gio !== dau.gio && { gio_giao: f.gio || null }),
+    ...(f.doi !== dau.doi && { phu_trach_id: f.doi || null }),
+  });
+  const sau = f.ngay && b.ngay_lap && f.ngay > b.ngay_lap;
+  return (
+    <HopThoai tieuDe={`Đổi lịch #${b.so}`} moTa={`${b.tieu_de} · ngày lắp ${ngayVN(b.ngay_lap)} (đổi ở deal)`} dong={dong}
+      chan={<><button onClick={dong} className="nut nut-phu">Huỷ</button><button onClick={gui} disabled={dang} className="nut nut-chinh">Lưu</button></>}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="text-[13px] font-medium">Ngày lấy hàng<input type="date" value={f.ngay} onChange={doi('ngay')} className="o-nhap mt-1" /></label>
+        <label className="text-[13px] font-medium">Giờ lấy hàng<input type="time" value={f.gio} onChange={doi('gio')} className="o-nhap mt-1" /></label>
+        <label className="text-[13px] font-medium sm:col-span-2">Đội (phụ trách)
+          <select value={f.doi} onChange={doi('doi')} className="o-nhap mt-1">
+            <option value="">Chưa giao đội</option>
+            {dau.doi === '?' && <option value="?" disabled>{b.phu_trach} (giữ nguyên)</option>}
+            {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select></label>
+      </div>
+      {sau && <p className="mt-3 flex items-center gap-1 text-[13px] font-semibold text-amber-700"><AlertTriangle className="size-4" aria-hidden />Ngày lấy hàng sau ngày lắp</p>}
+    </HopThoai>
+  );
+}

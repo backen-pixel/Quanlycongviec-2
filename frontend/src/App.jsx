@@ -36,6 +36,7 @@ import DuAnTongQuan from './pages/DuAnTongQuan';
 import DuAnChiTiet from './pages/DuAnChiTiet';
 import LichHen from './pages/LichHen';
 import LichLapTuan from './pages/LichLapTuan';
+import DieuPhoiLap from './pages/DieuPhoiLap';
 import KeHoachXuong from './pages/KeHoachXuong';
 import MuaHang from './pages/MuaHang';
 import Kho from './pages/Kho';
@@ -121,6 +122,7 @@ export default function App() {
             <Route path="/modules/:ma/giao-viec" element={<QuanLyPhatSinh che="viec" />} />
             <Route path="/modules/crm/lich-hen" element={<LichHen />} />
             <Route path="/modules/ldvc/lich-lap" element={<LichLapTuan />} />
+            <Route path="/modules/ldvc/dieu-phoi" element={<DieuPhoiLap />} />
             <Route path="/modules/san_xuat/ke-hoach" element={<KeHoachXuong />} />
             <Route path="/mua-hang" element={<MuaHang />} />
             <Route path="/kho" element={<Kho />} />
