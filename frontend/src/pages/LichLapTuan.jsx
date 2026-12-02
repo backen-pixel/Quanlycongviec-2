@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
-import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Users } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { homNay, ngayVN } from '../lib/dinhDang';
@@ -46,7 +46,9 @@ export default function LichLapTuan() {
   return (
     <div className="p-4 md:p-8">
       <DauTrang duong={[module?.ten || 'Lắp đặt', 'Lịch lắp tuần']} tieuDe="Lịch lắp tuần"
-        phu={<span className="text-[13px] text-slate-500">{congTy?.ten}</span>} />
+        phu={<span className="text-[13px] text-slate-500">{congTy?.ten}</span>}>
+        <Link to="/modules/ldvc/dieu-phoi" className="nut nut-phu"><Users className="size-4" aria-hidden />Bảng điều phối đội</Link>
+      </DauTrang>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1">
           <button onClick={() => setDau(congNgay(dau, -7))} className="nut nut-phu !h-10 !px-3" aria-label="Tuần trước"><ChevronLeft className="size-4" aria-hidden /></button>

@@ -8,9 +8,11 @@ import { ArrowUpRight, Check } from 'lucide-react';
 import { ngayVN } from '../../../lib/dinhDang';
 import { Nhan } from '../../HuyHieu';
 import { duongThe, TheoThe } from './chung';
+import GanttDuAn from './GanttDuAn';
 
 export default function TabTienDo({ d }) {
-  return (
+  return (<>
+    <GanttDuAn d={d} />
     <TheoThe d={d}
       phai={(x) => x.mo_duoc && <Link to={duongThe(x)} className="nut nut-phu !h-9 text-[13px]"><ArrowUpRight className="size-4" aria-hidden />Mở thẻ để chuyển cột</Link>}
       tomTat={(x) => (
@@ -41,5 +43,5 @@ export default function TabTienDo({ d }) {
           </>);
       }}
     </TheoThe>
-  );
+  </>);
 }

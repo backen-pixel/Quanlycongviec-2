@@ -101,6 +101,7 @@ function duAn(dsModule) {
         { to: duong('san_xuat', '/settings'), nhan: 'Cài đặt Sản xuất', icon: Settings }] }] : []),
       ...(co('ldvc') ? [{ ten: 'Lắp đặt – Vận chuyển', muc: [{ to: duong('ldvc'), nhan: co('ldvc').ten, icon: Truck },
         { to: duong('ldvc', '/lich-lap'), nhan: 'Lịch lắp tuần', icon: CalendarDays },
+        { to: duong('ldvc', '/dieu-phoi'), nhan: 'Bảng điều phối đội', icon: Users },   // 5.9
         { to: duong('ldvc', '/settings'), nhan: `Cài đặt ${co('ldvc').ten}`, icon: Settings }] }] : []),
       // docs/22 mục 1a: Dự án là cửa vào mọi phần ERP — gom lối vào Mua hàng / Kho (lọc theo quyền thu_mua.xem / kho.xem ở usePhanHe);
       //   phân hệ Thu mua – Kho riêng (264) vẫn giữ cho người chỉ làm kho, bấm mục ở đây là sang phân hệ đó
@@ -144,7 +145,8 @@ export function usePhanHe() {
             { to: '/modules/crm/giao-viec', nhan: 'Giao việc', icon: ClipboardCheck },   // 255
             { to: '/modules/crm/lich-hen', nhan: 'Sự kiện', icon: CalendarDays }] : []),   // 256: như QLCV1 Sự kiện + Lịch lắp đặt; Quản lý phát sinh → phân hệ Dự án (265)
           ...(m.ma === 'ke_hoach' ? [{ to: '/modules/ke_hoach/tuan', nhan: 'Bảng tuần', icon: CalendarCheck }] : []),   // như QLCV1 Sheet tuần
-          ...(m.ma === 'ldvc' ? [{ to: '/modules/ldvc/lich-lap', nhan: 'Lịch lắp tuần', icon: CalendarDays }] : []),   // 262
+          ...(m.ma === 'ldvc' ? [{ to: '/modules/ldvc/lich-lap', nhan: 'Lịch lắp tuần', icon: CalendarDays },   // 262
+            { to: '/modules/ldvc/dieu-phoi', nhan: 'Bảng điều phối đội', icon: Users }] : []),   // 5.9
           ...(m.ma === 'san_xuat' ? [{ to: '/modules/san_xuat/ke-hoach', nhan: 'Kế hoạch sản xuất', icon: CalendarRange }] : []),   // 272
         ] },
         ...(m.ma === 'crm' ? [
