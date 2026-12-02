@@ -73,7 +73,7 @@ export function TabThanhVien({ d }) {
   );
 }
 
-function noiDung(k) {
+export function noiDung(k) {
   if (k.loai === 'tao') return 'Tạo thẻ';
   if (k.loai === 'buoc') return `Chuyển cột: ${k.tu_buoc || '—'} → ${k.den_buoc || '—'}`;
   if (k.loai === 'nguoi') return 'Đổi thành viên của thẻ';
