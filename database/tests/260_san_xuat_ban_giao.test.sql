@@ -143,9 +143,9 @@ select pg_temp.la('00000000-0000-0000-0000-000000260002');
 do $$ begin
   assert pg_temp.so_tb('sale', '%đã tiếp nhận%') = 1, 'báo sale khi xưởng tiếp nhận';
   -- đổi ngày lắp ở deal → thẻ SX nhận theo, hạn tính lại theo cột đang đứng, báo quản đốc
-  perform public.dat_ngay_lap(pg_temp.v('deal'), '2027-04-01');
+  perform public.dat_ngay_lap(pg_temp.v('deal'), '2027-04-01', 'Thử dời ngày', 'noi_bo');
   assert (pg_temp.bg('the')).ngay_lap = '2027-04-01' and (pg_temp.bg('the')).han_chot = '2027-03-25', 'đổi ngày lắp';
-  assert pg_temp.so_tb('qd', 'Ngày lắp của%20/03/2027 → 01/04/2027') = 1, 'báo xưởng ngày lắp đổi';
+  assert pg_temp.so_tb('qd', 'Ngày lắp của%20/03/2027 → 01/04/2027 — Dời ngày lắp (nội bộ): Thử dời ngày') = 1, 'báo xưởng ngày lắp đổi';
   assert pg_temp.loi(format('select public.dat_ngay_lap(%L, %L)', pg_temp.v('the'), '2027-04-02')) like 'Cần quyền "Bàn giao Sản xuất / Lắp đặt"%'
       or pg_temp.loi(format('select public.dat_ngay_lap(%L, %L)', pg_temp.v('the'), '2027-04-02')) like 'Ngày lắp đặt ở deal%', 'không đặt ngày lắp ở thẻ SX';
   assert pg_temp.loi(format('select public.ds_hang_muc(%L)', pg_temp.v('deal'))) = 'Thẻ CRM xem dòng hàng ở khối Báo giá', 'ds_hang_muc không mở dòng CRM';

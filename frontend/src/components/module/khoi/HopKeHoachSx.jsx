@@ -21,6 +21,7 @@ import ONgay from '../../ONgay';
 import { OTruong } from '../KhoiTruong';
 import LichKeHoach from './LichKeHoach';
 import DoiXuongSx from './DoiXuongSx';
+import HopDoiNgayLap from '../XemTruocNgayLap';
 
 const TIEU = 'flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-slate-500';
 
@@ -113,6 +114,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
   const [boTv, setBoTv] = useState([]);   // 293: người trong đội xưởng CRM bỏ ra, không vào dự án
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
+  const [hoiLap, setHoiLap] = useState(false);   // 416: đổi ngày lắp đã hẹn → hỏi lý do + xem trước trước khi lưu
   const tai = useCallback(() => Promise.all([api.get(`/hanh-trinh/${the.id}`), api.get(`/hanh-trinh/${the.id}/xuong`)])
     .then(([a, b]) => {
       setHt(a.data); setXg(b.data); setCt((c) => c || (b.data.cong_ty.length === 1 ? b.data.cong_ty[0].id : ''));   // nhiều xưởng: bắt chọn
@@ -153,7 +155,8 @@ export default function HopKeHoachSx({ the, dong, xong }) {
   const vcSauLap = lapVc && vc.ngay && ngay && vc.ngay > ngay;
 
   // bàn giao SX (chưa có) → đổi ngày lắp (đã có, nếu đổi) → lập kế hoạch lắp đặt (nếu chọn đơn vị). Bước sau lỗi thì tải lại, báo phần đã xong.
-  async function gui() {
+  async function gui(lap) {   // lap: { ly_do, ben_tre } khi đổi ngày lắp đã hẹn (416)
+    if (doiNgay && the.ngay_lap && !lap) { setHoiLap(true); return; }
     setDang(true); setLoi('');
     const xongDs = [];
     try {
@@ -163,7 +166,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
         if (!r.data?.id) { xong('Bàn giao đang chờ duyệt theo quy trình — lập kế hoạch lắp đặt sau khi được duyệt.'); return; }
         xongDs.push('đã bàn giao Sản xuất');
       } else if (doiNgay) {
-        await api.put(`/ban-ghi/${the.id}/ngay-lap`, { ngay_lap: ngay || null });
+        await api.put(`/ban-ghi/${the.id}/ngay-lap`, { ngay_lap: ngay || null, ...lap });
         xongDs.push('đã đổi ngày lắp (thẻ Sản xuất nhận theo)');
       }
       if (doiLich) {
@@ -190,9 +193,9 @@ export default function HopKeHoachSx({ the, dong, xong }) {
       chan={<>{sanSang && !coSx && chuaChon.length > 0 && <span className="mr-auto self-center text-sm font-semibold text-rose-600">Chưa chọn: {chuaChon.join(', ')}</span>}
         <button onClick={dong} className="nut nut-phu">Đóng</button>
         {sanSang && (coSx
-          ? <button onClick={gui} disabled={!(doiNgay || doiLich || lapVc) || vcThieu || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
+          ? <button onClick={() => gui()} disabled={!(doiNgay || doiLich || lapVc) || vcThieu || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
               {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <CalendarClock className="size-4" aria-hidden />}Lưu kế hoạch</button>
-          : <button onClick={gui} disabled={!ct || !ngay || thieu.length > 0 || !xacNhan || vcThieu || chuaChot || q7.du === false || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
+          : <button onClick={() => gui()} disabled={!ct || !ngay || thieu.length > 0 || !xacNhan || vcThieu || chuaChot || q7.du === false || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
               {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Factory className="size-4" aria-hidden />}Bàn giao Sản xuất</button>)}</>}>
       {!sanSang ? (loi ? <BaoLoi>{loi}</BaoLoi> : <div className="h-48 animate-pulse rounded-xl bg-slate-100" />) : (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start">
@@ -308,6 +311,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
             chonLap={(n) => setNgay(n)} chonGiao={(n) => setVc((x) => ({ ...x, ngay: n }))} />
         </div>
         </div>)}
+      {hoiLap && <HopDoiNgayLap deal={the.id} cu={the.ngay_lap} moi={ngay || null} dong={() => setHoiLap(false)} luu={async (x) => { setHoiLap(false); await gui(x); return ''; }} />}
     </HopThoai>
   );
 }

@@ -29,6 +29,7 @@ import DaiMocHan from './khoi/DaiMocHan';
 import HopViecChan from './khoi/HopViecChan';
 import HopDatHan from './HopDatHan';
 import HopGiaHan from './HopGiaHan';
+import HanChotKhach, { useGoiYKhach } from './khoi/HanChotKhach';
 import ViecConMo from './ViecConMo';
 import KhoiThuMua from './khoi/KhoiThuMua';
 import { useHoiLyDo } from './HopLyDo';
@@ -649,6 +650,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                   )}
                 </div>
                 <KhoiSanXuat the={d} module={module} duocSua={!!q.sua} banGiao={coQ('crm.ban_giao')} keHoach={coQ('san_xuat.ke_hoach')} xong={() => { tai(); daDoi(); }} />
+                {module.ma === 'crm' && ['deal', 'khach'].includes(ht?.nhom) && <HanChotKhach deal={id} duocSua={!!q.sua} />}
                 <KhoiTruong id={id} module={module} giaTri={d.truong} duocSua={q.sua && !dang} goi={goi} />
                 {/* dòng hàng + báo giá / đơn / hoá đơn của thẻ (bảng đầy đủ mở trong hộp lớn) */}
                 {module.chuc_nang?.chung_tu && q.xem_tien && <TomTatBaoGia the={d} xong={tai} />}
@@ -776,7 +778,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
         setHopTt(null); tai(); daDoi();
         setTb(`Đã nhập ${r.so} dòng hàng${r.baoGia ? ', tạo báo giá nháp (xem ở trang Báo giá)' : ''}${r.dot?.them ? `, thêm ${r.dot.them} đợt thanh toán từ cọc trong file` : ''}${r.dot?.loi ? ` (chưa ghi được đợt cọc: ${r.dot.loi})` : ''}. ${r.loiTep ? `Chưa lưu được file gốc: ${r.loiTep}` : 'File Excel gốc ở tab Tài liệu.'} Món cần mua (phụ kiện, đá, kính, thiết bị) xem ở tab Thu mua.`);
       }} />}
-      {giaHan && <HopGiaHan cu={d.han_chot} moi={giaHan.han_chot} dong={() => setGiaHan(null)} luu={async (x) => {
+      {giaHan && <HopGiaHanThe deal={module.ma === 'crm' ? id : null} cu={d.han_chot} moi={giaHan.han_chot} dong={() => setGiaHan(null)} luu={async (x) => {
         try { await api.patch(`/ban-ghi/${id}`, { ...giaHan, ...x }); } catch (e) { return loiCua(e); }
         setGiaHan(null); await tai(); daDoi(); return ''; }} />}
       {hopHan && <HopDatHan buoc={hopHan.b} han={d?.han_chot} gio={gioHan} dong={() => setHopHan(null)} luu={datHanRoiChuyen} />}
@@ -792,4 +794,9 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
       )}
     </div>
   );
+}
+
+// 417: gia hạn deal — gợi ý lý do "Khách" từ hạn chốt của khách quá hạn / chốt trễ
+function HopGiaHanThe({ deal, ...p }) {
+  return <HopGiaHan {...p} goiY={useGoiYKhach(deal)} />;
 }

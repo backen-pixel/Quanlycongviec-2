@@ -60,7 +60,7 @@ do $$ begin
 end $$;
 -- đổi ngày lắp: ngày hoàn thành đang theo quy định dời theo (không chặn 7 ngày khi đã bàn giao)
 select pg_temp.la('00000000-0000-0000-0000-000000280001');
-do $$ begin perform public.dat_ngay_lap(pg_temp.v('deal'), pg_temp.ngay(10)); end $$;
+do $$ begin perform public.dat_ngay_lap(pg_temp.v('deal'), pg_temp.ngay(10), 'Thử dời ngày', 'noi_bo'); end $$;
 reset role;
 do $$ begin
   assert (pg_temp.bg('sx')).ngay_xong_kh = pg_temp.ngay(8) and pg_temp.hen('Hoàn thiện SX — ') = pg_temp.ngay(8), 'dời theo lắp mới − 2';
@@ -71,7 +71,7 @@ do $$ begin perform public.dat_ngay_xong_kh(pg_temp.v('sx'), pg_temp.ngay(7)); e
 reset role;
 do $$ begin assert pg_temp.hen('Hoàn thiện SX — ') = pg_temp.ngay(7), 'lịch hẹn theo ngày xưởng xếp'; end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000280001');
-do $$ begin perform public.dat_ngay_lap(pg_temp.v('deal'), pg_temp.ngay(12)); end $$;
+do $$ begin perform public.dat_ngay_lap(pg_temp.v('deal'), pg_temp.ngay(12), 'Thử dời ngày', 'noi_bo'); end $$;
 reset role;
 do $$ begin
   assert (pg_temp.bg('sx')).ngay_xong_kh = pg_temp.ngay(7) and pg_temp.hen('Lắp đặt — ') = pg_temp.ngay(12), 'giữ ngày xưởng xếp, lịch lắp dời';

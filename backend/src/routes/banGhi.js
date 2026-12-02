@@ -266,11 +266,22 @@ router.patch('/:id', async (req, res) => {
 const NgayDb = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ');
 router.put('/:id/ngay-lap', async (req, res) => {
   if (id404(req, res)) return;
-  const p = z.object({ ngay_lap: NgayDb.nullable() }).strict().safeParse(req.body);
+  // 416: đổi ngày lắp đã hẹn bắt lý do (+ bên gây trễ khi dời muộn) — hàm SQL kiểm
+  const p = z.object({ ngay_lap: NgayDb.nullable(), ly_do: z.string().trim().max(500, 'Lý do tối đa 500 ký tự').optional(),
+    ben_tre: z.enum(['khach', 'noi_bo', 'ben_thu_ba'], { message: 'Bên gây trễ không hợp lệ' }).optional() }).strict().safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
-  const { error } = await req.db.rpc('dat_ngay_lap', { p_id: req.params.id, p_ngay: p.data.ngay_lap });
+  const { error } = await req.db.rpc('dat_ngay_lap', { p_id: req.params.id, p_ngay: p.data.ngay_lap, p_ly_do: p.data.ly_do || null, p_ben_tre: p.data.ben_tre || null });
   if (error) return traLoi(res, error);
   res.json({ ok: true });
+});
+// 416: xem trước ảnh hưởng khi dời ngày lắp (?ngay= trống = bỏ ngày)
+router.get('/:id/ngay-lap/xem-truoc', async (req, res) => {
+  if (id404(req, res)) return;
+  const n = NgayDb.optional().safeParse(req.query.ngay || undefined);
+  if (!n.success) return res.status(400).json({ loi: loiDau(n) });
+  const { data, error } = await req.db.rpc('xem_truoc_ngay_lap', { p_id: req.params.id, p_ngay: n.data || null });
+  if (error) return traLoi(res, error);
+  res.json(data);
 });
 // 262: ngày giao (thẻ Lắp đặt), trạng thái cổng giao hàng, ghi đè cổng (quyền chốt + lý do ≥ 10 ký tự — hàm SQL kiểm)
 router.put('/:id/ngay-giao', async (req, res) => {

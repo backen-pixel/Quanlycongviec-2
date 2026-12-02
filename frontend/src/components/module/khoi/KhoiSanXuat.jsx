@@ -20,6 +20,8 @@ import { OTruong } from '../KhoiTruong';
 import { TIEU_DE_KHOI as tieuDe } from '../Khoi';
 import ThongTinLenh from './ThongTinLenh';
 import LichCongDoan from './LichCongDoan';
+import HopDoiNgayLap from '../XemTruocNgayLap';
+import { NutDeNghiHan } from '../DeNghiHan';
 
 export const LOI_BAN_GIAO = 'Cần bàn giao Sản xuất';
 export const LOI_BAN_GIAO_LD = 'Cần bàn giao Lắp đặt';
@@ -266,6 +268,7 @@ function XemSdt({ id }) {
 export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach, xong }) {
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
+  const [doiLap, setDoiLap] = useState(undefined);   // 416: ngày lắp mới khi đổi ngày đã hẹn (hỏi lý do + xem trước)
   const lam = async (goi) => { setLoi(''); setDang(true); try { await goi(); xong(); } catch (e) { setLoi(loiCua(e)); } finally { setDang(false); } };
   if (module.ma === 'crm') {
     // chỉ hiện khi pipeline có cột bàn giao Sản xuất hoặc deal đã có ngày lắp
@@ -275,11 +278,14 @@ export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach,
         <h3 className={tieuDe}><Truck className="size-3.5" aria-hidden />Ngày lắp hẹn khách</h3>
         {duocSua && banGiao
           ? <div className="mt-2" data-huong-dan="ngay-lap"><ONgay value={d.ngay_lap || ''} disabled={dang} className="o-nhap" aria-label="Ngày lắp hẹn khách"
-              onChange={(e) => (e.target.value || null) !== d.ngay_lap && lam(() => api.put(`/ban-ghi/${d.id}/ngay-lap`, { ngay_lap: e.target.value || null }))} /></div>
+              onChange={(e) => { const v = e.target.value || null; if (v === d.ngay_lap) return; if (d.ngay_lap) setDoiLap(v); else lam(() => api.put(`/ban-ghi/${d.id}/ngay-lap`, { ngay_lap: v })); }} /></div>
           : <p className="so mt-1 text-[14px]">{d.ngay_lap ? ngayVN(d.ngay_lap) : <span className="text-slate-400">Chưa hẹn</span>}</p>}
         {(d.gio_lap || d.so_ngay_lap > 1) && <p className="so mt-1 text-[13px] text-slate-700">{[d.gio_lap?.slice(0, 5), d.so_ngay_lap > 1 && `${d.so_ngay_lap} ngày`].filter(Boolean).join(' · ')}</p>}
-        <p className="mt-1 text-xs text-slate-500">Đổi ngày thì thẻ Sản xuất nhận theo, hạn xưởng tính lại và xưởng được báo. Giờ / số ngày lắp đổi ở Thao tác → Kế hoạch SX & VC/LĐ.</p>
+        <p className="mt-1 text-xs text-slate-500">Đổi ngày đã hẹn thì ghi lý do; thẻ Sản xuất / Lắp đặt nhận theo, hạn xưởng tính lại, xưởng và đội lắp được báo. Giờ / số ngày lắp đổi ở Thao tác → Kế hoạch SX & VC/LĐ.</p>
         <BaoLoi>{loi}</BaoLoi>
+        {doiLap !== undefined && <HopDoiNgayLap deal={d.id} cu={d.ngay_lap} moi={doiLap} dong={() => setDoiLap(undefined)} luu={async (x) => {
+          try { await api.put(`/ban-ghi/${d.id}/ngay-lap`, { ngay_lap: doiLap, ...x }); } catch (e) { return loiCua(e); }
+          setDoiLap(undefined); xong(); return ''; }} />}
       </div>
     );
   }
@@ -316,6 +322,8 @@ export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach,
         Ngày lắp: {d.ngay_lap ? <b className="so">{ngayVN(d.ngay_lap)}</b> : <span className="text-slate-400">chưa hẹn</span>}
         {d.gio_lap && <span className="so">{d.gio_lap.slice(0, 5)}</span>}{d.so_ngay_lap > 1 && <span>· {d.so_ngay_lap} ngày</span>}
         <span className="text-xs text-slate-500">(theo deal)</span></p>
+      {/* 415: xưởng / đội lắp xin Sale dời ngày lắp — Sale duyệt thì cả chuỗi đổi */}
+      {d.ngay_lap && !d.ket_thuc_luc && <div className="-mt-2" data-huong-dan="xin-doi-ngay-lap"><NutDeNghiHan id={d.id} ten={`${module.ten} #${d.so}`} cu={d.ngay_lap} ngayLap nho /></div>}
       {ld && module.buoc?.some((b) => b.cong_giao_hang) && <CongGiaoHang id={d.id} lan={d.cap_nhat_luc} />}
       {!ld && <VatTu the={d} duocSua={duocSua} />}
       <div>

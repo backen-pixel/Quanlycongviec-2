@@ -188,7 +188,7 @@ do $$ begin assert public.thieu_thanh_toan(pg_temp.v('ld')) is null, 'thu đủ 
 -- ── Ngày lắp ở deal đẩy tới thẻ Lắp đặt; nghiệm thu → deal tự sang Khách cuối ──
 select pg_temp.la('00000000-0000-0000-0000-000000262002');
 do $$ begin
-  perform public.dat_ngay_lap(pg_temp.v('deal'), '2027-04-01');
+  perform public.dat_ngay_lap(pg_temp.v('deal'), '2027-04-01', 'Thử dời ngày', 'noi_bo');
   assert (pg_temp.bg('ld')).ngay_lap = '2027-04-01', 'thẻ Lắp đặt nhận ngày lắp mới';
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000262004');
