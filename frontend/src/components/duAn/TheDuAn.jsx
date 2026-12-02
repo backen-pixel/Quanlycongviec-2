@@ -4,7 +4,7 @@
  */
 import { Link } from 'react-router-dom';
 import { homNay, ngayVN } from '../../lib/dinhDang';
-import { chang7Cua, changCua, nhanDuBao, phanTram, soNgayCho } from '../../lib/duAn';
+import { CACH_TINH_HOAN_THANH, chang7Cua, changCua, nhanDuBao, phanTramHoanThanh, soNgayCho } from '../../lib/duAn';
 import { Nhan } from '../HuyHieu';
 import { DangO } from './DangO';
 
@@ -25,15 +25,15 @@ export function choChu(p) {
 /** Xưởng → đội lắp của dự án (tên công ty của thẻ Sản xuất / Lắp đặt đầu chuỗi). */
 export const donViChu = (p) => [p.xuong, p.doi_lap].filter(Boolean).join(' → ');
 
-/** % việc đã xong của cả chuỗi (chỉ việc mình xem được). Chưa có việc thì nói thẳng, không vẽ thanh 0%. */
+/** 5.6: % hoàn thành theo 7 chặng (trọng số công sức — lib/duAn.js); việc xong / tổng (chỉ việc mình xem được) ghi kèm. */
 export function TienDo({ p, className }) {
-  const pt = phanTram(p);
-  if (pt === null) return <span className={`block text-xs text-slate-500 ${className || ''}`}>Chưa có việc</span>;
+  const pt = phanTramHoanThanh(chang7Cua(p));
+  const viec = p.tien_do?.tong ? `${p.tien_do.xong}/${p.tien_do.tong} việc · ` : '';
   return (
-    <span className={`flex items-center gap-2 ${className || ''}`} title="Việc đã xong / tổng việc bạn xem được">
-      <span className="h-1.5 min-w-12 flex-1 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuenow={pt} aria-valuemin={0} aria-valuemax={100} aria-label="Tiến độ">
+    <span className={`flex items-center gap-2 ${className || ''}`} title={`${CACH_TINH_HOAN_THANH}. Việc: chỉ đếm việc bạn xem được.`}>
+      <span className="h-1.5 min-w-12 flex-1 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuenow={pt} aria-valuemin={0} aria-valuemax={100} aria-label="Hoàn thành">
         <span className="block h-full rounded-full bg-accent-600" style={{ width: `${pt}%` }} /></span>
-      <span className="so shrink-0 text-xs text-slate-600">{p.tien_do.xong}/{p.tien_do.tong} việc · {pt}%</span>
+      <span className="so shrink-0 text-xs text-slate-600">{viec}<b className="font-semibold text-slate-800">{pt}%</b></span>
     </span>
   );
 }

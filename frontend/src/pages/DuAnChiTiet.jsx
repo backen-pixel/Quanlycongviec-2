@@ -2,13 +2,15 @@
  * Chi tiết dự án (285, docs/22 P2) — /du-an/:deal: một dự án = deal gốc + chuỗi thẻ Sản xuất / Lắp đặt, gom về một trang.
  * Đầu trang: tên, khách, chặng + dự báo theo hạn đang chạy (cùng luật với danh sách — lib/duAnChiTiet.js, không theo hạn cột của thẻ), ba ô CRM · Sản xuất · Lắp đặt (TheNho của khối Hành trình — bấm mở thẻ khi xem được).
  * Dự án bao trùm phần sau CRM (docs/22 mục 1a): ngoài việc / tiến độ còn có tab Vật tư – Mua hàng (264) và Tiền (286).
- * Tab lưu trên ?tab=. Chỉ đọc: mọi thao tác (chuyển cột, thêm việc, tải tệp) làm trong thẻ; riêng Kế hoạch SX & VC/LĐ mở hộp sẵn có.
+ * Tab lưu trên ?tab=. Thao tác ngay trên trang (5.5, chỉ trong quyền đang có): Giao việc / Gia hạn trên deal (ThaoTacDuAn), Nhắc phụ trách thẻ
+ * Sản xuất / Lắp đặt ở ba ô (404), Kế hoạch SX & VC/LĐ ở đầu trang. Việc khác (chuyển cột, tải tệp) làm trong thẻ.
+ * Tab Quyết định – Rủi ro (5.11, 422): sổ ghi của dự án, chỉ người xem được deal.
  * Quyền do hàm SQL quyết: thẻ mình không xem được chỉ có tóm tắt, không việc / tệp / nhật ký / vật tư. Tiền chỉ nằm ở tab Tiền, theo quyền xem tiền của deal.
  */
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { ArrowLeft, Banknote, ChevronRight, Factory, FolderOpen, History, LayoutDashboard, ListChecks, Milestone, Package, RefreshCw, Users, Wrench } from 'lucide-react';
+import { ArrowLeft, Banknote, ChevronRight, Factory, FolderOpen, History, LayoutDashboard, ListChecks, Milestone, NotebookPen, Package, RefreshCw, Users, Wrench } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { homNay } from '../lib/dinhDang';
 import { CHANG_DU_AN } from '../lib/duAn';
@@ -23,6 +25,9 @@ import { TabCongViec, TabPhatSinh } from '../components/duAn/chiTiet/TabCongViec
 import TabTienDo from '../components/duAn/chiTiet/TabTienDo';
 import { TabNhatKy, TabTaiLieu, TabThanhVien } from '../components/duAn/chiTiet/TabKhac';
 import { TabTien, TabVatTu } from '../components/duAn/chiTiet/TabErp';
+import TabSo from '../components/duAn/chiTiet/TabSo';
+import ThaoTacDuAn from '../components/duAn/chiTiet/ThaoTacDuAn';
+import { NutNhac } from '../components/duAn/HopNhac';
 
 const TAB = [
   ['tong_quan', 'Tổng quan', LayoutDashboard, TabTongQuan],
@@ -33,6 +38,7 @@ const TAB = [
   ['tai_lieu', 'Tài liệu', FolderOpen, TabTaiLieu],
   ['thanh_vien', 'Thành viên', Users, TabThanhVien],
   ['nhat_ky', 'Nhật ký', History, TabNhatKy],
+  ['so', 'Quyết định – Rủi ro', NotebookPen, TabSo, (d) => d.deal.xem],   // 422: chỉ người xem được deal
   // Tiền (286): chỉ có khi xem được deal (xưởng, đội lắp không thấy tab); quyền xem tiền do hàm tien_du_an quyết khi mở tab
   ['tien', 'Tiền', Banknote, TabTien, (d) => d.deal.xem],
 ];
@@ -84,12 +90,15 @@ export default function DuAnChiTiet() {
             <li className={clsx('min-w-0 flex-1 rounded-xl p-2', k.the.some((x) => x.qua_han) ? 'bg-rose-50/60' : 'bg-slate-100/70')}>
               <div className="mb-1.5 flex items-center gap-1.5 px-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><k.Icon className="size-3.5" aria-hidden />{k.ten}</div>
               <div className="space-y-1.5">
-                {k.the.map((x) => <TheNho key={x.id} x={x} />)}
+                {k.the.map((x) => (k.ma === 'crm' ? <TheNho key={x.id} x={x} /> : (
+                  <div key={x.id}><TheNho x={x} />{!x.ket_thuc_luc && x.phu_trach && <div className="mt-1 px-1"><NutNhac nho id={x.id} ten={`#${x.so} ${x.tieu_de}`} /></div>}</div>)))}
                 {!k.the.length && <p className="px-1 py-2 text-[13px] text-slate-500">Chưa bàn giao</p>}
               </div>
             </li>
           </Fragment>))}
       </ol>
+
+      {dl.xem && <ThaoTacDuAn deal={dl} xong={(m) => { setTb(m); tai(); }} />}
 
       <div className="mb-4 inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Phần của dự án">
         {dsTab.map(([k, t, Icon]) => (
