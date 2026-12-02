@@ -3,17 +3,19 @@
  * Hành trình: dải CRM → Sản xuất → Lắp đặt với các thẻ liên kết (giai đoạn, hạn, người phụ trách); chưa có thẻ Sản xuất thì tạo từ deal.
  *   Chỉ tóm tắt, không có tiền của bên kia; thẻ mình không có quyền xem thì không mở được.
  * Phát sinh: có phí sinh một hoá đơn (vào công nợ, thu tiền ở khối Chứng từ); số tiền chỉ người xem được tiền thấy.
+ *   425: Giảm tiền (khách bớt hạng mục) = hoá đơn điều chỉnh âm, bắt lý do; Ảnh hưởng hạn N ngày → hộp gợi ý gia hạn (bấm mới dời).
  */
 import { Fragment, useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Factory, Loader2, Plus, Receipt, Route, Trash2, Truck } from 'lucide-react';
+import { CalendarClock, ChevronRight, Factory, Loader2, Plus, Receipt, Route, Trash2, Truck } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { homNay, ngayVN, tienVN } from '../../../lib/dinhDang';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import ONgay from '../../ONgay';
 import { TrangThai } from './KhoiChungTu';
 import { HopBanGiaoLD, HopBanGiaoSX } from './KhoiSanXuat';
+import HopGiaHanPhatSinh from './HopGiaHanPhatSinh';
 
 import { TIEU_DE_KHOI as tieuDe } from '../Khoi';
 export const CHANG = [['crm', 'CRM', Route], ['san_xuat', 'Sản xuất', Factory], ['ldvc', 'Lắp đặt', Truck]];   // 266: dùng lại ở Tổng quan dự án
@@ -78,6 +80,7 @@ function PhatSinh({ the, module, xong }) {
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   const [xoa, setXoa] = useState(null);   // phát sinh đang hỏi xoá (HopThoai thay window.confirm)
+  const [giaHan, setGiaHan] = useState(null);   // 425: phát sinh ảnh hưởng hạn đang gợi ý gia hạn
   const tai = () => api.get(`/hanh-trinh/${the.id}/phat-sinh`).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e)));
   useEffect(() => { setLoi(''); tai(); }, [the.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const q = d?.quyen || {};
@@ -91,8 +94,10 @@ function PhatSinh({ the, module, xong }) {
   async function luu(e) {
     e.preventDefault(); setLoi(''); setDang(true);
     try {
+      const soNgay = f.anh_huong ? Number(f.so_ngay_han) : null;
       await api.post(`/hanh-trinh/${the.id}/phat-sinh`, { loai_id: f.loai_id, co_phi: !!f.co_phi, ...(f.co_phi && { so_tien: Number(f.so_tien) }),
-        ...(f.ngay && { ngay: f.ngay }), ghi_chu: f.ghi_chu?.trim() || null });
+        ...(f.giam && { giam: true }), ...(soNgay && { so_ngay_han: soNgay }), ...(f.ngay && { ngay: f.ngay }), ghi_chu: f.ghi_chu?.trim() || null });
+      if (soNgay) setGiaHan({ loai: loai.find((x) => x.id === f.loai_id)?.ten || '', ghi_chu: f.ghi_chu?.trim(), so_ngay_han: soNgay });
       setF({}); setMo(false); await tai(); xong();
     } catch (e2) { setLoi(loiCua(e2)); } finally { setDang(false); }
   }
@@ -106,7 +111,7 @@ function PhatSinh({ the, module, xong }) {
     <div className="the space-y-4 p-5">
       <div className="flex items-center gap-2">
         <h3 className={clsx(tieuDe, 'flex-1')}><Receipt className="size-3.5" aria-hidden />Phát sinh ({d.ds.length})</h3>
-        {q.xem_tien && d.tong_co_phi > 0 && <span className="so text-[13px] text-slate-500">Có phí: <b className="text-navy-900">{tienVN(d.tong_co_phi)}</b></span>}
+        {q.xem_tien && !!d.tong_co_phi && <span className="so text-[13px] text-slate-500">Có phí: <b className="text-navy-900">{tienVN(d.tong_co_phi)}</b></span>}
         {q.sua && !mo && <button onClick={() => setMo(true)} className="nut nut-phu !h-8 text-[13px]"><Plus className="size-4" aria-hidden />Ghi phát sinh</button>}
       </div>
       <BaoLoi>{loi}</BaoLoi>
@@ -121,15 +126,23 @@ function PhatSinh({ the, module, xong }) {
           <fieldset className="sm:col-span-2">
             <legend className="nhan-truong">Tính phí</legend>
             <div className="flex flex-wrap gap-4 text-[13px]">
-              <label className="flex items-center gap-1.5"><input type="radio" checked={!f.co_phi} onChange={() => setF({ ...f, co_phi: false })} />Không phí</label>
-              <label className={clsx('flex items-center gap-1.5', !coPhiDuoc && 'text-slate-400')}><input type="radio" disabled={!coPhiDuoc} checked={!!f.co_phi} onChange={() => setF({ ...f, co_phi: true })} />Có phí — lập hoá đơn, cộng vào công nợ</label>
+              <label className="flex items-center gap-1.5"><input type="radio" checked={!f.co_phi} onChange={() => setF({ ...f, co_phi: false, giam: false })} />Không phí</label>
+              <label className={clsx('flex items-center gap-1.5', !coPhiDuoc && 'text-slate-400')}><input type="radio" disabled={!coPhiDuoc} checked={!!f.co_phi && !f.giam} onChange={() => setF({ ...f, co_phi: true, giam: false })} />Có phí — lập hoá đơn, cộng vào công nợ</label>
+              <label className={clsx('flex items-center gap-1.5', !coPhiDuoc && 'text-slate-400')} data-huong-dan="ghi-phat-sinh-giam"><input type="radio" disabled={!coPhiDuoc} checked={!!f.giam} onChange={() => setF({ ...f, co_phi: true, giam: true })} />Giảm tiền — khách bớt hạng mục, lập hoá đơn điều chỉnh giảm</label>
             </div>
-            {!coPhiDuoc && <p className="mt-1 text-xs text-slate-500">Ghi phát sinh có phí cần quyền "Xem giá trị tiền" và "Chốt / thắng" của thẻ.</p>}
+            {!coPhiDuoc && <p className="mt-1 text-xs text-slate-500">Ghi phát sinh có phí hoặc giảm tiền cần quyền "Xem giá trị tiền" và "Chốt / thắng" của thẻ.</p>}
+            {f.giam && <p className="mt-1 text-xs text-slate-500">Hoá đơn cũ giữ nguyên; doanh thu và còn phải thu giảm theo. Không giảm quá số khách còn phải trả.</p>}
           </fieldset>
-          {f.co_phi && <label className="block"><span className="nhan-truong">Số tiền (đ)</span>
+          {f.co_phi && <label className="block"><span className="nhan-truong">{f.giam ? 'Số tiền giảm (đ)' : 'Số tiền (đ)'}</span>
             <input type="number" required min="1" step="1000" value={f.so_tien || ''} onChange={(e) => setF({ ...f, so_tien: e.target.value })} className="o-nhap so" /></label>}
-          <label className={clsx('block', !f.co_phi && 'sm:col-span-2')}><span className="nhan-truong">Ghi chú</span>
-            <input value={f.ghi_chu || ''} onChange={(e) => setF({ ...f, ghi_chu: e.target.value })} maxLength={1000} className="o-nhap" placeholder="Thêm 2 tấm kính 8 ly…" /></label>
+          <label className={clsx('block', !f.co_phi && 'sm:col-span-2')}><span className="nhan-truong">{f.giam ? 'Lý do giảm *' : 'Ghi chú'}</span>
+            <input value={f.ghi_chu || ''} onChange={(e) => setF({ ...f, ghi_chu: e.target.value })} maxLength={1000} className="o-nhap"
+              required={!!f.giam} minLength={f.giam ? 3 : undefined} placeholder={f.giam ? 'Khách bớt tủ trên…' : 'Thêm 2 tấm kính 8 ly…'} /></label>
+          <div className="flex flex-wrap items-center gap-2 text-[13px] sm:col-span-2">
+            <label className="flex items-center gap-1.5"><input type="checkbox" checked={!!f.anh_huong} onChange={(e) => setF({ ...f, anh_huong: e.target.checked })} />Ảnh hưởng hạn</label>
+            {f.anh_huong && <><input type="number" required min="1" max="365" step="1" value={f.so_ngay_han || ''} onChange={(e) => setF({ ...f, so_ngay_han: e.target.value })}
+              className="o-nhap so !w-24" aria-label="Số ngày ảnh hưởng hạn" /><span className="text-slate-500">ngày — lưu xong sẽ gợi ý gia hạn thẻ</span></>}
+          </div>
           <div className="flex justify-end gap-2 sm:col-span-2">
             <button type="button" onClick={() => { setMo(false); setF({}); }} className="nut nut-phu !h-9">Huỷ</button>
             <button disabled={dang || !f.loai_id} className="nut nut-chinh !h-9">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu phát sinh</button>
@@ -141,16 +154,20 @@ function PhatSinh({ the, module, xong }) {
           <li key={p.id} className="flex items-start gap-2 py-2 text-[13px]">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5"><span className="font-semibold text-navy-900">{p.loai}</span>
-                <Nhan mau={p.co_phi ? 'vang' : 'xam'}>{p.co_phi ? 'Có phí' : 'Không phí'}</Nhan>
+                <Nhan mau={p.so_tien < 0 ? 'xanh' : p.co_phi ? 'vang' : 'xam'}>{p.so_tien < 0 ? 'Giảm tiền' : p.co_phi ? 'Có phí' : 'Không phí'}</Nhan>
+                {p.so_ngay_han && <Nhan mau="do">Ảnh hưởng hạn +{p.so_ngay_han} ngày</Nhan>}
                 {p.so_tien != null && <span className="so font-semibold">{tienVN(p.so_tien)}</span>}
                 {p.hoa_don && <Link to={`/modules/crm/docs/${p.hoa_don.id}`} className="text-accent-700 hover:underline">{p.hoa_don.ma}</Link>}
                 {p.hoa_don && <TrangThai ma={p.hoa_don.trang_thai} />}</div>
               {p.ghi_chu && <p className="mt-0.5 text-slate-600">{p.ghi_chu}</p>}
               <p className="text-xs text-slate-500">{ngayVN(p.ngay)} · {p.nguoi || '—'}</p>
             </div>
+            {q.sua && p.so_ngay_han && <button onClick={() => setGiaHan(p)} data-huong-dan="gia-han-theo-phat-sinh" className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-navy-900"
+              aria-label={`Gia hạn theo phát sinh ${p.loai}`} title="Gia hạn thẻ theo phát sinh"><CalendarClock className="size-3.5" /></button>}
             {q.sua && (!p.co_phi || coPhiDuoc) && <button onClick={() => setXoa(p)} className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Xoá phát sinh ${p.loai}`}><Trash2 className="size-3.5" /></button>}
           </li>))}
       </ul>}
+      {giaHan && <HopGiaHanPhatSinh the={the} ps={giaHan} dong={() => setGiaHan(null)} xong={xong} />}
       {xoa && (
         <div onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setXoa(null); } }}>
           <HopThoai tieuDe="Xoá phát sinh?" moTa={xoa.loai} dong={() => setXoa(null)}

@@ -154,13 +154,15 @@ const PhatSinh = z.object({
   so_tien: z.number().positive('Số tiền phải lớn hơn 0').max(1e14).nullish(),
   ngay: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ').optional(),
   ghi_chu: z.string().trim().max(1000).nullish(),
-}).strict().refine((d) => !d.co_phi || d.so_tien, 'Phát sinh có phí cần số tiền');
+  giam: z.boolean().optional(),   // 425 (2.5): phát sinh giảm — so_tien là số giảm, ghi_chu là lý do (SQL bắt ≥ 3 ký tự)
+  so_ngay_han: z.number().int().min(1, 'Số ngày ảnh hưởng hạn từ 1 đến 365').max(365, 'Số ngày ảnh hưởng hạn từ 1 đến 365').nullish(),   // 425 (2.7)
+}).strict().refine((d) => !(d.co_phi || d.giam) || d.so_tien, 'Phát sinh có phí / giảm cần số tiền');
 router.post('/:id/phat-sinh', (req, res) => {
   if (sai(req)) return khong(res);
   const p = PhatSinh.safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   const { so_tien, ...d } = p.data;
-  return goi(res, 'ghi_phat_sinh', { p_ban_ghi: req.params.id, p_du_lieu: { ...d, ...(d.co_phi && { so_tien }) } }, 201);
+  return goi(res, 'ghi_phat_sinh', { p_ban_ghi: req.params.id, p_du_lieu: { ...d, ...((d.co_phi || d.giam) && { so_tien }) } }, 201);
 });
 
 router.delete('/phat-sinh/:id', (req, res) => (sai(req) ? khong(res) : goi(res, 'xoa_phat_sinh', { p_id: req.params.id })));
