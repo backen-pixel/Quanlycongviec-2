@@ -108,7 +108,7 @@ do $$ begin
   assert (select count(*) from public.thong_bao where nhan_vien_id = pg_temp.v('dp') and ban_ghi_id = pg_temp.v('ld') and noi_dung like 'Thẻ đến hạn ngày mai%') = 1, 'đơn vị lắp nhận sắp hạn';
   assert (select count(*) from public.thong_bao where nhan_vien_id = pg_temp.v('sale') and ban_ghi_id = pg_temp.v('deal')
           and noi_dung like 'Dự án [CRM — Kinh doanh #1] Tủ bếp 404: thẻ Sản xuất quá hạn%') = 1, 'PM được báo thẻ SX quá hạn, mở deal, một lần';
-  assert not exists (select 1 from public.thong_bao where nhan_vien_id = pg_temp.v('sale') and noi_dung like '%Lắp đặt%'), 'sắp hạn thì chưa báo PM';
+  assert not exists (select 1 from public.thong_bao where nhan_vien_id = pg_temp.v('sale') and noi_dung like '%Lắp đặt quá hạn%'), 'sắp hạn thì chưa báo PM quá hạn (410 báo sắp hạn riêng)';
 end $$;
 
 rollback;

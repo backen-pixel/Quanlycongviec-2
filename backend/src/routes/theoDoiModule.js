@@ -48,6 +48,27 @@ router.put('/cham-soc-ngay', async (req, res) => {
   res.json({ ok: true });
 });
 
+// 410: ngưỡng tự nhắc — quá hạn bao nhiêu ngày thì báo quản lý; bàn giao bao nhiêu giờ chưa tiếp nhận thì nhắc (quản trị HST)
+const NguongNhac = z.object({ module_id: Uuid,
+  leo_thang_ngay: z.number().int().min(1, 'Số ngày báo quản lý từ 1 đến 60').max(60, 'Số ngày báo quản lý từ 1 đến 60'),
+  tiep_nhan_gio: z.number().int().min(1, 'Số giờ chờ tiếp nhận từ 1 đến 720').max(720, 'Số giờ chờ tiếp nhận từ 1 đến 720') });
+router.get('/nguong-nhac', async (req, res) => {
+  const id = Uuid.safeParse(req.query.module_id);
+  if (!id.success) return res.status(400).json({ loi: 'Thiếu module' });
+  const { data, error } = await req.db.from('module').select('leo_thang_ngay, tiep_nhan_gio').eq('id', id.data).maybeSingle();
+  if (error) return traLoi(res, error);
+  if (!data) return res.status(404).json({ loi: 'Không tìm thấy module' });
+  res.json(data);
+});
+router.put('/nguong-nhac', async (req, res) => {
+  const p = NguongNhac.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('dat_nguong_nhac',
+    { p_module: p.data.module_id, p_leo_thang_ngay: p.data.leo_thang_ngay, p_tiep_nhan_gio: p.data.tiep_nhan_gio });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
 const Ghim = z.object({ ghim: z.boolean() });
 router.put('/ghim/:id', async (req, res) => {
   const id = Uuid.safeParse(req.params.id);

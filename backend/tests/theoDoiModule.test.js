@@ -63,6 +63,12 @@ test('theo dõi module: gọi đúng RPC, chặn dữ liệu sai', async (t) => 
   assert.deepStrictEqual(goi.at(-1), ['dat_cham_soc_ngay', { p_module: MD, p_ngay: 14 }]);
   assert.strictEqual((await gui('/cham-soc-ngay', 'PUT', { module_id: MD, ngay: 0 })).status, 400);
 
+  assert.strictEqual((await fetch(`${url}/nguong-nhac?module_id=x`)).status, 400);
+  await gui('/nguong-nhac', 'PUT', { module_id: MD, leo_thang_ngay: 3, tiep_nhan_gio: 12 });
+  assert.deepStrictEqual(goi.at(-1), ['dat_nguong_nhac', { p_module: MD, p_leo_thang_ngay: 3, p_tiep_nhan_gio: 12 }]);
+  assert.strictEqual((await gui('/nguong-nhac', 'PUT', { module_id: MD, leo_thang_ngay: 61, tiep_nhan_gio: 12 })).status, 400);
+  assert.strictEqual((await gui('/nguong-nhac', 'PUT', { module_id: MD, leo_thang_ngay: 2, tiep_nhan_gio: 0 })).status, 400);
+
   await gui(`/ghim/${BG}`, 'PUT', { ghim: true });
   assert.deepStrictEqual(goi.at(-1), ['ghim_ban_ghi', { p_id: BG, p_ghim: true }]);
   const truoc = goi.length;

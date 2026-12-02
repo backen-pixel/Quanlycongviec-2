@@ -14,6 +14,7 @@ import { PIPELINE, TEN_PIPELINE, useModules } from '../lib/module';
 import { BaoLoi, ChuCai, DauTrang, HopThoai, Nhan, TheSo } from '../components/HuyHieu';
 import HopLoc from '../components/HopLoc';
 import { TH } from '../components/module/Khoi';
+import NguongNhac from '../components/module/NguongNhac';
 
 const TAB = [['han', 'Hạn xử lý', AlarmClock], ['cham_soc', 'Chăm sóc sau bán', HeartHandshake]];
 const SAP = [0, 1, 3, 7, 14, 30];
@@ -48,6 +49,7 @@ export default function ModuleTheoDoi() {
             className={clsx('flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[13.5px] font-semibold transition', tab === k ? 'bg-accent-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900')}>
             <Icon className="size-4" aria-hidden />{t}</button>))}
       </div>
+      {tab === 'han' && <NguongNhac key={module.id} module={module} sua={laQuanTriHst()} />}
       {tab === 'han'
         ? <TabHan key={congTy.id} ma={ma} congTyId={congTy.id} module={module} />
         : <TabChamSoc key={congTy.id} ma={ma} congTyId={congTy.id} module={module} sua={laQuanTriHst()} />}
