@@ -63,3 +63,19 @@ test('ngày lắp: gửi lý do + bên gây trễ; xem trước theo ngày', asy
   assert.deepStrictEqual(goi.at(-1), ['xem_truoc_ngay_lap', { p_id: BG, p_ngay: '2027-01-09' }]);
   assert.strictEqual((await gui('GET', `/b/${BG}/ngay-lap/xem-truoc?ngay=x`)).status, 400);
 });
+
+test('trang Hạn (445): mốc sắp tới, đề nghị tôi gửi, lịch sử gia hạn; công ty / số ngày rác → 400', async (t) => {
+  const { goi, gui } = chay(t);
+  assert.strictEqual((await gui('GET', `/h/sap-toi?cong_ty_id=${BG}`)).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['ds_han_sap_toi', { p_cong_ty: BG, p_sap: 7 }]);
+  assert.strictEqual((await gui('GET', `/h/sap-toi?cong_ty_id=${BG}&sap=30`)).status, 200);
+  assert.deepStrictEqual(goi.at(-1)[1], { p_cong_ty: BG, p_sap: 30 });
+  assert.strictEqual((await gui('GET', `/h/lich-su?cong_ty_id=${BG}&ngay=90`)).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['lich_su_gia_han', { p_cong_ty: BG, p_ngay: 90 }]);
+  assert.strictEqual((await gui('GET', '/h/de-nghi/toi-gui')).status, 200);
+  assert.strictEqual(goi.at(-1)[0], 'ds_de_nghi_toi_gui');
+  for (const sai of ['/h/sap-toi', '/h/sap-toi?cong_ty_id=x', `/h/sap-toi?cong_ty_id=${BG}&sap=61`, `/h/lich-su?cong_ty_id=${BG}&ngay=0`, `/h/lich-su?cong_ty_id=${BG}&ngay=400`]) {
+    assert.strictEqual((await gui('GET', sai)).status, 400, sai);
+  }
+  assert.strictEqual(goi.length, 4);
+});
