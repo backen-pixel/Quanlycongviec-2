@@ -1,12 +1,12 @@
 /**
  * "Dự án đang ở đâu" (docs/22 mục 1a, theo bộ thiết kế Stitch của dự án): nhãn PHẦN có màu + biểu tượng (CRM lam · Sản xuất chàm ·
- * Lắp đặt ngọc · Kế toán lục), tên GIAI ĐOẠN đang đứng, và dải 7 chấm hành trình (đã qua = lục, đang đứng = chấm to màu của phần).
+ * Lắp đặt ngọc · Kế toán lục) và tên GIAI ĐOẠN đang đứng. (Dải 7 chấm từng có ở đây đã bỏ khỏi danh sách gọn, docs/30.)
  * Màu chỉ đi kèm chữ, không dùng màu thay chữ.
  */
 import clsx from 'clsx';
 import { CircleCheck, Factory, Handshake, Landmark, Truck } from 'lucide-react';
 import { homNay } from '../../lib/dinhDang';
-import { CHANG7, dangO, soNgayCho } from '../../lib/duAn';
+import { dangO, soNgayCho } from '../../lib/duAn';
 
 // lớp viết đủ để Tailwind sinh: [nền nhãn, chấm đang đứng, chữ tiêu đề nhóm]
 export const MAU_PHAN = {
@@ -39,20 +39,6 @@ export function DangO({ p, gon }) {
         {gon && phu && <span className="so shrink-0 text-xs text-slate-500">· {phu}</span>}
       </span>
       {!gon && phu && <span className="so mt-0.5 block truncate text-xs text-slate-500">{phu}</span>}
-    </span>
-  );
-}
-
-/** Dải 7 chấm của hành trình: chặng đã qua tô lục, chặng đang đứng chấm to màu của phần, chặng sau viền xám. */
-export function ChamHanhTrinh({ p }) {
-  const o = dangO(p);
-  return (
-    <span className="flex items-center" role="img" aria-label={`Hành trình: đang ở ${o.tenChang} (bước ${o.viTri + 1} trên ${CHANG7.length})`}>
-      {CHANG7.map(([ma, ten], i) => (
-        <span key={ma} className="flex items-center" title={ten}>
-          {i > 0 && <span className={clsx('h-0.5 w-2.5', i <= o.viTri ? 'bg-emerald-400' : 'bg-slate-200')} />}
-          <span className={clsx('rounded-full', i < o.viTri ? 'size-2 bg-emerald-500' : i === o.viTri ? clsx('size-3 ring-2', MAU_PHAN[o.phan][1]) : 'size-2 border border-slate-300 bg-white')} />
-        </span>))}
     </span>
   );
 }

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CHANG_DU_AN, LOC_TRONG, NHOM_HAN, chang7Cua, changCua, dangChay, demChang, demDuBao, duongMo, gomNhom, khopDanhSach, khopNen, nhanCanXuLy,
-  nhanDuBao, nhomHan, phanTram, phanTramHoanThanh, TRONG_SO_CHANG, CACH_TINH_HOAN_THANH, soNgayCho, dangO, viecTiepTheo } from './duAn.js';
+  nhanDuBao, nhomHan, phanTram, phanTramHoanThanh, TRONG_SO_CHANG, CACH_TINH_HOAN_THANH, soNgayCho, dangO, viecTiepTheo, nguoiGiu } from './duAn.js';
 
 // 287: bảy chặng. Mốc giờ ghi theo giờ máy (không có Z) để test không phụ thuộc múi giờ.
 const ds7 = [
@@ -123,4 +123,13 @@ test('5.6 % hoàn thành theo chặng: trọng số cộng 100, mỗi chặng = 
   assert.deepEqual(['cho_ban_giao', 'cho_xuong_nhan', 'san_xuat', 'cho_giao', 'giao_lap', 'cho_thu_tien', 'xong'].map(phanTramHoanThanh), [0, 10, 15, 60, 65, 95, 100]);
   assert.equal(phanTramHoanThanh('khac'), null);
   assert.match(CACH_TINH_HOAN_THANH, /Đang sản xuất 45%/);
+});
+
+test('người giữ: phụ trách thẻ còn mở của phần đang đứng; không có thì phụ trách deal', () => {
+  const the = [{ module_ma: 'san_xuat', phu_trach: 'Xưởng cũ', ket_thuc_luc: '2026-11-01' }, { module_ma: 'san_xuat', phu_trach: 'Anh Tuấn' }, { module_ma: 'ldvc', phu_trach: 'Đội 2' }];
+  assert.equal(nguoiGiu({ chang7: 'san_xuat', phu_trach: 'Minh Anh', the }), 'Anh Tuấn');
+  assert.equal(nguoiGiu({ chang7: 'giao_lap', phu_trach: 'Minh Anh', the }), 'Đội 2');
+  assert.equal(nguoiGiu({ chang7: 'cho_ban_giao', phu_trach: 'Minh Anh', the }), 'Minh Anh');
+  assert.equal(nguoiGiu({ chang7: 'cho_xuong_nhan', phu_trach: 'Minh Anh', the: [{ module_ma: 'san_xuat' }] }), 'Minh Anh');
+  assert.equal(nguoiGiu({ chang7: 'cho_thu_tien' }), null);
 });

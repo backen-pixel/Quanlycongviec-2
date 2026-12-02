@@ -135,5 +135,14 @@ export function viecTiepTheo(p, r) {
     default: return null;
   }
 }
+/**
+ * Người đang giữ dự án (docs/30): phụ trách thẻ còn mở của phần đang đứng (Sản xuất / Lắp đặt); phần CRM, Kế toán, Xong
+ * hoặc thẻ không cho xem tên thì là phụ trách deal — giống cột "người" của du_an_can_xu_ly (287).
+ */
+export function nguoiGiu(p) {
+  const phan = PHAN_CHANG[chang7Cua(p)];
+  const the = (p.the || []).find((x) => x.module_ma === phan && !x.ket_thuc_luc);
+  return the?.phu_trach || p.phu_trach || null;
+}
 /** Nơi mở của một dòng: thẻ gây ra nó nếu mình mở được và nó không phải deal; còn lại mở trang dự án. */
 export const duongMo = (r) => (r.mo_duoc && r.the_id !== r.deal_id ? `/modules/${r.phan}?record=${r.the_id}` : `/du-an/${r.deal_id}`);
