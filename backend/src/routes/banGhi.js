@@ -292,6 +292,16 @@ router.put('/:id/ngay-giao', async (req, res) => {
   if (error) return traLoi(res, error);
   res.json({ ok: true });
 });
+// 470: lưu ngày + giờ lấy hàng một lần (nút Lưu); đổi lịch đã hẹn bắt lý do — hàm SQL kiểm, báo cả đội, gộp tin
+router.put('/:id/lich-giao', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ ngay_giao: NgayDb.nullable(), gio_giao: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Giờ không hợp lệ').nullable(),
+    ly_do: z.string().trim().max(500, 'Lý do tối đa 500 ký tự').optional() }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('dat_lich_giao', { p_id: req.params.id, p_ngay: p.data.ngay_giao, p_gio: p.data.gio_giao, p_ly_do: p.data.ly_do || null });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
 // 299: tab Thu mua của deal — danh sách cần mua phân tích từ dòng hàng / báo giá (phụ kiện, đá, kính, thiết bị) + trạng thái yêu cầu;
 //   gửi mua sớm (chưa bàn giao xưởng) các dòng đã chọn, bắt lý do — quyền do hàm SQL quyết
 router.get('/:id/du-kien-mua', async (req, res) => {

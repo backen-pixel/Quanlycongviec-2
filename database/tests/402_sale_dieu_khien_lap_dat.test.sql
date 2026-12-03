@@ -73,8 +73,8 @@ end $$;
 -- ── 1. Sale đổi ngày / giờ lấy hàng (thẻ Lắp đặt công ty khác) ──
 select pg_temp.la('00000000-0000-0000-0000-000000402002');
 do $$ begin
-  perform public.dat_ngay_giao(pg_temp.v('ld'), pg_temp.ngay(16));
-  perform public.dat_gio_giao(pg_temp.v('ld'), '09:30');
+  perform public.dat_ngay_giao(pg_temp.v('ld'), pg_temp.ngay(16), 'Thử đổi (470)');
+  perform public.dat_gio_giao(pg_temp.v('ld'), '09:30', 'Thử đổi (470)');
 end $$;
 reset role;
 do $$ begin
@@ -118,7 +118,7 @@ do $$ begin perform public.tiep_nhan_the(pg_temp.v('ld')); end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000402002');
 do $$ begin
   assert pg_temp.loi(format('select public.doi_don_vi_lap(%L, %L, %L)', pg_temp.v('deal'), pg_temp.v('lapa'), 'Đổi lại')) like 'Đơn vị lắp đã tiếp nhận%', 'đã tiếp nhận thì chặn';
-  perform public.dat_ngay_giao(pg_temp.v('ld'), pg_temp.ngay(18));   -- vẫn đổi ngày được khi chưa xong
+  perform public.dat_ngay_giao(pg_temp.v('ld'), pg_temp.ngay(18), 'Thử đổi (470)');   -- vẫn đổi ngày được khi chưa xong
 end $$;
 reset role;
 update public.ban_ghi set ket_thuc_luc = now() where id = pg_temp.v('ld');

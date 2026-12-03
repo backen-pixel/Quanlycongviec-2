@@ -95,7 +95,7 @@ do $$ begin
   assert (pg_temp.bg('ld')).ngay_giao = pg_temp.ngay(-1), 'việc hệ thống không chặn';
   assert pg_temp.loi(format('select public.dat_ngay_giao(%L, %L)', pg_temp.v('ld'), pg_temp.ngay(-3))) like 'Ngày lấy hàng % đã qua%', 'đổi về ngày đã qua bị chặn';
   perform public.sua_ban_ghi(pg_temp.v('ld'), '{"mo_ta": "Ghi chú mới"}');   -- ngày cũ (đã qua) giữ nguyên: sửa thẻ vẫn được
-  perform public.dat_ngay_giao(pg_temp.v('ld'), pg_temp.ngay(0));
+  perform public.dat_ngay_giao(pg_temp.v('ld'), pg_temp.ngay(0), 'Thử đổi (470)');
   assert (pg_temp.bg('ld')).ngay_giao = pg_temp.ngay(0), 'đổi sang hôm nay được';
 end $$;
 

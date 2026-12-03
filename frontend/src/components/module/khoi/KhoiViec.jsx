@@ -5,7 +5,7 @@
  *  242: việc có form → nút "Điền …" trên dòng + tóm tắt câu trả lời khi mở; mục checklist có ưu tiên và tệp riêng. */
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, ArrowDown, ArrowUp, Check, CheckCheck, ChevronDown, ClipboardList, CopyPlus, Download, FileSpreadsheet, FileText, Flag, GripVertical, ListChecks, Loader2, Lock, Paperclip, Pencil, Plus,
+import { AlertTriangle, ArrowDown, ArrowUp, Camera, Check, CheckCheck, ChevronDown, ClipboardList, CopyPlus, Download, FileSpreadsheet, FileText, Flag, GripVertical, ListChecks, Loader2, Lock, Paperclip, Pencil, Plus,
   RotateCcw, Settings2, Trash2, Upload, Users, X } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
@@ -172,7 +172,8 @@ function MucChecklist({ id, m, i, v, duocSua, nguoiDs, tenNguoi, datCl }) {
   return (
     <li className="text-[13px]">
       <div className="flex items-center gap-2">
-        <input type="checkbox" checked={m.xong} disabled={!duocSua} className="size-4 accent-accent-600" aria-label={m.ten} onChange={(e) => doi({ xong: e.target.checked })} />
+        <label className="grid shrink-0 place-items-center pointer-coarse:-my-2 pointer-coarse:size-11">
+          <input type="checkbox" checked={m.xong} disabled={!duocSua} className="size-4 accent-accent-600 pointer-coarse:size-6" aria-label={m.ten} onChange={(e) => doi({ xong: e.target.checked })} /></label>
         <span className={clsx('min-w-0 flex-1', m.xong && 'text-slate-500 line-through')}>{m.ten}
           {m.nguoi_id && <span className="ml-1.5 text-xs text-slate-500 no-underline">· {tenNguoi(m.nguoi_id)}</span>}</span>
         {m.uu_tien === 'cao' && !m.xong && <Nhan mau="do"><Flag className="size-3" aria-hidden />Cao</Nhan>}
@@ -214,6 +215,7 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
   const nhanDan = useRef(null);
   // tải tệp ngay trên dòng (nút kẹp giấy hoặc kéo tệp thả vào dòng) — không cần mở việc
   const oTep = useRef(null);
+  const oAnh = useRef(null);   // ô chụp ảnh: capture mở máy ảnh ngay trên điện thoại (đội lắp chụp tại công trình)
   const [dangTep, setDangTep] = useState(false);
   const [loiTep, setLoiTep] = useState('');
   const [thaTep, setThaTep] = useState(false);
@@ -249,8 +251,9 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
         onDrop={(e) => { if (coTep(e)) { e.preventDefault(); setThaTep(false); if (duocSua) taiNhanh([...e.dataTransfer.files]); } else keo?.tha?.(e); }}
         onDragEnd={keo?.xong}>
         {keo && <GripVertical className="mt-2 size-4 shrink-0 cursor-grab text-slate-400" aria-hidden />}
-        <input type="checkbox" checked={v.xong} disabled={!duocSua} onChange={(e) => luu(v, { xong: e.target.checked })}
-          className="mt-2 size-4 shrink-0 accent-accent-600" aria-label={`Đánh dấu xong: ${v.tieu_de}`} />
+        <label className="mt-2 grid shrink-0 place-items-center pointer-coarse:mt-0 pointer-coarse:size-11">
+          <input type="checkbox" checked={v.xong} disabled={!duocSua} onChange={(e) => luu(v, { xong: e.target.checked })}
+            className="size-4 accent-accent-600 pointer-coarse:size-6" aria-label={`Đánh dấu xong: ${v.tieu_de}`} /></label>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1">
             <button onClick={doiMo} className="flex min-w-0 flex-1 items-center gap-2 text-left" aria-expanded={mo}>
@@ -270,6 +273,11 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
                   className={clsx('flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold transition hover:bg-accent-50 hover:text-accent-700', v.so_tep ? 'text-accent-700' : 'text-slate-500')}>
                   {dangTep ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Paperclip className="size-4" aria-hidden />}
                   {v.so_tep > 0 ? <span className="so">{v.so_tep} tệp</span> : duocSua && <span className="max-sm:hidden">Tải tệp</span>}</button>)}
+              {duocSua && (!v.loai_tep?.length || v.loai_tep.includes('anh')) && <>
+                <input ref={oAnh} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; taiNhanh(f); }} />
+                <button type="button" onClick={() => oAnh.current.click()} disabled={dangTep} data-huong-dan="chup-anh-viec" aria-label={`Chụp ảnh cho việc ${v.tieu_de}`}
+                  className="hidden h-11 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-slate-500 hover:bg-accent-50 hover:text-accent-700 pointer-coarse:flex">
+                  <Camera className="size-4" aria-hidden />Chụp</button></>}
               {!v.xong && (v.cho_giai_doan || v.cho_luot || v.can_minh_chung) && (() => {
                 // ổ khoá thay các nhãn "Chờ giai đoạn / Chờ lượt / Cần minh chứng": rê chuột xem lý do
                 const ly = [v.cho_giai_doan && 'Chờ giai đoạn — tới giai đoạn đó mới tính hạn và báo người làm',

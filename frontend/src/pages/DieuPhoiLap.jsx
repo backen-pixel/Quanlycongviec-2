@@ -3,6 +3,8 @@
  * ngày lấy hàng / ngày lắp (cùng dữ liệu Lịch lắp tuần: GET /ban-ghi/lich-lap). Ô có ≥ 2 thẻ lắp hoặc ≥ 2 thẻ lấy hàng cùng giờ: cảnh báo trùng lịch.
  * Người có quyền ldvc.sua kéo thả (hoặc bấm "Đổi" — dùng được bằng bàn phím) để đổi ngày lấy hàng (dat_ngay_giao), giờ lấy hàng (dat_gio_giao),
  * đội (sửa phụ trách). Hàm SQL kiểm quyền sửa từng thẻ. Ngày lắp đặt ở deal — không đổi ở đây. Logic: lib/dieuPhoiLap.js.
+ * 470: kéo sang ngày khác không lưu ngay — mở hộp Đổi đã điền sẵn, đổi lịch đã hẹn ghi lý do rồi bấm Lưu (một lệnh lich-giao, một tin mỗi người).
+ * Màn hẹp (điện thoại, kéo thả không chạy): danh sách theo ngày, mỗi thẻ nút "Chuyển sang…" mở cùng hộp.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -12,7 +14,8 @@ import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { homNay, ngayVN } from '../lib/dinhDang';
 import { useModules } from '../lib/module';
-import { congNgay, dauTuan } from '../lib/lichLap';
+import { congNgay, dauTuan, lichTuan } from '../lib/lichLap';
+import { canLyDoGiao, daDoiGiao, thanLichGiao } from '../lib/lapDat';
 import { bangDieuPhoi, CHUA_GIAO, idDoi, keoTha } from '../lib/dieuPhoiLap';
 import { BaoLoi, DauTrang, HopThoai, Nhan } from '../components/HuyHieu';
 
@@ -28,7 +31,7 @@ export default function DieuPhoiLap() {
   const [loi, setLoi] = useState('');
   const [tb, setTb] = useState('');
   const [keo, setKeo] = useState(null);   // { v, ngay } đang kéo
-  const [hop, setHop] = useState(null);   // thẻ đang mở hộp Đổi
+  const [hop, setHop] = useState(null);   // { b, sua? } thẻ đang mở hộp Đổi (sua = giá trị điền sẵn khi kéo)
   const [dang, setDang] = useState(false);
   const sua = !!congTy && coQuyen('ldvc.sua');
   const tai = useCallback(() => {
@@ -41,12 +44,11 @@ export default function DieuPhoiLap() {
   const bang = useMemo(() => bangDieuPhoi(ds, dau), [ds, dau]);
   const hom = homNay();
 
-  // Gọi lần lượt các đường ghi sẵn có (chỉ trường có trong body); lỗi quyền / dữ liệu do hàm SQL trả về.
-  const ghi = async (b, { ngay_giao, gio_giao, phu_trach_id }) => {
+  // Lịch (ngày + giờ + lý do, 470) rồi đội; lỗi quyền / dữ liệu do hàm SQL trả về.
+  const ghi = async (b, { lich, phu_trach_id }) => {
     setDang(true); setLoi(''); setTb('');
     try {
-      if (ngay_giao !== undefined) await api.put(`/ban-ghi/${b.id}/ngay-giao`, { ngay_giao });
-      if (gio_giao !== undefined) await api.put(`/ban-ghi/${b.id}/gio-giao`, { gio_giao });
+      if (lich) await api.put(`/ban-ghi/${b.id}/lich-giao`, lich);
       if (phu_trach_id !== undefined) await api.patch(`/ban-ghi/${b.id}`, { phu_trach_id });
       setTb(`Đã cập nhật #${b.so}`);
       return true;
@@ -61,8 +63,9 @@ export default function DieuPhoiLap() {
     if (k.loi) { setLoi(`#${v.b.so}: ${k.loi}`); return; }
     const id = k.doi !== undefined ? idDoi(nguoiDs, k.doi) : null;
     if (id?.loi) { setLoi(`#${v.b.so}: ${id.loi}`); return; }
-    if (k.canh_bao && !window.confirm(`#${v.b.so}: ${k.canh_bao} (${ngayVN(v.b.ngay_lap)}). Vẫn đổi?`)) return;
-    ghi(v.b, { ...(k.ngay_giao && { ngay_giao: k.ngay_giao }), ...(id && { phu_trach_id: id.id }) });
+    // đổi ngày: mở hộp (lý do khi lịch đã hẹn; cảnh báo sau ngày lắp hiện trong hộp); chỉ đổi đội: lưu luôn
+    if (k.ngay_giao) setHop({ b: v.b, sua: { ngay: k.ngay_giao, ...(id && { doi: id.id || '' }) } });
+    else ghi(v.b, { phu_trach_id: id.id });
   };
 
   if (dsModule && !module) return <div className="p-8"><BaoLoi>Công ty đang chọn chưa dùng module Lắp đặt – Vận chuyển.</BaoLoi></div>;
@@ -85,7 +88,8 @@ export default function DieuPhoiLap() {
       {tb && <p role="status" className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800">{tb}</p>}
       <div className="mb-3"><BaoLoi>{loi}</BaoLoi></div>
       {!ds ? <div className="h-72 animate-pulse rounded-xl bg-slate-100" /> : (
-        <div className="the overflow-x-auto p-0">
+        <><DanhSachNgay ds={ds} dau={dau} hom={hom} sua={sua} mo={(b) => setHop({ b })} />
+        <div className="the overflow-x-auto p-0 max-md:hidden">
           <table className={clsx('w-full min-w-[60rem] table-fixed border-collapse text-[13px]', dang && 'opacity-60')}>
             <caption className="sr-only">Đội lắp theo ngày, tuần {ngayVN(dau)}</caption>
             <thead><tr className="bg-slate-50 text-left text-[12px] text-slate-600">
@@ -107,7 +111,7 @@ export default function DieuPhoiLap() {
                             className={clsx('rounded-lg border bg-white px-2 py-1.5', sua && 'cursor-grab active:cursor-grabbing', v.b.ket_thuc ? 'border-slate-200 opacity-60' : 'border-slate-300')}>
                             <span className="flex items-center gap-1"><Nhan mau={v.loai === 'giao' ? 'lam' : 'xanh'}>{v.loai === 'giao' ? 'Lấy' : 'Lắp'}</Nhan>
                               <span className="so text-[11px] text-slate-500">{(v.loai === 'giao' ? v.b.gio_giao : v.b.gio_lap) || ''}{v.tong ? ` ${v.thu}/${v.tong}` : ''}</span>
-                              {sua && !v.b.ket_thuc && <button type="button" onClick={() => setHop(v.b)} className="ml-auto rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                              {sua && !v.b.ket_thuc && <button type="button" onClick={() => setHop({ b: v.b })} className="ml-auto grid place-items-center rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 pointer-coarse:size-11"
                                 aria-label={`Đổi ngày lấy hàng hoặc đội của #${v.b.so}`}><Pencil className="size-3.5" aria-hidden /></button>}</span>
                             <Link to={`/modules/ldvc?record=${v.b.id}`} className="mt-0.5 block truncate font-medium hover:text-accent-700 hover:underline" title={v.b.tieu_de}>
                               <span className="so text-slate-400">#{v.b.so}</span> {v.b.tieu_de}</Link>
@@ -117,27 +121,29 @@ export default function DieuPhoiLap() {
                 </tr>))}
             </tbody>
           </table>
-        </div>)}
-      {hop && <HopDoi b={hop} nguoiDs={nguoiDs} dong={() => setHop(null)} luu={async (body) => { if (await ghi(hop, body)) setHop(null); }} dang={dang} />}
+        </div></>)}
+      {hop && <HopDoi b={hop.b} sua={hop.sua} nguoiDs={nguoiDs} dong={() => setHop(null)} luu={async (body) => { if (await ghi(hop.b, body)) setHop(null); }} dang={dang} />}
     </div>
   );
 }
 
-/** Hộp Đổi (thay cho kéo thả, dùng được bằng bàn phím): ngày + giờ lấy hàng, đội. Chỉ gửi trường đã đổi. */
-function HopDoi({ b, nguoiDs, dong, luu, dang }) {
+/** Hộp Đổi (thay cho kéo thả, dùng được bằng bàn phím / điện thoại): ngày + giờ lấy hàng (lý do khi đổi lịch đã hẹn), đội. Chỉ gửi phần đã đổi. */
+function HopDoi({ b, sua, nguoiDs, dong, luu, dang }) {
   const hienTai = idDoi(nguoiDs, b.phu_trach || CHUA_GIAO);
-  const dau = { ngay: b.ngay_giao || '', gio: b.gio_giao || '', doi: hienTai.loi ? '?' : hienTai.id || '' };   // '?' = trùng tên / đã rời: giữ nguyên
-  const [f, setF] = useState(dau);
+  const dau = { ngay: b.ngay_giao || '', gio: b.gio_giao?.slice(0, 5) || '', doi: hienTai.loi ? '?' : hienTai.id || '' };   // '?' = trùng tên / đã rời: giữ nguyên
+  const [f, setF] = useState({ ...dau, ...sua });
+  const [ly, setLy] = useState('');
   const doi = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const doiLich = !!f.ngay && daDoiGiao(b, f);
+  const canLy = doiLich && canLyDoGiao(b, f);
   const gui = () => luu({
-    ...(f.ngay && f.ngay !== dau.ngay && { ngay_giao: f.ngay }),
-    ...(f.gio !== dau.gio && { gio_giao: f.gio || null }),
+    ...(doiLich && { lich: thanLichGiao(f, canLy ? ly : '') }),
     ...(f.doi !== dau.doi && { phu_trach_id: f.doi || null }),
   });
   const sau = f.ngay && b.ngay_lap && f.ngay > b.ngay_lap;
   return (
     <HopThoai tieuDe={`Đổi lịch #${b.so}`} moTa={`${b.tieu_de} · ngày lắp ${ngayVN(b.ngay_lap)} (đổi ở deal)`} dong={dong}
-      chan={<><button onClick={dong} className="nut nut-phu">Huỷ</button><button onClick={gui} disabled={dang} className="nut nut-chinh">Lưu</button></>}>
+      chan={<><button onClick={dong} className="nut nut-phu">Huỷ</button><button onClick={gui} disabled={dang || (canLy && ly.trim().length < 3)} className="nut nut-chinh">Lưu</button></>}>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-[13px] font-medium">Ngày lấy hàng<input type="date" value={f.ngay} onChange={doi('ngay')} className="o-nhap mt-1" /></label>
         <label className="text-[13px] font-medium">Giờ lấy hàng<input type="time" value={f.gio} onChange={doi('gio')} className="o-nhap mt-1" /></label>
@@ -147,7 +153,36 @@ function HopDoi({ b, nguoiDs, dong, luu, dang }) {
             {dau.doi === '?' && <option value="?" disabled>{b.phu_trach} (giữ nguyên)</option>}
             {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select></label>
       </div>
+      {canLy && <label className="mt-3 block text-[13px] font-medium">Lý do đổi lịch đã hẹn *
+        <input value={ly} onChange={(e) => setLy(e.target.value)} maxLength={500} className="o-nhap mt-1" placeholder="Xe bận, xưởng xong trễ…" /></label>}
       {sau && <p className="mt-3 flex items-center gap-1 text-[13px] font-semibold text-amber-700"><AlertTriangle className="size-4" aria-hidden />Ngày lấy hàng sau ngày lắp</p>}
     </HopThoai>
+  );
+}
+
+/** Màn hẹp: thẻ theo ngày (cùng dữ liệu bảng), mỗi thẻ nút "Chuyển sang…" cao 44 px mở hộp Đổi — thay kéo thả không chạy trên cảm ứng. */
+function DanhSachNgay({ ds, dau, hom, sua, mo }) {
+  return (
+    <ol className="space-y-3 md:hidden" aria-label="Thẻ theo ngày">
+      {lichTuan(ds, dau).map((d, i) => (
+        <li key={d.ngay} className="the p-3">
+          <p className={clsx('mb-2 text-[13px] font-semibold', d.ngay === hom ? 'text-accent-700' : 'text-slate-600')}>{THU[i]} <span className="so">{ngayVN(d.ngay)}</span></p>
+          {!d.viec.length ? <p className="text-[13px] text-slate-400">Không có thẻ</p> : (
+            <ul className="divide-y divide-slate-100">
+              {d.viec.map((v) => (
+                <li key={`${v.loai}-${v.b.id}-${v.thu || 0}`} className={clsx('flex items-center gap-2 py-2', v.b.ket_thuc && 'opacity-60')}>
+                  <div className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1"><Nhan mau={v.loai === 'giao' ? 'lam' : 'xanh'}>{v.loai === 'giao' ? 'Lấy' : 'Lắp'}</Nhan>
+                      <span className="so text-[12px] text-slate-500">{(v.loai === 'giao' ? v.b.gio_giao : v.b.gio_lap)?.slice(0, 5) || ''}{v.tong ? ` ${v.thu}/${v.tong}` : ''}</span>
+                      <span className="truncate text-[12px] text-slate-500">· {v.b.phu_trach || 'Chưa giao đội'}</span></span>
+                    <Link to={`/modules/ldvc?record=${v.b.id}`} className="mt-0.5 block truncate text-[14px] font-medium hover:text-accent-700 hover:underline">
+                      <span className="so text-slate-400">#{v.b.so}</span> {v.b.tieu_de}</Link>
+                  </div>
+                  {sua && !v.b.ket_thuc && <button type="button" onClick={() => mo(v.b)} data-huong-dan="chuyen-sang-dieu-phoi"
+                    className="nut nut-phu !h-11 shrink-0 text-[13px]" aria-label={`Chuyển #${v.b.so} sang ngày hoặc đội khác`}>Chuyển sang…</button>}
+                </li>))}
+            </ul>)}
+        </li>))}
+    </ol>
   );
 }

@@ -150,7 +150,7 @@ do $$ declare v jsonb; begin
   assert not (v ->> 'dat')::boolean and v ->> 'ly_do' like 'đợt "Cọc 1"%chưa thu đủ' and (v ->> 'ghi_de')::boolean, 'cổng chưa đạt: ' || v::text;
   assert pg_temp.loi(format('select public.chuyen_buoc(%L, %L)', pg_temp.v('ld'), pg_temp.v('ld_vc'))) like 'Chưa qua cổng giao hàng%Cọc 1%', 'cổng chặn';
   assert pg_temp.loi(format('select public.ghi_de_cong_giao(%L, %L, %L)', pg_temp.v('ld'), pg_temp.v('ld_vc'), 'gấp')) = 'Ghi lý do ghi đè (ít nhất 10 ký tự)', 'lý do ngắn';
-  perform public.dat_ngay_giao(pg_temp.v('ld'), '2027-03-16');
+  perform public.dat_ngay_giao(pg_temp.v('ld'), '2027-03-16', 'Thử đổi (470)');
   assert (pg_temp.bg('ld')).ngay_giao = '2027-03-16', 'đổi ngày giao';
   v := public.hanh_trinh_ban_ghi(pg_temp.v('ld'));
   assert v -> 'goc' ->> 'module_ma' = 'crm' and (select count(*) from jsonb_array_elements(v -> 'the') e where e ->> 'module_ma' in ('san_xuat', 'ldvc')) = 2, 'hành trình từ deal gốc (279: lịch hẹn kế hoạch cũng nối từ deal): ' || v::text;
@@ -159,7 +159,7 @@ do $$ declare v jsonb; begin
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000262003');
 do $$ begin
-  assert pg_temp.so_tb('qd', '%đã tiếp nhận%') = 1 and pg_temp.so_tb('qd', 'Ngày giao của%15/03/2027 → 16/03/2027') = 1, 'báo xưởng: tiếp nhận + đổi ngày giao';
+  assert pg_temp.so_tb('qd', '%đã tiếp nhận%') = 1 and pg_temp.so_tb('qd', 'Ngày lấy hàng của%15/03/2027 → 16/03/2027%') = 1, 'báo xưởng: tiếp nhận + đổi ngày giao';
 end $$;
 
 -- ── ĐỘI: ngoài thẻ không thấy; không ghi đè được ──
