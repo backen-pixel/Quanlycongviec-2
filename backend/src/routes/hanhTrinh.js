@@ -167,4 +167,22 @@ router.post('/:id/phat-sinh', (req, res) => {
 
 router.delete('/phat-sinh/:id', (req, res) => (sai(req) ? khong(res) : goi(res, 'xoa_phat_sinh', { p_id: req.params.id })));
 
+// 471: sự cố công trình trên thẻ Lắp đặt — báo theo mức (điều phối luôn; Sale khi ảnh hưởng / thiếu hàng; xưởng khi thiếu hàng); không xoá, chỉ đóng
+router.post('/:id/su-co', (req, res) => {
+  if (sai(req)) return khong(res);
+  const { muc, ...con } = req.body || {};
+  const m = z.enum(['tai_cho', 'anh_huong', 'thieu_hang'], { message: 'Chọn mức sự cố' }).safeParse(muc);
+  const p = PhatSinh.safeParse(con);
+  if (!m.success || !p.success) return res.status(400).json({ loi: loiDau(m.success ? p : m) });
+  const { so_tien, ...d } = p.data;
+  return goi(res, 'bao_su_co', { p_ban_ghi: req.params.id, p_du_lieu: { ...d, ...((d.co_phi || d.giam) && { so_tien }), muc: m.data } }, 201);
+});
+router.get('/:id/su-co', (req, res) => (sai(req) ? khong(res) : goi(res, 'trang_thai_su_co', { p_ban_ghi: req.params.id })));
+router.post('/phat-sinh/:id/dong', (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = z.object({ cach_xu_ly: z.string().trim().min(3, 'Ghi cách xử lý (ít nhất 3 ký tự)').max(1000) }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  return goi(res, 'dong_su_co', { p_id: req.params.id, p_cach: p.data.cach_xu_ly });
+});
+
 module.exports = router;

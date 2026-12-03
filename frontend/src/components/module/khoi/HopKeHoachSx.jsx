@@ -20,6 +20,7 @@ import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import ONgay from '../../ONgay';
 import { OTruong } from '../KhoiTruong';
 import LichKeHoach from './LichKeHoach';
+import OLichGiao from './OLichGiao';
 import DoiXuongSx from './DoiXuongSx';
 import HopDoiNgayLap from '../XemTruocNgayLap';
 
@@ -66,13 +67,8 @@ function DieuKhienLd({ theId, ld, dsCt, xong }) {
   const khac = dsCt.filter((c) => c.id !== ld.cong_ty_id);
   return (
     <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50/60 p-3 text-[13px]">
-      <div className="grid grid-cols-2 gap-2">
-        <label className="block"><span className="nhan-truong">Ngày lấy hàng</span>
-          <ONgay value={ld.ngay_giao || ''} disabled={dang} className="o-nhap !h-9" aria-label="Ngày lấy hàng"
-            onChange={(e) => e.target.value && e.target.value !== ld.ngay_giao && lam(() => api.put(`/ban-ghi/${ld.id}/ngay-giao`, { ngay_giao: e.target.value }))} /></label>
-        <div><span className="nhan-truong">Giờ lấy hàng</span>
-          <ChonGio gio={ld.gio_giao?.slice(0, 5) || ''} tat={dang} nhan="Giờ lấy hàng" doi={(g) => lam(() => api.put(`/ban-ghi/${ld.id}/gio-giao`, { gio_giao: g || null }))} /></div>
-      </div>
+      {/* 470: ngày + giờ lấy hàng lưu bằng nút Lưu, đổi lịch đã hẹn ghi lý do */}
+      <OLichGiao the={ld} xong={xong} nho oGio={(g, doiGio) => <ChonGio gio={g} tat={dang} nhan="Giờ lấy hàng" doi={doiGio} />} />
       {!ld.tiep_nhan_luc && khac.length > 0 && (doi ? (
         <div className="space-y-2">
           <div className="grid gap-2 sm:grid-cols-2">

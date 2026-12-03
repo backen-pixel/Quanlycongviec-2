@@ -110,7 +110,7 @@ end $$;
 
 -- ── V6: sửa giờ lấy hàng ──
 select pg_temp.la('00000000-0000-0000-0000-000000298005');
-do $$ begin perform public.dat_gio_giao(pg_temp.v('ld'), '14:00'); end $$;
+do $$ begin perform public.dat_gio_giao(pg_temp.v('ld'), '14:00', 'Thử đổi (470)'); end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000298006');
 do $$ begin
   assert pg_temp.loi(format('select public.dat_gio_giao(%L, %L)', pg_temp.v('ld'), '09:00')) like 'Cần quyền sửa thẻ Lắp đặt%', 'người ngoài không sửa giờ';

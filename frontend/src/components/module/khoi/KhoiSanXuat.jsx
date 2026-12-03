@@ -19,6 +19,7 @@ import ONgay from '../../ONgay';
 import { OTruong } from '../KhoiTruong';
 import { TIEU_DE_KHOI as tieuDe } from '../Khoi';
 import ThongTinLenh from './ThongTinLenh';
+import OLichGiao from './OLichGiao';
 import LichCongDoan from './LichCongDoan';
 import HopDoiNgayLap from '../XemTruocNgayLap';
 import { NutDeNghiHan } from '../DeNghiHan';
@@ -305,18 +306,11 @@ export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach,
         Đã tiếp nhận · {d.tiep_nhan_ten || '—'} · <span className="so">{gioNgayVN(d.tiep_nhan_luc)}</span></p>}
       <ThongTinLenh the={d} module={module} duocSua={duocSua && keHoach} lan={d.cap_nhat_luc} xong={xong} />
       <LichCongDoan the={d} module={module} />
-      {ld && (duocSua
-        ? <label className="block" data-huong-dan="ngay-giao"><span className="nhan-truong">Ngày giao hàng</span>
-            <ONgay value={d.ngay_giao || ''} disabled={dang} className="o-nhap" aria-label="Ngày giao hàng"
-              onChange={(e) => e.target.value && e.target.value !== d.ngay_giao && lam(() => api.put(`/ban-ghi/${d.id}/ngay-giao`, { ngay_giao: e.target.value }))} />
-            <span className="mt-1 block text-xs text-slate-500">Đổi ngày thì xưởng và người phụ trách deal được báo.</span></label>
+      {ld && (duocSua   // 470: ngày + giờ lấy hàng gom vào nút Lưu, đổi lịch đã hẹn ghi lý do
+        ? <OLichGiao the={d} xong={xong} />
         : <p className="flex items-center gap-1.5 text-[13px] text-slate-700"><Truck className="size-4 text-slate-400" aria-hidden />
-            Ngày giao: {d.ngay_giao ? <b className="so">{ngayVN(d.ngay_giao)}</b> : <span className="text-slate-400">chưa đặt</span>}</p>)}
-      {ld && (duocSua   // 298: giờ lấy hàng sửa được trên thẻ (trước chỉ đặt lúc Sale lập kế hoạch)
-        ? <label className="block"><span className="nhan-truong">Giờ lấy hàng</span>
-            <input type="time" defaultValue={d.gio_giao?.slice(0, 5) || ''} key={d.gio_giao || ''} disabled={dang} className="o-nhap so" aria-label="Giờ lấy hàng"
-              onBlur={(e) => (e.target.value || null) !== (d.gio_giao?.slice(0, 5) || null) && lam(() => api.put(`/ban-ghi/${d.id}/gio-giao`, { gio_giao: e.target.value || null }))} /></label>
-        : d.gio_giao && <p className="so text-[13px] text-slate-700">Giờ lấy hàng: {d.gio_giao.slice(0, 5)}</p>)}
+            Ngày lấy hàng: {d.ngay_giao ? <b className="so">{ngayVN(d.ngay_giao)}</b> : <span className="text-slate-400">chưa đặt</span>}
+            {d.gio_giao && <span className="so">{d.gio_giao.slice(0, 5)}</span>}</p>)}
       {ld && <XemSdt id={d.id} />}
       <p className="flex items-center gap-1.5 text-[13px] text-slate-700"><CalendarClock className="size-4 text-slate-400" aria-hidden />
         Ngày lắp: {d.ngay_lap ? <b className="so">{ngayVN(d.ngay_lap)}</b> : <span className="text-slate-400">chưa hẹn</span>}

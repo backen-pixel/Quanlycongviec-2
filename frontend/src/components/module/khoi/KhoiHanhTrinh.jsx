@@ -4,6 +4,7 @@
  *   Chỉ tóm tắt, không có tiền của bên kia; thẻ mình không có quyền xem thì không mở được.
  * Phát sinh: có phí sinh một hoá đơn (vào công nợ, thu tiền ở khối Chứng từ); số tiền chỉ người xem được tiền thấy.
  *   425: Giảm tiền (khách bớt hạng mục) = hoá đơn điều chỉnh âm, bắt lý do; Ảnh hưởng hạn N ngày → hộp gợi ý gia hạn (bấm mới dời).
+ *   471: thẻ Lắp đặt, loại "Sự cố…" → chọn mức (ai được báo); sự cố không xoá, chỉ Đóng kèm cách xử lý (SuCo.jsx).
  */
 import { Fragment, useEffect, useState } from 'react';
 import clsx from 'clsx';
@@ -16,6 +17,8 @@ import ONgay from '../../ONgay';
 import { TrangThai } from './KhoiChungTu';
 import { HopBanGiaoLD, HopBanGiaoSX } from './KhoiSanXuat';
 import HopGiaHanPhatSinh from './HopGiaHanPhatSinh';
+import { CachXuLy, ChonMucSuCo, HopDongSuCo, NhanSuCo, useSuCo } from './SuCo';
+import { laSuCo } from '../../../lib/lapDat';
 
 import { TIEU_DE_KHOI as tieuDe } from '../Khoi';
 export const CHANG = [['crm', 'CRM', Route], ['san_xuat', 'Sản xuất', Factory], ['ldvc', 'Lắp đặt', Truck]];   // 266: dùng lại ở Tổng quan dự án
@@ -81,7 +84,9 @@ function PhatSinh({ the, module, xong }) {
   const [dang, setDang] = useState(false);
   const [xoa, setXoa] = useState(null);   // phát sinh đang hỏi xoá (HopThoai thay window.confirm)
   const [giaHan, setGiaHan] = useState(null);   // 425: phát sinh ảnh hưởng hạn đang gợi ý gia hạn
-  const tai = () => api.get(`/hanh-trinh/${the.id}/phat-sinh`).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e)));
+  const [sc, taiSc] = useSuCo(the.id, module.ma === 'ldvc');   // 471
+  const [dongSc, setDongSc] = useState(null);
+  const tai = () => Promise.all([api.get(`/hanh-trinh/${the.id}/phat-sinh`).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e))), taiSc()]);
   useEffect(() => { setLoi(''); tai(); }, [the.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const q = d?.quyen || {};
   const coPhiDuoc = q.xem_tien && q.chot;
@@ -89,14 +94,15 @@ function PhatSinh({ the, module, xong }) {
     if (!mo) return;
     api.get('/cai-dat-module/phat-sinh-loai', { params: { module_id: module.id } }).then((r) => setLoai(r.data.filter((x) => x.dang_dung))).catch(() => setLoai([]));
   }, [mo, module.id]);
+  const suCo = laSuCo(module.ma, loai.find((x) => x.id === f.loai_id)?.ten);
   const chonLoai = (id) => { const l = loai.find((x) => x.id === id); setF((x) => ({ ...x, loai_id: id, co_phi: !!(l?.co_phi && coPhiDuoc) })); };
 
   async function luu(e) {
     e.preventDefault(); setLoi(''); setDang(true);
     try {
       const soNgay = f.anh_huong ? Number(f.so_ngay_han) : null;
-      await api.post(`/hanh-trinh/${the.id}/phat-sinh`, { loai_id: f.loai_id, co_phi: !!f.co_phi, ...(f.co_phi && { so_tien: Number(f.so_tien) }),
-        ...(f.giam && { giam: true }), ...(soNgay && { so_ngay_han: soNgay }), ...(f.ngay && { ngay: f.ngay }), ghi_chu: f.ghi_chu?.trim() || null });
+      await api.post(`/hanh-trinh/${the.id}/${suCo ? 'su-co' : 'phat-sinh'}`, { loai_id: f.loai_id, co_phi: !!f.co_phi, ...(f.co_phi && { so_tien: Number(f.so_tien) }),
+        ...(f.giam && { giam: true }), ...(soNgay && { so_ngay_han: soNgay }), ...(f.ngay && { ngay: f.ngay }), ghi_chu: f.ghi_chu?.trim() || null, ...(suCo && { muc: f.muc })});
       if (soNgay) setGiaHan({ loai: loai.find((x) => x.id === f.loai_id)?.ten || '', ghi_chu: f.ghi_chu?.trim(), so_ngay_han: soNgay });
       setF({}); setMo(false); await tai(); xong();
     } catch (e2) { setLoi(loiCua(e2)); } finally { setDang(false); }
@@ -123,6 +129,7 @@ function PhatSinh({ the, module, xong }) {
               {loai.map((l) => <option key={l.id} value={l.id}>{l.ten}</option>)}</select></label>
           <label className="block"><span className="nhan-truong">Ngày</span>
             <ONgay value={f.ngay || homNay()} onChange={(e) => setF({ ...f, ngay: e.target.value })} className="o-nhap" /></label>
+          {suCo && <ChonMucSuCo muc={f.muc} doi={(m) => setF({ ...f, muc: m })} />}
           <fieldset className="sm:col-span-2">
             <legend className="nhan-truong">Tính phí</legend>
             <div className="flex flex-wrap gap-4 text-[13px]">
@@ -135,9 +142,9 @@ function PhatSinh({ the, module, xong }) {
           </fieldset>
           {f.co_phi && <label className="block"><span className="nhan-truong">{f.giam ? 'Số tiền giảm (đ)' : 'Số tiền (đ)'}</span>
             <input type="number" required min="1" step="1000" value={f.so_tien || ''} onChange={(e) => setF({ ...f, so_tien: e.target.value })} className="o-nhap so" /></label>}
-          <label className={clsx('block', !f.co_phi && 'sm:col-span-2')}><span className="nhan-truong">{f.giam ? 'Lý do giảm *' : 'Ghi chú'}</span>
+          <label className={clsx('block', !f.co_phi && 'sm:col-span-2')}><span className="nhan-truong">{f.giam ? 'Lý do giảm *' : suCo ? 'Sự cố gì *' : 'Ghi chú'}</span>
             <input value={f.ghi_chu || ''} onChange={(e) => setF({ ...f, ghi_chu: e.target.value })} maxLength={1000} className="o-nhap"
-              required={!!f.giam} minLength={f.giam ? 3 : undefined} placeholder={f.giam ? 'Khách bớt tủ trên…' : 'Thêm 2 tấm kính 8 ly…'} /></label>
+              required={!!f.giam || suCo} minLength={f.giam || suCo ? 3 : undefined} placeholder={f.giam ? 'Khách bớt tủ trên…' : suCo ? 'Thiếu 2 cánh tủ trên…' : 'Thêm 2 tấm kính 8 ly…'} /></label>
           <div className="flex flex-wrap items-center gap-2 text-[13px] sm:col-span-2">
             <label className="flex items-center gap-1.5"><input type="checkbox" checked={!!f.anh_huong} onChange={(e) => setF({ ...f, anh_huong: e.target.checked })} />Ảnh hưởng hạn</label>
             {f.anh_huong && <><input type="number" required min="1" max="365" step="1" value={f.so_ngay_han || ''} onChange={(e) => setF({ ...f, so_ngay_han: e.target.value })}
@@ -145,7 +152,7 @@ function PhatSinh({ the, module, xong }) {
           </div>
           <div className="flex justify-end gap-2 sm:col-span-2">
             <button type="button" onClick={() => { setMo(false); setF({}); }} className="nut nut-phu !h-9">Huỷ</button>
-            <button disabled={dang || !f.loai_id} className="nut nut-chinh !h-9">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu phát sinh</button>
+            <button disabled={dang || !f.loai_id || (suCo && !f.muc)} className="nut nut-chinh !h-9">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu phát sinh</button>
           </div>
         </form>
       )}
@@ -156,17 +163,21 @@ function PhatSinh({ the, module, xong }) {
               <div className="flex flex-wrap items-center gap-1.5"><span className="font-semibold text-navy-900">{p.loai}</span>
                 <Nhan mau={p.so_tien < 0 ? 'xanh' : p.co_phi ? 'vang' : 'xam'}>{p.so_tien < 0 ? 'Giảm tiền' : p.co_phi ? 'Có phí' : 'Không phí'}</Nhan>
                 {p.so_ngay_han && <Nhan mau="do">Ảnh hưởng hạn +{p.so_ngay_han} ngày</Nhan>}
+                {sc[p.id] && <NhanSuCo x={sc[p.id]} />}
                 {p.so_tien != null && <span className="so font-semibold">{tienVN(p.so_tien)}</span>}
                 {p.hoa_don && <Link to={`/modules/crm/docs/${p.hoa_don.id}`} className="text-accent-700 hover:underline">{p.hoa_don.ma}</Link>}
                 {p.hoa_don && <TrangThai ma={p.hoa_don.trang_thai} />}</div>
               {p.ghi_chu && <p className="mt-0.5 text-slate-600">{p.ghi_chu}</p>}
+              {sc[p.id] && <CachXuLy x={sc[p.id]} />}
               <p className="text-xs text-slate-500">{ngayVN(p.ngay)} · {p.nguoi || '—'}</p>
             </div>
             {q.sua && p.so_ngay_han && <button onClick={() => setGiaHan(p)} data-huong-dan="gia-han-theo-phat-sinh" className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-navy-900"
               aria-label={`Gia hạn theo phát sinh ${p.loai}`} title="Gia hạn thẻ theo phát sinh"><CalendarClock className="size-3.5" /></button>}
-            {q.sua && (!p.co_phi || coPhiDuoc) && <button onClick={() => setXoa(p)} className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Xoá phát sinh ${p.loai}`}><Trash2 className="size-3.5" /></button>}
+            {q.sua && sc[p.id] && !sc[p.id].dong_luc && <button onClick={() => setDongSc(p)} data-huong-dan="dong-su-co" className="nut nut-phu !h-9 text-[13px]">Đóng sự cố</button>}
+            {q.sua && !sc[p.id] && (!p.co_phi || coPhiDuoc) && <button onClick={() => setXoa(p)} className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Xoá phát sinh ${p.loai}`}><Trash2 className="size-3.5" /></button>}
           </li>))}
       </ul>}
+      {dongSc && <HopDongSuCo ps={dongSc} dong={() => setDongSc(null)} xong={() => { setDongSc(null); tai(); xong(); }} />}
       {giaHan && <HopGiaHanPhatSinh the={the} ps={giaHan} dong={() => setGiaHan(null)} xong={xong} />}
       {xoa && (
         <div onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setXoa(null); } }}>
