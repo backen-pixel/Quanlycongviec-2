@@ -14,6 +14,7 @@ import { docSoVN, homNay, ngayVN, tienVN } from '../../../lib/dinhDang';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import ONgay from '../../ONgay';
 import { tienBangChu } from '../../../lib/tienChu';
+import { dotQuaHan, lechTongDot } from '../../../lib/dotCoc';
 import HopNhapExcel from './HopNhapExcel';
 import { XemExcelThe } from './XemExcel';
 
@@ -368,9 +369,13 @@ export function DongHang({ the, xong, ngoai }) {
 }
 
 /** Đợt thanh toán của thẻ: sửa tại chỗ cả danh sách. */
-function DotThanhToan({ the, dot, duocSua, xong }) {
+function DotThanhToan({ the, dot, duocSua, xong, daThu, tongHd }) {
   const [ds, setDs] = useState(null);   // null = đang xem; mảng = đang sửa
   const [loi, setLoi] = useState('');
+  const hom = homNay();
+  const qua = dotQuaHan(dot, daThu, hom);   // K4: đợt quá hạn chưa thu đủ (cùng cách cổng giao hàng) tô đỏ
+  const lech = lechTongDot(ds || dot, tongHd);
+  const canhBao = lech != null && <p className="text-[11.5px] text-amber-700">Tổng các đợt {tienVN(lech)} khác tổng hoá đơn {tienVN(tongHd)}.</p>;
   async function luu() {
     setLoi('');
     try {
@@ -384,9 +389,11 @@ function DotThanhToan({ the, dot, duocSua, xong }) {
         <div className="mb-1 flex items-center justify-between text-[12px] font-semibold text-slate-600">Đợt thanh toán
           {duocSua && <button onClick={() => setDs(dot.length ? dot : [{ ten: 'Đặt cọc', so_tien: '', han: '' }])} className="text-accent-700 hover:underline">Sửa</button>}</div>
         {!dot.length ? <p className="text-[12.5px] text-slate-400">Chưa chia đợt.</p> : (
-          <ul className="space-y-1 text-[12.5px]">{dot.map((d) => (
-            <li key={d.id} className="flex justify-between gap-2"><span>{d.ten}{d.han && <span className="text-slate-500"> · hạn {ngayVN(d.han)}</span>}</span>
+          <ul className="space-y-1 text-[12.5px]">{dot.map((d, i) => (
+            <li key={d.id} className="flex justify-between gap-2"><span>{d.ten}{d.han && <span className={qua.has(i) ? 'font-semibold text-rose-600' : 'text-slate-500'}>
+              {qua.has(i) ? ' · quá hạn ' : ' · hạn '}{ngayVN(d.han)}</span>}</span>
               <span className="so whitespace-nowrap">{tienVN(d.da_thu)} / {tienVN(d.so_tien)}</span></li>))}</ul>)}
+        {canhBao}
       </div>
     );
   }
@@ -398,9 +405,11 @@ function DotThanhToan({ the, dot, duocSua, xong }) {
         <div key={i} className="flex flex-wrap gap-1.5">
           <input value={d.ten} onChange={(e) => dat(i, 'ten', e.target.value)} maxLength={100} placeholder="Tên đợt" className="o-nhap !h-8 min-w-[8rem] flex-1 text-[12.5px]" aria-label="Tên đợt" />
           <input type="number" min="0" step="1000" value={d.so_tien} onChange={(e) => dat(i, 'so_tien', e.target.value)} placeholder="Số tiền" className="o-nhap so !h-8 w-32 text-[12.5px]" aria-label="Số tiền đợt" />
-          <ONgay value={d.han || ''} onChange={(e) => dat(i, 'han', e.target.value)} className="o-nhap !h-8 w-32 text-[12.5px]" aria-label="Hạn đợt" />
+          <ONgay value={d.han || ''} onChange={(e) => dat(i, 'han', e.target.value)} className={`o-nhap !h-8 w-32 text-[12.5px] ${d.han && d.han < hom ? '!border-rose-400 text-rose-600' : ''}`}
+            aria-label="Hạn đợt" title={d.han && d.han < hom ? 'Hạn đã qua' : undefined} />
           <button onClick={() => setDs((x) => x.filter((_, j) => j !== i))} className="rounded p-1.5 text-slate-400 hover:text-rose-600" aria-label="Bỏ đợt"><Trash2 className="size-3.5" /></button>
         </div>))}
+      {canhBao}
       <div className="flex gap-2">
         <button onClick={() => setDs((x) => [...x, { ten: '', so_tien: '', han: '' }])} className="nut nut-phu !h-8 text-[12.5px]"><Plus className="size-3.5" aria-hidden />Thêm đợt</button>
         <button onClick={luu} className="nut nut-chinh !h-8 text-[12.5px]">Lưu</button>
@@ -454,7 +463,8 @@ function ChungTu({ the, lanTai, xong }) {
             </li>))}
         </ul>)}
       <div className="grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
-        <DotThanhToan the={the} dot={c.dot} duocSua={c.quyen.sua} xong={() => lam(async () => {})} />
+        <DotThanhToan the={the} dot={c.dot} duocSua={c.quyen.sua} xong={() => lam(async () => {})} daThu={c.da_thu}
+          tongHd={c.chung_tu.some((x) => x.loai === 'hoa_don' && x.trang_thai !== 'huy') ? c.tong_hoa_don : null} />
         <div>
           <div className="mb-1 flex items-center gap-1 text-[12px] font-semibold text-slate-600"><Wallet className="size-3.5" aria-hidden />Công nợ</div>
           <dl className="grid grid-cols-2 text-[12.5px]">

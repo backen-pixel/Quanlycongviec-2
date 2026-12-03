@@ -1,6 +1,6 @@
 /**
  * Danh sách Báo giá / Đơn hàng / Hoá đơn / Công nợ của CRM (086) cho công ty đang chọn — chỉ thẻ mình được xem tiền (lọc ở SQL).
- * Công nợ = hoá đơn còn nợ. Lọc trạng thái, khoảng ngày, báo giá hết hạn (191, tính lúc đọc) qua HopLoc; tìm theo số, tên thẻ, khách (gửi lên server).
+ * Công nợ = hoá đơn còn nợ + hoá đơn điều chỉnh giảm (số âm, 461) để tổng khớp "Còn phải thu" của tab Tiền. Lọc trạng thái, khoảng ngày, báo giá hết hạn (191, tính lúc đọc) qua HopLoc; tìm theo số, tên thẻ, khách (gửi lên server).
  */
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
@@ -68,7 +68,7 @@ export default function ChungTuDs({ loai: kieu }) {
           <TheSo nhan="Tổng phải thu" so={tienVN(tong[0])} icon={Receipt} tong="lam" />
           <TheSo nhan="Còn nợ" so={tienVN(tong[1])} icon={Wallet} tong="vang" />
           <TheSo nhan="Quá hạn" so={tienVN(quaHan)} icon={AlarmClockOff} tong="do" />
-          <TheSo nhan="Hoá đơn còn nợ" so={ds.length} icon={FileText} tong="tim" />
+          <TheSo nhan="Hoá đơn còn nợ" so={ds.filter((x) => x.con_no > 0).length} icon={FileText} tong="tim" />
         </div>)}
       <div className="mb-6 flex flex-wrap items-start gap-3">
         <label className="relative min-w-[220px] flex-1 sm:max-w-md">

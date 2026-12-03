@@ -51,10 +51,15 @@ export function dongChiPhi(c) {
   return { so_tien: c.so_tien, ghi_chu: [`${c.so_dong} dòng`, c.bi_an && 'còn dòng ở công ty khác bạn không xem được'].filter(Boolean).join(' · ') };
 }
 
-/** Lãi gộp → { nhan, so_tien (null = chưa đủ số), ghi_chu }. Còn nguồn thiếu thì chỉ là tạm tính và nói rõ thiếu gì. */
+/** Lãi gộp → { nhan, so_tien (null = chưa đủ số), ghi_chu }. Còn nguồn thiếu thì chỉ là tạm tính và nói rõ thiếu gì.
+ *  Thiếu giá đặt xưởng (chi phí lớn nhất) thì không hiện số tạm tính — số gần bằng doanh thu dễ đọc nhầm là lãi thật (#29). */
 export function laiGop(t) {
   const thieu = (t.thieu_nguon || []).map((n) => (TEN_NGUON[n] || n).toLowerCase()).join(', ');
   if (t.lai_gop == null) return { nhan: 'Lãi gộp', so_tien: null, ghi_chu: `Chưa đủ số để tính${thieu && ` — chưa có: ${thieu}`}` };
+  if (t.thieu_nguon?.includes('dat_xuong')) {
+    const khac = t.thieu_nguon.filter((n) => n !== 'dat_xuong').map((n) => (TEN_NGUON[n] || n).toLowerCase()).join(', ');
+    return { nhan: 'Lãi gộp', so_tien: null, ghi_chu: `Chưa có giá đặt xưởng${khac && ` — còn thiếu: ${khac}`}` };
+  }
   return thieu ? { nhan: 'Lãi gộp tạm tính', so_tien: t.lai_gop, ghi_chu: `Chưa có: ${thieu}` }
     : { nhan: 'Lãi gộp', so_tien: t.lai_gop, ghi_chu: 'Doanh thu trước thuế − chi phí các nguồn' };
 }

@@ -7,7 +7,8 @@
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import api, { loiCua } from '../../../lib/api';
-import { ngayVN, tienVN } from '../../../lib/dinhDang';
+import { homNay, ngayVN, tienVN } from '../../../lib/dinhDang';
+import { dotQuaHan } from '../../../lib/dotCoc';
 import { dongChiPhi, laiGop, TEN_NGUON } from '../../../lib/duAnChiTiet';
 import { BaoLoi, Nhan } from '../../HuyHieu';
 import { TH } from '../../module/Khoi';
@@ -80,6 +81,7 @@ export function TabTien({ d }) {
 export function BangTien({ t }) {
   const chuaHd = t.doanh_thu == null;
   const lg = laiGop(t);
+  const qua = dotQuaHan(t.dot, t.da_thu, homNay());   // K4: đợt quá hạn chưa thu đủ, cùng cách cổng giao hàng
   return (
     <div className="space-y-6">
       <section className="the p-4 sm:p-5" aria-label="Doanh thu và công nợ">
@@ -98,7 +100,7 @@ export function BangTien({ t }) {
             <div className="overflow-x-auto"><table className="w-full text-[13px]">
               <thead><tr><th className={clsx(TH, 'text-left')}>Đợt</th><th className={clsx(TH, 'text-left')}>Hạn</th><th className={clsx(TH, 'text-right')}>Số tiền</th><th className={clsx(TH, 'text-right')}>Đã thu</th></tr></thead>
               <tbody className="divide-y divide-slate-100">{t.dot.map((x, i) => (
-                <tr key={i}><td className="py-2 pr-3">{x.ten}</td><td className="so py-2 pr-3 text-slate-600">{ngayVN(x.han)}</td>
+                <tr key={i}><td className="py-2 pr-3">{x.ten}</td><td className={clsx('so py-2 pr-3', qua.has(i) ? 'font-semibold text-rose-600' : 'text-slate-600')} title={qua.has(i) ? 'Quá hạn, chưa thu đủ' : undefined}>{ngayVN(x.han)}</td>
                   <td className="so py-2 text-right">{tienVN(x.so_tien)}</td><td className={clsx('so py-2 pl-3 text-right', Number(x.da_thu) >= Number(x.so_tien) ? 'text-emerald-700' : 'text-slate-600')}>{tienVN(x.da_thu)}</td></tr>))}</tbody>
             </table></div>)}
         </section>
