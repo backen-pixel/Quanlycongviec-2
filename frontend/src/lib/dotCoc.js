@@ -16,3 +16,19 @@ export function gopDotCoc(dotCu = [], coc = []) {
   }
   return { ds, them, bo_qua: boQua };
 }
+
+// K4 (thu-vai): chỉ số các đợt QUÁ HẠN chưa thu đủ, cùng cách cổng giao hàng 262 tính — tổng đã thu của deal (khoản thu không bắt buộc
+// chọn đợt) trừ dần cho các đợt theo thứ tự hạn rồi thứ tự lưu. Đợt không hạn không tính. homNay dạng 'YYYY-MM-DD'.
+export function dotQuaHan(dot = [], daThu = 0, homNay) {
+  const qua = new Set(); let ton = 0;
+  dot.map((d, i) => ({ han: d.han, tien: Number(d.so_tien) || 0, i })).filter((d) => d.han)
+    .sort((a, b) => (a.han === b.han ? a.i - b.i : a.han < b.han ? -1 : 1))
+    .forEach((d) => { ton += d.tien; if (d.han < homNay && ton > Number(daThu || 0)) qua.add(d.i); });
+  return qua;
+}
+
+// Tổng các đợt khi khác tổng hoá đơn của deal (null = khớp, chưa có đợt hoặc chưa có hoá đơn) — để cảnh báo, không chặn lưu.
+export function lechTongDot(dot = [], tongHd) {
+  const tong = dot.reduce((a, d) => a + (Number(d.so_tien) || 0), 0);
+  return dot.length && tongHd != null && tong !== Number(tongHd) ? tong : null;
+}

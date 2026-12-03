@@ -13,7 +13,7 @@ import api, { loiCua } from '../../../lib/api';
 import { homNay, ngayVN, tienVN } from '../../../lib/dinhDang';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import ONgay from '../../ONgay';
-import { TrangThai } from './KhoiChungTu';
+import { OSo, TrangThai } from './KhoiChungTu';
 import { HopBanGiaoLD, HopBanGiaoSX } from './KhoiSanXuat';
 import HopGiaHanPhatSinh from './HopGiaHanPhatSinh';
 
@@ -92,10 +92,13 @@ function PhatSinh({ the, module, xong }) {
   const chonLoai = (id) => { const l = loai.find((x) => x.id === id); setF((x) => ({ ...x, loai_id: id, co_phi: !!(l?.co_phi && coPhiDuoc) })); };
 
   async function luu(e) {
-    e.preventDefault(); setLoi(''); setDang(true);
+    e.preventDefault(); setLoi('');
+    // K5: ô số tiền là ô chữ (nhận 2.000.000 / 2000000), tự kiểm và báo tiếng Việt thay cho kiểm của trình duyệt
+    if (f.co_phi && !(Number(f.so_tien) >= 1)) { setLoi(f.giam ? 'Nhập số tiền giảm lớn hơn 0 đ' : 'Nhập số tiền phát sinh lớn hơn 0 đ'); return; }
+    setDang(true);
     try {
       const soNgay = f.anh_huong ? Number(f.so_ngay_han) : null;
-      await api.post(`/hanh-trinh/${the.id}/phat-sinh`, { loai_id: f.loai_id, co_phi: !!f.co_phi, ...(f.co_phi && { so_tien: Number(f.so_tien) }),
+      await api.post(`/hanh-trinh/${the.id}/phat-sinh`, { loai_id: f.loai_id, co_phi: !!f.co_phi, ...(f.co_phi && { so_tien: Math.round(Number(f.so_tien)) }),
         ...(f.giam && { giam: true }), ...(soNgay && { so_ngay_han: soNgay }), ...(f.ngay && { ngay: f.ngay }), ghi_chu: f.ghi_chu?.trim() || null });
       if (soNgay) setGiaHan({ loai: loai.find((x) => x.id === f.loai_id)?.ten || '', ghi_chu: f.ghi_chu?.trim(), so_ngay_han: soNgay });
       setF({}); setMo(false); await tai(); xong();
@@ -134,7 +137,7 @@ function PhatSinh({ the, module, xong }) {
             {f.giam && <p className="mt-1 text-xs text-slate-500">Hoá đơn cũ giữ nguyên; doanh thu và còn phải thu giảm theo. Không giảm quá số khách còn phải trả.</p>}
           </fieldset>
           {f.co_phi && <label className="block"><span className="nhan-truong">{f.giam ? 'Số tiền giảm (đ)' : 'Số tiền (đ)'}</span>
-            <input type="number" required min="1" step="1000" value={f.so_tien || ''} onChange={(e) => setF({ ...f, so_tien: e.target.value })} className="o-nhap so" /></label>}
+            <OSo value={f.so_tien || ''} onChange={(v) => setF({ ...f, so_tien: v })} placeholder="2.000.000" className="o-nhap so" /></label>}
           <label className={clsx('block', !f.co_phi && 'sm:col-span-2')}><span className="nhan-truong">{f.giam ? 'Lý do giảm *' : 'Ghi chú'}</span>
             <input value={f.ghi_chu || ''} onChange={(e) => setF({ ...f, ghi_chu: e.target.value })} maxLength={1000} className="o-nhap"
               required={!!f.giam} minLength={f.giam ? 3 : undefined} placeholder={f.giam ? 'Khách bớt tủ trên…' : 'Thêm 2 tấm kính 8 ly…'} /></label>
