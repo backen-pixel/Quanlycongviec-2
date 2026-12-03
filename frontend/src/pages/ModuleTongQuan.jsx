@@ -19,7 +19,7 @@ export default function ModuleTongQuan() {
   const [ky, setKy] = useKyUrl();
   if (dsModule && !module) return <Navigate to="/dashboard" replace />;
   if (!module) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
-  if (!coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem module {module.ten}.</BaoLoi></div>;
+  if (!coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem mục {module.ten}.</BaoLoi></div>;
   return (
     <div className="p-4 md:p-8">
       <DauTrang duong={[module.ten, 'Tổng quan']} tieuDe={`Tổng quan ${module.ten}`} phu={<Nhan mau="lam">{congTy.ten}</Nhan>}>

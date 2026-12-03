@@ -9,6 +9,7 @@ import { demCong, useLichCongTy } from '../lib/lich';
 import { BaoLoi, DauTrang, Nhan, TheSo } from '../components/HuyHieu';
 import ChonKhoangNgay from '../components/nghiPhep/ChonKhoangNgay';
 import LichNghi from '../components/nghiPhep/LichNghi';
+import { useHoiLyDo } from '../components/module/HopLyDo';
 
 const NUA = { sang: 'buổi sáng', chieu: 'buổi chiều' };
 
@@ -71,7 +72,8 @@ export default function NghiPhep() {
     setLoi(''); setTb('');
     try { await api.post(duong, body); setTb(thongBao); tai(); } catch (e) { setLoi(loiCua(e)); }
   }
-  const tuChoi = (d) => { const ly = window.prompt(`Lý do từ chối đơn của ${d.nhan_vien?.ho_ten}:`); if (ly !== null) lam(`/nghi-phep/${d.id}/duyet`, { dong_y: false, ghi_chu: ly }, 'Đã từ chối đơn'); };
+  const [hoiLyDo, hopLyDo] = useHoiLyDo();   // lý do từ chối: hộp thoại chung (thay window.prompt), được để trống như trước
+  const tuChoi = async (d) => { const ly = await hoiLyDo(`Từ chối đơn của ${d.nhan_vien?.ho_ten}`, true, { moTa: 'Lý do gửi kèm cho người xin nghỉ (không bắt buộc).', nut: 'Từ chối đơn', toiThieu: 0 }); if (ly !== null) lam(`/nghi-phep/${d.id}/duyet`, { dong_y: false, ghi_chu: ly }, 'Đã từ chối đơn'); };
 
   const hien = (ds || []).filter((d) => (tab === 'cua_toi' ? d.nhan_vien_id === toiId
     : tab === 'can_duyet' ? d.trang_thai === 'cho_duyet' && d.nhan_vien_id !== toiId : true));
@@ -142,6 +144,7 @@ export default function NghiPhep() {
         </div>
         <aside className="h-fit xl:sticky xl:top-20">{congTy && <GuiDon congTyId={congTy.id} xong={(t) => { setTb(t); tai(); }} khoang={khoang} setKhoang={setKhoang} lich={lich} />}</aside>
       </div>
+      {hopLyDo}
     </div>
   );
 }

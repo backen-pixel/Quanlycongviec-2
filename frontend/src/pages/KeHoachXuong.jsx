@@ -77,7 +77,7 @@ export default function KeHoachXuong() {
     try { await api.put('/ban-ghi/suc-lam', { cong_ty_id: congTy.id, so }); tai(); } catch (e) { setLoi(loiCua(e)); setSl(sucLam ?? ''); }
   };
 
-  if (dsModule && !coSx) return <div className="p-8"><BaoLoi>Công ty đang chọn chưa dùng module Sản xuất.</BaoLoi></div>;
+  if (dsModule && !coSx) return <div className="p-8"><BaoLoi>Công ty đang chọn chưa dùng mục Sản xuất.</BaoLoi></div>;
   const daXep = l.ngay.reduce((a, n) => a + n.the.length, 0);
   return (
     <div className="p-4 md:p-8">
@@ -128,7 +128,7 @@ export default function KeHoachXuong() {
           </div></div>
         </div>)}
       <p className="mt-3 flex items-center gap-1.5 text-[12px] text-slate-500"><CalendarRange className="size-3.5" aria-hidden />
-        Ngày xong là kế hoạch của xưởng; ngày lắp hẹn khách vẫn do deal giữ (đổi ở Kế hoạch SX & VC/LĐ trên deal).</p>
+        Ngày xong là kế hoạch của xưởng; ngày lắp hẹn khách do Sale giữ — muốn dời, bấm "Xin dời ngày lắp" trên thẻ Sản xuất.</p>
     </div>
   );
 }

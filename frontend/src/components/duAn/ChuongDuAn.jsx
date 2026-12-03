@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { Bell, ChevronDown } from 'lucide-react';
 import api from '../../lib/api';
 import { gioNgayVN } from '../../lib/dinhDang';
+import { DeNghiHanCho } from '../module/DeNghiHan';
 
 const lamMoi = () => window.dispatchEvent(new Event('thong-bao-moi'));   // chuông chung + chuông dự án cùng tải lại
 
@@ -15,10 +16,15 @@ export default function ChuongDuAn({ deal }) {
   const [mo, setMo] = useState(false);
   const [ds, setDs] = useState(null);
   const [nhomMo, setNhomMo] = useState(undefined);
+  const [deNghi, setDeNghi] = useState([]);   // N14: đề nghị đổi hạn chờ tôi duyệt — duyệt ngay ở chuông dự án (trang tổng quan)
   const ref = useRef(null);
   const di = useNavigate();
 
-  const tai = useCallback(() => api.get('/luong/thong-bao/du-an', { params: deal ? { deal } : {} }).then((r) => setDs(r.data)).catch(() => {}), [deal]);
+  const tai = useCallback(() => Promise.all([
+    api.get('/luong/thong-bao/du-an', { params: deal ? { deal } : {} }).then((r) => setDs(r.data)).catch(() => {}),
+    // có deal: đề nghị của dự án này nằm ở tab Điều khiển (đề nghị không mang mã deal để lọc ở đây)
+    !deal && api.get('/han/de-nghi').then((r) => setDeNghi(r.data || [])).catch(() => {}),
+  ]), [deal]);
   useEffect(() => {
     tai();
     window.addEventListener('thong-bao-moi', tai);
@@ -34,7 +40,7 @@ export default function ChuongDuAn({ deal }) {
   }, [mo]);
 
   const nhom = (ds || []).filter((n) => deal || n.chua_doc > 0);
-  const so = nhom.reduce((s, n) => s + n.chua_doc, 0);
+  const so = nhom.reduce((s, n) => s + n.chua_doc, 0) + deNghi.length;
   const gap = nhom.some((n) => n.gap > 0);
   const daDoc = (d) => api.post('/luong/thong-bao/du-an/da-doc', { deal: d }).then(lamMoi).catch(() => {});
   function moTin(x, d) {
@@ -59,11 +65,13 @@ export default function ChuongDuAn({ deal }) {
         {so > 0 && <span className="so text-[12px] font-bold">{so > 99 ? '99+' : so}</span>}
         {gap && <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-rose-600 ring-2 ring-white" aria-hidden />}
       </button>
+      {/* < 640 px: tấm ngang màn dưới thanh đầu (neo phải nút thì tràn trái ở 375 px) */}
       {mo && (
-        <div className="absolute right-0 top-full z-30 mt-1 w-[23rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_12px_32px_-8px_rgba(15,23,42,.25)]">
+        <div className="absolute right-0 top-full z-30 mt-1 w-[23rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl max-sm:fixed max-sm:inset-x-2 max-sm:top-16 max-sm:w-auto max-sm:max-h-[calc(100dvh-5rem)] max-sm:overflow-y-auto border border-slate-200 bg-white shadow-[0_12px_32px_-8px_rgba(15,23,42,.25)]">
           <h3 className="px-4 py-2.5 font-semibold">{deal ? 'Thông báo của dự án này' : 'Thông báo theo dự án'}</h3>
+          {!deal && <DeNghiHanCho ds={deNghi} tai={lamMoi} dong={() => setMo(false)} />}
           {!ds && <p className="px-4 pb-4 text-center text-[13px] text-slate-500">Đang tải…</p>}
-          {ds && !(deal ? nhom[0]?.tin.length : nhom.length) && <p className="px-4 pb-5 text-center text-[13px] text-slate-500">Không có thông báo mới</p>}
+          {ds && !deNghi.length && !(deal ? nhom[0]?.tin.length : nhom.length) && <p className="px-4 pb-5 text-center text-[13px] text-slate-500">Không có thông báo mới</p>}
           {deal ? (<>
             <ul className="max-h-96 divide-y divide-slate-100 overflow-y-auto border-t border-slate-100">
               {nhom[0]?.tin.slice(0, 30).map((x) => <Tin key={x.id} x={x} d={deal} />)}</ul>

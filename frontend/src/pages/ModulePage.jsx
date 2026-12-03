@@ -20,6 +20,8 @@ import TongQuan from '../components/module/TongQuan';
 import TongQuanXuong from '../components/module/TongQuanXuong';
 import ThanhHangLoat from '../components/module/ThanhHangLoat';
 import { useHoiLyDo } from '../components/module/HopLyDo';
+import { useHoiThang } from '../components/module/HopThangDeal';
+import { laThangDeal } from '../lib/thangDeal';
 import ONgay from '../components/ONgay';
 import { OTruong, useTruong } from '../components/module/KhoiTruong';
 import { KENH } from '../components/mxh/kenh';
@@ -67,7 +69,7 @@ function OTimGoiY({ tim, setTim, ds, tenBuoc, onMo }) {
     <div className="relative min-w-[200px] flex-1 sm:max-w-md" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setMo(false); }}>
       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
       <input type="search" value={tim} onChange={(e) => { setTim(e.target.value); setMo(true); }} onFocus={() => setMo(true)} onKeyDown={phim}
-        placeholder="Tìm tên khách, SĐT, mã #số, tên lead / deal, người phụ trách…" title="Gõ nhiều từ để thu hẹp, vd: lan 0903 — không cần dấu"
+        placeholder="Tìm tên khách, SĐT, mã #số, tên thẻ, người phụ trách…" title="Gõ nhiều từ để thu hẹp, vd: lan 0903 — không cần dấu"
         aria-label="Tìm bản ghi" role="combobox" aria-expanded={!!hien} aria-controls="goi-y-tim" aria-autocomplete="list"
         aria-activedescendant={hien && goiY[chon] ? `goi-y-${goiY[chon].id}` : undefined} className="o-nhap !h-10 pl-9 text-[13px]" />
       {hien && (
@@ -334,6 +336,7 @@ export default function ModulePage() {
     };
   }, [coBo, module, homnay]);
   const [hoiLyDo, hopLyDo] = useHoiLyDo(module?.id);
+  const [hoiThang, hopThang] = useHoiThang(module?.chuc_nang?.chung_tu);   // K12: kéo deal sang cột thắng phải hỏi lại
   const [gonSo, setGonSo] = useState(() => { try { return localStorage.getItem('module.so_lieu') === 'gon'; } catch { return false; } });
   // Danh sách: cột người dùng tắt (lưu theo mã module) + trường tự thêm của module (075) làm cột
   const truongDs = useTruong(module?.id);
@@ -356,7 +359,7 @@ export default function ModulePage() {
   if (doiCt) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
   if (dsModule && !module) return <Navigate to="/dashboard" replace />;
   if (!module) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
-  if (!coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem module {module.ten}. Liên hệ quản trị để được phân quyền.</BaoLoi></div>;
+  if (!coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem mục {module.ten}. Liên hệ quản trị để được phân quyền.</BaoLoi></div>;
 
   const mau = MAU[module.mau] || MAU.xanh;
   const coTao = coQuyen(`${ma}.tao`);
@@ -398,6 +401,7 @@ export default function ModulePage() {
       return;
     }
     if (!daDatHan) {
+      if (laThangDeal(tenBuoc[b.buoc_id], g) && !(await hoiThang(id, g.ten, b.tieu_de))) return;
       if (g.loai === 'huy') { ly = await hoiLyDo(`Lý do chuyển "${b.tieu_de}" sang "${g.ten}"`); if (!ly) return; }
       else if (g.thu_tu < tenBuoc[b.buoc_id]?.thu_tu && !window.confirm(`Đưa "${b.tieu_de}" lùi về giai đoạn "${g.ten}"?`)) return;
       // 241: giai đoạn "Bắt đặt hạn khi vào" (không tự đặt theo số ngày) mà thẻ chưa có hạn → hỏi hạn trước, Huỷ thì không chuyển
@@ -730,7 +734,7 @@ export default function ModulePage() {
       {tao && <TaoMoi module={module} congTyId={congTy.id} nguoiDs={nguoiDs} toiId={toiId} coTien={coTien} khach={tao === true ? null : tao} dong={() => setTao(false)}
         dsMo={ds} tenBuoc={tenBuoc} moThe={(id) => { setTao(false); moBg(id); }}
         xong={(id) => { setTao(false); tai(); moBg(id); }} />}
-      {hopLyDo}
+      {hopLyDo}{hopThang}
       {datHan && <HopDatHan buoc={tenBuoc[datHan.buocId]} dong={() => setDatHan(null)} luu={datHanRoiChuyen} />}
       {banGiaoLd && <HopBanGiaoLD the={banGiaoLd.the} buoc={banGiaoLd.buoc} dong={() => setBanGiaoLd(null)} xong={() => { setBanGiaoLd(null); setLoi(''); tai(); }} />}
       {ghiDe && <HopGhiDeCong the={ghiDe.the} buoc={ghiDe.buoc} lyDoChan={ghiDe.ly} dong={() => setGhiDe(null)} xong={() => { setGhiDe(null); setLoi(''); tai(); }} />}

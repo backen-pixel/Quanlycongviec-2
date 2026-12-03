@@ -85,7 +85,7 @@ export default function QuanLyPhatSinh({ che = 'phat_sinh' }) {
   // 265: Dự án = các module ERP công ty có và mình xem được (tạo phát sinh chọn trong số này)
   const dsErp = dsModule.filter((m) => MODULE_DU_AN.includes(m.ma) && coQuyen(`${m.ma}.xem`));
   if (duAn ? !dsErp.length : !module) return <Navigate to="/dashboard" replace />;
-  if (!duAn && !coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem module {module.ten}.</BaoLoi></div>;
+  if (!duAn && !coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem mục {module.ten}.</BaoLoi></div>;
   return <Trang key={`${congTy.id}-${che}`} ma={ma} module={module} dsModule={dsErp} congTy={congTy} cf={{ ...CHE[che], che }} />;
 }
 

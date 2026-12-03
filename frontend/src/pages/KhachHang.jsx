@@ -31,7 +31,7 @@ function useModuleTrang() {
   const m = ds?.find((x) => x.ma === ma);
   if (ds && !m) return [null, <Navigate to="/dashboard" replace />];
   if (!m) return [null, <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>];
-  if (!coQuyen(`${ma}.xem`)) return [null, <div className="p-8"><BaoLoi>Cần quyền xem module {m.ten} để xem khách hàng.</BaoLoi></div>];
+  if (!coQuyen(`${ma}.xem`)) return [null, <div className="p-8"><BaoLoi>Cần quyền xem mục {m.ten} để xem khách hàng.</BaoLoi></div>];
   return [m, null];
 }
 

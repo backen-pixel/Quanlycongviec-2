@@ -56,7 +56,7 @@ export function HopBanGiaoSX({ the, buoc, dong, xong }) {
           {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Factory className="size-4" aria-hidden />}Bàn giao</button></>}>
       {!d ? (loi ? <BaoLoi>{loi}</BaoLoi> : <div className="h-40 animate-pulse rounded-xl bg-slate-100" />) : (
         <div className="space-y-3">
-          {!d.cong_ty.length && <BaoLoi>Chưa có công ty nào trong hệ sinh thái dùng module Sản xuất — bật ở trang Công ty / Khối trước.</BaoLoi>}
+          {!d.cong_ty.length && <BaoLoi>Chưa có công ty nào trong hệ sinh thái dùng mục Sản xuất — bật ở trang Công ty / Khối trước.</BaoLoi>}
           <label className="block"><span className="nhan-truong">Xưởng sản xuất</span>
             <select value={ct} onChange={(e) => setCt(e.target.value)} className="o-nhap">
               {d.cong_ty.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>
@@ -96,7 +96,7 @@ export function HopBanGiaoLD({ the, buoc, dong, xong }) {
           {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Truck className="size-4" aria-hidden />}Bàn giao</button></>}>
       {!d ? (loi ? <BaoLoi>{loi}</BaoLoi> : <div className="h-32 animate-pulse rounded-xl bg-slate-100" />) : (
         <div className="space-y-3">
-          {!d.cong_ty.length && <BaoLoi>Chưa có công ty nào trong hệ sinh thái dùng module Lắp đặt – Vận chuyển — bật ở trang Công ty / Khối trước.</BaoLoi>}
+          {!d.cong_ty.length && <BaoLoi>Chưa có công ty nào trong hệ sinh thái dùng mục Lắp đặt – Vận chuyển — bật ở trang Công ty / Khối trước.</BaoLoi>}
           <label className="block"><span className="nhan-truong">Đơn vị lắp đặt</span>
             <select value={ct} onChange={(e) => setCt(e.target.value)} className="o-nhap">
               {d.cong_ty.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>
@@ -321,7 +321,7 @@ export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach,
       <p className="flex items-center gap-1.5 text-[13px] text-slate-700"><CalendarClock className="size-4 text-slate-400" aria-hidden />
         Ngày lắp: {d.ngay_lap ? <b className="so">{ngayVN(d.ngay_lap)}</b> : <span className="text-slate-400">chưa hẹn</span>}
         {d.gio_lap && <span className="so">{d.gio_lap.slice(0, 5)}</span>}{d.so_ngay_lap > 1 && <span>· {d.so_ngay_lap} ngày</span>}
-        <span className="text-xs text-slate-500">(theo deal)</span></p>
+        <span className="text-xs text-slate-500">(Sale hẹn khách)</span></p>
       {/* 415: xưởng / đội lắp xin Sale dời ngày lắp — Sale duyệt thì cả chuỗi đổi */}
       {d.ngay_lap && !d.ket_thuc_luc && <div className="-mt-2" data-huong-dan="xin-doi-ngay-lap"><NutDeNghiHan id={d.id} ten={`${module.ten} #${d.so}`} cu={d.ngay_lap} ngayLap nho /></div>}
       {ld && module.buoc?.some((b) => b.cong_giao_hang) && <CongGiaoHang id={d.id} lan={d.cap_nhat_luc} />}

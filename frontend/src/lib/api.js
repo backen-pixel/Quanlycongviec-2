@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { tienTrongCauVN } from './dinhDang';
 
 const api = axios.create({ baseURL: '/api' });
 
@@ -57,7 +58,7 @@ export const coPhien = () => !!doc('token');
 
 /** Câu lỗi tiếng Việt từ backend, hoặc lỗi mạng. */
 export function loiCua(e) {
-  return e?.response?.data?.loi || 'Không kết nối được máy chủ';
+  return tienTrongCauVN(e?.response?.data?.loi) || 'Không kết nối được máy chủ';
 }
 
 /** Tải file (CSV) từ API có kèm token, rồi cho trình duyệt lưu. */

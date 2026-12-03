@@ -11,15 +11,16 @@ import { homNay, tienVN } from '../../../lib/dinhDang';
 import { mocHan, phatSinhSo, vatTuSo, viecTheoThe } from '../../../lib/dieuKhienDuAn';
 import { BaoLoi, Nhan } from '../../HuyHieu';
 import { BangGiaiDoan, BangViec, DeNghiCho, GiaHan, Khoi, MocHan, NhatKyGan, OSo, ThieuQuyen } from './KhoiDieuKhien';
+import { DeNghiHanCho } from '../../module/DeNghiHan';
 
-/** GET url (null = không gọi) → { data } | { loi, ma } | {} khi đang tải. */
-function useLay(url) {
+/** GET url (null = không gọi) → { data } | { loi, ma } | {} khi đang tải. lan đổi → tải lại. */
+function useLay(url, lan) {
   const [s, setS] = useState({});
   useEffect(() => {
     let con = true; setS({});
     if (url) api.get(url).then((r) => con && setS({ data: r.data })).catch((e) => con && setS({ loi: loiCua(e), ma: e.response?.status }));
     return () => { con = false; };
-  }, [url]);
+  }, [url, lan]);
   return s;
 }
 
@@ -30,7 +31,9 @@ export default function TabDieuKhien({ d, mo }) {
   const hom = homNay();
   const deal = d.deal;
   const gd = useLay(`/du-an/${deal.id}/giai-doan`);
-  const dk = useLay(`/du-an/${deal.id}/dieu-khien`);
+  const [lanDn, setLanDn] = useState(0);   // N14: duyệt / từ chối đề nghị ngay ở đây → tải lại hai danh sách + chuông
+  const dk = useLay(`/du-an/${deal.id}/dieu-khien`, lanDn);
+  const choToi = useLay('/han/de-nghi', lanDn).data || [];   // đề nghị chờ CHÍNH MÌNH duyệt (415); máy chủ vẫn tự kiểm quyền duyệt
   const hck = useLay(deal.xem ? `/han/khach/${deal.id}` : null);
   const tien = useLay(deal.xem ? `/du-an/${deal.id}/tien` : null);
   const so = useLay(deal.xem ? `/du-an/${deal.id}/so` : null);
@@ -38,6 +41,10 @@ export default function TabDieuKhien({ d, mo }) {
   const vt = useVatTu(sx.filter((x) => x.mo_duoc).map((x) => x.id).join(','));
   const the = new Map([deal, ...d.the].map((x) => [x.id, x]));
   const ps = phatSinhSo(d.phat_sinh, dk.data?.ps_han);
+  const idDn = new Set((dk.data?.de_nghi || []).map((r) => r.id));
+  const dnToi = choToi.filter((r) => idDn.has(r.id));
+  const dnKhac = dk.data?.de_nghi?.filter((r) => !dnToi.some((x) => x.id === r.id));
+  const taiDn = () => { setLanDn((x) => x + 1); window.dispatchEvent(new Event('thong-bao-moi')); };
   const coTien = tien.data || (tien.loi && tien.ma !== 403);   // 403 = không có quyền xem tiền → ẩn hẳn khối
 
   return (
@@ -83,7 +90,9 @@ export default function TabDieuKhien({ d, mo }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Khoi tieuDe="Đề nghị đổi hạn đang chờ">{dk.loi ? <BaoLoi>{dk.loi}</BaoLoi> : <DeNghiCho ds={dk.data?.de_nghi} the={the} />}</Khoi>
+        <Khoi tieuDe="Đề nghị đổi hạn đang chờ">{dk.loi ? <BaoLoi>{dk.loi}</BaoLoi> : <>
+          {dnToi.length > 0 && <div className="mb-2 overflow-hidden rounded-lg border border-amber-200"><DeNghiHanCho ds={dnToi} tai={taiDn} /></div>}
+          {(!dnToi.length || dnKhac.length > 0) && <DeNghiCho ds={dnKhac} the={the} />}</>}</Khoi>
         <Khoi tieuDe="Lịch sử đổi hạn" xem={() => mo('ho_so')}><GiaHan d={d} the={the} /><ThieuQuyen d={d} /></Khoi>
       </div>
 

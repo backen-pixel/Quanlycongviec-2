@@ -51,7 +51,7 @@ export default function ModuleBaoCao() {
   const ctCoModule = useCongTyCoModule(module?.id);
   if (dsModule && !module) return <Navigate to="/dashboard" replace />;
   if (!module) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
-  if (!coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem module {module.ten}.</BaoLoi></div>;
+  if (!coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem mục {module.ten}.</BaoLoi></div>;
 
   // công ty cùng HST mà người xem được xem module — trên 1 thì có màn Tổng quan tổ chức và lọc công ty ở Rủi ro
   const dsCongTy = (toi?.cong_ty || []).filter((c) => c.he_sinh_thai_id === congTy.he_sinh_thai_id && coQuyen(`${ma}.xem`, c.id)

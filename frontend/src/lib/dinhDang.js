@@ -69,6 +69,10 @@ export function thamNien(tu, den) {
   return [n && `${n} năm`, t && `${t} tháng`].filter(Boolean).join(' ');
 }
 
+/** Câu lỗi máy chủ có số tiền dạng to_char 'FM999G999…' (nhóm nghìn bằng dấu phẩy kiểu Anh, vd "còn 2,000,000 đ") → dấu chấm kiểu Việt.
+ *  Chỉ đổi số đứng ngay trước "đ" để không đụng phần chữ khác. */
+export const tienTrongCauVN = (cau) => (typeof cau === 'string' ? cau.replace(/\b\d{1,3}(?:,\d{3})+(?=\s*đ)/g, (x) => x.replaceAll(',', '.')) : cau);
+
 export function tienVN(so) {
   return so == null ? '—' : `${Number(so).toLocaleString('vi-VN')} đ`;
 }
