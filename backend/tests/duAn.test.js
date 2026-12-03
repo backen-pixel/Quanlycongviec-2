@@ -53,6 +53,14 @@ test('giai đoạn dự án (403): gọi giai_doan_du_an, id sai không chạm D
   assert.strictEqual(goi.length, 1);
 });
 
+test('bảng điều khiển dự án (450): gọi dieu_khien_du_an, id sai không chạm DB', async (t) => {
+  const { goi, gui } = chay(t);
+  assert.strictEqual((await gui(`/d/${ID}/dieu-khien`)).status, 200);
+  assert.deepStrictEqual(goi, [['dieu_khien_du_an', { p_deal: ID }]]);
+  assert.strictEqual((await gui('/d/abc/dieu-khien')).status, 404);
+  assert.strictEqual(goi.length, 1);
+});
+
 test('cờ quyền + sổ quyết định / rủi ro (422): đọc, ghi gọi đúng hàm; dữ liệu sai không chạm DB', async (t) => {
   const { goi, gui } = chay(t);
   const ghi = (deal, body) => fetch(gui.goc + `/d/${deal}/so`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });

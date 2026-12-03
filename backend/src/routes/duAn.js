@@ -4,6 +4,7 @@
  * /:deal/giai-doan (403): mỗi thẻ của chuỗi đang ở giai đoạn tóm tắt nào (1–5); cột thật chỉ khi xem được thẻ.
  * /:deal/tien (286): tiền của dự án — cổng "Xem giá trị tiền" của deal nằm trong hàm tien_du_an; không có quyền → 403, không trả số nào.
  * /:deal/quyen (422): { sua } — trang dự án chỉ hiện Giao việc / Gia hạn khi sửa được deal.
+ * /:deal/dieu-khien (450): đề nghị đổi hạn đang chờ + phát sinh ảnh hưởng hạn cho bảng điều khiển — chỉ thẻ mình xem đủ / đề nghị mình gửi.
  * /:deal/so (422): sổ quyết định / rủi ro / biên bản họp của dự án — chỉ người xem được deal đọc, ghi (hàm SQL kiểm). Chỉ thêm, không sửa / xoá.
  */
 const express = require('express');
@@ -14,7 +15,7 @@ const router = express.Router();
 const Uuid = z.string().uuid();
 
 for (const [duong, ham] of [['/:deal', 'chi_tiet_du_an'], ['/:deal/tien', 'tien_du_an'], ['/:deal/giai-doan', 'giai_doan_du_an'],
-  ['/:deal/quyen', 'quyen_du_an'], ['/:deal/so', 'ds_nhat_ky_du_an']]) {
+  ['/:deal/quyen', 'quyen_du_an'], ['/:deal/so', 'ds_nhat_ky_du_an'], ['/:deal/dieu-khien', 'dieu_khien_du_an']]) {
   router.get(duong, async (req, res) => {
     if (!Uuid.safeParse(req.params.deal).success) return res.status(404).json({ loi: 'Không tìm thấy' });
     const { data, error } = await req.db.rpc(ham, { p_deal: req.params.deal });

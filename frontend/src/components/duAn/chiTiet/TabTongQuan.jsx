@@ -1,14 +1,12 @@
 /**
- * Tab Tổng quan của Chi tiết dự án (285; 403: dải 5 giai đoạn mỗi phần): % hoàn thành theo 7 chặng (5.6, như danh sách) kèm việc xong / tổng việc của các thẻ mình xem được,
- * ngày lắp, ngày hoàn thiện (lắp − 2) và dải quy định 7 ngày (280), hồ sơ liên thông = các thẻ của chuỗi (đơn vị, cột, tiếp nhận, ngày giao).
+ * Tab Tổng quan của Chi tiết dự án (285; 403: dải 5 giai đoạn mỗi phần). % hoàn thành và các ô đếm việc / phát sinh chuyển lên dải Tình trạng
+ * và tab Điều khiển (docs/29). Còn: ngày lắp, ngày hoàn thiện (lắp − 2) và dải quy định 7 ngày (280), hồ sơ liên thông = các thẻ của chuỗi (đơn vị, cột, tiếp nhận, ngày giao).
  */
 import clsx from 'clsx';
-import { AlarmClockOff, CalendarClock, CheckCircle2, Inbox, Link2, ListChecks, OctagonAlert, Wrench } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Inbox, Link2 } from 'lucide-react';
 import { homNay, ngayVN } from '../../../lib/dinhDang';
 import { quyDinh7Ngay } from '../../../lib/keHoachSx';
-import { CACH_TINH_HOAN_THANH, CHANG7, phanTramHoanThanh } from '../../../lib/duAn';
-import { chang7ChiTiet } from '../../../lib/duAnChiTiet';
-import { Nhan, TheSo } from '../../HuyHieu';
+import { Nhan } from '../../HuyHieu';
 import { O, TieuDeThe } from '../../hoSo/TheHoSo';
 import { khoiCua, TenThe } from './chung';
 import DaiGiaiDoan from './DaiGiaiDoan';
@@ -17,22 +15,11 @@ const dm = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '');
 
 export default function TabTongQuan({ d }) {
   const hom = homNay();
-  const xong = d.viec.filter((v) => v.xong).length;
-  const tong = d.viec.length;
   const ngayLap = d.deal.ngay_lap;
   const q7 = quyDinh7Ngay(ngayLap, null);
   const con = ngayLap ? Math.round((new Date(`${ngayLap}T00:00`) - new Date(`${hom}T00:00`)) / 864e5) : null;
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        {/* 5.6: % hoàn thành theo 7 chặng — cùng cách tính với danh sách dự án */}
-        <span title={CACH_TINH_HOAN_THANH}><TheSo nhan="Hoàn thành" so={phanTramHoanThanh(chang7ChiTiet(d))} donVi="%" icon={ListChecks} tong="lam"
-          phu={`${CHANG7.find(([m]) => m === chang7ChiTiet(d))[1]} · ${tong ? `${xong} / ${tong} việc xong` : 'chưa có việc'}`} /></span>
-        <TheSo nhan="Việc đang chặn" so={d.viec.filter((v) => v.dang_chan).length} icon={OctagonAlert} tong="do" phu="Chặn chuyển cột" />
-        <TheSo nhan="Việc quá hạn" so={d.viec.filter((v) => !v.xong && v.han && v.han < hom).length} icon={AlarmClockOff} tong="vang" />
-        <TheSo nhan="Phát sinh mở" so={d.phat_sinh.filter((p) => p.kieu === 'viec' && !p.xong).length} icon={Wrench} tong="tim" />
-      </div>
-
       <DaiGiaiDoan d={d} />
 
       <section className="the p-5 sm:p-6">
