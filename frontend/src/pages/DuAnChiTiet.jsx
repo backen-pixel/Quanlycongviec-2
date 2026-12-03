@@ -28,6 +28,7 @@ import { TabTien, TabVatTu } from '../components/duAn/chiTiet/TabErp';
 import TabSo from '../components/duAn/chiTiet/TabSo';
 import ThaoTacDuAn from '../components/duAn/chiTiet/ThaoTacDuAn';
 import { NutNhac } from '../components/duAn/HopNhac';
+import ChuongDuAn from '../components/duAn/ChuongDuAn';
 
 const TAB = [
   ['tong_quan', 'Tổng quan', LayoutDashboard, TabTongQuan],
@@ -78,6 +79,7 @@ export default function DuAnChiTiet() {
         {ve}
         <button onClick={() => tai()} className="nut nut-phu" aria-label="Làm mới"><RefreshCw className="size-4" aria-hidden /><span className="max-sm:sr-only">Làm mới</span></button>
         {dl.ke_hoach && <button onClick={() => setHop(true)} className="nut nut-chinh" data-huong-dan="ke-hoach-sx-du-an"><Factory className="size-4" aria-hidden />Kế hoạch SX & VC/LĐ</button>}
+        <ChuongDuAn deal={deal} />
       </DauTrang>
       {tb && <p role="status" className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800">{tb}</p>}
       {loi && <div className="mb-3"><BaoLoi>{loi}</BaoLoi></div>}

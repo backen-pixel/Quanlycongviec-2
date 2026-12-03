@@ -19,6 +19,7 @@ import { BaoLoi, DauTrang, Nhan, TheSo } from '../components/HuyHieu';
 import HopLoc from '../components/HopLoc';
 import ONgay from '../components/ONgay';
 import CanXuLy from '../components/duAn/CanXuLy';
+import ChuongDuAn from '../components/duAn/ChuongDuAn';
 import DaiHanhTrinh from '../components/duAn/DaiHanhTrinh';
 import DongDuAn, { DauBangDuAn } from '../components/duAn/DongDuAn';
 import { KanbanChang, XemHan } from '../components/duAn/XemNhom';
@@ -104,6 +105,7 @@ function Trang({ congTy, coToi }) {
       <DauTrang duong={['Dự án', cuaToi ? 'Của tôi' : 'Tổng quan']} tieuDe={cuaToi ? 'Dự án của tôi' : 'Tổng quan dự án'} phu={<Nhan mau="lam">{congTy.ten}</Nhan>}>
         <button onClick={() => { tai(); lamMoiTongQuanErp(); setLan((x) => x + 1); }} className="nut nut-phu" aria-label="Làm mới"><RefreshCw className="size-4" aria-hidden /><span className="max-sm:sr-only">Làm mới</span></button>
         <Link to="/du-an/phat-sinh" className="nut nut-phu"><Wrench className="size-4" aria-hidden />Phát sinh</Link>
+        <ChuongDuAn />
       </DauTrang>
 
       <DaiHanhTrinh dem={demChang(nen, nay)} chon={loc.chang} onChon={(ma) => datLoc({ chang: ma })} />
