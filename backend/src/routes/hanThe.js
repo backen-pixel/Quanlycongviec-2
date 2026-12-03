@@ -26,6 +26,17 @@ router.post('/de-nghi/:id', (req, res) => {
   if (p) chay(res, 'duyet_de_nghi_doi_han', { p_id: p.id, p_dong_y: p.dong_y, p_tra_loi: p.tra_loi || null });
 });
 
+// 445: trang Hạn (/du-an/han) — mốc sắp tới của một công ty, đề nghị tôi đã gửi, lịch sử gia hạn. Chỉ đọc, hàm SQL lọc thẻ mình xem được.
+router.get('/de-nghi/toi-gui', (req, res) => chay(res, 'ds_de_nghi_toi_gui', {}));
+router.get('/sap-toi', (req, res) => {
+  const p = kiem(res, z.object({ cong_ty_id: Uuid, sap: z.coerce.number().int().min(0).max(60, 'Số ngày sắp tới từ 0 đến 60').default(7) }), req.query);
+  if (p) chay(res, 'ds_han_sap_toi', { p_cong_ty: p.cong_ty_id, p_sap: p.sap });
+});
+router.get('/lich-su', (req, res) => {
+  const p = kiem(res, z.object({ cong_ty_id: Uuid, ngay: z.coerce.number().int().min(1).max(366, 'Khoảng xem từ 1 đến 366 ngày').default(30) }), req.query);
+  if (p) chay(res, 'lich_su_gia_han', { p_cong_ty: p.cong_ty_id, p_ngay: p.ngay });
+});
+
 // 417: hạn chốt của khách trên deal — xem / thêm, sửa, đánh dấu chốt (id có = sửa) / xoá
 router.get('/khach/:deal', (req, res) => {
   const p = kiem(res, Uuid, req.params.deal);
