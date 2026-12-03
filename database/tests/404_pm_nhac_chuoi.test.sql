@@ -83,7 +83,7 @@ end $$;
 reset role;
 do $$ begin
   assert (select count(*) from public.thong_bao where nhan_vien_id = pg_temp.v('qd') and ban_ghi_id = pg_temp.v('sx')
-          and noi_dung = 'NV 404-02 nhắc bạn (dự án [CRM — Kinh doanh #1] Tủ bếp 404): [Sản xuất #1] Tủ bếp 404 — Gấp giúp em') = 1, 'xưởng nhận tin có tên dự án + lời nhắn';
+          and noi_dung like 'NV 404-02 nhắc bạn (dự án [CRM — Kinh doanh #1] Tủ bếp 404): [Sản xuất #1] Tủ bếp 404 — hạn __/__/____ — Gấp giúp em') = 1, 'xưởng nhận tin có tên dự án + lời nhắn';   -- 466: hạn cột = ngày hoàn thiện
   assert (select count(*) from public.thong_bao where nhan_vien_id = pg_temp.v('dp') and ban_ghi_id = pg_temp.v('ld')) = 1, 'đơn vị lắp nhận tin';
 end $$;
 -- chéo: Sale khác (không bàn giao được deal), điều phối công ty lắp khác

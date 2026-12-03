@@ -148,7 +148,7 @@ function CongGiaoHang({ id, lan }) {
 }
 
 // 264: vật tư cần mua cho thẻ Sản xuất — gửi yêu cầu (quyền sửa thẻ), xem trạng thái (chờ mua → đã đặt → đã về), huỷ khi còn chờ mua
-export const TT_YC = { cho_mua: ['Chờ mua', 'vang'], da_dat: ['Đã đặt', 'lam'], da_ve: ['Đã về', 'xanh'], huy: ['Huỷ', 'xam'] };
+export const TT_YC = { cho_mua: ['Chờ mua', 'vang'], da_dat: ['Đã đặt', 'lam'], da_ve: ['Đã về', 'xanh'], huy: ['Huỷ', 'xam'], tam_dung: ['Tạm dừng', 'do'] };   // 468: deal gốc huỷ / xoá
 export const LOAI_MUA = { phu_kien: 'Phụ kiện', da: 'Đá', kinh: 'Kính', thiet_bi: 'Thiết bị' };   // 268, 299: yêu cầu tự tạo từ báo giá
 function VatTu({ the: d, duocSua }) {
   const [ds, setDs] = useState(null);
@@ -192,7 +192,7 @@ function VatTu({ the: d, duocSua }) {
                 <span className="so shrink-0">{Number(y.so_luong).toLocaleString('vi-VN')} {y.don_vi}</span>
                 {y.loai_mua && <Nhan mau="xam">{LOAI_MUA[y.loai_mua]}</Nhan>}
                 <Nhan mau={TT_YC[y.trang_thai][1]}>{TT_YC[y.trang_thai][0]}</Nhan>
-                {duocSua && y.trang_thai === 'cho_mua' && <button onClick={() => setHuy({ id: y.id, ly: '' })} className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Huỷ yêu cầu ${y.ten}`}><Trash2 className="size-3.5" /></button>}
+                {duocSua && ['cho_mua', 'tam_dung'].includes(y.trang_thai) && <button onClick={() => setHuy({ id: y.id, ly: '' })} className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Huỷ yêu cầu ${y.ten}`}><Trash2 className="size-3.5" /></button>}
               </div>
               {huy?.id === y.id && <div className="mt-1 flex gap-1.5"><input autoFocus value={huy.ly} onChange={(e) => setHuy({ ...huy, ly: e.target.value })} maxLength={500} placeholder="Lý do huỷ" className="o-nhap !h-8 min-w-0 flex-1 text-[12.5px]" aria-label="Lý do huỷ yêu cầu" />
                 <button disabled={huy.ly.trim().length < 3 || dang} onClick={async () => { if (await lam(() => api.post(`/thu-mua/yeu-cau/${y.id}/huy`, { ly_do: huy.ly.trim() }))) setHuy(null); }} className="nut nut-huy !h-8 text-[12px]">Huỷ</button>

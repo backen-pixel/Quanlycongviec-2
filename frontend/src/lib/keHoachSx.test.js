@@ -1,7 +1,7 @@
 // Chạy: node --test frontend/src/lib/keHoachSx.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { demNgayLamViec, lichCongDoan, lichLui, mocHanThe, ngayTiepNhan, quyDinh7Ngay } from './keHoachSx.js';
+import { demNgayLamViec, lichCongDoan, lichLui, luiNgayLam, mocHanThe, ngayTiepNhan, quyDinh7Ngay } from './keHoachSx.js';
 
 test('280 quy định 7 ngày: sớm nhất = tiếp nhận + 6, hoàn thành = lắp − 2, qua tháng', () => {
   const q = quyDinh7Ngay('2027-03-03', '2027-02-25');
@@ -63,4 +63,22 @@ test('dải mốc hạn thẻ SX: hạn cột theo ngày lắp, cột chưa cài
   const ld = mocHanThe({ ...the, ngay_lap: null, ngay_giao: '2027-03-03', ket_thuc_luc: '2027-03-03T10:00:00Z' }, null, null, false, '2027-03-04');
   assert.equal(ld.length, 3, 'thẻ Lắp đặt không có mốc xưởng xong');
   assert.deepEqual([ld[0].ngay, ld[0].n, ld[1].ngay, ld[1].n], ['2027-03-01', null, '2027-03-03', null], 'chưa có ngày lắp: hạn thẻ như cũ; thẻ kết thúc thì không đếm');
+});
+
+test('466 hoàn thiện lùi ngày nghỉ; hạn cột thẻ SX theo ngày hoàn thiện', () => {
+  // lịch thử: Chủ nhật nghỉ, 2027-09-02 / 03 lễ
+  const lv = (d) => (new Date(`${d}T00:00`).getDay() === 0 || d === '2027-09-02' || d === '2027-09-03' ? 0 : 1);
+  assert.equal(luiNgayLam('2027-06-13', lv), '2027-06-12', 'CN → T7');
+  assert.equal(luiNgayLam('2027-09-03', lv), '2027-09-01', 'qua hai ngày lễ');
+  assert.equal(luiNgayLam('2027-06-13', null), '2027-06-13', 'chưa có lịch: giữ ngày');
+  const q = quyDinh7Ngay('2027-06-15', null, lv);
+  assert.equal(q.hoanThanh, '2027-06-12');
+  assert.deepEqual(q.buoc.find((b) => b.ten === 'Hoàn thiện'), { ten: 'Hoàn thiện', tu: '2027-06-12', den: '2027-06-12' });
+  assert.equal(quyDinh7Ngay('2027-06-15', null).hoanThanh, '2027-06-13', 'không truyền lịch: như cũ');
+
+  const the = { ngay_lap: '2027-06-15', han_chot: '2027-06-12', ket_thuc_luc: null };
+  const [cot] = mocHanThe(the, { ten: 'Tiếp nhận', so_ngay_truoc_lap: null }, { ngay_xong_kh: '2027-06-12', lap_dat: null }, true, '2027-06-01');
+  assert.deepEqual([cot.ngay, cot.chuaKeHoach], ['2027-06-12', undefined], 'hạn cột = hoàn thiện → đưa ra như hạn đúng');
+  const [cu] = mocHanThe({ ...the, han_chot: '2026-12-05' }, { ten: 'Tiếp nhận', so_ngay_truoc_lap: null }, { ngay_xong_kh: '2027-06-12', lap_dat: null }, true, '2027-06-01');
+  assert.deepEqual([cu.ngay, cu.chuaKeHoach, cu.hanCu], [null, true, '2026-12-05'], 'thẻ cũ chép hạn deal: vẫn báo hạn cũ');
 });

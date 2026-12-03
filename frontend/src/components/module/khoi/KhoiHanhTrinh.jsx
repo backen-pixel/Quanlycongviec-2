@@ -95,9 +95,9 @@ function PhatSinh({ the, module, xong }) {
     e.preventDefault(); setLoi(''); setDang(true);
     try {
       const soNgay = f.anh_huong ? Number(f.so_ngay_han) : null;
-      await api.post(`/hanh-trinh/${the.id}/phat-sinh`, { loai_id: f.loai_id, co_phi: !!f.co_phi, ...(f.co_phi && { so_tien: Number(f.so_tien) }),
+      const r = await api.post(`/hanh-trinh/${the.id}/phat-sinh`, { loai_id: f.loai_id, co_phi: !!f.co_phi, ...(f.co_phi && { so_tien: Number(f.so_tien) }),
         ...(f.giam && { giam: true }), ...(soNgay && { so_ngay_han: soNgay }), ...(f.ngay && { ngay: f.ngay }), ghi_chu: f.ghi_chu?.trim() || null });
-      if (soNgay) setGiaHan({ loai: loai.find((x) => x.id === f.loai_id)?.ten || '', ghi_chu: f.ghi_chu?.trim(), so_ngay_han: soNgay });
+      if (soNgay) setGiaHan({ id: r.data, loai: loai.find((x) => x.id === f.loai_id)?.ten || '', ghi_chu: f.ghi_chu?.trim(), so_ngay_han: soNgay });
       setF({}); setMo(false); await tai(); xong();
     } catch (e2) { setLoi(loiCua(e2)); } finally { setDang(false); }
   }

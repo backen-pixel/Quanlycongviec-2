@@ -8,10 +8,10 @@ import { CalendarClock, Loader2 } from 'lucide-react';
 import { ngayVN } from '../../lib/dinhDang';
 import { BaoLoi, HopThoai } from '../HuyHieu';
 
-const BEN = [['khach', 'Khách'], ['noi_bo', 'Nội bộ'], ['ben_thu_ba', 'Bên thứ ba']];
+export const BEN = [['khach', 'Khách'], ['noi_bo', 'Nội bộ'], ['ben_thu_ba', 'Bên thứ ba']];
 
 export default function HopGiaHan({ cu, moi, dong, luu, tieuDe: ten, children, nut, goiY = [], chan: khoa }) {
-  const [ben, setBen] = useState('khach');
+  const [ben, setBen] = useState('');   // 465 (N15): không chọn sẵn — bắt người dùng chọn bên gây trễ
   const [ly, setLy] = useState('');
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState('');
@@ -26,7 +26,7 @@ export default function HopGiaHan({ cu, moi, dong, luu, tieuDe: ten, children, n
     <div onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); dong(); } }}>
       <HopThoai tieuDe={tieuDe} moTa={moi ? `${ten ? '' : 'Hạn '}${cu ? ngayVN(cu) : 'chưa có'} → ${ngayVN(moi)}` : cu ? `Bỏ ${ten ? '' : 'hạn '}${ngayVN(cu)}` : null} dong={dong}
         chan={<><button type="button" onClick={dong} className="nut nut-phu">Huỷ</button>
-          <button type="button" onClick={ok} disabled={ly.trim().length < 3 || dang || khoa} className="nut nut-chinh">
+          <button type="button" onClick={ok} disabled={ly.trim().length < 3 || (!som && !ben) || dang || khoa} className="nut nut-chinh">
             {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <CalendarClock className="size-4" aria-hidden />}{nut || tieuDe}</button></>}>
         <div className="space-y-3">
           {children}

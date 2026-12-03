@@ -32,10 +32,12 @@ export function XemTruocNgayLap({ deal, moi, coLoi }) {
       <p className="font-semibold">Sẽ thay đổi</p>
       <BaoLoi>{x.loi}</BaoLoi>
       {x.duoi_7_ngay && !x.loi && <p className="text-amber-800">Dưới 7 ngày từ hôm nay — xưởng không đủ thời gian theo quy định, hỏi xưởng trước.</p>}
+      {x.the.some((t) => t.som_hon_xuong) && <p role="alert" className="rounded bg-rose-50 px-2.5 py-1.5 font-medium text-rose-700 ring-1 ring-rose-200">
+        Ngày lắp mới sớm hơn ngày xưởng hoàn thiện (cần thêm 2 ngày giao hàng) hoặc trước hạn xưởng đang giữ — hỏi xưởng trước khi lưu.</p>}
       {!x.the.length ? <p className="text-slate-500">Deal chưa có thẻ Sản xuất / Lắp đặt — chỉ đổi ngày lắp và lịch hẹn.</p> : (
         <ul className="space-y-1.5">
           {x.the.map((t) => (
-            <li key={t.id} className="rounded bg-white px-2.5 py-1.5 ring-1 ring-slate-200">
+            <li key={t.id} className={`rounded bg-white px-2.5 py-1.5 ring-1 ${t.som_hon_xuong ? 'ring-rose-300 text-rose-800' : 'ring-slate-200'}`}>
               <span className="font-medium">{t.module} <span className="so">#{t.so}</span></span> <span className="text-slate-500">· {t.cong_ty}{t.phu_trach && ` · ${t.phu_trach}`}</span>
               <span className="mt-0.5 flex flex-wrap gap-x-3 text-slate-700">
                 <Doi nhan="Hạn cột" cu={t.han_cu} moi={t.han_moi} />
