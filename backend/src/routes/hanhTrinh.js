@@ -166,5 +166,16 @@ router.post('/:id/phat-sinh', (req, res) => {
 });
 
 router.delete('/phat-sinh/:id', (req, res) => (sai(req) ? khong(res) : goi(res, 'xoa_phat_sinh', { p_id: req.params.id })));
+// 465 (#9): gia hạn theo phát sinh — bên gây trễ người dùng chọn, mỗi phát sinh một lần; hạn mới do máy chủ tính. Trả { id thẻ: 'ok' | lỗi }
+const GiaHanPs = z.object({
+  ben_tre: z.enum(['khach', 'noi_bo', 'ben_thu_ba'], { message: 'Chọn bên gây trễ' }),
+  the: z.array(Uuid).min(1, 'Chọn thẻ để gia hạn').max(50),
+}).strict();
+router.post('/phat-sinh/:id/gia-han', (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = GiaHanPs.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  return goi(res, 'gia_han_theo_phat_sinh', { p_phat_sinh: req.params.id, p_ben_tre: p.data.ben_tre, p_the: p.data.the });
+});
 
 module.exports = router;

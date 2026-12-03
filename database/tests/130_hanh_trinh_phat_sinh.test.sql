@@ -32,6 +32,9 @@ grant execute on function pg_temp.v(text) to authenticated;
 insert into t select 'm_' || ma, id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-000000130a01';
 insert into t select 'm2_crm', id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-000000130a02' and ma = 'crm';
 insert into t select 'b_sx_dau', id from public.module_buoc where module_id = (select v from t where k = 'm_san_xuat') and loai = 'bat_dau';
+-- 466: phụ trách thẻ Sản xuất theo người mặc định cột đầu (không còn lấy người phụ trách deal) → NV 02 là người mặc định của xưởng cùng công ty
+insert into public.module_buoc_nguoi (buoc_id, cong_ty_id, nhan_vien_id, thu_tu)
+select v, '10000000-0000-0000-0000-000000130c01', '20000000-0000-0000-0000-000000130002', 1 from t where k = 'b_sx_dau';
 insert into t select 'b_crm_thang', id from public.module_buoc where module_id = (select v from t where k = 'm_crm') and loai = 'thang' order by thu_tu limit 1;
 do $$ begin assert (select (chuc_nang ->> 'phat_sinh')::boolean and (chuc_nang ->> 'hanh_trinh')::boolean from public.module where id = pg_temp.v('m_crm')), 'bật khối cho CRM'; end $$;
 

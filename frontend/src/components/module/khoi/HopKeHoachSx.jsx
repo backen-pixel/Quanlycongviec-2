@@ -148,7 +148,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
   const ngayLv = ngay && lichDeal.lich ? demNgayLamViec(hom, ngay, lichDeal.congNgay) : null;
   const tiepNhan = !coSx && lichXuong.lich ? ngayTiepNhan(hom, new Date().getHours(), lichXuong.congNgay) : null;
   // 280: quy định 7 ngày — bàn giao mới: sớm nhất = tiếp nhận dự kiến + 6 (chặn); đổi ngày lắp sau bàn giao: chỉ báo gấp
-  const q7 = quyDinh7Ngay(ngay, coSx ? null : tiepNhan);
+  const q7 = quyDinh7Ngay(ngay, coSx ? null : tiepNhan, lichXuong.lich ? lichXuong.congNgay : null);   // 466: hoàn thiện lùi ngày nghỉ của xưởng
   const gap = doiNgay && ngay && ngay < congNgay(hom, 6);
   const lapVc = !ld.length && !!vc.ct;   // có lập kế hoạch lắp đặt lần này
   const vcThieu = lapVc && !vc.ngay;

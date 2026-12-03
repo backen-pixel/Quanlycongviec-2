@@ -15,7 +15,7 @@ import { TH } from '../../module/Khoi';
 import { LOAI_MUA } from '../../module/khoi/KhoiSanXuat';
 import { TheoThe, TRONG } from './chung';
 
-const TT_YC = { cho_mua: ['Chờ mua', 'vang'], da_dat: ['Đã đặt', 'lam'], da_ve: ['Đã về', 'xanh'], huy: ['Huỷ', 'xam'] };
+const TT_YC = { cho_mua: ['Chờ mua', 'vang'], da_dat: ['Đã đặt', 'lam'], da_ve: ['Đã về', 'xanh'], huy: ['Huỷ', 'xam'], tam_dung: ['Tạm dừng', 'do'] };   // 468: deal gốc huỷ / xoá
 
 function VatTuThe({ x }) {
   const [ds, setDs] = useState(null);
