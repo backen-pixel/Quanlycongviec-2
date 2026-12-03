@@ -67,7 +67,7 @@ export default function LichHen() {
   const dsModule = useModules(congTy?.id);
   if (!congTy || !dsModule) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
   const module = dsModule.find((m) => m.ma === 'su_kien');
-  if (!module) return <div className="p-8"><BaoLoi>Công ty chưa dùng module Sự kiện — bật module ở Cấu hình công ty.</BaoLoi></div>;
+  if (!module) return <div className="p-8"><BaoLoi>Công ty chưa dùng mục Sự kiện — bật ở Cấu hình công ty.</BaoLoi></div>;
   return <Trang key={congTy.id} congTy={congTy} module={module} />;
 }
 
@@ -586,7 +586,7 @@ function QuanLyLoai({ module, truong, ds }) {
   return (
     <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-[15px] font-semibold">Loại sự kiện <span className="text-[12px] font-normal text-slate-500">(trường "{tl.ten}" của module {module.ten})</span></h2>
+        <h2 className="text-[15px] font-semibold">Loại sự kiện <span className="text-[12px] font-normal text-slate-500">(trường "{tl.ten}" của mục {module.ten})</span></h2>
         <button type="button" onClick={luu} disabled={!doi || dang} className="nut nut-chinh !h-9">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu loại</button>
       </div>
       <BaoLoi>{loi}</BaoLoi>

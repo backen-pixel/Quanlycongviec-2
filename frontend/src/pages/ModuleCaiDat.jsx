@@ -38,7 +38,7 @@ export default function ModuleCaiDat() {
   const tab = dsTab.find(([k]) => k === tham.get('tab')) || dsTab[0];
   if (dsModule && !module) return <Navigate to="/dashboard" replace />;
   if (!module) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
-  if (!coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem module {module.ten}.</BaoLoi></div>;
+  if (!coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem mục {module.ten}.</BaoLoi></div>;
   const sua = laQuanTriHst();
   const Noi = tab[3];
   return (

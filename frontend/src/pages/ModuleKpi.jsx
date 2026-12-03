@@ -44,7 +44,7 @@ export default function ModuleKpi() {
 
   if (dsModule && !module) return <Navigate to="/dashboard" replace />;
   if (!module) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
-  if (!coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem module {module.ten}.</BaoLoi></div>;
+  if (!coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem mục {module.ten}.</BaoLoi></div>;
 
   async function doiKhoa() {
     if (khoa?.khoa && !window.confirm(`Mở khoá KPI tháng ${thang.slice(5)}/${thang.slice(0, 4)}? Điểm mới sẽ được ghi và có thể bấm Tính lại.`)) return;

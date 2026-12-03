@@ -65,7 +65,7 @@ export default function HopSxCon({ the, kieu, dong, oLai }) {   // oLai: mở t�
                         {h.quy_cach && <span className="block text-xs text-slate-500">{h.quy_cach}</span>}</span>
                       <span className="so shrink-0 text-slate-600">{Number(h.so_luong).toLocaleString('vi-VN')} {h.don_vi}</span></label></li>))}
                 </ul></fieldset>)}
-          </> : <BaoLoi>Không có xưởng nào khác trong hệ sinh thái dùng module Sản xuất.</BaoLoi>)}
+          </> : <BaoLoi>Không có xưởng nào khác trong hệ sinh thái dùng mục Sản xuất.</BaoLoi>)}
           <label className="block"><span className="nhan-truong">Tên thẻ mới <span className="text-rose-600">*</span></span>
             <input value={ten} onChange={(e) => setTen(e.target.value)} maxLength={300} className="o-nhap" /></label>
           <label className="block"><span className="nhan-truong">Ghi chú cho xưởng</span>

@@ -5,6 +5,7 @@ import api, { loiCua, taiFile } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useCay } from '../lib/useCay';
 import { BaoLoi, DauTrang, TheSo } from '../components/HuyHieu';
+import { useHoiLyDo } from '../components/module/HopLyDo';
 
 const MAU_NHOM = ['bg-accent-50 text-accent-700 border-blue-200', 'bg-violet-50 text-violet-700 border-violet-200', 'bg-[#fffbeb] text-[#92400e] border-[#fde68a]',
   'bg-[#ecfdf5] text-[#065f46] border-[#a7f3d0]', 'bg-rose-50 text-rose-700 border-rose-200', 'bg-slate-100 text-slate-600 border-slate-200'];
@@ -14,6 +15,7 @@ const RONG = { id: null, ten: '', nhom: '', ma: '', thu_tu: 100, dang_hoat_dong:
 export default function DanhMucChucDanh() {
   const { congTy, coQuyen } = useAuth();
   const { cay, loi: loiCay, taiLai } = useCay();
+  const [hoiLyDo, hopLyDo] = useHoiLyDo();
   const [q, setQ] = useState('');
   const [nhom, setNhom] = useState('');
   const [tab, setTab] = useState('dung');
@@ -49,8 +51,8 @@ export default function DanhMucChucDanh() {
     } catch (err) { setLoi(loiCua(err)); }
     setDangGui(false);
   }
-  const doiTrangThai = (c) => {
-    const lyDo = window.prompt(`${c.dang_hoat_dong ? 'Ngừng' : 'Dùng lại'} chức danh "${c.ten}" — lý do:`);
+  const doiTrangThai = async (c) => {
+    const lyDo = await hoiLyDo(`${c.dang_hoat_dong ? 'Ngừng' : 'Dùng lại'} chức danh "${c.ten}"`, true, { moTa: 'Lý do được ghi nhật ký.', nut: c.dang_hoat_dong ? 'Ngừng dùng' : 'Dùng lại', toiThieu: 1 });
     if (lyDo) luu(null, { id: c.id, ten: c.ten, nhom: c.nhom || '', ma: c.ma || '', thu_tu: c.thu_tu, dang_hoat_dong: !c.dang_hoat_dong, ly_do: lyDo });
   };
 
@@ -152,6 +154,7 @@ export default function DanhMucChucDanh() {
           )}
         </form>
       </div>
+      {hopLyDo}
     </div>
   );
 }

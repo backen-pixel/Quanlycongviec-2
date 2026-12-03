@@ -507,7 +507,7 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
         <h3 className={clsx(tieuDe, 'min-w-0 flex-1 [&>span>svg]:!text-current')}><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-50 text-accent-600" aria-hidden><ListChecks className="size-4" /></span>Việc{ds?.length ? ` (${xong}/${ds.length})` : ''}
           {dang && <Loader2 className="size-3.5 animate-spin text-accent-600" aria-hidden />}</h3>
         {moduleId && (
-          <button onClick={() => setBoMo(true)} className="nut nut-phu !h-9 shrink-0 !px-2.5 text-[13px]" title="Bộ nhiệm vụ Lead / Deal — việc tự có khi thẻ vào pipeline">
+          <button onClick={() => setBoMo(true)} className="nut nut-phu !h-9 shrink-0 !px-2.5 text-[13px]" title="Bộ nhiệm vụ — việc tự có khi thẻ vào giai đoạn">
             <Settings2 className="size-4" aria-hidden /><span className="max-sm:sr-only">Bộ nhiệm vụ</span></button>)}
       </div>
       <BaoLoi>{loi}</BaoLoi>
@@ -610,7 +610,7 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
       )}
       {boMo && (
         <HopThoai tieuDe="Bộ nhiệm vụ" rong="max-w-3xl" dong={() => { setBoMo(false); tai(); }}
-          moTa={laQuanTriHst() ? 'Sửa ở đây áp cho mọi thẻ của module từ nay; thẻ đang có bấm "Bù việc còn thiếu".' : 'Chỉ quản trị hệ sinh thái sửa được bộ nhiệm vụ.'}
+          moTa={laQuanTriHst() ? 'Sửa ở đây áp cho mọi thẻ của mục này từ nay; thẻ đang có bấm "Bù việc còn thiếu".' : 'Chỉ quản trị hệ sinh thái sửa được bộ nhiệm vụ.'}
           chan={<button onClick={() => { setBoMo(false); tai(); }} className="nut nut-chinh">Xong</button>}>
           <TabViecMau module={{ id: moduleId }} sua={laQuanTriHst()} choDau={{ cong_ty_id: congTyId, khu_vuc_id: khuVucId, phan_loai: phanLoai }}
             boDau={['deal', 'khach'].includes(giaiDoan.find((b) => b.id === buocId)?.nhom) ? 'deal' : 'lead'} />

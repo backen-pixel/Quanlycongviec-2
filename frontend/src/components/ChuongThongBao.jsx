@@ -6,6 +6,7 @@ import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { gioNgayVN } from '../lib/dinhDang';
 import { DeNghiHanCho } from './module/DeNghiHan';
+import { useHoiLyDo } from './module/HopLyDo';
 
 const luc = gioNgayVN;
 
@@ -20,6 +21,7 @@ export default function ChuongThongBao() {
   const [cho, setCho] = useState([]);
   const [deNghi, setDeNghi] = useState([]);   // 415: đề nghị đổi hạn chờ tôi duyệt
   const [loi, setLoi] = useState('');
+  const [hoiLyDo, hopLyDo] = useHoiLyDo();   // lý do gõ tay trong hộp thoại chung (thay window.prompt)
   const ref = useRef(null);
   const di = useNavigate();
 
@@ -45,7 +47,7 @@ export default function ChuongThongBao() {
 
   const so = (tb.chua_doc || 0) + cho.length + deNghi.length;
   async function duyet(r, dongY) {
-    const ly = dongY ? undefined : window.prompt(`Lý do từ chối "${r.tieu_de}":`);
+    const ly = dongY ? undefined : await hoiLyDo(`Từ chối "${r.tieu_de}"`, true, { moTa: 'Lý do gửi kèm kết quả cho người yêu cầu.', nut: 'Từ chối' });
     if (!dongY && !ly) return;
     setLoi('');
     try { await api.post(`/luong/cho-duyet/${r.id}`, { dong_y: dongY, ly_do: ly }); await tai(); } catch (e) { setLoi(loiCua(e)); }
@@ -63,8 +65,9 @@ export default function ChuongThongBao() {
         <Bell className="size-5" />
         {so > 0 && <span className="so absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">{so > 99 ? '99+' : so}</span>}
       </button>
+      {/* < 640 px: tấm ngang màn dưới thanh đầu, không neo theo nút (neo phải thì tràn trái ở 375 px) */}
       {mo && (
-        <div className="absolute right-0 top-full z-30 mt-1 w-[22rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_12px_32px_-8px_rgba(15,23,42,.25)]">
+        <div className="absolute right-0 top-full z-30 mt-1 w-[22rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl max-sm:fixed max-sm:inset-x-2 max-sm:top-16 max-sm:w-auto max-sm:max-h-[calc(100dvh-5rem)] max-sm:overflow-y-auto border border-slate-200 bg-white shadow-[0_12px_32px_-8px_rgba(15,23,42,.25)]">
           {cho.length > 0 && (
             <section className="border-b border-slate-200">
               <h3 className="flex items-center gap-1.5 bg-violet-50 px-4 py-2 text-[12px] font-bold uppercase tracking-wide text-violet-800">
@@ -86,6 +89,7 @@ export default function ChuongThongBao() {
             </section>
           )}
           <DeNghiHanCho ds={deNghi} tai={tai} dong={() => setMo(false)} />
+          {hopLyDo}
           <div className="flex items-center justify-between px-4 py-2.5">
             <span className="font-semibold">Thông báo</span>
             {tb.chua_doc > 0 && <button onClick={() => api.post('/luong/thong-bao/da-doc', {}).then(tai)} className="text-[12px] font-semibold text-accent-600 hover:underline">Đánh dấu đã đọc</button>}

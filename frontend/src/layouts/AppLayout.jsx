@@ -128,6 +128,7 @@ const MAU_NHOM = { lead: 'bg-accent-50 text-accent-700', deal: 'bg-amber-50 text
 
 /** Trang module (CRM…): ô tìm lead / deal theo tên, SĐT, #số trên mọi công ty xem được. Chọn thẻ ở công ty khác thì đổi công ty rồi mở thẻ. */
 function OTimThe({ ma }) {
+  const loai = ma === 'crm' ? 'lead / deal' : 'thẻ';   // chữ theo vai: màn xưởng / đội lắp không nói lead / deal
   const { congTy } = useAuth();
   const dieuHuong = useNavigate();
   const ref = useRef(null);
@@ -162,7 +163,7 @@ function OTimThe({ ma }) {
     <div ref={vung} role="search" className="relative hidden min-w-0 max-w-xl flex-1 md:block">
       {dang ? <Loader2 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-slate-400" aria-hidden />
         : <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />}
-      <input ref={ref} type="search" value={q} placeholder="Tìm lead / deal theo tên, SĐT, #số…" aria-label="Tìm lead / deal"
+      <input ref={ref} type="search" value={q} placeholder={`Tìm ${loai} theo tên, SĐT, #số…`} aria-label={`Tìm ${loai}`}
         role="combobox" aria-expanded={mo && ds !== null} aria-controls="kq-tim-the" autoComplete="off"
         onChange={(e) => { setQ(e.target.value); setMo(true); }} onFocus={() => setMo(true)}
         onKeyDown={(e) => {
@@ -175,9 +176,9 @@ function OTimThe({ ma }) {
         className="h-10 w-full rounded-xl border border-transparent bg-slate-100/80 pl-9 pr-10 text-[13px] transition focus:border-cham-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-cham-500/15" />
       <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-slate-300 bg-white px-1.5 font-mono text-[11px] text-slate-500">/</kbd>
       {mo && ds !== null && (
-        <ul id="kq-tim-the" role="listbox" aria-label="Kết quả tìm lead / deal"
+        <ul id="kq-tim-the" role="listbox" aria-label={`Kết quả tìm ${loai}`}
           className="absolute inset-x-0 top-full z-30 mt-1.5 max-h-[70vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-[0_12px_30px_-12px_rgba(15,23,42,.25)]">
-          {!ds.length ? <li className="px-3 py-6 text-center text-[13px] text-slate-500">Không thấy lead / deal nào khớp "{q.trim()}".</li>
+          {!ds.length ? <li className="px-3 py-6 text-center text-[13px] text-slate-500">Không thấy {loai} nào khớp "{q.trim()}".</li>
             : ds.map((x, i) => (
               <li key={x.id} role="option" aria-selected={i === chon}>
                 <button type="button" onMouseEnter={() => setChon(i)} onClick={() => moThe(x)}
@@ -506,7 +507,8 @@ export default function AppLayout() {
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="z-20 flex h-16 shrink-0 items-center gap-3 border-b border-slate-200/70 bg-white/80 px-4 backdrop-blur-md print:hidden lg:px-8">
+        {/* không backdrop-blur: blur biến thanh đầu thành khung chứa của phần tử fixed → hộp thoại mở từ chuông bị cắt trong khung chuông */}
+        <header className="z-20 flex h-16 shrink-0 items-center gap-3 border-b border-slate-200/70 bg-white px-4 print:hidden lg:px-8">
           <button onClick={() => setMoMenu(true)} className="hidden rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 md:block lg:hidden" aria-label="Mở menu"><Menu className="size-5" /></button>
           <span className="lg:hidden"><Logo /></span>
           {maModule ? <OTimThe ma={maModule} /> : <><OTim /><ChonCongTy /></>}

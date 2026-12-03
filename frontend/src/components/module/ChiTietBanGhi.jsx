@@ -33,6 +33,8 @@ import HanChotKhach, { useGoiYKhach } from './khoi/HanChotKhach';
 import ViecConMo from './ViecConMo';
 import KhoiThuMua from './khoi/KhoiThuMua';
 import { useHoiLyDo } from './HopLyDo';
+import { useHoiThang } from './HopThangDeal';
+import { laThangDeal } from '../../lib/thangDeal';
 import { HopChuyenCongTy, HopSangDeal, HopXoaThe } from './HopThaoTacThe';
 import HopNhapExcel from './khoi/HopNhapExcel';
 import HopKeHoachSx from './khoi/HopKeHoachSx';
@@ -209,14 +211,16 @@ function MenuTron({ nut, tat }) {
 
 /** Quy trình liên module (023): yêu cầu duyệt của bản ghi này và các bản ghi đã bàn giao đi / nhận về (tóm tắt, không có tiền). */
 function QuyTrinh({ d, goi, dong }) {
+  const [hoiLyDo, hopLyDo] = useHoiLyDo();
   if (!d.lien_ket?.length && !d.cho_duyet?.length) return null;
-  const duyet = (r, dongY) => {
-    const ly = dongY ? undefined : window.prompt('Lý do từ chối:');
+  const duyet = async (r, dongY) => {
+    const ly = dongY ? undefined : await hoiLyDo('Từ chối yêu cầu duyệt', true, { moTa: 'Lý do gửi kèm kết quả cho người yêu cầu.', nut: 'Từ chối' });
     if (!dongY && !ly) return;
     goi(() => api.post(`/luong/cho-duyet/${r.id}`, { dong_y: dongY, ly_do: ly }));
   };
   return (
     <div className="the p-5">
+      {hopLyDo}
       <h3 className={clsx(TIEU_DE_KHOI, 'mb-3')}><Workflow aria-hidden />Quy trình</h3>
       <ul className="space-y-2">
         {d.cho_duyet.map((r) => (
@@ -318,6 +322,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const [khach, setKhach] = useState(null);   // khách của thẻ (KhoiKhach báo lên) và số tin nhắn (KhoiHoiThoai báo lên) → có hiện tab Hội thoại không
   const [soTin, setSoTin] = useState(null);   // null = chưa tải xong → cứ hiện tab (Marketing: Hội thoại là tab mặc định, không để nhảy từ Bình luận sang; lỗi tải cũng còn thấy)
   const [hoiLyDo, hopLyDo] = useHoiLyDo(module.id);
+  const [hoiThang, hopThang] = useHoiThang(module.chuc_nang?.chung_tu);   // K12: thắng deal phải hỏi lại
   const tai = useCallback(() => api.get(`/ban-ghi/${id}`).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e))), [id]);
   useEffect(() => { setD(null); setLoi(''); setSuaTt(false); tai(); }, [tai]);
   useEffect(() => { const f = (e) => e.key === 'Escape' && dong(); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [dong]);
@@ -360,6 +365,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
     const cu = module.buoc.find((g) => g.id === d?.buoc_id);
     // Lead → Deal / Khách (thẳng hoặc qua cột cờ): mở hộp chuyển — kiểm yêu cầu, tên Deal, khu vực, người phụ trách (QLCV1)
     if (cu?.nhom === 'lead' && [b.nhom, b.chuyen_sang].some((x) => x === 'deal' || x === 'khach')) { setSangDeal(b); return; }
+    if (laThangDeal(cu, b) && !(await hoiThang(id, b.ten, d?.tieu_de))) return;
     if (b.loai === 'huy') { ly = await hoiLyDo(`Lý do chuyển sang "${b.ten}"`); if (!ly) return; }
     // trả thẻ về pipeline trước (Deal → Lead): bắt ghi lý do — hiện ở dòng thời gian cạnh lần chuyển
     else if (b.nhom && cu?.nhom && viTriPl(b) < viTriPl(cu)) { ly = await hoiLyDo(`Lý do trả thẻ về ${TEN_PIPELINE[b.nhom]} (giai đoạn "${b.ten}")`, true); if (!ly) return; }
@@ -722,7 +728,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
           )}
         </div>
       </div>
-      {hopLyDo}
+      {hopLyDo}{hopThang}
       {hoiMoLai && veLai && (
         // Esc chỉ đóng hộp này, không đóng ngăn chi tiết thẻ phía sau
         <div onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setHoiMoLai(false); } }}>
