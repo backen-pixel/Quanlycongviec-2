@@ -40,18 +40,26 @@ export default function BaoKhachDoiLich({ the, khach, cu, moi, dong, xong }) {
       <p className="text-xs text-slate-500">Hệ thống không tự gửi. {doiLich ? 'Sửa tin nếu cần, chép rồi gửi khách; gửi xong' : 'Báo khách xong (Zalo, gọi điện…) thì'} bấm "Đã báo khách" để ghi lại.</p>
       <BaoLoi>{loi}</BaoLoi>
       {!doiLich && (
-        <select value={viec} onChange={(e) => setViec(e.target.value)} className="o-nhap !h-9 text-[13px]" aria-label="Báo khách về việc">
-          {VIEC.filter(([k]) => k !== 'doi_lich_lap').map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>)}
-      <textarea value={tin} onChange={(e) => setTin(e.target.value)} rows={3} maxLength={1000} className="o-nhap !h-auto py-2 text-[13px]"
-        aria-label="Nội dung đã báo khách" placeholder={doiLich ? undefined : 'Đã báo khách ngày lấy hàng đổi sang thứ Năm, khách đồng ý…'} />
-      <div className="flex flex-wrap items-center gap-2">
+        <label className="block"><span className="nhan-truong">Việc</span>
+          <select value={viec} onChange={(e) => setViec(e.target.value)} className="o-nhap !h-9 text-[13px]">
+            {VIEC.filter(([k]) => k !== 'doi_lich_lap').map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>)}
+      {/* Stitch 2bbd6978 (docs/31): ô có nhãn thấy được; "Để sau" thành liên kết chữ bên trái, "Đã báo khách" nút chính bên phải */}
+      <div className="flex items-start gap-2">
+        <textarea value={tin} onChange={(e) => setTin(e.target.value)} rows={3} maxLength={1000} className="o-nhap !h-auto flex-1 py-2 text-[13px]"
+          aria-label="Nội dung đã báo khách" placeholder={doiLich ? undefined : 'Đã báo khách ngày lấy hàng đổi sang thứ Năm, khách đồng ý…'} />
         {doiLich && <NutChep chu={tin} />}
-        <select value={kenh} onChange={(e) => setKenh(e.target.value)} className="o-nhap !h-9 !w-auto text-[13px]" aria-label="Đã báo qua">
-          {KENH.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
-        <input type="datetime-local" value={luc} max={bayGio()} onChange={(e) => setLuc(e.target.value)} className="o-nhap so !h-9 !w-auto text-[13px]" aria-label="Báo khách lúc" />
-        <button onClick={ghi} disabled={dang || !tin.trim() || !luc} className="nut nut-chinh !h-9 text-[13px]">
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="block"><span className="nhan-truong">Qua</span>
+          <select value={kenh} onChange={(e) => setKenh(e.target.value)} className="o-nhap !h-9 text-[13px]">
+            {KENH.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+        <label className="block"><span className="nhan-truong">Lúc</span>
+          <input type="datetime-local" value={luc} max={bayGio()} onChange={(e) => setLuc(e.target.value)} className="o-nhap so !h-9 text-[13px]" /></label>
+      </div>
+      <div className="flex items-center justify-between gap-2 pt-1">
+        <button onClick={dong} disabled={dang} className="min-h-10 px-1 text-[13px] font-semibold text-slate-600 hover:underline">Để sau</button>
+        <button onClick={ghi} disabled={dang || !tin.trim() || !luc} className="nut nut-chinh !h-9 text-[13px] pointer-coarse:!h-11">
           {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Check className="size-4" aria-hidden />}Đã báo khách</button>
-        <button onClick={dong} disabled={dang} className="nut nut-phu !h-9 text-[13px]">Để sau</button>
       </div>
     </div>
   );

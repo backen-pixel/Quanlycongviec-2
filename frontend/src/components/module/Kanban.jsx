@@ -79,8 +79,10 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
     <div id={`the-${b.id}`} draggable={!!keo && !moRa} onDragStart={keo ? (e) => { e.dataTransfer.setData('text/plain', b.id); keo(b.id); } : undefined}
       onDragEnd={keo ? () => keo(null) : undefined}
       className={clsx('group relative w-full rounded-xl border border-slate-200 bg-white p-4 text-left shadow-[0_1px_2px_rgba(15,23,42,.04)] transition hover:shadow-[0_6px_16px_-4px_rgba(15,23,42,.12)] has-[:focus-visible]:border-accent-600 has-[:focus-visible]:ring-1 has-[:focus-visible]:ring-accent-600',
-        thaoTac ? 'hover:border-accent-600 hover:ring-1 hover:ring-accent-600' : 'hover:border-slate-300', sang && '!border-amber-400 ring-2 ring-amber-300')}>
-      <div className="mb-2.5 flex min-h-7 items-center gap-1.5">
+        thaoTac ? 'hover:border-accent-600 hover:ring-1 hover:ring-accent-600' : 'hover:border-slate-300', cb?.tam_dung && 'border-rose-200 bg-rose-50/40', sang && '!border-amber-400 ring-2 ring-amber-300')}>
+      {/* Stitch 2ab28f6f (docs/31): nhãn cảnh báo 505–506 lên ĐẦU thẻ, trước các nhãn khác */}
+      <div className="mb-2.5 flex min-h-7 flex-wrap items-center gap-1.5">
+        <NhanCanhBao x={cb} />
         {kenh.length > 0 && <HuyHieuKenh kenh={kenh} chuaDoc={b.tin_chua_doc || 0} />}
         {moi && <Nhan mau="lam">MỚI</Nhan>}
         {b.tu_crm && !b.tiep_nhan_luc && mo && <Nhan mau="vang"><Inbox className="size-3" aria-hidden />Chờ tiếp nhận</Nhan>}
@@ -90,6 +92,7 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
         <span className="so ml-auto text-[11px] text-slate-400" title={`Tạo ${gioNgayVN(b.tao_luc)}`}>#{b.so}</span>
         {onGhim && <NutGhim ghim={b.ghim} onClick={() => onGhim(b.id, !b.ghim)} className={clsx('relative z-10 -mr-1', !b.ghim && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100')} />}
       </div>
+      {cb?.tam_dung && <p className="-mt-1 mb-2 text-[12px] text-rose-700">Không chuyển cột, không thêm vật tư — hỏi Sale mở lại lệnh</p>}
       <DangTuongTac ds={khac} className="-mt-1 mb-2" />
       {/* nút mở trải lớp ::after phủ cả thẻ; các nút khác nằm z-10 bên trên */}
       <button type="button" onClick={() => onMo(b.id)} title={b.tieu_de}
@@ -100,8 +103,8 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
       {b.trang?.length > 0
         ? <p className="mt-1.5 truncate text-[11px] font-medium uppercase tracking-wide text-slate-400" title={`Lead từ ${b.trang.join(', ')}`}>{b.trang.join(', ')}</p>
         : b.nguon && <p className="mt-1.5 truncate text-[11px] font-medium uppercase tracking-wide text-slate-400">{NGUON_TEN[b.nguon] || b.nguon}</p>}
-      {(b.nhan?.length > 0 || cb) && <div className="mt-2 flex flex-wrap gap-1" aria-label="Nhãn">
-        <NhanCanhBao x={cb} />{b.nhan?.map((n) => <Nhan key={n.id} mau={n.mau}>{n.ten}</Nhan>)}</div>}
+      {b.nhan?.length > 0 && <div className="mt-2 flex flex-wrap gap-1" aria-label="Nhãn">
+        {b.nhan.map((n) => <Nhan key={n.id} mau={n.mau}>{n.ten}</Nhan>)}</div>}
       {diaChi && <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[12px] text-slate-500" title={diaChi}>
         <MapPin className="size-3.5 shrink-0 text-slate-400" aria-hidden /><span className="truncate">{diaChi}</span></p>}
       {(b.ngay_lap || b.ngay_giao) && <p className="so mt-1.5 flex items-center gap-1.5 text-[12px] text-slate-600"><Truck className="size-3.5 shrink-0 text-slate-400" aria-hidden />
