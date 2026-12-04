@@ -48,6 +48,10 @@ async function chayMotLuot({ db, guiEmail, appUrl }) {
     const khach = await db.rpc('nhac_han_chot_khach');
     if (khach.error) console.error('Thợ chạy nền: nhắc hạn chốt của khách lỗi:', khach.error.message);
     else if (khach.data) console.log(`Thợ chạy nền: đã gửi ${khach.data} lời nhắc hạn chốt của khách`);
+    // 482: đợt thanh toán quá hạn chưa thu đủ → báo Sale; quá 7 ngày → người chốt tiền (tin không số tiền)
+    const dot = await db.rpc('nhac_dot_qua_han');
+    if (dot.error) console.error('Thợ chạy nền: nhắc đợt thanh toán quá hạn lỗi:', dot.error.message);
+    else if (dot.data) console.log(`Thợ chạy nền: đã gửi ${dot.data} lời nhắc đợt thanh toán quá hạn`);
   }
 
   // Tin từ Facebook / Zalo (030) — lỗi ở đây cũng không chặn phần quy trình

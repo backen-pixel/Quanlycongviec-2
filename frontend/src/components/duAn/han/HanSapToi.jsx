@@ -2,14 +2,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
-import { AlarmClock, Package, UserCheck, Wrench } from 'lucide-react';
+import { AlarmClock, Package, UserCheck, Wallet, Wrench } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { homNay, ngayVN } from '../../../lib/dinhDang';
 import { LOAI_MOC, PHAN, nhomHan, soNgay } from '../../../lib/hanDuAn';
 import { BaoLoi } from '../../HuyHieu';
 import { NhanPhan } from '../DangO';
 
-const ICON = { han_the: AlarmClock, lay_hang: Package, ngay_lap: Wrench, han_khach: UserCheck };
+const ICON = { han_the: AlarmClock, lay_hang: Package, ngay_lap: Wrench, han_khach: UserCheck, dot_tt: Wallet };
 const TEN_PHAN = Object.fromEntries(PHAN);
 
 export default function HanSapToi({ congTy, sap, loc, lan }) {

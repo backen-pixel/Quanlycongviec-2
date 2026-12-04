@@ -139,7 +139,7 @@ do $$ declare k jsonb; begin
   assert not exists (select 1 from public.khoan_thu where id = pg_temp.v('k1')), 'đã xoá';
   assert (select prosecdef and proconfig = array['search_path=""'] from pg_proc where oid = 'public.ghi_khoan_thu(uuid, jsonb)'::regprocedure), 'definer + search_path rỗng';
   assert not has_function_privilege('anon', 'public.ghi_khoan_thu(uuid, jsonb)', 'execute') and not has_function_privilege('anon', 'public.xoa_khoan_thu(uuid)', 'execute')
-     and not has_function_privilege('anon', 'public.luu_dot_tt(uuid, jsonb)', 'execute') and not has_function_privilege('anon', 'public.ds_chung_tu(uuid, text, jsonb)', 'execute')
+     and not has_function_privilege('anon', 'public.luu_dot_tt(uuid, jsonb, text)', 'execute') and not has_function_privilege('anon', 'public.ds_chung_tu(uuid, text, jsonb)', 'execute')
      and has_function_privilege('authenticated', 'public.xoa_khoan_thu(uuid)', 'execute'), 'quyền gọi hàm';
 end $$;
 

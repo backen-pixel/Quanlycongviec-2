@@ -156,6 +156,7 @@ const PhatSinh = z.object({
   ghi_chu: z.string().trim().max(1000).nullish(),
   giam: z.boolean().optional(),   // 425 (2.5): phát sinh giảm — so_tien là số giảm, ghi_chu là lý do (SQL bắt ≥ 3 ký tự)
   so_ngay_han: z.number().int().min(1, 'Số ngày ảnh hưởng hạn từ 1 đến 365').max(365, 'Số ngày ảnh hưởng hạn từ 1 đến 365').nullish(),   // 425 (2.7)
+  cho_khach: z.boolean().optional(),   // 483: có phí, chờ khách đồng ý — chưa lập hoá đơn
 }).strict().refine((d) => !(d.co_phi || d.giam) || d.so_tien, 'Phát sinh có phí / giảm cần số tiền');
 router.post('/:id/phat-sinh', (req, res) => {
   if (sai(req)) return khong(res);
@@ -166,6 +167,8 @@ router.post('/:id/phat-sinh', (req, res) => {
 });
 
 router.delete('/phat-sinh/:id', (req, res) => (sai(req) ? khong(res) : goi(res, 'xoa_phat_sinh', { p_id: req.params.id })));
+// 483: khách đồng ý phát sinh đang chờ → lập hoá đơn (trả id hoá đơn)
+router.post('/phat-sinh/:id/dong-y', (req, res) => (sai(req) ? khong(res) : goi(res, 'dong_y_phat_sinh', { p_id: req.params.id })));
 // 465 (#9): gia hạn theo phát sinh — bên gây trễ người dùng chọn, mỗi phát sinh một lần; hạn mới do máy chủ tính. Trả { id thẻ: 'ok' | lỗi }
 const GiaHanPs = z.object({
   ben_tre: z.enum(['khach', 'noi_bo', 'ben_thu_ba'], { message: 'Chọn bên gây trễ' }),

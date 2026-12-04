@@ -72,7 +72,7 @@ do $$ declare c jsonb; v_loi text; begin
   -- hoá đơn: thu 2000 rồi sửa dòng
   perform public.ghi_khoan_thu(pg_temp.v('hd'), '{"so_tien": 2000}');
   assert public.chi_tiet_chung_tu(pg_temp.v('hd')) ->> 'trang_thai' = 'thu_mot_phan', 'tiền đề: thu một phần';
-  perform public.sua_chung_tu(pg_temp.v('hd'), '{"chiet_khau": 0, "dong": [{"ten": "Tủ bếp", "so_luong": 2, "don_gia": 1000}]}');
+  perform public.sua_chung_tu(pg_temp.v('hd'), '{"chiet_khau": 0, "dong": [{"ten": "Tủ bếp", "so_luong": 2, "don_gia": 1000}], "ly_do": "Khách bớt hàng theo phụ lục"}');   -- 481: hạ tổng đã thu cần lý do
   c := public.chi_tiet_chung_tu(pg_temp.v('hd'));
   assert (c ->> 'tong_tien')::numeric = 2000 and c ->> 'trang_thai' = 'da_thu', 'hoá đơn tính lại trạng thái: ' || (c ->> 'trang_thai');
   begin perform public.sua_chung_tu(pg_temp.v('hd'), '{"dong": [{"ten": "Tủ bếp", "so_luong": 1, "don_gia": 1000}]}'); v_loi := null; exception when others then v_loi := sqlerrm; end;
