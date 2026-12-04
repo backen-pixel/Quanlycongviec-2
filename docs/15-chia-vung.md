@@ -98,7 +98,7 @@ K13 (giao diện) cũng do đội AI viết. K2 (CI) và K14 (Đợt A) là củ
 | Mỗi tài khoản đúng một nhánh `viec/<tai-khoan>`. Nhánh chung duy nhất là `main` | Luật repo | `docs/06-quy-tac-nhanh-git.md` |
 | pkmax-bit dùng `viec/pkmax-bit`. Đội AI dùng `viec/backen-pixel`; PR của đội AI đi lần lượt | Đã duyệt | sổ tay đội mục 9; `docs/adr/0002-…` câu 9.4 |
 | **Không ngoại lệ:** mỗi tài khoản đúng một nhánh trên GitHub. Bỏ các ngoại lệ 26/11 (`-luong`, `-tailieu`, `-noi369`); việc song song làm ở nhánh trong máy | Hiệu lực 04/12 | pkmax-bit 04/12 (phụ trách giai đoạn phát triển) |
-| Dọn: `viec/backen-pixel-luong` đã xoá 04/12 (đã gộp hết, PR #27). `-tailieu` đã xoá trước đó. `viec/backen-pixel-noi369` (còn 7 commit v2 không có) và `-noi369-v2` (chứa trọn PR #26 + 76 commit): chờ PR #26 gộp, dồn v2 vào `viec/backen-pixel`, đội AI xác nhận 7 commit v1 đã thay bằng v2, rồi xoá cả hai | Đang làm | pkmax-bit 04/12 |
+| Dọn 04/12: `-luong` xoá (đã gộp hết, PR #27); `-tailieu` xoá trước đó. `viec/backen-pixel` tua tới `-noi369-v2` (chứa trọn PR #26) rồi gộp `-noi369` bằng `-s ours` (giữ nội dung v2, bản 1 chỉ vào lịch sử vì v2 đã làm lại trọn 369), commit `12dff7e`; xoá cả hai nhánh 369. **PR #26 vì thế mang thêm toàn bộ 369 v2** (5 hàm chung → cổng mục 3). Trên `12dff7e` (giống hệt v2): SQL `--skip 111` 185 đạt / 6 lỗi / 1 xfail / 192, backend 235 / 1 lỗi — lỗi có sẵn từ v2 | Xong | pkmax-bit 04/12 |
 
 ## 5. Soát và gộp PR
 

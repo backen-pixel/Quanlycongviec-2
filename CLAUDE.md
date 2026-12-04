@@ -36,7 +36,7 @@ Luật không ghi ngày lấy từ mục 9 sổ tay đội AI, anh duyệt áp n
   Không đẩy thẳng `main`; mọi thay đổi qua PR. Không đẩy nhánh tạm, thử, backup lên remote.
 - Đội AI dùng `viec/backen-pixel`, PR đi lần lượt [duyệt]. **Một tài khoản đúng một nhánh trên GitHub, không ngoại lệ**
   [pkmax-bit 04/12, phụ trách giai đoạn phát triển; bỏ các ngoại lệ luong / tailieu / noi369 duyệt 26/11]. Việc song song làm ở nhánh trong máy.
-  Đang dọn: `viec/backen-pixel-luong` đã xoá 04/12; `viec/backen-pixel-noi369` và `-noi369-v2` dồn vào `viec/backen-pixel` sau khi PR #26 gộp, rồi xoá.
+  Đã dọn 04/12: GitHub chỉ còn `main`, `viec/pkmax-bit`, `viec/backen-pixel` (đã gộp `-noi369-v2` và `-noi369`; xoá `-luong`, `-noi369`, `-noi369-v2`).
 - Trước mỗi lần đẩy: lấy `main` mới, kiểm số migration không trùng, chạy lại test trên đúng commit sẽ đẩy [duyệt].
 - Dải số: **pkmax-bit ≤ 299, đội AI 300–399** [duyệt 26/11]. Số đã giữ và số trống tiếp: `docs/15-chia-vung.md` mục 2.
 - Migration đã chạy thì không sửa, thêm file số mới. Trùng số với file đã gộp: bên gộp sau đổi sang số trống.
