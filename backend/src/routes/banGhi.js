@@ -454,6 +454,26 @@ router.post('/:id/ghi-de-cong', async (req, res) => {
   if (error) return traLoi(res, error);
   res.json({ ok: true });
 });
+// 505–506: nhãn "Tạm dừng" / "Chưa qua cổng" của các thẻ (Kanban) — { id: cảnh báo }, chỉ thẻ người gọi xem được
+router.post('/canh-bao', (req, res) => {
+  const p = z.object({ ids: z.array(Uuid).max(500) }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  return rpcJson(req, res, 'canh_bao_lenh', { p_ids: p.data.ids });
+});
+// 505: tạm dừng / mở lại lệnh ở deal (thẻ Sản xuất / Lắp đặt cùng công ty khoá theo)
+router.post('/:id/tam-dung', (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ ly_do: z.enum(['cho_coc', 'khach_hoan', 'bot', 'huy'], { message: 'Chọn lý do tạm dừng' }),
+    ghi_chu: z.string().trim().max(500, 'Ghi chú tối đa 500 ký tự').nullish() }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  return rpcJson(req, res, 'tam_dung_lenh', { p_deal: req.params.id, p_ly_do: p.data.ly_do, p_ghi_chu: p.data.ghi_chu || null });
+});
+router.post('/:id/mo-lai', (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ ly_do: LyDo }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  return rpcJson(req, res, 'mo_lai_lenh', { p_deal: req.params.id, p_ly_do: p.data.ly_do });
+});
 // 264: yêu cầu vật tư của thẻ Sản xuất (quyền sửa thẻ tạo; xem thẻ thì đọc) — xử lý mua ở /api/thu-mua
 router.get('/:id/vat-tu', async (req, res) => {
   if (id404(req, res)) return;

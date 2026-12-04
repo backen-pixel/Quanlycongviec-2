@@ -21,6 +21,7 @@ import { canLyDoGiao, daDoiGiao, thanLichGiao } from '../lib/lapDat';
 import { bangDieuPhoi, CHUA_GIAO, idDoi, keoTha } from '../lib/dieuPhoiLap';
 import { BaoLoi, DauTrang, HopThoai, Nhan } from '../components/HuyHieu';
 import { HopDeNghiHan } from '../components/module/DeNghiHan';
+import { NhanCanhBao } from '../components/module/NhanCanhBao';
 
 const THU = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
@@ -117,6 +118,7 @@ export default function DieuPhoiLap() {
                             className={clsx('rounded-lg border bg-white px-2 py-1.5', sua && 'cursor-grab active:cursor-grabbing', v.b.ket_thuc ? 'border-slate-200 opacity-60' : 'border-slate-300')}>
                             <span className="flex items-center gap-1"><Nhan mau={v.loai === 'giao' ? 'lam' : 'xanh'}>{v.loai === 'giao' ? 'Lấy' : 'Lắp'}</Nhan>
                               <span className="so text-[11px] text-slate-500">{(v.loai === 'giao' ? v.b.gio_giao : v.b.gio_lap) || ''}{v.tong ? ` ${v.thu}/${v.tong}` : ''}</span>
+                              <NhanCanhBao x={v.b.canh_bao} />
                               {sua && !v.b.ket_thuc && <button type="button" onClick={() => setHop({ b: v.b })} className="ml-auto grid place-items-center rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 pointer-coarse:size-11"
                                 aria-label={`Đổi ngày lấy hàng hoặc đội của #${v.b.so}`}><Pencil className="size-3.5" aria-hidden /></button>}</span>
                             <Link to={`/modules/ldvc?record=${v.b.id}`} className="mt-0.5 block truncate font-medium hover:text-accent-700 hover:underline" title={v.b.tieu_de}>
@@ -186,7 +188,7 @@ function DanhSachNgay({ ds, dau, hom, sua, mo }) {
                   <div className="min-w-0 flex-1">
                     <span className="flex items-center gap-1"><Nhan mau={v.loai === 'giao' ? 'lam' : 'xanh'}>{v.loai === 'giao' ? 'Lấy' : 'Lắp'}</Nhan>
                       <span className="so text-[12px] text-slate-500">{(v.loai === 'giao' ? v.b.gio_giao : v.b.gio_lap)?.slice(0, 5) || ''}{v.tong ? ` ${v.thu}/${v.tong}` : ''}</span>
-                      <span className="truncate text-[12px] text-slate-500">· {v.b.phu_trach || 'Chưa giao đội'}</span></span>
+                      <span className="truncate text-[12px] text-slate-500">· {v.b.phu_trach || 'Chưa giao đội'}</span><NhanCanhBao x={v.b.canh_bao} /></span>
                     <Link to={`/modules/ldvc?record=${v.b.id}`} className="mt-0.5 block truncate text-[14px] font-medium hover:text-accent-700 hover:underline">
                       <span className="so text-slate-400">#{v.b.so}</span> {v.b.tieu_de}</Link>
                   </div>

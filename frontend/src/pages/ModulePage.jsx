@@ -628,7 +628,7 @@ export default function ModulePage() {
         <div className="min-w-0 flex-1">
           {che === 'kanban' && <Kanban buoc={buocPl} ds={dsKanban} hienKetThuc={loc === 'ket_thuc' || pl === 'khach'} onMo={moBg} onChuyen={chuyenNhanh} onTao={taoNhanh}
             coTao={coTao && loc === 'tat_ca' && (!pl || pl === 'lead')} khuVuc={khuVuc}
-            onLam={lamMot} coSua={coQuyen(`${ma}.sua`)} onGhim={ghim} tim={tim.trim()} khac={khac} onKeo={setKeoId} />}
+            onLam={lamMot} coSua={coQuyen(`${ma}.sua`)} onGhim={ghim} tim={tim.trim()} khac={khac} onKeo={setKeoId} canhBao={ma === 'san_xuat' || ma === 'ldvc'} />}
 
           {che === 'list' && (
             <>

@@ -11,7 +11,7 @@
  * XemSdt (298, docs/13 TT6 luật 6): thẻ Lắp đặt không ghi SĐT khách — bấm xem, mỗi lần ghi nhật ký.
  */
 import { useEffect, useState } from 'react';
-import { CalendarClock, CheckCircle2, Factory, Inbox, Loader2, PackagePlus, Phone, ScanSearch, ShieldAlert, ShieldCheck, Trash2, Truck } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Factory, Inbox, Loader2, MessageSquareShare, PackagePlus, Phone, ScanSearch, ShieldAlert, ShieldCheck, Trash2, Truck } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { gioNgayVN, ngayVN } from '../../../lib/dinhDang';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
@@ -24,6 +24,7 @@ import LichCongDoan from './LichCongDoan';
 import HopDoiNgayLap from '../XemTruocNgayLap';
 import { NutDeNghiHan } from '../DeNghiHan';
 import BaoKhachDoiLich from './BaoKhachDoiLich';
+import TamDungLenh from './TamDungLenh';
 import KhungCoc, { tuCoc, useCoc } from './KhungCoc';
 import { TT_DON } from '../../thuMua/HopDonMua';
 import HangMuc from './HangMucSx';
@@ -280,7 +281,10 @@ export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach,
         {doiLap !== undefined && <HopDoiNgayLap deal={d.id} cu={d.ngay_lap} moi={doiLap} gioLap={d.gio_lap} dong={() => setDoiLap(undefined)} luu={async (x) => {
           try { await api.put(`/ban-ghi/${d.id}/ngay-lap`, { ngay_lap: doiLap, ...x }); } catch (e) { return loiCua(e); }
           setBaoKhach({ cu: d.ngay_lap, moi: doiLap }); setDoiLap(undefined); xong(); return ''; }} />}
-        {baoKhach && <BaoKhachDoiLich the={d.id} khach={tenKhach} {...baoKhach} dong={() => setBaoKhach(null)} xong={xong} />}
+        {baoKhach ? <BaoKhachDoiLich the={d.id} khach={tenKhach} {...baoKhach} dong={() => setBaoKhach(null)} xong={xong} />
+          : duocSua && <button type="button" onClick={() => setBaoKhach({})} data-huong-dan="ghi-da-bao-khach" className="nut nut-phu mt-3 !h-9 text-[13px]">
+            <MessageSquareShare className="size-4" aria-hidden />Ghi đã báo khách</button>}
+        <TamDungLenh deal={d.id} duocSua={duocSua} />
       </div>
     );
   }

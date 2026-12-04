@@ -11,6 +11,7 @@ import { homNay, ngayVN } from '../../../lib/dinhDang';
 import { nhanLayHang } from '../../../lib/keHoachXuong';
 import { BaoLoi, Nhan } from '../../HuyHieu';
 import ONgay from '../../ONgay';
+import { lyDoDung, useCanhBao } from '../NhanCanhBao';
 
 const KIEU = { phat_sinh: 'Phát sinh', xuong_khac: 'Đặt xưởng khác', lap_dat: 'Thẻ Sản xuất' };
 
@@ -27,6 +28,7 @@ function The({ x }) {
 
 export default function ThongTinLenh({ the: d, module, duocSua, lan, xong }) {   // xong: tải lại thẻ (dải mốc hạn ở đầu thẻ dời theo ngày xưởng xong)
   const [tt, setTt] = useState(null);
+  const dung = useCanhBao([d.id])[d.id]?.tam_dung;   // 505: deal tạm dừng lệnh (thẻ cùng công ty)
   const [loi, setLoi] = useState('');
   const sx = module.ma === 'san_xuat';
   const tai = () => api.get(`/ban-ghi/${d.id}/lenh`).then((r) => setTt(r.data)).catch((e) => setLoi(loiCua(e)));
@@ -47,6 +49,8 @@ export default function ThongTinLenh({ the: d, module, duocSua, lan, xong }) {  
       {/* 298: deal gốc đã Thua / huỷ hoặc bị xoá — dừng làm, hỏi Sale (không tự huỷ thẻ) */}
       {tt.deal_dung && <p role="alert" className="rounded-lg bg-rose-50 px-2.5 py-2 text-xs text-rose-800">
         <b>Deal gốc {tt.deal_dung === 'xoa' ? 'đã bị xoá' : 'đã Thua / huỷ'}</b> · tạm dừng, hỏi Sale trước khi làm tiếp</p>}
+      {dung && <p role="alert" className="rounded-lg bg-rose-50 px-2.5 py-2 text-xs text-rose-800">
+        <b>Tạm dừng · {lyDoDung(dung)}</b> · không chuyển cột, không thêm vật tư — hỏi Sale mở lại lệnh</p>}
       {tt.deal && (
         <p><span className="text-slate-500">Deal: </span>
           {tt.deal.mo_duoc ? <Link to={`/modules/crm?record=${tt.deal.id}`} className="font-medium hover:underline"><span className="so text-accent-600">#{tt.deal.so}</span> {tt.deal.tieu_de}</Link>

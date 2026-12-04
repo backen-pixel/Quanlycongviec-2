@@ -9,6 +9,7 @@ import { chuHanThe, ketThuc, nhomHan, TEN_PIPELINE } from '../../lib/module';
 import { ChuCai, Nhan } from '../HuyHieu';
 import { kenhCua } from '../mxh/kenh';
 import DangTuongTac from './DangTuongTac';
+import { NhanCanhBao, useCanhBao } from './NhanCanhBao';
 
 // Lead tự tạo có tiêu đề "Tên — SĐT[ tin đầu]": tên khách làm tiêu đề, SĐT xuống dòng riêng, tin đầu không hiện trên thẻ (xem trong chi tiết).
 export const tachSdt = (t) => {
@@ -57,7 +58,7 @@ function HuyHieuKenh({ kenh, chuaDoc }) {
 
 /** Thẻ bản ghi dùng chung cho Kanban / Hoạt động. Bố cục theo bản vẽ Stitch 01-kanban: kênh · MỚI · #số · ghim → tiêu đề → SĐT → Trang → nhãn → địa chỉ → giá trị → chân (hạn, bình luận, lúc, phụ trách).
  *  Có onLam (chỉ Kanban) thì thêm sửa giá trị nhanh + nút Chuyển giai đoạn / Bình luận khi rê chuột. */
-export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGhim, sang, khac }) {
+export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGhim, sang, khac, cb }) {
   const [moRa, setMoRa] = useState(null);   // 'gia' | 'buoc' | 'bl'
   const [nhap, setNhap] = useState('');
   const han = nhomHan(b.han_chot, b.han_gio);
@@ -97,7 +98,8 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
       {b.trang?.length > 0
         ? <p className="mt-1.5 truncate text-[11px] font-medium uppercase tracking-wide text-slate-400" title={`Lead từ ${b.trang.join(', ')}`}>{b.trang.join(', ')}</p>
         : b.nguon && <p className="mt-1.5 truncate text-[11px] font-medium uppercase tracking-wide text-slate-400">{NGUON_TEN[b.nguon] || b.nguon}</p>}
-      {b.nhan?.length > 0 && <div className="mt-2 flex flex-wrap gap-1" aria-label="Nhãn">{b.nhan.map((n) => <Nhan key={n.id} mau={n.mau}>{n.ten}</Nhan>)}</div>}
+      {(b.nhan?.length > 0 || cb) && <div className="mt-2 flex flex-wrap gap-1" aria-label="Nhãn">
+        <NhanCanhBao x={cb} />{b.nhan?.map((n) => <Nhan key={n.id} mau={n.mau}>{n.ten}</Nhan>)}</div>}
       {diaChi && <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[12px] text-slate-500" title={diaChi}>
         <MapPin className="size-3.5 shrink-0 text-slate-400" aria-hidden /><span className="truncate">{diaChi}</span></p>}
       {(b.ngay_lap || b.ngay_giao) && <p className="so mt-1.5 flex items-center gap-1.5 text-[12px] text-slate-600"><Truck className="size-3.5 shrink-0 text-slate-400" aria-hidden />
@@ -233,7 +235,9 @@ function MuiTenCuon({ cuonRef }) {
   return <>{nut(-1, coThe.trai, ChevronLeft, 'Cuộn sang trái')}{nut(1, coThe.phai, ChevronRight, 'Cuộn sang phải')}</>;
 }
 
-export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, coTao, khuVuc, onLam, coSua, onGhim, tim, khac, onKeo }) {
+/** canhBao (505–506): thẻ Sản xuất / Lắp đặt — tải nhãn "Tạm dừng" / "Chưa qua cổng". */
+export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, coTao, khuVuc, onLam, coSua, onGhim, tim, khac, onKeo, canhBao }) {
+  const cb = useCanhBao(ds.map((b) => b.id), canhBao);
   const [keo, setKeo_] = useState(null);
   const setKeo = (id) => { setKeo_(id); onKeo?.(id); };   // 283: báo người khác "đang kéo"
   const [tren, setTren] = useState(null);
@@ -278,7 +282,7 @@ export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, c
               {i === 0 && coTao && !ketThuc(g) && <div className="mb-2"><TaoNhanh onTao={(t) => onTao(t, g.id)} /></div>}
               <div className="flex min-h-[80px] flex-1 flex-col gap-2">
                 {dsCot.map((b) => <TheBanGhi key={b.id} b={b} onMo={onMo} keo={setKeo} kv={khuVuc?.[b.khu_vuc_id]}
-                  buoc={buoc} onChuyen={onChuyen} onLam={onLam} coSua={coSua} onGhim={onGhim} sang={b.id === dau} khac={khac?.[b.id]} />)}
+                  buoc={buoc} onChuyen={onChuyen} onLam={onLam} coSua={coSua} onGhim={onGhim} sang={b.id === dau} khac={khac?.[b.id]} cb={cb[b.id]} />)}
                 {!dsCot.length && <p className="rounded-xl border border-dashed border-slate-300/80 py-8 text-center text-[12px] text-slate-400">Thả thẻ vào đây</p>}
               </div>
             </section>

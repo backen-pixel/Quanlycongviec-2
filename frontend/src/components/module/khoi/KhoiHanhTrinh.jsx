@@ -18,7 +18,7 @@ import ONgay from '../../ONgay';
 import { OSo, TrangThai } from './KhoiChungTu';
 import { HopBanGiaoLD, HopBanGiaoSX } from './KhoiSanXuat';
 import HopGiaHanPhatSinh from './HopGiaHanPhatSinh';
-import { CachXuLy, ChonMucSuCo, HopDongSuCo, NhanSuCo, useSuCo } from './SuCo';
+import { CachXuLy, ChonMucSuCo, HopDongSuCo, NhanSuCo, taiAnhSuCo, useSuCo } from './SuCo';
 import { laSuCo } from '../../../lib/lapDat';
 import { trungPhatSinh } from '../../../lib/tienDeal';
 
@@ -114,12 +114,14 @@ function PhatSinh({ the, module, xong }) {
     try {
       const soNgay = f.anh_huong ? Number(f.so_ngay_han) : null;
       const r = await api.post(`/hanh-trinh/${the.id}/${suCo ? 'su-co' : 'phat-sinh'}`, { loai_id: f.loai_id, co_phi: !!f.co_phi, ...(f.co_phi && { so_tien: Math.round(Number(f.so_tien)) }),
-        ...(f.giam && { giam: true }), ...(f.cho_khach && { cho_khach: true }), ...(soNgay && { so_ngay_han: soNgay }), ...(f.ngay && { ngay: f.ngay }), ghi_chu: f.ghi_chu?.trim() || null, ...(suCo && { muc: f.muc }),
+        ...(f.giam && { giam: true }), ...(f.cho_khach && { cho_khach: true }), ...(soNgay && { so_ngay_han: soNgay }), ...(f.ngay && { ngay: f.ngay }), ghi_chu: f.ghi_chu?.trim() || null, ...(suCo && { muc: f.muc, can_xuong: !!f.can_xuong }),
         ...(f.giam && f.dao_id && { dao_id: f.dao_id }) });
+      const loiAnh = suCo ? await taiAnhSuCo(the.id, f.anh, f.ghi_chu?.trim()) : '';   // 507: sự cố đã ghi; ảnh lỗi thì báo, không mất sự cố
       const dao = f.giam && d.ds.find((p) => p.id === f.dao_id);   // 493: đảo phát sinh tăng có ảnh hưởng hạn → gợi ý rút hạn
       if (soNgay) setGiaHan({ id: r.data, loai: loai.find((x) => x.id === f.loai_id)?.ten || '', ghi_chu: f.ghi_chu?.trim(), so_ngay_han: soNgay });
       else if (dao?.so_ngay_han) setGiaHan({ ...dao, rut: true });
       setF({}); setMo(false); await tai(); xong();
+      if (loiAnh) setLoi(`Đã ghi sự cố, nhưng chưa lưu được ảnh: ${loiAnh}`);
     } catch (e2) { setLoi(loiCua(e2)); } finally { setDang(false); }
   }
   async function dongY(p) {   // 483
@@ -148,7 +150,7 @@ function PhatSinh({ the, module, xong }) {
               {loai.map((l) => <option key={l.id} value={l.id}>{l.ten}</option>)}</select></label>
           <label className="block"><span className="nhan-truong">Ngày</span>
             <ONgay value={f.ngay || homNay()} onChange={(e) => setF({ ...f, ngay: e.target.value })} className="o-nhap" /></label>
-          {suCo && <ChonMucSuCo muc={f.muc} doi={(m) => setF({ ...f, muc: m })} />}
+          {suCo && <ChonMucSuCo f={f} setF={setF} />}
           <fieldset className="sm:col-span-2">
             <legend className="nhan-truong">Tính phí</legend>
             <div className="flex flex-wrap gap-4 text-[13px]">
