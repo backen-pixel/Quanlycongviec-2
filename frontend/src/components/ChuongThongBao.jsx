@@ -7,6 +7,7 @@ import { useAuth } from '../lib/auth';
 import { gioNgayVN } from '../lib/dinhDang';
 import { DeNghiHanCho } from './module/DeNghiHan';
 import { useHoiLyDo } from './module/HopLyDo';
+import NhacXuong, { useNhacXuong } from './NhacXuong';
 
 const luc = gioNgayVN;
 
@@ -24,6 +25,7 @@ export default function ChuongThongBao() {
   const [hoiLyDo, hopLyDo] = useHoiLyDo();   // lý do gõ tay trong hộp thoại chung (thay window.prompt)
   const ref = useRef(null);
   const di = useNavigate();
+  const xuong = useNhacXuong();   // C-37: quản đốc — thẻ xưởng chờ tiếp nhận / quá hạn
 
   const tai = useCallback(() => Promise.all([
     api.get('/luong/thong-bao').then((r) => setTb(r.data)),
@@ -45,7 +47,7 @@ export default function ChuongThongBao() {
     return () => { document.removeEventListener('mousedown', f); window.removeEventListener('keydown', g); };
   }, [mo]);
 
-  const so = (tb.chua_doc || 0) + cho.length + deNghi.length;
+  const so = (tb.chua_doc || 0) + cho.length + deNghi.length + xuong.ds.length;
   async function duyet(r, dongY) {
     const ly = dongY ? undefined : await hoiLyDo(`Từ chối "${r.tieu_de}"`, true, { moTa: 'Lý do gửi kèm kết quả cho người yêu cầu.', nut: 'Từ chối' });
     if (!dongY && !ly) return;
@@ -60,7 +62,7 @@ export default function ChuongThongBao() {
 
   return (
     <div ref={ref} className="relative">
-      <button data-huong-dan="chuong-thong-bao" onClick={() => { setMo(!mo); if (!mo) tai(); }} aria-expanded={mo}
+      <button data-huong-dan="chuong-thong-bao" onClick={() => { setMo(!mo); if (!mo) { tai(); xuong.tai(); } }} aria-expanded={mo}
         aria-label={so ? `Thông báo — ${so} mục mới` : 'Thông báo'} className="relative rounded p-2 text-slate-600 hover:bg-slate-100">
         <Bell className="size-5" />
         {so > 0 && <span className="so absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">{so > 99 ? '99+' : so}</span>}
@@ -89,6 +91,7 @@ export default function ChuongThongBao() {
             </section>
           )}
           <DeNghiHanCho ds={deNghi} tai={tai} dong={() => setMo(false)} />
+          <NhacXuong ds={xuong.ds} dong={() => setMo(false)} />
           {hopLyDo}
           <div className="flex items-center justify-between px-4 py-2.5">
             <span className="font-semibold">Thông báo</span>

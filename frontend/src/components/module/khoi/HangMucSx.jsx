@@ -20,7 +20,7 @@ export default function HangMuc({ id, duocSua }) {
     catch (e) { setLoi(loiCua(e)); } finally { setDang(false); }
   }
   if (!ds) return loi ? <BaoLoi>{loi}</BaoLoi> : <div className="h-16 animate-pulse rounded-lg bg-slate-100" />;
-  if (!ds.length) return <p className="text-[13px] text-slate-400">Chưa có hạng mục (deal chưa có dòng hàng / đơn hàng).</p>;
+  if (!ds.length) return <p className="text-[13px] text-slate-400">Chưa có hạng mục (bên bán chưa nhập dòng hàng / đơn hàng).</p>;
   return (
     <>
       <ul className="divide-y divide-slate-100 text-[13px]">

@@ -338,7 +338,8 @@ export default function ModulePage() {
   }, [coBo, module, homnay]);
   const [hoiLyDo, hopLyDo] = useHoiLyDo(module?.id);
   const [hoiThang, hopThang] = useHoiThang(module?.chuc_nang?.chung_tu);   // K12: kéo deal sang cột thắng phải hỏi lại
-  const [gonSo, setGonSo] = useState(() => { try { return localStorage.getItem('module.so_lieu') === 'gon'; } catch { return false; } });
+  // C-37: điện thoại chưa chọn lần nào → gọn, để thẻ đầu tiên nằm trong màn đầu
+  const [gonSo, setGonSo] = useState(() => { try { const v = localStorage.getItem('module.so_lieu'); return v ? v === 'gon' : !!window.matchMedia?.('(max-width: 639px)').matches; } catch { return false; } });
   // Danh sách: cột người dùng tắt (lưu theo mã module) + trường tự thêm của module (075) làm cột
   const truongDs = useTruong(module?.id);
   const [cotAn, setCotAn] = useState([]);
@@ -626,9 +627,10 @@ export default function ModulePage() {
         {ma === 'san_xuat' && <TongQuanXuong ds={ds} buoc={buocKv} truongDs={truongDs} onMo={moBg} />}
         <TongQuan congTyId={congTy.id} moduleId={module.id} laCrm={ma === 'crm'} onMo={moBg} /></div> : !ds ? <div className="h-72 animate-pulse rounded-xl bg-slate-100" /> : (
         <div className="min-w-0 flex-1">
+          {ma === 'san_xuat' && !ds.length && !coTao && <p role="status" className="mb-3 rounded-lg bg-amber-50 px-3 py-2.5 text-[13px] text-amber-800">Bạn chưa được giao lệnh sản xuất nào. Hỏi quản đốc xưởng để được giao việc.</p>}
           {che === 'kanban' && <Kanban buoc={buocPl} ds={dsKanban} hienKetThuc={loc === 'ket_thuc' || pl === 'khach'} onMo={moBg} onChuyen={chuyenNhanh} onTao={taoNhanh}
             coTao={coTao && loc === 'tat_ca' && (!pl || pl === 'lead')} khuVuc={khuVuc}
-            onLam={lamMot} coSua={coQuyen(`${ma}.sua`)} onGhim={ghim} tim={tim.trim()} khac={khac} onKeo={setKeoId} canhBao={ma === 'san_xuat' || ma === 'ldvc'} />}
+            onLam={lamMot} coSua={coQuyen(`${ma}.sua`)} onGhim={ghim} tim={tim.trim()} khac={khac} onKeo={setKeoId} canhBao={ma === 'san_xuat' || ma === 'ldvc'} sx={ma === 'san_xuat'} />}
 
           {che === 'list' && (
             <>

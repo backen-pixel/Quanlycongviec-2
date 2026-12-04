@@ -17,7 +17,7 @@ export default function TongQuanXuong({ ds, buoc, truongDs, onMo }) {
   return (
     <div className="space-y-4" aria-label="Tổng quan xưởng">
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-6">
-        <TheSo nhan="Chờ tiếp nhận" so={k.cho_nhan} icon={Inbox} tong="vang" phu="lệnh từ deal chưa bấm Tiếp nhận" />
+        <TheSo nhan="Chờ tiếp nhận" so={k.cho_nhan} icon={Inbox} tong="vang" phu="lệnh từ bên bán chưa bấm Tiếp nhận" />
         <TheSo nhan="Trễ hạn" so={k.tre} icon={AlarmClockOff} tong="do" phu={`trên ${k.mo} thẻ đang làm`} />
         <TheSo nhan="Sắp tới hạn" so={k.sap_han} icon={CalendarClock} tong="tim" phu="trong 2 ngày tới" />
         <TheSo nhan="Đúng tiến độ" so={k.dung_han} icon={ShieldCheck} tong="lam" phu="còn hạn hoặc chưa đặt hạn" />
