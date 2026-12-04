@@ -82,11 +82,12 @@ do $$ declare e text; r jsonb; begin
   begin perform public.luu_viec_ban_ghi(pg_temp.v('c1'), pg_temp.v('v_tay'), jsonb_build_object('mo_ta', repeat('x', 2001))); raise exception 'LỖI';
     exception when raise_exception then assert sqlerrm = 'Ghi chú việc tối đa 2000 ký tự', sqlerrm; end;
 
-  -- hàng loạt: thẻ bị chặn báo lỗi riêng, thẻ khác vẫn đi
+  -- hàng loạt: mỗi thẻ bị chặn báo lỗi riêng. 516: Lead c2 nhảy thẳng sang Chốt bỏ qua "Thiết kế" (mẫu chặn "Đo đạc") cũng bị chặn
   insert into t values ('c2', public.tao_ban_ghi(pg_temp.v('ct'), pg_temp.v('crm'), '{"tieu_de": "C2"}'));
   r := public.thao_tac_hang_loat(array[pg_temp.v('c1'), pg_temp.v('c2')], 'buoc', jsonb_build_object('buoc_id', pg_temp.v('b_6')));
-  assert (r ->> 'thanh_cong')::int = 1 and (r ->> 'tu_choi')::int = 1 and r -> 'loi' -> 0 ->> 'id' = pg_temp.v('c1')::text
-    and r -> 'loi' -> 0 ->> 'loi' like '%Duyệt bản vẽ%', r::text;
+  assert (r ->> 'thanh_cong')::int = 0 and (r ->> 'tu_choi')::int = 2 and r -> 'loi' -> 0 ->> 'id' = pg_temp.v('c1')::text
+    and r -> 'loi' -> 0 ->> 'loi' like '%Duyệt bản vẽ%'
+    and r -> 'loi' -> 1 ->> 'id' = pg_temp.v('c2')::text and r -> 'loi' -> 1 ->> 'loi' like '%đi qua giai đoạn%"Đo đạc"%', r::text;
 
   -- bỏ cờ việc tay, xong việc mẫu → chốt được
   perform public.luu_viec_ban_ghi(pg_temp.v('c1'), pg_temp.v('v_tay'), '{"chan_chuyen": false}');
