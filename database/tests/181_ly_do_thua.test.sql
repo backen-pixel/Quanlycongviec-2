@@ -61,7 +61,7 @@ do $$ declare r jsonb; begin
   r := public.chi_tiet_ban_ghi(pg_temp.v('c1'));
   assert r ->> 'ly_do_ket_thuc' = 'Giá cao', 'chi tiết trả lý do';
   -- mở lại → xoá; thua lần nữa lý do khác → ghi đè
-  perform public.chuyen_buoc(pg_temp.v('c1'), pg_temp.v('b_2'));
+  perform public.chuyen_buoc(pg_temp.v('c1'), pg_temp.v('b_2'), 'Khách quay lại');   -- 486: mở lại cần lý do
   assert (select ly_do_ket_thuc is null from public.ban_ghi where id = pg_temp.v('c1')), 'mở lại xoá lý do';
   perform public.chuyen_buoc(pg_temp.v('c1'), pg_temp.v('b_4'), 'Khách đi nước ngoài');
   assert (select ly_do_ket_thuc from public.ban_ghi where id = pg_temp.v('c1')) = 'Khách đi nước ngoài', 'lý do gõ tay';

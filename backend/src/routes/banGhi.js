@@ -45,6 +45,15 @@ function pipelineCuaCongTy(ds, congTyId) {
 }
 router.pipelineCuaCongTy = pipelineCuaCongTy;
 
+// 487: deal / khách đang chạy không có người giữ (chưa giao, phụ trách nghỉ / rời công ty) — chỉ quản trị HST (SQL chặn)
+router.get('/khong-nguoi-giu', async (req, res) => {
+  const ct = Uuid.safeParse(req.query.cong_ty_id);
+  if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
+  const { data, error } = await req.db.rpc('deal_khong_nguoi_giu', { p_cong_ty: ct.data });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
 // Người chọn được làm phụ trách / tham gia: đồng nghiệp mình xem được (RLS nhan_vien.xem) còn làm việc ở công ty.
 router.get('/nguoi', async (req, res) => {
   const ct = Uuid.safeParse(req.query.cong_ty_id);

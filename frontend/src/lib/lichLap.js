@@ -24,3 +24,13 @@ export function lichTuan(ds, dau, nguoi = '') {
   // trong một ngày: giao trước lắp, rồi theo số thẻ
   return ngay.map((n) => ({ ngay: n, viec: theo[n].sort((x, y) => (x.loai === y.loai ? x.b.so - y.b.so : x.loai === 'giao' ? -1 : 1)) }));
 }
+
+const ddmm = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : 'chưa hẹn');
+/**
+ * 17 (bai-hoc.md 5.1, ca 5): mẫu tin báo khách dời lịch lắp — Sale chép rồi tự gửi (Zalo, tin nhắn); hệ thống KHÔNG tự gửi khách.
+ * Không đưa lý do nội bộ vào tin (thiếu ván, lỗi xưởng…); Sale tự thêm nếu cần.
+ */
+export function tinDoiLich({ khach, cu, moi }) {
+  return `Chào ${khach ? `anh/chị ${khach}` : 'anh/chị'}, bên em xin báo lịch lắp đặt dời từ ngày ${ddmm(cu)} sang ngày ${ddmm(moi)}. `
+    + 'Mong anh/chị thông cảm; nếu ngày mới chưa tiện, anh/chị nhắn lại để bên em sắp xếp. Cảm ơn anh/chị!';
+}

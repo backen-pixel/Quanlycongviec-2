@@ -113,7 +113,7 @@ select set_config('request.jwt.claims', json_build_object('sub', (select auth_us
 set local role authenticated;
 do $$ begin
   perform public.chuyen_buoc(pg_temp.v('sx1'), pg_temp.v('b_san_xuat_thang_5'));
-  perform public.chuyen_buoc(pg_temp.v('sx1'), pg_temp.v('b_san_xuat_thuong_2'));
+  perform public.chuyen_buoc(pg_temp.v('sx1'), pg_temp.v('b_san_xuat_thuong_2'), 'Làm lại cánh tủ');   -- 486: mở lại thẻ SX cần lý do
   perform public.chuyen_buoc(pg_temp.v('sx1'), pg_temp.v('b_san_xuat_thang_5'));
 end $$;
 reset role;

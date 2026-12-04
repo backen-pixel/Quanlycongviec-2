@@ -48,6 +48,10 @@ async function chayMotLuot({ db, guiEmail, appUrl }) {
     const khach = await db.rpc('nhac_han_chot_khach');
     if (khach.error) console.error('Thợ chạy nền: nhắc hạn chốt của khách lỗi:', khach.error.message);
     else if (khach.data) console.log(`Thợ chạy nền: đã gửi ${khach.data} lời nhắc hạn chốt của khách`);
+    // 487: đề nghị đổi hạn chờ quá 24 giờ → báo quản lý của người duyệt (mỗi đề nghị một lần)
+    const deNghi = await db.rpc('nhac_de_nghi_cho');
+    if (deNghi.error) console.error('Thợ chạy nền: báo đề nghị chờ lâu lỗi:', deNghi.error.message);
+    else if (deNghi.data) console.log(`Thợ chạy nền: đã báo quản lý ${deNghi.data} đề nghị chờ lâu`);
   }
 
   // Tin từ Facebook / Zalo (030) — lỗi ở đây cũng không chặn phần quy trình

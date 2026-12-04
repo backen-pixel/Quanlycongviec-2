@@ -1,7 +1,7 @@
 // Chạy: node --test frontend/src/lib/thangDeal.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { laThangDeal, thieuKhiThang } from './thangDeal.js';
+import { canLyDoLui, laThangDeal, thieuKhiThang } from './thangDeal.js';
 
 test('laThangDeal: chỉ khi thẻ đang ở Deal và cột đích là thắng / sang Khách', () => {
   const deal = { nhom: 'deal' };
@@ -39,4 +39,17 @@ test('thieuKhiThang: đủ hết → rỗng; báo giá chưa chấp nhận; khô
   assert.deepEqual(thieuKhiThang([], null), []);   // mục không dùng chứng từ
   assert.match(thieuKhiThang(null, null)[0], /Không tải được/);
   assert.equal(thieuKhiThang(Array.from({ length: 5 }, (_, i) => ({ tieu_de: `V${i}`, chan_chuyen: true })), null)[0], '5 việc bắt buộc chưa xong: V0, V1, V2…');
+});
+
+test('canLyDoLui (486): SX / LĐ lùi hoặc mở lại; CRM chỉ khi đã kết thúc; không hỏi khi sang huỷ / đi tiếp', () => {
+  const c = (thu_tu, loai = 'thuong') => ({ ten: `C${thu_tu}`, thu_tu, loai });
+  assert.equal(canLyDoLui('san_xuat', c(3), c(1), null), 'Lý do lùi về giai đoạn "C1"');
+  assert.equal(canLyDoLui('san_xuat', c(1), c(3), null), '');
+  assert.equal(canLyDoLui('ldvc', c(5, 'thang'), c(2), '2026-12-01'), 'Lý do mở lại thẻ, về giai đoạn "C2"');
+  assert.equal(canLyDoLui('ldvc', c(5), c(2, 'huy'), null), '');
+  assert.equal(canLyDoLui('crm', c(5), c(2), null), '', 'Deal đang chạy lùi tự do');
+  assert.equal(canLyDoLui('crm', c(9, 'thang'), c(8, 'thang'), '2026-12-01'), 'Lý do lùi về giai đoạn "C8"', 'lùi trong pipeline Khách');
+  assert.equal(canLyDoLui('crm', c(7, 'huy'), c(5), '2026-12-01'), 'Lý do mở lại thẻ, về giai đoạn "C5"');
+  assert.equal(canLyDoLui('crm', c(8, 'thang'), c(9, 'thang'), '2026-12-01'), '');
+  assert.equal(canLyDoLui('ke_hoach', c(3), c(1), null), '', 'phần khác không bắt');
 });

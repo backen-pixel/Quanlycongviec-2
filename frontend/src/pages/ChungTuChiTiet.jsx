@@ -183,7 +183,7 @@ export default function ChungTuChiTiet() {
       </div>
       <BaoLoi>{loi}</BaoLoi>
       {sua && <HopSuaChungTu c={c} dong={() => setSua(false)} xong={async () => { setSua(false); await tai(); }} />}
-      {hop && <HopChungTu den={c.loai === 'bao_gia' ? 'don_hang' : 'hoa_don'} goc={c.ma} dong={() => setHop(false)} gui={async (body) => {
+      {hop && <HopChungTu den={c.loai === 'bao_gia' ? 'don_hang' : 'hoa_don'} goc={c.ma} hetHan={c.het_han} dong={() => setHop(false)} gui={async (body) => {
         const r = await api.post(`/chung-tu/${c.id}/chuyen`, body); setHop(false); dieuHuong(`/modules/crm/docs/${r.data}`);
       }} />}
       {(c.goc || conTiep) && (

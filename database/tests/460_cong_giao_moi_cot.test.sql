@@ -167,10 +167,10 @@ reset role;
 insert into public.khoan_thu (chung_tu_id, so_tien, ngay) values ('60000000-0000-0000-0000-000000460e01', 2000000, current_date);
 select pg_temp.la('00000000-0000-0000-0000-000000460004');
 do $$ begin
-  perform public.chuyen_buoc(pg_temp.v('ld'), pg_temp.v('ld_dau'));
+  perform public.chuyen_buoc(pg_temp.v('ld'), pg_temp.v('ld_dau'), 'Thử lại cổng');   -- 486: lùi thẻ Lắp đặt cần lý do
   perform public.chuyen_buoc(pg_temp.v('ld'), pg_temp.v('ld_sau'));
   assert (pg_temp.bg('ld')).buoc_id = pg_temp.v('ld_sau'), 'đủ tiền → nhảy qua được';
-  perform public.chuyen_buoc(pg_temp.v('ld'), pg_temp.v('ld_dau'));
+  perform public.chuyen_buoc(pg_temp.v('ld'), pg_temp.v('ld_dau'), 'Thử lại cổng');   -- 486: lùi thẻ Lắp đặt cần lý do
   perform public.ghi_de_cong_giao(pg_temp.v('ld'), pg_temp.v('ld_sau'), 'Thử ghi đè khi cổng đã đạt');
 end $$;
 reset role;

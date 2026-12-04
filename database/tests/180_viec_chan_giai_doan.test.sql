@@ -62,7 +62,7 @@ do $$ declare e text; r jsonb; begin
   assert pg_temp.loi(pg_temp.v('c1'), pg_temp.v('b_2')) = '', 'việc chặn của giai đoạn khác không chặn';
   -- sang huỷ: không chặn (vẫn cần lý do); mở lại (lùi) rồi xong việc thì tiến được
   assert pg_temp.loi(pg_temp.v('c1'), pg_temp.v('b_4'), 'Không phù hợp') = '', 'huỷ không chặn';
-  assert pg_temp.loi(pg_temp.v('c1'), pg_temp.v('b_2')) = '', 'mở lại';
+  assert pg_temp.loi(pg_temp.v('c1'), pg_temp.v('b_2'), 'Khách quay lại') = '', 'mở lại';   -- 486: mở lại cần lý do
   perform public.luu_viec_ban_ghi(pg_temp.v('c1'), (select id from public.ban_ghi_viec where ban_ghi_id = pg_temp.v('c1') and mau_id = pg_temp.v('m_chan')),
     '{"xong": true}');
   assert pg_temp.loi(pg_temp.v('c1'), pg_temp.v('b_3')) = '', 'xong việc thì đi được';

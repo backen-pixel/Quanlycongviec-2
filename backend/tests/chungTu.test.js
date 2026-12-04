@@ -52,9 +52,11 @@ test('báo giá / chuyển / trạng thái / thu / xoá thu gọi đúng hàm', 
     assert.strictEqual((await gui(`/ban-ghi/${ID}/bao-gia`, 'POST', sai)).status, 400, JSON.stringify(sai));
   }
   assert.strictEqual((await gui(`/${ID}/chuyen`, 'POST', {})).status, 201);
-  assert.deepStrictEqual(goi.at(-1), ['chuyen_chung_tu', { p_id: ID, p_han: null, p_ghi_chu: null, p_dieu_khoan: null }]);
+  assert.deepStrictEqual(goi.at(-1), ['chuyen_chung_tu', { p_id: ID, p_han: null, p_ghi_chu: null, p_dieu_khoan: null, p_ly_do: null }]);
   await gui(`/${ID}/chuyen`, 'POST', { han: '2027-01-15', ghi_chu: 'CK trước', dieu_khoan: 'Một lần' });
-  assert.deepStrictEqual(goi.at(-1), ['chuyen_chung_tu', { p_id: ID, p_han: '2027-01-15', p_ghi_chu: 'CK trước', p_dieu_khoan: 'Một lần' }]);
+  assert.deepStrictEqual(goi.at(-1), ['chuyen_chung_tu', { p_id: ID, p_han: '2027-01-15', p_ghi_chu: 'CK trước', p_dieu_khoan: 'Một lần', p_ly_do: null }]);
+  await gui(`/${ID}/chuyen`, 'POST', { ly_do: ' Khách giữ giá cũ, đã báo quản lý ' });
+  assert.strictEqual(goi.at(-1)[1].p_ly_do, 'Khách giữ giá cũ, đã báo quản lý');
   await gui(`/${ID}`, 'DELETE');
   assert.deepStrictEqual(goi.at(-1), ['xoa_bao_gia_nhap', { p_id: ID }]);
   assert.strictEqual((await gui('/khong-phai-uuid', 'DELETE')).status, 404);

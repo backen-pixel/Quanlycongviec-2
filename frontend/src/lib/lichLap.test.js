@@ -1,7 +1,7 @@
 // Chạy: node --test frontend/src/lib/lichLap.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { congNgay, dauTuan, lichTuan } from './lichLap.js';
+import { congNgay, dauTuan, lichTuan, tinDoiLich } from './lichLap.js';
 
 test('lịch lắp tuần: thứ Hai đầu tuần, xếp giao / lắp theo ngày, lọc phụ trách', () => {
   assert.equal(dauTuan('2027-03-18'), '2027-03-15', 'thứ Năm → thứ Hai');
@@ -28,4 +28,10 @@ test('298: lắp nhiều ngày hiện ở từng ngày; lọc khớp cả ngư�
   assert.deepEqual(t.flatMap((d) => d.viec.map((v) => [d.ngay, v.thu, v.tong])), [['2027-03-15', 2, 3], ['2027-03-16', 3, 3]]);
   assert.equal(lichTuan(ds, '2027-03-15', 'Thợ A').flatMap((d) => d.viec).length, 2, 'người tham gia');
   assert.equal(lichTuan(ds, '2027-03-15', 'Thợ B').flatMap((d) => d.viec).length, 0);
+});
+
+test('tinDoiLich (#17): ngày dd/mm/yyyy, có / không tên khách, không lý do nội bộ', () => {
+  const a = tinDoiLich({ khach: 'Lan', cu: '2026-12-11', moi: '2026-12-13' });
+  assert.match(a, /^Chào anh\/chị Lan, bên em xin báo lịch lắp đặt dời từ ngày 11\/12\/2026 sang ngày 13\/12\/2026\./);
+  assert.match(tinDoiLich({ cu: null, moi: '2027-01-02' }), /^Chào anh\/chị, .*từ ngày chưa hẹn sang ngày 02\/01\/2027/);
 });

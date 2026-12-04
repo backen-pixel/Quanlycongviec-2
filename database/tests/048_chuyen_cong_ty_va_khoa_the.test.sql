@@ -224,7 +224,7 @@ end $$;
 -- QA (có quyền chốt) mở lại được; thẻ mở lại sửa được; rồi huỷ → khoá lại
 select pg_temp.la('00000000-0000-0000-0000-000000034a01');
 do $$ declare bg constant uuid := (select v from t where k = 'bg'); begin
-  perform public.chuyen_buoc(bg, (select v from t where k = 'b2'));
+  perform public.chuyen_buoc(bg, (select v from t where k = 'b2'), 'Khách quay lại');   -- 486: mở lại cần lý do
   assert (select ket_thuc_luc is null from public.ban_ghi where id = bg), 'QA mở lại được thẻ đã thắng';
   perform public.sua_ban_ghi(bg, '{"tieu_de": "Thẻ B7 mở lại", "gia_tri": 2000}');
   perform public.chuyen_buoc(bg, (select v from t where k = 'huy'), 'khách từ chối');
@@ -248,7 +248,7 @@ reset role;
 select pg_temp.la('00000000-0000-0000-0000-000000034a01');
 do $$ declare bg constant uuid := (select v from t where k = 'bg'); begin
   assert pg_temp.tu_choi(format('select public.sua_ban_ghi(%L, %L)', bg, '{"gia_tri": 7}')), 'B7: QA sửa được giá trị thẻ đã huỷ';
-  perform public.chuyen_buoc(bg, (select v from t where k = 'b2'));
+  perform public.chuyen_buoc(bg, (select v from t where k = 'b2'), 'Khách quay lại');   -- 486: mở lại cần lý do
   assert (select ket_thuc_luc is null from public.ban_ghi where id = bg), 'QA mở lại được thẻ đã huỷ';
 end $$;
 reset role;

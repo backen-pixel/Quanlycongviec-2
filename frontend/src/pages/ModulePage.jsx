@@ -21,7 +21,7 @@ import TongQuanXuong from '../components/module/TongQuanXuong';
 import ThanhHangLoat from '../components/module/ThanhHangLoat';
 import { useHoiLyDo } from '../components/module/HopLyDo';
 import { useHoiThang } from '../components/module/HopThangDeal';
-import { laThangDeal } from '../lib/thangDeal';
+import { canLyDoLui, laThangDeal } from '../lib/thangDeal';
 import ONgay from '../components/ONgay';
 import { OTruong, useTruong } from '../components/module/KhoiTruong';
 import { KENH } from '../components/mxh/kenh';
@@ -403,6 +403,7 @@ export default function ModulePage() {
     if (!daDatHan) {
       if (laThangDeal(tenBuoc[b.buoc_id], g) && !(await hoiThang(id, g.ten, b.tieu_de))) return;
       if (g.loai === 'huy') { ly = await hoiLyDo(`Lý do chuyển "${b.tieu_de}" sang "${g.ten}"`); if (!ly) return; }
+      else if (canLyDoLui(module.ma, tenBuoc[b.buoc_id], g, b.ket_thuc_luc)) { ly = await hoiLyDo(`${canLyDoLui(module.ma, tenBuoc[b.buoc_id], g, b.ket_thuc_luc)} — ${b.tieu_de}`, true); if (!ly) return; }   // 486
       else if (g.thu_tu < tenBuoc[b.buoc_id]?.thu_tu && !window.confirm(`Đưa "${b.tieu_de}" lùi về giai đoạn "${g.ten}"?`)) return;
       // 241: giai đoạn "Bắt đặt hạn khi vào" (không tự đặt theo số ngày) mà thẻ chưa có hạn → hỏi hạn trước, Huỷ thì không chuyển
       if (g.bat_han && !b.han_chot && g.han_ngay == null) { setDatHan({ id, buocId, ly }); return; }
