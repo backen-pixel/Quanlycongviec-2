@@ -469,3 +469,17 @@ Thứ tự 2a trước 3a vì khoản đòi cần ô bên chịu. 2b chạy đư
 - Hai đặc tả soạn song song (`tai-chinh-ke-toan-v2.md`, `hop-dong-bao-gia.md`) tôi chỉ đọc các dòng nối (grep `ben_chiu`, `khoan_chi`, `C-16`, `C-17`), chưa đọc hết.
   Chỗ phải gộp thân trước khi viết migration: `tien_du_an` (với đặc tả tiền), `ghi_phat_sinh` (với đặc tả hợp đồng). Tập bên chịu dùng chung với `de_nghi_tien.ben_chiu` và `de_nghi_gia.ben_chiu`.
 - Số tiền, hạn (48 giờ, 3 ngày, 7 ngày) là **đề xuất**; khi anh duyệt thì thành luật có phiên bản (K8), không ghi cứng trong mã.
+
+---
+
+## Bản vẽ Stitch
+
+Project Stitch `8369636615145157416` ("QLCV2 · Đ2-3 Tiền, hợp đồng, giao nhận, quyền"). Danh sách đủ và lý do dùng project riêng: [`../32-stitch-dot2-3.md`](../32-stitch-dot2-3.md). Bản vẽ [đề xuất], chưa ai duyệt giao diện; chưa xem ảnh từng màn.
+
+| Mã | Màn | Id màn | Minh hoạ | Câu phiếu |
+|---|---|---|---|---|
+| CP1 | Chi phí dự án và lãi gộp: khoản đòi chờ nhận, lãi gộp "chưa có số" khi thiếu giá vốn | `208f95553ba644868f57d4628d4174e5` | CP-A, CP-B, CP-C, CP-D | 2.4, 2.5 |
+| CP2 | Tranh chấp: chỗ ghi chung + phân xử, **phương án C** (hai giám đốc cùng chốt) [đề xuất] | `04435a14f9134261aa56f1a96484f467` | BC-A, BC-B, BC-C, BC-D | 3.1 C, 3.7, 6.3 |
+| CP2b | Tranh chấp, **phương án B** (giám đốc công ty bán chốt một mình) | `3853072dd3de42eb845776b23f976790` | BC-C | 3.1 B |
+
+Bảng "ai thấy số nào" (mục 3.5) vẽ chung ở màn QC3 (`quyen-giua-cong-ty.md`). **Chưa vẽ:** hộp ghi chi phí / báo sự cố có bộ chọn bên, trang danh sách Tranh chấp, CP-E.

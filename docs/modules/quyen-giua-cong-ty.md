@@ -598,3 +598,19 @@ Không đụng 5 hàm chung; nếu `luong_den` chép mô tả deal thì phần �
 - Tên bảng / cột / hàm ở mục 3 là **dự kiến**; phiên viết code kiểm trùng tên và chọn số migration.
 - C-01, C-03 ở `tai-chinh-ke-toan-v2.md`; C-13 ở `giao-nhan-lap-bao-hanh.md` (cả hai do phiên khác soạn cùng ngày, tôi chỉ đọc phần bảng / quyền). QC-4a, QC-6 dựa vào đó; hai đặc tả kia đổi thì QC-4a, QC-6 sửa theo.
 - Các câu chờ anh: phương án ghi "Đề xuất" chỉ là đề xuất của đội; lời duyệt phải là lời anh nói trực tiếp cho đúng câu (CLAUDE.md 2.7).
+
+---
+
+## Bản vẽ Stitch
+
+Project Stitch `8369636615145157416` ("QLCV2 · Đ2-3 Tiền, hợp đồng, giao nhận, quyền"). Danh sách đủ và lý do dùng project riêng: [`../32-stitch-dot2-3.md`](../32-stitch-dot2-3.md). Bản vẽ [đề xuất], chưa ai duyệt giao diện; chưa xem ảnh từng màn.
+
+| Mã | Màn | Id màn | Minh hoạ | Câu phiếu |
+|---|---|---|---|---|
+| QC1 | Chờ tôi duyệt (kế toán / giám đốc, điện thoại): xin mở cổng, bàn giao trước cọc, hoàn tiền | `f163a1f6c08544ed873643247cf5e229` | QC-6; C-13; C-06 | 2.1, 2.9, 3.2, 3.5, 2.7 |
+| QC2 | Sale xem thẻ xưởng công ty khác: bản hẹp, chỉ đọc, trao đổi với xưởng | `77cc2b12884745619f4ba016c8aa7016` | QC-2 | 1.1, 1.3, QC-2b |
+| QC3 | Ai thấy gì giữa các công ty (bảng để anh duyệt) | `46fe4d2e99f645aaa38e5bd682570894` | QC-1…QC-4 | 1.1, 1.2, 1.3, 2.4, 2.9, QC-4b |
+| QC4 | Deal chưa có người giữ + người dự phòng (quản lý nhóm) | `61d02efb02b2480b87adb63f40d98480` | QC-7 | 3.4, QC-7b, QC-7c |
+
+QC1 gộp ba loại duyệt vào một danh sách trên điện thoại (chọn của bản vẽ; đặc tả vẫn có trang riêng). Đề nghị dừng (QC-5) bản điện thoại: màn GN3.
+**Chưa vẽ:** hộp bàn giao có "Ghi chú cho xưởng" (QC-1), dải đề nghị dừng trên thẻ desktop (QC-5), QC-8…QC-12.

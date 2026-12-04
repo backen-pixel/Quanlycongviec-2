@@ -467,3 +467,18 @@ Trong lúc chờ anh: không làm phần nào ở bảng trên. Phần siết đ
 - Chưa chạy test, chưa bấm dev. Cảnh báo `lechTongDot` có trong mã nhưng ca 29 báo không thấy trên dev: chưa kiểm vì sao.
 - Không đọc đặc tả tiền – kế toán và chi phí – bên chịu đang soạn cùng lúc. Chỗ nối (C-05, C-07, C-17) cần đối chiếu khi cả ba đặc tả xong.
 - Tên quyền `crm.duyet_gia`, tên bảng, tên hàm là dự kiến; người làm có thể đổi khi viết migration.
+
+---
+
+## Bản vẽ Stitch
+
+Project Stitch `8369636615145157416` ("QLCV2 · Đ2-3 Tiền, hợp đồng, giao nhận, quyền"). Danh sách đủ và lý do dùng project riêng: [`../32-stitch-dot2-3.md`](../32-stitch-dot2-3.md). Bản vẽ [đề xuất], chưa ai duyệt giao diện; chưa xem ảnh từng màn.
+
+| Mã | Màn | Id màn | Minh hoạ | Câu phiếu |
+|---|---|---|---|---|
+| HĐ1 | Báo giá và hợp đồng của deal: bản hiệu lực, bản "đã thay", phương án A/B/C, hoá đơn đã thu giữ nguyên | `bdc6dc20dff7436d8f0872bdd1e997fd` | HĐ-A, HĐ-B, HĐ-C, HĐ-D | 2.6, HĐ-Q1 |
+| HĐ2 | Chốt phụ lục: phần chênh, việc sẽ xảy ra, đợt tính sẵn, "Cọc nay 27%" | `1be7cd31b2ca4e91b0fff9686f3b602d` | HĐ-D, HĐ-E | 2.6, HĐ-Q1, HĐ-Q5 |
+| HĐ3 | Duyệt giá (giám đốc): thanh cộng dồn so mức 5% | `fb4f7f87ee984b2a88ac50569b1d06ce` | HĐ-G | 4.1, 3.7, HĐ-Q3, HĐ-Q4 |
+| HĐ4 | Thẻ Sản xuất: hạng mục đổi theo phụ lục (không giá), nút "Đã nhận" | `2f202dc967a14bfebd5cefc4956a9c8b` | HĐ-F | 2.6, 1.2, HĐ-Q2 |
+
+Bản điện thoại của "Đã nhận" hạng mục: màn GN3 (`giao-nhan-lap-bao-hanh.md`). **Chưa vẽ:** bảng "So sánh phương án", hộp "Xin duyệt giá" phía Sale.

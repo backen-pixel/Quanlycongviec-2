@@ -659,3 +659,18 @@ Không bước nào sửa 5 hàm chung hay `chuyen_buoc`: chặn đều bằng t
 - 491, 495–497 chỉ đọc phần mô tả đầu file, chưa đọc thân hàm.
 - Ước lượng số migration và màn ở mục 8 là ước đoán, chưa tính thời gian soát.
 - Số "~30 chỗ gọi `the_ldvc_cua`" và "~70 file đọc `ngay_lap`" là đếm bằng grep, gồm cả các bản thay thân cũ.
+
+---
+
+## Bản vẽ Stitch
+
+Project Stitch `8369636615145157416` ("QLCV2 · Đ2-3 Tiền, hợp đồng, giao nhận, quyền"). Danh sách đủ và lý do dùng project riêng: [`../32-stitch-dot2-3.md`](../32-stitch-dot2-3.md). Bản vẽ [đề xuất], chưa ai duyệt giao diện; chưa xem ảnh từng màn.
+
+| Mã | Màn | Id màn | Minh hoạ | Câu phiếu |
+|---|---|---|---|---|
+| GN1 | Bốc xe – biên bản giao nhận, **phương án B** (tích hai bên + ký), điện thoại [đề xuất] | `ab53fa6052934d5b8614f0cb91acf965` | Phần E (C-22) | 3.3 B, Q-GN7, Q-GN9 |
+| GN1b | Bốc xe, **phương án C** (chỉ ảnh, không ký), điện thoại | `ccbd328d684f41da874ce978c83e22c9` | Phần E | 3.3 C |
+| GN2 | Lần lắp của deal: nhiều lần lắp, đơn vị đã trả lệnh + "Chọn đơn vị mới", bảo hành, đợt gắn lần lắp | `c1799d898c114a57b8fd394f7924ecc2` | Phần D (C-26), Phần B (C-24) | 6.2, 4.2, 1.4, 2.1, Q-GN4…Q-GN6 |
+| GN3 | Quản đốc – cần trả lời: ngày lắp sớm hơn xưởng xong, lịch lấy hàng sát ngày (kèm dừng lệnh, hạng mục đổi), điện thoại | `c9f0c786cf2048939996012a9def04b7` | Phần C (C-31) | 6.5, Q-GN3 |
+
+Phần A (xin mở cổng) phía người duyệt: màn QC1 (`quyen-giua-cong-ty.md`). **Chưa vẽ:** phía điều phối "Xin mở cổng", "Trả lệnh"; khối Đóng gói + in tem; hộp "Yêu cầu bảo hành"; biên bản ngược.

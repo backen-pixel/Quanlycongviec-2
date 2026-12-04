@@ -609,3 +609,18 @@ Lý do: T1 là điều kiện cho mọi việc của kế toán (ca 1, 9, 10 kh�
 - Chưa kiểm tên bảng tệp để đính ảnh UNC (C-03), và chưa kiểm hết đường xoá cứng `ban_ghi` (T0 phải kiểm trước khi đổi khoá ngoại).
 - Hạn "1 ngày làm việc" chưa có lịch nghỉ lễ; chỉ bỏ Chủ nhật.
 - Ngưỡng, hạn, mẫu tệp thuế: đều chờ anh hoặc kế toán thật; số trong bản này là đề xuất.
+
+---
+
+## Bản vẽ Stitch
+
+Project Stitch `8369636615145157416` ("QLCV2 · Đ2-3 Tiền, hợp đồng, giao nhận, quyền"). Danh sách đủ và lý do dùng project riêng: [`../32-stitch-dot2-3.md`](../32-stitch-dot2-3.md). Bản vẽ [đề xuất], chưa ai duyệt giao diện; chưa xem ảnh từng màn.
+
+| Mã | Màn | Id màn | Minh hoạ | Câu phiếu |
+|---|---|---|---|---|
+| TC1 | Tiền của deal (Sale): sổ tiền, khoản "khách báo / đã xác nhận", "Đề nghị đảo / chuyển" | `83cc7aff7e284098915c4ac1a1127c8b` | C-02, C-03, C-04 | 2.2, 2.3, N-1 |
+| TC2 | Kế toán – Việc cần làm: xác nhận khoản báo, đề nghị đảo / chuyển, hoá đơn chưa có số HĐĐT | `ba969e090a194227b112828c0a74fe08` | C-01, C-03, C-04, C-05, C-10 | 2.2, 2.3, 5.1 |
+| TC3 | Đề nghị hoàn tiền / đền khách (ba loại, bên chịu, người duyệt ≠ người gửi) | `6c1ae89c1f4749588f4ed2b6ccad1c7c` | C-06 | 2.5, 2.7, 3.7 |
+| TC4 | Tách hoá đơn, người mua riêng | `a3fd87e6cb99419ab57c1c0e0798326f` | C-10 | 2.8 |
+
+Hộp duyệt hoàn tiền của giám đốc: màn QC1 (`quyen-giua-cong-ty.md`). **Chưa vẽ:** C-21 (đối soát, quỹ, chốt kỳ, xuất tệp).
