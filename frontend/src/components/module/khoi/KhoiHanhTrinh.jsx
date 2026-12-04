@@ -162,10 +162,10 @@ function PhatSinh({ the, module, xong }) {
             {!coPhiDuoc && <p className="mt-1 text-xs text-slate-500">Ghi phát sinh có phí hoặc giảm tiền cần quyền "Xem giá trị tiền" và "Chốt / thắng" của thẻ.</p>}
             {f.giam && <p className="mt-1 text-xs text-slate-500">Hoá đơn cũ giữ nguyên; doanh thu và còn phải thu giảm theo. Không giảm quá số khách còn phải trả. Xưởng được báo (không kèm số tiền).</p>}
           </fieldset>
-          {f.giam && d.ds.some((p) => p.co_phi && p.so_tien > 0) && <label className="block sm:col-span-2" data-huong-dan="dao-phat-sinh"><span className="nhan-truong">Đảo phát sinh nào (khách bớt đúng phần đã thêm)</span>
+          {f.giam && d.ds.some((p) => p.co_phi && p.so_tien > 0 && !p.cho_khach) && <label className="block sm:col-span-2" data-huong-dan="dao-phat-sinh"><span className="nhan-truong">Đảo phát sinh nào (khách bớt đúng phần đã thêm)</span>
             <select value={f.dao_id || ''} onChange={(e) => setF({ ...f, dao_id: e.target.value })} className="o-nhap">
               <option value="">— Không đảo phát sinh nào —</option>
-              {d.ds.filter((p) => p.co_phi && p.so_tien > 0).map((p) => <option key={p.id} value={p.id}>{p.loai} · {tienVN(p.so_tien)} · {ngayVN(p.ngay)}{p.so_ngay_han ? ` · +${p.so_ngay_han} ngày` : ''}</option>)}</select></label>}
+              {d.ds.filter((p) => p.co_phi && p.so_tien > 0 && !p.cho_khach).map((p) => <option key={p.id} value={p.id}>{p.loai} · {tienVN(p.so_tien)} · {ngayVN(p.ngay)}{p.so_ngay_han ? ` · +${p.so_ngay_han} ngày` : ''}</option>)}</select></label>}
           {f.co_phi && <label className="block"><span className="nhan-truong">{f.giam ? 'Số tiền giảm (đ)' : 'Số tiền (đ)'}</span>
             <OSo value={f.so_tien || ''} onChange={(v) => setF({ ...f, so_tien: v })} placeholder="2.000.000" className="o-nhap so" /></label>}
           <label className={clsx('block', !f.co_phi && 'sm:col-span-2')}><span className="nhan-truong">{f.giam ? 'Lý do giảm *' : suCo ? 'Sự cố gì *' : 'Ghi chú'}</span>
