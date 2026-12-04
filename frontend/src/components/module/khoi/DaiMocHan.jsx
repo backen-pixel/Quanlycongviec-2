@@ -50,9 +50,9 @@ export default function DaiMocHan({ the: d, module }) {
             </li>);
         })}
       </ol>
-      {dl && <p className="mt-1 truncate px-1 text-xs text-slate-500" title="Mốc tính từ ngày lắp của deal — Sale đổi ngày lắp thì mốc tự dời">
-        Kế hoạch: {dl.mo_duoc ? <Link to={`/modules/crm?record=${dl.id}`} className="font-medium text-accent-700 hover:underline">Deal #{dl.so}</Link>
-          : <span className="font-medium">Deal #{dl.so}</span>}{dl.sale && ` · ${dl.sale}`}</p>}
+      {dl && <p className="mt-1 truncate px-1 text-xs text-slate-500" title="Mốc tính từ ngày lắp của đơn bán — Sale đổi ngày lắp thì mốc tự dời">
+        Kế hoạch: {dl.mo_duoc ? <Link to={`/modules/crm?record=${dl.id}`} className="font-medium text-accent-700 hover:underline">Đơn bán #{dl.so}</Link>
+          : <span className="font-medium">Đơn bán #{dl.so}</span>}{dl.sale && ` · ${dl.sale}`}</p>}
     </div>
   );
 }

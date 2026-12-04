@@ -48,7 +48,7 @@ export default function ThongTinLenh({ the: d, module, duocSua, lan, xong }) {  
       {tt.deal_dung && <p role="alert" className="rounded-lg bg-rose-50 px-2.5 py-2 text-xs text-rose-800">
         <b>Deal gốc {tt.deal_dung === 'xoa' ? 'đã bị xoá' : 'đã Thua / huỷ'}</b> · tạm dừng, hỏi Sale trước khi làm tiếp</p>}
       {tt.deal && (
-        <p><span className="text-slate-500">Deal: </span>
+        <p><span className="text-slate-500">Đơn bán: </span>
           {tt.deal.mo_duoc ? <Link to={`/modules/crm?record=${tt.deal.id}`} className="font-medium hover:underline"><span className="so text-accent-600">#{tt.deal.so}</span> {tt.deal.tieu_de}</Link>
             : <span className="font-medium"><span className="so">#{tt.deal.so}</span> {tt.deal.tieu_de}</span>}
           <span className="text-slate-500"> · {tt.deal.cong_ty}</span>

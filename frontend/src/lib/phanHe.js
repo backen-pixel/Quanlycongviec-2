@@ -89,17 +89,19 @@ const duong = (ma, sau = '') => `/modules/${ma}${sau}`;
 function duAn(dsModule) {
   const co = (ma) => dsModule.find((m) => m.ma === ma);
   if (!MODULE_DU_AN.some(co)) return [];
+  // C-37: không xem được CRM (xưởng / đội lắp) → trang Tổng quan dự án trống với họ; vào thẳng Sản xuất (Lắp đặt), thanh đáy: Sản xuất · Kế hoạch · Việc
+  const ban = !!co('crm');
   return [{
-    ma: 'du_an', ten: 'Dự án', icon: Briefcase, mau: 'tim', vao: '/du-an', duong: ['/du-an'],
+    ma: 'du_an', ten: 'Dự án', icon: Briefcase, mau: 'tim', vao: ban ? '/du-an' : duong(co('san_xuat') ? 'san_xuat' : 'ldvc'), duong: ['/du-an'],
     nhom: [
-      { ten: 'Dự án', muc: [{ to: '/du-an', nhan: 'Tổng quan dự án', icon: LayoutDashboard, end: true, chinh: true, nhanNgan: 'Tổng quan' },   // 266
-        { to: '/du-an/phat-sinh', nhan: 'Quản lý phát sinh', icon: ClipboardList, chinh: true, nhanNgan: 'Phát sinh' },
-        { to: '/du-an/viec', nhan: 'Việc theo vai', icon: ClipboardCheck, nhanNgan: 'Việc' },
+      { ten: 'Dự án', muc: [{ to: '/du-an', nhan: 'Tổng quan dự án', icon: LayoutDashboard, end: true, chinh: ban, nhanNgan: 'Tổng quan' },   // 266
+        { to: '/du-an/phat-sinh', nhan: 'Quản lý phát sinh', icon: ClipboardList, chinh: ban, nhanNgan: 'Phát sinh' },
+        { to: '/du-an/viec', nhan: ban ? 'Việc theo vai' : 'Việc của tôi', icon: ClipboardCheck, chinh: !ban, nhanNgan: 'Việc' },
         { to: '/du-an/han', nhan: 'Hạn', icon: AlarmClock, nhanNgan: 'Hạn' }] },   // 420: của tôi / tôi giao / tôi giám sát
       ...(co('crm') ? [{ ten: 'CRM', muc: [{ to: duong('crm'), nhan: co('crm').ten, icon: Handshake, chinh: true, nhanNgan: 'CRM' },
         { to: duong('crm', '/settings'), nhan: 'Cài đặt CRM', icon: Settings }] }] : []),
       ...(co('san_xuat') ? [{ ten: 'Sản xuất', muc: [{ to: duong('san_xuat'), nhan: co('san_xuat').ten, icon: Factory, chinh: true, nhanNgan: 'Sản xuất' },
-        { to: duong('san_xuat', '/ke-hoach'), nhan: 'Kế hoạch sản xuất', icon: CalendarRange },   // 272
+        { to: duong('san_xuat', '/ke-hoach'), nhan: 'Kế hoạch sản xuất', icon: CalendarRange, chinh: !ban, nhanNgan: 'Kế hoạch' },   // 272
         { to: duong('san_xuat', '/settings'), nhan: 'Cài đặt Sản xuất', icon: Settings }] }] : []),
       ...(co('ldvc') ? [{ ten: 'Lắp đặt – Vận chuyển', muc: [{ to: duong('ldvc'), nhan: co('ldvc').ten, icon: Truck },
         { to: duong('ldvc', '/lich-lap'), nhan: 'Lịch lắp tuần', icon: CalendarDays },
@@ -150,7 +152,9 @@ export function usePhanHe() {
           ...(m.ma === 'ke_hoach' ? [{ to: '/modules/ke_hoach/tuan', nhan: 'Bảng tuần', icon: CalendarCheck }] : []),   // như QLCV1 Sheet tuần
           ...(m.ma === 'ldvc' ? [{ to: '/modules/ldvc/lich-lap', nhan: 'Lịch lắp tuần', icon: CalendarDays },   // 262
             { to: '/modules/ldvc/dieu-phoi', nhan: 'Bảng điều phối đội', icon: Users }] : []),   // 5.9
-          ...(m.ma === 'san_xuat' ? [{ to: '/modules/san_xuat/ke-hoach', nhan: 'Kế hoạch sản xuất', icon: CalendarRange }] : []),   // 272
+          // 272; C-37: thanh đáy điện thoại của xưởng cố định Sản xuất · Kế hoạch · Việc của tôi
+          ...(m.ma === 'san_xuat' ? [{ to: '/modules/san_xuat/ke-hoach', nhan: 'Kế hoạch sản xuất', icon: CalendarRange, chinh: true, nhanNgan: 'Kế hoạch' },
+            { to: '/du-an/viec', nhan: 'Việc của tôi', icon: ClipboardCheck, chinh: true, nhanNgan: 'Việc' }] : []),
         ] },
         ...(m.ma === 'crm' ? [
           { ten: 'Bán hàng', muc: [

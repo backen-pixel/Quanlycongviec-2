@@ -94,6 +94,7 @@ export function TepViec({ id, v, duocSua, taiLai, nhanDan }) {
   const [dang, setDang] = useState(false);
   const [xoa, setXoa] = useState(null);
   const oTep = useRef(null);
+  const oAnh = useRef(null);
   useEffect(() => {
     let bo = false;
     api.get(`/ban-ghi/${id}/tep`).then(async (r) => {
@@ -135,7 +136,11 @@ export function TepViec({ id, v, duocSua, taiLai, nhanDan }) {
           <input ref={oTep} type="file" multiple hidden accept={acceptLoaiTep(v.loai_tep)} onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; taiLen(f); }} />
           <button type="button" onClick={() => oTep.current.click()} disabled={dang} className="nut nut-phu !h-9 text-[13px]">
             {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Upload className="size-4" aria-hidden />}Tải tệp</button>
-          <span className="text-xs text-slate-500">hoặc bấm vào việc này rồi dán ảnh (Ctrl+V). Tối đa 20 MB mỗi tệp.</span>
+          {(!v.loai_tep?.length || v.loai_tep.includes('anh')) && <>
+            <input ref={oAnh} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; taiLen(f); }} />
+            <span className="hidden pointer-coarse:inline-flex"><button type="button" onClick={() => oAnh.current.click()} disabled={dang} className="nut nut-chinh !h-11 text-[13px]">
+              <Camera className="size-4" aria-hidden />Chụp ảnh</button></span></>}
+          <span className="text-xs text-slate-500"><span className="pointer-coarse:hidden">hoặc bấm vào việc này rồi dán ảnh (Ctrl+V). </span>Tối đa 20 MB mỗi tệp.</span>
         </div>)}
       {xoa && (
         <div onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setXoa(null); } }}>
@@ -208,7 +213,7 @@ function MucChecklist({ id, m, i, v, duocSua, nguoiDs, tenNguoi, datCl }) {
 }
 
 // mo / doiMo do KhoiViec giữ: việc đổi hạn / người làm / xong là nhảy sang nhóm khác (remount) — không được tự gập lại
-function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo, taiLai, dich, keo, moForm, doiThe, the, hanCot }) {
+function Viec({ id, v, duocSua, quyenSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo, taiLai, dich, keo, moForm, doiThe, the, hanCot }) {
   const [muc, setMuc] = useState('');
   const [bg, setBg] = useState(null);   // 253: 'excel' = hộp úp báo giá Excel · 'sua' = bảng dòng hàng & báo giá (việc đã xong)
   const [suaHan, setSuaHan] = useState(false);
@@ -416,8 +421,9 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
             <ul className="mt-1 space-y-1">
               {v.checklist.map((m, i) => <MucChecklist key={`${i}-${m.ten}`} id={id} m={m} i={i} v={v} duocSua={duocSua} nguoiDs={nguoiDs} tenNguoi={tenNguoi} datCl={datCl} />)}
             </ul>
-            {duocSua && v.checklist.length < 50 && (
-              <form onSubmit={(e) => { e.preventDefault(); if (muc.trim()) { datCl([...v.checklist, { ten: muc.trim(), xong: false }]); setMuc(''); } }} className="mt-1 flex gap-2">
+            {/* quyenSua: duocSua tắt trong lúc lưu — giữ ô nhập (con trỏ + chữ đang gõ), chỉ chặn gửi tới khi lưu xong */}
+            {quyenSua && v.checklist.length < 50 && (
+              <form onSubmit={(e) => { e.preventDefault(); if (duocSua && muc.trim()) { datCl([...v.checklist, { ten: muc.trim(), xong: false }]); setMuc(''); } }} className="mt-1 flex gap-2">
                 <input value={muc} onChange={(e) => setMuc(e.target.value)} maxLength={300} placeholder="Thêm mục…" aria-label="Thêm mục checklist" className="o-nhap !h-8 flex-1 text-[13px]" />
                 <button disabled={!muc.trim()} className="nut nut-phu !h-8 !px-2.5" aria-label="Thêm mục" title="Thêm mục"><Plus className="size-4" /></button>
               </form>
@@ -578,7 +584,7 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
                           tha: (e) => { e.preventDefault(); if (trongNhom) xep(n.ds, keo, i); setKeo(null); },
                           xong: () => setKeo(null),
                         } : null;
-                        return <Viec key={v.id} id={id} v={v} duocSua={duocSua && !dang} nguoiDs={nguoiDs} toiId={toiId} phuTrachId={phuTrachId} luu={luu} xoa={setXoa}
+                        return <Viec key={v.id} id={id} v={v} duocSua={duocSua && !dang} quyenSua={duocSua} nguoiDs={nguoiDs} toiId={toiId} phuTrachId={phuTrachId} luu={luu} xoa={setXoa}
                           mo={!!moViec[v.id]} doiMo={() => setMoViec((x) => ({ ...x, [v.id]: !x[v.id] }))} taiLai={tai} dich={dich} keo={keoV} moForm={setForm} doiThe={doiNguoi} the={the} hanCot={hanCot} />;
                       })}
                     </ul>

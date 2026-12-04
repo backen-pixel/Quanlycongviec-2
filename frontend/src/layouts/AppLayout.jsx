@@ -12,6 +12,7 @@ import { ChuCai } from '../components/HuyHieu';
 import { chuCaiDau } from '../lib/dinhDang';
 import { MAU, useModulesNhieu } from '../lib/module';
 import { cheHienTai, SAP_CO, usePhanHe } from '../lib/phanHe';
+import { mucThanhDay } from '../lib/manXuong';
 import { ChatProvider } from '../lib/chat';
 import BongBongChat from '../components/chat/BongBongChat';
 
@@ -441,13 +442,11 @@ function BangThem({ dong }) {
   );
 }
 
-/** Thanh nút dưới đáy (điện thoại): Trang chủ + tối đa 3 mục chính của phân hệ đang mở (ở App Hub: 3 phân hệ đầu) + "Thêm". */
+/** Thanh nút dưới đáy (điện thoại): Trang chủ + tối đa 3 mục chính của phân hệ đang mở (ở App Hub: 3 phân hệ, công việc trước) + "Thêm". */
 function ThanhDay({ moMenu }) {
   const { ds, hienTai } = usePhanHe();
   const dangChon = useDangChon();
-  const muc = hienTai
-    ? hienTai.nhom.flatMap((n) => n.muc).filter((m) => m.chinh && m.to).slice(0, 3)
-    : ds.slice(0, 3).map((ph) => ({ to: ph.vao, nhan: ph.ten, icon: ph.icon }));
+  const muc = mucThanhDay(ds, hienTai);
   const o = 'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[10.5px] font-semibold';
   const nut = [{ to: '/dashboard', nhan: 'Trang chủ', icon: LayoutGrid, end: true }, ...muc].map((m) => {
     const Icon = m.icon;

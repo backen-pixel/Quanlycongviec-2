@@ -27,6 +27,7 @@ import KhoiTep, { TepTuCrm } from './khoi/KhoiTep';
 import HopSxCon from './khoi/HopSxCon';
 import KhoiViec from './khoi/KhoiViec';
 import DaiMocHan from './khoi/DaiMocHan';
+import DaiTiepNhan from './khoi/DaiTiepNhan';
 import HopViecChan from './khoi/HopViecChan';
 import HopDatHan from './HopDatHan';
 import HopGiaHan from './HopGiaHan';
@@ -536,6 +537,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
               </div>
               {/* thẻ Sản xuất / Lắp đặt: hạn thẻ nằm trong dải mốc (hạn cột → xưởng xong → lấy hàng → lắp) */}
               {lenhSx && <DaiMocHan the={d} module={module} />}
+              {lenhSx && <DaiTiepNhan the={d} duocSua={!!q.sua} xong={() => { tai(); daDoi(); }} className={clsx('mt-3', !gonTt && 'lg:hidden')} />}
             </div>
           )}
           {loi && <div className="px-5 pt-3 sm:px-6 lg:pb-3"><BaoLoi>{loi}</BaoLoi></div>}
