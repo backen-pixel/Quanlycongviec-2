@@ -26,6 +26,7 @@ export default function HopDonMua({ id, yeuCau = [], dong, xong }) {
   const [dang, setDang] = useState(false);
   const [nhan, setNhan] = useState(null);   // { kho_id, sl: { dong_id: số } } khi đang nhận hàng
   const [huy, setHuy] = useState(null);     // lý do huỷ đang gõ
+  const [hen, setHen] = useState(null);     // 492: { ngay, ly } đổi ngày hẹn giao đơn đã gửi
   const ct = congTy?.id;
   const xemGia = coQuyen('thu_mua.xem');
   useEffect(() => {
@@ -90,8 +91,17 @@ export default function HopDonMua({ id, yeuCau = [], dong, xong }) {
               : <p className="pt-2 text-[14px]">{d.kho || '—'}</p>}</label>
           <label className="block"><span className="nhan-truong">Hẹn giao</span>
             {sua ? <ONgay value={d.ngay_hen_giao || ''} onChange={(e) => setD({ ...d, ngay_hen_giao: e.target.value || null })} className="o-nhap" aria-label="Ngày hẹn giao" />
-              : <p className="so pt-2 text-[14px]">{d.ngay_hen_giao ? ngayVN(d.ngay_hen_giao) : '—'}</p>}</label>
+              : <p className="so pt-2 text-[14px]">{d.ngay_hen_giao ? ngayVN(d.ngay_hen_giao) : '—'}
+                {['da_gui', 'ncc_xac_nhan', 've_mot_phan'].includes(d.trang_thai) && coQuyen('thu_mua.tao') && hen === null &&
+                  <button type="button" onClick={() => setHen({ ngay: d.ngay_hen_giao || '', ly: '' })} data-huong-dan="doi-ngay-hen-giao" className="ml-2 text-[12px] font-semibold text-accent-700 hover:underline">Đổi</button>}</p>}</label>
         </div>
+        {hen && <div className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 p-2">
+          <ONgay value={hen.ngay} onChange={(e) => setHen({ ...hen, ngay: e.target.value || '' })} className="o-nhap !h-9 !w-auto" aria-label="Ngày hẹn giao mới" />
+          <input value={hen.ly} onChange={(e) => setHen({ ...hen, ly: e.target.value })} maxLength={500} placeholder="Lý do (NCC hẹn lại, đổi hàng…)" className="o-nhap !h-9 min-w-0 flex-1 text-[13px]" aria-label="Lý do đổi ngày hẹn giao" />
+          <button disabled={!hen.ngay || hen.ly.trim().length < 3 || dang} onClick={async () => { if (await lam(() => api.put(`/thu-mua/don/${id}/ngay-hen`, { ngay_hen_giao: hen.ngay, ly_do: hen.ly.trim() }), false)) {
+            setD({ ...d, ngay_hen_giao: hen.ngay }); setHen(null); } }} className="nut nut-chinh !h-9 text-[13px]">Lưu ngày hẹn</button>
+          <button onClick={() => setHen(null)} className="rounded p-2 text-slate-500 hover:bg-white" aria-label="Thôi"><X className="size-4" /></button>
+          <span className="w-full text-[11.5px] text-slate-500">Xưởng (phụ trách thẻ) và người yêu cầu vật tư được báo.</span></div>}
         {nhan && (
           <label className="block max-w-xs"><span className="nhan-truong">Nhận vào kho</span>
             <select value={nhan.kho_id} onChange={(e) => setNhan({ ...nhan, kho_id: e.target.value })} className="o-nhap">

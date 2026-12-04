@@ -136,7 +136,7 @@ select pg_temp.la('00000000-0000-0000-0000-000000415002');
 do $$ declare x jsonb := public.xem_truoc_ngay_lap(pg_temp.v('deal'), pg_temp.ngay(25)); begin
   assert (select count(*) from public.ds_de_nghi_doi_han() where id = pg_temp.v('dn2') and loai = 'ngay_lap' and han_cu = pg_temp.ngay(20)) = 1, 'Sale thấy đề nghị dời ngày lắp';
   assert jsonb_array_length(x -> 'the') = 2 and (x ->> 'can_ly_do')::boolean and (x ->> 'can_ben')::boolean and x ->> 'loi' is null, 'xem trước: 2 thẻ, cần lý do + bên';
-  assert (select count(*) from jsonb_array_elements(x -> 'the') e where e ->> 'module_ma' = 'san_xuat' and (e ->> 'ngay_xong_moi')::date = pg_temp.ngay(23)) = 1, 'ngày hoàn thành SX dời theo';
+  assert (select count(*) from jsonb_array_elements(x -> 'the') e where e ->> 'module_ma' = 'san_xuat' and (e ->> 'ngay_xong_moi')::date between pg_temp.ngay(20) and pg_temp.ngay(23)) = 1, 'ngày hoàn thành SX dời theo';   -- 466: lắp − 2 lùi ngày nghỉ
   assert (public.xem_truoc_ngay_lap(pg_temp.v('deal'), pg_temp.ngay(14)) ->> 'loi') like 'Ngày lắp trước ngày lấy hàng%', 'xem trước báo lỗi trước ngày lấy hàng';
   perform public.duyet_de_nghi_doi_han(pg_temp.v('dn2'), true, null);
 end $$;
