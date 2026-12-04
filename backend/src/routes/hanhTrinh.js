@@ -217,5 +217,14 @@ router.post('/phat-sinh/:id/dong', (req, res) => {
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   return goi(res, 'dong_su_co', { p_id: req.params.id, p_cach: p.data.cach_xu_ly });
 });
+// 495: xưởng xác nhận tạo đơn làm lại từ sự cố (tên điền sẵn, sửa được) — quyền "Đơn phát sinh / Đặt xưởng khác" do hàm SQL kiểm
+router.post('/phat-sinh/:id/don-lam-lai', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = z.object({ tieu_de: z.string().trim().max(300, 'Tên tối đa 300 ký tự').optional() }).strict().safeParse(req.body || {});
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('tao_don_lam_lai', { p_su_co: req.params.id, p_tieu_de: p.data.tieu_de || null });
+  if (error) return traLoi(res, error);
+  res.status(201).json({ id: data });
+});
 
 module.exports = router;

@@ -15,26 +15,32 @@ import { useHoiLyDo } from './HopLyDo';
 
 const BEN = { khach: 'khách', noi_bo: 'nội bộ', ben_thu_ba: 'bên thứ ba' };
 
+/** Hộp gửi đề nghị (dùng ở NutDeNghiHan và bảng điều phối khi kéo thẻ "Lắp" sang ngày khác — moiDau = ngày đã kéo tới). */
+export function HopDeNghiHan({ id, ten, cu, ngayLap, moiDau = '', dong, xong }) {
+  const [moi, setMoi] = useState(moiDau);
+  const chu = ngayLap ? 'Xin dời ngày lắp' : 'Đề nghị đổi hạn';
+  return (
+    <HopGiaHan cu={cu} moi={moi || cu} tieuDe={chu} nut="Gửi đề nghị" chan={!moi || moi === cu} dong={dong}
+      luu={async (x) => {
+        try { await api.post('/han/de-nghi', { ban_ghi_id: id, han_moi: moi, ...x }); } catch (e) { return loiCua(e); }
+        xong(); return '';
+      }}>
+      <p className="text-[13px] text-slate-600">{ngayLap ? `Gửi Sale phụ trách deal của ${ten}. Sale duyệt thì ngày lắp đổi cả chuỗi, xưởng và đội lắp được báo.`
+        : `Gửi phụ trách ${ten}. Họ duyệt thì hạn đổi, có lý do trong nhật ký thẻ; bạn được báo kết quả.`}</p>
+      <label className="block"><span className="nhan-truong">{ngayLap ? 'Ngày lắp mới *' : 'Hạn mới *'}</span>
+        <ONgay value={moi} min={homNay()} onChange={(e) => setMoi(e.target.value)} className="o-nhap" aria-label={ngayLap ? 'Ngày lắp mới' : 'Hạn mới'} /></label>
+    </HopGiaHan>
+  );
+}
+
 export function NutDeNghiHan({ id, ten, cu, ngayLap, nho }) {
   const [mo, setMo] = useState(false);
-  const [moi, setMoi] = useState('');
   const [xong, setXong] = useState(false);
-  const chu = ngayLap ? 'Xin dời ngày lắp' : 'Đề nghị đổi hạn';
   return <>
-    <button type="button" onClick={() => { setMoi(''); setMo(true); }} title={ngayLap ? `Xin Sale dời ngày lắp của deal (${ten})` : `Đề nghị phụ trách ${ten} đổi hạn — họ duyệt thì hạn đổi`}
+    <button type="button" onClick={() => setMo(true)} title={ngayLap ? `Xin Sale dời ngày lắp của deal (${ten})` : `Đề nghị phụ trách ${ten} đổi hạn — họ duyệt thì hạn đổi`}
       className={nho ? 'flex items-center gap-1 text-xs font-semibold text-accent-700 hover:underline' : 'nut nut-phu !h-9 shrink-0 text-[13px]'}>
-      <CalendarClock className="size-3.5" aria-hidden />{xong ? 'Đã gửi đề nghị' : chu}</button>
-    {mo && (
-      <HopGiaHan cu={cu} moi={moi || cu} tieuDe={chu} nut="Gửi đề nghị" chan={!moi || moi === cu} dong={() => setMo(false)}
-        luu={async (x) => {
-          try { await api.post('/han/de-nghi', { ban_ghi_id: id, han_moi: moi, ...x }); } catch (e) { return loiCua(e); }
-          setXong(true); setMo(false); return '';
-        }}>
-        <p className="text-[13px] text-slate-600">{ngayLap ? `Gửi Sale phụ trách deal của ${ten}. Sale duyệt thì ngày lắp đổi cả chuỗi, xưởng và đội lắp được báo.`
-          : `Gửi phụ trách ${ten}. Họ duyệt thì hạn đổi, có lý do trong nhật ký thẻ; bạn được báo kết quả.`}</p>
-        <label className="block"><span className="nhan-truong">{ngayLap ? 'Ngày lắp mới *' : 'Hạn mới *'}</span>
-          <ONgay value={moi} min={homNay()} onChange={(e) => setMoi(e.target.value)} className="o-nhap" aria-label={ngayLap ? 'Ngày lắp mới' : 'Hạn mới'} /></label>
-      </HopGiaHan>)}
+      <CalendarClock className="size-3.5" aria-hidden />{xong ? 'Đã gửi đề nghị' : ngayLap ? 'Xin dời ngày lắp' : 'Đề nghị đổi hạn'}</button>
+    {mo && <HopDeNghiHan id={id} ten={ten} cu={cu} ngayLap={ngayLap} dong={() => setMo(false)} xong={() => { setXong(true); setMo(false); }} />}
   </>;
 }
 

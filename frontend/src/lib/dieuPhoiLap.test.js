@@ -33,9 +33,21 @@ test('5.9 kéo thả: chỉ đổi ngày lấy hàng và đội; ngày lắp kh�
   assert.deepEqual(keoTha(giao, '2027-03-15', 'Đội Bình', '2027-03-14'), { ngay_giao: '2027-03-14' });
   assert.deepEqual(keoTha(giao, '2027-03-15', 'Đội An', '2027-03-17'), { ngay_giao: '2027-03-17', doi: 'Đội An', canh_bao: 'Ngày lấy hàng sau ngày lắp' });
   assert.deepEqual(keoTha(lap, '2027-03-16', 'Đội An', '2027-03-16'), { doi: 'Đội An' }, 'lượt lắp kéo dọc = đổi đội');
-  assert.ok(keoTha(lap, '2027-03-16', 'Đội Bình', '2027-03-17').loi, 'lượt lắp kéo ngang = lỗi');
+  assert.deepEqual(keoTha(lap, '2027-03-16', 'Đội Bình', '2027-03-18'), { de_nghi_lap: '2027-03-18' }, '496: lượt lắp kéo ngang = xin dời ngày lắp');
+  assert.deepEqual(keoTha({ loai: 'lap', b: ds[1], thu: 2, tong: 2 }, '2027-03-17', 'Đội Bình', '2027-03-19'), { de_nghi_lap: '2027-03-18' },
+    'lắp 2 ngày: kéo ngày thứ 2 thì ngày bắt đầu dời cùng số ngày');
+  assert.ok(keoTha(lap, '2027-03-16', 'Đội An', '2027-03-17').loi, 'kéo chéo (đổi cả ngày lẫn đội) = lỗi');
   assert.ok(keoTha({ loai: 'giao', b: ds[4] }, '2027-03-16', 'Đội An', '2027-03-17').loi, 'thẻ đã kết thúc');
   assert.deepEqual(keoTha({ loai: 'giao', b: ds[3] }, '2027-03-17', '', '2027-03-17'), null, 'chưa giao → chưa giao');
+});
+
+test('496 trùng lịch lắp xét buổi: sáng + chiều không trùng; hai sáng, hoặc có lượt cả ngày thì trùng', () => {
+  const l = (gio, x = {}) => ({ loai: 'lap', b: { gio_lap: gio }, ...x });
+  assert.equal(trungLich([l('08:00'), l('14:00')]), null);
+  assert.equal(trungLich([l('08:00'), l('10:30:00')]), '2 thẻ lắp cùng buổi sáng');
+  assert.equal(trungLich([l('13:00'), l('15:00')]), '2 thẻ lắp cùng buổi chiều');
+  assert.equal(trungLich([l('08:00'), l(null)]), '2 thẻ lắp cùng ngày', 'chưa giờ = cả ngày');
+  assert.equal(trungLich([l('14:00'), l('08:00', { thu: 2, tong: 3 })]), '2 thẻ lắp cùng ngày', 'ngày thứ 2 của lắp nhiều ngày = cả ngày');
 });
 
 test('5.9 tên đội → id: một người thì được, trùng tên hoặc đã rời thì báo', () => {

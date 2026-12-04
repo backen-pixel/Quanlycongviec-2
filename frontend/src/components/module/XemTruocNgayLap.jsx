@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import api, { loiCua } from '../../lib/api';
 import { ngayVN } from '../../lib/dinhDang';
+import { canhBaoDoi } from '../../lib/lapDat';
 import { BaoLoi } from '../HuyHieu';
 import HopGiaHan from './HopGiaHan';
 import { useGoiYKhach } from './khoi/HanChotKhach';
@@ -14,7 +15,7 @@ function Doi({ nhan, cu, moi }) {
   return <span>{nhan}: <span className="so">{ngayVN(cu) || '—'}</span>{cu !== moi && <><ArrowRight className="mx-0.5 inline size-3" aria-hidden /><b className="so">{ngayVN(moi) || '—'}</b></>}</span>;
 }
 
-export function XemTruocNgayLap({ deal, moi, coLoi }) {
+export function XemTruocNgayLap({ deal, moi, coLoi, gioLap }) {
   const [x, setX] = useState(null);
   const [loi, setLoi] = useState('');
   useEffect(() => {
@@ -46,18 +47,22 @@ export function XemTruocNgayLap({ deal, moi, coLoi }) {
               </span>
             </li>))}
         </ul>)}
+      {/* 496: lịch đội lắp ngày mới — chỉ số đơn, không tên khách; điều phối vẫn quyết đội */}
+      {(x.doi_lap || []).map((d) => { const c = canhBaoDoi(d, gioLap); return c && (
+        <p key={d.so} className={c.vang ? 'rounded bg-amber-50 px-2.5 py-1.5 font-medium text-amber-800 ring-1 ring-amber-200' : 'text-slate-700'}>
+          Lắp đặt #{d.so}: {c.chu}{c.vang && ' — nên hỏi điều phối trước'}</p>); })}
       <p className="text-xs text-slate-500">Phụ trách và người tham gia các thẻ trên được báo kèm lý do.</p>
     </div>
   );
 }
 
-export default function HopDoiNgayLap({ deal, cu, moi, dong, luu }) {
+export default function HopDoiNgayLap({ deal, cu, moi, dong, luu, gioLap }) {
   const [khoa, setKhoa] = useState(false);
   const goiY = useGoiYKhach(deal);
   return (
     <HopGiaHan cu={cu} moi={moi} dong={dong} luu={luu} goiY={goiY} chan={khoa}
       tieuDe={!moi ? 'Bỏ ngày lắp' : moi < cu ? 'Lắp sớm hơn' : 'Dời ngày lắp'} nut="Đổi ngày lắp">
-      <XemTruocNgayLap deal={deal} moi={moi} coLoi={setKhoa} />
+      <XemTruocNgayLap deal={deal} moi={moi} coLoi={setKhoa} gioLap={gioLap} />
     </HopGiaHan>
   );
 }

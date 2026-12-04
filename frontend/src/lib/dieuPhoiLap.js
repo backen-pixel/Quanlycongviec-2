@@ -1,14 +1,21 @@
 // 5.9 Bảng điều phối đội lắp: mỗi đội (người phụ trách thẻ Lắp đặt) một hàng × 7 ngày, thẻ nằm theo ngày lấy hàng / ngày lắp (lichTuan).
-//   Kéo thả chỉ dùng đường ghi sẵn có: ngày lấy hàng = dat_ngay_giao, đội = sửa phụ trách (sua_ban_ghi). Ngày lắp đặt ở deal — không đổi ở đây.
-import { lichTuan } from './lichLap.js';
+//   Kéo thả chỉ dùng đường ghi sẵn có: ngày lấy hàng = dat_ngay_giao, đội = sửa phụ trách (sua_ban_ghi). Ngày lắp đặt ở deal — kéo thẻ
+//   "Lắp" sang ngày khác chỉ mở đề nghị dời ngày lắp (415, Sale duyệt). 496: trùng lịch lắp xét buổi sáng / chiều.
+import { congNgay, lichTuan } from './lichLap.js';
 
 export const CHUA_GIAO = '';   // hàng "Chưa giao đội"
 
-/** Cảnh báo trùng lịch của một ô (một đội, một ngày): ≥ 2 thẻ lắp, hoặc ≥ 2 thẻ lấy hàng cùng giờ. Thẻ đã kết thúc không tính. → chuỗi | null */
+/** Buổi của một lượt lắp: ngày thứ 2 trở đi của lắp nhiều ngày, hoặc chưa có giờ = cả ngày; giờ < 12:00 = sáng, còn lại chiều. */
+export const buoiLap = (v) => (v.thu > 1 || !v.b.gio_lap ? 'ca_ngay' : v.b.gio_lap.slice(0, 5) < '12:00' ? 'sang' : 'chieu');
+
+/** Cảnh báo trùng lịch của một ô (một đội, một ngày): ≥ 2 thẻ lắp đụng buổi (sáng một nhà, chiều một nhà thì không; cả ngày / chưa giờ
+ *  đụng mọi lượt khác), hoặc ≥ 2 thẻ lấy hàng cùng giờ. Thẻ đã kết thúc không tính. → chuỗi | null */
 export function trungLich(viec) {
   const mo = viec.filter((v) => !v.b.ket_thuc);
-  const lap = mo.filter((v) => v.loai === 'lap').length;
-  if (lap >= 2) return `${lap} thẻ lắp cùng ngày`;
+  const buoi = mo.filter((v) => v.loai === 'lap').map(buoiLap);
+  const dem = (x) => buoi.filter((y) => y === x).length;
+  if (buoi.length >= 2 && dem('ca_ngay')) return `${buoi.length} thẻ lắp cùng ngày`;
+  for (const [b, chu] of [['sang', 'sáng'], ['chieu', 'chiều']]) if (dem(b) >= 2) return `${dem(b)} thẻ lắp cùng buổi ${chu}`;
   const gio = {};
   for (const v of mo) if (v.loai === 'giao' && v.b.gio_giao) gio[v.b.gio_giao] = (gio[v.b.gio_giao] || 0) + 1;
   const g = Object.entries(gio).find(([, n]) => n >= 2);
@@ -29,14 +36,18 @@ export function bangDieuPhoi(ds, dau) {
 
 /**
  * Thả thẻ v (một lượt giao / lắp của lichTuan) từ ngày tuNgay sang ô (denDoi, denNgay).
- * → null (không đổi gì) | { loi } | { ngay_giao?, doi?, canh_bao? } — doi là tên đội mới ('' = bỏ giao).
+ * → null (không đổi gì) | { loi } | { de_nghi_lap } (ngày lắp mới để xin Sale dời) | { ngay_giao?, doi?, canh_bao? } — doi là tên đội mới ('' = bỏ giao).
  */
 export function keoTha(v, tuNgay, denDoi, denNgay) {
   const doiNgay = denNgay !== tuNgay;
   const doiDoi = denDoi !== (v.b.phu_trach || CHUA_GIAO);
   if (!doiNgay && !doiDoi) return null;
-  if (doiNgay && v.loai === 'lap') return { loi: 'Ngày lắp đặt ở deal (Kế hoạch SX & VC/LĐ). Ở bảng này chỉ đổi ngày lấy hàng và đội.' };
-  if (doiNgay && v.b.ket_thuc) return { loi: 'Thẻ đã kết thúc — không đổi ngày lấy hàng.' };
+  if (doiNgay && v.b.ket_thuc) return { loi: 'Thẻ đã kết thúc — không đổi ngày.' };
+  if (doiNgay && v.loai === 'lap') {
+    if (doiDoi) return { loi: 'Kéo thẻ Lắp sang ngày khác là xin Sale dời ngày lắp — đổi đội thì kéo dọc trong cùng ngày.' };
+    // lắp nhiều ngày: kéo ngày thứ i thì cả khoảng dời theo cùng số ngày
+    return { de_nghi_lap: congNgay(v.b.ngay_lap, Math.round((Date.parse(denNgay) - Date.parse(tuNgay)) / 864e5)) };
+  }
   return {
     ...(doiNgay && { ngay_giao: denNgay }),
     ...(doiDoi && { doi: denDoi }),
