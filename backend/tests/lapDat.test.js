@@ -38,9 +38,12 @@ test('lịch lấy hàng: ngày + giờ + lý do một lần; rác → 400', asy
 test('sự cố: báo theo mức, xem trạng thái, đóng kèm cách xử lý; thiếu mức / cách xử lý → 400', async (t) => {
   const { goi, gui } = chay(t);
   assert.strictEqual((await gui('POST', `/h/${ID}/su-co`, { loai_id: LOAI, co_phi: false, ghi_chu: ' Thiếu cánh ', muc: 'thieu_hang' })).status, 201);
-  assert.deepStrictEqual(goi.at(-1), ['bao_su_co', { p_ban_ghi: ID, p_du_lieu: { loai_id: LOAI, co_phi: false, ghi_chu: 'Thiếu cánh', muc: 'thieu_hang' } }]);
+  assert.deepStrictEqual(goi.at(-1), ['bao_su_co', { p_ban_ghi: ID, p_du_lieu: { loai_id: LOAI, co_phi: false, ghi_chu: 'Thiếu cánh', muc: 'thieu_hang', can_xuong: false } }]);
+  // 507: ô "Cần xưởng xử lý"
+  assert.strictEqual((await gui('POST', `/h/${ID}/su-co`, { loai_id: LOAI, co_phi: false, ghi_chu: 'Trầy cánh', muc: 'tai_cho', can_xuong: true })).status, 201);
+  assert.strictEqual(goi.at(-1)[1].p_du_lieu.can_xuong, true);
   for (const sai of [{ loai_id: LOAI, co_phi: false, ghi_chu: 'Vỡ' }, { loai_id: LOAI, co_phi: false, muc: 'nang' }, { co_phi: false, muc: 'tai_cho' },
-    { loai_id: LOAI, co_phi: false, muc: 'tai_cho', la: 1 }]) {
+    { loai_id: LOAI, co_phi: false, muc: 'tai_cho', la: 1 }, { loai_id: LOAI, co_phi: false, ghi_chu: 'Vỡ kính', muc: 'tai_cho', can_xuong: 'co' }]) {
     assert.strictEqual((await gui('POST', `/h/${ID}/su-co`, sai)).status, 400, JSON.stringify(sai));
   }
   assert.strictEqual((await gui('GET', `/h/${ID}/su-co`)).status, 200);
@@ -81,4 +84,25 @@ test('lắp đặt 495–497: tham số xuống SQL; rác → 400; id sai → 40
   assert.strictEqual((await gui('POST', `/h/phat-sinh/${ID}/don-lam-lai`, {})).status, 201);
   assert.strictEqual(goi.at(-1)[1].p_tieu_de, null);
   assert.strictEqual((await gui('POST', '/h/phat-sinh/abc/don-lam-lai', {})).status, 404);
+});
+
+// 505–506: tạm dừng / mở lại lệnh ở deal, nhãn cảnh báo của thẻ
+test('tạm dừng lệnh 505–506: tham số xuống SQL; rác → 400; id sai → 404', async (t) => {
+  const { goi, gui } = chay(t);
+  assert.strictEqual((await gui('POST', `/b/${ID}/tam-dung`, { ly_do: 'cho_coc', ghi_chu: ' Hẹn thứ Hai ' })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['tam_dung_lenh', { p_deal: ID, p_ly_do: 'cho_coc', p_ghi_chu: 'Hẹn thứ Hai' }]);
+  assert.strictEqual((await gui('POST', `/b/${ID}/tam-dung`, { ly_do: 'bot', ghi_chu: '' })).status, 200);
+  assert.strictEqual(goi.at(-1)[1].p_ghi_chu, null);
+  for (const sai of [{}, { ly_do: 'khac' }, { ly_do: 'huy', ghi_chu: 'x'.repeat(501) }, { ly_do: 'huy', la: 1 }]) {
+    assert.strictEqual((await gui('POST', `/b/${ID}/tam-dung`, sai)).status, 400, JSON.stringify(sai));
+  }
+  assert.strictEqual((await gui('POST', '/b/abc/tam-dung', { ly_do: 'huy' })).status, 404);
+  assert.strictEqual((await gui('POST', `/b/${ID}/mo-lai`, { ly_do: ' Đã nhận cọc ' })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['mo_lai_lenh', { p_deal: ID, p_ly_do: 'Đã nhận cọc' }]);
+  assert.strictEqual((await gui('POST', `/b/${ID}/mo-lai`, { ly_do: 'ok' })).status, 400);
+  assert.strictEqual((await gui('POST', '/b/canh-bao', { ids: [ID, LOAI] })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['canh_bao_lenh', { p_ids: [ID, LOAI] }]);
+  for (const sai of [{}, { ids: ['abc'] }, { ids: Array(501).fill(ID) }]) {
+    assert.strictEqual((await gui('POST', '/b/canh-bao', sai)).status, 400, JSON.stringify(sai));
+  }
 });

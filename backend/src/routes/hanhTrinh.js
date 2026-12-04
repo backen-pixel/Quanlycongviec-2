@@ -203,12 +203,13 @@ router.post('/phat-sinh/:id/rut-han', (req, res) => {
 // 471: sự cố công trình trên thẻ Lắp đặt — báo theo mức (điều phối luôn; Sale khi ảnh hưởng / thiếu hàng; xưởng khi thiếu hàng); không xoá, chỉ đóng
 router.post('/:id/su-co', (req, res) => {
   if (sai(req)) return khong(res);
-  const { muc, ...con } = req.body || {};
+  const { muc, can_xuong: canXuong = false, ...con } = req.body || {};   // 507: "cần xưởng xử lý" — báo quản đốc thẻ Sản xuất
   const m = z.enum(['tai_cho', 'anh_huong', 'thieu_hang'], { message: 'Chọn mức sự cố' }).safeParse(muc);
+  const x = z.boolean({ message: 'Ô "Cần xưởng xử lý" không hợp lệ' }).safeParse(canXuong);
   const p = PhatSinh.safeParse(con);
-  if (!m.success || !p.success) return res.status(400).json({ loi: loiDau(m.success ? p : m) });
+  if (!m.success || !x.success || !p.success) return res.status(400).json({ loi: loiDau(!m.success ? m : !x.success ? x : p) });
   const { so_tien, ...d } = p.data;
-  return goi(res, 'bao_su_co', { p_ban_ghi: req.params.id, p_du_lieu: { ...d, ...((d.co_phi || d.giam) && { so_tien }), muc: m.data } }, 201);
+  return goi(res, 'bao_su_co', { p_ban_ghi: req.params.id, p_du_lieu: { ...d, ...((d.co_phi || d.giam) && { so_tien }), muc: m.data, can_xuong: x.data } }, 201);
 });
 router.get('/:id/su-co', (req, res) => (sai(req) ? khong(res) : goi(res, 'trang_thai_su_co', { p_ban_ghi: req.params.id })));
 router.post('/phat-sinh/:id/dong', (req, res) => {

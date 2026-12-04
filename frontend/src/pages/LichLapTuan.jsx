@@ -14,6 +14,7 @@ import { useModules } from '../lib/module';
 import { congNgay, dauTuan, lichTuan } from '../lib/lichLap';
 import { taiCsv } from '../lib/csv';
 import { BaoLoi, DauTrang, Nhan } from '../components/HuyHieu';
+import { NhanCanhBao } from '../components/module/NhanCanhBao';
 
 const THU = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
 
@@ -79,6 +80,7 @@ export default function LichLapTuan() {
                       <span className="flex items-center gap-1.5"><Nhan mau={loai === 'giao' ? 'lam' : 'xanh'}>{loai === 'giao' ? 'Giao' : 'Lắp'}</Nhan>
                         <span className="so text-[11px] text-slate-400">#{b.so}</span>{gioCua(loai, b) && <span className="so text-[11px] text-slate-600">{gioCua(loai, b)}</span>}
                         {n && <span className="so text-[11px] text-slate-500">ngày {thu}/{n}</span>}{b.ket_thuc && <span className="text-[11px] text-emerald-700">xong</span>}</span>
+                      {b.canh_bao && <span className="mt-1 flex flex-wrap gap-1"><NhanCanhBao x={b.canh_bao} /></span>}
                       <span className="mt-1 block truncate font-medium">{b.tieu_de}</span>
                       <span className="block truncate text-[12px] text-slate-500">{[tenGd[b.buoc_id] || b.giai_doan, b.phu_trach || 'Chưa giao', ...(b.nguoi_tham_gia || []).filter((x) => x !== b.phu_trach)].filter(Boolean).join(' · ')}</span>
                     </Link>
