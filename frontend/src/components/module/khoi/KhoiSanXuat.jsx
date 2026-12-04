@@ -281,10 +281,11 @@ export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach,
         {doiLap !== undefined && <HopDoiNgayLap deal={d.id} cu={d.ngay_lap} moi={doiLap} gioLap={d.gio_lap} dong={() => setDoiLap(undefined)} luu={async (x) => {
           try { await api.put(`/ban-ghi/${d.id}/ngay-lap`, { ngay_lap: doiLap, ...x }); } catch (e) { return loiCua(e); }
           setBaoKhach({ cu: d.ngay_lap, moi: doiLap }); setDoiLap(undefined); xong(); return ''; }} />}
-        {baoKhach ? <BaoKhachDoiLich the={d.id} khach={tenKhach} {...baoKhach} dong={() => setBaoKhach(null)} xong={xong} />
-          : duocSua && <button type="button" onClick={() => setBaoKhach({})} data-huong-dan="ghi-da-bao-khach" className="nut nut-phu mt-3 !h-9 text-[13px]">
-            <MessageSquareShare className="size-4" aria-hidden />Ghi đã báo khách</button>}
-        <TamDungLenh deal={d.id} duocSua={duocSua} />
+        {/* Stitch 197de1b9 (docs/31): dải tạm dừng rồi MỘT hàng hai nút "Ghi đã báo khách" + "Tạm dừng / Mở lại lệnh" */}
+        <TamDungLenh deal={d.id} duocSua={duocSua} nutKhac={!baoKhach && duocSua &&
+          <button type="button" onClick={() => setBaoKhach({})} data-huong-dan="ghi-da-bao-khach" className="nut nut-phu !h-9 text-[13px]">
+            <MessageSquareShare className="size-4" aria-hidden />Ghi đã báo khách</button>} />
+        {baoKhach && <BaoKhachDoiLich the={d.id} khach={tenKhach} {...baoKhach} dong={() => setBaoKhach(null)} xong={xong} />}
       </div>
     );
   }

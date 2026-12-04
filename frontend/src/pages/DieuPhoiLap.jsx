@@ -188,9 +188,10 @@ function DanhSachNgay({ ds, dau, hom, sua, mo }) {
                   <div className="min-w-0 flex-1">
                     <span className="flex items-center gap-1"><Nhan mau={v.loai === 'giao' ? 'lam' : 'xanh'}>{v.loai === 'giao' ? 'Lấy' : 'Lắp'}</Nhan>
                       <span className="so text-[12px] text-slate-500">{(v.loai === 'giao' ? v.b.gio_giao : v.b.gio_lap)?.slice(0, 5) || ''}{v.tong ? ` ${v.thu}/${v.tong}` : ''}</span>
-                      <span className="truncate text-[12px] text-slate-500">· {v.b.phu_trach || 'Chưa giao đội'}</span><NhanCanhBao x={v.b.canh_bao} /></span>
+                      <span className="truncate text-[12px] text-slate-500">· {v.b.phu_trach || 'Chưa giao đội'}</span></span>
                     <Link to={`/modules/ldvc?record=${v.b.id}`} className="mt-0.5 block truncate text-[14px] font-medium hover:text-accent-700 hover:underline">
                       <span className="so text-slate-400">#{v.b.so}</span> {v.b.tieu_de}</Link>
+                    {v.b.canh_bao && <span className="mt-1 flex flex-wrap gap-1"><NhanCanhBao x={v.b.canh_bao} /></span>}
                   </div>
                   {sua && !v.b.ket_thuc && <button type="button" onClick={() => mo(v.b)} data-huong-dan="chuyen-sang-dieu-phoi"
                     className="nut nut-phu !h-11 shrink-0 text-[13px]" aria-label={`Chuyển #${v.b.so} sang ngày hoặc đội khác`}>Chuyển sang…</button>}

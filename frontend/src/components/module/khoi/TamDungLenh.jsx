@@ -10,7 +10,8 @@ import { lyDoDung, useCanhBao } from '../NhanCanhBao';
 
 const LY_DO = [['cho_coc', 'Chờ cọc'], ['khach_hoan', 'Khách hoãn'], ['bot', 'Khách bớt hạng mục'], ['huy', 'Khách báo huỷ']];
 
-export default function TamDungLenh({ deal, duocSua }) {
+/** nutKhac: nút đứng cùng hàng (khối deal đặt "Ghi đã báo khách"). */
+export default function TamDungLenh({ deal, duocSua, nutKhac }) {
   const [lan, setLan] = useState(0);
   const dung = useCanhBao([deal], true, lan)[deal]?.tam_dung;
   const [mo, setMo] = useState(false);
@@ -33,8 +34,9 @@ export default function TamDungLenh({ deal, duocSua }) {
       {dung && <p role="status" className="rounded-lg bg-rose-50 px-2.5 py-2 text-xs text-rose-800">
         <b>Lệnh đang tạm dừng · {lyDoDung(dung)}</b> · {dung.nguoi || '—'} dừng lúc <span className="so">{gioNgayVN(dung.luc)}</span>.
         Thẻ Sản xuất / Lắp đặt cùng công ty không chuyển cột, không thêm vật tư.</p>}
-      {duocSua && <button type="button" onClick={() => setMo(true)} className="nut nut-phu !h-9 text-[13px]">
-        {dung ? <><PlayCircle className="size-4" aria-hidden />Mở lại lệnh</> : <><PauseCircle className="size-4" aria-hidden />Tạm dừng lệnh</>}</button>}
+      {duocSua && <div className="flex flex-wrap gap-2">{nutKhac}
+        <button type="button" onClick={() => setMo(true)} className="nut nut-phu !h-9 text-[13px]">
+          {dung ? <><PlayCircle className="size-4" aria-hidden />Mở lại lệnh</> : <><PauseCircle className="size-4" aria-hidden />Tạm dừng lệnh</>}</button></div>}
       {mo && (
         <HopThoai tieuDe={dung ? 'Mở lại lệnh' : 'Tạm dừng lệnh'} dong={dong}
           moTa={dung ? `Đang dừng: ${lyDoDung(dung)}` : 'Thẻ Sản xuất / Lắp đặt cùng công ty dừng theo; xưởng, điều phối, người mua được báo.'}
@@ -44,9 +46,10 @@ export default function TamDungLenh({ deal, duocSua }) {
           {!dung && (
             <fieldset className="mb-3">
               <legend className="nhan-truong">Lý do *</legend>
-              <div className="grid gap-1 text-[13px] sm:grid-cols-2">
-                {LY_DO.map(([ma, ten]) => (
-                  <label key={ma} className="flex min-h-11 items-center gap-2"><input type="radio" name="ly-do-dung" checked={lyDo === ma} onChange={() => setLyDo(ma)} className="size-4" />{ten}</label>))}
+              <div className="grid grid-cols-2 gap-2 text-[13px]">
+                {LY_DO.map(([ma, ten]) => (   // Stitch 197de1b9: chip 44 px, ô đang chọn viền xanh
+                  <label key={ma} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 has-[:checked]:border-accent-600 has-[:checked]:bg-accent-50 has-[:checked]:font-semibold">
+                    <input type="radio" name="ly-do-dung" checked={lyDo === ma} onChange={() => setLyDo(ma)} className="size-4" />{ten}</label>))}
               </div>
             </fieldset>)}
           <label className="block text-[13px] font-medium">{dung ? 'Lý do mở lại *' : 'Ghi chú'}

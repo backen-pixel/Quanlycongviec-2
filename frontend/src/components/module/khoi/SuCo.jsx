@@ -2,8 +2,8 @@
  * Sự cố công trình trên thẻ Lắp đặt (471) — dùng trong khối Phát sinh (KhoiHanhTrinh).
  * Chọn mức khi ghi (quyết định ai được báo); sự cố không xoá, chỉ "Đóng sự cố" kèm cách xử lý (giữ nội dung). Logic: lib/lapDat.js.
  */
-import { useCallback, useEffect, useState } from 'react';
-import { Camera, CheckCircle2, Loader2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Camera, CheckCircle2, Loader2, X } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { gioNgayVN } from '../../../lib/dinhDang';
 import { MUC_SU_CO, tenMucSuCo } from '../../../lib/lapDat';
@@ -28,17 +28,36 @@ export function ChonMucSuCo({ f, setF }) {
   return (<>
     <fieldset className="sm:col-span-2" data-huong-dan="bao-su-co">
       <legend className="nhan-truong">Mức sự cố *</legend>
-      <div className="flex flex-col gap-1 text-[13px]">
-        {MUC_SU_CO.map(([ma, ten, bao]) => (
-          <label key={ma} className="flex min-h-11 items-center gap-2"><input type="radio" name="muc-su-co" required checked={muc === ma} onChange={() => doi(ma)} className="size-4" />
-            <span><b className="font-semibold">{ten}</b> <span className="text-slate-500">— {bao}</span></span></label>))}
+      <div className="flex flex-col gap-2 text-[13px]">
+        {MUC_SU_CO.map(([ma, ten, bao]) => (   // Stitch ef47cac1 (docs/31): thẻ chọn ≥ 56 px, ô đang chọn viền xanh
+          <label key={ma} className="flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border border-slate-200 px-3 py-2 has-[:checked]:border-accent-600 has-[:checked]:bg-accent-50">
+            <input type="radio" name="muc-su-co" required checked={muc === ma} onChange={() => doi(ma)} className="size-4" />
+            <span><b className="block font-semibold">{ten}</b><span className="text-slate-500">{bao}</span></span></label>))}
       </div>
     </fieldset>
-    <label className="flex min-h-11 items-center gap-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={!!f.can_xuong} onChange={(e) => setF({ ...f, can_xuong: e.target.checked })} className="size-4" />
-      <span><b className="font-semibold">Cần xưởng xử lý</b> <span className="text-slate-500">— báo quản đốc thẻ Sản xuất (trầy, lỗi gia công, cần làm lại…)</span></span></label>
-    <label className="block sm:col-span-2"><span className="nhan-truong flex items-center gap-1"><Camera className="size-3.5" aria-hidden />Ảnh sự cố</span>
-      <input type="file" accept="image/*" multiple onChange={(e) => setF({ ...f, anh: [...e.target.files].slice(0, 10) })} className="o-nhap py-1.5 text-[13px]" />
-      {f.anh?.length > 0 && <span className="mt-1 block text-xs text-slate-500">{f.anh.length} ảnh — lưu vào Tệp của thẻ (nhóm Hình ảnh) sau khi ghi sự cố</span>}</label>
+    <label className="flex min-h-14 items-center gap-3 rounded-lg border border-slate-200 px-3 py-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={!!f.can_xuong} onChange={(e) => setF({ ...f, can_xuong: e.target.checked })} className="size-4" />
+      <span><b className="block font-semibold">Cần xưởng xử lý</b> <span className="text-slate-500">Báo quản đốc thẻ Sản xuất (trầy, lỗi gia công, cần làm lại…)</span></span></label>
+    <div className="sm:col-span-2"><span className="nhan-truong">Ảnh sự cố</span>
+      {/* ô chọn tệp ẩn sau nút lớn viền đứt; điện thoại tự hỏi chụp hay chọn ảnh có sẵn */}
+      <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 text-[13px] font-semibold text-slate-700 hover:border-accent-600 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent-600">
+        <Camera className="size-4" aria-hidden />Chụp / chọn ảnh
+        <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { setF({ ...f, anh: [...(f.anh || []), ...e.target.files].slice(0, 10) }); e.target.value = ''; }} /></label>
+      {f.anh?.length > 0 && <AnhNho anh={f.anh} bo={(i) => setF({ ...f, anh: f.anh.filter((_, j) => j !== i) })} />}
+    </div>
+  </>);
+}
+
+/** Ảnh đã chọn: hình nhỏ + nút bỏ từng ảnh (tối đa 10). */
+function AnhNho({ anh, bo }) {
+  const url = useMemo(() => anh.map((a) => URL.createObjectURL(a)), [anh]);
+  useEffect(() => () => url.forEach((u) => URL.revokeObjectURL(u)), [url]);
+  return (<>
+    <ul className="mt-2 flex flex-wrap gap-2">
+      {url.map((u, i) => <li key={u} className="relative"><img src={u} alt={`Ảnh sự cố ${i + 1}`} className="size-16 rounded-lg object-cover" />
+        <button type="button" onClick={() => bo(i)} className="absolute -right-2 -top-2 grid size-7 place-items-center rounded-full bg-slate-900/80 text-white"
+          aria-label={`Bỏ ảnh ${i + 1}`} title="Bỏ ảnh"><X className="size-3.5" aria-hidden /></button></li>)}
+    </ul>
+    <span className="mt-1 block text-xs text-slate-500">{anh.length} ảnh — lưu vào Tệp của thẻ (nhóm Hình ảnh) sau khi ghi sự cố</span>
   </>);
 }
 
