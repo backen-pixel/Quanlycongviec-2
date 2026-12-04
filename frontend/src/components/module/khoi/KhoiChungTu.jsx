@@ -154,15 +154,16 @@ export function tinhVon(ds) {
 /** Khối tóm tắt giá vốn / lãi gộp (không in). */
 export function LaiGop({ v, ckTong = 0 }) {
   if (!v.coVon) return <p className="rounded-lg bg-amber-50 px-3 py-2 text-[12.5px] text-amber-800">Chưa có dòng nào nhập giá vốn — nhập ở cột Giá vốn (hoặc giá vốn trong danh mục Hàng hoá) để thấy lãi gộp.</p>;
+  // C-16: còn dòng thiếu giá vốn thì không hiện số tạm tính (lãi trên một phần dòng dễ đọc nhầm là lãi thật)
+  if (v.soDong < v.tongDong) return <p className="rounded-lg bg-amber-50 px-3 py-2 text-[12.5px] text-amber-800">Lãi gộp: Chưa có giá vốn / giá đặt xưởng — còn {v.tongDong - v.soDong} dòng chưa nhập giá vốn.</p>;
   const lai = v.lai - ckTong; const tyLe = v.doanhThu - ckTong > 0 ? Math.round((lai / (v.doanhThu - ckTong)) * 1000) / 10 : null;
   return (
     <dl className="ml-auto grid w-full max-w-sm grid-cols-2 gap-x-4 gap-y-1 rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3 text-[13px]">
-      <dt className="text-amber-900/80">Doanh thu (dòng có vốn)</dt><dd className="so text-right">{tienVN(v.doanhThu)}</dd>
+      <dt className="text-amber-900/80">Doanh thu</dt><dd className="so text-right">{tienVN(v.doanhThu)}</dd>
       {ckTong > 0 && <><dt className="text-amber-900/80">Chiết khấu tổng</dt><dd className="so text-right">−{tienVN(ckTong)}</dd></>}
       <dt className="text-amber-900/80">Giá vốn</dt><dd className="so text-right">−{tienVN(v.von)}</dd>
       <dt className="border-t border-amber-200 pt-1.5 font-bold text-amber-900">Lãi gộp</dt>
       <dd className={`so border-t border-amber-200 pt-1.5 text-right text-base font-bold ${lai < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{tienVN(lai)}{tyLe != null && <span className="ml-1 text-[12px] font-semibold">({tyLe}%)</span>}</dd>
-      {v.soDong < v.tongDong && <dd className="col-span-2 text-[11.5px] text-amber-800">{v.tongDong - v.soDong} dòng chưa có giá vốn — không tính vào lãi.</dd>}
     </dl>
   );
 }

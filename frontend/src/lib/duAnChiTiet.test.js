@@ -54,8 +54,8 @@ test('tiền: nguồn chưa có số / bị ẩn không hiện 0; lãi gộp t�
     { nhan: 'Lãi gộp tạm tính', so_tien: 1200000, ghi_chu: 'Chưa có: phí vận chuyển – lắp đặt, mua hàng' });
   // #29: thiếu giá đặt xưởng → không hiện số tạm tính
   assert.deepEqual(laiGop({ lai_gop: 105500000, thieu_nguon: ['dat_xuong', 'phi_vc_ld'] }),
-    { nhan: 'Lãi gộp', so_tien: null, ghi_chu: 'Chưa có giá đặt xưởng — còn thiếu: phí vận chuyển – lắp đặt' });
-  assert.deepEqual(laiGop({ lai_gop: 105500000, thieu_nguon: ['dat_xuong'] }), { nhan: 'Lãi gộp', so_tien: null, ghi_chu: 'Chưa có giá đặt xưởng' });
+    { nhan: 'Lãi gộp', so_tien: null, ghi_chu: 'Chưa có giá vốn / giá đặt xưởng — còn thiếu: phí vận chuyển – lắp đặt' });
+  assert.deepEqual(laiGop({ lai_gop: 105500000, thieu_nguon: ['dat_xuong'] }), { nhan: 'Lãi gộp', so_tien: null, ghi_chu: 'Chưa có giá vốn / giá đặt xưởng' });
   assert.equal(laiGop({ lai_gop: 900000, thieu_nguon: [] }).nhan, 'Lãi gộp');
 });
 

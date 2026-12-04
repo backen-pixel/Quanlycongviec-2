@@ -1,7 +1,16 @@
 // Chạy: node --test frontend/src/lib/tienDeal.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gopCongNo, soHoaDonChinh, trungPhatSinh } from './tienDeal.js';
+import { gopCongNo, soHoaDonChinh, trungKhoanThu, trungPhatSinh } from './tienDeal.js';
+
+test('trungKhoanThu: cùng số tiền + ngày + hình thức trên deal (mọi hoá đơn)', () => {
+  const thu = [{ id: 1, hoa_don: 'HĐ-1', so_tien: 5000000, ngay: '2026-12-04', hinh_thuc: 'chuyen_khoan' }];
+  assert.equal(trungKhoanThu(thu, { so_tien: '5000000', ngay: '2026-12-04', hinh_thuc: 'chuyen_khoan' })?.id, 1);
+  assert.equal(trungKhoanThu(thu, { so_tien: 5000000, ngay: '2026-12-04', hinh_thuc: 'tien_mat' }), undefined);
+  assert.equal(trungKhoanThu(thu, { so_tien: 5000000, ngay: '2026-12-05', hinh_thuc: 'chuyen_khoan' }), undefined);
+  assert.equal(trungKhoanThu(thu, { so_tien: 4000000, ngay: '2026-12-04', hinh_thuc: 'chuyen_khoan' }), undefined);
+  assert.equal(trungKhoanThu(undefined, { so_tien: 1, ngay: '2026-12-04', hinh_thuc: 'khac' }), undefined);
+});
 
 test('gopCongNo: một dòng một deal, cộng hoá đơn giảm âm, hạn sớm nhất còn nợ, quá hạn, nợ nhiều trước', () => {
   const ds = [

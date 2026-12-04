@@ -15,6 +15,7 @@ import ONgay from '../components/ONgay';
 import { useHoiLyDo } from '../components/module/HopLyDo';
 import { DongHang, HINH_THUC, HopChungTu, khoiNhom, LaiGop, tinhDong, tinhVon, TT, TT_THEO_LOAI, TrangThai } from '../components/module/khoi/KhoiChungTu';
 import { tienBangChu } from '../lib/tienChu';
+import { trungKhoanThu } from '../lib/tienDeal';
 
 const TEN_IN = { bao_gia: 'BÁO GIÁ', don_hang: 'ĐƠN HÀNG', hoa_don: 'HOÁ ĐƠN BÁN HÀNG' };
 const soVN = (v) => Number(v).toLocaleString('vi-VN');
@@ -97,10 +98,11 @@ function HopSuaChungTu({ c, dong, xong }) {
 function ThuTien({ c, xong }) {
   const conNo = Number(c.tong_tien) - Number(c.da_thu);
   const [f, setF] = useState({ so_tien: conNo || '', ngay: homNay(), hinh_thuc: 'chuyen_khoan', dot_id: '', ghi_chu: '' });
-  const [dot, setDot] = useState([]);
+  const [deal, setDeal] = useState({ dot: [], thu: [] });   // đợt + mọi khoản thu của deal (để báo thu trùng ở hoá đơn khác)
+  const dot = deal.dot;
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
-  useEffect(() => { api.get(`/chung-tu/ban-ghi/${c.ban_ghi_id}`).then((r) => setDot(r.data.dot)).catch(() => setDot([])); }, [c.ban_ghi_id, c.da_thu]);
+  useEffect(() => { api.get(`/chung-tu/ban-ghi/${c.ban_ghi_id}`).then((r) => setDeal(r.data)).catch(() => setDeal({ dot: [], thu: [] })); }, [c.ban_ghi_id, c.da_thu]);
   useEffect(() => setF((x) => ({ ...x, so_tien: conNo || '' })), [conNo]);
   async function lam(fn) {
     setLoi(''); setDang(true);
@@ -121,7 +123,11 @@ function ThuTien({ c, xong }) {
               className="ml-auto rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Xoá khoản thu ${tienVN(k.so_tien)}`}><Trash2 className="size-4" /></button>}
           </li>))}</ul>)}
       {duoc && conNo > 0 && (
-        <form onSubmit={(e) => { e.preventDefault(); lam(() => api.post(`/chung-tu/${c.id}/thu`, { so_tien: Number(f.so_tien), ngay: f.ngay, hinh_thuc: f.hinh_thuc,
+        <form onSubmit={(e) => { e.preventDefault();
+          // K-19: khoản thu giống hệt (số, ngày, hình thức) đã có trên deal → hỏi lại một lần, không chặn
+          const trung = trungKhoanThu(deal.thu, f);
+          if (trung && !window.confirm(`Deal đã có khoản thu ${tienVN(trung.so_tien)} ngày ${ngayVN(trung.ngay)} (${HINH_THUC[trung.hinh_thuc]}) ở ${trung.hoa_don}. Vẫn ghi thêm khoản này?`)) return;
+          lam(() => api.post(`/chung-tu/${c.id}/thu`, { so_tien: Number(f.so_tien), ngay: f.ngay, hinh_thuc: f.hinh_thuc,
           dot_id: f.dot_id || null, ghi_chu: f.ghi_chu.trim() || null }).then(() => setF((x) => ({ ...x, dot_id: '', ghi_chu: '' })))); }} className="grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-6">
           <label className="block sm:col-span-2"><span className="nhan-truong">Số tiền (còn nợ {tienVN(conNo)})</span>
             <input type="number" min="1" max={conNo} required value={f.so_tien} onChange={(e) => setF({ ...f, so_tien: e.target.value })} className="o-nhap so !h-9" /></label>
