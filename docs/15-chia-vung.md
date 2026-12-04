@@ -97,8 +97,8 @@ K13 (giao diện) cũng do đội AI viết. K2 (CI) và K14 (Đợt A) là củ
 |---|---|---|
 | Mỗi tài khoản đúng một nhánh `viec/<tai-khoan>`. Nhánh chung duy nhất là `main` | Luật repo | `docs/06-quy-tac-nhanh-git.md` |
 | pkmax-bit dùng `viec/pkmax-bit`. Đội AI dùng `viec/backen-pixel`; PR của đội AI đi lần lượt | Đã duyệt | sổ tay đội mục 9; `docs/adr/0002-…` câu 9.4 |
-| **Ngoại lệ:** nhánh thứ hai `viec/backen-pixel-luong`, chỉ cho bản sửa lương (PR #27, đã gộp 26/11). Đi song song, không chờ pkmax-bit. Việc khác vẫn theo `docs/06` | Đã duyệt | anh 26/11: "Nhánh thứ hai" |
-| **Ngoại lệ tạm:** `viec/backen-pixel-tailieu` (bộ tài liệu này) và `viec/backen-pixel-noi369` (bản nối 369 để pkmax-bit chạy thử chung với PR #22); xoá nhánh sau khi xong | Đã duyệt | anh 26/11: "Cho nhánh tạm" |
+| **Không ngoại lệ:** mỗi tài khoản đúng một nhánh trên GitHub. Bỏ các ngoại lệ 26/11 (`-luong`, `-tailieu`, `-noi369`); việc song song làm ở nhánh trong máy | Hiệu lực 04/12 | pkmax-bit 04/12 (phụ trách giai đoạn phát triển) |
+| Dọn: `viec/backen-pixel-luong` đã xoá 04/12 (đã gộp hết, PR #27). `-tailieu` đã xoá trước đó. `viec/backen-pixel-noi369` (còn 7 commit v2 không có) và `-noi369-v2` (chứa trọn PR #26 + 76 commit): chờ PR #26 gộp, dồn v2 vào `viec/backen-pixel`, đội AI xác nhận 7 commit v1 đã thay bằng v2, rồi xoá cả hai | Đang làm | pkmax-bit 04/12 |
 
 ## 5. Soát và gộp PR
 
