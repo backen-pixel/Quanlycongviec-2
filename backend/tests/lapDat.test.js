@@ -50,3 +50,35 @@ test('sự cố: báo theo mức, xem trạng thái, đóng kèm cách xử lý;
   assert.strictEqual((await gui('POST', `/h/phat-sinh/${ID}/dong`, { cach_xu_ly: 'ok' })).status, 400);
   assert.strictEqual((await gui('POST', '/h/phat-sinh/abc/dong', { cach_xu_ly: 'Đủ dài' })).status, 404);
 });
+
+// 495–497: tình hình thẻ Lắp đặt, nghiệm thu có lý do, giao không thành, đơn làm lại từ sự cố, giờ lắp của đội, địa chỉ lắp / số đo / mã màu
+test('lắp đặt 495–497: tham số xuống SQL; rác → 400; id sai → 404', async (t) => {
+  const { goi, gui } = chay(t);
+  for (const [duong, ten, k] of [['tinh-hinh-lap', 'tinh_hinh_lap', 'p_the'], ['su-co-cho-xuong', 'su_co_cho_xuong', 'p_sx'], ['thong-tin-lap', 'thong_tin_lap', 'p_the']]) {
+    assert.strictEqual((await gui('GET', `/b/${ID}/${duong}`)).status, 200);
+    assert.deepStrictEqual(goi.at(-1), [ten, { [k]: ID }]);
+    assert.strictEqual((await gui('GET', `/b/abc/${duong}`)).status, 404);
+  }
+  assert.strictEqual((await gui('POST', `/b/${ID}/nghiem-thu`, { buoc_id: LOAI, ly_do: ' Khách ký nhận phần đã lắp ' })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['nghiem_thu_co_ly_do', { p_id: ID, p_buoc: LOAI, p_ly_do: 'Khách ký nhận phần đã lắp' }]);
+  assert.strictEqual((await gui('POST', `/b/${ID}/nghiem-thu`, { buoc_id: LOAI, ly_do: 'ngắn' })).status, 400);
+  assert.strictEqual((await gui('POST', `/b/${ID}/giao-khong-thanh`, { hang_ve: 'xuong', ly_do: ' Khách vắng ', ngay_moi: '2027-01-10' })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['giao_khong_thanh', { p_the: ID, p_hang_ve: 'xuong', p_ly_do: 'Khách vắng', p_ngay_moi: '2027-01-10' }]);
+  assert.strictEqual((await gui('POST', `/b/${ID}/giao-khong-thanh`, { hang_ve: 'kho_doi', ly_do: 'Xe hỏng' })).status, 200);
+  assert.strictEqual(goi.at(-1)[1].p_ngay_moi, null);
+  for (const sai of [{ hang_ve: 'nha', ly_do: 'Xe hỏng' }, { hang_ve: 'xuong', ly_do: 'x' }, { hang_ve: 'xuong', ly_do: 'Xe hỏng', ngay_moi: '10/1' }]) {
+    assert.strictEqual((await gui('POST', `/b/${ID}/giao-khong-thanh`, sai)).status, 400, JSON.stringify(sai));
+  }
+  assert.strictEqual((await gui('PUT', `/b/${ID}/gio-lap`, { gio_lap: '14:00' })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['dat_gio_lap_the', { p_the: ID, p_gio: '14:00' }]);
+  assert.strictEqual((await gui('PUT', `/b/${ID}/gio-lap`, { gio_lap: '25:00' })).status, 400);
+  assert.strictEqual((await gui('PUT', `/b/${ID}/thong-tin-lap`, { dia_chi_lap: ' 7 Đường Khác ', ly_do: 'Khách chuyển nhà' })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['dat_thong_tin_lap', { p_deal: ID, p_du_lieu: { dia_chi_lap: '7 Đường Khác' }, p_ly_do: 'Khách chuyển nhà' }]);
+  assert.strictEqual((await gui('PUT', `/b/${ID}/thong-tin-lap`, { ly_do: 'Không đổi gì' })).status, 400);
+  assert.strictEqual((await gui('PUT', `/b/${ID}/thong-tin-lap`, { ma_mau: 'x'.repeat(301) })).status, 400);
+  assert.strictEqual((await gui('POST', `/h/phat-sinh/${ID}/don-lam-lai`, { tieu_de: ' Làm lại cánh tủ ' })).status, 201);
+  assert.deepStrictEqual(goi.at(-1), ['tao_don_lam_lai', { p_su_co: ID, p_tieu_de: 'Làm lại cánh tủ' }]);
+  assert.strictEqual((await gui('POST', `/h/phat-sinh/${ID}/don-lam-lai`, {})).status, 201);
+  assert.strictEqual(goi.at(-1)[1].p_tieu_de, null);
+  assert.strictEqual((await gui('POST', '/h/phat-sinh/abc/don-lam-lai', {})).status, 404);
+});

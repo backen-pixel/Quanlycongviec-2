@@ -132,11 +132,15 @@ do $$ begin
   assert not exists (select 1 from public.ds_de_nghi_doi_han()), 'xưởng không duyệt đề nghị của mình';
   assert pg_temp.loi(format('select public.duyet_de_nghi_doi_han(%L, true, null)', pg_temp.v('dn2'))) like 'Không có quyền duyệt%', 'xưởng không tự dời ngày lắp';
 end $$;
+-- 466 lùi ngày hoàn thiện khỏi Chủ nhật / lễ: ngày mong đợi tính bằng chính hàm đó (trước đây so ngay(23) → đỏ khi ngày đó là Chủ nhật)
+reset role;
+create temp table k415 as select public.lui_ve_ngay_lam(pg_temp.v('xuong'), pg_temp.ngay(23)) d;
+grant select on k415 to authenticated;
 select pg_temp.la('00000000-0000-0000-0000-000000415002');
 do $$ declare x jsonb := public.xem_truoc_ngay_lap(pg_temp.v('deal'), pg_temp.ngay(25)); begin
   assert (select count(*) from public.ds_de_nghi_doi_han() where id = pg_temp.v('dn2') and loai = 'ngay_lap' and han_cu = pg_temp.ngay(20)) = 1, 'Sale thấy đề nghị dời ngày lắp';
   assert jsonb_array_length(x -> 'the') = 2 and (x ->> 'can_ly_do')::boolean and (x ->> 'can_ben')::boolean and x ->> 'loi' is null, 'xem trước: 2 thẻ, cần lý do + bên';
-  assert (select count(*) from jsonb_array_elements(x -> 'the') e where e ->> 'module_ma' = 'san_xuat' and (e ->> 'ngay_xong_moi')::date = pg_temp.ngay(23)) = 1, 'ngày hoàn thành SX dời theo';
+  assert (select count(*) from jsonb_array_elements(x -> 'the') e where e ->> 'module_ma' = 'san_xuat' and (e ->> 'ngay_xong_moi')::date = (select d from k415)) = 1, 'ngày hoàn thành SX dời theo';
   assert (public.xem_truoc_ngay_lap(pg_temp.v('deal'), pg_temp.ngay(14)) ->> 'loi') like 'Ngày lắp trước ngày lấy hàng%', 'xem trước báo lỗi trước ngày lấy hàng';
   perform public.duyet_de_nghi_doi_han(pg_temp.v('dn2'), true, null);
 end $$;

@@ -60,7 +60,8 @@ test('ngày lắp: gửi lý do + bên gây trễ; xem trước theo ngày', asy
   assert.deepStrictEqual(goi.at(-1)[1], { p_id: BG, p_ngay: null, p_ly_do: null, p_ben_tre: null });
   assert.strictEqual((await gui('PUT', `/b/${BG}/ngay-lap`, { ngay_lap: '2027-01-09', ben_tre: 'ai' })).status, 400);
   assert.strictEqual((await gui('GET', `/b/${BG}/ngay-lap/xem-truoc?ngay=2027-01-09`)).status, 200);
-  assert.deepStrictEqual(goi.at(-1), ['xem_truoc_ngay_lap', { p_id: BG, p_ngay: '2027-01-09' }]);
+  assert.deepStrictEqual(goi.slice(-2), [['xem_truoc_ngay_lap', { p_id: BG, p_ngay: '2027-01-09' }],
+    ['doi_lap_ngay', { p_deal: BG, p_ngay: '2027-01-09' }]]);   // 496: kèm số đơn của đội
   assert.strictEqual((await gui('GET', `/b/${BG}/ngay-lap/xem-truoc?ngay=x`)).status, 400);
 });
 

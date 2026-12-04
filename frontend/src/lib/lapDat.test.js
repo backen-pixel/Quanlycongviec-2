@@ -29,3 +29,13 @@ test('sự cố: chỉ loại "Sự cố…" trên thẻ Lắp đặt', () => {
   assert.equal(tenMucSuCo('thieu_hang'), 'Thiếu / sai hàng');
   assert.equal(tenMucSuCo('x'), '');
 });
+
+test('496 đội đã có đơn ngày này: chỉ số, chia buổi; vàng khi đụng buổi', async () => {
+  const { canhBaoDoi } = await import('./lapDat.js');
+  assert.equal(canhBaoDoi({ doi: 'Đội An', so_don: 0 }, '08:00'), null);
+  const d = { doi: 'Đội An', so_don: 1, sang: 1, chieu: 0, chua_gio: 0 };
+  assert.deepEqual(canhBaoDoi(d, '14:00'), { chu: 'Đội An đã có 1 đơn ngày này (sáng 1)', vang: false }, 'sáng có đơn, deal hẹn chiều: không vàng');
+  assert.equal(canhBaoDoi(d, '09:00').vang, true, 'cùng buổi sáng');
+  assert.equal(canhBaoDoi(d, null).vang, true, 'deal chưa giờ = cả ngày');
+  assert.equal(canhBaoDoi({ ...d, sang: 0, chua_gio: 1 }, '14:00').vang, true, 'đơn chưa giờ đụng mọi buổi');
+});

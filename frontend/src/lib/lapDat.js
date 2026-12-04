@@ -24,3 +24,17 @@ export const tenMucSuCo = (ma) => MUC_SU_CO.find(([m]) => m === ma)?.[1] || '';
 
 /** Loại phát sinh "Sự cố…" trên thẻ Lắp đặt thì ghi qua đường báo sự cố (cùng điều kiện trigger 471). */
 export const laSuCo = (moduleMa, tenLoai) => moduleMa === 'ldvc' && /^Sự cố/.test(tenLoai || '');
+
+/**
+ * 496: dòng "Đội X đã có N đơn ngày này" cho xem trước ngày lắp (doi_lap_ngay — chỉ số, không tên khách). gioLap = giờ hẹn của deal.
+ * Vàng khi đụng buổi: deal chưa giờ (cả ngày), có đơn chưa giờ, hoặc có đơn cùng buổi. → null | { chu, vang }
+ */
+export function canhBaoDoi(d, gioLap) {
+  if (!d?.so_don) return null;
+  const phan = [d.sang && `sáng ${d.sang}`, d.chieu && `chiều ${d.chieu}`, d.chua_gio && `chưa giờ ${d.chua_gio}`].filter(Boolean).join(', ');
+  const buoi = gioLap ? (gioLap.slice(0, 5) < '12:00' ? 'sang' : 'chieu') : null;
+  return { chu: `${d.doi} đã có ${d.so_don} đơn ngày này (${phan})`, vang: !buoi || d.chua_gio > 0 || d[buoi] > 0 };
+}
+
+/** 495: hàng về đâu khi giao không thành — khớp giao_khong_thanh */
+export const HANG_VE = [['xuong', 'Về xưởng (báo xưởng)'], ['kho_doi', 'Về kho đội lắp']];

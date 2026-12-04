@@ -281,7 +281,10 @@ router.get('/:id/ngay-lap/xem-truoc', async (req, res) => {
   if (!n.success) return res.status(400).json({ loi: loiDau(n) });
   const { data, error } = await req.db.rpc('xem_truoc_ngay_lap', { p_id: req.params.id, p_ngay: n.data || null });
   if (error) return traLoi(res, error);
-  res.json(data);
+  // 496: đội lắp của deal đã có bao nhiêu đơn khác ngày đó (chỉ số, chia buổi)
+  const d = await req.db.rpc('doi_lap_ngay', { p_deal: req.params.id, p_ngay: n.data || null });
+  if (d.error) return traLoi(res, d.error);
+  res.json({ ...data, doi_lap: d.data || [] });
 });
 // 262: ngày giao (thẻ Lắp đặt), trạng thái cổng giao hàng, ghi đè cổng (quyền chốt + lý do ≥ 10 ký tự — hàm SQL kiểm)
 router.put('/:id/ngay-giao', async (req, res) => {
@@ -301,6 +304,48 @@ router.put('/:id/lich-giao', async (req, res) => {
   const { error } = await req.db.rpc('dat_lich_giao', { p_id: req.params.id, p_ngay: p.data.ngay_giao, p_gio: p.data.gio_giao, p_ly_do: p.data.ly_do || null });
   if (error) return traLoi(res, error);
   res.json({ ok: true });
+});
+// 495–497 (Lắp đặt): tình hình thẻ, nghiệm thu khi còn việc mở, giao không thành, sự cố chờ xưởng, giờ lắp của đội, địa chỉ lắp / số đo / mã màu.
+//   Quyền và luật do hàm SQL quyết; ở đây chỉ kiểm hình dạng.
+async function rpcJson(req, res, ten, thamSo) {
+  const { data, error } = await req.db.rpc(ten, thamSo);
+  if (error) return traLoi(res, error);
+  res.json(data ?? { ok: true });
+}
+const Gio = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Giờ không hợp lệ');
+router.get('/:id/tinh-hinh-lap', (req, res) => id404(req, res) || rpcJson(req, res, 'tinh_hinh_lap', { p_the: req.params.id }));
+router.get('/:id/su-co-cho-xuong', (req, res) => id404(req, res) || rpcJson(req, res, 'su_co_cho_xuong', { p_sx: req.params.id }));
+router.get('/:id/thong-tin-lap', (req, res) => id404(req, res) || rpcJson(req, res, 'thong_tin_lap', { p_the: req.params.id }));
+router.post('/:id/nghiem-thu', (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ buoc_id: Uuid, ly_do: z.string().trim().min(10, 'Ghi lý do (ít nhất 10 ký tự)').max(500, 'Lý do tối đa 500 ký tự') }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  return rpcJson(req, res, 'nghiem_thu_co_ly_do', { p_id: req.params.id, p_buoc: p.data.buoc_id, p_ly_do: p.data.ly_do });
+});
+router.post('/:id/giao-khong-thanh', (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ hang_ve: z.enum(['xuong', 'kho_doi'], { message: 'Chọn hàng về đâu' }), ly_do: LyDo, ngay_moi: NgayDb.nullish() }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  return rpcJson(req, res, 'giao_khong_thanh', { p_the: req.params.id, p_hang_ve: p.data.hang_ve, p_ly_do: p.data.ly_do, p_ngay_moi: p.data.ngay_moi || null });
+});
+router.put('/:id/gio-lap', (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ gio_lap: Gio.nullable() }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  return rpcJson(req, res, 'dat_gio_lap_the', { p_the: req.params.id, p_gio: p.data.gio_lap });
+});
+router.put('/:id/thong-tin-lap', (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({
+    dia_chi_lap: z.string().trim().max(500, 'Địa chỉ lắp tối đa 500 ký tự').nullable().optional(),
+    so_do: z.string().trim().max(1000, 'Số đo tối đa 1000 ký tự').nullable().optional(),
+    ma_mau: z.string().trim().max(300, 'Mã màu tối đa 300 ký tự').nullable().optional(),
+    ly_do: z.string().trim().max(500, 'Lý do tối đa 500 ký tự').optional(),
+  }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { ly_do: ly, ...du } = p.data;
+  if (!Object.keys(du).length) return res.status(400).json({ loi: 'Chưa có gì để lưu' });
+  return rpcJson(req, res, 'dat_thong_tin_lap', { p_deal: req.params.id, p_du_lieu: du, p_ly_do: ly || null });
 });
 // 299: tab Thu mua của deal — danh sách cần mua phân tích từ dòng hàng / báo giá (phụ kiện, đá, kính, thiết bị) + trạng thái yêu cầu;
 //   gửi mua sớm (chưa bàn giao xưởng) các dòng đã chọn, bắt lý do — quyền do hàm SQL quyết

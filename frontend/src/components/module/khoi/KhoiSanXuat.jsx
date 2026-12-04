@@ -23,6 +23,7 @@ import OLichGiao from './OLichGiao';
 import LichCongDoan from './LichCongDoan';
 import HopDoiNgayLap from '../XemTruocNgayLap';
 import { NutDeNghiHan } from '../DeNghiHan';
+import { SuCoChoXuong, ThongTinLap, TinhHinhLap } from './KhoiLapDat';
 
 export const LOI_BAN_GIAO = 'Cần bàn giao Sản xuất';
 export const LOI_BAN_GIAO_LD = 'Cần bàn giao Lắp đặt';
@@ -283,8 +284,9 @@ export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach,
           : <p className="so mt-1 text-[14px]">{d.ngay_lap ? ngayVN(d.ngay_lap) : <span className="text-slate-400">Chưa hẹn</span>}</p>}
         {(d.gio_lap || d.so_ngay_lap > 1) && <p className="so mt-1 text-[13px] text-slate-700">{[d.gio_lap?.slice(0, 5), d.so_ngay_lap > 1 && `${d.so_ngay_lap} ngày`].filter(Boolean).join(' · ')}</p>}
         <p className="mt-1 text-xs text-slate-500">Đổi ngày đã hẹn thì ghi lý do; thẻ Sản xuất / Lắp đặt nhận theo, hạn xưởng tính lại, xưởng và đội lắp được báo. Giờ / số ngày lắp đổi ở Thao tác → Kế hoạch SX & VC/LĐ.</p>
+        <div className="mt-3"><ThongTinLap the={d} laDeal xong={xong} /></div>
         <BaoLoi>{loi}</BaoLoi>
-        {doiLap !== undefined && <HopDoiNgayLap deal={d.id} cu={d.ngay_lap} moi={doiLap} dong={() => setDoiLap(undefined)} luu={async (x) => {
+        {doiLap !== undefined && <HopDoiNgayLap deal={d.id} cu={d.ngay_lap} moi={doiLap} gioLap={d.gio_lap} dong={() => setDoiLap(undefined)} luu={async (x) => {
           try { await api.put(`/ban-ghi/${d.id}/ngay-lap`, { ngay_lap: doiLap, ...x }); } catch (e) { return loiCua(e); }
           setDoiLap(undefined); xong(); return ''; }} />}
       </div>
@@ -318,7 +320,9 @@ export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach,
         <span className="text-xs text-slate-500">(Sale hẹn khách)</span></p>
       {/* 415: xưởng / đội lắp xin Sale dời ngày lắp — Sale duyệt thì cả chuỗi đổi */}
       {d.ngay_lap && !d.ket_thuc_luc && <div className="-mt-2" data-huong-dan="xin-doi-ngay-lap"><NutDeNghiHan id={d.id} ten={`${module.ten} #${d.so}`} cu={d.ngay_lap} ngayLap nho /></div>}
+      <ThongTinLap the={d} xong={xong} />
       {ld && module.buoc?.some((b) => b.cong_giao_hang) && <CongGiaoHang id={d.id} lan={d.cap_nhat_luc} />}
+      {ld ? <TinhHinhLap the={d} duocSua={duocSua} xong={xong} /> : <SuCoChoXuong the={d} xong={xong} />}
       {!ld && <VatTu the={d} duocSua={duocSua} />}
       <div>
         <p className="mb-1 text-[12px] font-semibold text-slate-500">Hạng mục</p>

@@ -14,6 +14,7 @@ import { TH } from '../components/module/Khoi';
 import ChiTietBanGhi from '../components/module/ChiTietBanGhi';
 import HopDatHan from '../components/module/HopDatHan';
 import { HopBanGiaoLD, HopBanGiaoSX, HopGhiDeCong, LOI_BAN_GIAO, LOI_BAN_GIAO_LD, LOI_CONG } from '../components/module/khoi/KhoiSanXuat';
+import { HopNghiemThu, LOI_NGHIEM_THU } from '../components/module/khoi/KhoiLapDat';
 import LichThang from '../components/module/LichThang';
 import { useCongTyChon } from '../layouts/AppLayout';
 import TongQuan from '../components/module/TongQuan';
@@ -416,7 +417,8 @@ export default function ModulePage() {
       const m = loiCua(e);
       if (m.startsWith(LOI_BAN_GIAO)) setBanGiao({ the: b, buoc: g });
       else if (m.startsWith(LOI_BAN_GIAO_LD)) setBanGiaoLd({ the: b, buoc: g });
-      else if (m.startsWith(LOI_CONG) && coQuyen('ldvc.ghi_de_cong')) setGhiDe({ the: b, buoc: g, ly: m });   // 298: cùng quyền với chi tiết thẻ (275)
+      else if (m.startsWith(LOI_CONG) && coQuyen('ldvc.ghi_de_cong')) setGhiDe({ the: b, buoc: g, ly: m, Hop: HopGhiDeCong });   // 298: cùng quyền với chi tiết thẻ (275)
+      else if (m.startsWith(LOI_NGHIEM_THU)) setGhiDe({ the: b, buoc: g, ly: m, Hop: HopNghiemThu });   // 495: chặn mềm nghiệm thu, ghi lý do
       else setLoi(m);
     }
     tai();
@@ -737,7 +739,7 @@ export default function ModulePage() {
       {hopLyDo}{hopThang}
       {datHan && <HopDatHan buoc={tenBuoc[datHan.buocId]} dong={() => setDatHan(null)} luu={datHanRoiChuyen} />}
       {banGiaoLd && <HopBanGiaoLD the={banGiaoLd.the} buoc={banGiaoLd.buoc} dong={() => setBanGiaoLd(null)} xong={() => { setBanGiaoLd(null); setLoi(''); tai(); }} />}
-      {ghiDe && <HopGhiDeCong the={ghiDe.the} buoc={ghiDe.buoc} lyDoChan={ghiDe.ly} dong={() => setGhiDe(null)} xong={() => { setGhiDe(null); setLoi(''); tai(); }} />}
+      {ghiDe && <ghiDe.Hop the={ghiDe.the} buoc={ghiDe.buoc} lyDoChan={ghiDe.ly} dong={() => setGhiDe(null)} xong={() => { setGhiDe(null); setLoi(''); tai(); }} />}
       {banGiao && <HopBanGiaoSX the={banGiao.the} buoc={banGiao.buoc} dong={() => setBanGiao(null)} xong={(tb) => { setBanGiao(null); setLoi(tb || ''); tai(); }} />}
       {/* key theo id thẻ: đổi thẻ khi ngăn đang mở (link thẻ liên kết, thông báo) thì tab / nháp / tóm tắt của thẻ cũ không còn lại.
           Ghim chỉ biết được khi thẻ nằm trong danh sách đang tải (thẻ đã kết thúc bị ẩn thì không có nút ghim trong chi tiết). */}

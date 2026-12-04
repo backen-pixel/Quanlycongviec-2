@@ -19,6 +19,7 @@ import KhoiThanhVien from './khoi/KhoiThanhVien';
 import KhoiGiaoCheo from './khoi/KhoiGiaoCheo';
 import KhoiHanhTrinh from './khoi/KhoiHanhTrinh';
 import KhoiSanXuat, { HopBanGiaoLD, HopBanGiaoSX, HopGhiDeCong, LOI_BAN_GIAO, LOI_BAN_GIAO_LD, LOI_CONG } from './khoi/KhoiSanXuat';
+import { HopNghiemThu, LOI_NGHIEM_THU } from './khoi/KhoiLapDat';
 import KhoiKpi from './khoi/KhoiKpi';
 import KhoiPhanCong from './khoi/KhoiPhanCong';
 import KhoiTruong from './KhoiTruong';
@@ -335,7 +336,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
       if (chuyenDen && m.includes('cần làm xong việc')) setChan(chuyenDen);
       else if (chuyenDen && m.startsWith(LOI_BAN_GIAO)) setBanGiao(chuyenDen.b);
       else if (chuyenDen && m.startsWith(LOI_BAN_GIAO_LD)) setBanGiaoLd(chuyenDen.b);
-      else if (chuyenDen && m.startsWith(LOI_CONG) && coQ('ldvc.ghi_de_cong')) setGhiDe({ b: chuyenDen.b, ly: m });
+      else if (chuyenDen && m.startsWith(LOI_CONG) && coQ('ldvc.ghi_de_cong')) setGhiDe({ b: chuyenDen.b, ly: m, Hop: HopGhiDeCong });
+      else if (chuyenDen && m.startsWith(LOI_NGHIEM_THU)) setGhiDe({ b: chuyenDen.b, ly: m, Hop: HopNghiemThu });   // 495: chặn mềm, ghi lý do
       else setLoi(m);
       return false;
     } finally { setDang(false); }
@@ -792,7 +794,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
         xong={(tb) => { setBanGiao(null); if (tb) setTb(tb); setLanViec((x) => x + 1); tai(); daDoi(); }} />}
       {banGiaoLd && d && <HopBanGiaoLD the={d} buoc={banGiaoLd} dong={() => setBanGiaoLd(null)}
         xong={() => { setBanGiaoLd(null); setLanViec((x) => x + 1); tai(); daDoi(); }} />}
-      {ghiDe && d && <HopGhiDeCong the={d} buoc={ghiDe.b} lyDoChan={ghiDe.ly} dong={() => setGhiDe(null)}
+      {ghiDe && d && <ghiDe.Hop the={d} buoc={ghiDe.b} lyDoChan={ghiDe.ly} dong={() => setGhiDe(null)}
         xong={() => { setGhiDe(null); setLanViec((x) => x + 1); tai(); daDoi(); }} />}
       {chan && (
         <HopViecChan id={id} buoc={chan.b} duocSua={!!q.sua} dong={() => setChan(null)} daDoi={() => setLanViec((x) => x + 1)}

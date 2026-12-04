@@ -5,6 +5,8 @@
  * đội (sửa phụ trách). Hàm SQL kiểm quyền sửa từng thẻ. Ngày lắp đặt ở deal — không đổi ở đây. Logic: lib/dieuPhoiLap.js.
  * 470: kéo sang ngày khác không lưu ngay — mở hộp Đổi đã điền sẵn, đổi lịch đã hẹn ghi lý do rồi bấm Lưu (một lệnh lich-giao, một tin mỗi người).
  * Màn hẹp (điện thoại, kéo thả không chạy): danh sách theo ngày, mỗi thẻ nút "Chuyển sang…" mở cùng hộp.
+ * 496: kéo thẻ "Lắp" sang ngày khác mở thẳng hộp xin Sale dời ngày lắp (415); hộp Đổi có giờ lắp của đội (chia sáng / chiều);
+ *   trùng lịch lắp xét buổi; đổi đội thì máy chủ gỡ đội cũ và báo cả hai.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -18,6 +20,7 @@ import { congNgay, dauTuan, lichTuan } from '../lib/lichLap';
 import { canLyDoGiao, daDoiGiao, thanLichGiao } from '../lib/lapDat';
 import { bangDieuPhoi, CHUA_GIAO, idDoi, keoTha } from '../lib/dieuPhoiLap';
 import { BaoLoi, DauTrang, HopThoai, Nhan } from '../components/HuyHieu';
+import { HopDeNghiHan } from '../components/module/DeNghiHan';
 
 const THU = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
@@ -33,6 +36,7 @@ export default function DieuPhoiLap() {
   const [keo, setKeo] = useState(null);   // { v, ngay } đang kéo
   const [hop, setHop] = useState(null);   // { b, sua? } thẻ đang mở hộp Đổi (sua = giá trị điền sẵn khi kéo)
   const [dang, setDang] = useState(false);
+  const [xinDoi, setXinDoi] = useState(null);   // { b, ngay } kéo thẻ Lắp sang ngày khác → xin Sale dời ngày lắp
   const sua = !!congTy && coQuyen('ldvc.sua');
   const tai = useCallback(() => {
     if (!module || !congTy) return;
@@ -45,10 +49,11 @@ export default function DieuPhoiLap() {
   const hom = homNay();
 
   // Lịch (ngày + giờ + lý do, 470) rồi đội; lỗi quyền / dữ liệu do hàm SQL trả về.
-  const ghi = async (b, { lich, phu_trach_id }) => {
+  const ghi = async (b, { lich, phu_trach_id, gio_lap }) => {
     setDang(true); setLoi(''); setTb('');
     try {
       if (lich) await api.put(`/ban-ghi/${b.id}/lich-giao`, lich);
+      if (gio_lap !== undefined) await api.put(`/ban-ghi/${b.id}/gio-lap`, { gio_lap });
       if (phu_trach_id !== undefined) await api.patch(`/ban-ghi/${b.id}`, { phu_trach_id });
       setTb(`Đã cập nhật #${b.so}`);
       return true;
@@ -61,6 +66,7 @@ export default function DieuPhoiLap() {
     const k = keoTha(v, ngay, denDoi, denNgay);
     if (!k) return;
     if (k.loi) { setLoi(`#${v.b.so}: ${k.loi}`); return; }
+    if (k.de_nghi_lap) { setXinDoi({ b: v.b, ngay: k.de_nghi_lap }); return; }
     const id = k.doi !== undefined ? idDoi(nguoiDs, k.doi) : null;
     if (id?.loi) { setLoi(`#${v.b.so}: ${id.loi}`); return; }
     // đổi ngày: mở hộp (lý do khi lịch đã hẹn; cảnh báo sau ngày lắp hiện trong hộp); chỉ đổi đội: lưu luôn
@@ -122,6 +128,8 @@ export default function DieuPhoiLap() {
             </tbody>
           </table>
         </div></>)}
+      {xinDoi && <HopDeNghiHan id={xinDoi.b.id} ten={`Lắp đặt #${xinDoi.b.so}`} cu={xinDoi.b.ngay_lap} ngayLap moiDau={xinDoi.ngay}
+        dong={() => setXinDoi(null)} xong={() => { setTb(`Đã gửi Sale đề nghị dời ngày lắp #${xinDoi.b.so}`); setXinDoi(null); }} />}
       {hop && <HopDoi b={hop.b} sua={hop.sua} nguoiDs={nguoiDs} dong={() => setHop(null)} luu={async (body) => { if (await ghi(hop.b, body)) setHop(null); }} dang={dang} />}
     </div>
   );
@@ -130,7 +138,7 @@ export default function DieuPhoiLap() {
 /** Hộp Đổi (thay cho kéo thả, dùng được bằng bàn phím / điện thoại): ngày + giờ lấy hàng (lý do khi đổi lịch đã hẹn), đội. Chỉ gửi phần đã đổi. */
 function HopDoi({ b, sua, nguoiDs, dong, luu, dang }) {
   const hienTai = idDoi(nguoiDs, b.phu_trach || CHUA_GIAO);
-  const dau = { ngay: b.ngay_giao || '', gio: b.gio_giao?.slice(0, 5) || '', doi: hienTai.loi ? '?' : hienTai.id || '' };   // '?' = trùng tên / đã rời: giữ nguyên
+  const dau = { ngay: b.ngay_giao || '', gio: b.gio_giao?.slice(0, 5) || '', doi: hienTai.loi ? '?' : hienTai.id || '', gioLap: b.gio_lap?.slice(0, 5) || '' };   // '?' = trùng tên / đã rời: giữ nguyên
   const [f, setF] = useState({ ...dau, ...sua });
   const [ly, setLy] = useState('');
   const doi = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -139,6 +147,7 @@ function HopDoi({ b, sua, nguoiDs, dong, luu, dang }) {
   const gui = () => luu({
     ...(doiLich && { lich: thanLichGiao(f, canLy ? ly : '') }),
     ...(f.doi !== dau.doi && { phu_trach_id: f.doi || null }),
+    ...(f.gioLap !== dau.gioLap && { gio_lap: f.gioLap || null }),
   });
   const sau = f.ngay && b.ngay_lap && f.ngay > b.ngay_lap;
   return (
@@ -151,7 +160,10 @@ function HopDoi({ b, sua, nguoiDs, dong, luu, dang }) {
           <select value={f.doi} onChange={doi('doi')} className="o-nhap mt-1">
             <option value="">Chưa giao đội</option>
             {dau.doi === '?' && <option value="?" disabled>{b.phu_trach} (giữ nguyên)</option>}
-            {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select></label>
+            {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select>
+          {f.doi !== dau.doi && dau.doi && <span className="mt-1 block text-xs font-normal text-slate-500">Đổi đội: người tham gia của đội cũ được gỡ khỏi thẻ, đội cũ và đội mới đều được báo.</span>}</label>
+        {!b.ket_thuc && b.ngay_lap && <label className="text-[13px] font-medium" data-huong-dan="gio-lap-doi">Giờ lắp (chia sáng / chiều)
+          <input type="time" value={f.gioLap} onChange={doi('gioLap')} className="o-nhap mt-1" /></label>}
       </div>
       {canLy && <label className="mt-3 block text-[13px] font-medium">Lý do đổi lịch đã hẹn *
         <input value={ly} onChange={(e) => setLy(e.target.value)} maxLength={500} className="o-nhap mt-1" placeholder="Xe bận, xưởng xong trễ…" /></label>}
