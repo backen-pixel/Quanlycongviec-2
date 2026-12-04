@@ -28,3 +28,13 @@ export function thieuKhiThang(viec, ct) {
   }
   return ra;
 }
+
+/**
+ * 486: lần chuyển này máy chủ có bắt lý do không — Sản xuất / Lắp đặt lùi cột hoặc mở lại thẻ đã kết thúc; CRM chỉ khi thẻ đã kết thúc.
+ * Trả tiêu đề hộp hỏi lý do, '' = không cần. Sang cột huỷ hỏi lý do ở chỗ khác.
+ */
+export function canLyDoLui(ma, cu, dich, ketThuc) {
+  if (!['crm', 'san_xuat', 'ldvc'].includes(ma) || !cu || !dich || dich.loai === 'huy' || (ma === 'crm' && !ketThuc)) return '';
+  if (ketThuc && dich.loai !== 'thang') return `Lý do mở lại thẻ, về giai đoạn "${dich.ten}"`;
+  return dich.thu_tu < cu.thu_tu ? `Lý do lùi về giai đoạn "${dich.ten}"` : '';
+}

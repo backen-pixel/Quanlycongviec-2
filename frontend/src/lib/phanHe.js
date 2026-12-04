@@ -2,7 +2,7 @@ import { useLocation } from 'react-router-dom';
 import {
   AlarmClock, ArrowLeftRight, BarChart3, Boxes, Briefcase, CalendarCheck, CalendarDays, CalendarOff, CalendarRange, ClipboardList, Contact, Factory, FileText, Handshake, History,
   Landmark, LayoutDashboard, ClipboardCheck, LogIn, Megaphone, Network, Package, Receipt, Settings, Share2, ShieldCheck, ShoppingCart, Store,
-  Trophy, Truck, UserPlus, Users, Wallet, Workflow,
+  Trophy, Truck, UserPlus, UserX, Users, Wallet, Workflow,
   Trash2,
 } from 'lucide-react';
 import { useAuth } from './auth';
@@ -115,7 +115,7 @@ function duAn(dsModule) {
 
 /** Danh sách phân hệ mình dùng được + phân hệ đang mở (theo URL; null = App Hub). */
 export function usePhanHe() {
-  const { toi, congTyChon, congTyChung, coQuyen } = useAuth();
+  const { toi, congTyChon, congTyChung, coQuyen, laQuanTriHst } = useAuth();
   const { pathname } = useLocation();
   // Marketing (khối chung) luôn đứng đầu nếu xem được đơn vị Marketing chung; sau đó là module của công ty đã chọn
   const chung = congTyChung && congTyChung.id !== congTyChon?.id ? congTyChung : null;
@@ -145,7 +145,8 @@ export function usePhanHe() {
           { to: `/modules/${m.ma}`, nhan: m.ten, icon: ICON_MODULE[m.ma] || Boxes, end: true, chinh: true },
           ...(m.ma === 'crm' ? [{ to: `/modules/${m.ma}/customers`, nhan: 'Khách hàng', icon: Contact },
             { to: '/modules/crm/giao-viec', nhan: 'Giao việc', icon: ClipboardCheck },   // 255
-            { to: '/modules/crm/lich-hen', nhan: 'Sự kiện', icon: CalendarDays }] : []),   // 256: như QLCV1 Sự kiện + Lịch lắp đặt; Quản lý phát sinh → phân hệ Dự án (265)
+            { to: '/modules/crm/lich-hen', nhan: 'Sự kiện', icon: CalendarDays },   // 256: như QLCV1 Sự kiện + Lịch lắp đặt; Quản lý phát sinh → phân hệ Dự án (265)
+            ...(laQuanTriHst(congTyChon?.he_sinh_thai_id) ? [{ to: '/modules/crm/khong-nguoi-giu', nhan: 'Deal không người giữ', icon: UserX }] : [])] : []),   // 487
           ...(m.ma === 'ke_hoach' ? [{ to: '/modules/ke_hoach/tuan', nhan: 'Bảng tuần', icon: CalendarCheck }] : []),   // như QLCV1 Sheet tuần
           ...(m.ma === 'ldvc' ? [{ to: '/modules/ldvc/lich-lap', nhan: 'Lịch lắp tuần', icon: CalendarDays },   // 262
             { to: '/modules/ldvc/dieu-phoi', nhan: 'Bảng điều phối đội', icon: Users }] : []),   // 5.9

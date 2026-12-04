@@ -27,6 +27,8 @@ delete from public.vai_tro_quyen where he_sinh_thai_id = '30000000-0000-0000-000
 create temp table t (k text primary key, v uuid);
 grant all on t to authenticated;
 create function pg_temp.v(k text) returns uuid language sql as $$ select v from t where t.k = $1 $$;
+create function pg_temp.dat_han_cu(p uuid) returns void language sql security definer as $$ update public.chung_tu set han = '2020-01-01' where id = p $$;
+grant execute on function pg_temp.dat_han_cu(uuid) to authenticated;
 grant execute on function pg_temp.v(text) to authenticated;
 insert into t select 'crm', id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-000000191a01' and ma = 'crm';
 
@@ -72,7 +74,8 @@ do $$ declare v jsonb; begin
   assert (v ->> 'het_han')::boolean = false and (v ->> 'xoa_duoc')::boolean = true, 'còn hạn, nháp xoá được';
 
   -- chiết khấu tiền cố định: 800.000 → thuế 360.000 × 4.000.000 / 4.800.000 = 300.000 → tổng 4.300.000; hạn đã qua → hết hạn
-  insert into t values ('bg2', public.tao_bao_gia(pg_temp.v('the'), '2020-01-01', null, null, 800000, 'tien'));
+  insert into t values ('bg2', public.tao_bao_gia(pg_temp.v('the'), current_date, null, null, 800000, 'tien'));
+  perform pg_temp.dat_han_cu(pg_temp.v('bg2'));   -- 489: không lập được báo giá hạn đã qua → lùi hạn bằng tay
   v := public.chi_tiet_chung_tu(pg_temp.v('bg2'));
   assert v ->> 'ma' = 'BG-00001 v2' and (v ->> 'tong_tien')::numeric = 4300000 and (v ->> 'tien_thue')::numeric = 300000, 'CK tiền: ' || (v ->> 'tong_tien');
   assert (v ->> 'het_han')::boolean, 'BG hạn 2020 còn nháp → hết hạn';

@@ -23,6 +23,7 @@ import OLichGiao from './OLichGiao';
 import LichCongDoan from './LichCongDoan';
 import HopDoiNgayLap from '../XemTruocNgayLap';
 import { NutDeNghiHan } from '../DeNghiHan';
+import BaoKhachDoiLich from './BaoKhachDoiLich';
 
 export const LOI_BAN_GIAO = 'Cần bàn giao Sản xuất';
 export const LOI_BAN_GIAO_LD = 'Cần bàn giao Lắp đặt';
@@ -266,10 +267,11 @@ function XemSdt({ id }) {
 }
 
 /** banGiao / keHoach (275): có quyền "Bàn giao Sản xuất / Lắp đặt" (đổi ngày lắp ở deal) / "Xếp kế hoạch sản xuất" (ngày xong ở thẻ SX). */
-export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach, xong }) {
+export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach, xong, tenKhach }) {
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   const [doiLap, setDoiLap] = useState(undefined);   // 416: ngày lắp mới khi đổi ngày đã hẹn (hỏi lý do + xem trước)
+  const [baoKhach, setBaoKhach] = useState(null);    // #17: { cu, moi } vừa dời → mẫu tin báo khách
   const lam = async (goi) => { setLoi(''); setDang(true); try { await goi(); xong(); } catch (e) { setLoi(loiCua(e)); } finally { setDang(false); } };
   if (module.ma === 'crm') {
     // chỉ hiện khi pipeline có cột bàn giao Sản xuất hoặc deal đã có ngày lắp
@@ -286,7 +288,8 @@ export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach,
         <BaoLoi>{loi}</BaoLoi>
         {doiLap !== undefined && <HopDoiNgayLap deal={d.id} cu={d.ngay_lap} moi={doiLap} dong={() => setDoiLap(undefined)} luu={async (x) => {
           try { await api.put(`/ban-ghi/${d.id}/ngay-lap`, { ngay_lap: doiLap, ...x }); } catch (e) { return loiCua(e); }
-          setDoiLap(undefined); xong(); return ''; }} />}
+          setBaoKhach({ cu: d.ngay_lap, moi: doiLap }); setDoiLap(undefined); xong(); return ''; }} />}
+        {baoKhach && <BaoKhachDoiLich the={d.id} khach={tenKhach} {...baoKhach} dong={() => setBaoKhach(null)} xong={xong} />}
       </div>
     );
   }

@@ -41,8 +41,8 @@ do $$ begin
   perform public.chuyen_buoc(pg_temp.v('c1'), pg_temp.v('b_5'));
   perform public.chuyen_buoc(pg_temp.v('c1'), pg_temp.v('b_6'));
   assert pg_temp.diem(pg_temp.v('c1'), 'chot') = 1, 'chốt lần đầu có điểm';
-  -- mở lại rồi Thắng lần nữa
-  perform public.chuyen_buoc(pg_temp.v('c1'), pg_temp.v('b_5'));
+  -- mở lại rồi Thắng lần nữa (486: mở lại cần lý do)
+  perform public.chuyen_buoc(pg_temp.v('c1'), pg_temp.v('b_5'), 'Mở lại thử');
   perform public.chuyen_buoc(pg_temp.v('c1'), pg_temp.v('b_6'));
   assert pg_temp.diem(pg_temp.v('c1'), 'chot') = 1, 'chot một lần mỗi thẻ, đang có ' || pg_temp.diem(pg_temp.v('c1'), 'chot');
   assert pg_temp.diem(pg_temp.v('c1'), 'vao_buoc') = 2, 'vào giai đoạn vẫn tính mỗi lần';
@@ -51,11 +51,11 @@ do $$ begin
   insert into t values ('c2', public.tao_ban_ghi(pg_temp.v('ct'), pg_temp.v('crm'), '{"tieu_de": "C2"}'));
   perform public.chuyen_buoc(pg_temp.v('c2'), pg_temp.v('b_5'));
   perform public.chuyen_buoc(pg_temp.v('c2'), pg_temp.v('b_7'), 'Giá cao');
-  perform public.chuyen_buoc(pg_temp.v('c2'), pg_temp.v('b_5'));
+  perform public.chuyen_buoc(pg_temp.v('c2'), pg_temp.v('b_5'), 'Mở lại thử');
   perform public.chuyen_buoc(pg_temp.v('c2'), pg_temp.v('b_7'), 'Giá cao lần nữa');
   assert pg_temp.diem(pg_temp.v('c2'), 'thua') = 1, 'thua một lần mỗi thẻ, đang có ' || pg_temp.diem(pg_temp.v('c2'), 'thua');
   -- thua rồi mở lại và thắng: vẫn được điểm chốt
-  perform public.chuyen_buoc(pg_temp.v('c2'), pg_temp.v('b_5'));
+  perform public.chuyen_buoc(pg_temp.v('c2'), pg_temp.v('b_5'), 'Mở lại thử');
   perform public.chuyen_buoc(pg_temp.v('c2'), pg_temp.v('b_6'));
   assert pg_temp.diem(pg_temp.v('c2'), 'chot') = 1, 'thua rồi thắng vẫn có điểm chốt';
 end $$;

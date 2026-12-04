@@ -32,3 +32,9 @@ export function lechTongDot(dot = [], tongHd) {
   const tong = dot.reduce((a, d) => a + (Number(d.so_tien) || 0), 0);
   return dot.length && tongHd != null && tong !== Number(tongHd) ? tong : null;
 }
+
+/** 489 (ca 11, 12): lập đơn từ báo giá x khi thẻ đã có báo giá khác được chấp nhận → câu nhắc (không chặn); '' = không có. */
+export function canhBaoBanKhac(ds, x) {
+  const y = x.loai === 'bao_gia' && ds.find((z) => z.loai === 'bao_gia' && z.id !== x.id && z.trang_thai === 'chap_nhan');
+  return y ? `Thẻ đã có ${y.ma} được chấp nhận${y.co_tiep ? ' và đã lập đơn' : ''}. Lập thêm đơn từ ${x.ma} có thể tính tiền hai lần — huỷ đơn cũ trước nếu khách chốt bản mới.` : '';
+}

@@ -92,10 +92,12 @@ router.get('/:id', (req, res) => (sai(req) ? khong(res) : goi(res, 'chi_tiet_chu
 
 router.post('/:id/chuyen', (req, res) => {
   if (sai(req)) return khong(res);
-  const p = z.object({ han: Ngay.nullish(), ghi_chu: VanBan.nullish(), dieu_khoan: VanBan.nullish() }).strict().safeParse(req.body || {});
+  // 489: ly_do — bắt buộc (SQL kiểm) khi báo giá đã hết hạn
+  const p = z.object({ han: Ngay.nullish(), ghi_chu: VanBan.nullish(), dieu_khoan: VanBan.nullish(), ly_do: z.string().trim().max(500).nullish() })
+    .strict().safeParse(req.body || {});
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   return goi(res, 'chuyen_chung_tu', { p_id: req.params.id, p_han: p.data.han ?? null, p_ghi_chu: p.data.ghi_chu ?? null,
-    p_dieu_khoan: p.data.dieu_khoan ?? null }, 201);
+    p_dieu_khoan: p.data.dieu_khoan ?? null, p_ly_do: p.data.ly_do || null }, 201);
 });
 
 // Xoá báo giá còn nháp (SQL kiểm quyền sửa thẻ + trạng thái, ghi nhật ký)

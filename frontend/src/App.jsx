@@ -15,6 +15,7 @@ import ToChuc from './pages/ToChuc';
 import PhanQuyen from './pages/PhanQuyen';
 import NhatKy from './pages/NhatKy';
 import ThungRac from './pages/ThungRac';
+import DealKhongNguoiGiu from './pages/DealKhongNguoiGiu';
 import CauHinhCongTy from './pages/CauHinhCongTy';
 import QuyTrinh from './pages/QuyTrinh';
 import ThueVung from './pages/ThueVung';
@@ -125,6 +126,7 @@ export default function App() {
             <Route path="/modules/:ma/phat-sinh" element={<QuanLyPhatSinh />} />
             <Route path="/modules/:ma/giao-viec" element={<QuanLyPhatSinh che="viec" />} />
             <Route path="/modules/crm/lich-hen" element={<LichHen />} />
+            <Route path="/modules/crm/khong-nguoi-giu" element={<DealKhongNguoiGiu />} />   {/* 487: chỉ quản trị HST */}
             <Route path="/modules/ldvc/lich-lap" element={<LichLapTuan />} />
             <Route path="/modules/ldvc/dieu-phoi" element={<DieuPhoiLap />} />
             <Route path="/modules/san_xuat/ke-hoach" element={<KeHoachXuong />} />

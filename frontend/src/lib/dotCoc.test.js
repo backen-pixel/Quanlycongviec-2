@@ -1,7 +1,7 @@
 // Chạy: node --test frontend/src/lib/dotCoc.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gopDotCoc } from './dotCoc.js';
+import { canhBaoBanKhac, gopDotCoc } from './dotCoc.js';
 
 test('gopDotCoc: giữ đợt cũ, thêm cọc mới, bỏ trùng tên / tiền 0, ghi chú đã nhận', () => {
   const cu = [{ id: 'a', ten: 'Cọc đợt 1 (50%)', so_tien: '30000000', han: '2026-12-01', da_thu: 0 }];
@@ -38,4 +38,14 @@ test('lechTongDot: cảnh báo khi tổng đợt khác tổng hoá đơn', async
   assert.equal(lechTongDot([{ so_tien: 5e6 }, { so_tien: 6e6 }], '9000000'), 11e6);
   assert.equal(lechTongDot([{ so_tien: 5e6 }], null), null, 'chưa có hoá đơn');
   assert.equal(lechTongDot([], 9e6), null, 'chưa chia đợt');
+});
+
+test('canhBaoBanKhac (489): nhắc khi thẻ đã có báo giá khác được chấp nhận', () => {
+  const v1 = { id: 1, loai: 'bao_gia', ma: 'BG-00001 v1', trang_thai: 'chap_nhan', co_tiep: true };
+  const v3 = { id: 3, loai: 'bao_gia', ma: 'BG-00001 v3', trang_thai: 'da_gui' };
+  const dh = { id: 9, loai: 'don_hang', ma: 'DH-00001', trang_thai: 'moi' };
+  assert.match(canhBaoBanKhac([v1, v3, dh], v3), /^Thẻ đã có BG-00001 v1 được chấp nhận và đã lập đơn\. Lập thêm đơn từ BG-00001 v3/);
+  assert.equal(canhBaoBanKhac([v1, v3], v1), '', 'chính nó không tính');
+  assert.equal(canhBaoBanKhac([v3, dh], v3), '', 'chưa có bản chấp nhận');
+  assert.equal(canhBaoBanKhac([v1, dh], dh), '', 'đơn → hoá đơn không nhắc');
 });

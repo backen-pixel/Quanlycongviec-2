@@ -34,7 +34,7 @@ import ViecConMo from './ViecConMo';
 import KhoiThuMua from './khoi/KhoiThuMua';
 import { useHoiLyDo } from './HopLyDo';
 import { useHoiThang } from './HopThangDeal';
-import { laThangDeal } from '../../lib/thangDeal';
+import { canLyDoLui, laThangDeal } from '../../lib/thangDeal';
 import { HopChuyenCongTy, HopSangDeal, HopXoaThe } from './HopThaoTacThe';
 import HopNhapExcel from './khoi/HopNhapExcel';
 import HopKeHoachSx from './khoi/HopKeHoachSx';
@@ -272,6 +272,9 @@ function NhatKyQuyTrinh({ id, lanTai }) {
 
 /** ModulePage đặt key = id thẻ: đổi thẻ khi ngăn đang mở thì mọi trạng thái (tab, nháp, ô đang sửa) làm lại từ đầu.
  *  ghim / onGhim: ghim riêng của người xem (080) — chỉ truyền khi thẻ có trong danh sách đang tải. khuVucDs: khu vực của công ty. */
+// 487: tên kèm chức danh · phòng ban (ca 3: danh sách "Đổi phụ trách" không biết ai là Sale)
+const tenKemVai = (n) => [n.ho_ten, [n.chuc_danh, n.phong_ban].filter(Boolean).join(' · ')].filter(Boolean).join(' — ');
+
 export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim, onGhim, dong, daDoi, khac }) {
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
@@ -369,6 +372,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
     if (b.loai === 'huy') { ly = await hoiLyDo(`Lý do chuyển sang "${b.ten}"`); if (!ly) return; }
     // trả thẻ về pipeline trước (Deal → Lead): bắt ghi lý do — hiện ở dòng thời gian cạnh lần chuyển
     else if (b.nhom && cu?.nhom && viTriPl(b) < viTriPl(cu)) { ly = await hoiLyDo(`Lý do trả thẻ về ${TEN_PIPELINE[b.nhom]} (giai đoạn "${b.ten}")`, true); if (!ly) return; }
+    else if (canLyDoLui(module.ma, cu, b, d?.ket_thuc_luc)) { ly = await hoiLyDo(canLyDoLui(module.ma, cu, b, d?.ket_thuc_luc), true); if (!ly) return; }   // 486
     else if (b.thu_tu < cu?.thu_tu) { setHoiLui(b); return; }
     dayBuoc(b, ly);
   };
@@ -553,7 +557,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                           aria-label="Đổi người phụ trách" className="absolute inset-0 cursor-pointer opacity-0">
                           <option value="">— Chưa giao —</option>
                           {!nguoiDs.some((n) => n.id === d.phu_trach_id) && d.phu_trach_id && <option value={d.phu_trach_id}>{d.phu_trach}</option>}
-                          {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select>),
+                          {nguoiDs.map((n) => <option key={n.id} value={n.id}>{tenKemVai(n)}</option>)}</select>),
                       o: d.phu_trach ? <span className="flex size-10 items-center justify-center rounded-full bg-slate-100 text-[13px] font-bold text-slate-700 ring-1 ring-slate-200">{chuCaiDau(d.phu_trach)}</span>
                         : <span className="flex size-10 items-center justify-center rounded-full border-2 border-dashed border-amber-300 text-amber-600"><Users className="size-4" aria-hidden /></span> },
                     // hạn chót: bấm mở lịch chọn ngày + giờ (input datetime-local ẩn + showPicker); nhãn "28/11 17:30"
@@ -615,7 +619,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                         <select value={d.phu_trach_id || ''} onChange={(e) => sua({ phu_trach_id: e.target.value || null })} className="o-nhap">
                           <option value="">— Chưa giao —</option>
                           {!nguoiDs.some((n) => n.id === d.phu_trach_id) && d.phu_trach_id && <option value={d.phu_trach_id}>{d.phu_trach}</option>}
-                          {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select></label>
+                          {nguoiDs.map((n) => <option key={n.id} value={n.id}>{tenKemVai(n)}</option>)}</select></label>
                       {khuVucDs.length > 0 && <label className="block"><span className="nhan-truong">Khu vực</span>
                         <select value={d.khu_vuc_id || ''} onChange={(e) => sua({ khu_vuc_id: e.target.value || null })} className="o-nhap">
                           <option value="">— Chưa gán —</option>
@@ -655,7 +659,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                     </dl>
                   )}
                 </div>
-                <KhoiSanXuat the={d} module={module} duocSua={!!q.sua} banGiao={coQ('crm.ban_giao')} keHoach={coQ('san_xuat.ke_hoach')} xong={() => { tai(); daDoi(); }} />
+                <KhoiSanXuat the={d} module={module} duocSua={!!q.sua} banGiao={coQ('crm.ban_giao')} keHoach={coQ('san_xuat.ke_hoach')} tenKhach={khach?.ten} xong={() => { tai(); daDoi(); }} />
                 {module.ma === 'crm' && ['deal', 'khach'].includes(ht?.nhom) && <HanChotKhach deal={id} duocSua={!!q.sua} />}
                 <KhoiTruong id={id} module={module} giaTri={d.truong} duocSua={q.sua && !dang} goi={goi} />
                 {/* dòng hàng + báo giá / đơn / hoá đơn của thẻ (bảng đầy đủ mở trong hộp lớn) */}
@@ -735,7 +739,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
           <HopThoai tieuDe="Mở lại thẻ" dong={() => setHoiMoLai(false)}
             moTa={`Thẻ về lại giai đoạn "${veLai.ten}" — giai đoạn trước khi vào "${ht.ten}". Lý do thua / huỷ được gỡ khỏi thẻ, vẫn còn trong dòng thời gian.`}
             chan={<><button autoFocus onClick={() => setHoiMoLai(false)} className="nut nut-phu">Huỷ</button>
-              <button onClick={() => { setHoiMoLai(false); dayBuoc(veLai); }} className="nut nut-chinh">
+              <button onClick={async () => { setHoiMoLai(false); const h = canLyDoLui(module.ma, ht, veLai, d.ket_thuc_luc); const ly = h && await hoiLyDo(h, true); if (!h || ly) dayBuoc(veLai, ly || undefined); }} className="nut nut-chinh">
                 <RotateCcw className="size-4" aria-hidden />Mở lại thẻ</button></>} />
         </div>
       )}
@@ -764,7 +768,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                 <select name="phu_trach_id" defaultValue={d.phu_trach_id || ''} autoFocus className="o-nhap">
                   <option value="">— Chưa giao —</option>
                   {!nguoiDs.some((n) => n.id === d.phu_trach_id) && d.phu_trach_id && <option value={d.phu_trach_id}>{d.phu_trach}</option>}
-                  {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select></label>
+                  {nguoiDs.map((n) => <option key={n.id} value={n.id}>{tenKemVai(n)}</option>)}</select></label>
               {khuVucDs.length > 0 && <label className="block"><span className="nhan-truong">Khu vực</span>
                 <select name="khu_vuc_id" defaultValue={d.khu_vuc_id || ''} className="o-nhap">
                   <option value="">— Chưa gán —</option>
