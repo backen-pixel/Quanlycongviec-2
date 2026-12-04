@@ -21,6 +21,13 @@ async function goi(res, ten, thamSo, ma = 200) {
 router.get('/:id', (req, res) => (sai(req) ? khong(res) : goi(res, 'hanh_trinh_ban_ghi', { p_id: req.params.id })));
 // 260: bàn giao Sản xuất — xưởng (công ty có module Sản xuất trong HST), trường (Phân loại…), ngày lắp; buoc_id = chuyển deal sang cột đó luôn
 router.get('/:id/xuong', (req, res) => (sai(req) ? khong(res) : goi(res, 'ds_cong_ty_xuong', { p_deal: req.params.id })));
+// 490: đợt thanh toán đã tới hạn chưa thu đủ (không số tiền) — hộp bàn giao hiện khung đỏ; { coc: null | 'đợt "…" (hạn …) chưa thu đủ' }
+router.get('/:id/coc', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const { data, error } = await req.db.rpc('coc_ban_giao', { p_deal: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json({ coc: data ?? null });
+});
 const BanGiao = z.object({
   cong_ty_id: Uuid.nullish(),
   ngay_lap: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày lắp không hợp lệ').nullish(),
@@ -30,6 +37,7 @@ const BanGiao = z.object({
   truong: z.record(Uuid, z.union([z.string().max(1000), z.number(), z.array(z.string().max(100)).max(50), z.null()])).optional(),
   buoc_id: Uuid.nullish(),
   thanh_vien: z.array(Uuid).max(30).optional(),   // 293: người của đội xưởng CRM giữ lại; không gửi = cả đội
+  ly_do_coc: z.string().trim().max(500, 'Lý do tối đa 500 ký tự').nullish(),   // 490: đợt đã tới hạn chưa thu đủ → bắt lý do (SQL kiểm)
 }).strict();
 router.post('/:id/san-xuat', async (req, res) => {
   if (sai(req)) return khong(res);
@@ -157,13 +165,17 @@ const PhatSinh = z.object({
   giam: z.boolean().optional(),   // 425 (2.5): phát sinh giảm — so_tien là số giảm, ghi_chu là lý do (SQL bắt ≥ 3 ký tự)
   so_ngay_han: z.number().int().min(1, 'Số ngày ảnh hưởng hạn từ 1 đến 365').max(365, 'Số ngày ảnh hưởng hạn từ 1 đến 365').nullish(),   // 425 (2.7)
   cho_khach: z.boolean().optional(),   // 483: có phí, chờ khách đồng ý — chưa lập hoá đơn
+  dao_id: Uuid.nullish(),   // 493: phát sinh giảm đảo phát sinh tăng này (ghi_phat_sinh_dao)
 }).strict().refine((d) => !(d.co_phi || d.giam) || d.so_tien, 'Phát sinh có phí / giảm cần số tiền');
 router.post('/:id/phat-sinh', (req, res) => {
   if (sai(req)) return khong(res);
   const p = PhatSinh.safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
-  const { so_tien, ...d } = p.data;
-  return goi(res, 'ghi_phat_sinh', { p_ban_ghi: req.params.id, p_du_lieu: { ...d, ...((d.co_phi || d.giam) && { so_tien }) } }, 201);
+  const { so_tien, dao_id, ...d } = p.data;
+  const du = { ...d, ...((d.co_phi || d.giam) && { so_tien }) };
+  if (dao_id) return d.giam ? goi(res, 'ghi_phat_sinh_dao', { p_ban_ghi: req.params.id, p_du_lieu: du, p_dao: dao_id }, 201)
+    : res.status(400).json({ loi: 'Chỉ phát sinh giảm mới đảo được phát sinh khác' });
+  return goi(res, 'ghi_phat_sinh', { p_ban_ghi: req.params.id, p_du_lieu: du }, 201);
 });
 
 router.delete('/phat-sinh/:id', (req, res) => (sai(req) ? khong(res) : goi(res, 'xoa_phat_sinh', { p_id: req.params.id })));
@@ -179,6 +191,13 @@ router.post('/phat-sinh/:id/gia-han', (req, res) => {
   const p = GiaHanPs.safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   return goi(res, 'gia_han_theo_phat_sinh', { p_phat_sinh: req.params.id, p_ben_tre: p.data.ben_tre, p_the: p.data.the });
+});
+// 493: rút +N ngày đã gia hạn theo phát sinh tăng sau khi phát sinh đó bị đảo. Trả { id thẻ: 'ok' | lỗi }
+router.post('/phat-sinh/:id/rut-han', (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = z.object({ the: z.array(Uuid).min(1, 'Chọn thẻ để rút hạn').max(50) }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  return goi(res, 'rut_han_theo_phat_sinh', { p_phat_sinh: req.params.id, p_the: p.data.the });
 });
 
 // 471: sự cố công trình trên thẻ Lắp đặt — báo theo mức (điều phối luôn; Sale khi ảnh hưởng / thiếu hàng; xưởng khi thiếu hàng); không xoá, chỉ đóng

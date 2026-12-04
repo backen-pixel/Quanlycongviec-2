@@ -363,6 +363,11 @@ router.post('/:id/sx-con', async (req, res) => {
     tieu_de: z.string().trim().max(300, 'Tên tối đa 300 ký tự').nullish(),
     ghi_chu: z.string().trim().max(1000, 'Ghi chú tối đa 1000 ký tự').nullish(),
     dong_ids: z.array(Uuid).max(500).nullish(),
+    // 491: dòng hạng mục mới (không giá), ngày lắp lần 2 + hạn xưởng xong riêng
+    dong: z.array(z.object({ ten: z.string().trim().min(1, 'Nhập tên hạng mục').max(255), so_luong: z.number().positive('Số lượng phải > 0').max(1e9).optional(),
+      don_vi: z.string().trim().max(30).nullish(), quy_cach: z.string().trim().max(200).nullish(), mau_vat_lieu: z.string().trim().max(100).nullish() }).strict()).max(50).nullish(),
+    ngay_lap: NgayDb.nullish(),
+    han_chot: NgayDb.nullish(),
   }).strict().safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   const { kieu, ...du } = p.data;
@@ -431,6 +436,15 @@ router.post('/:id/vat-tu', async (req, res) => {
 router.post('/:id/tiep-nhan', async (req, res) => {
   if (id404(req, res)) return;
   const { error } = await req.db.rpc('tiep_nhan_the', { p_id: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+// 491: màu / mã vật liệu của một hạng mục thẻ Sản xuất / Lắp đặt (id dòng); trống = xoá
+router.put('/hang-muc/:id/mau', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ mau_vat_lieu: z.string().trim().max(100, 'Màu / mã vật liệu tối đa 100 ký tự').nullable() }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('sua_mau_hang_muc', { p_dong: req.params.id, p_mau: p.data.mau_vat_lieu });
   if (error) return traLoi(res, error);
   res.json({ ok: true });
 });

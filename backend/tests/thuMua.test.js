@@ -58,3 +58,17 @@ test('kho: tồn, sổ, xuất, kiểm kê', async (t) => {
   await gui('/t/kiem-ke', 'POST', { kho_id: CT, hang_hoa_id: ID, thuc_te: 6, ly_do: 'Hỏng 1 tấm' });
   assert.deepStrictEqual(goi.at(-1), ['kiem_ke_kho', { p_kho: CT, p_hang: ID, p_thuc_te: 6, p_ly_do: 'Hỏng 1 tấm' }]);
 });
+
+test('492: mua tiếp yêu cầu tạm dừng, đổi ngày hẹn giao đơn đã gửi', async (t) => {
+  const { goi, gui } = chay(t);
+  await gui(`/t/yeu-cau/${ID}/tiep-tuc`, 'POST');
+  assert.deepStrictEqual(goi.at(-1), ['tiep_tuc_yeu_cau_vat_tu', { p_id: ID }]);
+  assert.strictEqual((await gui('/t/yeu-cau/x/tiep-tuc', 'POST')).status, 404);
+  await gui(`/t/don/${ID}/ngay-hen`, 'PUT', { ngay_hen_giao: '2027-01-15', ly_do: ' NCC hẹn lại ' });
+  assert.deepStrictEqual(goi.at(-1), ['doi_ngay_hen_giao', { p_id: ID, p_ngay: '2027-01-15', p_ly_do: 'NCC hẹn lại' }]);
+  const n = goi.length;
+  for (const sai of [{ ngay_hen_giao: '15/01/2027', ly_do: 'NCC hẹn lại' }, { ngay_hen_giao: '2027-01-15', ly_do: 'x' }, { ngay_hen_giao: '2027-01-15' }]) {
+    assert.strictEqual((await gui(`/t/don/${ID}/ngay-hen`, 'PUT', sai)).status, 400, JSON.stringify(sai));
+  }
+  assert.strictEqual(goi.length, n, 'dữ liệu sai không gọi DB');
+});

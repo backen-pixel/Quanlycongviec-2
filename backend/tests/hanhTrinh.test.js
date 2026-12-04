@@ -167,3 +167,21 @@ test('đổi bàn giao Sản xuất', async (t) => {
   }
   assert.strictEqual(goi.length, m, 'dữ liệu sai không gọi DB');
 });
+
+test('490 / 493: trạng thái cọc, bàn giao kèm lý do cọc, đảo phát sinh, rút hạn', async (t) => {
+  const { goi, gui } = chay(t);
+  const r = await gui(`/h/${ID}/coc`);
+  assert.deepStrictEqual([r.status, await r.json()], [200, { coc: null }]);
+  assert.deepStrictEqual(goi.at(-1), ['coc_ban_giao', { p_deal: ID }]);
+  await gui(`/h/${ID}/san-xuat`, 'POST', { cong_ty_id: ID, ngay_lap: '2027-01-20', ly_do_coc: ' Khách hẹn chuyển mai ' });
+  assert.deepStrictEqual(goi.at(-1), ['tao_the_san_xuat', { p_deal: ID, p_cong_ty: ID, p_du_lieu: { ngay_lap: '2027-01-20', ly_do_coc: 'Khách hẹn chuyển mai' } }]);
+  await gui(`/h/${ID}/phat-sinh`, 'POST', { loai_id: LOAI, co_phi: true, giam: true, so_tien: 12000000, ghi_chu: 'Khách bớt tủ trên', dao_id: LOAI });
+  assert.deepStrictEqual(goi.at(-1), ['ghi_phat_sinh_dao', { p_ban_ghi: ID,
+    p_du_lieu: { loai_id: LOAI, co_phi: true, giam: true, so_tien: 12000000, ghi_chu: 'Khách bớt tủ trên' }, p_dao: LOAI }]);
+  const n = goi.length;
+  assert.strictEqual((await gui(`/h/${ID}/phat-sinh`, 'POST', { loai_id: LOAI, co_phi: true, so_tien: 1, dao_id: LOAI })).status, 400, 'chỉ phát sinh giảm mới đảo');
+  assert.strictEqual((await gui(`/h/phat-sinh/${ID}/rut-han`, 'POST', { the: [] })).status, 400);
+  assert.strictEqual(goi.length, n);
+  await gui(`/h/phat-sinh/${ID}/rut-han`, 'POST', { the: [ID] });
+  assert.deepStrictEqual(goi.at(-1), ['rut_han_theo_phat_sinh', { p_phat_sinh: ID, p_the: [ID] }]);
+});

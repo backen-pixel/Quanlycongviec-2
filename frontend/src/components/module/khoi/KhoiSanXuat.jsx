@@ -24,6 +24,9 @@ import LichCongDoan from './LichCongDoan';
 import HopDoiNgayLap from '../XemTruocNgayLap';
 import { NutDeNghiHan } from '../DeNghiHan';
 import BaoKhachDoiLich from './BaoKhachDoiLich';
+import KhungCoc, { tuCoc, useCoc } from './KhungCoc';
+import { TT_DON } from '../../thuMua/HopDonMua';
+import HangMuc from './HangMucSx';
 
 export const LOI_BAN_GIAO = 'Cần bàn giao Sản xuất';
 export const LOI_BAN_GIAO_LD = 'Cần bàn giao Lắp đặt';
@@ -36,6 +39,8 @@ export function HopBanGiaoSX({ the, buoc, dong, xong }) {
   const [ngay, setNgay] = useState('');
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
+  const [coc, setCoc] = useCoc(the.id);   // 490
+  const [lyCoc, setLyCoc] = useState('');
   useEffect(() => {
     api.get(`/hanh-trinh/${the.id}/xuong`).then((r) => {
       setD(r.data); setCt(r.data.cong_ty[0]?.id || ''); setNgay(r.data.ngay_lap || '');
@@ -45,16 +50,16 @@ export function HopBanGiaoSX({ the, buoc, dong, xong }) {
   async function gui() {
     setDang(true); setLoi('');
     try {
-      const r = await api.post(`/hanh-trinh/${the.id}/san-xuat`, { cong_ty_id: ct, ngay_lap: ngay, truong: tr, ...(buoc && { buoc_id: buoc.id }) });
+      const r = await api.post(`/hanh-trinh/${the.id}/san-xuat`, { cong_ty_id: ct, ngay_lap: ngay, truong: tr, ...(buoc && { buoc_id: buoc.id }), ...(coc && { ly_do_coc: lyCoc.trim() }) });
       // quy trình có nút duyệt trên đường CRM → Sản xuất: thẻ sinh sau khi duyệt, deal chưa chuyển cột
       xong(r.data?.id ? '' : 'Bàn giao đang chờ duyệt theo quy trình — deal chuyển cột sau khi được duyệt.');
-    } catch (e) { setLoi(loiCua(e)); setDang(false); }
+    } catch (e) { const m = loiCua(e); if (tuCoc(m)) setCoc(tuCoc(m)); else setLoi(m); setDang(false); }
   }
   return (
     <HopThoai tieuDe="Bàn giao Sản xuất" dong={dong}
       moTa={<>Deal <b>{the.tieu_de}</b>{buoc ? <> vào cột <b>{buoc.ten}</b></> : null} — xưởng nhận lệnh kèm hạng mục của đơn hàng (không có giá).</>}
       chan={<><button onClick={dong} className="nut nut-phu">Huỷ</button>
-        <button onClick={gui} disabled={!d || !ct || !ngay || thieu.length > 0 || dang} data-huong-dan="ban-giao-san-xuat" className="nut nut-chinh">
+        <button onClick={gui} disabled={!d || !ct || !ngay || thieu.length > 0 || (coc && lyCoc.trim().length < 3) || dang} data-huong-dan="ban-giao-san-xuat" className="nut nut-chinh">
           {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Factory className="size-4" aria-hidden />}Bàn giao</button></>}>
       {!d ? (loi ? <BaoLoi>{loi}</BaoLoi> : <div className="h-40 animate-pulse rounded-xl bg-slate-100" />) : (
         <div className="space-y-3">
@@ -68,6 +73,7 @@ export function HopBanGiaoSX({ the, buoc, dong, xong }) {
           <label className="block"><span className="nhan-truong">Ngày lắp hẹn khách <span className="text-rose-600">*</span></span>
             <ONgay value={ngay} onChange={(e) => setNgay(e.target.value || '')} className="o-nhap" aria-label="Ngày lắp hẹn khách" />
             <span className="mt-1 block text-xs text-slate-500">Hạn từng giai đoạn ở xưởng tính lùi từ ngày này (Cài đặt Sản xuất → Hạn xử lý).</span></label>
+          <KhungCoc coc={coc} ly={lyCoc} doiLy={setLyCoc} />
           <BaoLoi>{loi}</BaoLoi>
         </div>)}
     </HopThoai>
@@ -190,10 +196,15 @@ function VatTu({ the: d, duocSua }) {
             <li key={y.id} className="py-1.5">
               <div className="flex items-start gap-2">
                 <span className="min-w-0 flex-1"><span className={clsxLite(y.trang_thai === 'huy' && 'text-slate-400 line-through')}>{y.ten}</span>
-                  <span className="block text-[11.5px] text-slate-500">{[y.can_ngay && `cần ${ngayVN(y.can_ngay)}`, y.don_mua, y.nguoi_tao].filter(Boolean).join(' · ')}</span></span>
+                  <span className="block text-[11.5px] text-slate-500">{[y.can_ngay && `cần ${ngayVN(y.can_ngay)}`,
+                    // 492: trạng thái + ngày hẹn giao của đơn mua (không giá) — chỉ người cùng công ty với thẻ
+                    y.don_mua && [y.don_mua, y.don_mua_trang_thai && TT_DON[y.don_mua_trang_thai]?.[0], y.ngay_hen_giao && `hẹn giao ${ngayVN(y.ngay_hen_giao)}`].filter(Boolean).join(' '),
+                    y.nguoi_tao].filter(Boolean).join(' · ')}</span></span>
                 <span className="so shrink-0">{Number(y.so_luong).toLocaleString('vi-VN')} {y.don_vi}</span>
                 {y.loai_mua && <Nhan mau="xam">{LOAI_MUA[y.loai_mua]}</Nhan>}
                 <Nhan mau={TT_YC[y.trang_thai][1]}>{TT_YC[y.trang_thai][0]}</Nhan>
+                {duocSua && y.trang_thai === 'tam_dung' && <button disabled={dang} onClick={() => lam(() => api.post(`/thu-mua/yeu-cau/${y.id}/tiep-tuc`))} data-huong-dan="mua-tiep-vat-tu"
+                  className="rounded px-1.5 py-0.5 text-[12px] font-semibold text-accent-700 hover:bg-accent-50" title="Đơn mua đã huỷ — vẫn cần thì chuyển lại Chờ mua">Mua tiếp</button>}
                 {duocSua && ['cho_mua', 'tam_dung'].includes(y.trang_thai) && <button onClick={() => setHuy({ id: y.id, ly: '' })} className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Huỷ yêu cầu ${y.ten}`}><Trash2 className="size-3.5" /></button>}
               </div>
               {huy?.id === y.id && <div className="mt-1 flex gap-1.5"><input autoFocus value={huy.ly} onChange={(e) => setHuy({ ...huy, ly: e.target.value })} maxLength={500} placeholder="Lý do huỷ" className="o-nhap !h-8 min-w-0 flex-1 text-[12.5px]" aria-label="Lý do huỷ yêu cầu" />
@@ -227,28 +238,6 @@ function VatTu({ the: d, duocSua }) {
   );
 }
 const clsxLite = (x) => x || undefined;
-
-function HangMuc({ id }) {
-  const [ds, setDs] = useState(null);
-  const [loi, setLoi] = useState('');
-  useEffect(() => { api.get(`/ban-ghi/${id}/hang-muc`).then((r) => setDs(r.data)).catch((e) => setLoi(loiCua(e))); }, [id]);
-  if (loi) return <BaoLoi>{loi}</BaoLoi>;
-  if (!ds) return <div className="h-16 animate-pulse rounded-lg bg-slate-100" />;
-  if (!ds.length) return <p className="text-[13px] text-slate-400">Chưa có hạng mục (deal chưa có dòng hàng / đơn hàng).</p>;
-  return (
-    <ul className="divide-y divide-slate-100 text-[13px]">
-      {ds.map((h, i) => (
-        <li key={i} className="flex items-start gap-3 py-1.5">
-          <span className="min-w-0 flex-1">
-            {h.nhom && (i === 0 || ds[i - 1].nhom !== h.nhom) && <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-400">{h.nhom}</span>}
-            <span className="font-medium text-slate-800">{h.ten}</span>{h.tang && <span className="ml-1 text-xs text-emerald-700">(tặng)</span>}
-            {h.quy_cach && <span className="block text-xs text-slate-500">{h.quy_cach}</span>}
-          </span>
-          <span className="so shrink-0 text-slate-700">{Number(h.so_luong).toLocaleString('vi-VN')} {h.don_vi}</span>
-        </li>))}
-    </ul>
-  );
-}
 
 /** 298: SĐT khách của lệnh lắp — không ghi trong mô tả; bấm xem, mỗi lần ghi nhật ký (docs/13 TT6 luật 6) */
 function XemSdt({ id }) {
@@ -325,7 +314,7 @@ export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach,
       {!ld && <VatTu the={d} duocSua={duocSua} />}
       <div>
         <p className="mb-1 text-[12px] font-semibold text-slate-500">Hạng mục</p>
-        <HangMuc id={d.id} />
+        <HangMuc id={d.id} duocSua={duocSua} />
       </div>
       <BaoLoi>{loi}</BaoLoi>
     </div>

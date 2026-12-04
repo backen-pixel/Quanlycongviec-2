@@ -56,3 +56,30 @@ test('272 kế hoạch xưởng: đọc lịch, xếp ngày xong, sức làm', a
   }
   assert.strictEqual(goi.length, 9);
 });
+
+test('491: đơn phát sinh / làm lại mang hạng mục, ngày lắp + hạn riêng; màu hạng mục', async (t) => {
+  const goi = [];
+  const app = express();
+  app.use(express.json());
+  app.use((req, _r, next) => { req.db = { rpc: async (ten, p) => (goi.push([ten, p]), { data: ID }) }; next(); });
+  app.use('/b', banGhi);
+  const may = app.listen(0);
+  t.after(() => may.close());
+  const url = `http://127.0.0.1:${may.address().port}`;
+  const gui = (duong, method = 'GET', body) => fetch(url + duong, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+
+  const dong = [{ ten: 'Cánh acrylic', so_luong: 6, mau_vat_lieu: 'W01' }];
+  assert.strictEqual((await gui(`/b/${ID}/sx-con`, 'POST', { kieu: 'phat_sinh', dong_ids: [ID], dong, ngay_lap: '2027-01-20', han_chot: '2027-01-18' })).status, 201);
+  assert.deepStrictEqual(goi.at(-1), ['tao_sx_con', { p_sx: ID, p_kieu: 'phat_sinh', p_du_lieu: { dong_ids: [ID], dong, ngay_lap: '2027-01-20', han_chot: '2027-01-18' } }]);
+  const n = goi.length;
+  for (const sai of [{ kieu: 'phat_sinh', dong: [{ ten: 'X', don_gia: 5 }] }, { kieu: 'phat_sinh', dong: [{ ten: ' ' }] }, { kieu: 'phat_sinh', ngay_lap: '20/01/2027' },
+    { kieu: 'phat_sinh', dong: [{ ten: 'X', mau_vat_lieu: 'x'.repeat(101) }] }]) {
+    assert.strictEqual((await gui(`/b/${ID}/sx-con`, 'POST', sai)).status, 400, JSON.stringify(sai));
+  }
+  assert.strictEqual(goi.length, n, 'dữ liệu sai không gọi DB (dòng mới không nhận giá)');
+  await gui(`/b/hang-muc/${ID}/mau`, 'PUT', { mau_vat_lieu: ' W01 ' });
+  assert.deepStrictEqual(goi.at(-1), ['sua_mau_hang_muc', { p_dong: ID, p_mau: 'W01' }]);
+  await gui(`/b/hang-muc/${ID}/mau`, 'PUT', { mau_vat_lieu: null });
+  assert.deepStrictEqual(goi.at(-1), ['sua_mau_hang_muc', { p_dong: ID, p_mau: null }]);
+  assert.strictEqual((await gui('/b/hang-muc/x/mau', 'PUT', { mau_vat_lieu: 'W' })).status, 404);
+});

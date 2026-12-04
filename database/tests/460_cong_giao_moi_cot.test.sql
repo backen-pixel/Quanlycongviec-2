@@ -90,7 +90,7 @@ end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000460002');
 do $$ begin
   insert into t values ('sx', public.tao_the_san_xuat(pg_temp.v('deal'), pg_temp.v('xuong'), jsonb_build_object('ngay_lap', '2027-03-20',
-    'buoc_id', pg_temp.v('d_chot'), 'truong', jsonb_build_object(pg_temp.v('pl_loai'), 'Tủ bếp'))));
+    'buoc_id', pg_temp.v('d_chot'), 'truong', jsonb_build_object(pg_temp.v('pl_loai'), 'Tủ bếp'), 'ly_do_coc', 'Khách hẹn chuyển cọc')));   -- 490: cọc tới hạn chưa thu → lý do
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000460003');
 do $$ begin

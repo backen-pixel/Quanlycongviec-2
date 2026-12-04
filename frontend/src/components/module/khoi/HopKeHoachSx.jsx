@@ -17,6 +17,7 @@ import { demNgayLamViec, lichLui, ngayTiepNhan, quyDinh7Ngay } from '../../../li
 import { congNgay } from '../../../lib/lichLap';
 import { useLichCongTy } from '../../../lib/lich';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
+import KhungCoc, { tuCoc, useCoc } from './KhungCoc';
 import ONgay from '../../ONgay';
 import { OTruong } from '../KhoiTruong';
 import LichKeHoach from './LichKeHoach';
@@ -111,6 +112,8 @@ export default function HopKeHoachSx({ the, dong, xong }) {
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   const [hoiLap, setHoiLap] = useState(false);   // 416: đổi ngày lắp đã hẹn → hỏi lý do + xem trước trước khi lưu
+  const [coc, setCoc] = useCoc(the.id);   // 490: đợt đã tới hạn chưa thu đủ → khung đỏ + lý do (chỉ lúc bàn giao)
+  const [lyCoc, setLyCoc] = useState('');
   const tai = useCallback(() => Promise.all([api.get(`/hanh-trinh/${the.id}`), api.get(`/hanh-trinh/${the.id}/xuong`)])
     .then(([a, b]) => {
       setHt(a.data); setXg(b.data); setCt((c) => c || (b.data.cong_ty.length === 1 ? b.data.cong_ty[0].id : ''));   // nhiều xưởng: bắt chọn
@@ -158,7 +161,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
     try {
       if (!coSx) {
         const r = await api.post(`/hanh-trinh/${the.id}/san-xuat`, { cong_ty_id: ct, ngay_lap: ngay, truong: tr, gio_lap: gio || null, so_ngay_lap: soNgay, uu_tien: den || null,
-          thanh_vien: (xuong?.thanh_vien || []).map((n) => n.id).filter((id) => !boTv.includes(id)) });
+          thanh_vien: (xuong?.thanh_vien || []).map((n) => n.id).filter((id) => !boTv.includes(id)), ...(coc && { ly_do_coc: lyCoc.trim() }) });
         if (!r.data?.id) { xong('Bàn giao đang chờ duyệt theo quy trình — lập kế hoạch lắp đặt sau khi được duyệt.'); return; }
         xongDs.push('đã bàn giao Sản xuất');
       } else if (doiNgay) {
@@ -176,6 +179,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
       const m = xongDs.join(', ');
       xong(m.charAt(0).toUpperCase() + m.slice(1) + '.');
     } catch (e) {
+      if (!xongDs.length && tuCoc(loiCua(e))) { setCoc(tuCoc(loiCua(e))); setDang(false); return; }
       setLoi(xongDs.length ? `Đã xong: ${xongDs.join(', ')}. Bước sau lỗi: ${loiCua(e)}` : loiCua(e));
       setDang(false);
       if (xongDs.length) tai();
@@ -191,7 +195,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
         {sanSang && (coSx
           ? <button onClick={() => gui()} disabled={!(doiNgay || doiLich || lapVc) || vcThieu || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
               {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <CalendarClock className="size-4" aria-hidden />}Lưu kế hoạch</button>
-          : <button onClick={() => gui()} disabled={!ct || !ngay || thieu.length > 0 || !xacNhan || vcThieu || chuaChot || q7.du === false || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
+          : <button onClick={() => gui()} disabled={!ct || !ngay || thieu.length > 0 || !xacNhan || vcThieu || chuaChot || q7.du === false || (coc && lyCoc.trim().length < 3) || dang} data-huong-dan="ke-hoach-sx-ld" className="nut nut-chinh">
               {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Factory className="size-4" aria-hidden />}Bàn giao Sản xuất</button>)}</>}>
       {!sanSang ? (loi ? <BaoLoi>{loi}</BaoLoi> : <div className="h-48 animate-pulse rounded-xl bg-slate-100" />) : (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start">
@@ -295,6 +299,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
                   aria-label="Ghi chú cho đội lắp" placeholder="Ghi chú cho đội lắp" /></>}</>}
           </section>
 
+          {!coSx && <KhungCoc coc={coc} ly={lyCoc} doiLy={setLyCoc} />}
           {!coSx && (
             <label className="flex items-center gap-2.5 rounded-xl border border-accent-600/20 bg-accent-50/60 px-3 py-2 text-[13px] font-semibold">
               <input type="checkbox" checked={xacNhan} onChange={(e) => setXacNhan(e.target.checked)} className="size-4" />Đã kiểm tra, thông tin đúng</label>)}
