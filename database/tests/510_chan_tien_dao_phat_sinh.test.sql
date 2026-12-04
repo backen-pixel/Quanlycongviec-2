@@ -1,4 +1,4 @@
--- Kiểm 510 #2, #3 (docs/soat/tien.md): đảo phát sinh không làm mất / trừ hai lần tiền nợ. Fixture chép từ test 483 (đổi số 483 → 511).
+-- Kiểm 510 #2, #3 + 511 V2-1 (docs/soat/tien.md): đảo phát sinh không làm mất / trừ hai lần tiền nợ. Fixture chép từ test 483 (đổi số 483 → 511).
 --   #2 trước 510: đảo phát sinh "chờ khách" → hoá đơn giảm trừ vào nợ thật (11 tr → 8 tr); đồng ý sau đó vẫn được.
 --   #3 trước 510: xoá phát sinh tăng đã bị đảo → hoá đơn tăng huỷ, hoá đơn giảm còn (14 → 11 → 8 tr). ROLLBACK.
 begin;
@@ -117,6 +117,16 @@ do $$ declare e text; begin
   assert pg_temp.dt() = 14000000, 'đồng ý → 14 tr: ' || pg_temp.dt();
   e := pg_temp.dao(3000000, pg_temp.v('p'));
   assert e = 'OK' and pg_temp.dt() = 11000000, 'đảo → 11 tr: ' || e || ' / ' || pg_temp.dt();
+end $$;
+
+-- ── V2-1 (511): huỷ thẳng hoá đơn của phát sinh tăng đã bị đảo → chặn, giữ 11 tr ──
+do $$ declare e text; v_hd uuid; begin
+  select (x -> 'hoa_don' ->> 'id')::uuid into v_hd from jsonb_array_elements(public.ds_phat_sinh_ban_ghi(pg_temp.v('deal')) -> 'ds') x
+  where (x ->> 'id')::uuid = pg_temp.v('p');
+  assert v_hd is not null, 'phát sinh tăng có hoá đơn';
+  e := pg_temp.goi(format('select public.doi_trang_thai_chung_tu(%L, %L)', v_hd, 'huy'));
+  assert e like 'Phát sinh của hoá đơn này đã bị đảo%', 'huỷ hoá đơn tăng đã bị đảo phải bị chặn: ' || e;
+  assert pg_temp.dt() = 11000000, 'doanh thu giữ 11 tr: ' || pg_temp.dt();
 end $$;
 
 -- ── #3: xoá phát sinh tăng đã bị đảo → chặn, giữ 11 tr; xoá giảm trước (14 tr) rồi xoá tăng (11 tr) thì được ──
