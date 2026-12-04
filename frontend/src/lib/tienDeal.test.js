@@ -1,0 +1,34 @@
+// Chạy: node --test frontend/src/lib/tienDeal.test.js
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { gopCongNo, soHoaDonChinh, trungPhatSinh } from './tienDeal.js';
+
+test('gopCongNo: một dòng một deal, cộng hoá đơn giảm âm, hạn sớm nhất còn nợ, quá hạn, nợ nhiều trước', () => {
+  const ds = [
+    { id: 'h1', ban_ghi_id: 'A', tieu_de: 'Bếp A', tong_tien: '11000000', con_no: '8000000', han: '2026-12-10' },
+    { id: 'h2', ban_ghi_id: 'A', tieu_de: 'Bếp A', tong_tien: '-2000000', con_no: '-2000000', han: null },
+    { id: 'h3', ban_ghi_id: 'A', tieu_de: 'Bếp A', tong_tien: '3000000', con_no: '3000000', han: '2026-12-01' },
+    { id: 'h4', ban_ghi_id: 'B', tieu_de: 'Tủ B', tong_tien: '20000000', con_no: '20000000', han: null },
+  ];
+  const [b, a] = gopCongNo(ds, '2026-12-04');
+  assert.deepEqual([b.ban_ghi_id, b.con_no, b.han, b.qua_han], ['B', 20000000, null, false]);
+  assert.deepEqual([a.ban_ghi_id, a.hd.length, a.tong, a.con_no, a.han, a.qua_han], ['A', 3, 12000000, 9000000, '2026-12-01', true]);
+  assert.deepEqual(gopCongNo([], '2026-12-04'), []);
+});
+
+test('soHoaDonChinh: chỉ hoá đơn chưa huỷ lập từ đơn', () => {
+  assert.equal(soHoaDonChinh([
+    { loai: 'hoa_don', trang_thai: 'chua_thu', goc_id: 'd1' }, { loai: 'hoa_don', trang_thai: 'huy', goc_id: 'd2' },
+    { loai: 'hoa_don', trang_thai: 'chua_thu', goc_id: null }, { loai: 'don_hang', trang_thai: 'moi', goc_id: 'b1' },
+    { loai: 'hoa_don', trang_thai: 'da_thu', goc_id: 'd3' }]), 2);
+});
+
+test('trungPhatSinh: cùng loại + ngày + số tiền có dấu', () => {
+  const ds = [{ id: 1, loai: 'Cẩu', ngay: '2026-12-04', so_tien: 2000000 }, { id: 2, loai: 'Bớt', ngay: '2026-12-04', so_tien: -500000 },
+    { id: 3, loai: 'Đổi màu', ngay: '2026-12-04', so_tien: null }];
+  assert.equal(trungPhatSinh(ds, { loai: 'Cẩu', ngay: '2026-12-04', so_tien: '2000000' })?.id, 1);
+  assert.equal(trungPhatSinh(ds, { loai: 'Bớt', ngay: '2026-12-04', so_tien: 500000, giam: true })?.id, 2);
+  assert.equal(trungPhatSinh(ds, { loai: 'Đổi màu', ngay: '2026-12-04' })?.id, 3);
+  assert.equal(trungPhatSinh(ds, { loai: 'Cẩu', ngay: '2026-12-05', so_tien: 2000000 }), undefined);
+  assert.equal(trungPhatSinh(ds, { loai: 'Cẩu', ngay: '2026-12-04', so_tien: 2100000 }), undefined);
+});

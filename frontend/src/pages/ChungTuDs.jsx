@@ -1,6 +1,6 @@
 /**
  * Danh sách Báo giá / Đơn hàng / Hoá đơn / Công nợ của CRM (086) cho công ty đang chọn — chỉ thẻ mình được xem tiền (lọc ở SQL).
- * Công nợ = hoá đơn còn nợ + hoá đơn điều chỉnh giảm (số âm, 461) để tổng khớp "Còn phải thu" của tab Tiền. Lọc trạng thái, khoảng ngày, báo giá hết hạn (191, tính lúc đọc) qua HopLoc; tìm theo số, tên thẻ, khách (gửi lên server).
+ * Công nợ = hoá đơn còn nợ + hoá đơn điều chỉnh giảm (số âm, 461) để tổng khớp "Còn phải thu" của tab Tiền; hiện gộp theo deal (CongNoTheoDeal). Lọc trạng thái, khoảng ngày, báo giá hết hạn (191, tính lúc đọc) qua HopLoc; tìm theo số, tên thẻ, khách (gửi lên server).
  */
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
@@ -13,6 +13,7 @@ import HopLoc from '../components/HopLoc';
 import ONgay from '../components/ONgay';
 import PhanTrang from '../components/PhanTrang';
 import { TEN_LOAI, TT, TT_THEO_LOAI, TrangThai } from '../components/module/khoi/KhoiChungTu';
+import CongNoTheoDeal from '../components/module/khoi/CongNoTheoDeal';
 
 const TIEU_DE = { bao_gia: 'Báo giá', don_hang: 'Đơn hàng', hoa_don: 'Hoá đơn', cong_no: 'Công nợ' };
 const DUONG = { bao_gia: 'quotes', don_hang: 'orders', hoa_don: 'invoices', cong_no: 'debts' }; // khớp route trong App.jsx
@@ -98,7 +99,7 @@ export default function ChungTuDs({ loai: kieu }) {
               {congNo ? 'Không có hoá đơn nào còn nợ.' : `Chưa có ${TEN_LOAI[loai].toLowerCase()} nào${chip.length || tim ? ' khớp bộ lọc' : ''}. Lập từ thẻ CRM: khối "Báo giá · Đơn · Hoá đơn".`}
               <span className="mt-1 block text-[12px]">Chỉ hiện chứng từ của thẻ bạn được xem giá trị tiền.</span>
             </p>
-          ) : (
+          ) : congNo && ds ? <CongNoTheoDeal ds={ds} /> : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-left text-[13px]">
                 <thead className="border-b border-slate-200 bg-slate-50 [&_th]:nhan-nho">
@@ -129,7 +130,7 @@ export default function ChungTuDs({ loai: kieu }) {
               </table>
             </div>
           )}
-          {ds?.length > 0 && <div className="border-t border-slate-200 px-4 py-3">
+          {!congNo && ds?.length > 0 && <div className="border-t border-slate-200 px-4 py-3">
             <PhanTrang trang={trang} tong={ds.length} soDong={soDong} doiTrang={setTrang} doiSoDong={(n) => { setSoDong(n); setTrang(1); }} nhan="chứng từ" /></div>}
         </div>
       )}

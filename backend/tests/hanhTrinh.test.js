@@ -80,6 +80,10 @@ test('phát sinh: có phí cần tiền, không phí bỏ tiền, khoá lạ b�
   }
   await gui(`/h/${ID}/phat-sinh`);
   assert.deepStrictEqual(goi.at(-1), ['ds_phat_sinh_ban_ghi', { p_ban_ghi: ID }]);
+  await gui(`/h/${ID}/phat-sinh`, 'POST', { loai_id: LOAI, co_phi: true, so_tien: 3000000, cho_khach: true });   // 483
+  assert.deepStrictEqual(goi.at(-1), ['ghi_phat_sinh', { p_ban_ghi: ID, p_du_lieu: { loai_id: LOAI, co_phi: true, cho_khach: true, so_tien: 3000000 } }]);
+  await gui(`/h/phat-sinh/${ID}/dong-y`, 'POST');
+  assert.deepStrictEqual(goi.at(-1), ['dong_y_phat_sinh', { p_id: ID }]);
   await gui(`/h/phat-sinh/${ID}`, 'DELETE');
   assert.deepStrictEqual(goi.at(-1), ['xoa_phat_sinh', { p_id: ID }]);
 });

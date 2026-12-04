@@ -2,7 +2,7 @@
 --   D1 (SALE phụ trách): hoá đơn 11.000.000, thu 4.000.000; đợt Cọc 4tr (hạn −10 ngày, đủ) · Đợt 2 3tr (hạn −3, thiếu 3tr) · Đợt 3 4tr (hạn +5, thiếu 4tr);
 --      thẻ SX và thẻ Lắp đặt đều xong, lắp xong 5 ngày trước → "lắp xong chưa thu đủ".
 --   D2 (GĐ phụ trách): hoá đơn 2.200.000 chưa thu, đợt hạn +20 ngày; thẻ SX còn mở.   D5 (GĐ): thẻ SX còn mở, chưa hoá đơn.
---   Không tính: D3 (có hoá đơn, chưa có thẻ SX / LĐ) · D4 (cột huỷ).
+--   D3 (có hoá đơn, chưa có thẻ SX / LĐ): từ 482 cũng tính (deal cọc rồi im lặng vẫn phải theo dõi tiền). Không tính: D4 (cột huỷ).
 --   01 GĐ quản trị Bán: cả D1, D2, D5 · 02 SALE: chỉ D1 · 03 QĐ xưởng · 04 NV vai trò không có quyền tiền · 06 X (HST khác): null. ROLLBACK.
 begin;
 
@@ -89,8 +89,8 @@ end $$;
 -- ── GĐ: D1 + D2 + D5 ──
 do $$ declare v jsonb; begin
   v := public.tien_cac_du_an(pg_temp.v('ban'));
-  assert (v ->> 'so_du_an')::int = 3 and (v ->> 'so_chua_hoa_don')::int = 1, 'GĐ: 3 dự án, 1 chưa hoá đơn: ' || v::text;
-  assert (v ->> 'doanh_thu')::numeric = 13200000 and (v ->> 'da_thu')::numeric = 4000000 and (v ->> 'con_phai_thu')::numeric = 9200000, 'GĐ: doanh thu / đã thu / còn phải thu: ' || v::text;
+  assert (v ->> 'so_du_an')::int = 4 and (v ->> 'so_chua_hoa_don')::int = 1, 'GĐ: 4 dự án (482: gồm D3), 1 chưa hoá đơn: ' || v::text;
+  assert (v ->> 'doanh_thu')::numeric = 18700000 and (v ->> 'da_thu')::numeric = 4000000 and (v ->> 'con_phai_thu')::numeric = 14700000, 'GĐ: doanh thu / đã thu / còn phải thu: ' || v::text;
   assert (v ->> 'dot_qua_han')::int = 1 and (v ->> 'tien_qua_han')::numeric = 3000000 and (v ->> 'lap_xong_chua_thu')::int = 1, 'GĐ: đợt quá hạn, lắp xong chưa thu: ' || v::text;
   assert v -> 'ds_dot_sap_han' = jsonb_build_array(jsonb_build_object('deal_id', pg_temp.v('d1'), 'tieu_de', 'Tủ bếp 290', 'dot', 'Đợt 3', 'han', pg_temp.nay(5),
     'so_tien', 4000000, 'con_thieu', 4000000)), 'GĐ: đợt đến hạn 7 ngày: ' || (v -> 'ds_dot_sap_han')::text;
@@ -99,7 +99,7 @@ do $$ declare v jsonb; begin
       'nguoi', 'NV 290-02', 'so_ngay', 5, 'ghi_chu', null),
     jsonb_build_object('loai', 'dot_qua_han', 'deal_id', pg_temp.v('d1'), 'tieu_de', 'Tủ bếp 290', 'phan', 'tien', 'the_id', pg_temp.v('d1'), 'mo_duoc', true,
       'nguoi', 'NV 290-02', 'so_ngay', 3, 'ghi_chu', 'Đợt 2')), 'GĐ: dòng cần xử lý: ' || (v -> 'can_xu_ly')::text;
-  assert v::text !~ '5500000|7700000', 'GĐ: không gồm deal chưa bàn giao, deal huỷ: ' || v::text;
+  assert v::text !~ '7700000', 'GĐ: không gồm deal huỷ: ' || v::text;
   assert public.tien_cac_du_an(gen_random_uuid()) is null, 'công ty không có → null';
 end $$;
 reset role;

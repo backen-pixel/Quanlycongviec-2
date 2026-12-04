@@ -15,6 +15,8 @@ import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import ONgay from '../../ONgay';
 import { tienBangChu } from '../../../lib/tienChu';
 import { dotQuaHan, lechTongDot } from '../../../lib/dotCoc';
+import { soHoaDonChinh } from '../../../lib/tienDeal';
+import { useHoiLyDo } from '../HopLyDo';
 import HopNhapExcel from './HopNhapExcel';
 import { XemExcelThe } from './XemExcel';
 
@@ -372,16 +374,24 @@ export function DongHang({ the, xong, ngoai }) {
 function DotThanhToan({ the, dot, duocSua, xong, daThu, tongHd }) {
   const [ds, setDs] = useState(null);   // null = đang xem; mảng = đang sửa
   const [loi, setLoi] = useState('');
+  const [hoiLyDo, hopLyDo] = useHoiLyDo();
   const hom = homNay();
   const qua = dotQuaHan(dot, daThu, hom);   // K4: đợt quá hạn chưa thu đủ (cùng cách cổng giao hàng) tô đỏ
   const lech = lechTongDot(ds || dot, tongHd);
   const canhBao = lech != null && <p className="text-[11.5px] text-amber-700">Tổng các đợt {tienVN(lech)} khác tổng hoá đơn {tienVN(tongHd)}.</p>;
-  async function luu() {
+  async function luu(lyDo) {
     setLoi('');
     try {
-      await api.put(`/chung-tu/ban-ghi/${the.id}/dot`, { ds: ds.map((d) => ({ ...(d.id && { id: d.id }), ten: d.ten, so_tien: so(d.so_tien), han: d.han || null })) });
+      await api.put(`/chung-tu/ban-ghi/${the.id}/dot`, { ds: ds.map((d) => ({ ...(d.id && { id: d.id }), ten: d.ten, so_tien: so(d.so_tien), han: d.han || null })),
+        ...(lyDo && { ly_do: lyDo }) });
       setDs(null); xong();
-    } catch (e) { setLoi(loiCua(e)); }
+    } catch (e) {
+      // 481: dời / bỏ hạn / xoá đợt đã tới hạn khi chưa thu đủ → máy chủ đòi lý do; hỏi rồi lưu lại
+      const m = loiCua(e);
+      const ly = !lyDo && m.startsWith('Cần lý do') && await hoiLyDo('Lý do dời hạn đợt đã tới hạn', true, { moTa: m, nut: 'Lưu đợt', toiThieu: 10 });
+      if (ly) return luu(ly);
+      setLoi(m);
+    }
   }
   if (!ds) {
     return (
@@ -412,9 +422,10 @@ function DotThanhToan({ the, dot, duocSua, xong, daThu, tongHd }) {
       {canhBao}
       <div className="flex gap-2">
         <button onClick={() => setDs((x) => [...x, { ten: '', so_tien: '', han: '' }])} className="nut nut-phu !h-8 text-[12.5px]"><Plus className="size-3.5" aria-hidden />Thêm đợt</button>
-        <button onClick={luu} className="nut nut-chinh !h-8 text-[12.5px]">Lưu</button>
+        <button onClick={() => luu()} className="nut nut-chinh !h-8 text-[12.5px]">Lưu</button>
         <button onClick={() => setDs(null)} className="nut nut-phu !h-8 text-[12.5px]">Huỷ</button>
       </div>
+      {hopLyDo}
     </div>
   );
 }
@@ -440,6 +451,8 @@ function ChungTu({ the, lanTai, xong }) {
           <Plus className="size-3.5" aria-hidden />Tạo báo giá</button>}
       </div>
       <BaoLoi>{loi}</BaoLoi>
+      {soHoaDonChinh(c.chung_tu) > 1 && <p className="rounded-lg bg-amber-50 px-3 py-2 text-[12.5px] text-amber-800">
+        Deal có {soHoaDonChinh(c.chung_tu)} hoá đơn chưa huỷ lập từ đơn — kiểm lại có lập trùng không (huỷ hoá đơn thừa khi chưa thu).</p>}
       {hop && <HopChungTu den={hop.den} goc={hop.goc} dong={() => setHop(null)} gui={async (body) => {
         await api.post(hop.goc_id ? `/chung-tu/${hop.goc_id}/chuyen` : `/chung-tu/ban-ghi/${the.id}/bao-gia`, body);
         setHop(null); await tai(); xong();

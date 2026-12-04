@@ -68,6 +68,9 @@ test('báo giá / chuyển / trạng thái / thu / xoá thu gọi đúng hàm', 
   assert.deepStrictEqual(goi.at(-1), ['xoa_khoan_thu', { p_id: ID }]);
   const r = await gui(`/ban-ghi/${ID}/dot`, 'PUT', { ds: [{ ten: 'Cọc', so_tien: 100 }] });
   assert.deepStrictEqual([r.status, await r.json()], [200, { ok: true }]);
+  assert.deepStrictEqual(goi.at(-1), ['luu_dot_tt', { p_ban_ghi: ID, p_ds: [{ ten: 'Cọc', so_tien: 100 }] }]);
+  await gui(`/ban-ghi/${ID}/dot`, 'PUT', { ds: [], ly_do: ' Khách xin lùi cọc ' });   // 481
+  assert.deepStrictEqual(goi.at(-1), ['luu_dot_tt', { p_ban_ghi: ID, p_ds: [], p_ly_do: 'Khách xin lùi cọc' }]);
 });
 
 test('danh sách: loại bắt buộc, con_no / het_han → true, tham số lạ bị chặn', async (t) => {
@@ -99,5 +102,7 @@ test('254: sửa đơn / hoá đơn — PUT /:id gọi sua_chung_tu với đúng
   for (const sai of [{ dong: [] }, { chiet_khau: 150, chiet_khau_kieu: 'phan_tram' }, { trang_thai: 'huy' }, { han: '15/01/2027' }]) {
     assert.strictEqual((await gui(`/${ID}`, 'PUT', sai)).status, 400, JSON.stringify(sai));
   }
+  await gui(`/${ID}`, 'PUT', { dong: [{ ten: 'Tủ bếp', so_luong: 1, don_gia: 500 }], ly_do: 'Khách bớt hàng theo phụ lục' });   // 481
+  assert.strictEqual(goi.at(-1)[1].p_du_lieu.ly_do, 'Khách bớt hàng theo phụ lục');
   assert.strictEqual((await gui('/khong-phai-uuid', 'PUT', {})).status, 404);
 });

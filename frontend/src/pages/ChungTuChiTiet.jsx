@@ -12,6 +12,7 @@ import api, { loiCua } from '../lib/api';
 import { homNay, ngayVN, tienVN } from '../lib/dinhDang';
 import { BaoLoi, HopThoai } from '../components/HuyHieu';
 import ONgay from '../components/ONgay';
+import { useHoiLyDo } from '../components/module/HopLyDo';
 import { DongHang, HINH_THUC, HopChungTu, khoiNhom, LaiGop, tinhDong, tinhVon, TT, TT_THEO_LOAI, TrangThai } from '../components/module/khoi/KhoiChungTu';
 import { tienBangChu } from '../lib/tienChu';
 
@@ -27,12 +28,13 @@ function HopSuaChungTu({ c, dong, xong }) {
   const [ds, setDs] = useState(() => c.dong.map((d) => ({ ...d })));
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
+  const [hoiLyDo, hopLyDo] = useHoiLyDo();
   const dat = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
   // như tinh_tong_chung_tu: CK tổng trừ trước thuế, thuế co theo tỉ lệ
   const [hang, thue0] = ds.reduce((a, d) => { const [tt, th] = tinhDong(d); return [a[0] + tt, a[1] + th]; }, [0, 0]);
   const ck = f.chiet_khau_kieu === 'phan_tram' ? Math.round(hang * (Number(f.chiet_khau) || 0) / 100) : Number(f.chiet_khau) || 0;
   const thue = hang > 0 ? Math.round(thue0 * (hang - ck) / hang) : thue0;
-  async function luu() {
+  async function luu(lyDo) {
     setLoi(''); setDang(true);
     try {
       const body = { ngay: f.ngay, han: f.han || null, ghi_chu: f.ghi_chu.trim() || null, dieu_khoan: f.dieu_khoan.trim() || null };
@@ -43,18 +45,25 @@ function HopSuaChungTu({ c, dong, xong }) {
             thue: soHoac(d.thue) || 0, nhom: d.nhom?.trim() || null, quy_cach: d.quy_cach?.trim() || null, he_so: soHoac(d.he_so) || 1,
             tang: !!d.tang, thanh_tien_khoa: soHoac(d.thanh_tien_khoa), gia_von: soHoac(d.gia_von) })) });
       }
-      await api.put(`/chung-tu/${c.id}`, body);
+      await api.put(`/chung-tu/${c.id}`, { ...body, ...(lyDo && { ly_do: lyDo }) });
       xong();
-    } catch (e) { setLoi(loiCua(e)); setDang(false); }
+    } catch (e) {
+      // 481: hạ tổng hoá đơn đã có khoản thu → máy chủ đòi lý do; hỏi rồi lưu lại
+      const m = loiCua(e);
+      const ly = !lyDo && m.startsWith('Cần lý do') && await hoiLyDo('Lý do sửa giảm hoá đơn đã thu tiền', true, { moTa: m, nut: 'Lưu thay đổi', toiThieu: 10 });
+      if (ly) return luu(ly);
+      setLoi(m); setDang(false);
+    }
   }
   return (
     <HopThoai tieuDe={`Sửa ${c.loai === 'don_hang' ? 'đơn hàng' : 'hoá đơn'} ${c.ma}`} rong="max-w-6xl" dong={dong}
       moTa={khoaDong ? 'Đơn đã lập hoá đơn — chỉ sửa ngày, hạn, điều khoản, ghi chú. Sửa dòng hàng ở hoá đơn.' : 'Sửa xong bấm Lưu — tổng tiền tính lại; hoá đơn tính lại trạng thái thu.'}
       chan={<><button type="button" onClick={dong} className="nut nut-phu">Huỷ</button>
-        <button type="button" onClick={luu} disabled={dang || (!khoaDong && !ds.length)} className="nut nut-chinh">
+        <button type="button" onClick={() => luu()} disabled={dang || (!khoaDong && !ds.length)} className="nut nut-chinh">
           {dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu thay đổi</button></>}>
       <div className="space-y-4">
         <BaoLoi>{loi}</BaoLoi>
+        {hopLyDo}
         <div className="grid gap-3 sm:grid-cols-4">
           <label className="block"><span className="nhan-truong">Ngày chứng từ</span><ONgay value={f.ngay} onChange={dat('ngay')} className="o-nhap" /></label>
           <label className="block"><span className="nhan-truong">{c.loai === 'hoa_don' ? 'Hạn thanh toán' : 'Hạn giao / thanh toán'}</span><ONgay value={f.han} onChange={dat('han')} className="o-nhap" /></label>

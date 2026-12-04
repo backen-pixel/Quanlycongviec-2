@@ -68,9 +68,10 @@ const Dot = z.object({ id: Uuid.optional(), ten: z.string().trim().min(1, 'Nhậ
   so_tien: z.number().positive('Số tiền đợt phải lớn hơn 0').max(1e14), han: Ngay.nullish() }).strict();
 router.put('/ban-ghi/:id/dot', (req, res) => {
   if (sai(req)) return khong(res);
-  const p = z.object({ ds: z.array(Dot).max(20, 'Tối đa 20 đợt') }).strict().safeParse(req.body);
+  // 481: dời / bỏ hạn / xoá đợt đã tới hạn khi chưa thu đủ → SQL bắt ly_do (≥ 10 ký tự)
+  const p = z.object({ ds: z.array(Dot).max(20, 'Tối đa 20 đợt'), ly_do: z.string().trim().max(500).optional() }).strict().safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
-  return goi(res, 'luu_dot_tt', { p_ban_ghi: req.params.id, p_ds: p.data.ds });
+  return goi(res, 'luu_dot_tt', { p_ban_ghi: req.params.id, p_ds: p.data.ds, ...(p.data.ly_do && { p_ly_do: p.data.ly_do }) });
 });
 
 // ── Danh sách theo công ty (trang Báo giá / Đơn / Hoá đơn / Công nợ) ──
@@ -114,6 +115,7 @@ router.put('/:id', (req, res) => {
     han: Ngay.nullish(), ngay: Ngay.optional(), ghi_chu: VanBan.nullish(), dieu_khoan: VanBan.nullish(),
     chiet_khau: Tien.optional(), chiet_khau_kieu: z.enum(['tien', 'phan_tram']).optional(),
     dong: z.array(Dong).min(1, 'Chứng từ phải có ít nhất một dòng hàng').max(200, 'Tối đa 200 dòng hàng').optional(),
+    ly_do: z.string().trim().max(500).optional(),   // 481: hạ tổng hoá đơn đã có khoản thu → SQL bắt lý do
   }).strict().refine((d) => d.chiet_khau_kieu !== 'phan_tram' || (d.chiet_khau ?? 0) <= 100, 'Chiết khấu tổng 0–100%').safeParse(req.body || {});
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   return goi(res, 'sua_chung_tu', { p_id: req.params.id, p_du_lieu: p.data });
