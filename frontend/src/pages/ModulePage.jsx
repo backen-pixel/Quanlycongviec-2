@@ -412,9 +412,10 @@ export default function ModulePage() {
       // 241: giai đoạn "Bắt đặt hạn khi vào" (không tự đặt theo số ngày) mà thẻ chưa có hạn → hỏi hạn trước, Huỷ thì không chuyển
       if (g.bat_han && !b.han_chot && g.han_ngay == null) { setDatHan({ id, buocId, ly }); return; }
     }
-    setDs((x) => x.map((y) => (y.id === id ? { ...y, buoc_id: buocId } : y)));   // hiện ngay, lỗi thì tải lại
+    // thẻ chỉ sang cột mới khi máy chủ nhận chuyển — không dời trước rồi bật về (kéo tiếp lúc đó sẽ hỏi lý do lùi sai)
     try {
       await api.post(`/ban-ghi/${id}/chuyen-buoc`, { buoc_id: buocId, ly_do: ly }); setLoi('');
+      setDs((x) => x.map((y) => (y.id === id ? { ...y, buoc_id: buocId } : y)));
       // 241: giai đoạn "Tự mở tạo lịch hẹn" → mở chi tiết thẻ, form lịch hẹn tự mở (ChiTietBanGhi đọc ?hen=1 rồi xoá)
       if (g.tao_lich_hen) setTham((t) => { const x = new URLSearchParams(t); x.set('record', id); x.set('hen', '1'); return x; });
     } catch (e) {
