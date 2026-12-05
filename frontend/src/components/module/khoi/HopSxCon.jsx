@@ -11,7 +11,7 @@ import { Factory, FilePlus2, Loader2 } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { BaoLoi, HopThoai } from '../../HuyHieu';
 import ONgay from '../../ONgay';
-import { homNay } from '../../../lib/dinhDang';
+import { homNay, ngayVN } from '../../../lib/dinhDang';
 
 export default function HopSxCon({ the, kieu, dong, oLai }) {   // oLai: mở từ deal (296) — tạo xong ở lại deal
   const ps = kieu === 'phat_sinh';
@@ -25,6 +25,11 @@ export default function HopSxCon({ the, kieu, dong, oLai }) {   // oLai: mở t�
   const [ngay, setNgay] = useState({ lap: '', han: '' });
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
+  const [phieu, setPhieu] = useState([]);   // 538: phiếu phát sinh đang mở của dự án (máy chủ tự tìm deal gốc từ thẻ đang mở)
+  const [noi, setNoi] = useState('');
+  useEffect(() => {
+    if (ps) api.get(`/hanh-trinh/${the.id}/phat-sinh-dang-mo`).then((r) => setPhieu(r.data)).catch(() => setPhieu([]));
+  }, [ps, oLai, the.id]);
   useEffect(() => {
     if (ps) {   // 491: hạng mục thẻ gốc để chọn (mở từ deal thì không có — chỉ thêm dòng mới)
       if (!oLai) api.get(`/ban-ghi/${the.id}/hang-muc`).then((r) => setDs({ hang_muc: r.data.filter((h) => h.id) })).catch(() => setDs({ hang_muc: [] }));
@@ -44,6 +49,10 @@ export default function HopSxCon({ the, kieu, dong, oLai }) {   // oLai: mở t�
         ...(ps && { dong_ids: [...chon], dong: moi.filter((l) => l.ten.trim()).map((l) => ({ ten: l.ten.trim(), so_luong: Number(l.so_luong) || 1,
           ...Object.fromEntries(['don_vi', 'quy_cach', 'mau_vat_lieu'].filter((k) => l[k]?.trim()).map((k) => [k, l[k].trim()])) })),
           ngay_lap: ngay.lap || null, han_chot: ngay.han || null }) });
+      if (noi) {   // 538: nối với phiếu — lỗi nối không làm hỏng việc đã tạo đơn
+        try { await api.post(`/hanh-trinh/${r.data.id}/noi-phat-sinh`, { phat_sinh_id: noi }); }
+        catch (e2) { window.alert(`Đã tạo đơn, nhưng chưa nối được với phiếu phát sinh: ${loiCua(e2)}`); }
+      }
       dong();
       if (!oLai) di(`/modules/san_xuat?record=${r.data.id}`);
     } catch (e) { setLoi(loiCua(e)); setDang(false); }
@@ -104,6 +113,10 @@ export default function HopSxCon({ the, kieu, dong, oLai }) {   // oLai: mở t�
                       <span className="so shrink-0 text-slate-600">{Number(h.so_luong).toLocaleString('vi-VN')} {h.don_vi}</span></label></li>))}
                 </ul></fieldset>)}
           </> : <BaoLoi>Không có xưởng nào khác trong hệ sinh thái dùng mục Sản xuất.</BaoLoi>)}
+          {ps && phieu.length > 0 && <label className="block"><span className="nhan-truong">Nối với phát sinh (không bắt buộc)</span>
+            <select value={noi} onChange={(e) => setNoi(e.target.value)} className="o-nhap">
+              <option value="">— Không nối —</option>
+              {phieu.map((p) => <option key={p.id} value={p.id}>{p.loai} · {ngayVN(p.ngay)}{p.the ? ` · ${p.the.ten_module} #${p.the.so}` : ''}</option>)}</select></label>}
           <label className="block"><span className="nhan-truong">Tên thẻ mới <span className="text-rose-600">*</span></span>
             <input value={ten} onChange={(e) => setTen(e.target.value)} maxLength={300} className="o-nhap" /></label>
           <label className="block"><span className="nhan-truong">Ghi chú cho xưởng</span>

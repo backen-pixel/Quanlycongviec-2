@@ -52,6 +52,10 @@ async function chayMotLuot({ db, guiEmail, appUrl }) {
     const dot = await db.rpc('nhac_dot_qua_han');
     if (dot.error) console.error('Thợ chạy nền: nhắc đợt thanh toán quá hạn lỗi:', dot.error.message);
     else if (dot.data) console.log(`Thợ chạy nền: đã gửi ${dot.data} lời nhắc đợt thanh toán quá hạn`);
+    // 538: ô phiếu phát sinh chưa xem sau N giờ → nhắc người giữ; gấp đôi → báo quản lý
+    const psO = await db.rpc('nhac_phat_sinh');
+    if (psO.error) console.error('Thợ chạy nền: nhắc ô phát sinh lỗi:', psO.error.message);
+    else if (psO.data) console.log(`Thợ chạy nền: đã gửi ${psO.data} lời nhắc ô phát sinh`);
     // 487: đề nghị đổi hạn chờ quá 24 giờ → báo quản lý của người duyệt (mỗi đề nghị một lần)
     const deNghi = await db.rpc('nhac_de_nghi_cho');
     if (deNghi.error) console.error('Thợ chạy nền: báo đề nghị chờ lâu lỗi:', deNghi.error.message);

@@ -11,6 +11,7 @@ import { homNay, tienVN } from '../../../lib/dinhDang';
 import { mocHan, phatSinhSo, vatTuSo, viecTheoThe } from '../../../lib/dieuKhienDuAn';
 import { BaoLoi, Nhan } from '../../HuyHieu';
 import { BangGiaiDoan, BangViec, DeNghiCho, GiaHan, Khoi, MocHan, NhatKyGan, OSo, ThieuQuyen } from './KhoiDieuKhien';
+import PhatSinhDangMo from './PhatSinhDangMo';
 import { DeNghiHanCho } from '../../module/DeNghiHan';
 
 /** GET url (null = không gọi) → { data } | { loi, ma } | {} khi đang tải. lan đổi → tải lại. */
@@ -88,6 +89,8 @@ export default function TabDieuKhien({ d, mo }) {
               </div>)}
           </Khoi>)}
       </div>
+
+      <PhatSinhDangMo dealId={deal.id} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Khoi tieuDe="Đề nghị đổi hạn đang chờ">{dk.loi ? <BaoLoi>{dk.loi}</BaoLoi> : <>

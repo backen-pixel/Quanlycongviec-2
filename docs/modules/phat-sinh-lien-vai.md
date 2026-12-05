@@ -1,7 +1,9 @@
 # Phát sinh liên vai: đặc tả
 
 Lập 05/12/2026; cập nhật cùng ngày: đối chiếu QLCV1 (0.4), góc nhìn bốn vai (0.5), phiếu ba chiều (mục 1), PS12–PS14, mục "Không làm".
-**Trạng thái: [đề xuất]**, chưa ai duyệt.
+**Trạng thái: [đề xuất]**, chưa ai duyệt. **Đợt 1 và phần Đợt 2 không tiền đã làm trên nhánh, 538 đã áp CSDL dev 05/12**
+[pkmax-bit 05/12: làm trên dev trước khi anh Hùng duyệt đặc tả, số dùng [mặc định]]: migration 538, route `hanhTrinh.js`, thợ chạy nền.
+Đợt 3 (chiều Tiền, chéo công ty) và "sửa phát sinh có phí" vẫn chờ anh Hùng.
 Theo CLAUDE.md 2.1 và docs/13 TT5: cách chạy mới phải có đặc tả 6 mục, anh Hùng duyệt trước khi viết code.
 
 **Việc cần giải:** một phát sinh của dự án (khách thêm, khách bớt, sự cố, đổi thiết kế) kéo theo việc của nhiều người:

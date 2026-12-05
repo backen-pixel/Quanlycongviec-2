@@ -185,3 +185,25 @@ test('490 / 493: trạng thái cọc, bàn giao kèm lý do cọc, đảo phát 
   await gui(`/h/phat-sinh/${ID}/rut-han`, 'POST', { the: [ID] });
   assert.deepStrictEqual(goi.at(-1), ['rut_han_theo_phat_sinh', { p_phat_sinh: ID, p_the: [ID] }]);
 });
+
+test('538: ô phiếu phát sinh — đọc, thêm ô, đóng có lý do, đã xem, nối đơn SX; dữ liệu sai bị chặn trước khi gọi DB', async (t) => {
+  const { goi, gui } = chay(t);
+  await gui(`/h/${ID}/phat-sinh-o`);
+  assert.deepStrictEqual(goi.at(-1), ['o_phat_sinh_the', { p_the: ID }]);
+  await gui(`/h/${ID}/phat-sinh-dang-mo`);
+  assert.deepStrictEqual(goi.at(-1), ['phat_sinh_dang_mo', { p_the: ID }]);
+  assert.strictEqual((await gui(`/h/phat-sinh/${ID}/o`, 'POST', { vai: 'xuong' })).status, 201);
+  assert.deepStrictEqual(goi.at(-1), ['them_o_phat_sinh', { p_ps: ID, p_vai: 'xuong' }]);
+  await gui(`/h/phat-sinh/o/${ID}/dong`, 'POST', { ly_do: 'Không đụng xưởng nữa' });
+  assert.deepStrictEqual(goi.at(-1), ['dong_o_phat_sinh', { p_viec: ID, p_ly_do: 'Không đụng xưởng nữa' }]);
+  await gui(`/h/phat-sinh/o/${ID}/xem`, 'POST');
+  assert.deepStrictEqual(goi.at(-1), ['xem_o_phat_sinh', { p_viec: ID }]);
+  await gui(`/h/${ID}/noi-phat-sinh`, 'POST', { phat_sinh_id: LOAI });
+  assert.deepStrictEqual(goi.at(-1), ['noi_don_phat_sinh', { p_sx: ID, p_ps: LOAI }]);
+  const n = goi.length;
+  assert.strictEqual((await gui(`/h/phat-sinh/${ID}/o`, 'POST', { vai: 'giam_doc' })).status, 400);
+  assert.strictEqual((await gui(`/h/phat-sinh/o/${ID}/dong`, 'POST', { ly_do: 'ngắn' })).status, 400);
+  assert.strictEqual((await gui(`/h/${ID}/noi-phat-sinh`, 'POST', { phat_sinh_id: 'x' })).status, 400);
+  assert.strictEqual((await gui('/h/phat-sinh/o/x/xem', 'POST')).status, 404);
+  assert.strictEqual(goi.length, n);
+});

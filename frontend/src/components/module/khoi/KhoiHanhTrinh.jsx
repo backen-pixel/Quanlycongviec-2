@@ -18,6 +18,7 @@ import ONgay from '../../ONgay';
 import { OSo, TrangThai } from './KhoiChungTu';
 import { HopBanGiaoLD, HopBanGiaoSX } from './KhoiSanXuat';
 import HopGiaHanPhatSinh from './HopGiaHanPhatSinh';
+import OPhatSinh, { useOPhatSinh } from './OPhatSinh';
 import { CachXuLy, ChonMucSuCo, HopDongSuCo, NhanSuCo, taiAnhSuCo, useSuCo } from './SuCo';
 import { laSuCo } from '../../../lib/lapDat';
 import { trungPhatSinh } from '../../../lib/tienDeal';
@@ -89,7 +90,8 @@ function PhatSinh({ the, module, xong }) {
   const [giaHan, setGiaHan] = useState(null);   // 425: phát sinh ảnh hưởng hạn đang gợi ý gia hạn
   const [sc, taiSc] = useSuCo(the.id, module.ma === 'ldvc');   // 471
   const [dongSc, setDongSc] = useState(null);
-  const tai = () => Promise.all([api.get(`/hanh-trinh/${the.id}/phat-sinh`).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e))), taiSc()]);
+  const [oPs, taiO] = useOPhatSinh(the.id);   // 538: ô liên vai dưới từng phát sinh
+  const tai = () => Promise.all([api.get(`/hanh-trinh/${the.id}/phat-sinh`).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e))), taiSc(), taiO()]);
   useEffect(() => { setLoi(''); tai(); }, [the.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const q = d?.quyen || {};
   const coPhiDuoc = q.xem_tien && q.chot;
@@ -113,9 +115,10 @@ function PhatSinh({ the, module, xong }) {
       setLoi(`Đã có phát sinh "${ten}" cùng ngày${f.co_phi ? ', cùng số tiền' : ''} (${trung.nguoi || '—'} ghi). Nếu đúng là thêm một lần nữa, bấm Lưu phát sinh lần nữa.`);
       return;
     }
+    if (suCo && ['anh_huong', 'thieu_hang'].includes(f.muc) && !f.anh?.length) { setLoi('Chụp ít nhất một ảnh sự cố'); return; }
     setDang(true);
     try {
-      const soNgay = f.anh_huong ? Number(f.so_ngay_han) : null;
+      const soNgay =f.anh_huong ? Number(f.so_ngay_han) : null;
       const r = await api.post(`/hanh-trinh/${the.id}/${suCo ? 'su-co' : 'phat-sinh'}`, { loai_id: f.loai_id, co_phi: !!f.co_phi, ...(f.co_phi && { so_tien: Math.round(Number(f.so_tien)) }),
         ...(f.giam && { giam: true }), ...(f.cho_khach && { cho_khach: true }), ...(soNgay && { so_ngay_han: soNgay }), ...(f.ngay && { ngay: f.ngay }), ghi_chu: f.ghi_chu?.trim() || null, ...(suCo && { muc: f.muc, can_xuong: !!f.can_xuong }),
         ...(f.giam && f.dao_id && { dao_id: f.dao_id }) });
@@ -199,6 +202,7 @@ function PhatSinh({ the, module, xong }) {
               {p.ghi_chu && <p className="mt-0.5 text-slate-600">{p.ghi_chu}</p>}
               {sc[p.id] && <CachXuLy x={sc[p.id]} />}
               <p className="text-xs text-slate-500">{ngayVN(p.ngay)} · {p.nguoi || '—'}</p>
+              {(oPs[p.id]?.length > 0 || q.sua) && <OPhatSinh psId={p.id} ds={oPs[p.id]} theId={the.id} suaDuoc={q.sua} tai={taiO} />}
             </div>
             {q.sua && p.so_ngay_han && <button onClick={() => setGiaHan(p)} data-huong-dan="gia-han-theo-phat-sinh" className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-navy-900"
               aria-label={`Gia hạn theo phát sinh ${p.loai}`} title="Gia hạn thẻ theo phát sinh"><CalendarClock className="size-3.5" /></button>}
