@@ -51,3 +51,29 @@ test('che số điện thoại, CCCD; không đụng ngày, mã, tiền', () => 
   const giu = '{"han_chot":"2026-11-17","link":"/modules/crm?record=01234567-8901-4234-a567-426614174000","so":1024,"tien":"15.000.000"}';
   assert.strictEqual(che(giu), giu);
 });
+
+test('câu hỏi hay gặp của bốn vai ra đúng việc (tên phần trong câu không lấn mục đúng)', () => {
+  const md = [{ ma: 'crm', ten: 'CRM' }, { ma: 'san_xuat', ten: 'Sản xuất' }, { ma: 'ldvc', ten: 'Lắp đặt – Vận chuyển' }];
+  const dau = (q) => timHuongDan(q, md)[0]?.ma;
+  const CA = {
+    'lùi deal về cột trước': 'lui_cot_ly_do', 'tạm dừng lệnh sản xuất': 'tam_dung_lenh', 'khách đòi xoá deal đã cọc': 'xoa_deal_con_tien',
+    'đổi xưởng': 'doi_xuong_sx', 'đổi đơn vị lắp': 'doi_don_vi_lap', 'khách xin thêm hạng mục có tính tiền': 'ghi_phat_sinh',
+    'cắt sai phải làm lại': 'don_lam_lai_hang_muc', 'gia hạn thẻ sản xuất': 'gia_han_the', 'phát sinh chưa xem': 'o_phat_sinh_lien_vai',
+    'khách vắng giao không thành': 'giao_khong_thanh', 'báo sự cố công trình': 'bao_su_co',
+    'ghi khoản thu': 'ghi_khoan_thu', 'xoá khoản thu ghi nhầm': 'xoa_khoan_thu', 'huỷ hoá đơn đã đảo': 'huy_hoa_don', 'deal chốt chưa có hoá đơn': 'deal_chua_hoa_don',
+  };
+  for (const [q, ma] of Object.entries(CA)) assert.strictEqual(dau(q), ma, q);
+});
+
+test('hướng dẫn theo trang: đúng việc của trang, trang có tên riêng không nhận mẫu khớp nhầm, phần lấy từ đường dẫn', () => {
+  const { huongDanTrang } = require('../src/ai/huongDan');
+  const ma = (p) => huongDanTrang(p).viec.map((v) => v.ma);
+  assert.ok(ma('/modules/crm/docs/abc').includes('ghi_khoan_thu'), 'trang hoá đơn có ghi khoản thu');
+  assert.ok(ma('/modules/crm/debts').includes('cong_no_theo_deal'));
+  assert.ok(!ma('/du-an/han').includes('chi_tiet_du_an'), '/du-an/:deal không khớp nhầm /du-an/han');
+  assert.ok(ma('/du-an/han').includes('trang_han_du_an'));
+  const sx = huongDanTrang('/modules/san_xuat');
+  assert.ok(sx.viec.some((v) => v.ma === 'tao_ban_ghi' && v.quyen === 'san_xuat.tao'), 'việc kiểu module lấy mã phần từ đường dẫn');
+  assert.ok(sx.viec.every((v) => Array.isArray(v.buoc) && v.buoc.length), 'mỗi việc có bước');
+  assert.deepStrictEqual(huongDanTrang('/khong-co').viec, []);
+});

@@ -15,6 +15,7 @@ import { cheHienTai, SAP_CO, usePhanHe } from '../lib/phanHe';
 import { mucThanhDay } from '../lib/manXuong';
 import { ChatProvider } from '../lib/chat';
 import BongBongChat from '../components/chat/BongBongChat';
+import HuongDanTrang from '../components/HuongDanTrang';
 
 function useDong(mo, setMo) {
   const ref = useRef(null);
@@ -68,12 +69,16 @@ function TrangThaiMay({ online, ms }) {
 
 function TroGiup() {
   const [mo, setMo] = useState(false);
+  const [huongDan, setHuongDan] = useState(false);   // ngăn "Hướng dẫn trang này"
   const ref = useDong(mo, setMo);
   return (
-    <div ref={ref} className="relative hidden sm:block">
+    <div ref={ref} className="relative">
       <button onClick={() => setMo(!mo)} aria-label="Trợ giúp" aria-expanded={mo} className="rounded p-2 text-slate-600 hover:bg-slate-100"><CircleHelp className="size-5" /></button>
+      {huongDan && <HuongDanTrang dong={() => setHuongDan(false)} />}
       {mo && (
         <div className="absolute right-0 top-full z-30 mt-1 w-64 rounded-lg border border-slate-300 bg-white p-4 text-[13px] shadow-[0_4px_6px_-1px_rgba(15,23,42,.08)]">
+          <button type="button" onClick={() => { setMo(false); setHuongDan(true); }} data-huong-dan="mo-huong-dan-trang"
+            className="nut nut-chinh mb-3 w-full !h-9 text-[13px]">Hướng dẫn trang này</button>
           <div className="mb-2 font-semibold">Phím tắt</div>
           <div className="flex justify-between"><span>Tìm nhân viên</span><kbd className="rounded border border-slate-300 px-1.5 font-mono text-xs">/</kbd></div>
           <p className="mt-3 text-slate-500">Cần cấp quyền hoặc tài khoản? Liên hệ quản trị hệ sinh thái của bạn.</p>

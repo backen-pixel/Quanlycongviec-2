@@ -54,6 +54,7 @@ app.use('/api/ket-noi', canDangNhap, require('./routes/ketNoi').taoRouter());
 app.use('/api/hop-thu', canDangNhap, require('./routes/hopThu'));
 app.use('/api/chat', canDangNhap, require('./routes/chat'));
 // AI: mỗi người tối đa 20 lượt hỏi / phút (chặn chạy vòng tốn token); hạn mức tháng kiểm trong DB
+app.use('/api/huong-dan', canDangNhap, require('./routes/huongDan'));   // hướng dẫn theo trang (chữ tĩnh, không AI)
 app.use('/api/ai', canDangNhap, rateLimit({ windowMs: 60_000, limit: 20, keyGenerator: (req) => req.user.id, message: { loi: 'Hỏi quá nhanh, đợi một phút' } }), require('./routes/ai'));
 app.use('/api/oauth', canDangNhap, require('./routes/oauth'));
 app.use('/api/bao-cao-ngay', canDangNhap, require('./routes/baoCaoNgay'));
