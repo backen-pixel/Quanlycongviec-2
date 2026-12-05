@@ -21,9 +21,10 @@ import { TabThanhVienSx } from '../components/module/caiDat/TabThanhVienSx';
 import { TabGiaiDoanTt } from '../components/module/caiDat/TabGiaiDoanTt';
 
 const TAB = [['stages', 'Pipeline & nhiệm vụ', Layers, TabGiaiDoan], ['summary', '5 giai đoạn', Columns3, TabGiaiDoanTt],   // 403
-  ['sources', 'Nguồn lead', Megaphone, TabNguon], ['deadlines', 'Hạn xử lý', CalendarClock, TabHan], ['assignees', 'Người mặc định', UserCheck, TabNguoiMacDinh],
-  ['lost', 'Lý do thua', ThumbsDown, TabLyDo],
-  ['fields', 'Trường', ListPlus, TabTruong], ['tags', 'Nhãn', Tag, TabNhan], ['kpi', 'KPI', Trophy, TabKpi], ['blocked', 'Số chặn', PhoneOff, TabSoChan],
+  // 05/12: tab chỉ hiện ở phần dùng nó — lead / tin Facebook, Zalo vào CRM, Marketing; thua chỉ ở deal. Phát sinh: thẻ mọi phần đều có
+  ['sources', 'Nguồn lead', Megaphone, TabNguon, ['crm', 'marketing']], ['deadlines', 'Hạn xử lý', CalendarClock, TabHan], ['assignees', 'Người mặc định', UserCheck, TabNguoiMacDinh],
+  ['lost', 'Lý do thua', ThumbsDown, TabLyDo, ['crm']],
+  ['fields', 'Trường', ListPlus, TabTruong], ['tags', 'Nhãn', Tag, TabNhan], ['kpi', 'KPI', Trophy, TabKpi], ['blocked', 'Số chặn', PhoneOff, TabSoChan, ['crm', 'marketing']],
   ['extras', 'Phát sinh', Receipt, TabPhatSinh],
   ['erp', 'Bàn giao & đồng bộ', ArrowRightLeft, TabErp, ['san_xuat', 'ldvc']],   // 262: [.., module dùng được]
   ['members', 'Thành viên dự án', Users, TabThanhVienSx, ['san_xuat']]];   // 293

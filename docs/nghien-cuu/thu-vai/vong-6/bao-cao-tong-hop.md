@@ -181,6 +181,13 @@ Việc làm được ngay (mục 4): cả 7 việc đã làm. Ngoài ra sửa te
 | Xoá khoản thu | Hộp hỏi lý do; nút khoá khi dưới 10 ký tự. Đã bấm Huỷ, không xoá thật (để không gửi tin cho người chốt tiền) |
 | Thẻ SX #26 | "Cọc: Đã thu"; nút "Đổi ngày lắp lần 2" đổi 18/12 → 19/12 thành công, ngày xưởng xong tự dời 16/12 → 17/12, tin tới Thử Sản Xuất và Thử Sale. Sửa thêm câu chú thích dải mốc hạn ("Sale đổi ngày lắp thì mốc tự dời" sai với đơn có ngày riêng) |
 | Trang Hạn | Có "Ngày hoàn thiện", "Ngày lắp" của thẻ Sản xuất (G14); mọi lệnh gọi 200 |
-| Chưa bấm được | Lịch lắp tuần / Điều phối (537), Tạo đơn làm lại từ sự cố (535): dev chưa có công ty bật Lắp đặt. Trang chủ với tài khoản không quyền nhật ký (G1): cần đăng nhập tài khoản đội lắp. Màn điện thoại 375 px (G19) |
+| Lắp đặt (bật 05/12) | Thêm Nhôm Kính Phúc Đạt vào khối "Vận chuyển – Lắp đặt" (như màn Quản trị khối). Bàn giao Lắp đặt từ thẻ SX #26 → thẻ Lắp đặt #1: ngày lắp 19/12 theo ngày riêng của đơn làm lại (530), lấy hàng 18/12 08:00. Lịch lắp tuần và Điều phối hiện địa chỉ lắp ở cả lượt giao và lượt lắp (537). Kanban Lắp đặt có thẻ ở cột Tiếp nhận |
+| Tài khoản "Thử Lắp Đặt" | Trang chủ tải xong, ô nhật ký ghi "Cần quyền xem nhật ký", hết lỗi 500 (G1). Menu Lắp đặt có mục "Hạn" (G18). Thẻ #1: trước khi giao đội báo "Không có quyền xem bản ghi này" — đúng, vai đội lắp chỉ xem thẻ mình tham gia; sau khi quản trị giao phụ trách (gọi `sua_ban_ghi` dưới danh nghĩa quản trị) thì mở được, khách hiện tên viết tắt (298), có địa chỉ lắp. Tiếp nhận lệnh được. Báo sự cố "Thiếu / sai hàng" + "Cần xưởng xử lý": tin tới Thử Sản Xuất và Thử Sale. Nút "Tạo đơn làm lại" nằm trên thẻ Sản xuất cho quản đốc (quyền đơn phát sinh), không ở thẻ đội lắp — đúng thiết kế; bước này chưa bấm (cần tài khoản quản đốc), test 535 đã có |
+| Màn điện thoại 375 px (đội lắp) | Không cuộn ngang; thanh đáy "Trang chủ · Lắp đặt – Vận chuyển · Thêm" xuống hai dòng, không cắt chữ (G19); nút chat nổi 44 px không đè "Bình luận". Lần tải đầu trắng khoảng 5–10 giây rồi mới hiện Kanban |
+| Chưa bấm được | Quản đốc bấm "Tạo đơn làm lại" từ sự cố có ngày lắp lần 2 (535): cần đăng nhập tài khoản "Thử Sản Xuất". 
 
-Dữ liệu thử thêm: thẻ SX #26 ngày lắp lần 2 đổi sang 19/12 (lý do "[THỬ-V6] kiểm nút đổi ngày lắp lần 2").
+Dữ liệu thử thêm trên dev:
+- thẻ SX #26 ngày lắp lần 2 đổi sang 19/12 (lý do "[THỬ-V6] kiểm nút đổi ngày lắp lần 2");
+- thẻ Lắp đặt #1 (`76849eb8-d689-4d30-9b4e-ad89fd2a54a6`), con của SX #26: phụ trách Thử Lắp Đặt, đã tiếp nhận, một sự cố "[THỬ-V6-LAP] 1 tấm cánh trầy khi lắp, cần làm lại" (cần xưởng xử lý);
+- deal #305: địa chỉ lắp "[THỬ-V6] 12 Đường Thử, Phường Thử, Quận Thử";
+- cấu hình: Nhôm Kính Phúc Đạt thuộc khối "Vận chuyển – Lắp đặt" (gỡ: xoá dòng `cong_ty_khoi` đó, trigger tự tính lại phần được dùng).
