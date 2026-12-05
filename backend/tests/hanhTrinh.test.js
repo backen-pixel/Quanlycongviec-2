@@ -192,6 +192,8 @@ test('538: ô phiếu phát sinh — đọc, thêm ô, đóng có lý do, đã x
   assert.deepStrictEqual(goi.at(-1), ['o_phat_sinh_the', { p_the: ID }]);
   await gui(`/h/${ID}/phat-sinh-dang-mo`);
   assert.deepStrictEqual(goi.at(-1), ['phat_sinh_dang_mo', { p_the: ID }]);
+  await gui(`/h/${ID}/thanh-vien-du-an`);
+  assert.deepStrictEqual(goi.at(-1), ['thanh_vien_du_an_the', { p_the: ID }]);
   assert.strictEqual((await gui(`/h/phat-sinh/${ID}/o`, 'POST', { vai: 'xuong' })).status, 201);
   assert.deepStrictEqual(goi.at(-1), ['them_o_phat_sinh', { p_ps: ID, p_vai: 'xuong' }]);
   await gui(`/h/phat-sinh/o/${ID}/dong`, 'POST', { ly_do: 'Không đụng xưởng nữa' });

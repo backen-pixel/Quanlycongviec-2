@@ -234,6 +234,7 @@ router.post('/phat-sinh/:id/don-lam-lai', async (req, res) => {
 const VAI_O = ['sale_y_khach', 'ke_toan', 'xuong', 'lich_lap', 'sale_gia_han', 'sale_bao_khach'];
 router.get('/:id/phat-sinh-o', (req, res) => (sai(req) ? khong(res) : goi(res, 'o_phat_sinh_the', { p_the: req.params.id })));
 router.get('/:id/phat-sinh-dang-mo', (req, res) => (sai(req) ? khong(res) : goi(res, 'phat_sinh_dang_mo', { p_the: req.params.id })));
+router.get('/:id/thanh-vien-du-an', (req, res) => (sai(req) ? khong(res) : goi(res, 'thanh_vien_du_an_the', { p_the: req.params.id })));   // 539: người trong chuỗi dự án cho hộp phân công
 router.post('/phat-sinh/:id/o', (req, res) => {
   if (sai(req)) return khong(res);
   const p = z.object({ vai: z.enum(VAI_O, { message: 'Vai không hợp lệ' }) }).strict().safeParse(req.body || {});
