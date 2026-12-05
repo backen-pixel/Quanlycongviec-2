@@ -655,7 +655,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                       <DongXem nhan="Khu vực">{khuVucDs.find((k) => k.id === d.khu_vuc_id)?.ten}</DongXem>
                       <DongXem nhan="Hạn chót">{d.han_chot
                         ? <span className={clsx('so', conHan < 0 && 'text-rose-700', conHan === 0 && 'text-amber-700')}>{chuHanThe(d.han_chot, gioHan)}{conHan != null && ` · ${demNguoc(d.han_chot, gioHan)}`}
-                          {hanCu && <span className="font-normal text-slate-500" title="Cột này chưa có hạn theo kế hoạch"> · hạn cũ</span>}</span>
+                          {hanCu && <span className="font-normal text-slate-500" title="Cột này chưa cài số ngày trước lắp nên chưa có hạn theo kế hoạch. Đây là hạn thẻ đang giữ (đặt tay hoặc từ cột trước), không đếm ngược."> · hạn riêng của thẻ</span>}</span>
                         : chuaCo('Chưa đặt')}</DongXem>
                       <DongXem nhan="Ưu tiên">{UU_TIEN[d.uu_tien]?.[0]}</DongXem>
                       {q.xem_tien && <DongXem nhan={module.ma === 'ldvc' ? 'Phí VC – LĐ' : 'Giá trị'}>{d.gia_tri != null ? <span className="so">{tien(d.gia_tri)}</span> : chuaCo('Chưa nhập')}</DongXem>}
@@ -792,7 +792,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
         setHopTt(null); tai(); daDoi();
         setTb(`Đã nhập ${r.so} dòng hàng${r.baoGia ? ', tạo báo giá nháp (xem ở trang Báo giá)' : ''}${r.dot?.them ? `, thêm ${r.dot.them} đợt thanh toán từ cọc trong file` : ''}${r.dot?.loi ? ` (chưa ghi được đợt cọc: ${r.dot.loi})` : ''}. ${r.loiTep ? `Chưa lưu được file gốc: ${r.loiTep}` : 'File Excel gốc ở tab Tài liệu.'} Món cần mua (phụ kiện, đá, kính, thiết bị) xem ở tab Thu mua.`);
       }} />}
-      {giaHan && <HopGiaHanThe deal={module.ma === 'crm' ? id : null} cu={d.han_chot} moi={giaHan.han_chot} dong={() => setGiaHan(null)} luu={async (x) => {
+      {giaHan && <HopGiaHanThe deal={module.ma === 'crm' ? id : null} cu={d.han_chot} moi={giaHan.han_chot} ngayLap={module.ma === 'san_xuat' ? d.ngay_lap : null} dong={() => setGiaHan(null)} luu={async (x) => {
         try { await api.patch(`/ban-ghi/${id}`, { ...giaHan, ...x }); } catch (e) { return loiCua(e); }
         setGiaHan(null); await tai(); daDoi(); return ''; }} />}
       {hopHan && <HopDatHan buoc={hopHan.b} han={d?.han_chot} gio={gioHan} dong={() => setHopHan(null)} luu={datHanRoiChuyen} />}

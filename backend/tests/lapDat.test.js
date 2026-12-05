@@ -80,9 +80,17 @@ test('lắp đặt 495–497: tham số xuống SQL; rác → 400; id sai → 40
   assert.strictEqual((await gui('PUT', `/b/${ID}/thong-tin-lap`, { ly_do: 'Không đổi gì' })).status, 400);
   assert.strictEqual((await gui('PUT', `/b/${ID}/thong-tin-lap`, { ma_mau: 'x'.repeat(301) })).status, 400);
   assert.strictEqual((await gui('POST', `/h/phat-sinh/${ID}/don-lam-lai`, { tieu_de: ' Làm lại cánh tủ ' })).status, 201);
-  assert.deepStrictEqual(goi.at(-1), ['tao_don_lam_lai', { p_su_co: ID, p_tieu_de: 'Làm lại cánh tủ' }]);
+  assert.deepStrictEqual(goi.at(-1), ['tao_don_lam_lai', { p_su_co: ID, p_tieu_de: 'Làm lại cánh tủ', p_ngay_lap: null }]);
   assert.strictEqual((await gui('POST', `/h/phat-sinh/${ID}/don-lam-lai`, {})).status, 201);
   assert.strictEqual(goi.at(-1)[1].p_tieu_de, null);
+  // 535: ngày lắp lần 2 xuống SQL; ngày rác → 400
+  assert.strictEqual((await gui('POST', `/h/phat-sinh/${ID}/don-lam-lai`, { ngay_lap: '2027-02-01' })).status, 201);
+  assert.strictEqual(goi.at(-1)[1].p_ngay_lap, '2027-02-01');
+  assert.strictEqual((await gui('POST', `/h/phat-sinh/${ID}/don-lam-lai`, { ngay_lap: '1/2/2027' })).status, 400);
+  // 536: cờ cọc của thẻ Sản xuất
+  assert.strictEqual((await gui('GET', `/b/${ID}/coc`)).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['coc_the_sx', { p_sx: ID }]);
+  assert.strictEqual((await gui('GET', '/b/abc/coc')).status, 404);
   assert.strictEqual((await gui('POST', '/h/phat-sinh/abc/don-lam-lai', {})).status, 404);
 });
 

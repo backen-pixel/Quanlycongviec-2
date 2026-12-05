@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import { benCua, demTheoBen, docLyDo, nhomHan, soNgay } from './hanDuAn.js';
+import { benCua, demTheoBen, docLyDo, mocXuong, nhomHan, soNgay } from './hanDuAn.js';
+
+test('mốc xưởng: ngày hoàn thiện + ngày lắp của thẻ đang mở, trong kỳ', () => {
+  const the = [{ id: 'a', so: 1, tieu_de: 'A', ngay_xong_kh: '2026-12-06', ngay_lap: '2026-12-08', phu_trach: 'X' },
+    { id: 'b', so: 2, tieu_de: 'B', ngay_xong_kh: '2026-12-20', ngay_lap: null },
+    { id: 'c', so: 3, tieu_de: 'C', ngay_xong_kh: '2026-12-01', ket_thuc: true }];
+  const m = mocXuong(the, '2026-12-12', [{ ban_ghi_id: 'a', cua_toi: true }]);
+  assert.deepStrictEqual(m.map((x) => [x.loai, x.ban_ghi_id, x.ngay, x.cua_toi]), [['hoan_thien', 'a', '2026-12-06', true], ['ngay_lap', 'a', '2026-12-08', true]]);
+  assert.deepStrictEqual(mocXuong(null, '2026-12-12'), []);
+});
 
 test('số ngày giữa hai ngày, qua tháng', () => {
   assert.strictEqual(soNgay('2026-11-28', '2026-12-05'), 7);

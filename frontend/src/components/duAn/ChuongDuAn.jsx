@@ -4,27 +4,29 @@ import clsx from 'clsx';
 import { Bell, ChevronDown } from 'lucide-react';
 import api from '../../lib/api';
 import { gioNgayVN } from '../../lib/dinhDang';
-import { DeNghiHanCho } from '../module/DeNghiHan';
+import { DeNghiHanCho, taiDeNghiCho } from '../module/DeNghiHan';
 
 const lamMoi = () => window.dispatchEvent(new Event('thong-bao-moi'));   // chuông chung + chuông dự án cùng tải lại
 
 /**
  * Chuông dự án (440, docs/27): không có `deal` → thông báo của tôi gom theo dự án (nhóm chưa đọc, nhãn Gấp; bấm nhóm mở các tin, nút Đã đọc);
  * có `deal` → chỉ tin của dự án đó, danh sách phẳng, nút Đã đọc tất cả. Dữ liệu do thong_bao_du_an trả (chỉ tin của mình).
+ * `the` (kèm `deal`): id các thẻ của dự án (deal + Sản xuất + Lắp đặt) → chuông dự án hiện đúng đề nghị đổi hạn của dự án đó để duyệt tại chỗ.
  */
-export default function ChuongDuAn({ deal }) {
+export default function ChuongDuAn({ deal, the }) {
   const [mo, setMo] = useState(false);
   const [ds, setDs] = useState(null);
   const [nhomMo, setNhomMo] = useState(undefined);
   const [deNghi, setDeNghi] = useState([]);   // N14: đề nghị đổi hạn chờ tôi duyệt — duyệt ngay ở chuông dự án (trang tổng quan)
   const ref = useRef(null);
   const di = useNavigate();
+  const khoaThe = (the || []).join(',');
 
   const tai = useCallback(() => Promise.all([
     api.get('/luong/thong-bao/du-an', { params: deal ? { deal } : {} }).then((r) => setDs(r.data)).catch(() => {}),
-    // có deal: đề nghị của dự án này nằm ở tab Điều khiển (đề nghị không mang mã deal để lọc ở đây)
-    !deal && api.get('/han/de-nghi').then((r) => setDeNghi(r.data || [])).catch(() => {}),
-  ]), [deal]);
+    // có deal: chỉ giữ đề nghị trên thẻ của dự án này (đề nghị không mang mã deal → lọc theo id thẻ trang chi tiết đưa xuống)
+    (!deal || khoaThe) && taiDeNghiCho().then((r) => setDeNghi(deal ? r.filter((x) => khoaThe.split(',').includes(x.ban_ghi_id)) : r)).catch(() => {}),
+  ]), [deal, khoaThe]);
   useEffect(() => {
     tai();
     window.addEventListener('thong-bao-moi', tai);
@@ -69,7 +71,7 @@ export default function ChuongDuAn({ deal }) {
       {mo && (
         <div className="absolute right-0 top-full z-30 mt-1 w-[23rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl max-sm:fixed max-sm:inset-x-2 max-sm:top-16 max-sm:w-auto max-sm:max-h-[calc(100dvh-5rem)] max-sm:overflow-y-auto border border-slate-200 bg-white shadow-[0_12px_32px_-8px_rgba(15,23,42,.25)]">
           <h3 className="px-4 py-2.5 font-semibold">{deal ? 'Thông báo của dự án này' : 'Thông báo theo dự án'}</h3>
-          {!deal && <DeNghiHanCho ds={deNghi} tai={lamMoi} dong={() => setMo(false)} />}
+          <DeNghiHanCho ds={deNghi} tai={lamMoi} dong={() => setMo(false)} />
           {!ds && <p className="px-4 pb-4 text-center text-[13px] text-slate-500">Đang tải…</p>}
           {ds && !deNghi.length && !(deal ? nhom[0]?.tin.length : nhom.length) && <p className="px-4 pb-5 text-center text-[13px] text-slate-500">Không có thông báo mới</p>}
           {deal ? (<>

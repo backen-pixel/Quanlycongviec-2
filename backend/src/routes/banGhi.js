@@ -283,6 +283,16 @@ router.put('/:id/ngay-lap', async (req, res) => {
   if (error) return traLoi(res, error);
   res.json({ ok: true });
 });
+// 531: sửa ngày lắp riêng của đơn làm lại (thẻ Sản xuất có ngày lắp lần 2) — luôn có lý do; quyền do hàm SQL kiểm
+router.put('/:id/ngay-lap-rieng', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ ngay_lap: NgayDb, ly_do: z.string().trim().min(3, 'Đổi ngày lắp cần ghi lý do (từ 3 ký tự)').max(500, 'Lý do tối đa 500 ký tự') })
+    .strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('dat_ngay_lap_rieng', { p_id: req.params.id, p_ngay: p.data.ngay_lap, p_ly_do: p.data.ly_do });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
 // 416: xem trước ảnh hưởng khi dời ngày lắp (?ngay= trống = bỏ ngày)
 router.get('/:id/ngay-lap/xem-truoc', async (req, res) => {
   if (id404(req, res)) return;
@@ -325,6 +335,13 @@ const Gio = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Giờ không hợp l�
 router.get('/:id/tinh-hinh-lap', (req, res) => id404(req, res) || rpcJson(req, res, 'tinh_hinh_lap', { p_the: req.params.id }));
 router.get('/:id/su-co-cho-xuong', (req, res) => id404(req, res) || rpcJson(req, res, 'su_co_cho_xuong', { p_sx: req.params.id }));
 router.get('/:id/thong-tin-lap', (req, res) => id404(req, res) || rpcJson(req, res, 'thong_tin_lap', { p_the: req.params.id }));
+// 536: cờ cọc của thẻ Sản xuất cùng công ty với deal — 'da_thu' | 'chua_thu' | null (khác công ty / chưa có đợt), không số tiền
+router.get('/:id/coc', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('coc_the_sx', { p_sx: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json({ coc: data ?? null });
+});
 router.post('/:id/nghiem-thu', (req, res) => {
   if (id404(req, res)) return;
   const p = z.object({ buoc_id: Uuid, ly_do: z.string().trim().min(10, 'Ghi lý do (ít nhất 10 ký tự)').max(500, 'Lý do tối đa 500 ký tự') }).strict().safeParse(req.body);

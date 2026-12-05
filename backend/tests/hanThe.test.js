@@ -63,6 +63,11 @@ test('ngày lắp: gửi lý do + bên gây trễ; xem trước theo ngày', asy
   assert.deepStrictEqual(goi.slice(-2), [['xem_truoc_ngay_lap', { p_id: BG, p_ngay: '2027-01-09' }],
     ['doi_lap_ngay', { p_deal: BG, p_ngay: '2027-01-09' }]]);   // 496: kèm số đơn của đội
   assert.strictEqual((await gui('GET', `/b/${BG}/ngay-lap/xem-truoc?ngay=x`)).status, 400);
+  // 531: ngày lắp riêng của đơn làm lại — bắt ngày + lý do
+  assert.strictEqual((await gui('PUT', `/b/${BG}/ngay-lap-rieng`, { ngay_lap: '2027-02-01', ly_do: 'Khách hẹn lại' })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['dat_ngay_lap_rieng', { p_id: BG, p_ngay: '2027-02-01', p_ly_do: 'Khách hẹn lại' }]);
+  assert.strictEqual((await gui('PUT', `/b/${BG}/ngay-lap-rieng`, { ngay_lap: '2027-02-01' })).status, 400);
+  assert.strictEqual((await gui('PUT', `/b/${BG}/ngay-lap-rieng`, { ngay_lap: null, ly_do: 'Khách hẹn lại' })).status, 400);
 });
 
 test('trang Hạn (445): mốc sắp tới, đề nghị tôi gửi, lịch sử gia hạn; công ty / số ngày rác → 400', async (t) => {

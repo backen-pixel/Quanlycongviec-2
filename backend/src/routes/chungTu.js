@@ -87,6 +87,13 @@ router.get('/', (req, res) => {
   return goi(res, 'ds_chung_tu', { p_cong_ty: cong_ty_id, p_loai: loai, p_loc: { ...loc, ...(con_no && { con_no: true }), ...(het_han && { het_han: true }) } });
 });
 
+// 533: deal đã chốt chưa có hoá đơn (chỉ deal người gọi được xem tiền — SQL lọc)
+router.get('/deal-chua-hoa-don', (req, res) => {
+  const ct = Uuid.safeParse(req.query.cong_ty_id);
+  if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
+  return goi(res, 'ds_deal_chua_hoa_don', { p_cong_ty: ct.data });
+});
+
 // ── Một chứng từ ──
 router.get('/:id', (req, res) => (sai(req) ? khong(res) : goi(res, 'chi_tiet_chung_tu', { p_id: req.params.id })));
 
@@ -133,6 +140,12 @@ router.post('/:id/thu', (req, res) => {
   return goi(res, 'ghi_khoan_thu', { p_hoa_don: req.params.id, p_du_lieu: p.data }, 201);
 });
 
-router.delete('/thu/:id', (req, res) => (sai(req) ? khong(res) : goi(res, 'xoa_khoan_thu', { p_id: req.params.id })));
+// 532: xoá khoản thu bắt lý do (≥ 10 ký tự do SQL kiểm) và báo người chốt tiền
+router.delete('/thu/:id', (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = z.object({ ly_do: z.string().trim().max(500, 'Lý do tối đa 500 ký tự') }).safeParse(req.body || {});
+  if (!p.success) return res.status(400).json({ loi: 'Xoá khoản thu cần ghi lý do' });
+  return goi(res, 'xoa_khoan_thu', { p_id: req.params.id, p_ly_do: p.data.ly_do });
+});
 
 module.exports = router;

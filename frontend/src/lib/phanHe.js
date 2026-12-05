@@ -155,6 +155,8 @@ export function usePhanHe() {
           // 272; C-37: thanh đáy điện thoại của xưởng cố định Sản xuất · Kế hoạch · Việc của tôi
           ...(m.ma === 'san_xuat' ? [{ to: '/modules/san_xuat/ke-hoach', nhan: 'Kế hoạch sản xuất', icon: CalendarRange, chinh: true, nhanNgan: 'Kế hoạch' },
             { to: '/du-an/viec', nhan: 'Việc của tôi', icon: ClipboardCheck, chinh: true, nhanNgan: 'Việc' }] : []),
+          // G18: xưởng / đội lắp vào thẳng phần này (C-37), menu ở đây trước chưa có lối sang trang Hạn (ai đăng nhập cũng mở được, hàm SQL lọc thẻ)
+          ...(['san_xuat', 'ldvc'].includes(m.ma) ? [{ to: '/du-an/han', nhan: 'Hạn', icon: AlarmClock }] : []),
         ] },
         ...(m.ma === 'crm' ? [
           { ten: 'Bán hàng', muc: [

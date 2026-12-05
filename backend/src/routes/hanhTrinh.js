@@ -221,9 +221,11 @@ router.post('/phat-sinh/:id/dong', (req, res) => {
 // 495: xưởng xác nhận tạo đơn làm lại từ sự cố (tên điền sẵn, sửa được) — quyền "Đơn phát sinh / Đặt xưởng khác" do hàm SQL kiểm
 router.post('/phat-sinh/:id/don-lam-lai', async (req, res) => {
   if (sai(req)) return khong(res);
-  const p = z.object({ tieu_de: z.string().trim().max(300, 'Tên tối đa 300 ký tự').optional() }).strict().safeParse(req.body || {});
+  // 535: ngay_lap = ngày lắp lần 2 (trống = theo deal); ngày đã qua do hàm SQL chặn
+  const p = z.object({ tieu_de: z.string().trim().max(300, 'Tên tối đa 300 ký tự').optional(),
+    ngay_lap: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày lắp không hợp lệ').nullish() }).strict().safeParse(req.body || {});
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
-  const { data, error } = await req.db.rpc('tao_don_lam_lai', { p_su_co: req.params.id, p_tieu_de: p.data.tieu_de || null });
+  const { data, error } = await req.db.rpc('tao_don_lam_lai', { p_su_co: req.params.id, p_tieu_de: p.data.tieu_de || null, p_ngay_lap: p.data.ngay_lap || null });
   if (error) return traLoi(res, error);
   res.status(201).json({ id: data });
 });

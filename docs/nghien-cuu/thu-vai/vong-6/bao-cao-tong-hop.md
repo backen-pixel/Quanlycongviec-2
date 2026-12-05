@@ -136,3 +136,51 @@ Dọn #335 và #336: xoá phát sinh giảm → huỷ hoá đơn / xoá khoản 
 1. Người dùng mở lại phiên Sale để bấm S4–S6 và dựng 3 deal cho xưởng (X1, X5, X6).
 2. Bật Lắp đặt cho một công ty cùng hệ sinh thái với Sale và xưởng, gắn tài khoản thử Lắp đặt vào đó (L1–L6, K3).
 3. Có ít nhất một đơn mua trên dev do người có quyền thu mua lập (X2, K5).
+
+## 8. Đã sửa sau vòng 6 (05/12)
+
+Kiểm trên commit chưa tạo (cây làm việc): SQL PGlite **228 đạt / 0 lỗi, 0 migration lỗi**; backend **188 / 0**; frontend **95 / 0**; build đạt.
+Đã áp 531–533, 535–537 lên dev (05/12, so thân hàm trước khi áp: khớp).
+
+### 8.1 Migration mới (đều có rollback và test)
+
+| Số | Việc | Siết / nới |
+|---|---|---|
+| 531 | Sửa ngày lắp riêng của đơn làm lại sau khi tạo (chỗ chặn #3); thẻ Lắp đặt con đi theo, báo xưởng, đội lắp, Sale | Không thêm quyền: người tạo được đơn đó hoặc Sale có quyền Bàn giao. Luôn bắt lý do |
+| 532 | Xoá khoản thu phải có lý do ≥ 10 ký tự; nhật ký ghi lý do; báo người chốt tiền + Sale (G15) | Siết |
+| 533 | Công nợ có hạn và số quá hạn theo đợt (G5); nhãn hoá đơn đã đảo (G7); danh sách deal đã chốt chưa có hoá đơn (chỗ chặn #10) | Không nới: cùng điều kiện "xem giá trị tiền" |
+| 535 | "Tạo đơn làm lại" từ sự cố nhận ngày lắp lần 2 | Không nới |
+| 536 | Dòng "Cọc: đã thu / chưa thu" trên thẻ Sản xuất cùng công ty với deal | **Nới nhỏ:** người xem thẻ SX biết một cờ, không số tiền. Khác công ty không hiện. **Cần Codex** |
+| 537 | Địa chỉ lắp trên Lịch lắp tuần và Điều phối lắp | Không nới: chỉ khi xem được thẻ |
+
+### 8.2 Giao diện và máy chủ
+
+| Mã | Kết quả |
+|---|---|
+| G1 | Sửa: `/tong-quan` không hỏi bảng nhật ký khi người dùng không có quyền xem nhật ký ở công ty (RLS quét cả bảng, quá 8 giây) |
+| G2 | Một phần: gom lệnh gọi danh sách phần. "Mỗi khối 2 lần" là StrictMode của bản dev. 500 của `hoi-thoai`: chưa rõ, cần log máy chủ lúc gặp |
+| G3 | Sửa: gom `ban-ghi/module`, `han/de-nghi` |
+| G4 | Chưa sửa: "Đang mở QLCV2…" là cổng chờ đăng nhập của cả ứng dụng; cần tab mạng để biết lệnh 403 / 500 |
+| G5 | Sửa: Công nợ đọc hạn đợt (533); khối Tiền ghi rõ "gồm cả deal có hoá đơn chưa bàn giao xưởng" |
+| G6 | **Không sửa — TRÌNH anh Hùng:** cách phân bổ khoản thu vào đợt (theo đợt đã chọn hay trừ dần theo hạn) |
+| G7 | Sửa: nhãn "Đã bị đảo" / "Hoá đơn đảo" ở danh sách hoá đơn và Công nợ (trang chi tiết hoá đơn chưa có) |
+| G8, G9, G11, G12, G13, G14, G15, G17, G18, G19 | Sửa |
+| G10 | Sửa: ô ngày (dùng chung toàn ứng dụng) và ô số tiền thu báo tiếng Việt |
+| G16 | Không phải lỗi mã: thợ chạy nền chỉ bật ở production hoặc khi đặt `LUONG_THO=bat`; máy dev không đặt |
+
+Việc làm được ngay (mục 4): cả 7 việc đã làm. Ngoài ra sửa test 280 (so cứng ngày, đỏ khi chạy vào thứ Bảy).
+
+### 8.3 Bấm thử trên dev (tài khoản quản trị, công ty Nhôm Kính Phúc Đạt, 5175 / 4002)
+
+| Chỗ | Kết quả |
+|---|---|
+| Công nợ | Deal #336: "Quá hạn 25/11/2026 — 20.000.000 đ quá hạn" (trước: "Quá hạn: 0 đ"). Ô đầu: Quá hạn 362.200.000 đ |
+| Deal đã chốt chưa có hoá đơn | Hiện 19 deal. Phần lớn là thẻ cũ ở cột Hoàn thành / Hoá đơn / Vận chuyển – lắp đặt chưa từng lập hoá đơn trên QLCV2 |
+| Hoá đơn | HD-00039, HD-00041 "Đã bị đảo"; HD-00040, HD-00042 "Hoá đơn đảo" |
+| Ô số tiền thu | Báo tiếng Việt: "Không thu quá số còn nợ 35.000.000 đ", "Số tiền thu phải lớn hơn 0", "Nhập số tiền thu" |
+| Xoá khoản thu | Hộp hỏi lý do; nút khoá khi dưới 10 ký tự. Đã bấm Huỷ, không xoá thật (để không gửi tin cho người chốt tiền) |
+| Thẻ SX #26 | "Cọc: Đã thu"; nút "Đổi ngày lắp lần 2" đổi 18/12 → 19/12 thành công, ngày xưởng xong tự dời 16/12 → 17/12, tin tới Thử Sản Xuất và Thử Sale. Sửa thêm câu chú thích dải mốc hạn ("Sale đổi ngày lắp thì mốc tự dời" sai với đơn có ngày riêng) |
+| Trang Hạn | Có "Ngày hoàn thiện", "Ngày lắp" của thẻ Sản xuất (G14); mọi lệnh gọi 200 |
+| Chưa bấm được | Lịch lắp tuần / Điều phối (537), Tạo đơn làm lại từ sự cố (535): dev chưa có công ty bật Lắp đặt. Trang chủ với tài khoản không quyền nhật ký (G1): cần đăng nhập tài khoản đội lắp. Màn điện thoại 375 px (G19) |
+
+Dữ liệu thử thêm: thẻ SX #26 ngày lắp lần 2 đổi sang 19/12 (lý do "[THỬ-V6] kiểm nút đổi ngày lắp lần 2").

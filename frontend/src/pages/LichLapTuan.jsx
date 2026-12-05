@@ -6,12 +6,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
-import { ChevronLeft, ChevronRight, Download, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, MapPin, Users } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { homNay, ngayVN } from '../lib/dinhDang';
 import { useModules } from '../lib/module';
-import { congNgay, dauTuan, lichTuan } from '../lib/lichLap';
+import { CHUA_BAT_LDVC, congNgay, dauTuan, lichTuan } from '../lib/lichLap';
 import { taiCsv } from '../lib/csv';
 import { BaoLoi, DauTrang, Nhan } from '../components/HuyHieu';
 import { NhanCanhBao } from '../components/module/NhanCanhBao';
@@ -38,12 +38,13 @@ export default function LichLapTuan() {
   const tong = tuan.reduce((a, d) => a + d.viec.length, 0);
   const hom = homNay();
 
-  if (dsModule && !module) return <div className="p-8"><BaoLoi>Công ty đang chọn chưa dùng module Lắp đặt – Vận chuyển.</BaoLoi></div>;
+  if (!dsModule) return <div className="p-4 md:p-8"><div className="h-72 animate-pulse rounded-xl bg-slate-100" /></div>;   // chưa biết công ty có Lắp đặt không: không vẽ khung lịch
+  if (!module) return <div className="p-4 md:p-8"><BaoLoi>{CHUA_BAT_LDVC}</BaoLoi></div>;
   const gioCua = (loai, b) => (loai === 'giao' ? b.gio_giao : b.gio_lap) || '';
-  const xuat = () => taiCsv(`lich-lap-${dau}.csv`, [['Ngày', 'Việc', 'Giờ', 'Số', 'Thẻ', 'Giai đoạn', 'Phụ trách', 'Người tham gia', 'Ngày giao', 'Ngày lắp'],
+  const xuat = () => taiCsv(`lich-lap-${dau}.csv`, [['Ngày', 'Việc', 'Giờ', 'Số', 'Thẻ', 'Giai đoạn', 'Phụ trách', 'Người tham gia', 'Ngày giao', 'Ngày lắp', 'Địa chỉ lắp'],
     ...tuan.flatMap((d) => d.viec.map(({ loai, b, thu, tong: n }) => [ngayVN(d.ngay), loai === 'giao' ? 'Giao' : `Lắp${n ? ` ${thu}/${n}` : ''}`, gioCua(loai, b),
       b.so, b.tieu_de, tenGd[b.buoc_id] || b.giai_doan || '', b.phu_trach || '', (b.nguoi_tham_gia || []).join(', '),
-      b.ngay_giao ? ngayVN(b.ngay_giao) : '', b.ngay_lap ? ngayVN(b.ngay_lap) : '']))]);
+      b.ngay_giao ? ngayVN(b.ngay_giao) : '', b.ngay_lap ? ngayVN(b.ngay_lap) : '', b.dia_chi_lap || '']))]);
   return (
     <div className="p-4 md:p-8">
       <DauTrang duong={[module?.ten || 'Lắp đặt', 'Lịch lắp tuần']} tieuDe="Lịch lắp tuần"
@@ -82,6 +83,7 @@ export default function LichLapTuan() {
                         {n && <span className="so text-[11px] text-slate-500">ngày {thu}/{n}</span>}{b.ket_thuc && <span className="text-[11px] text-emerald-700">xong</span>}</span>
                       {b.canh_bao && <span className="mt-1 flex flex-wrap gap-1"><NhanCanhBao x={b.canh_bao} /></span>}
                       <span className="mt-1 block truncate font-medium">{b.tieu_de}</span>
+                      {b.dia_chi_lap && <span className="flex items-start gap-1 text-[12px] text-slate-600"><MapPin className="mt-0.5 size-3.5 shrink-0 text-slate-400" aria-hidden /><span className="sr-only">Địa chỉ lắp: </span>{b.dia_chi_lap}</span>}
                       <span className="block truncate text-[12px] text-slate-500">{[tenGd[b.buoc_id] || b.giai_doan, b.phu_trach || 'Chưa giao', ...(b.nguoi_tham_gia || []).filter((x) => x !== b.phu_trach)].filter(Boolean).join(' · ')}</span>
                     </Link>
                   </li>))}

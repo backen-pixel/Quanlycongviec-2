@@ -1,6 +1,6 @@
 /** Trang Hạn của phần Dự án (445, docs/28-trang-han.md): nhóm mốc theo ngày, đọc dòng nhật ký gia hạn, đếm theo bên gây trễ. */
 
-export const LOAI_MOC = { han_the: 'Hạn thẻ', lay_hang: 'Lấy hàng', ngay_lap: 'Ngày lắp', han_khach: 'Khách chốt', dot_tt: 'Đợt thanh toán' };   // dot_tt (482): chỉ người xem được tiền
+export const LOAI_MOC = { han_the: 'Hạn thẻ', hoan_thien: 'Ngày hoàn thiện', lay_hang: 'Lấy hàng', ngay_lap: 'Ngày lắp', han_khach: 'Khách chốt', dot_tt: 'Đợt thanh toán' };   // dot_tt (482): chỉ người xem được tiền
 export const PHAN = [['crm', 'CRM'], ['san_xuat', 'Sản xuất'], ['ldvc', 'Lắp đặt']];
 export const BEN =[['khach', 'Khách'], ['noi_bo', 'Nội bộ'], ['ben_thu_ba', 'Bên thứ ba'], ['khong_ghi', 'Không ghi']];
 const TEN_BEN = { 'khách': 'khach', 'nội bộ': 'noi_bo', 'bên thứ ba': 'ben_thu_ba' };
@@ -11,6 +11,16 @@ const DOI_MUON = ['Gia hạn', 'Bỏ hạn', 'Dời ngày lắp', 'Bỏ ngày l�
 export function soNgay(tu, sang) {
   if (!tu || !sang) return null;
   return Math.round((Date.parse(sang.slice(0, 10)) - Date.parse(tu.slice(0, 10))) / 86400000);
+}
+
+/** G14: thẻ Sản xuất đang mở (ke_hoach_xuong, lọc theo quyền xem Sản xuất) → mốc "Ngày hoàn thiện" và "Ngày lắp" tới ngày `den`,
+ *  cùng dạng dòng với ds_han_sap_toi. shortcut: "của tôi" lấy theo dòng Hạn thẻ của cùng thẻ trong `ds` (ke_hoach_xuong không trả id phụ trách);
+ *  thẻ không có hạn thẻ trong kỳ thì coi như không phải của tôi — cần đúng hơn thì thêm cột vào ds_han_sap_toi. */
+export function mocXuong(the, den, ds = []) {
+  const cuaToi = new Set(ds.filter((m) => m.cua_toi).map((m) => m.ban_ghi_id));
+  return (the || []).filter((b) => !b.ket_thuc).flatMap((b) => [['hoan_thien', b.ngay_xong_kh], ['ngay_lap', b.ngay_lap]]
+    .filter(([, ngay]) => ngay && ngay <= den)
+    .map(([loai, ngay]) => ({ loai, phan: 'san_xuat', ban_ghi_id: b.id, so: b.so, ten: b.tieu_de, noi_dung: null, ngay, gio: null, phu_trach: b.phu_trach, cua_toi: cuaToi.has(b.id) })));
 }
 
 /** Mốc (ds_han_sap_toi) → ba nhóm theo ngày so với hôm nay. */

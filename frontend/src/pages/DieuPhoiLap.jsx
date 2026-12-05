@@ -16,7 +16,7 @@ import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { homNay, ngayVN } from '../lib/dinhDang';
 import { useModules } from '../lib/module';
-import { congNgay, dauTuan, lichTuan } from '../lib/lichLap';
+import { CHUA_BAT_LDVC, congNgay, dauTuan, lichTuan } from '../lib/lichLap';
 import { canLyDoGiao, daDoiGiao, thanLichGiao } from '../lib/lapDat';
 import { bangDieuPhoi, CHUA_GIAO, idDoi, keoTha } from '../lib/dieuPhoiLap';
 import { BaoLoi, DauTrang, HopThoai, Nhan } from '../components/HuyHieu';
@@ -75,7 +75,8 @@ export default function DieuPhoiLap() {
     else ghi(v.b, { phu_trach_id: id.id });
   };
 
-  if (dsModule && !module) return <div className="p-8"><BaoLoi>Công ty đang chọn chưa dùng module Lắp đặt – Vận chuyển.</BaoLoi></div>;
+  if (!dsModule) return <div className="p-4 md:p-8"><div className="h-72 animate-pulse rounded-xl bg-slate-100" /></div>;
+  if (!module) return <div className="p-4 md:p-8"><BaoLoi>{CHUA_BAT_LDVC}</BaoLoi></div>;
   const soTrung = Object.keys(bang.trung).length;
   return (
     <div className="p-4 md:p-8">
@@ -123,6 +124,7 @@ export default function DieuPhoiLap() {
                                 aria-label={`Đổi ngày lấy hàng hoặc đội của #${v.b.so}`}><Pencil className="size-3.5" aria-hidden /></button>}</span>
                             <Link to={`/modules/ldvc?record=${v.b.id}`} className="mt-0.5 block truncate font-medium hover:text-accent-700 hover:underline" title={v.b.tieu_de}>
                               <span className="so text-slate-400">#{v.b.so}</span> {v.b.tieu_de}</Link>
+                            {v.b.dia_chi_lap && <span className="block truncate text-[11px] text-slate-500" title={`Địa chỉ lắp: ${v.b.dia_chi_lap}`}>{v.b.dia_chi_lap}</span>}
                           </div>))}
                       </td>);
                   })}
@@ -191,6 +193,7 @@ function DanhSachNgay({ ds, dau, hom, sua, mo }) {
                       <span className="truncate text-[12px] text-slate-500">· {v.b.phu_trach || 'Chưa giao đội'}</span></span>
                     <Link to={`/modules/ldvc?record=${v.b.id}`} className="mt-0.5 block truncate text-[14px] font-medium hover:text-accent-700 hover:underline">
                       <span className="so text-slate-400">#{v.b.so}</span> {v.b.tieu_de}</Link>
+                    {v.b.dia_chi_lap && <span className="block text-[12px] text-slate-600"><span className="sr-only">Địa chỉ lắp: </span>{v.b.dia_chi_lap}</span>}
                     {v.b.canh_bao && <span className="mt-1 flex flex-wrap gap-1"><NhanCanhBao x={v.b.canh_bao} /></span>}
                   </div>
                   {sua && !v.b.ket_thuc && <button type="button" onClick={() => mo(v.b)} data-huong-dan="chuyen-sang-dieu-phoi"

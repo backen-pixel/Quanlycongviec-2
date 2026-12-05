@@ -3,6 +3,7 @@ const cong = (iso, n) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(
 /** Thứ Hai của tuần chứa ngày iso */
 export function dauTuan(iso) { const d = new Date(`${iso}T00:00:00Z`); return cong(iso, -((d.getUTCDay() + 6) % 7)); }
 export const congNgay = cong;
+export const CHUA_BAT_LDVC = 'Công ty đang chọn chưa dùng mục Lắp đặt – Vận chuyển. Nhờ quản trị bật ở Cấu hình công ty, hoặc đổi sang công ty có Lắp đặt.';
 
 /**
  * ds: thẻ Lắp đặt (tra_lap_dat — ngay_giao, ngay_lap, so_ngay_lap, phu_trach, nguoi_tham_gia…). nguoi: tên để lọc ('' = tất cả) —

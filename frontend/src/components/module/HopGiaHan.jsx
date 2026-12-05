@@ -4,13 +4,13 @@
  *  nut: chữ nút lưu. 417: goiY = lý do gợi ý khi chọn "Khách" (hạn chốt của khách quá hạn / chốt trễ) — bấm để điền.
  *  luu({ ly_do, ben_tre }) trả chuỗi lỗi hoặc rỗng khi xong. */
 import { useState } from 'react';
-import { CalendarClock, Loader2 } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Loader2 } from 'lucide-react';
 import { ngayVN } from '../../lib/dinhDang';
 import { BaoLoi, HopThoai } from '../HuyHieu';
 
 export const BEN = [['khach', 'Khách'], ['noi_bo', 'Nội bộ'], ['ben_thu_ba', 'Bên thứ ba']];
 
-export default function HopGiaHan({ cu, moi, dong, luu, tieuDe: ten, children, nut, goiY = [], chan: khoa }) {
+export default function HopGiaHan({ cu, moi, dong, luu, tieuDe: ten, children, nut, goiY = [], chan: khoa, ngayLap }) {   // ngayLap: thẻ Sản xuất — cảnh báo hạn mới sau ngày lắp (467)
   const [ben, setBen] = useState('');   // 465 (N15): không chọn sẵn — bắt người dùng chọn bên gây trễ
   const [ly, setLy] = useState('');
   const [dang, setDang] = useState(false);
@@ -30,6 +30,8 @@ export default function HopGiaHan({ cu, moi, dong, luu, tieuDe: ten, children, n
             {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <CalendarClock className="size-4" aria-hidden />}{nut || tieuDe}</button></>}>
         <div className="space-y-3">
           {children}
+          {moi && ngayLap && moi > ngayLap && <p role="alert" className="flex items-start gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-800">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />Hạn mới sau ngày lắp {ngayVN(ngayLap)}: xưởng xong muộn hơn ngày đội tới lắp. Vẫn lưu được; Sale được báo ngay.</p>}
           {!som && <fieldset><legend className="nhan-truong">Bên gây trễ *</legend>
             <div className="flex flex-wrap gap-2">{BEN.map(([k, t]) => (
               <label key={k} className="flex items-center gap-1.5 text-sm"><input type="radio" name="ben_tre" checked={ben === k} onChange={() => setBen(k)} />{t}</label>))}</div>

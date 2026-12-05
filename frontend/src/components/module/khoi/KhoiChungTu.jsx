@@ -34,6 +34,10 @@ export const TT_THEO_LOAI = {
 export const HINH_THUC = { chuyen_khoan: 'Chuyển khoản', tien_mat: 'Tiền mặt', khac: 'Khác' };
 export const TrangThai = ({ ma, hetHan }) => (
   <>{hetHan && <><Nhan mau="do">Hết hạn</Nhan>{' '}</>}<Nhan mau={TT[ma]?.[1]}>{TT[ma]?.[0] || ma}</Nhan></>);
+const congNgay = (iso, n) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+/** G11: ngày hết hiệu lực của báo giá + nhãn "Sắp hết hạn" (còn nháp / đã gửi, hạn trong 3 ngày tới). Nhãn "Hết hạn" đã có ở TrangThai (máy chủ tính). */
+export const HanBaoGia = ({ x }) => (x.han ? <span className="so whitespace-nowrap text-slate-500">Hết hạn {ngayVN(x.han)}
+  {!x.het_han && ['nhap', 'da_gui'].includes(x.trang_thai) && x.han >= homNay() && x.han <= congNgay(homNay(), 3) && <>{' '}<Nhan mau="vang">Sắp hết hạn</Nhan></>}</span> : null);
 export const DIEU_KHOAN_MAU = [
   'Thanh toán 100% khi ký hợp đồng.',
   'Đặt cọc 50% khi ký hợp đồng, thanh toán 50% còn lại khi bàn giao.',
@@ -41,7 +45,6 @@ export const DIEU_KHOAN_MAU = [
   'Thanh toán trong 7 ngày kể từ ngày xuất hoá đơn.',
   'Thanh toán trong 30 ngày kể từ ngày xuất hoá đơn.',
 ];
-const congNgay = (iso, n) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const boDau = (x) => (x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
 /**
@@ -470,6 +473,7 @@ function ChungTu({ the, lanTai, xong }) {
               <Link to={`/modules/crm/docs/${x.id}`} className="font-mono font-semibold text-accent-700 hover:underline">{x.ma}</Link>
               <TrangThai ma={x.trang_thai} hetHan={x.het_han} />
               <span className="text-slate-500">{ngayVN(x.ngay)}</span>
+              {x.loai === 'bao_gia' && <HanBaoGia x={x} />}
               <span className="so ml-auto font-semibold">{tienVN(x.tong_tien)}</span>
               {x.loai !== 'hoa_don' && c.quyen.chot && !x.co_tiep && !['tu_choi', 'huy'].includes(x.trang_thai) && (
                 <button onClick={() => setHop({ den: x.loai === 'bao_gia' ? 'don_hang' : 'hoa_don', goc_id: x.id, goc: x.ma, hetHan: x.het_han, canhBao: canhBaoBanKhac(c.chung_tu, x) })} disabled={dang}

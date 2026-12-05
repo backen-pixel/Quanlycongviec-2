@@ -3,7 +3,9 @@
  * TinhHinhLap (thẻ Lắp đặt, 495): đơn làm lại / đặt xưởng khác đang chờ, sự cố chưa đóng (đánh dấu "ghi sau hạn nhận hàng"), các lần giao
  *   không thành + nút "Giao không thành" (hàng về đâu, lý do, ngày lấy mới — máy chủ xoá ngày cũ, lùi trước cổng, báo Sale / xưởng / đội).
  * HopNghiemThu (495): kéo thẻ vào cột nghiệm thu khi còn việc mở → máy chủ chặn mềm; người kéo ghi lý do ≥ 10 ký tự để vẫn nghiệm thu.
- * SuCoChoXuong (thẻ Sản xuất, 495): sự cố "thiếu / sai hàng" từ đội lắp chưa có đơn — người có quyền bấm "Tạo đơn làm lại" (tên điền sẵn).
+ * SuCoChoXuong (thẻ Sản xuất, 495): sự cố "thiếu / sai hàng" từ đội lắp chưa có đơn — người có quyền bấm "Tạo đơn làm lại" (tên điền sẵn;
+ *   535: ô ngày lắp lần 2 — có ngày thì đơn có ngày lắp riêng, không dời theo deal).
+ * HopNgayLapRieng (531): đổi ngày lắp lần 2 của thẻ Sản xuất có ngày lắp riêng — ngày + lý do; thẻ Lắp đặt của đơn đổi theo.
  * ThongTinLap (497): địa chỉ lắp (trống = địa chỉ khách), số đo, mã màu của deal — Sale sửa ở deal (đã có lịch lắp thì ghi lý do),
  *   thẻ Sản xuất / Lắp đặt chỉ đọc. Quyền và luật do hàm SQL quyết.
  */
@@ -104,14 +106,14 @@ export function TinhHinhLap({ the, duocSua, xong }) {
 
 export function SuCoChoXuong({ the, xong }) {
   const [ds, setDs] = useState([]);
-  const [tao, setTao] = useState(null);   // { id, ten }
+  const [tao, setTao] = useState(null);   // { id, ten, lap }
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   const tai = () => api.get(`/ban-ghi/${the.id}/su-co-cho-xuong`).then((r) => setDs(r.data)).catch(() => setDs([]));
   useEffect(() => { tai(); }, [the.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const gui = async () => {
     setDang(true); setLoi('');
-    try { await api.post(`/hanh-trinh/phat-sinh/${tao.id}/don-lam-lai`, { tieu_de: tao.ten.trim() }); setTao(null); await tai(); xong(); }
+    try { await api.post(`/hanh-trinh/phat-sinh/${tao.id}/don-lam-lai`, { tieu_de: tao.ten.trim(), ngay_lap: tao.lap || null }); setTao(null); await tai(); xong(); }
     catch (e) { setLoi(loiCua(e)); } finally { setDang(false); }
   };
   if (!ds.length) return null;
@@ -122,7 +124,7 @@ export function SuCoChoXuong({ the, xong }) {
         <li key={s.id} className="flex flex-wrap items-center gap-2">
           <span className="min-w-0 flex-1">{s.ghi_chu} <span className="text-xs text-rose-700">· {s.the}</span>
             {s.sau_han_nhan && <Nhan mau="vang">ghi sau hạn nhận hàng</Nhan>}</span>
-          {s.tao_duoc && <button type="button" onClick={() => setTao({ id: s.id, ten: `Làm lại — ${s.ghi_chu}`.slice(0, 300) })} data-huong-dan="tao-don-lam-lai"
+          {s.tao_duoc && <button type="button" onClick={() => setTao({ id: s.id, ten: `Làm lại — ${s.ghi_chu}`.slice(0, 300), lap: '' })} data-huong-dan="tao-don-lam-lai"
             className="nut nut-phu !h-9 shrink-0 text-[13px]">Tạo đơn làm lại</button>}
         </li>))}</ul>
       {tao && <HopThoai tieuDe="Tạo đơn làm lại" dong={() => setTao(null)} moTa="Thẻ Sản xuất mới (đơn phát sinh của thẻ này), nối với sự cố; đội lắp, điều phối và Sale được báo."
@@ -130,9 +132,38 @@ export function SuCoChoXuong({ the, xong }) {
           <button onClick={gui} disabled={!tao.ten.trim() || dang} className="nut nut-chinh">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Tạo đơn</button></>}>
         <label className="block"><span className="nhan-truong">Tên đơn</span>
           <input value={tao.ten} onChange={(e) => setTao({ ...tao, ten: e.target.value })} maxLength={300} className="o-nhap" /></label>
+        <label className="mt-3 block"><span className="nhan-truong">Ngày lắp lần 2</span>
+          <ONgay value={tao.lap} min={homNay()} onChange={(e) => setTao({ ...tao, lap: e.target.value || '' })} className="o-nhap" aria-label="Ngày lắp lần 2" />
+          <span className="mt-1 block text-xs text-slate-500">{tao.lap ? 'Đơn có ngày lắp riêng: Sale đổi ngày lắp deal thì đơn này không dời theo.'
+            : 'Để trống: đơn theo ngày lắp deal. Hàng lắp sau ngày đó thì nhập ngày lắp lần 2 ở đây.'}</span></label>
         <BaoLoi>{loi}</BaoLoi>
       </HopThoai>}
     </div>
+  );
+}
+
+export function HopNgayLapRieng({ the, dong, xong }) {
+  const [ngay, setNgay] = useState(the.ngay_lap || '');
+  const [ly, setLy] = useState('');
+  const [loi, setLoi] = useState('');
+  const [dang, setDang] = useState(false);
+  const gui = async () => {
+    setDang(true); setLoi('');
+    try { await api.put(`/ban-ghi/${the.id}/ngay-lap-rieng`, { ngay_lap: ngay, ly_do: ly.trim() }); xong(); } catch (e) { setLoi(loiCua(e)); setDang(false); }
+  };
+  return (
+    <HopThoai tieuDe="Đổi ngày lắp lần 2" dong={dong} moTa={<>Thẻ <b>{the.tieu_de}</b> đang lắp ngày <span className="so">{ngayVN(the.ngay_lap)}</span>. Thẻ Lắp đặt của đơn này đổi theo; xưởng, đội lắp và Sale được báo.</>}
+      chan={<><button onClick={dong} className="nut nut-phu">Huỷ</button>
+        <button onClick={gui} disabled={!ngay || ngay === the.ngay_lap || ly.trim().length < 3 || dang} className="nut nut-chinh">
+          {dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Đổi ngày lắp</button></>}>
+      <div className="space-y-3">
+        <label className="block"><span className="nhan-truong">Ngày lắp mới *</span>
+          <ONgay value={ngay} min={homNay()} onChange={(e) => setNgay(e.target.value || '')} className="o-nhap" aria-label="Ngày lắp mới" /></label>
+        <label className="block"><span className="nhan-truong">Lý do * (ít nhất 3 ký tự)</span>
+          <input value={ly} onChange={(e) => setLy(e.target.value)} maxLength={500} className="o-nhap" placeholder="Khách hẹn lại, hàng làm lại xong trễ…" /></label>
+        <BaoLoi>{loi}</BaoLoi>
+      </div>
+    </HopThoai>
   );
 }
 

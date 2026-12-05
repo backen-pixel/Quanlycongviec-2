@@ -12,8 +12,10 @@ import { BaoLoi, DauTrang, TheSo } from '../components/HuyHieu';
 import HopLoc from '../components/HopLoc';
 import ONgay from '../components/ONgay';
 import PhanTrang from '../components/PhanTrang';
-import { TEN_LOAI, TT, TT_THEO_LOAI, TrangThai } from '../components/module/khoi/KhoiChungTu';
-import CongNoTheoDeal from '../components/module/khoi/CongNoTheoDeal';
+import { HanBaoGia, TEN_LOAI, TT, TT_THEO_LOAI, TrangThai } from '../components/module/khoi/KhoiChungTu';
+import CongNoTheoDeal, { NhanDao } from '../components/module/khoi/CongNoTheoDeal';
+import DealChuaHoaDon from '../components/module/khoi/DealChuaHoaDon';
+import { gopCongNo } from '../lib/tienDeal';
 
 const TIEU_DE = { bao_gia: 'Báo giá', don_hang: 'Đơn hàng', hoa_don: 'Hoá đơn', cong_no: 'Công nợ' };
 const DUONG = { bao_gia: 'quotes', don_hang: 'orders', hoa_don: 'invoices', cong_no: 'debts' }; // khớp route trong App.jsx
@@ -53,7 +55,9 @@ export default function ChungTuDs({ loai: kieu }) {
   const tong = (ds || []).reduce((a, x) => [a[0] + Number(x.tong_tien), a[1] + Number(x.con_no || 0)], [0, 0]);
   const coNo = loai === 'hoa_don';
   const homNayIso = new Date().toISOString().slice(0, 10); // cùng cách so hạn với cột "Hạn TT" bên dưới
-  const quaHan = (ds || []).reduce((a, x) => a + (x.han && x.con_no > 0 && x.han < homNayIso ? Number(x.con_no) : 0), 0);
+  // 533: Công nợ tính quá hạn theo deal (hạn hoá đơn + đợt thanh toán), cùng số với trang Hạn và khối Tiền
+  const quaHan = congNo ? gopCongNo(ds || [], homNayIso).reduce((a, g) => a + g.so_qua, 0)
+    : (ds || []).reduce((a, x) => a + (x.han && x.con_no > 0 && x.han < homNayIso ? Number(x.con_no) : 0), 0);
 
   return (
     <div className="p-4 md:p-8">
@@ -66,7 +70,7 @@ export default function ChungTuDs({ loai: kieu }) {
       </nav>
       {congNo && ds?.length > 0 && (
         <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          <TheSo nhan="Tổng phải thu" so={tienVN(tong[0])} icon={Receipt} tong="lam" />
+          <TheSo nhan="Tổng tiền hoá đơn" so={tienVN(tong[0])} icon={Receipt} tong="lam" />
           <TheSo nhan="Còn nợ" so={tienVN(tong[1])} icon={Wallet} tong="vang" />
           <TheSo nhan="Quá hạn" so={tienVN(quaHan)} icon={AlarmClockOff} tong="do" />
           <TheSo nhan="Hoá đơn còn nợ" so={ds.filter((x) => x.con_no > 0).length} icon={FileText} tong="tim" />
@@ -104,7 +108,7 @@ export default function ChungTuDs({ loai: kieu }) {
               <table className="w-full min-w-[760px] text-left text-[13px]">
                 <thead className="border-b border-slate-200 bg-slate-50 [&_th]:nhan-nho">
                   <tr><th className="px-4 py-3">Số</th><th className="px-4 py-3">Ngày</th><th className="px-4 py-3">Thẻ / khách</th><th className="px-4 py-3">Phụ trách</th>
-                    <th className="px-4 py-3">Trạng thái</th>{coNo && <th className="px-4 py-3">Hạn TT</th>}<th className="px-4 py-3 text-right">Tổng tiền</th>
+                    <th className="px-4 py-3">Trạng thái</th>{loai === 'bao_gia' && <th className="px-4 py-3">Hiệu lực</th>}{coNo &&<th className="px-4 py-3">Hạn TT</th>}<th className="px-4 py-3 text-right">Tổng tiền</th>
                     {coNo && <th className="px-4 py-3 text-right">Còn nợ</th>}</tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 [&_td]:py-4">
@@ -116,15 +120,16 @@ export default function ChungTuDs({ loai: kieu }) {
                       <td className="px-4 py-3">{x.khach && <span className="block font-semibold">{x.khach}</span>}
                         <span className={`block max-w-[18rem] truncate ${x.khach ? 'text-xs text-accent-700' : 'font-semibold'}`}>#{x.the_so} {x.tieu_de}</span></td>
                       <td className="px-4 py-3">{x.phu_trach || '—'}</td>
-                      <td className="whitespace-nowrap px-4 py-3"><TrangThai ma={x.trang_thai} hetHan={x.het_han} /></td>
-                      {coNo && <td className={`px-4 py-3 ${x.han && x.con_no > 0 && x.han < new Date().toISOString().slice(0, 10) ? 'font-semibold text-rose-600' : ''}`}>{x.han ? ngayVN(x.han) : '—'}</td>}
+                      <td className="whitespace-nowrap px-4 py-3"><TrangThai ma={x.trang_thai} hetHan={x.het_han} /><NhanDao dao={x.dao} /></td>
+                      {loai === 'bao_gia' && <td className="px-4 py-3">{x.han ? <HanBaoGia x={x} /> : '—'}</td>}
+                      {coNo &&<td className={`px-4 py-3 ${x.han && x.con_no > 0 && x.han < new Date().toISOString().slice(0, 10) ? 'font-semibold text-rose-600' : ''}`}>{x.han ? ngayVN(x.han) : '—'}</td>}
                       <td className="so whitespace-nowrap px-4 py-3 text-right text-sm font-semibold">{tienVN(x.tong_tien)}</td>
                       {coNo && <td className="so px-4 py-3 text-right font-semibold">{x.con_no == null ? '—' : tienVN(x.con_no)}</td>}
                     </tr>))}
                 </tbody>
                 {ds?.length > 0 && (
                   <tfoot className="border-t border-slate-200 bg-slate-50 text-[13px] font-semibold">
-                    <tr><td colSpan={coNo ? 6 : 5} className="px-4 py-2.5 text-right text-slate-500">Cộng {ds.length} chứng từ</td>
+                    <tr><td colSpan={coNo || loai === 'bao_gia' ? 6 : 5} className="px-4 py-2.5 text-right text-slate-500">Cộng {ds.length} chứng từ</td>
                       <td className="so px-4 py-2.5 text-right">{tienVN(tong[0])}</td>{coNo && <td className="so px-4 py-2.5 text-right text-rose-600">{tienVN(tong[1])}</td>}</tr>
                   </tfoot>)}
               </table>
@@ -134,6 +139,7 @@ export default function ChungTuDs({ loai: kieu }) {
             <PhanTrang trang={trang} tong={ds.length} soDong={soDong} doiTrang={setTrang} doiSoDong={(n) => { setSoDong(n); setTrang(1); }} nhan="chứng từ" /></div>}
         </div>
       )}
+      {congNo && congTy && <DealChuaHoaDon congTyId={congTy.id} />}
     </div>
   );
 }

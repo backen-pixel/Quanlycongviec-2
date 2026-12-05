@@ -33,7 +33,7 @@ export default function DaiMocHan({ the: d, module }) {
       <ol className={clsx('grid grid-cols-2 gap-2', sx ? 'sm:grid-cols-4' : 'sm:grid-cols-3')} aria-label="Mốc hạn theo kế hoạch">
         {ds.map((m) => {
           const ghi = [
-            m.ma === 'cot' && m.hanCu && `${m.chuaKeHoach ? 'hạn cũ' : 'thẻ ghi'} ${ngan(m.hanCu)}`,
+            m.ma === 'cot' && m.hanCu && `thẻ ghi ${ngan(m.hanCu)}`,
             m.sauHoanThien && 'sau lắp − 2',
             m.soNgay > 1 && `${m.soNgay} ngày`,
           ].filter(Boolean).join(' · ');
@@ -50,7 +50,8 @@ export default function DaiMocHan({ the: d, module }) {
             </li>);
         })}
       </ol>
-      {dl && <p className="mt-1 truncate px-1 text-xs text-slate-500" title="Mốc tính từ ngày lắp của đơn bán — Sale đổi ngày lắp thì mốc tự dời">
+      {dl && <p className="mt-1 truncate px-1 text-xs text-slate-500" title={d.lap_rieng ? 'Đơn này có ngày lắp lần 2 riêng — Sale đổi ngày lắp đơn bán thì mốc KHÔNG dời theo' // vòng 6: 520 / 531
+          : 'Mốc tính từ ngày lắp của đơn bán — Sale đổi ngày lắp thì mốc tự dời'}>
         Kế hoạch: {dl.mo_duoc ? <Link to={`/modules/crm?record=${dl.id}`} className="font-medium text-accent-700 hover:underline">Đơn bán #{dl.so}</Link>
           : <span className="font-medium">Đơn bán #{dl.so}</span>}{dl.sale && ` · ${dl.sale}`}</p>}
     </div>

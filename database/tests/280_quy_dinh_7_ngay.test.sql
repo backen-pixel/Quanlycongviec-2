@@ -63,18 +63,21 @@ select pg_temp.la('00000000-0000-0000-0000-000000280001');
 do $$ begin perform public.dat_ngay_lap(pg_temp.v('deal'), pg_temp.ngay(10), 'Thử dời ngày', 'noi_bo'); end $$;
 reset role;
 do $$ begin
-  assert (pg_temp.bg('sx')).ngay_xong_kh = pg_temp.ngay(8) and pg_temp.hen('Hoàn thiện SX — ') = pg_temp.ngay(8), 'dời theo lắp mới − 2';
+  -- 466: lắp − 2 rơi vào ngày nghỉ thì lùi về ngày làm trước đó (test cũ so cứng, đỏ khi chạy vào thứ Bảy)
+  assert (pg_temp.bg('sx')).ngay_xong_kh = public.lui_ve_ngay_lam(pg_temp.v('xuong'), pg_temp.ngay(8))
+     and pg_temp.hen('Hoàn thiện SX — ') = public.lui_ve_ngay_lam(pg_temp.v('xuong'), pg_temp.ngay(8)), 'dời theo lắp mới − 2';
 end $$;
 -- xưởng tự xếp ngày xong → lịch hẹn theo; đổi ngày lắp tiếp thì giữ ngày xưởng xếp
+-- ngày xưởng tự xếp +5: không trùng "lắp cũ − 2" kể cả khi lùi ngày nghỉ (466) — +7 trùng khi chạy vào thứ Bảy
 select pg_temp.la('00000000-0000-0000-0000-000000280002');
-do $$ begin perform public.dat_ngay_xong_kh(pg_temp.v('sx'), pg_temp.ngay(7)); end $$;
+do $$ begin perform public.dat_ngay_xong_kh(pg_temp.v('sx'), pg_temp.ngay(5)); end $$;
 reset role;
-do $$ begin assert pg_temp.hen('Hoàn thiện SX — ') = pg_temp.ngay(7), 'lịch hẹn theo ngày xưởng xếp'; end $$;
+do $$ begin assert pg_temp.hen('Hoàn thiện SX — ') = pg_temp.ngay(5), 'lịch hẹn theo ngày xưởng xếp'; end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000280001');
 do $$ begin perform public.dat_ngay_lap(pg_temp.v('deal'), pg_temp.ngay(12), 'Thử dời ngày', 'noi_bo'); end $$;
 reset role;
 do $$ begin
-  assert (pg_temp.bg('sx')).ngay_xong_kh = pg_temp.ngay(7) and pg_temp.hen('Lắp đặt — ') = pg_temp.ngay(12), 'giữ ngày xưởng xếp, lịch lắp dời';
+  assert (pg_temp.bg('sx')).ngay_xong_kh = pg_temp.ngay(5) and pg_temp.hen('Lắp đặt — ') = pg_temp.ngay(12), 'giữ ngày xưởng xếp, lịch lắp dời';
 end $$;
 
 rollback;

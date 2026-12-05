@@ -2,30 +2,37 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
-import { AlarmClock, Package, UserCheck, Wallet, Wrench } from 'lucide-react';
+import { AlarmClock, Factory, Package, UserCheck, Wallet, Wrench } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
+import { useAuth } from '../../../lib/auth';
 import { homNay, ngayVN } from '../../../lib/dinhDang';
-import { LOAI_MOC, PHAN, nhomHan, soNgay } from '../../../lib/hanDuAn';
+import { LOAI_MOC, PHAN, mocXuong, nhomHan, soNgay } from '../../../lib/hanDuAn';
+import { congNgay } from '../../../lib/lichLap';
 import { BaoLoi } from '../../HuyHieu';
 import { NhanPhan } from '../DangO';
 
-const ICON = { han_the: AlarmClock, lay_hang: Package, ngay_lap: Wrench, han_khach: UserCheck, dot_tt: Wallet };
+const ICON = { han_the: AlarmClock, hoan_thien: Factory, lay_hang: Package, ngay_lap: Wrench, han_khach: UserCheck, dot_tt: Wallet };
 const TEN_PHAN = Object.fromEntries(PHAN);
 
 export default function HanSapToi({ congTy, sap, loc, lan }) {
   const [ds, setDs] = useState(null);
   const [loi, setLoi] = useState('');
+  const [xuong, setXuong] = useState([]);   // G14: thẻ Sản xuất (ngày hoàn thiện, ngày lắp) — chỉ tải khi có quyền xem Sản xuất; lỗi thì bỏ qua, không chặn trang
+  const xemSx = useAuth().coQuyen('san_xuat.xem', congTy);
   useEffect(() => {
     let bo = false;
-    setDs(null); setLoi('');
+    setDs(null); setLoi(''); setXuong([]);
     api.get('/han/sap-toi', { params: { cong_ty_id: congTy, sap } }).then((r) => { if (!bo) setDs(r.data || []); })
       .catch((e) => { if (!bo) { setDs([]); setLoi(loiCua(e)); } });
+    if (xemSx) api.get('/ban-ghi/ke-hoach-xuong', { params: { cong_ty_id: congTy, tu: homNay(), den: congNgay(homNay(), sap) } })
+      .then((r) => { if (!bo) setXuong(r.data?.the || []); }).catch(() => {});
     return () => { bo = true; };
-  }, [congTy, sap, lan]);
+  }, [congTy, sap, lan, xemSx]);
 
   if (ds === null) return <div className="h-64 animate-pulse rounded-2xl bg-slate-100" />;
   const nay = homNay();
-  const n = nhomHan(ds.filter((m) => (!loc.phan || m.phan === loc.phan) && (!loc.cua_toi || m.cua_toi)), nay);
+  const tat = [...ds, ...mocXuong(xuong, congNgay(nay, sap), ds)].sort((a, b) => (a.ngay < b.ngay ? -1 : a.ngay > b.ngay ? 1 : a.so - b.so));
+  const n = nhomHan(tat.filter((m) => (!loc.phan || m.phan === loc.phan) && (!loc.cua_toi || m.cua_toi)), nay);
   const nhom = [['qua_han', 'Quá hạn', 'text-rose-700'], ['hom_nay', 'Hôm nay', 'text-orange-700'], ['sap_toi', `${sap} ngày tới`, 'text-slate-600']];
   return <>
     <BaoLoi>{loi}</BaoLoi>

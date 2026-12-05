@@ -83,7 +83,10 @@ export default function HopSxCon({ the, kieu, dong, oLai }) {   // oLai: mở t�
               <label className="block"><span className="nhan-truong">Hạn xưởng xong</span>
                 <ONgay value={ngay.han} onChange={(e) => setNgay({ ...ngay, han: e.target.value || '' })} min={homNay()} className="o-nhap" aria-label="Hạn xưởng xong" /></label>
             </div>
-            <p className="text-[11.5px] text-slate-500">Hạn trống: lắp − 2 ngày (lùi ngày nghỉ). Sale đổi ngày lắp deal thì đơn này dời theo.</p>
+            {/* 520: đơn có ngày lắp riêng (nhập ở đây, hoặc thẻ gốc đã có ngày riêng) không dời theo deal */}
+            <p className="text-xs text-slate-500">Hạn trống: lắp − 2 ngày (lùi ngày nghỉ). {ngay.lap || the.lap_rieng
+              ? 'Đơn này có ngày lắp riêng: Sale đổi ngày lắp deal thì đơn này không dời theo. Muốn đổi thì bấm "Đổi ngày lắp lần 2" trên thẻ.'
+              : 'Chưa nhập ngày lắp lần 2: đơn theo ngày lắp deal, Sale đổi thì đơn này dời theo.'}</p>
           </>}
           {!ps && ds && (ds.cong_ty.length ? <>
             <label className="block"><span className="nhan-truong">Xưởng nhận <span className="text-rose-600">*</span></span>

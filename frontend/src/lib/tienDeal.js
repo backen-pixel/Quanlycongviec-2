@@ -1,21 +1,29 @@
 // Cảnh báo / gộp tiền theo deal ở giao diện (bai-hoc-2 5.1 #5, #13). Chỉ đọc số máy chủ đã trả theo quyền — không tính lại công nợ.
 
 /** Công nợ gộp theo deal: ds = dòng ds_chung_tu (hoá đơn còn chênh, gồm hoá đơn giảm âm). homNay 'YYYY-MM-DD'.
- *  → [{ ban_ghi_id, the_so, tieu_de, khach, phu_trach, hd: [...], tong, con_no, han (sớm nhất còn nợ), qua_han }] — nợ nhiều trước. */
+ *  533: dòng có dot_han / dot_qua_han của deal (đợt thanh toán, trừ dần theo hạn như trang Hạn) — hạn và quá hạn tính cả đợt, không chỉ hạn hoá đơn.
+ *  → [{ ban_ghi_id, the_so, tieu_de, khach, phu_trach, hd: [...], tong, con_no, han (sớm nhất còn nợ), qua_han, so_qua }] — nợ nhiều trước. */
 export function gopCongNo(ds = [], homNay) {
   const m = new Map();
   for (const x of ds) {
     if (!m.has(x.ban_ghi_id)) {
       m.set(x.ban_ghi_id, { ban_ghi_id: x.ban_ghi_id, the_so: x.the_so, tieu_de: x.tieu_de, khach: x.khach, phu_trach: x.phu_trach,
-        hd: [], tong: 0, con_no: 0, han: null, qua_han: false });
+        hd: [], tong: 0, con_no: 0, han: null, qua_han: false, so_qua: 0, qua_hd: 0, qua_dot: 0 });
     }
     const g = m.get(x.ban_ghi_id);
     const no = Number(x.con_no) || 0;
     g.hd.push(x); g.tong += Number(x.tong_tien) || 0; g.con_no += no;
     if (no > 0 && x.han && (!g.han || x.han < g.han)) g.han = x.han;
+    if (no > 0 && x.han && x.han < homNay) g.qua_hd += no;
+    if (x.dot_han && (!g.han || x.dot_han < g.han)) g.han = x.dot_han;
+    g.qua_dot = Math.max(g.qua_dot, Number(x.dot_qua_han) || 0);
   }
   const kq = [...m.values()];
-  for (const g of kq) g.qua_han = g.con_no > 0 && !!g.han && g.han < homNay;
+  for (const g of kq) {
+    g.so_qua = g.con_no > 0 ? Math.min(g.con_no, Math.max(g.qua_hd, g.qua_dot)) : 0;
+    g.qua_han = g.so_qua > 0 || (g.con_no > 0 && !!g.han && g.han < homNay);
+    delete g.qua_hd; delete g.qua_dot;
+  }
   return kq.sort((a, b) => b.con_no - a.con_no || String(a.tieu_de).localeCompare(String(b.tieu_de)));
 }
 

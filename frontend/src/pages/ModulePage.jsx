@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import { CalendarClock, CalendarDays, ChevronDown, ChevronUp, Columns3, Download, Eye, EyeOff, LayoutDashboard, List, Loader2, Plus, Search, Share2, X } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
@@ -359,7 +359,9 @@ export default function ModulePage() {
   const [banGiao, setBanGiao] = useState(null);   // { the, buoc }: kéo deal vào cột "Bàn giao Sản xuất" khi chưa có thẻ Sản xuất (260)
   const [datHan, setDatHan] = useState(null);   // { id, buocId, ly }: kéo vào giai đoạn bắt đặt hạn mà thẻ chưa có hạn (241)
   if (doiCt) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
-  if (dsModule && !module) return <Navigate to="/dashboard" replace />;
+  // G17: trước đây chuyển về Trang chủ không báo gì — người dùng thấy trang trắng, không biết vì sao
+  if (dsModule && !module) return <div className="p-4 md:p-8"><BaoLoi>Công ty đang chọn chưa dùng mục {{ crm: 'CRM', san_xuat: 'Sản xuất', ldvc: 'Lắp đặt – Vận chuyển' }[ma] || 'này'}. Nhờ quản trị bật ở Cấu hình công ty, hoặc đổi sang công ty khác.</BaoLoi>
+    <Link to="/dashboard" className="nut nut-phu mt-3">Về Trang chủ</Link></div>;
   if (!module) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
   if (!coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem mục {module.ten}. Liên hệ quản trị để được phân quyền.</BaoLoi></div>;
 

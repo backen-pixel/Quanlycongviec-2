@@ -102,6 +102,13 @@ function ThuTien({ c, xong }) {
   const dot = deal.dot;
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
+  const [hoiLyDo, hopLyDo] = useHoiLyDo();
+  // 532: xoá khoản thu bắt lý do, người chốt tiền và Sale được báo
+  async function xoaThu(k) {
+    const ly = await hoiLyDo(`Xoá khoản thu ${tienVN(k.so_tien)}`, true,
+      { moTa: 'Lý do ghi vào nhật ký; người chốt tiền và Sale phụ trách được báo.', nut: 'Xoá khoản thu', toiThieu: 10 });
+    if (ly) lam(() => api.delete(`/chung-tu/thu/${k.id}`, { data: { ly_do: ly } }));
+  }
   useEffect(() => { api.get(`/chung-tu/ban-ghi/${c.ban_ghi_id}`).then((r) => setDeal(r.data)).catch(() => setDeal({ dot: [], thu: [] })); }, [c.ban_ghi_id, c.da_thu]);
   useEffect(() => setF((x) => ({ ...x, so_tien: conNo || '' })), [conNo]);
   async function lam(fn) {
@@ -114,12 +121,13 @@ function ThuTien({ c, xong }) {
       <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-lg font-semibold">Khoản thu</h2>
         <span className="so text-xs text-slate-500">Đã thu {tienVN(c.da_thu)} · còn nợ <b className={conNo > 0 ? 'text-rose-600' : 'text-emerald-700'}>{tienVN(conNo)}</b></span></div>
       <BaoLoi>{loi}</BaoLoi>
+      {hopLyDo}
       {!c.thu.length ? <p className="text-[13px] text-slate-500">Chưa thu khoản nào.</p> : (
         <ul className="divide-y divide-slate-100 text-[13px]">{c.thu.map((k) => (
           <li key={k.id} className="flex items-center gap-3 py-1.5">
             <span className="w-24">{ngayVN(k.ngay)}</span><span className="so w-32 text-right font-semibold">{tienVN(k.so_tien)}</span>
             <span className="text-slate-500">{HINH_THUC[k.hinh_thuc]}{k.ghi_chu && ` · ${k.ghi_chu}`}</span>
-            {c.quyen.chot && <button onClick={() => window.confirm(`Xoá khoản thu ${tienVN(k.so_tien)}?`) && lam(() => api.delete(`/chung-tu/thu/${k.id}`))}
+            {c.quyen.chot && <button onClick={() => xoaThu(k)}
               className="ml-auto rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Xoá khoản thu ${tienVN(k.so_tien)}`}><Trash2 className="size-4" /></button>}
           </li>))}</ul>)}
       {duoc && conNo > 0 && (
@@ -130,7 +138,11 @@ function ThuTien({ c, xong }) {
           lam(() => api.post(`/chung-tu/${c.id}/thu`, { so_tien: Number(f.so_tien), ngay: f.ngay, hinh_thuc: f.hinh_thuc,
           dot_id: f.dot_id || null, ghi_chu: f.ghi_chu.trim() || null }).then(() => setF((x) => ({ ...x, dot_id: '', ghi_chu: '' })))); }} className="grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-6">
           <label className="block sm:col-span-2"><span className="nhan-truong">Số tiền (còn nợ {tienVN(conNo)})</span>
-            <input type="number" min="1" max={conNo} required value={f.so_tien} onChange={(e) => setF({ ...f, so_tien: e.target.value })} className="o-nhap so !h-9" /></label>
+            {/* vòng 6 G10: câu báo của trình duyệt bằng tiếng Việt */}
+            <input type="number" min="1" max={conNo} required value={f.so_tien} onChange={(e) => { e.target.setCustomValidity(''); setF({ ...f, so_tien: e.target.value }); }}
+              onInvalid={(e) => e.target.setCustomValidity(e.target.validity.valueMissing ? 'Nhập số tiền thu'
+                : e.target.validity.rangeOverflow ? `Không thu quá số còn nợ ${tienVN(conNo)}` : 'Số tiền thu phải lớn hơn 0')}
+              className="o-nhap so !h-9" /></label>
           <label className="block"><span className="nhan-truong">Ngày</span>
             <ONgay value={f.ngay} onChange={(e) => setF({ ...f, ngay: e.target.value })} className="o-nhap !h-9" /></label>
           <label className="block"><span className="nhan-truong">Hình thức</span>

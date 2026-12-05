@@ -454,7 +454,8 @@ function ThanhDay({ moMenu }) {
       <NavLink key={m.to} to={m.to} end={m.end} className={({ isActive }) => clsx(o, dangChon(m, isActive) ? 'text-accent-600' : 'text-slate-500')}>
         {({ isActive }) => <>
           <span className={clsx('flex h-7 w-12 items-center justify-center rounded-full transition-colors', dangChon(m, isActive) && 'bg-accent-50')}><Icon className="size-5" aria-hidden /></span>
-          <span className="max-w-full truncate px-0.5">{m.nhanNgan || m.nhan}</span></>}
+          {/* G19: tên dài ("Không gian chung", "Sự kiện – Lịch lắp đặt") xuống dòng thứ hai thay vì cắt "…" */}
+          <span className="line-clamp-2 max-w-full px-0.5 text-center leading-[1.15]">{m.nhanNgan || m.nhan}</span></>}
       </NavLink>);
   });
   // "Thêm" là nút tròn nổi ở giữa: ngón cái chạm dễ nhất, mở bảng mọi chức năng
@@ -519,7 +520,8 @@ export default function AppLayout() {
         </header>
         <div className="relative flex min-w-0 flex-1 flex-col overflow-y-auto">{/* relative: phần tử absolute (sr-only…) nằm trong khung cuộn, không kéo dài cả trang */}
           <main key={loc.pathname} className="vao-trang flex-1"><Outlet /></main>
-          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 px-4 py-3 text-xs text-slate-500 print:hidden md:px-8">
+          {/* G19: max-md:pb-14 + pr-16 — chân trang nằm dưới nút chat nổi, nội dung phía trên cuộn lên khỏi nút */}
+          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 px-4 py-3 text-xs text-slate-500 print:hidden max-md:pb-14 max-md:pr-16 md:px-8">
             <span>© {new Date().getFullYear()} QLCV2 · {congTy?.he_sinh_thai?.ten}</span>
             {online !== null && (
               <span className={clsx('flex items-center gap-1.5 font-semibold', online ? 'text-emerald-700' : 'text-rose-700')}>

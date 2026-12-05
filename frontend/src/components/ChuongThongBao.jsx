@@ -5,7 +5,7 @@ import { Bell, Check, ShieldCheck, X } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { gioNgayVN } from '../lib/dinhDang';
-import { DeNghiHanCho } from './module/DeNghiHan';
+import { DeNghiHanCho, taiDeNghiCho } from './module/DeNghiHan';
 import { useHoiLyDo } from './module/HopLyDo';
 import NhacXuong, { useNhacXuong } from './NhacXuong';
 
@@ -30,7 +30,7 @@ export default function ChuongThongBao() {
   const tai = useCallback(() => Promise.all([
     api.get('/luong/thong-bao').then((r) => setTb(r.data)),
     api.get('/luong/cho-duyet').then((r) => setCho(r.data)),
-    api.get('/han/de-nghi').then((r) => setDeNghi(r.data)).catch(() => {}),   // DB chưa áp 415 thì bỏ qua
+    taiDeNghiCho().then(setDeNghi).catch(() => {}),   // DB chưa áp 415 thì bỏ qua
   ]).catch(() => {}), []);
   useEffect(() => {
     tai();

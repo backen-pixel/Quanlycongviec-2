@@ -10,6 +10,10 @@ import { gopCongNo } from '../../../lib/tienDeal';
 import PhanTrang from '../../PhanTrang';
 import { TrangThai } from './KhoiChungTu';
 
+/** 533: hoá đơn của phát sinh đã bị đảo / hoá đơn đảo (493) — trạng thái thu của hai hoá đơn này bù nhau, không phải nợ thật. */
+export const NhanDao = ({ dao }) => (dao ? <span className="ml-1.5 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">
+  {dao === 'dao' ? 'Hoá đơn đảo' : 'Đã bị đảo'}</span> : null);
+
 export default function CongNoTheoDeal({ ds }) {
   const [mo, setMo] = useState(() => new Set());
   const [trang, setTrang] = useState(1);
@@ -35,7 +39,8 @@ export default function CongNoTheoDeal({ ds }) {
                       <span className={`block max-w-[20rem] truncate ${g.khach ? 'text-xs text-accent-700' : 'font-semibold'}`}>#{g.the_so} {g.tieu_de}</span>
                       <span className="so block text-xs text-slate-500">{g.hd.length} hoá đơn</span></span></span></td>
                   <td className="px-4 py-3">{g.phu_trach || '—'}</td>
-                  <td className={`px-4 py-3 ${g.qua_han ? 'font-semibold text-rose-600' : ''}`}>{g.han ? `${g.qua_han ? 'Quá hạn ' : ''}${ngayVN(g.han)}` : '—'}</td>
+                  <td className={`px-4 py-3 ${g.qua_han ? 'font-semibold text-rose-600' : ''}`}>{g.han ? `${g.qua_han ? 'Quá hạn ' : ''}${ngayVN(g.han)}` : '—'}
+                    {g.so_qua > 0 && <span className="so block text-xs">{tienVN(g.so_qua)} quá hạn</span>}</td>
                   <td className="so whitespace-nowrap px-4 py-3 text-right">{tienVN(g.tong)}</td>
                   <td className={`so whitespace-nowrap px-4 py-3 text-right font-semibold ${g.con_no > 0 ? 'text-rose-600' : ''}`}>{tienVN(g.con_no)}</td>
                 </tr>
@@ -43,7 +48,7 @@ export default function CongNoTheoDeal({ ds }) {
                   <tr key={x.id} className="bg-slate-50/60 text-[12.5px]">
                     <td className="py-2 pl-10 pr-4"><Link to={`/modules/crm/docs/${x.id}`} className="so font-semibold text-accent-700 hover:underline">{x.ma}</Link>
                       <span className="ml-2 text-slate-500">{ngayVN(x.ngay)}</span></td>
-                    <td className="px-4 py-2"><TrangThai ma={x.trang_thai} /></td>
+                    <td className="px-4 py-2"><TrangThai ma={x.trang_thai} /><NhanDao dao={x.dao} /></td>
                     <td className="px-4 py-2">{x.han ? ngayVN(x.han) : '—'}</td>
                     <td className="so px-4 py-2 text-right">{tienVN(x.tong_tien)}</td>
                     <td className="so px-4 py-2 text-right">{x.con_no == null ? '—' : tienVN(x.con_no)}</td>

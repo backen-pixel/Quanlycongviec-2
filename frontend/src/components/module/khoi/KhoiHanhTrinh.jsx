@@ -85,6 +85,7 @@ function PhatSinh({ the, module, xong }) {
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   const [xoa, setXoa] = useState(null);   // phát sinh đang hỏi xoá (HopThoai thay window.confirm)
+  const [hoiDongY, setHoiDongY] = useState(null);   // G9: phát sinh đang hỏi lại trước khi lập hoá đơn
   const [giaHan, setGiaHan] = useState(null);   // 425: phát sinh ảnh hưởng hạn đang gợi ý gia hạn
   const [sc, taiSc] = useSuCo(the.id, module.ma === 'ldvc');   // 471
   const [dongSc, setDongSc] = useState(null);
@@ -97,6 +98,8 @@ function PhatSinh({ the, module, xong }) {
     api.get('/cai-dat-module/phat-sinh-loai', { params: { module_id: module.id } }).then((r) => setLoai(r.data.filter((x) => x.dang_dung))).catch(() => setLoai([]));
   }, [mo, module.id]);
   const suCo = laSuCo(module.ma, loai.find((x) => x.id === f.loai_id)?.ten);
+  // G8: chọn phát sinh cần đảo → điền sẵn đúng loại và số tiền của nó (vẫn sửa được)
+  const chonDao = (id) => { const p = d.ds.find((x) => x.id === id); setF((x) => ({ ...x, dao_id: id, ...(p && { so_tien: p.so_tien, loai_id: loai.find((l) => l.ten === p.loai)?.id || x.loai_id }) })); };
   const chonLoai = (id) => { const l = loai.find((x) => x.id === id); setF((x) => ({ ...x, loai_id: id, co_phi: !!(l?.co_phi && coPhiDuoc) })); };
 
   async function luu(e) {
@@ -126,7 +129,7 @@ function PhatSinh({ the, module, xong }) {
   }
   async function dongY(p) {   // 483
     setLoi(''); setDang(true);
-    try { await api.post(`/hanh-trinh/phat-sinh/${p.id}/dong-y`); await tai(); xong(); } catch (e) { setLoi(loiCua(e)); } finally { setDang(false); }
+    try { await api.post(`/hanh-trinh/phat-sinh/${p.id}/dong-y`); await tai(); xong(); } catch (e) { setLoi(loiCua(e)); } finally { setDang(false); setHoiDongY(null); }
   }
   async function xoaPhatSinh() {
     setLoi(''); setDang(true);
@@ -163,7 +166,7 @@ function PhatSinh({ the, module, xong }) {
             {f.giam && <p className="mt-1 text-xs text-slate-500">Hoá đơn cũ giữ nguyên; doanh thu và còn phải thu giảm theo. Không giảm quá số khách còn phải trả. Xưởng được báo (không kèm số tiền).</p>}
           </fieldset>
           {f.giam && d.ds.some((p) => p.co_phi && p.so_tien > 0 && !p.cho_khach) && <label className="block sm:col-span-2" data-huong-dan="dao-phat-sinh"><span className="nhan-truong">Đảo phát sinh nào (khách bớt đúng phần đã thêm)</span>
-            <select value={f.dao_id || ''} onChange={(e) => setF({ ...f, dao_id: e.target.value })} className="o-nhap">
+            <select value={f.dao_id || ''} onChange={(e) => chonDao(e.target.value)} className="o-nhap">
               <option value="">— Không đảo phát sinh nào —</option>
               {d.ds.filter((p) => p.co_phi && p.so_tien > 0 && !p.cho_khach).map((p) => <option key={p.id} value={p.id}>{p.loai} · {tienVN(p.so_tien)} · {ngayVN(p.ngay)}{p.so_ngay_han ? ` · +${p.so_ngay_han} ngày` : ''}</option>)}</select></label>}
           {f.co_phi && <label className="block"><span className="nhan-truong">{f.giam ? 'Số tiền giảm (đ)' : 'Số tiền (đ)'}</span>
@@ -199,7 +202,7 @@ function PhatSinh({ the, module, xong }) {
             </div>
             {q.sua && p.so_ngay_han && <button onClick={() => setGiaHan(p)} data-huong-dan="gia-han-theo-phat-sinh" className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-navy-900"
               aria-label={`Gia hạn theo phát sinh ${p.loai}`} title="Gia hạn thẻ theo phát sinh"><CalendarClock className="size-3.5" /></button>}
-            {q.sua && coPhiDuoc && p.cho_khach && <button onClick={() => dongY(p)} disabled={dang} className="nut nut-phu !h-9 text-[13px]"
+            {q.sua && coPhiDuoc && p.cho_khach && <button onClick={() => setHoiDongY(p)} disabled={dang} className="nut nut-phu !h-9 text-[13px]"
               title="Khách đã đồng ý — lập hoá đơn, cộng vào công nợ">Khách đồng ý</button>}
             {q.sua && sc[p.id] && !sc[p.id].dong_luc && <button onClick={() => setDongSc(p)} data-huong-dan="dong-su-co" className="nut nut-phu !h-9 text-[13px]">Đóng sự cố</button>}
             {q.sua && !sc[p.id] && (!p.co_phi || coPhiDuoc) && <button onClick={() => setXoa(p)} className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Xoá phát sinh ${p.loai}`}><Trash2 className="size-3.5" /></button>}
@@ -207,6 +210,15 @@ function PhatSinh({ the, module, xong }) {
       </ul>}
       {dongSc && <HopDongSuCo ps={dongSc} dong={() => setDongSc(null)} xong={() => { setDongSc(null); tai(); xong(); }} />}
       {giaHan && <HopGiaHanPhatSinh the={the} ps={giaHan} dong={() => setGiaHan(null)} xong={xong} />}
+      {hoiDongY && (
+        <div onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setHoiDongY(null); } }}>
+          <HopThoai tieuDe="Khách đã đồng ý phát sinh này?" moTa={`${hoiDongY.loai} · ${tienVN(hoiDongY.so_tien)}`} dong={() => setHoiDongY(null)}
+            chan={<><button type="button" autoFocus onClick={() => setHoiDongY(null)} className="nut nut-phu">Huỷ</button>
+              <button type="button" onClick={() => dongY(hoiDongY)} disabled={dang} className="nut nut-chinh">
+                {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Receipt className="size-4" aria-hidden />}Lập hoá đơn</button></>}>
+            <p className="text-[13px] text-slate-600">Hệ thống lập ngay một hoá đơn {tienVN(hoiDongY.so_tien)} và cộng vào công nợ của khách.</p>
+          </HopThoai>
+        </div>)}
       {xoa && (
         <div onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setXoa(null); } }}>
           <HopThoai tieuDe="Xoá phát sinh?" moTa={xoa.loai} dong={() => setXoa(null)}

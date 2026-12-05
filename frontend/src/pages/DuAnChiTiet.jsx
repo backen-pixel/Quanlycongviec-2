@@ -68,7 +68,7 @@ export default function DuAnChiTiet() {
         {ve}
         <ThaoTacDuAn deal={dl} lamMoi={() => tai()} xong={(m) => { setTb(m); tai(); }} />
         {/* Chỗ đặt nút chuông thông báo theo dự án (phiên thông báo 440–444) — luôn là nút cuối, góc phải đầu trang. */}
-        <ChuongDuAn deal={deal} />
+        <ChuongDuAn deal={deal} the={[dl.id, ...d.the.map((x) => x.id)]} />
       </DauTrang>
       {tb && <p role="status" className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800">{tb}</p>}
       {loi && <div className="mb-3"><BaoLoi>{loi}</BaoLoi></div>}

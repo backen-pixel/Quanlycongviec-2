@@ -2,6 +2,7 @@
  * Thông tin lệnh (274, theo QLCV1 ProductionDetail: "Ngày lấy hàng", "Đội ngũ — CRM", "Đơn gốc") — cột Thông tin của thẻ Sản xuất / Lắp đặt.
  *   Deal gốc + Sale phụ trách · đơn gốc (phát sinh / đặt xưởng khác) hoặc thẻ Sản xuất của thẻ Lắp đặt · thẻ Lắp đặt (đơn vị, cột,
  *   ngày lấy hàng: Trễ / Sắp tới) · ngày xưởng dự kiến xong (sửa được, như trang Kế hoạch sản xuất) · các đơn con. Không tiền, không SĐT.
+ *   536: thẻ Sản xuất cùng công ty với deal có dòng "Cọc: Đã thu / Chưa thu" (chỉ cờ, không số tiền).
  */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -31,6 +32,8 @@ export default function ThongTinLenh({ the: d, module, duocSua, lan, xong }) {  
   const dung = useCanhBao([d.id])[d.id]?.tam_dung;   // 505: deal tạm dừng lệnh (thẻ cùng công ty)
   const [loi, setLoi] = useState('');
   const sx = module.ma === 'san_xuat';
+  const [coc, setCoc] = useState(null);   // 536: 'da_thu' | 'chua_thu' — chỉ thẻ Sản xuất cùng công ty với deal; khác công ty / lỗi: không hiện
+  useEffect(() => { setCoc(null); if (sx) api.get(`/ban-ghi/${d.id}/coc`).then((r) => setCoc(r.data.coc)).catch(() => {}); }, [d.id, lan, sx]);
   const tai = () => api.get(`/ban-ghi/${d.id}/lenh`).then((r) => setTt(r.data)).catch((e) => setLoi(loiCua(e)));
   useEffect(() => { tai(); }, [d.id, lan]); // eslint-disable-line react-hooks/exhaustive-deps
   const datXong = async (ngay) => {
@@ -57,6 +60,8 @@ export default function ThongTinLenh({ the: d, module, duocSua, lan, xong }) {  
             : <span className="font-medium"><span className="so">#{tt.deal.so}</span> {tt.deal.tieu_de}</span>}
           <span className="text-slate-500"> · {tt.deal.cong_ty}</span>
           <span className="block">Sale phụ trách: <b className="font-semibold">{tt.deal.sale || 'Chưa giao'}</b></span></p>)}
+      {coc && <p title="Cọc = đợt thanh toán đầu của đơn bán. Không hiện số tiền.">
+        <span className="text-slate-500">Cọc: </span><Nhan mau={coc === 'da_thu' ? 'xanh' : 'vang'}>{coc === 'da_thu' ? 'Đã thu' : 'Chưa thu'}</Nhan></p>}
       {tt.goc && <p><span className="text-slate-500">{tt.goc.kieu === 'lap_dat' ? 'Thẻ Sản xuất: ' : `Đơn gốc (${KIEU[tt.goc.kieu] || 'liên kết'}): `}</span><The x={tt.goc} /></p>}
       {sx && (ld ? (
         <div className="rounded-lg bg-slate-50 px-2.5 py-2">

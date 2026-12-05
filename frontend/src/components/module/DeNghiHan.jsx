@@ -44,6 +44,10 @@ export function NutDeNghiHan({ id, ten, cu, ngayLap, nho }) {
   </>;
 }
 
+// G3: chuông chung và chuông dự án cùng hỏi "đề nghị chờ tôi duyệt" một lúc → dùng chung một lệnh gọi đang chạy
+let dangDn = null;
+export const taiDeNghiCho = () => (dangDn ||= api.get('/han/de-nghi').then((r) => r.data || []).finally(() => { dangDn = null; }));
+
 export function DeNghiHanCho({ ds, tai, dong }) {
   const [xem, setXem] = useState(null);   // đề nghị đang xem trước khi đồng ý (ngày cũ → mới; dời ngày lắp thì thêm ảnh hưởng)
   const [hoiLyDo, hopLyDo] = useHoiLyDo();

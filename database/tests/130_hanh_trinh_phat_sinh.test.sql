@@ -194,7 +194,7 @@ reset role;
 -- AD: xoá khoản thu rồi xoá phát sinh → hoá đơn huỷ, công nợ về 0; loại phát sinh của module khác bị chặn
 select pg_temp.la('00000000-0000-0000-0000-000000130001');
 do $$ declare v jsonb; v_hd uuid; begin
-  perform public.xoa_khoan_thu(pg_temp.v('thu'));
+  perform public.xoa_khoan_thu(pg_temp.v('thu'), 'Ghi nhầm khoản thu');
   select (x -> 'hoa_don' ->> 'id')::uuid into v_hd from jsonb_array_elements(public.ds_phat_sinh_ban_ghi(pg_temp.v('deal')) -> 'ds') x where x ->> 'co_phi' = 'true';
   perform public.xoa_phat_sinh(pg_temp.v('ps'));
   assert public.chi_tiet_chung_tu(v_hd) ->> 'trang_thai' = 'huy', 'hoá đơn huỷ';

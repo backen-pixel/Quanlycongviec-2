@@ -28,7 +28,7 @@ import TamDungLenh from './TamDungLenh';
 import KhungCoc, { tuCoc, useCoc } from './KhungCoc';
 import { TT_DON } from '../../thuMua/HopDonMua';
 import HangMuc from './HangMucSx';
-import { SuCoChoXuong, ThongTinLap, TinhHinhLap } from './KhoiLapDat';
+import { HopNgayLapRieng, SuCoChoXuong, ThongTinLap, TinhHinhLap } from './KhoiLapDat';
 
 export const LOI_BAN_GIAO = 'Cần bàn giao Sản xuất';
 export const LOI_BAN_GIAO_LD = 'Cần bàn giao Lắp đặt';
@@ -263,6 +263,7 @@ export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach,
   const [dang, setDang] = useState(false);
   const [doiLap, setDoiLap] = useState(undefined);   // 416: ngày lắp mới khi đổi ngày đã hẹn (hỏi lý do + xem trước)
   const [baoKhach, setBaoKhach] = useState(null);    // #17: { cu, moi } vừa dời → mẫu tin báo khách
+  const [doiRieng, setDoiRieng] = useState(false);   // 531: hộp đổi ngày lắp lần 2 của đơn có ngày lắp riêng
   const lam = async (goi) => { setLoi(''); setDang(true); try { await goi(); xong(); } catch (e) { setLoi(loiCua(e)); } finally { setDang(false); } };
   if (module.ma === 'crm') {
     // chỉ hiện khi pipeline có cột bàn giao Sản xuất hoặc deal đã có ngày lắp
@@ -314,9 +315,14 @@ export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach,
       <p className="flex items-center gap-1.5 text-[13px] text-slate-700"><CalendarClock className="size-4 text-slate-400" aria-hidden />
         Ngày lắp: {d.ngay_lap ? <b className="so">{ngayVN(d.ngay_lap)}</b> : <span className="text-slate-400">chưa hẹn</span>}
         {d.gio_lap && <span className="so">{d.gio_lap.slice(0, 5)}</span>}{d.so_ngay_lap > 1 && <span>· {d.so_ngay_lap} ngày</span>}
-        <span className="text-xs text-slate-500">(Sale hẹn khách)</span></p>
+        <span className="text-xs text-slate-500">{d.lap_rieng ? '(lần 2 — ngày riêng của đơn này, không dời theo deal)' : '(Sale hẹn khách)'}</span></p>
+      {/* 531: đơn làm lại có ngày lắp riêng — đổi ngay ở thẻ (hàm SQL kiểm quyền), không xin Sale dời ngày lắp deal */}
+      {d.lap_rieng && !ld && !d.ket_thuc_luc && <button type="button" onClick={() => setDoiRieng(true)} data-huong-dan="doi-ngay-lap-lan-2"
+        className="-mt-2 flex min-h-9 items-center gap-1 text-xs font-semibold text-accent-700 hover:underline pointer-coarse:min-h-11">
+        <CalendarClock className="size-3.5" aria-hidden />Đổi ngày lắp lần 2</button>}
+      {doiRieng && <HopNgayLapRieng the={d} dong={() => setDoiRieng(false)} xong={() => { setDoiRieng(false); xong(); }} />}
       {/* 415: xưởng / đội lắp xin Sale dời ngày lắp — Sale duyệt thì cả chuỗi đổi */}
-      {d.ngay_lap && !d.ket_thuc_luc && <div className="-mt-2" data-huong-dan="xin-doi-ngay-lap"><NutDeNghiHan id={d.id} ten={`${module.ten} #${d.so}`} cu={d.ngay_lap} ngayLap nho /></div>}
+      {d.ngay_lap && !d.ket_thuc_luc && !d.lap_rieng && <div className="-mt-2" data-huong-dan="xin-doi-ngay-lap"><NutDeNghiHan id={d.id} ten={`${module.ten} #${d.so}`} cu={d.ngay_lap} ngayLap nho /></div>}
       <ThongTinLap the={d} xong={xong} />
       {ld && module.buoc?.some((b) => b.cong_giao_hang) && <CongGiaoHang id={d.id} lan={d.cap_nhat_luc} />}
       {ld ? <TinhHinhLap the={d} duocSua={duocSua} xong={xong} /> : <SuCoChoXuong the={d} xong={xong} />}

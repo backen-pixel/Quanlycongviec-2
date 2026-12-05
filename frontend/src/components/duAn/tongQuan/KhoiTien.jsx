@@ -12,7 +12,8 @@ export default function KhoiTien({ congTyId }) {
   const d = useKhoiGop('tien', congTyId);
   const [mo, setMo] = useState(false);
   return (
-    <KhungKhoi icon={Wallet} tieuDe="Tiền" d={d} phu={(v) => `${v.so_du_an} dự án đang chạy`}>
+    <KhungKhoi icon={Wallet} tieuDe="Tiền" d={d} phu={(v) => `${v.so_du_an} deal đang chạy, gồm cả deal có hoá đơn chưa bàn giao xưởng`}>
+      {/* vòng 6 G5: 482 tính cả deal mới có hoá đơn (chưa bàn giao) — đầu trang chỉ đếm dự án đã bàn giao, nên ghi rõ để hai số không "nói khác" */}
       {(v) => (!v.so_du_an ? <p className="py-2 text-[13px] text-slate-500">Chưa có dự án đang chạy nào bạn được xem tiền.</p> : (
         <>
           <div className="grid gap-2 sm:grid-cols-3">

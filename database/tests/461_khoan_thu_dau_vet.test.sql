@@ -13,7 +13,7 @@ create function pg_temp.thu(p_hd uuid, p_tien numeric) returns text language plp
 begin perform public.ghi_khoan_thu(p_hd, jsonb_build_object('so_tien', p_tien)); return 'OK';
 exception when insufficient_privilege then return 'CHAN'; when others then return sqlerrm; end $$;
 create function pg_temp.xoa(p_id uuid) returns text language plpgsql as $$
-begin perform public.xoa_khoan_thu(p_id); return 'OK';
+begin perform public.xoa_khoan_thu(p_id, 'Ghi nhầm khoản thu'); return 'OK';
 exception when insufficient_privilege then return 'CHAN'; when others then return sqlerrm; end $$;
 create function pg_temp.dot(p_the uuid, p_ds jsonb) returns text language plpgsql as $$
 begin perform public.luu_dot_tt(p_the, p_ds); return 'OK';
@@ -138,9 +138,9 @@ do $$ declare k jsonb; begin
     = pg_temp.v('hd')::text, 'sau giữ {hoa_don} như cũ';
   assert not exists (select 1 from public.khoan_thu where id = pg_temp.v('k1')), 'đã xoá';
   assert (select prosecdef and proconfig = array['search_path=""'] from pg_proc where oid = 'public.ghi_khoan_thu(uuid, jsonb)'::regprocedure), 'definer + search_path rỗng';
-  assert not has_function_privilege('anon', 'public.ghi_khoan_thu(uuid, jsonb)', 'execute') and not has_function_privilege('anon', 'public.xoa_khoan_thu(uuid)', 'execute')
+  assert not has_function_privilege('anon', 'public.ghi_khoan_thu(uuid, jsonb)', 'execute') and not has_function_privilege('anon', 'public.xoa_khoan_thu(uuid, text)', 'execute')
      and not has_function_privilege('anon', 'public.luu_dot_tt(uuid, jsonb, text)', 'execute') and not has_function_privilege('anon', 'public.ds_chung_tu(uuid, text, jsonb)', 'execute')
-     and has_function_privilege('authenticated', 'public.xoa_khoan_thu(uuid)', 'execute'), 'quyền gọi hàm';
+     and has_function_privilege('authenticated', 'public.xoa_khoan_thu(uuid, text)', 'execute'), 'quyền gọi hàm';
 end $$;
 
 rollback;
