@@ -88,3 +88,28 @@ Thêm **1 lỗ CHẶN về dữ liệu** (không chặn việc nhưng phải s�
 ## 5. Dữ liệu `[THỬ-V6-LAP]` đã tạo trên dev
 
 **Không có.** Không đăng nhập được, không tạo gì trên dev. Toàn bộ dữ liệu thử ở PGlite (bộ nhớ, đã ROLLBACK).
+
+## 6. Bấm thật 05/12
+
+**Tài khoản trong khung trình duyệt:** `lapdat@qlcv2.test` ("Thử Lắp Đặt", vai Đội lắp đặt), hệ sinh thái **Nhôm Kính Phúc Đạt**, chỉ **một** công ty ("Công ty Nhôm Kính Phúc Đạt").
+Công ty này **không bật Lắp đặt – Vận chuyển** (menu: Trang chủ, Nhân sự, Không gian chung, Sự kiện – Lịch lắp đặt, Kế hoạch phòng ban, Hệ thống; ô chọn công ty chỉ có một công ty).
+→ **Không bấm thật được Phần A cho các trang Lắp đặt và không bấm được L1–L6**: không có thẻ Lắp đặt, không có CRM để Sale bàn giao vào công ty này,
+và việc bật Lắp đặt cho công ty là việc của quản trị (không tự làm). Kết luận Phần A / B ở mục 2–4 vẫn là đọc mã + PGlite.
+
+| Trang | Kết quả bấm | Khác gì so với đọc mã | Vướng giao diện | Mức |
+|---|---|---|---|---|
+| Trang chủ (App Hub) `/dashboard` | Mở được ô phân hệ; sau đó vùng chính hiện **"Lỗi máy chủ"** — `GET /api/tong-quan?cong_ty_id=…` trả **500** (gọi lại bằng tay vẫn 500) với tài khoản vai Đội lắp đặt | Đọc mã không thấy; chỉ thấy khi bấm | Người đội lắp mở app thấy chữ "Lỗi máy chủ" ngay trang đầu | gây phiền |
+| Bảng điều phối `/modules/ldvc/dieu-phoi` | "Công ty đang chọn chưa dùng module Lắp đặt – Vận chuyển." | Đúng như mã | Chữ "module" (CLAUDE.md mục 4: nói "phần" / "bảng"); không gợi ý phải làm gì (nhờ quản trị bật) | nhỏ |
+| Lịch lắp tuần `/modules/ldvc/lich-lap` | Lần đầu vẽ khung lịch "0 lượt giao / lắp" + nút "Bảng điều phối đội", **rồi** mới đổi sang "chưa dùng module Lắp đặt" (màn điện thoại) | Mã kiểm phần đã bật sau khi tải danh sách phần → nháy khung lịch trước | Nháy nội dung sai trong lúc tải | nhỏ |
+| Kanban Lắp đặt `/modules/ldvc` | Vùng chính **trống**, không câu báo nào | — | Trang trắng, người dùng không biết vì sao | nhỏ |
+| Hạn `/du-an/han` | Mở được (gõ đường dẫn): ba tab Sắp tới / Đề nghị đổi hạn / Lịch sử gia hạn, "Không có mốc nào…" | Đúng như mã | **Không có mục "Hạn" trong menu** của tài khoản này — đội lắp chỉ tới được khi biết đường dẫn | gây phiền |
+| Chuông thông báo | Bấm mở: "Chưa có thông báo" | Đúng (tài khoản chưa nhận tin nào) | Bấm lần đầu bằng chuột đôi khi đóng / mở ngay (bấm hai lần mới thấy bảng) | nhỏ |
+| Sự kiện – Lịch lắp đặt `/modules/su_kien` | Mở được (Kanban chung, 0 thẻ); có ô tiền "Giá trị đang theo", "Đã chốt tháng này" | Phần chung, không phải Lắp đặt – Vận chuyển | Ô tiền hiện cho vai đội lắp (đang 0 đ) — đã ghi ở vòng 2 | nhỏ |
+| Màn điện thoại 375 px | Không cuộn ngang; thanh dưới có Trang chủ / Không gian chung / Thêm / Sự kiện / Kế hoạch | — | Chữ thanh dưới bị cắt ("Không gian …", "Sự kiện – Lị…") | nhỏ |
+
+**Không có chỗ "chặn việc" mới** từ phần bấm thật (chỉ thấy được các trang ngoài Lắp đặt). Tổng chặn việc của vòng 6 vẫn là **1** (mục 4) + 1 lỗ CHẶN dữ liệu.
+
+**Để bấm thật được phần Lắp đặt:** quản trị bật Lắp đặt – Vận chuyển cho một công ty **cùng hệ sinh thái** với bên bán (Sale) và xưởng, gắn `lapdat@qlcv2.test`
+vào công ty đó với vai Đội lắp đặt hoặc Điều phối VC – LĐ; khi đó mới có thẻ Lắp đặt từ deal của Sale.
+
+**Dữ liệu `[THỬ-V6-LAP]` đã tạo trên dev:** không có (không bấm nút ghi nào).

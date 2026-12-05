@@ -99,3 +99,45 @@ Cả hai đều đã được chính migration ghi là chờ trình anh Hùng (m
 ## 5. Dữ liệu `[THỬ-V6-XUONG]` đã tạo trên dev
 
 **Không có.** Không đăng nhập được nên không bấm, không nhờ Sale dựng deal. PGlite chạy test sẵn có (ROLLBACK), không thêm file test.
+
+## 6. Bấm thật 05/12
+
+Sau khi người dùng đăng nhập lại "Thử Sản Xuất – Quản đốc xưởng" (khung trình duyệt của phiên này, `http://localhost:5174`).
+Thao tác bằng nút giao diện; vài chỗ điền ô bằng mã trong trang (cùng lệnh nút gọi). Màn điện thoại: giả lập 375 × 812.
+
+### 6.1 Phần A — từng trang
+
+| Trang | Kết quả bấm | Khác gì so với đọc mã | Vướng giao diện | Mức |
+|---|---|---|---|---|
+| Kanban Sản xuất (máy tính) | Được | Đúng mã: nhãn đỏ "Sau ngày lắp" trên thẻ quá ngày lắp; thanh bên thêm "Việc của tôi" | Khối số liệu còn ô "Khách đang chờ — khách nhắn chưa trả lời" (chữ của CRM) trên trang xưởng. Console: một lỗi 401 lúc vào trang (trước khi tải xong phiên), không lặp lại | nhỏ |
+| Kanban Sản xuất (375 px) | Được | Đúng mã C-37: số liệu gọn một hàng cuộn ngang, thẻ đầu thấy ngay màn đầu, nút **"Chuyển sang…" cao 44 px luôn hiện**, thanh đáy cố định **Trang chủ · Sản xuất · Thêm · Kế hoạch · Việc**, không cuộn ngang trang | Nút chat nổi vẫn che một phần nút "Bình luận" của thẻ | nhỏ |
+| Chi tiết thẻ SX (375 px) | Được | Đúng mã: dải "Chưa tiếp nhận · **[Tiếp nhận]**" ở màn đầu (nút 44 px), không phải vào tab Thông tin; thẻ ghi "**Đơn bán #279**" thay "Deal" | — | — |
+| Chi tiết thẻ SX — Vật tư | Được (xem) | Yêu cầu thiết bị hiện "Chờ mua" + nhãn "Thiết bị". **Không thử được** trạng thái / huỷ đơn mua: dev chưa có đơn mua nào, quản đốc không lập được đơn mua (chỉ quản trị) | — | — |
+| Chi tiết thẻ SX — Đơn phát sinh | Được | Hộp mới: chọn **hạng mục của thẻ gốc**, thêm dòng mới, **Ngày lắp lần 2**, **Hạn xưởng xong** | Câu giải thích trong hộp "**Sale đổi ngày lắp deal thì đơn này dời theo**" — **sai** khi đã nhập ngày lắp lần 2 (520: đơn có ngày riêng KHÔNG dời). Tên thẻ mặc định "Phát sinh — <tên deal kèm SĐT>" | gây phiền (chữ sai) |
+| Chi tiết thẻ SX — Gia hạn | Được | Hộp Gia hạn **không còn chọn sẵn "Khách"** (lỗ vòng 1 đã sửa), bắt chọn bên | Không cảnh báo khi hạn mới **sau ngày lắp**. Thẻ vẫn ghi "Hạn chót 16/12/2026 · **hạn cũ**" cho hạn còn 11 ngày (nhãn khó hiểu, lỗ vòng 1) | nhỏ |
+| Kế hoạch xưởng | Được | Như mã | Ô "Sức làm" sửa được (quản đốc có quyền Chốt); lưới 7 cột | — |
+| Hạn `/du-an/han` | Được | **Lỗ vòng 1 vẫn còn**: chỉ có "Hạn thẻ"; không có ngày hoàn thiện, ngày lắp | Quản đốc thấy cả thẻ do Sale phụ trách (đúng) | gây phiền |
+| Chuông thông báo | Được | Khối "**XƯỞNG CẦN XỬ LÝ (8)**" có thật (lúc đọc mã tưởng không hiện vì tìm chữ thường), liệt kê lệnh chưa tiếp nhận + thẻ quá hạn, kèm người phụ trách / "chưa giao". Tin nhắc tự động "Thẻ chờ tiếp nhận từ …" | Hai danh sách cuộn lồng nhau trong một hộp nhỏ | nhỏ |
+
+**Dữ liệu lạ thấy được:** thẻ SX #22 và #25 (deal #304, ca 21) hiện địa chỉ lắp "**[THỬ-CA15] 99 Đường Mới, Quận Khác (khách đổi nhà lắp)**" — địa chỉ của ca 15. Có thể vai khác ghi nhầm "Địa chỉ lắp" vào deal #304 lúc thử ca 15 (497 đọc địa chỉ lắp của deal gốc). Đã hỏi vai Sale; **chưa xác định là lỗi mã hay dữ liệu thử**.
+
+### 6.2 Phần B — bấm tới đâu
+
+| # | Bấm tới đâu | Kết quả |
+|---|---|---|
+| X1 | **Chưa bấm** | Chờ vai Sale dựng deal A (cọc chưa thu); phiên Sale bị người dùng tạm dừng, chưa dựng. Kết luận giữ theo mục 3 (đọc mã + test 490) |
+| X2 | Xem khối vật tư thẻ #20 | Chỉ tới "Chờ mua": dev không có đơn mua; quản đốc không lập được đơn. Phần huỷ đơn → "tạm dừng" → "Mua tiếp" giữ theo test 490 / 521 |
+| X3 | **Bấm đủ** trên thẻ #23: Thao tác → Đơn phát sinh, chọn hạng mục "Tủ bếp dưới MDF chống ẩm", ngày lắp lần 2 18/12, hạn 16/12 | Tạo SX **#26**: mang đúng 1 hạng mục, ngày lắp 18/12 riêng (đánh dấu lắp riêng), hạn và ngày hoàn thiện 16/12, phụ trách = quản đốc. Chưa thử Sale đổi ngày lắp deal #305 (giữ theo test 520) |
+| X4 | **Bấm đủ** trên #26: Gia hạn 16/12 → 20/12 (sau ngày lắp 18/12), bên Nội bộ, có lý do | Lưu được. Đang chờ Sale xác nhận có tin gấp (467 + 481) |
+| X5 | **Chưa bấm** | Chờ vai Sale tạm dừng deal B |
+| X6 | **Chưa bấm** | Chờ vai Sale đổi xưởng deal C |
+
+### 6.3 Dữ liệu đã tạo trên dev
+
+| Dữ liệu | Mã | Ghi |
+|---|---|---|
+| Thẻ SX **#26** `[THỬ-V6-XUONG] Làm lại 2 tấm tủ dưới (cắt sai)` | `2fc163a0-b147-4a6d-8ebe-804158c52d9c` | Đơn phát sinh của SX #23 (deal #305). Tạo ra với tên mặc định "Phát sinh — [THỬ-CA22] …" rồi đổi tên. Hạn 20/12 (đã gia hạn, bên Nội bộ), ngày lắp riêng 18/12 |
+
+Chưa tạo deal. Không đụng thẻ của vai khác ngoài việc tạo đơn con từ thẻ #23 (thẻ thử của chính vai xưởng, vòng 4).
+
+**Trạng thái chờ (05/12):** vai Sale báo phiên Sale đang bị người dùng tạm dừng, chưa dựng 3 deal A/B/C, chưa xem tin gấp của X4 và địa chỉ lắp deal #304. X1, X5, X6 và hai câu hỏi đó còn treo; khi Sale làm tiếp sẽ bổ sung.

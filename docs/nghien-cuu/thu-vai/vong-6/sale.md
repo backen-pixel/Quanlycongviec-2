@@ -128,4 +128,66 @@ Cả hai đã có trong danh mục vòng 5 và đều phải TRÌNH ANH HÙNG (d
 
 ## 5. Dữ liệu `[THỬ-V6-SALE]` đã tạo trên dev
 
-**Không có.** Phiên đăng nhập hết hạn nên không gọi được API dev. Dữ liệu `[THỬ-V6-SALE] S1…S6` chỉ nằm trong PGlite (bộ nhớ, đã tắt), không có gì phải dọn.
+Lúc chấm bằng đọc mã: **không có** (phiên đăng nhập hết hạn; dữ liệu S1…S6 chỉ nằm trong PGlite, đã tắt).
+Sau đó có bấm thật trên dev: xem danh sách ở mục 6.4.
+
+## 6. Bấm thật 05/12 (dừng giữa chừng)
+
+Đăng nhập lại bằng tài khoản "Thử Sale" (vai kinh_doanh), dev `localhost:5174`. Người dùng cho dừng giữa chừng (lúc đang làm S4), nên phần này **chưa đủ**.
+Cách kiểm ghi từng dòng: **bấm** = bấm trên giao diện; **API** = gọi đúng API giao diện dùng, bằng token Sale ở trình duyệt.
+
+### 6.1 Đã bấm
+
+| Trang / tình huống | Cách | Kết quả | Khác gì so với đọc mã | Vướng giao diện | Mức |
+|---|---|---|---|---|---|
+| Dự án — Tổng quan (`/du-an`) | bấm | Mở được: "Cần xử lý hôm nay" 7 việc có nút Nhắc; số đếm Đang chạy 17 / Đúng tiến độ 14 / Nguy cơ trễ 1 / Trễ hạn 0; chuông 60 tin chưa đọc | Khớp | Một lần tải gọi trùng nhiều lần: `ban-ghi/module` ×8, `han/de-nghi` ×5, `luong/thong-bao` ×3 | nhỏ (chậm) |
+| Tạo deal + khách (#334, #335) | API | Tạo được, gắn khách, dòng hàng, khu vực | — | Dòng hàng ghi qua API hiện cột tên / SL / đơn giá **trống** trong bảng (chỉ có thành tiền) — do mình gửi sai tên trường, không phải lỗi giao diện | — |
+| Chi tiết thẻ CRM (mở thẻ) | bấm | Mở được | Khớp | Mở thẻ mất **~8 giây**. Mỗi khối gọi máy chủ **2 lần**. Lần mở đầu, `GET /ban-ghi/:id/hoi-thoai` trả **500**, hiện chữ "Lỗi máy chủ" (lần sau 200). Chữ "Chưa có báo giá. Bấm "Mở"…" vẫn hiện sau khi đã Mở | gây phiền |
+| S1 — Tạo báo giá, hạn hôm qua | bấm | Ô "Hiệu lực đến" có `min` = hôm nay; bấm "Tạo báo giá" bị trình duyệt chặn | Đọc mã: chặn ở máy chủ, câu tiếng Việt. Thực tế trình duyệt chặn trước, câu **tiếng Anh** ("Value must be 12/05/2026 or later.") | Câu báo tiếng Anh | nhỏ |
+| S1 — Tạo báo giá hạn 08/12 | bấm | Tạo **BG-00027 v1**, Nháp, 50 tr | Khớp | Dòng báo giá trong danh sách **không hiện ngày hết hạn** (chỉ ngày lập + nhãn hết hạn khi đã quá) → Sale không biết báo giá sắp hết | gây phiền |
+| S1 — Báo giá đã hết hạn → Chấp nhận / Lập đơn | API | **Không giả lập được**: sửa hạn báo giá bị chặn ("Báo giá không sửa trực tiếp…") — đúng luật | Phần này chỉ có kết quả PGlite (mục 3) | — | — |
+| S2 — Nhảy cóc từ "Deal mới" sang "Đã cọc thiết kế" | bấm | Hiện hộp "Còn việc chặn chuyển giai đoạn", gom việc chặn của cả 2 cột bị bỏ qua; nút "Chuyển tiếp" **khoá** | Khớp 485/516/517 | Hộp liệt kê 5 việc, câu lỗi máy chủ chỉ nêu 4 ("Điền phiếu khảo sát" có trong hộp, không có trong câu lỗi) | nhỏ |
+| S2 — Lùi cột / mở lại deal đã kết thúc | — | **Chưa bấm** (chưa có deal kết thúc) | — | — | — |
+| S3 — Ghi phát sinh "Có phí — chờ khách đồng ý" 8 tr | bấm | Lưu được, hiện "Có phí · chờ khách đồng ý" + nút "Khách đồng ý"; chưa lập hoá đơn | Khớp 483 | Lúc form đang tải, ô loại hiện "Chưa có loại — thêm ở Cài đặt → Phát sinh" (vài giây sau mới ra 3 loại) → dễ tưởng chưa cài | nhỏ |
+| S3 — Ghi "Giảm tiền" khi phát sinh còn chờ khách | bấm | Ô "Đảo phát sinh nào" **không hiện**; lưu bị chặn: "Giảm vượt số còn phải thu của thẻ (còn 0 đ)…" | Đọc mã: chặn bằng luật 510 (câu riêng). Trên giao diện không tới được luật 510, bị chặn bởi luật "giảm vượt còn phải thu" | — | nhỏ |
+| S3 — Bấm "Khách đồng ý" | bấm | Lập ngay **HD-00041** 8 tr, "Chưa thu" | Khớp | **Một bấm là lập hoá đơn, không hỏi lại** | nhỏ |
+| S3 — Giảm tiền, đảo phát sinh 8 tr | bấm | Ô "Đảo phát sinh nào" hiện đúng 1 phát sinh; lưu được **HD-00042** −8 tr | Khớp 493 | Chọn phát sinh cần đảo **không tự điền** loại và số tiền → phải chọn lại loại, gõ lại 8.000.000 (thêm 2 bước, dễ gõ lệch). Sau khi đảo: HD-00041 vẫn ghi **"Chưa thu", còn nợ 8 tr**; HD-00042 ghi "Đã thu đủ" với số âm; không chỗ nào ghi "đã đảo". Tổng công nợ của thẻ = 0 (đúng) | gây phiền |
+| S3 — Huỷ HD-00041 (đã bị đảo) | API | Bị chặn: "Phát sinh của hoá đơn này đã bị đảo bằng phát sinh giảm — xoá phát sinh giảm trước" | Khớp 511 | — | — |
+| S4 — chuẩn bị: "Xong hết" từng nhóm việc của #335 | bấm | Hộp "Đánh dấu xong 2 việc?" hiện đúng, ghi rõ việc ghi là do mình làm hôm nay. **Bị dừng giữa chừng** (xem 6.4) | — | — | — |
+
+### 6.2 Chưa bấm
+
+- S1: Chấp nhận / Lập đơn trên báo giá **đã hết hạn** (không giả lập được trên dev; chỉ có PGlite).
+- S2: lùi cột, mở lại deal đã kết thúc (486).
+- S4: bàn giao Sản xuất, "Tạm dừng lệnh", đổi ngày lắp khi đang dừng, "Mở lại" (505, 475, 520).
+- S5: xưởng gia hạn qua ngày lắp, đề nghị đổi hạn, báo khách (467, 415, 440).
+- S6: ghi cọc, xoá deal đã cọc, huỷ hoá đơn có thu, Trả về Deal → Thua (480, 511).
+- Phần A chưa mở lại: Kanban Lead/Deal, Hạn, Chuông dự án (mở bảng), Dự án — Chi tiết / Điều khiển, Deal không người giữ.
+- Việc phiên xưởng nhờ (3 deal `[THỬ-V6-XUONG]` A/B/C, bàn giao, tạm dừng, đổi xưởng): **chưa làm**, chưa tạo gì.
+
+Kết luận mục 4 (2 chỗ "chặn việc") **giữ nguyên**: phần bấm được không đổi kết luận nào. Thêm 2 chỗ "gây phiền" mới:
+mở thẻ chậm + lỗi 500 `hoi-thoai`; hoá đơn đã đảo vẫn hiện "Chưa thu / còn nợ" ở từng hoá đơn.
+
+### 6.3 Lỗi console / mạng thấy được
+
+- 2 lỗi 401 cũ (từ trước khi đăng nhập lại).
+- 1 lỗi 500 `GET /api/ban-ghi/:id/hoi-thoai` khi mở thẻ #334 lần đầu (lần sau 200).
+- 400 là chặn có chủ đích: `PUT /chung-tu/:id` (sửa hạn báo giá), `POST /ban-ghi/:id/chuyen-buoc` (nhảy cóc), `PATCH /chung-tu/:id` (huỷ hoá đơn đã đảo; một lần gọi id cắt ngắn do mình gõ).
+
+### 6.4 Dữ liệu `[THỬ-V6-SALE]` đã tạo trên dev (Công ty Nhôm Kính Phúc Đạt)
+
+| Thứ | Mã / id | Trạng thái lúc dừng |
+|---|---|---|
+| Deal #334 "[THỬ-V6-SALE] S1-S2 Tủ bếp" | `50cbcdee-adf2-4306-910c-bfa3e1fbcf91` | Cột "Deal mới", 50 tr, phụ trách Thử Sale |
+| Khách "[THỬ-V6-SALE] Khách S1" | SĐT 0900006601 | gắn #334 |
+| Báo giá BG-00027 v1 (của #334) | `cac9bef8-aced-4d0f-a776-d7ba51f6ed85` | Nháp, 50 tr, hạn 08/12/2026 |
+| Deal #335 "[THỬ-V6-SALE] S3-S6 Tủ áo" | `397a3400-126e-4b1d-9e77-36ada712da99` | Cột "Deal mới", 40 tr |
+| Khách "[THỬ-V6-SALE] Khách S3" | SĐT 0900006602 | gắn #335 |
+| Phát sinh "Kính có phí" +8 tr (của #335) | `5de791f2…` | Khách đã đồng ý |
+| Hoá đơn HD-00041 (của #335) | `720be3ba…` | 8 tr, chưa thu |
+| Phát sinh giảm −8 tr, đảo phát sinh trên (của #335) | — | đã ghi |
+| Hoá đơn HD-00042 (của #335) | `cc01f566…` | −8 tr |
+| Việc nhóm "Deal mới" của #335 (Thông tin khách hàng, Nhu cầu) và có thể vài nhóm sau | — | **Có thể đã ghi "xong" dở dang**: lệnh "Xong hết" bị ngắt giữa chừng, chưa kiểm lại. Việc được ghi là do Thử Sale làm ngày 05/12 |
+
+Không gửi tin Zalo / Facebook. Không đụng thẻ của người khác. Không tạo nhân viên / tài khoản.
+Dọn: tất cả nằm trong 2 deal #334, #335. Xoá #335 sẽ bị chặn vì còn hoá đơn (480): phải xoá phát sinh giảm → huỷ 2 hoá đơn → xoá phát sinh → rồi mới xoá deal.

@@ -68,3 +68,71 @@ Mục 1 tính hai lần (Sale 1, xưởng 1), nên tổng theo vai là 11 và t�
 2. Bế tắc tập trung ở ba chỗ, đều đang chờ anh Hùng: **việc giữa hai công ty** (tạm dừng, đổi đơn vị lắp, giá giữa đơn vị), **tiền ra** (hoàn cọc, sổ chi, lãi gộp), và **vai Kế toán**.
 3. Kế toán là vai hệ thống phục vụ kém nhất. Các chốt chặn về tiền đã đúng, nhưng người làm kế toán chưa có quyền để nhìn thấy chúng.
 4. Còn thiếu một lượt **bấm thật** để chấm giao diện. Cần người dùng đăng nhập lại bốn tài khoản thử, và bật Lắp đặt cho một công ty trên dev.
+
+## 7. Bổ sung: bấm thật 05/12
+
+Người dùng đã đăng nhập lại bốn tài khoản thử. Chi tiết ở mục 6 của từng biên bản.
+
+### 7.1 Bấm được tới đâu
+
+| Vai | Trang (Phần A) | Tình huống (Phần B) | Chưa bấm, vì sao |
+|---|---|---|---|
+| Sale | Tổng quan dự án, chi tiết thẻ, báo giá, phát sinh | S1 (một phần), S2 nhảy cóc, S3 trọn | S4–S6, lùi cột, Hạn, chuông dự án, Điều khiển: người dùng bấm dừng phiên Sale giữa chừng, phiên chờ người dùng mở lại |
+| Xưởng | Đủ 9 trang, cả màn điện thoại 375 px | X3, X4 trọn; X2 tới "Chờ mua" | X1, X5, X6 cần Sale dựng deal; X2 phần đơn mua: dev không có đơn mua, quản đốc không lập được |
+| Kế toán | Đủ các trang tài khoản mở được (bấm ở 5175 / 4002, cùng mã, cùng CSDL dev) | K1, K2, K4, K6 | K3 (dev không có Lắp đặt), K5 (không có quyền Mua hàng / Kho) |
+| Đội lắp | Các trang chung | Không tình huống nào | Công ty của tài khoản không bật Lắp đặt |
+
+**Kết luận về chặn việc không đổi:** bấm thật không thêm, không bớt chỗ chặn nào so với mục 3.
+
+### 7.2 Điều bấm thật xác nhận là đã tốt
+
+- Màn điện thoại của xưởng (C-37) chạy đúng: dải "Chưa tiếp nhận · Tiếp nhận" ngay màn đầu, nút "Chuyển sang…" cao 44 px, thanh đáy cố định, không cuộn ngang.
+- Chuông có khối "Xưởng cần xử lý": lệnh chưa tiếp nhận và thẻ quá hạn.
+- Hộp nhảy cóc gom đủ việc chặn của các cột bị bỏ qua, nút "Chuyển tiếp" bị khoá (485, 516, 517).
+- Phát sinh nhận số tròn (lỗi vòng 2 đã hết); "chờ khách đồng ý" → "Khách đồng ý" → đảo → chặn huỷ hoá đơn đã đảo đều đúng (483, 493, 511).
+- Công nợ đã gộp một dòng mỗi deal.
+- Hộp Gia hạn không còn chọn sẵn "Khách".
+- Thu vượt hoá đơn bị chặn ngay ở ô nhập.
+
+### 7.3 Lỗi và chỗ vướng mới, chỉ thấy khi bấm thật
+
+| # | Chỗ | Vấn đề | Vai | Mức |
+|---|---|---|---|---|
+| G1 | Trang chủ | `GET /api/tong-quan` mất hơn 8 giây rồi trả 500, hiện "Lỗi máy chủ" với tài khoản đội lắp (5/5 lần). Route đếm bảng nhật ký 4 lần mỗi lần mở; nghi quá thời gian câu lệnh với tài khoản ít quyền, **chưa xác nhận** | Đội lắp | gây phiền |
+| G2 | Mở thẻ CRM | Mất khoảng 8 giây; mỗi khối gọi máy chủ 2 lần; lần đầu `GET /ban-ghi/:id/hoi-thoai` trả 500 | Sale | gây phiền |
+| G3 | Tổng quan dự án | Một lần tải gọi trùng: `ban-ghi/module` ×8, `han/de-nghi` ×5, `luong/thong-bao` ×3 | Sale | nhỏ (chậm) |
+| G4 | Trang Hạn | Lần đầu kẹt ở "Đang mở QLCV2…" khoảng 15 giây; console có 403 và 500 | Kế toán | gây phiền |
+| G5 | Đợt quá hạn | Các trang nói khác nhau về cùng một đợt: Hạn và khối Tiền báo quá hạn; Công nợ ghi "Quá hạn: 0 đ", "Hạn TT sớm nhất: —"; phần đầu Tổng quan ghi "0 dự án", "Kế toán — chờ thu tiền: 0" | Kế toán | gây phiền |
+| G6 | Tab Tiền và trang Hạn | Tab Tiền nói "Cọc đã thu đủ" (cộng theo đợt đã chọn); trang Hạn nói "Cọc — quá 1 ngày" (trừ dần theo hạn) | Kế toán | gây phiền |
+| G7 | Hoá đơn đã bị đảo | Hoá đơn gốc vẫn ghi "Chưa thu, còn nợ"; hoá đơn âm ghi "Đã thu đủ"; không chỗ nào ghi "đã đảo" | Sale, kế toán | gây phiền |
+| G8 | Đảo phát sinh | Chọn phát sinh cần đảo không tự điền loại và số tiền; phải gõ lại | Sale, kế toán | nhỏ |
+| G9 | "Khách đồng ý" | Một bấm là lập hoá đơn, không hỏi lại | Sale | nhỏ |
+| G10 | Câu báo của trình duyệt | Tiếng Anh ở ô hạn báo giá và ô số tiền thu ("Value must be …") | Sale, kế toán | nhỏ |
+| G11 | Danh sách báo giá | Không hiện ngày hết hạn, Sale không biết báo giá sắp hết | Sale | gây phiền |
+| G12 | Hộp Đơn phát sinh | Câu "Sale đổi ngày lắp deal thì đơn này dời theo" sai khi đã nhập ngày lắp lần 2 (520) | Xưởng | gây phiền (chữ sai) |
+| G13 | Gia hạn thẻ SX | Không cảnh báo khi hạn mới sau ngày lắp; nhãn "hạn cũ" khó hiểu | Xưởng | nhỏ |
+| G14 | Trang Hạn của xưởng | Chỉ có "Hạn thẻ", không có ngày hoàn thiện, ngày lắp | Xưởng | gây phiền |
+| G15 | Xoá khoản thu | Hộp xác nhận không hỏi lý do | Kế toán | gây phiền |
+| G16 | Tin nhắc đợt quá hạn | Sau khoảng 10 phút chưa thấy tin; chưa kiểm thợ chạy nền trên dev có chạy không | Kế toán | chưa rõ |
+| G17 | Trang Lắp đặt khi công ty chưa bật | Kanban trắng không câu báo; Lịch lắp nháy khung trước khi báo; câu báo dùng chữ "module" | Đội lắp | nhỏ |
+| G18 | Menu đội lắp | Trang Hạn mở được nhưng không có trong menu | Đội lắp | gây phiền |
+| G19 | Màn điện thoại | Nút chat nổi che một phần nút "Bình luận"; chữ thanh đáy bị cắt | Xưởng, đội lắp | nhỏ |
+
+**Dữ liệu lạ, chưa rõ lỗi mã hay dữ liệu thử:** thẻ SX #22 và #25 (deal #304, ca 21) hiện địa chỉ lắp của ca 15.
+
+### 7.4 Dữ liệu thử đã tạo trên dev ở vòng 6
+
+| Vai | Dữ liệu |
+|---|---|
+| Sale | Deal #334, #335; hai khách thử; BG-00027; HD-00041, HD-00042; hai phát sinh; vài việc của #335 có thể đã ghi "xong" dở dang |
+| Xưởng | Thẻ SX #26 (đơn làm lại của SX #23) |
+| Kế toán | Lead #336; BG-00026, DH-00027, HD-00038, HD-00039, HD-00040; ba đợt; một khoản thu 15 tr |
+| Đội lắp | Không có |
+
+Dọn #335 và #336: xoá phát sinh giảm → huỷ hoá đơn / xoá khoản thu → xoá phát sinh → xoá thẻ (480, 510, 511 chặn thứ tự khác).
+
+### 7.5 Còn thiếu để đủ một lượt bấm thật
+
+1. Người dùng mở lại phiên Sale để bấm S4–S6 và dựng 3 deal cho xưởng (X1, X5, X6).
+2. Bật Lắp đặt cho một công ty cùng hệ sinh thái với Sale và xưởng, gắn tài khoản thử Lắp đặt vào đó (L1–L6, K3).
+3. Có ít nhất một đơn mua trên dev do người có quyền thu mua lập (X2, K5).

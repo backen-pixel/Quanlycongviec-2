@@ -153,3 +153,72 @@ Số 1 là gốc: chỉ cần **vai Kế toán** (xem tiền + chốt chứng t�
 
 **Không tạo gì** (không đăng nhập được, làm bằng PGlite).
 Dữ liệu cũ của vòng 2 còn trên dev, chưa dọn: deal **#278** "[THỬ-KETOAN] Khách thử", khách giả, SĐT 0900000987, HD-00002 / HD-00003 và hoá đơn giảm. Danh sách ở `../ke-toan.md` mục 6.3.
+
+## 6. Bấm thật 05/12
+
+**Ở đâu:**
+- `http://localhost:5174` vẫn là trang đăng nhập.
+- Phiên **"Thử Kế Toán" (vai Nhân viên)** nằm ở **`http://localhost:4002`**: tab đó đã đăng nhập, API trả 200. Kế toán bấm ở 4002.
+- **Phiên điều phối đã xác nhận:** 5175 (web) / 4002 (API) là bộ máy chủ dev thứ hai, khởi động 09:44 ngày 05/12 từ chính `C:\Projects\Quanlycongviec-2`, cùng mã nhánh `viec/pkmax-bit`, cùng CSDL dev. Kết quả bấm ở đây dùng được như ở 5174.
+- Không tự nhập mật khẩu, không tự cấp quyền.
+
+**Cách bấm:**
+- Bấm tay: tạo lead, ghi thu, thử thu vượt, ghi phát sinh có phí, phát sinh giảm có chọn "đảo", mở các trang.
+- Gọi đúng API của nút ở bốn chỗ:
+  - lập dòng hàng → báo giá → đơn → hoá đơn và đặt đợt (cho nhanh);
+  - xoá khoản thu nhầm (nút bật hộp xác nhận của trình duyệt, phiên thử không bấm hộp đó);
+  - thử huỷ hoá đơn đã đảo (lý do như trên).
+- **K3** (ghi đè cổng): không bấm được, dev chưa có công ty bật Lắp đặt.
+- **K5** (đơn mua, kho): không bấm được, tài khoản không có quyền.
+
+### 6.1 Từng trang
+
+| Trang | Kết quả bấm | Khác gì so với đọc mã / PGlite | Vướng giao diện | Mức |
+|---|---|---|---|---|
+| **Trang chủ / menu** | Thấy các phân hệ Nhân sự, Dự án, CRM, Sản xuất, Không gian chung, Sự kiện, Kế hoạch phòng ban, Hệ thống. **Không có** "Thu mua – Kho". "Tài chính & Kế toán: Sắp có / Chưa kích hoạt" | Khớp | Kế toán không có mục nào của mình; mục "Kế toán" trong menu Dự án ghi "Sắp có" | gây phiền |
+| **Hoá đơn** `/modules/crm/invoices` | Chỉ thấy hoá đơn của deal **do chính tài khoản này phụ trách** (#278, #336). Không thấy hoá đơn nào của Sale | Khớp (vai Nhân viên) | Danh sách hiện hoá đơn giảm "−20.000.000 đ, còn nợ −20.000.000 đ, Đã thu đủ" như một hoá đơn thường | **chặn việc** (không thấy deal của người khác) |
+| **Công nợ** `/modules/crm/debts` | **Mới: gộp theo deal** (một dòng mỗi deal, ghi "N hoá đơn", cột "Hạn TT sớm nhất", "Còn phải thu"). #336: còn 35 tr, đúng. #278 (khách trả dư từ vòng 2) hiện **−10.000.000 đ**, không có chữ hay màu cảnh báo | **Khác:** đọc mã cũ thấy một dòng mỗi hoá đơn; nay đã gộp (K-07 phần hiển thị có rồi) | **"Quá hạn: 0 đ"** và "Hạn TT sớm nhất: —" dù Đợt 2 quá hạn 10 ngày: ô quá hạn đọc hạn **hoá đơn** (trống), không đọc hạn đợt. Ô "Tổng phải thu 40 tr" và "Còn nợ 25 tr" khó phân biệt. Trang tải **hơn 10 giây** (bảng trống, tiêu đề cột hiện trước) | gây phiền |
+| **Trang hoá đơn + khoản thu** | Ghi thu 15 tr chọn đợt Cọc: được. Thu vượt (60 tr khi còn 50): **chặn ngay ở ô nhập** (`max`), câu báo của trình duyệt bằng **tiếng Anh** "Value must be less than or equal to 50000000." Ô số tiền **vẫn điền sẵn toàn bộ số còn nợ**. Xoá khoản thu: hộp xác nhận "Xoá khoản thu 1.500.000 đ?", **không hỏi lý do** | Khớp. Thêm: mã đã có **cảnh báo ghi trùng khoản thu** (`ChungTuChiTiet.jsx` dòng 129) | Chữ báo lỗi tiếng Anh; điền sẵn toàn bộ số dễ bấm nhầm thu đủ | nhỏ / gây phiền |
+| **Tab Phát sinh** (chi tiết thẻ) | Phát sinh có phí **5.000.000**: ô nhận số tròn, tự chấm ngàn → HD-00039. Có lựa chọn "Có phí — chờ khách đồng ý". Giảm tiền: có ô **"Đảo phát sinh nào"** → HD-00040 −5 tr "Đã thu đủ" | **Khác (đã sửa):** lỗi G1 (không nhận số tròn) hết | Chọn phát sinh cần đảo mà ô "Số tiền giảm" **không tự điền** 5.000.000. Sau khi đảo, dòng phát sinh tăng và HD-00039 vẫn ghi "Chưa thu", **không có dấu "đã bị đảo"** | nhỏ |
+| **Huỷ hoá đơn đã đảo** | Huỷ HD-00039 → **chặn** "Phát sinh của hoá đơn này đã bị đảo bằng phát sinh giảm — xoá phát sinh giảm trước" | Khớp 511 | — | — |
+| **Tiền dự án** (tab Vật tư – Tiền) | Doanh thu 50 / đã thu 15 / còn 35. Bảng đợt: Cọc 15/15, Đợt 2 0/20, Còn lại 0/15. Lãi gộp: "Chưa đủ số để tính", thiếu cả 4 nguồn | Khớp | **Lệch với trang Hạn:** tab Tiền nói Cọc đã thu đủ (cộng theo đợt đã chọn), trang Hạn nói **"Đợt thanh toán: Cọc — quá 1 ngày"** (trừ dần theo hạn: 15 tr dồn vào Đợt 2 có hạn sớm hơn). Lỗ 5 cũ vẫn còn | gây phiền |
+| **Tổng quan dự án** `/du-an` | Khối **Tiền**: "2 dự án đang chạy", doanh thu 140 tr, đã thu 115 tr, còn 25 tr, **"Đợt quá hạn 2, thiếu 20.000.000 đ"** | **Khác:** 482 làm deal chưa bàn giao (#336 là lead) vào khối Tiền | **Lệch ngay trên cùng trang:** phần đầu ghi "0 dự án", "Kế toán — chờ thu tiền: 0", "Cần xử lý hôm nay: Không có việc nào", trong khi khối Tiền ở dưới có 2 dự án, 2 đợt quá hạn | gây phiền |
+| **Hạn** `/du-an/han` | Có mốc **"Đợt thanh toán: Đợt 2 — Quá 10 ngày"**, "Cọc — Quá 1 ngày" (sai, xem dòng trên), hạn thẻ #278 | **Khác:** 482 thêm mốc đợt (đúng như mã) | Lần đầu mở **kẹt ở "Đang mở QLCV2…" khoảng 15 giây**; console có 403 và 500 lúc tải | gây phiền |
+| **Mua hàng** `/mua-hang` | "Bạn chưa có quyền xem thu mua ở Công ty Nhôm Kính Phúc Đạt." | Khớp | Câu báo rõ ràng | **chặn việc** |
+| **Kho** `/kho` | "Bạn chưa có quyền xem kho ở Công ty Nhôm Kính Phúc Đạt." | Khớp | Câu báo rõ ràng | **chặn việc** |
+| **Chuông** | Chuông chung: 1 tin "Thẻ đến hạn ngày mai #278". Chuông dự án của #336: "Không có thông báo mới". **Không tin tiền nào.** Sau khoảng 10 phút có đợt quá hạn vẫn chưa có tin nhắc | Khớp phần "vai Nhân viên không phải người chốt tiền". Phần nhắc của chính Sale phụ trách (ở đây là tài khoản này): **chưa thấy tin** (có thể thợ chạy nền dev chưa tới lượt hoặc không chạy; chưa kiểm) | — | **chặn việc** (kế toán không nhận tin tiền) |
+
+### 6.2 K1–K6 trên dev
+
+| # | Bấm được tới đâu | Kết cục |
+|---|---|---|
+| K1 | Ghi thu; thu vượt bị chặn ở ô nhập; xoá khoản nhầm (không lý do) | Tự giải quyết được trên deal **của chính mình**. Deal của Sale: không thấy |
+| K2 | Đợt quá hạn hiện ở **Hạn** và khối **Tiền** Tổng quan; **không** hiện ở Công nợ (Quá hạn 0 đ) và phần đầu Tổng quan; chưa có tin nhắc | Thấy được nếu tự đi tìm ở đúng hai chỗ; ba chỗ khác nói khác |
+| K3 | Không bấm được (dev không có Lắp đặt) | — |
+| K4 | Phát sinh 5 tr → đảo → huỷ hoá đơn đã đảo bị chặn đúng | Đúng số. Thiếu dấu "đã bị đảo" trên dòng phát sinh / hoá đơn |
+| K5 | Không vào được Mua hàng / Kho | **Bế tắc** |
+| K6 | Tổng phải thu 25 tr (Công nợ = Tổng quan). Lãi gộp: không có số. Deal chốt chưa có hoá đơn: không có trang | Một phần |
+
+**Chặn việc khi bấm thật: 5**
+1. Không thấy deal / hoá đơn của người khác.
+2. Mua hàng: không có quyền.
+3. Kho: không có quyền.
+4. Không nhận tin tiền.
+5. Lãi gộp không có số. Trên dev chỉ thấy được ở deal của chính mình; mã cho thấy nguồn "đặt xưởng" luôn trống.
+
+Cộng với chỗ "không có danh sách deal chốt chưa có hoá đơn" (PGlite, mục 4) là **6**, như mục 4.
+
+### 6.3 Dữ liệu `[THỬ-V6-KT]` đã tạo trên dev
+
+Tất cả do tài khoản "Thử Kế Toán" tạo ngày 05/12/2026, công ty Nhôm Kính Phúc Đạt, qua `localhost:4002`.
+
+| Loại | Tên / số |
+|---|---|
+| Thẻ CRM (lead) | **#336** "[THỬ-V6-KT] Khách thử kế toán — 0900000966" (`f3f04434-1f8d-42fb-953d-c1dc1dfbdbe2`), giá trị 50 tr, phụ trách Thử Kế Toán. Không gắn khách |
+| Dòng hàng | "[THỬ-V6-KT] Tủ bếp" 1 bộ × 50.000.000 |
+| Chứng từ | BG-00026 v1 (chấp nhận), DH-00027, **HD-00038** 50 tr (thu một phần) |
+| Đợt thanh toán | Cọc 15 tr (hạn 04/12) · Đợt 2 20 tr (hạn 25/11, cố ý cho quá hạn) · Còn lại 15 tr (hạn 25/12) |
+| Khoản thu | 15 tr (đợt Cọc, ghi chú "[THỬ-V6-KT] thu cọc") trên HD-00038. Một khoản 1,5 tr ghi nhầm rồi **đã xoá** (nhật ký giữ dòng đã xoá) |
+| Phát sinh | Có phí 5 tr "[THỬ-V6-KT] thêm kính" → **HD-00039** (chưa thu); giảm đảo 5 tr "[THỬ-V6-KT] khách bớt kính" → **HD-00040** (−5 tr) |
+
+Dọn: xoá phát sinh giảm trước, rồi phát sinh tăng (510 / 511). Sau đó lead còn hoá đơn và khoản thu nên **không xoá thẻ được** (480). Cần huỷ hoá đơn / xoá khoản thu trước, hoặc dọn bằng quyền quản trị.
