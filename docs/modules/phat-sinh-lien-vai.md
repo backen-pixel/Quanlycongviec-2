@@ -1,6 +1,7 @@
 # Phát sinh liên vai: đặc tả
 
-Lập 05/12/2026. **Trạng thái: [đề xuất]**, chưa ai duyệt.
+Lập 05/12/2026; cập nhật cùng ngày: đối chiếu QLCV1 (0.4), góc nhìn bốn vai (0.5), phiếu ba chiều (mục 1), PS12–PS14, mục "Không làm".
+**Trạng thái: [đề xuất]**, chưa ai duyệt.
 Theo CLAUDE.md 2.1 và docs/13 TT5: cách chạy mới phải có đặc tả 6 mục, anh Hùng duyệt trước khi viết code.
 
 **Việc cần giải:** một phát sinh của dự án (khách thêm, khách bớt, sự cố, đổi thiết kế) kéo theo việc của nhiều người:
@@ -61,12 +62,51 @@ Hai thứ này không trỏ tới nhau. Đây là gốc của chuyện quên.
 5. Kế toán không nhận tin tiền vì chưa có vai Kế toán (vòng 6, chỗ chặn việc số 4 của kế toán); người chốt tiền mặc định là quản lý CRM (481).
 6. Đội lắp báo sự cố cần xưởng; xưởng thấy trong danh sách nhưng không có hạn, không ai nhắc (vòng 6 L4).
 
+### 0.4 Đối chiếu QLCV1 và QLCV-2: mỗi bên 5 đường
+
+Đọc QLCV1 ở `origin/main` (commit `b6ff5708`, chỉ đọc) ngày 05/12/2026.
+
+| QLCV1 | QLCV-2 | Ghi |
+|---|---|---|
+| 1. Việc phát sinh ở Không gian chung (form, `/task`, app; `crm_assignments` + `crm_tasks`). Hạn theo loại (cùng ngày / chốt trước giờ / N ngày làm việc); nhắc 9h–14h **chỉ người phụ trách loại** | 1. Việc phát sinh (245, 247, 248, 265): hộp Phân công, `/task`, Quản lý phát sinh. Hạn gợi ý `han_ngay` theo loại; quá hạn nhắc **người làm** rồi quản lý (410) | QLCV-2 nhắc đúng người hơn; QLCV1 có kiểu hạn "chốt trước giờ" |
+| 1b. Kế toán ghi chi phí phát sinh vào `cost_entries` | Chưa có | Chờ `chi-phi-ben-chiu.md` |
+| 2. Đơn phát sinh SX: dự án con **không có deal** | 3. Đơn phát sinh / đơn làm lại / đặt xưởng khác: thẻ SX con **nối deal gốc**, có hạng mục, ngày lắp riêng (491, 520, 531) | QLCV-2 gộp đường 2 và 3 của QLCV1 |
+| 3. Deal "đơn hàng phát sinh": deal mới giá 0, Sale tự làm báo giá | 2. Phát sinh tiền / hạng mục trên thẻ: có phí → hoá đơn, chờ khách, giảm, đảo, ảnh hưởng hạn (130, 425, 465, 483, 493) | QLCV1 "có phí" chỉ là nhãn lọc |
+| 4. Chuyển thẻ lắp đặt sang cột "Phát sinh" (`/Phát sinh`) | 5. Lùi cột / mở lại thẻ có lý do (486) | |
+| 5. Sự cố / Quản lý lỗi (`project_incidents`), bảng riêng, không nối | 4. Sự cố công trình là một loại phát sinh, cần xưởng → đơn làm lại (471, 495, 507, 535) | QLCV-2 nối được |
+
+**Chỗ cả hai còn đứt:** việc phát sinh (đường 1) không nối với phát sinh tiền / hạng mục, đơn SX, sự cố. Ghi phát sinh không tạo việc cho ai;
+làm xong đơn phát sinh cũng không đóng việc nào. QLCV-2 thêm một chỗ: phát sinh tiền (đường 2) không trỏ tới đơn SX con (đường 3),
+nên khách bớt thì hệ thống không biết đơn SX nào phải bỏ. Đặc tả này giải đúng các chỗ đứt đó.
+
+**Học lại từ QLCV1:** kiểu hạn theo loại có "chốt trước giờ" (PS12); nguồn "lỗi nhân viên" kèm khối gây lỗi (đã có ở 245, nối vào phiếu, PS13).
+**Không lặp lại:** 5 đường rời nhau; "có phí" chỉ là nhãn; nhắc người phụ trách loại thay vì người làm; việc thiếu loại thì mất hạn, mất nhắc.
+
+### 0.5 Góc nhìn bốn vai (rút từ biên bản 6 vòng thử)
+
+| Vai | Cần | Sợ / đang kêu |
+|---|---|---|
+| Sale (giữ khách) | Ghi nhanh; chờ khách đồng ý rồi mới ra tiền; biết ai đã nhận, ai chưa; sửa được phát sinh | Đã hứa khách mà xưởng không biết; khách bớt mà xưởng vẫn làm; phải gọi điện hỏi; ghi sai phải xoá ghi lại (tranh-luan K15) |
+| Xưởng | Hạng mục rõ (kích thước, màu), ngày cần, cọc chưa; tin dừng khi khách bớt | Thay đổi tới muộn (bai-hoc-2 M8); không có chỗ ghi phát sinh nội bộ (thêm công, ván hỏng); bị ghi "do khách" khi trễ nội bộ |
+| Đội lắp | Báo sự cố nhanh bằng điện thoại, có ảnh; biết hàng làm lại khi nào về, ngày lắp lần 2 | Phí cẩu, gửi xe, đền khách không rõ ai trả (bai-hoc-2 M4); lỗi xưởng tính cho đội |
+| Kế toán | Đúng chứng từ, không trừ hai lần; tách "thu thêm" và "đền ra"; nhận tin tiền; chi phí phát sinh vào lãi gộp | Đền ra thành hoá đơn "chưa thu" (tranh-luan K14); gỡ cặp phát sinh phải nhờ Sale; hoá đơn phát sinh thuế = 0 |
+
+**Chung:** biết có phát sinh qua một tin rồi không còn gì theo tới khi xong; chưa ai trả lời được "ai chịu tiền".
+
 ---
 
 ## 1. Tư tưởng hoá
 
 **Mục tiêu:** mỗi phát sinh của dự án đi tới nơi: **ai phải làm phần của mình đều biết, có hạn, và hệ thống theo tới khi xong**.
 Giữ lời với khách (TT2): ngày lắp, số tiền đã báo khách không đổi mà không ai hay.
+
+**Phiếu ba chiều.** Mỗi phát sinh là một phiếu có ba chiều; chiều nào không có thì bỏ trống:
+
+| Chiều | Trả lời câu | Ai giữ | Ở đâu hôm nay | Đặc tả này |
+|---|---|---|---|---|
+| **Ý khách** | Khách xin gì, đã đồng ý chưa, đã báo khách chưa | Sale | `cho_khach` (483), ghi "đã báo khách" | Thành ô Sale có hạn (PS2, PS4) |
+| **Việc** | Ai phải làm gì, hạn bao giờ | Từng vai giữ ô của mình | Việc phát sinh (245) nhưng không nối | **Trọng tâm Đợt 1** (PS1–PS8) |
+| **Tiền** | Ai trả, ai được trả: khách, xưởng, đội lắp, bên mình | Kế toán | Có phí / giảm → hoá đơn (130, 425, 493) | Chỉ thêm ô Kế toán. Bên chịu, chi phí nội bộ: **Đợt 3, chờ anh** (`chi-phi-ben-chiu.md`) |
 
 **KPI** (tự tính từ sổ, không nhập tay):
 1. **Phiếu đóng đủ đúng hạn:** tỉ lệ phát sinh mà mọi ô đóng trước hạn của ô.
@@ -108,6 +148,9 @@ Nếu chỉ được chọn một: **KPI 1**, vì nó trả lời thẳng câu "
 | PS9 | **Số để trong cấu hình công ty**, không trong code (TT5 luật 3): hạn mặc định từng vai (ngày làm việc), `gio_chua_xem`, `ngay_leo_thang` | Số **[CHỜ ANH CHỐT]**, Q-PS1 | — |
 | PS10 | **Thẻ ở công ty khác** với deal: không tạo ô (Đợt 1), giữ tin như hôm nay. Phiếu ghi "Xưởng / đội lắp ở công ty khác: chưa theo dõi" để Sale biết phải tự hỏi | [đề xuất] | — |
 | PS11 | **Một luồng trao đổi gắn phiếu**: bình luận trên deal có gắn phiếu, ai giữ ô của phiếu đều thấy và được báo khi có trả lời | [đề xuất], Đợt 2 | Bình luận theo thẻ |
+| PS12 | **Kiểu hạn theo loại phát sinh** (học QLCV1): *trong ngày* · *chốt trước giờ X* (ghi trước X thì hạn hôm nay, sau X thì ngày làm việc kế tiếp) · *N ngày làm việc*. Lưu trên loại phát sinh, cạnh `han_ngay` (245); không có thì dùng hạn mặc định của vai (PS9) | [đề xuất], Q-PS1 | Chỉ có `han_ngay` (số ngày) |
+| PS13 | **Nguồn và khối gây lỗi trên phiếu**: phiếu mang nguồn *khách* / *lỗi nhân viên* và khối gây lỗi (crm / san_xuat / lap_dat), dùng lại ô của 245; các ô của phiếu chép theo để lọc, đếm. Chỉ để thống kê; **không** quyết ai chịu tiền (việc đó ở Đợt 3) | [đề xuất] | Có trên việc phát sinh (245), không có trên phát sinh |
+| PS14 | **Khách bớt thì biết đơn SX nào phải bỏ**: đơn phát sinh SX tạo từ phiếu mang `phat_sinh_id` (mục 3.1). Đảo phiếu (493) → ô Xưởng "Bỏ phần đã bớt" ghi rõ đơn SX nối phiếu gốc | [đề xuất] | Không có liên kết |
 
 **Ví dụ.** Khách thêm 2 tấm kính, 5.000.000 đ, chờ khách đồng ý.
 Sale ghi phát sinh → máy tích sẵn Sale "Lấy ý khách", Kế toán, Xưởng → tạo 3 ô.
@@ -125,7 +168,9 @@ Tuần sau khách bớt kính → Sale đảo phát sinh → ô Xưởng mới "
 | Chỗ | Thêm | Ghi chú |
 |---|---|---|
 | `ban_ghi_viec` | `phat_sinh_id` (nối phiếu), `ps_vai` (`sale_y_khach` \| `ke_toan` \| `xuong` \| `lich_lap` \| `sale_gia_han` \| `sale_bao_khach`), `xem_luc`, `da_nhac_xem`, `dong_ly_do` | Ô = việc. Dùng lại người làm, hạn, trạng thái, Việc của tôi, nhắc hạn có sẵn |
-| `ban_ghi` (thẻ SX con) | `phat_sinh_id` khi đơn phát sinh / đơn làm lại tạo từ phiếu | Để PS4 đóng ô Xưởng |
+| `ban_ghi` (thẻ SX con) | `phat_sinh_id` khi đơn phát sinh / đơn làm lại tạo từ phiếu | Để PS4 đóng ô Xưởng, PS14 biết đơn nào phải bỏ |
+| `ban_ghi_phat_sinh` | `ps_nguon`, `ps_khoi_loi` (cùng tập giá trị với 245) | PS13 |
+| `module_phat_sinh_loai` | `kieu_han` (`trong_ngay` \| `chot_gio` \| `ngay_lam_viec`), `gio_chot` | PS12; `han_ngay` (245) giữ nguyên cho kiểu `ngay_lam_viec` |
 | Cấu hình công ty | `ps_han_sale`, `ps_han_ke_toan`, `ps_han_xuong`, `ps_han_lich_lap` (ngày làm việc), `ps_gio_chua_xem`, `ps_ngay_leo_thang` | Cùng chỗ với ngưỡng tự nhắc của 410; quản trị hệ sinh thái sửa, có nhật ký |
 
 Khoá ngoại ghép công ty như các bảng khác; `ban_ghi_viec` đã có RLS theo thẻ.
@@ -196,7 +241,9 @@ Không sửa 5 hàm chung, `gop_doi_tac`, `gui_thong_bao`.
   - đảo / xoá thì ô mở tự đóng;
   - nhắc chưa xem, leo thang quá hạn (tin không số tiền);
   - đóng tay bắt lý do;
-  - công ty khác không thấy ô, không nhận tin mới.
+  - công ty khác không thấy ô, không nhận tin mới;
+  - hạn theo ba kiểu PS12 (gồm ghi đúng giờ chốt, qua ngày nghỉ);
+  - đảo phiếu thì ô Xưởng chỉ đúng đơn SX nối phiếu gốc (PS14).
 - Bấm thật bốn vai trên dev: ca "khách thêm kính → đồng ý → xưởng làm → thu tiền → khách bớt".
 - KPI 1 tính ra số trên dữ liệu thử.
 
@@ -215,15 +262,22 @@ Không sửa 5 hàm chung, `gop_doi_tac`, `gui_thong_bao`.
 
 | Đợt | Nội dung | Cần gì |
 |---|---|---|
-| 1 | PS1–PS8 trong **một công ty** (deal, SX, LĐ cùng công ty); dải ô trên dòng phát sinh; Việc của tôi; nhắc và leo thang | Anh duyệt đặc tả + số Q-PS1 |
-| 2 | Khối "Phát sinh đang mở" ở Dự án; "Cần xử lý hôm nay"; luồng trao đổi gắn phiếu (PS11); KPI | Sau Đợt 1 chạy thử một vòng bốn vai |
-| 3 | Ô cho thẻ ở công ty khác; bên gây ra / bên chịu trên phiếu | Sau khi anh chốt `quyen-giua-cong-ty.md` và `chi-phi-ben-chiu.md` |
+| 1 | Chiều **Việc** trong **một công ty**: PS1–PS8, PS12–PS14; dải ô trên dòng phát sinh; Việc của tôi; nhắc và leo thang. Không chạm tiền, không chạm quyền xem tiền | Anh duyệt đặc tả + số Q-PS1 |
+| 2 | Khối "Phát sinh đang mở" ở Dự án; "Cần xử lý hôm nay"; luồng trao đổi gắn phiếu (PS11); KPI. **Sửa được phát sinh có lịch sử** thay vì xoá ghi lại (tranh-luan K15). **Báo sự cố trên điện thoại bắt ảnh** khi có hư hại | Sau Đợt 1 chạy thử một vòng bốn vai |
+| 3 | Chiều **Tiền**: bên gây ra / bên chịu; tách "thu thêm" và "đền ra"; chi phí phát sinh nội bộ vào lãi gộp; thuế trên hoá đơn phát sinh. Ô cho thẻ ở công ty khác | Sau khi anh chốt `chi-phi-ben-chiu.md`, `quyen-giua-cong-ty.md`, `tai-chinh-ke-toan-v2.md` |
+
+**Không làm** (cả ba đợt):
+- Không bắt duyệt mọi phát sinh: chậm, Sale sẽ ghi ngoài hệ thống. Chỉ đóng tay mới cần lý do (PS5).
+- Không cho xưởng, đội lắp ở công ty khác thấy tiền của khách.
+- Không để "có phí" chỉ là nhãn lọc như QLCV1: có phí luôn ra chứng từ (đã có).
+- Không thêm đường giải quyết thứ sáu: mọi thứ mới đi qua phiếu.
+- Không để việc thiếu loại mất hạn, mất nhắc: ô luôn có hạn từ vai (PS9) khi loại không có hạn.
 
 ## 10. Cần anh Hùng chốt
 
 | # | Câu hỏi | Đề xuất | Ảnh hưởng |
 |---|---|---|---|
-| Q-PS1 | Hạn mặc định từng ô, giờ "chưa xem" và ngày leo thang | Sale lấy ý khách 2 ngày làm việc; Kế toán theo hạn hoá đơn hoặc đợt, không có thì 7 ngày; Xưởng 1 ngày; Lịch lắp 2 ngày; chưa xem 24 giờ; leo thang sau 2 ngày quá hạn (số mẫu, anh điền) | PS3, PS6, PS7, PS9 |
+| Q-PS1 | Hạn mặc định từng ô, giờ "chưa xem", ngày leo thang, kiểu hạn theo loại | Sale lấy ý khách 2 ngày làm việc; Kế toán theo hạn hoá đơn hoặc đợt, không có thì 7 ngày; Xưởng 1 ngày; Lịch lắp 2 ngày; chưa xem 24 giờ; leo thang sau 2 ngày quá hạn. Sự cố công trình: kiểu "chốt trước 12 giờ" (số mẫu, anh điền) | PS3, PS6, PS7, PS9, PS12 |
 | Q-PS2 | Kế toán là ai khi chưa có vai Kế toán? | Tạm dùng người chốt tiền (481: quản lý CRM của công ty bán) như hôm nay; khi có vai Kế toán thì chuyển | PS3. Liên quan phiếu trình mục D |
 | Q-PS3 | Người cùng công ty thấy tóm tắt ô trên thẻ khác của cùng dự án (không tiền) | Cho thấy (mục 3.2) | NỚI nhỏ → test chéo công ty, Codex |
 | Q-PS4 | Có cho người giữ ô đóng "Không cần làm" không, hay chỉ người ghi phát sinh? | Cho người giữ, bắt lý do, báo người ghi | PS5 |
