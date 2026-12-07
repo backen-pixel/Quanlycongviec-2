@@ -223,9 +223,14 @@ router.post('/phat-sinh/:id/don-lam-lai', async (req, res) => {
   if (sai(req)) return khong(res);
   // 535: ngay_lap = ngày lắp lần 2 (trống = theo deal); ngày đã qua do hàm SQL chặn
   const p = z.object({ tieu_de: z.string().trim().max(300, 'Tên tối đa 300 ký tự').optional(),
-    ngay_lap: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày lắp không hợp lệ').nullish() }).strict().safeParse(req.body || {});
+    ngay_lap: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày lắp không hợp lệ').nullish(),
+    // 543: hạng mục làm lại (tên, số lượng…) — chép thành dòng của đơn mới
+    hang_muc: z.array(z.object({ ten: z.string().trim().min(1).max(200), so_luong: z.number().positive().max(1e6),
+      don_vi: z.string().trim().max(30).optional(), quy_cach: z.string().trim().max(200).optional(), mau_vat_lieu: z.string().trim().max(100).optional() }).strict())
+      .max(50).nullish() }).strict().safeParse(req.body || {});
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
-  const { data, error } = await req.db.rpc('tao_don_lam_lai', { p_su_co: req.params.id, p_tieu_de: p.data.tieu_de || null, p_ngay_lap: p.data.ngay_lap || null });
+  const { data, error } = await req.db.rpc('tao_don_lam_lai', { p_su_co: req.params.id, p_tieu_de: p.data.tieu_de || null, p_ngay_lap: p.data.ngay_lap || null,
+    p_hang_muc: p.data.hang_muc?.length ? p.data.hang_muc : null });
   if (error) return traLoi(res, error);
   res.status(201).json({ id: data });
 });
@@ -234,12 +239,16 @@ router.post('/phat-sinh/:id/don-lam-lai', async (req, res) => {
 const VAI_O = ['sale_y_khach', 'ke_toan', 'xuong', 'lich_lap', 'sale_gia_han', 'sale_bao_khach'];
 router.get('/:id/phat-sinh-o', (req, res) => (sai(req) ? khong(res) : goi(res, 'o_phat_sinh_the', { p_the: req.params.id })));
 router.get('/:id/phat-sinh-dang-mo', (req, res) => (sai(req) ? khong(res) : goi(res, 'phat_sinh_dang_mo', { p_the: req.params.id })));
+router.post('/:id/phat-sinh-o/xem', (req, res) => (sai(req) ? khong(res) : goi(res, 'xem_o_phat_sinh_the', { p_the: req.params.id })));   // 542
+router.get('/:id/the-du-an', (req, res) => (sai(req) ? khong(res) : goi(res, 'the_trong_du_an', { p_the: req.params.id })));   // 542
 router.get('/:id/thanh-vien-du-an', (req, res) => (sai(req) ? khong(res) : goi(res, 'thanh_vien_du_an_the', { p_the: req.params.id })));   // 539: người trong chuỗi dự án cho hộp phân công
 router.post('/phat-sinh/:id/o', (req, res) => {
   if (sai(req)) return khong(res);
-  const p = z.object({ vai: z.enum(VAI_O, { message: 'Vai không hợp lệ' }) }).strict().safeParse(req.body || {});
+  // 542: chọn thẻ cụ thể trong dự án + lời ghi cho người giữ ô
+  const p = z.object({ vai: z.enum(VAI_O, { message: 'Vai không hợp lệ' }), the: Uuid.nullish(), ghi: z.string().trim().max(2000).nullish() })
+    .strict().safeParse(req.body || {});
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
-  return goi(res, 'them_o_phat_sinh', { p_ps: req.params.id, p_vai: p.data.vai }, 201);
+  return goi(res, 'them_o_phat_sinh', { p_ps: req.params.id, p_vai: p.data.vai, p_the: p.data.the || null, p_ghi: p.data.ghi || null }, 201);
 });
 router.post('/phat-sinh/o/:viec/dong', (req, res) => {
   if (sai(req)) return khong(res);

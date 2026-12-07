@@ -448,6 +448,7 @@ function Viec({ id, v, duocSua, quyenSua, nguoiDs, toiId, phuTrachId, luu, xoa, 
 export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = [], buocId, moduleId, congTyId, khuVucId, phuTrachId, lanTai, the, ngayLap, truong }) {   // truong: giá trị trường tự thêm của thẻ (291 — lấy phân loại)
   const { toi, laQuanTriHst } = useAuth();
   const toiId = toi?.nhan_vien?.id;
+  const [lyDoXoa, setLyDoXoa] = useState('');
   const [boMo, setBoMo] = useState(false);   // hộp Bộ nhiệm vụ (235)
   const [ds, setDs] = useState(null);
   const [loi, setLoi] = useState('');
@@ -616,10 +617,24 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
         </form>
       )}
       {xoa && (
-        <HopThoai tieuDe="Xoá việc?" moTa={xoa.tieu_de} dong={() => setXoa(null)}
-          chan={<><button onClick={() => setXoa(null)} className="nut nut-phu">Huỷ</button>
-            <button onClick={async () => { if (await goi(() => api.delete(`/ban-ghi/${id}/viec/${xoa.id}`))) setXoa(null); }} disabled={dang} className="nut nut-huy"><Trash2 className="size-4" aria-hidden />Xoá</button></>}>
+        <HopThoai tieuDe="Xoá việc?" moTa={xoa.tieu_de} dong={() => { setXoa(null); setLyDoXoa(''); }}
+          chan={<><button onClick={() => { setXoa(null); setLyDoXoa(''); }} className="nut nut-phu">Huỷ</button>
+            <button onClick={async () => {
+              // việc bắt buộc: lý do ghi thành bình luận trên thẻ (dòng thời gian) trước khi xoá — route xoá việc không lưu lý do
+              const ok = await goi(async () => {
+                if (xoa.chan_chuyen) await api.post(`/ban-ghi/${id}/binh-luan`, { noi_dung: `Xoá việc bắt buộc "${xoa.tieu_de}": ${lyDoXoa.trim()}`.slice(0, 5000) });
+                await api.delete(`/ban-ghi/${id}/viec/${xoa.id}`);
+              });
+              if (ok) { setXoa(null); setLyDoXoa(''); } }}
+              disabled={dang || (xoa.chan_chuyen && lyDoXoa.trim().length < 10)} className="nut nut-huy"><Trash2 className="size-4" aria-hidden />Xoá</button></>}>
           <p className="text-[13px] text-slate-600">Việc và checklist của nó bị xoá, không khôi phục được.{xoa.so_tep > 0 && ' Tệp minh chứng vẫn ở tab Tài liệu.'}</p>
+          {xoa.chan_chuyen && (
+            <div className="mt-2 space-y-2 text-[13px]">
+              <p className="rounded-lg bg-amber-50 p-2 font-semibold text-amber-800">Việc này bắt buộc để qua giai đoạn "{giaiDoan.find((b) => b.id === buocId)?.ten || 'hiện tại'}". Xoá xong vẫn không chuyển được giai đoạn — hệ thống sẽ đòi tạo lại việc này, phiếu / tệp đã điền sẽ mất.</p>
+              <label className="block"><span className="nhan-truong">Lý do xoá (ít nhất 10 ký tự, ghi vào bình luận của thẻ)</span>
+                <textarea value={lyDoXoa} onChange={(e) => setLyDoXoa(e.target.value)} rows={2} maxLength={500} className="o-nhap w-full" /></label>
+            </div>
+          )}
         </HopThoai>
       )}
       {boMo && (

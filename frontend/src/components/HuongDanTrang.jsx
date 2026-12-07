@@ -4,6 +4,7 @@
  * Hiện chỉ là chữ. Mỗi việc giữ `nut` (mốc data-huong-dan trên giao diện) để sau này dựng tour chỉ vào nút thật.
  */
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { BookOpen, ChevronRight, Search, X } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
@@ -27,17 +28,19 @@ export default function HuongDanTrang({ dong }) {
     api.get('/huong-dan/trang', { params: { duong_dan: pathname, ...(phan && { ten: phan.ten }) } }).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e)));
   }, [pathname, phan?.ten]);
   useEffect(() => {
-    const f = (e) => { if (e.key === 'Escape') dong(); };
-    document.addEventListener('keydown', f);
-    return () => document.removeEventListener('keydown', f);
+    // bắt ở pha capture và chặn lan: Esc chỉ đóng hướng dẫn, không đóng luôn ngăn chi tiết thẻ phía sau (cũng nghe keydown ở document)
+    const f = (e) => { if (e.key === 'Escape') { e.stopPropagation(); dong(); } };
+    document.addEventListener('keydown', f, true);
+    return () => document.removeEventListener('keydown', f, true);
   }, [dong]);
 
   // việc cần quyền mình không có thì ẩn (quản trị hệ sinh thái thấy hết)
   const ds = useMemo(() => (d?.viec || []).filter((v) => !v.quyen || laQuanTriHst() || coQuyen(v.quyen))
     .filter((v) => !tim.trim() || boDau(`${v.viec} ${v.buoc.join(' ')}`).includes(boDau(tim.trim()))), [d, tim, coQuyen, laQuanTriHst]);
 
-  return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-navy-900/20" onMouseDown={(e) => { if (e.target === e.currentTarget) dong(); }}>
+  // Portal ra body + z-[60]: ngăn chi tiết thẻ (z-40) phủ cả đầu trang, hướng dẫn phải đè lên được
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex justify-end bg-navy-900/20" onMouseDown={(e) => { if (e.target === e.currentTarget) dong(); }}>
       <aside role="dialog" aria-modal="true" aria-label="Hướng dẫn trang này" data-huong-dan="huong-dan-trang"
         className="flex h-full w-full max-w-md flex-col bg-white shadow-xl">
         <div className="flex items-start gap-3 border-b border-slate-200 px-5 py-4">
@@ -73,6 +76,7 @@ export default function HuongDanTrang({ dong }) {
           </ul>
         </div>
       </aside>
-    </div>
+    </div>,
+    document.body
   );
 }

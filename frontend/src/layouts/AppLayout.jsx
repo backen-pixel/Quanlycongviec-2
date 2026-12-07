@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import ChuongThongBao from '../components/ChuongThongBao';
 import clsx from 'clsx';
@@ -68,6 +69,8 @@ function TrangThaiMay({ online, ms }) {
 }
 
 function TroGiup() {
+  const vt = useLocation();
+  const moThe = /[?&]record=/.test(vt.search);   // ngăn chi tiết thẻ (z-40) phủ cả nút Trợ giúp ở đầu trang
   const [mo, setMo] = useState(false);
   const [huongDan, setHuongDan] = useState(false);   // ngăn "Hướng dẫn trang này"
   const ref = useDong(mo, setMo);
@@ -75,6 +78,10 @@ function TroGiup() {
     <div ref={ref} className="relative">
       <button onClick={() => setMo(!mo)} aria-label="Trợ giúp" aria-expanded={mo} className="rounded p-2 text-slate-600 hover:bg-slate-100"><CircleHelp className="size-5" /></button>
       {huongDan && <HuongDanTrang dong={() => setHuongDan(false)} />}
+      {moThe && !huongDan && createPortal(
+        <button type="button" onClick={() => setHuongDan(true)} aria-label="Hướng dẫn trang này" title="Hướng dẫn trang này"
+          className="fixed bottom-4 left-4 z-[45] flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-[13px] font-semibold text-accent-700 shadow-lg ring-1 ring-slate-300 hover:bg-slate-50">
+          <CircleHelp className="size-4" aria-hidden />Hướng dẫn trang này</button>, document.body)}
       {mo && (
         <div className="absolute right-0 top-full z-30 mt-1 w-64 rounded-lg border border-slate-300 bg-white p-4 text-[13px] shadow-[0_4px_6px_-1px_rgba(15,23,42,.08)]">
           <button type="button" onClick={() => { setMo(false); setHuongDan(true); }} data-huong-dan="mo-huong-dan-trang"

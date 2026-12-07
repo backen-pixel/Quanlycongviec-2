@@ -8,7 +8,7 @@ import { Plus } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { homNay, ngayVN } from '../../../lib/dinhDang';
 import { VAI_O, TRANG_THAI_O, oMo, quaHan, sapO, vaiConThem } from '../../../lib/oPhatSinh';
-import { BaoLoi, Nhan } from '../../HuyHieu';
+import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import { useHoiLyDo } from '../HopLyDo';
 
 /** Ô của mọi phát sinh của thẻ: { [id phát sinh]: Ô[] }. tai() tải lại (gọi cùng lúc với danh sách phát sinh). */
@@ -22,6 +22,8 @@ export function useOPhatSinh(theId) {
 export default function OPhatSinh({ psId, ds = [], theId, suaDuoc, chiXem, tai }) {
   const [loi, setLoi] = useState('');
   const [menu, setMenu] = useState(false);
+  const [moThem, setMoThem] = useState(null);   // 542: { vai, the, ghi } — hộp "Thêm ô" chọn thẻ + lời ghi
+  const [dsThe, setDsThe] = useState(null);
   const [hoi, hopHoi] = useHoiLyDo(null);
   const daXem = useRef(new Set());
   const hom = homNay();
@@ -39,7 +41,19 @@ export default function OPhatSinh({ psId, ds = [], theId, suaDuoc, chiXem, tai }
     const ly = await hoi(`Đóng ô "${VAI_O[o.vai] || o.vai}" — không cần làm?`, true, { toiThieu: 10, nut: 'Đóng ô', moTa: 'Ghi rõ vì sao ô này không cần làm (ít nhất 10 ký tự). Lý do được lưu trên ô.' });
     if (ly) chay(() => api.post(`/hanh-trinh/phat-sinh/o/${o.id}/dong`, { ly_do: ly }));
   }
-  const them = (vai) => { setMenu(false); chay(() => api.post(`/hanh-trinh/phat-sinh/${psId}/o`, { vai })); };
+  // ô Xưởng / Lịch lắp: chọn thẻ Sản xuất / Lắp đặt cụ thể + lời ghi cho người giữ ô (không có thì người giữ chỉ thấy tên loại phát sinh)
+  const MA_THE = { xuong: 'san_xuat', lich_lap: 'ldvc' };
+  const them = (vai) => {
+    setMenu(false);
+    setMoThem({ vai, the: '', ghi: '' });
+    if (MA_THE[vai] && dsThe === null) api.get(`/hanh-trinh/${theId}/the-du-an`).then((r) => setDsThe(r.data)).catch(() => setDsThe([]));
+  };
+  const theChon = moThem && MA_THE[moThem.vai] ? (dsThe || []).filter((x) => x.ma === MA_THE[moThem.vai] && x.con_mo) : [];
+  const guiThem = () => {
+    const { vai, the, ghi } = moThem;
+    setMoThem(null);
+    chay(() => api.post(`/hanh-trinh/phat-sinh/${psId}/o`, { vai, the: the || null, ghi: ghi.trim() || null }));
+  };
   const con = vaiConThem(ds);
 
   return (
@@ -70,6 +84,24 @@ export default function OPhatSinh({ psId, ds = [], theId, suaDuoc, chiXem, tai }
         </div>)}
       <BaoLoi>{loi}</BaoLoi>
       {hopHoi}
+      {moThem && (
+        <div onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setMoThem(null); } }}>
+          <HopThoai tieuDe={`Thêm ô "${VAI_O[moThem.vai] || moThem.vai}"`} moTa="Người giữ ô được báo và thấy lời ghi dưới đây." dong={() => setMoThem(null)}
+            chan={<><button type="button" onClick={() => setMoThem(null)} className="nut nut-phu">Huỷ</button>
+              <button type="button" onClick={guiThem} className="nut nut-chinh">Thêm ô</button></>}>
+            <div className="space-y-3">
+              {MA_THE[moThem.vai] && (
+                <label className="block"><span className="nhan-truong">Thẻ nhận ô</span>
+                  <select value={moThem.the} onChange={(e) => setMoThem({ ...moThem, the: e.target.value })} className="o-nhap">
+                    <option value="">{dsThe === null ? 'Đang tải…' : '— Máy tự chọn —'}</option>
+                    {theChon.map((x) => <option key={x.id} value={x.id}>{x.nhan}</option>)}</select></label>)}
+              <label className="block"><span className="nhan-truong">Ghi cho người giữ ô</span>
+                <textarea value={moThem.ghi} onChange={(e) => setMoThem({ ...moThem, ghi: e.target.value })} rows={3} maxLength={2000} className="o-nhap !h-auto py-2"
+                  placeholder="Ví dụ: khách đổi màu cánh tủ dưới sang trắng mờ, 2 tấm đã cắt bỏ" /></label>
+              <p className="text-xs text-slate-500">Không ghi số tiền hay số điện thoại khách: người giữ ô có thể không được xem các thông tin đó.</p>
+            </div>
+          </HopThoai>
+        </div>)}
     </div>
   );
 }

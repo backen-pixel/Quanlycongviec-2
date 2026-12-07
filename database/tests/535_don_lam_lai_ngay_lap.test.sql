@@ -114,7 +114,7 @@ do $$ begin
   assert (pg_temp.bg('con1')).ngay_lap = pg_temp.ngay(40), 'đơn làm lại có ngày riêng không dời theo deal';
   assert (pg_temp.bg('con2')).ngay_lap = pg_temp.ngay(25), 'đơn làm lại không ngày riêng dời theo deal';
   assert to_regprocedure('public.tao_don_lam_lai(uuid,text)') is null, 'chữ ký cũ đã bỏ (không mơ hồ khi gọi 2 tham số)';
-  assert not has_function_privilege('anon', 'public.tao_don_lam_lai(uuid, text, date)', 'execute'), 'anon không gọi được';
+  assert not has_function_privilege('anon', coalesce(to_regprocedure('public.tao_don_lam_lai(uuid,text,date,jsonb)'), to_regprocedure('public.tao_don_lam_lai(uuid,text,date)'))::text, 'execute'), 'anon không gọi được';
 end $$;
 
 rollback;

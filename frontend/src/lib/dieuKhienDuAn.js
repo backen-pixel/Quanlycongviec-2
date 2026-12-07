@@ -66,6 +66,21 @@ export function doTre(ngay, xong, hom) {
 }
 
 /**
+ * Ngày lắp hiện tại (vòng 7 S2: một trang có ba ngày lắp khác nhau): ngày muộn nhất còn phải lắp — thẻ Lắp đặt đang mở (ngày của thẻ hoặc deal),
+ * đơn Sản xuất đang mở có ngày lắp riêng (lần 2). → { ngay, so_lan } (so_lan = số ngày lắp khác nhau còn mở) | null khi chưa có ngày nào.
+ */
+export function ngayLapHienTai(d) {
+  const mo = d.the.filter((x) => !x.ket_thuc_luc);
+  const ngay = [...new Set([
+    ...mo.filter((x) => x.module_ma === 'ldvc').map((x) => x.ngay_lap || d.deal.ngay_lap),
+    // đơn Sản xuất có ngày lắp riêng: cờ lap_rieng nếu dữ liệu có, không thì ngày lắp khác ngày lắp deal (thẻ theo deal luôn bằng deal)
+    ...mo.filter((x) => x.module_ma === 'san_xuat' && (x.lap_rieng || (x.ngay_lap && x.ngay_lap !== d.deal.ngay_lap))).map((x) => x.ngay_lap),
+  ].filter(Boolean))].sort();
+  if (!ngay.length) return d.deal.ngay_lap ? { ngay: d.deal.ngay_lap, so_lan: 1 } : null;
+  return { ngay: ngay.at(-1), so_lan: ngay.length };
+}
+
+/**
  * Bốn mốc hạn: hạn chốt khách (417, hck = ds_han_chot_khach; null = không xem được deal), ngày hoàn thiện (SX: ngày xưởng xếp hoặc lắp − 2),
  * ngày lấy hàng, ngày lắp. → [{ ma, ten, ngay, xong, ghi, can_quyen }]. Mốc của thẻ chỉ có tóm tắt vẫn có ngày (tom_tat_the trả ngày).
  */

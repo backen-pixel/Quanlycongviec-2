@@ -5,7 +5,7 @@
 import { CHANG_DU_AN, CHANG7, phanTramHoanThanh } from '../../../lib/duAn';
 import { chang7ChiTiet } from '../../../lib/duAnChiTiet';
 import { homNay, ngayVN } from '../../../lib/dinhDang';
-import { quaHanViec, tinhTrang } from '../../../lib/dieuKhienDuAn';
+import { ngayLapHienTai, quaHanViec, tinhTrang } from '../../../lib/dieuKhienDuAn';
 import { Nhan } from '../../HuyHieu';
 import { hanChu, NhanDuBao } from '../TheDuAn';
 
@@ -25,6 +25,7 @@ export default function TinhTrang({ d }) {
   const the = new Map([d.deal, ...d.the].map((x) => [x.id, x]));
   const c7 = chang7ChiTiet(d);
   const vThe = viec && the.get(viec.ban_ghi_id);
+  const nl = ngayLapHienTai(d);   // một ngày để báo khách: ngày muộn nhất còn phải lắp
   return (
     <section aria-label="Tình trạng dự án" className="the mb-4 grid divide-y divide-slate-100 sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x">
       <O nhan="Đang ở đâu" chinh={CHANG_DU_AN.find(([ma]) => ma === db.chang)[1]}
@@ -37,7 +38,9 @@ export default function TinhTrang({ d }) {
           : giu && !giu.mo_duoc ? `Cần quyền ở ${giu.cong_ty}` : ''} />
       <O nhan="Ai đang giữ" chinh={giu ? giu.phu_trach || 'Chưa giao phụ trách' : 'Dự án đã xong'}
         phu={giu && `Phụ trách ${giu.module} #${giu.so}`} />
-      <O nhan="Có trễ không" chinh={<NhanDuBao p={db} />} phu={db.han_dang_chay ? hanChu(db) : db.chang === 'xong' ? 'Đã xong' : 'Chưa có ngày lắp'} />
+      <O nhan="Có trễ không" chinh={<NhanDuBao p={db} />}
+        phu={db.chang === 'xong' ? 'Đã xong' : nl ? `Ngày lắp hiện tại ${ngayVN(nl.ngay)}${nl.so_lan > 1 ? ` (${nl.so_lan} lần lắp)` : ''}${db.han_dang_chay ? ` · ${hanChu(db)}` : ''}`
+          : db.han_dang_chay ? hanChu(db) : 'Chưa có ngày lắp'} />
     </section>
   );
 }

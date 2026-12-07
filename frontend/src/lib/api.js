@@ -30,16 +30,20 @@ export const layToken = () => doc('token');
 api.interceptors.response.use(undefined, async (error) => {
   const goc = error.config;
   const refresh = doc('refresh_token');
-  if (error.response?.status !== 401 || goc._daThu || !refresh || goc.url?.startsWith('/auth/')) throw error;
+  // /auth/toi (tải lại trang sau > 1 giờ) cũng được làm mới token; các route /auth/ khác (đăng nhập, làm mới, đăng xuất) thì không
+  if (error.response?.status !== 401 || goc._daThu || !refresh || (goc.url?.startsWith('/auth/') && goc.url !== '/auth/toi')) throw error;
   goc._daThu = true;
   try {
     await lamMoiPhien();
-    return api(goc);
-  } catch {
+  } catch (e) {
+    // chỉ bỏ phiên khi máy chủ nói rõ refresh token hỏng / hết hạn; mạng hỏng, máy chủ chậm (5xx) thì giữ phiên, báo lỗi
+    // 408 / 429 (proxy hết giờ, giới hạn tần suất) cũng là lỗi tạm
+    if (!e.response || e.response.status >= 500 || [408, 429].includes(e.response.status)) throw error;
     xoaPhien();
     window.location.assign('/login');
     throw error;
   }
+  return api(goc);
 });
 
 export function luuPhien({ token, refresh_token }, ghiNho = true) {

@@ -85,8 +85,10 @@ export function TinhHinhLap({ the, duocSua, xong }) {
       {x.don_cho.length > 0 && <div className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">
         <p className="flex items-center gap-1.5 font-semibold"><Wrench className="size-4" aria-hidden />Đơn làm lại đang chờ ({x.don_cho.length})</p>
         <ul className="mt-1 space-y-0.5">{x.don_cho.map((d) => (
-          <li key={d.id}><span className="so">#{d.so}</span> {d.tieu_de} · {d.cong_ty} · {d.buoc}{d.ngay_xong_kh && <> · xưởng dự kiến xong <span className="so">{ngayVN(d.ngay_xong_kh)}</span></>}</li>))}</ul>
-        <p className="mt-1 text-xs">Chưa nên nghiệm thu: hàng này chưa có thẻ Lắp đặt riêng.</p></div>}
+          <li key={d.id}><span className="so">#{d.so}</span> {d.tieu_de} · {d.cong_ty} · {d.da_xong ? <b>xưởng đã xong</b> : d.buoc}
+            {!d.da_xong && d.ngay_xong_kh && <> · xưởng dự kiến xong <span className="so">{ngayVN(d.ngay_xong_kh)}</span></>}
+            {d.ngay_lap_2 && <> · <b>lắp lần 2 <span className="so">{ngayVN(d.ngay_lap_2)}</span></b></>}</li>))}</ul>
+        <p className="mt-1 text-xs">Chưa nên nghiệm thu: hàng này đi theo thẻ Lắp đặt này{x.don_cho.some((d) => d.ngay_lap_2) ? ' — xếp ngày lấy hàng / lắp cho lần 2' : ''}.</p></div>}
       {x.su_co_mo.length > 0 && <div className="rounded-lg bg-rose-50 px-3 py-2 text-rose-800">
         <p className="flex items-center gap-1.5 font-semibold"><AlertTriangle className="size-4" aria-hidden />Sự cố chưa đóng ({x.su_co_mo.length})</p>
         <ul className="mt-1 space-y-0.5">{x.su_co_mo.map((s) => (
@@ -106,14 +108,19 @@ export function TinhHinhLap({ the, duocSua, xong }) {
 
 export function SuCoChoXuong({ the, xong }) {
   const [ds, setDs] = useState([]);
-  const [tao, setTao] = useState(null);   // { id, ten, lap }
+  const [tao, setTao] = useState(null);   // { id, ten, lap, hm: { [id dòng]: số lượng | '' (không chọn) } }
+  const [hangMuc, setHangMuc] = useState(null);   // 543: hạng mục của thẻ Sản xuất để chọn phần làm lại
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   const tai = () => api.get(`/ban-ghi/${the.id}/su-co-cho-xuong`).then((r) => setDs(r.data)).catch(() => setDs([]));
   useEffect(() => { tai(); }, [the.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const gui = async () => {
     setDang(true); setLoi('');
-    try { await api.post(`/hanh-trinh/phat-sinh/${tao.id}/don-lam-lai`, { tieu_de: tao.ten.trim(), ngay_lap: tao.lap || null }); setTao(null); await tai(); xong(); }
+    const GIOI_HAN = { don_vi: 30, quy_cach: 200, mau_vat_lieu: 100 };   // khớp zod của route don-lam-lai
+    const hang_muc = (hangMuc || []).filter((h) => Number(tao.hm[h.id]) > 0 && String(h.ten || '').trim()).map((h) => ({ ten: String(h.ten).trim().slice(0, 200),
+      so_luong: Number(tao.hm[h.id]),
+      ...Object.fromEntries(Object.keys(GIOI_HAN).filter((k) => String(h[k] || '').trim()).map((k) => [k, String(h[k]).trim().slice(0, GIOI_HAN[k])])) }));
+    try { await api.post(`/hanh-trinh/phat-sinh/${tao.id}/don-lam-lai`, { tieu_de: tao.ten.trim(), ngay_lap: tao.lap || null, ...(hang_muc.length && { hang_muc }) }); setTao(null); await tai(); xong(); }
     catch (e) { setLoi(loiCua(e)); } finally { setDang(false); }
   };
   if (!ds.length) return null;
@@ -124,7 +131,8 @@ export function SuCoChoXuong({ the, xong }) {
         <li key={s.id} className="flex flex-wrap items-center gap-2">
           <span className="min-w-0 flex-1">{s.ghi_chu} <span className="text-xs text-rose-700">· {s.the}</span>
             {s.sau_han_nhan && <Nhan mau="vang">ghi sau hạn nhận hàng</Nhan>}</span>
-          {s.tao_duoc && <button type="button" onClick={() => setTao({ id: s.id, ten: `Làm lại — ${s.ghi_chu}`.slice(0, 300), lap: '' })} data-huong-dan="tao-don-lam-lai"
+          {s.tao_duoc && <button type="button" onClick={() => { setTao({ id: s.id, ten: `Làm lại — ${s.ghi_chu}`.slice(0, 300), lap: '', hm: {} });
+            if (hangMuc === null) api.get(`/ban-ghi/${the.id}/hang-muc`).then((r) => setHangMuc(r.data.filter((h) => h.id))).catch(() => setHangMuc([])); }} data-huong-dan="tao-don-lam-lai"
             className="nut nut-phu !h-9 shrink-0 text-[13px]">Tạo đơn làm lại</button>}
         </li>))}</ul>
       {tao && <HopThoai tieuDe="Tạo đơn làm lại" dong={() => setTao(null)} moTa="Thẻ Sản xuất mới (đơn phát sinh của thẻ này), nối với sự cố; đội lắp, điều phối và Sale được báo."
@@ -136,6 +144,22 @@ export function SuCoChoXuong({ the, xong }) {
           <ONgay value={tao.lap} min={homNay()} onChange={(e) => setTao({ ...tao, lap: e.target.value || '' })} className="o-nhap" aria-label="Ngày lắp lần 2" />
           <span className="mt-1 block text-xs text-slate-500">{tao.lap ? 'Đơn có ngày lắp riêng: Sale đổi ngày lắp deal thì đơn này không dời theo.'
             : 'Để trống: đơn theo ngày lắp deal. Hàng lắp sau ngày đó thì nhập ngày lắp lần 2 ở đây.'}</span></label>
+        {hangMuc?.length > 0 && (
+          <fieldset className="mt-3">
+            <legend className="nhan-truong">Hạng mục làm lại (đánh dấu và ghi số lượng phần làm lại)</legend>
+            <ul className="max-h-48 space-y-1 overflow-y-auto">{hangMuc.map((h) => {
+              const chon = tao.hm[h.id] !== undefined;
+              return (
+                <li key={h.id} className="flex items-center gap-2 text-[13px]">
+                  <label className="flex min-w-0 flex-1 items-center gap-2"><input type="checkbox" checked={chon} className="size-4 accent-accent-600"
+                    onChange={(e) => setTao({ ...tao, hm: e.target.checked ? { ...tao.hm, [h.id]: h.so_luong ?? 1 } : Object.fromEntries(Object.entries(tao.hm).filter(([k]) => k !== h.id)) })} />
+                    <span className="truncate">{h.ten}{h.don_vi && ` (${h.don_vi})`}</span></label>
+                  {chon && <input type="number" min="0" step="any" value={tao.hm[h.id]} onChange={(e) => setTao({ ...tao, hm: { ...tao.hm, [h.id]: e.target.value } })}
+                    aria-label={`Số lượng làm lại: ${h.ten}`} className="o-nhap so !h-8 !w-24 text-[13px]" />}
+                </li>);
+            })}</ul>
+            <span className="mt-1 block text-xs text-slate-500">Không chọn hạng mục nào: đơn không có hạng mục, ghi phần làm lại bằng lời ở tên đơn.</span>
+          </fieldset>)}
         <BaoLoi>{loi}</BaoLoi>
       </HopThoai>}
     </div>

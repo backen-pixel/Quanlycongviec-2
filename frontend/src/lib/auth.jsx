@@ -26,7 +26,20 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (!coPhien()) { setDangTai(false); return; }
-    taiToi().catch(() => xoaPhien()).finally(() => setDangTai(false));
+    let huy = false;
+    // Chỉ bỏ phiên khi máy chủ nói rõ không dùng được (401 phiên hết hạn, 403 chưa có hồ sơ / bị khoá / nghỉ việc).
+    // Máy chủ chậm, hết giờ chạy lệnh, mất mạng: thử lại 3 lần, vẫn hỏng thì giữ phiên (tải lại trang là vào lại được).
+    const thu = async (lan) => {
+      try { await taiToi(); } catch (e) {
+        const st = e.response?.status;
+        if (st === 401 || st === 403) { xoaPhien(); return; }
+        if (lan >= 3 || huy) return;
+        await new Promise((r) => setTimeout(r, 1500 * (lan + 1)));
+        if (!huy) await thu(lan + 1);
+      }
+    };
+    thu(0).finally(() => { if (!huy) setDangTai(false); });
+    return () => { huy = true; };
   }, [taiToi]);
 
   useEffect(() => { if (congTyId) localStorage.setItem('cong_ty_id', congTyId); }, [congTyId]);

@@ -35,6 +35,10 @@ export default function ThongTinLenh({ the: d, module, duocSua, lan, xong }) {  
   const [coc, setCoc] = useState(null);   // 536: 'da_thu' | 'chua_thu' — chỉ thẻ Sản xuất cùng công ty với deal; khác công ty / lỗi: không hiện
   useEffect(() => { setCoc(null); if (sx) api.get(`/ban-ghi/${d.id}/coc`).then((r) => setCoc(r.data.coc)).catch(() => {}); }, [d.id, lan, sx]);
   const tai = () => api.get(`/ban-ghi/${d.id}/lenh`).then((r) => setTt(r.data)).catch((e) => setLoi(loiCua(e)));
+  // 543: đơn phát sinh / làm lại chưa có Lắp đặt riêng → xem đơn gốc có thẻ Lắp đặt không (có thì đơn này đi theo thẻ đó)
+  const [ldGoc, setLdGoc] = useState(undefined);
+  const gocId = sx && tt && !tt.lap_dat && tt.goc?.kieu === 'phat_sinh' ? tt.goc.id : null;
+  useEffect(() => { setLdGoc(undefined); if (gocId) api.get(`/ban-ghi/${gocId}/lenh`).then((r) => setLdGoc(r.data.lap_dat || null)).catch(() => setLdGoc(null)); }, [gocId]);
   useEffect(() => { tai(); }, [d.id, lan]); // eslint-disable-line react-hooks/exhaustive-deps
   const datXong = async (ngay) => {
     setLoi('');
@@ -71,7 +75,10 @@ export default function ThongTinLenh({ the: d, module, duocSua, lan, xong }) {  
             {nhan && <Nhan mau={nhan[0]}>{nhan[1]}</Nhan>}
             {ld.tiep_nhan_luc ? <span className="flex items-center gap-1 text-emerald-700"><CheckCircle2 className="size-3.5" aria-hidden />đã nhận</span>
               : <span className="flex items-center gap-1 text-amber-700"><Inbox className="size-3.5" aria-hidden />chờ nhận</span>}</p>
-        </div>) : <p className="text-slate-500">Chưa có đơn vị lắp đặt.</p>)}
+        </div>) : gocId && ldGoc ? (
+          // 543 (vòng 7): đơn phát sinh / làm lại đi theo thẻ Lắp đặt của đơn gốc, không cần bàn giao Lắp đặt riêng
+          <p className="text-slate-600">Lắp đặt: đi theo <The x={ldGoc} /> của đơn gốc <span className="so">#{tt.goc.so}</span> — đội lắp thấy đơn này ở mục "Đơn làm lại đang chờ".</p>
+        ) : <p className="text-slate-500">Chưa có đơn vị lắp đặt{gocId && ldGoc === null ? ` (đơn gốc #${tt.goc.so} cũng chưa có)` : ''}.</p>)}
       {sx && !d.ket_thuc_luc && (
         <label className="block" data-huong-dan="ngay-xong-xuong"><span className="nhan-truong flex items-center justify-between gap-2">Xưởng dự kiến xong
           <Link to="/modules/san_xuat/ke-hoach" className="flex items-center gap-1 text-xs font-semibold text-accent-700 hover:underline"><CalendarRange className="size-3.5" aria-hidden />Kế hoạch</Link></span>

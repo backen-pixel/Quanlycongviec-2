@@ -1,7 +1,7 @@
 // Chạy: node --test frontend/src/lib/dieuKhienDuAn.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { doTre, lichSuGiaHan, mocHan, phatSinhSo, tinhTrang, vatTuSo, viecTheoThe, viecTiepTheo } from './dieuKhienDuAn.js';
+import { doTre, lichSuGiaHan, mocHan, phatSinhSo, tinhTrang, vatTuSo, viecTheoThe, viecTiepTheo, ngayLapHienTai } from './dieuKhienDuAn.js';
 
 const NAY = '2026-12-02';
 const deal = { id: 'd', module_ma: 'crm', mo_duoc: true, xem: true, ngay_lap: '2026-12-10', ket_thuc_luc: '2026-11-20' };
@@ -67,4 +67,13 @@ test('mốc hạn: không xem được deal thì hạn chốt khách cần quy�
   assert.equal(m[3].ngay, '2026-12-10');
   const k = mocHan({ deal, the: [] }, [{ han: '2026-12-01', xong_luc: 'x' }, { han: '2026-12-03', xong_luc: null, qua_han: false }])[0];
   assert.deepEqual([k.ngay, k.xong, k.ghi], ['2026-12-03', false, '1 / 2 đã chốt']);
+});
+
+test('ngày lắp hiện tại: muộn nhất còn mở, đếm lần lắp; thẻ đã xong bỏ qua; không có thẻ thì ngày deal', () => {
+  const deal = { ngay_lap: '2026-12-14' };
+  const the = [{ module_ma: 'ldvc', ngay_lap: '2026-12-19' }, { module_ma: 'san_xuat', ngay_lap: '2026-12-14' },
+    { module_ma: 'san_xuat', ngay_lap: '2026-12-21', lap_rieng: true }, { module_ma: 'san_xuat', ngay_lap: '2026-12-30', ket_thuc_luc: 'x' }];
+  assert.deepEqual(ngayLapHienTai({ deal, the }), { ngay: '2026-12-21', so_lan: 2 });
+  assert.deepEqual(ngayLapHienTai({ deal, the: [] }), { ngay: '2026-12-14', so_lan: 1 });
+  assert.equal(ngayLapHienTai({ deal: {}, the: [] }), null);
 });
