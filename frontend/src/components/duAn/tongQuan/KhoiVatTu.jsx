@@ -14,7 +14,7 @@ export default function KhoiVatTu({ congTyId }) {
   const [mo, setMo] = useState('');
   const bat = (k) => () => setMo((m) => (m === k ? '' : k));
   return (
-    <KhungKhoi icon={ShoppingCart} tieuDe="Vật tư – Mua hàng" to="/mua-hang" d={d}>
+    <KhungKhoi icon={ShoppingCart} tieuDe="Vật tư – Mua hàng" to="/purchasing" d={d}>
       {(v) => (
         <>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">

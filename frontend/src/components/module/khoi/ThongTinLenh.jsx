@@ -81,7 +81,7 @@ export default function ThongTinLenh({ the: d, module, duocSua, lan, xong }) {  
         ) : <p className="text-slate-500">Chưa có đơn vị lắp đặt{gocId && ldGoc === null ? ` (đơn gốc #${tt.goc.so} cũng chưa có)` : ''}.</p>)}
       {sx && !d.ket_thuc_luc && (
         <label className="block" data-huong-dan="ngay-xong-xuong"><span className="nhan-truong flex items-center justify-between gap-2">Xưởng dự kiến xong
-          <Link to="/modules/san_xuat/ke-hoach" className="flex items-center gap-1 text-xs font-semibold text-accent-700 hover:underline"><CalendarRange className="size-3.5" aria-hidden />Kế hoạch</Link></span>
+          <Link to="/modules/san_xuat/plan" className="flex items-center gap-1 text-xs font-semibold text-accent-700 hover:underline"><CalendarRange className="size-3.5" aria-hidden />Kế hoạch</Link></span>
           {duocSua ? <ONgay value={tt.ngay_xong_kh || ''} onChange={(e) => (e.target.value || null) !== tt.ngay_xong_kh && datXong(e.target.value)} className="o-nhap" aria-label="Ngày xưởng dự kiến xong" />
             : <span className="so">{tt.ngay_xong_kh ? ngayVN(tt.ngay_xong_kh) : <span className="text-slate-400">chưa xếp</span>}</span>}</label>)}
       {tt.con.length > 0 && (

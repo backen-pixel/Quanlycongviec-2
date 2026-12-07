@@ -391,7 +391,7 @@ const CONG_CU = [
           viec: v.tieu_de, the: `#${v.so} ${v.the}`, module: v.module_ten, cong_ty: v.cong_ty, deal_goc: v.goc_the ? `#${v.goc_so} ${v.goc_the}` : undefined,
           loai: v.ps_loai, co_phi: v.co_phi, nguon: v.ps_nguon, khoi: v.ps_khoi, nguoi_nhan: [v.nguoi_lam, ...v.nguoi_cung.map((n) => n.ho_ten)].filter(Boolean),
           han: v.han ? `${v.han}${v.han_gio ? ` ${v.han_gio}` : ''}` : null, qua_han: quaHan(v), trang_thai: v.xong ? 'xong' : v.bat_dau_luc ? 'dang_lam' : 'cho',
-          link: `/modules/${v.module_ma}?record=${v.ban_ghi_id}&tab_the=phat_sinh`,
+          link: `/modules/${v.module_ma}?record=${v.ban_ghi_id}&card_tab=phat_sinh`,
         }));
       return che(ra(ds.length ? { so_viec: ds.length, qua_han: ds.filter((v) => v.qua_han).length, viec: ds }
         : 'Không có việc phát sinh nào khớp (trong phạm vi bạn xem được).'));
@@ -418,7 +418,7 @@ const CONG_CU = [
         .slice(0, 20).map((p) => ({
         deal: `#${p.so} ${p.tieu_de}`, khach: p.khach, giai_doan_crm: p.buoc, phu_trach: p.phu_trach, ngay_lap: p.ngay_lap,
         chang: CHANG7[p.chang7], du_bao: DU_BAO[p.du_bao], han_dang_chay: p.han_dang_chay, so_ngay: p.so_ngay, xuong: p.xuong, doi_lap: p.doi_lap,
-        dang_chay: p.dang_chay, tre: p.tre, phat_sinh_mo: p.phat_sinh_mo, link: `/du-an/${p.id}`,
+        dang_chay: p.dang_chay, tre: p.tre, phat_sinh_mo: p.phat_sinh_mo, link: `/projects/${p.id}`,
         khau: p.the.map((x) => ({ module: x.module, the: `#${x.so} ${x.tieu_de}`, cong_ty: x.cong_ty, giai_doan: x.buoc, han: x.han_chot, qua_han: x.qua_han,
           da_tiep_nhan: x.da_tiep_nhan, ngay_giao: x.ngay_giao, phu_trach: x.phu_trach, xong: !!x.ket_thuc_luc, chi_tom_tat: !x.mo_duoc })),
       }));
@@ -446,7 +446,7 @@ const CONG_CU = [
         can_lam: NHAN_CAN_XU_LY[r.loai]?.(r.so_ngay) || r.loai, deal: `#${r.so} ${r.tieu_de}`, khach: r.khach, khau: TEN_KHAU[r.phan] || r.phan,
         nguoi: r.nguoi, viec: r.viec || undefined,
         // thẻ gây ra dòng này nếu mở được và không phải deal; còn lại trang dự án (như duongMo ở frontend)
-        link: r.mo_duoc && r.the_id !== r.deal_id ? `/modules/${r.phan}?record=${r.the_id}` : `/du-an/${r.deal_id}`,
+        link: r.mo_duoc && r.the_id !== r.deal_id ? `/modules/${r.phan}?record=${r.the_id}` : `/projects/${r.deal_id}`,
       }));
       return che(ra(ds.length ? { tong: data.length, theo_loai: dem, dong: ds }
         : 'Không có việc gì cần xử lý gấp ở các dự án (trong phạm vi bạn xem được).'));
@@ -476,7 +476,7 @@ const CONG_CU = [
       const ten = Object.fromEntries([p, ...p.the].map((x) => [x.id, `#${x.so} ${x.tieu_de}`]));
       return che(ra({
         deal: `#${p.so} ${p.tieu_de}`, khach: p.khach, chang: CHANG7[p.chang7], du_bao: DU_BAO[p.du_bao], han_dang_chay: p.han_dang_chay,
-        so_ngay: p.so_ngay, link: `/du-an/${p.id}`,
+        so_ngay: p.so_ngay, link: `/projects/${p.id}`,
         khau: data.map((x) => ({
           khau: TEN_KHAU[x.module_ma] || x.module_ma, the: ten[x.id], giai_doan: x.gd ? `${x.gd}/5 ${x.ten[x.gd - 1]}` : null, cac_giai_doan: x.ten,
           cot_dang_dung: x.cot?.find((c) => c.dang)?.ten, xong: x.ket_thuc, chi_tom_tat: !x.cot || undefined,

@@ -1,7 +1,7 @@
 /**
  * Kiểu xem Danh sách của trang Dự án (gọn, docs/30): mỗi dự án một dòng — Dự án (tên, khách) · Chặng (nhãn phần + giai đoạn + đứng mấy ngày) ·
  * Hoàn thành · Dự báo (+ hạn hoàn thiện / lắp) · Việc tiếp theo · Người giữ (xưởng → đội lắp). Bấm mũi tên để mở chuỗi thẻ
- * CRM → Sản xuất → Lắp đặt (TheNho của khối Hành trình). Tên dự án mở trang chi tiết /du-an/<id deal>. Không có tiền.
+ * CRM → Sản xuất → Lắp đặt (TheNho của khối Hành trình). Tên dự án mở trang chi tiết /projects/<id deal>. Không có tiền.
  */
 import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -50,7 +50,7 @@ export default function DongDuAn({ p, tiep }) {
     <section className="the px-4 py-3" aria-label={`Dự án #${p.so} ${p.tieu_de}`}>
       <div className={clsx('space-y-2 lg:space-y-0', LUOI)}>
         <div className="min-w-0">
-          <Link to={`/du-an/${p.id}`} className="block truncate text-[14px] font-semibold text-navy-900 hover:text-accent-700 hover:underline" title={p.tieu_de}>
+          <Link to={`/projects/${p.id}`} className="block truncate text-[14px] font-semibold text-navy-900 hover:text-accent-700 hover:underline" title={p.tieu_de}>
             <span className="so text-slate-500">#{p.so}</span> {p.tieu_de}</Link>
           <span className="block truncate text-xs text-slate-500">{p.khach || 'Chưa gắn khách'}</span>
         </div>

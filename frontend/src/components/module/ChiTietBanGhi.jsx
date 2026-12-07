@@ -294,20 +294,20 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   // 405: thẻ CRM / Sản xuất / Lắp đặt đã có hạn — mọi ô đổi hạn (kể cả bỏ hạn) đi qua hộp Gia hạn; máy chủ cũng bắt
   const hoiLyDoHan = ['crm', 'san_xuat', 'ldvc'].includes(module.ma);
   const [hopHan, setHopHan] = useState(null);  // { b, ly }: giai đoạn bắt đặt hạn mà thẻ chưa có hạn → hộp "Đặt hạn cho thẻ" (241)
-  // ?hen=1 (kéo thẻ trên Kanban vào giai đoạn "Tự mở tạo lịch hẹn"): đọc một lần rồi xoá khỏi URL
+  // ?appointment=1 (kéo thẻ trên Kanban vào giai đoạn "Tự mở tạo lịch hẹn"): đọc một lần rồi xoá khỏi URL
   const [thamUrl, setThamUrl] = useSearchParams();
   const dieuHuong = useNavigate();
-  const [henCho, setHenCho] = useState(() => thamUrl.get('hen') === '1');
-  useEffect(() => { if (thamUrl.has('hen')) setThamUrl((t) => { const x = new URLSearchParams(t); x.delete('hen'); return x; }, { replace: true }); }, [thamUrl, setThamUrl]);
-  // ?tab_the=<tab> (248: trang Quản lý phát sinh mở thẻ ở tab Phát sinh): đặt tab một lần rồi xoá khỏi URL
+  const [henCho, setHenCho] = useState(() => thamUrl.get('appointment') === '1');
+  useEffect(() => { if (thamUrl.has('appointment')) setThamUrl((t) => { const x = new URLSearchParams(t); x.delete('appointment'); return x; }, { replace: true }); }, [thamUrl, setThamUrl]);
+  // ?card_tab=<tab> (248: trang Quản lý phát sinh mở thẻ ở tab Phát sinh): đặt tab một lần rồi xoá khỏi URL
   useEffect(() => {
-    const t = thamUrl.get('tab_the');
+    const t = thamUrl.get('card_tab');
     if (!t) return;
-    setTab(t); setThamUrl((u) => { const x = new URLSearchParams(u); x.delete('tab_the'); return x; }, { replace: true });
+    setTab(t); setThamUrl((u) => { const x = new URLSearchParams(u); x.delete('card_tab'); return x; }, { replace: true });
   }, [thamUrl, setThamUrl]);
-  // ?sang_deal=<giai đoạn> (kéo thẻ Lead sang Deal trên Kanban): mở hộp chuyển Deal một lần rồi xoá khỏi URL
-  const [sangCho] = useState(() => thamUrl.get('sang_deal'));
-  useEffect(() => { if (thamUrl.has('sang_deal')) setThamUrl((t) => { const x = new URLSearchParams(t); x.delete('sang_deal'); return x; }, { replace: true }); }, [thamUrl, setThamUrl]);
+  // ?to_deal=<giai đoạn> (kéo thẻ Lead sang Deal trên Kanban): mở hộp chuyển Deal một lần rồi xoá khỏi URL
+  const [sangCho] = useState(() => thamUrl.get('to_deal'));
+  useEffect(() => { if (thamUrl.has('to_deal')) setThamUrl((t) => { const x = new URLSearchParams(t); x.delete('to_deal'); return x; }, { replace: true }); }, [thamUrl, setThamUrl]);
   const [lanViec, setLanViec] = useState(0);   // tăng → khối Việc tải lại
   const [hopGiao, setHopGiao] = useState(false);
   // 244: thao tác thẻ — hộp chuyển công ty / xoá / nhập báo giá Excel, điều kiện sang Deal còn thiếu, thông báo xong
@@ -487,13 +487,13 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                     veTruoc && q.chuyen_buoc && { k: 've', ten: `Trả về ${TEN_PIPELINE[plTruoc]}`, Icon: RotateCcw, bam: () => chuyen(veTruoc),
                       goiY: `Về giai đoạn "${veTruoc.ten}" của ${TEN_PIPELINE[plTruoc]} — phải ghi lý do` },
                     q.sua && { k: 'giao', ten: 'Đổi phụ trách', Icon: UserRoundCog, bam: () => setHopGiao(true), goiY: 'Chuyển người phụ trách và khu vực của thẻ' },
-                    coHen && { k: 'hen', ten: 'Lịch hẹn', Icon: CalendarPlus, bam: () => { setTab('phat_sinh'); setLanHen((x) => x + 1); },
+                    coHen && { k: 'appointment', ten: 'Lịch hẹn', Icon: CalendarPlus, bam: () => { setTab('phat_sinh'); setLanHen((x) => x + 1); },
                       goiY: 'Tạo lịch hẹn (khảo sát, lắp đặt, gặp khách) gắn với thẻ' },
                     module.chuc_nang?.chung_tu && q.sua && q.xem_tien && { k: 'excel', ten: 'Báo giá Excel', Icon: FileSpreadsheet, bam: () => setHopTt('excel'),
                       goiY: 'Nhập dòng hàng từ file Excel báo giá, lưu file gốc vào Tài liệu' },
                     // 270: mọi deal / khách CRM — như QLCV1 "Kế hoạch SX & VC/LĐ" (hệ sinh thái chưa có xưởng thì hộp báo)
                     // docs/22 mục 1a: Dự án bao trùm phần sau CRM — từ deal / khách mở thẳng trang dự án (sản xuất, giao lắp, vật tư, tiền)
-                    module.ma === 'crm' && ['deal', 'khach'].includes(ht?.nhom) && { k: 'du_an', ten: 'Mở dự án', Icon: Briefcase, bam: () => dieuHuong(`/du-an/${id}`),
+                    module.ma === 'crm' && ['deal', 'khach'].includes(ht?.nhom) && { k: 'du_an', ten: 'Mở dự án', Icon: Briefcase, bam: () => dieuHuong(`/projects/${id}`),
                       goiY: 'Trang dự án của đơn này: sản xuất, giao lắp, vật tư, tiền' },
                     module.ma === 'crm' && coQ('crm.ban_giao') && ['deal', 'khach'].includes(ht?.nhom) && { k: 'ke_hoach', ten: 'Kế hoạch SX & VC/LĐ', Icon: Factory, bam: () => setHopTt('ke_hoach'), goiY: 'Xưởng sản xuất, ngày lắp, lịch lùi theo cột xưởng, đơn vị lắp đặt' },
                     module.ma === 'crm' && coQ('crm.ban_giao') && ['deal', 'khach'].includes(ht?.nhom) && { k: 'phat_sinh_deal', ten: 'Đơn phát sinh', Icon: FilePlus2, bam: () => setHopTt('phat_sinh'),

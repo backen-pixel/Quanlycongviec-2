@@ -44,7 +44,7 @@ const NGUON = { khach: 'Khách', noi_bo: 'Nội bộ', ben_thu_ba: 'Bên thứ b
 export function TabPhatSinh({ d }) {
   const the = new Map([d.deal, ...d.the].map((x) => [x.id, x]));
   if (!d.phat_sinh.length) {
-    return <p className={TRONG}>Chưa có phát sinh nào trên các thẻ bạn xem được. Tạo phát sinh ở <Link to="/du-an/phat-sinh" className="text-accent-700 hover:underline">Dự án → Quản lý phát sinh</Link>.</p>;
+    return <p className={TRONG}>Chưa có phát sinh nào trên các thẻ bạn xem được. Tạo phát sinh ở <Link to="/projects/changes" className="text-accent-700 hover:underline">Dự án → Quản lý phát sinh</Link>.</p>;
   }
   return (
     <section className="the p-4 sm:p-5">

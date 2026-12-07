@@ -29,11 +29,11 @@ export default function CanXuLy({ ds, loi }) {
                   <li key={`${r.loai}-${r.the_id}-${i}`} className="flex items-center gap-3 py-2 text-[13px]">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><Nhan mau={mau}>{chu}</Nhan>
-                        <Link to={`/du-an/${r.deal_id}`} className="min-w-0 truncate font-semibold text-navy-900 hover:text-accent-700 hover:underline"><span className="so text-slate-500">#{r.so}</span> {r.tieu_de}</Link></div>
+                        <Link to={`/projects/${r.deal_id}`} className="min-w-0 truncate font-semibold text-navy-900 hover:text-accent-700 hover:underline"><span className="so text-slate-500">#{r.so}</span> {r.tieu_de}</Link></div>
                       <p className="mt-0.5 truncate text-xs text-slate-500">{[PHAN[r.phan] || r.phan, r.nguoi || 'Chưa giao', r.viec, r.khach].filter(Boolean).join(' · ')}</p>
                     </div>
                     {r.nguoi && <NutNhac id={r.the_id} ten={`#${r.so} ${r.tieu_de}`} />}
-                    {!duong.startsWith('/du-an/') && <Link to={duong} className="flex h-9 shrink-0 items-center px-1 text-[13px] font-medium text-accent-700 hover:underline">Mở thẻ</Link>}
+                    {!duong.startsWith('/projects/') && <Link to={duong} className="flex h-9 shrink-0 items-center px-1 text-[13px] font-medium text-accent-700 hover:underline">Mở thẻ</Link>}
                   </li>);
               })}
             </ul>

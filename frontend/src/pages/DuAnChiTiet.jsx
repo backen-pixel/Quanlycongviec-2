@@ -1,5 +1,5 @@
 /**
- * Chi tiết dự án (285, docs/22 P2; làm gọn theo docs/29) — /du-an/:deal: một dự án = deal gốc + chuỗi thẻ Sản xuất / Lắp đặt, gom về một trang.
+ * Chi tiết dự án (285, docs/22 P2; làm gọn theo docs/29) — /projects/:deal: một dự án = deal gốc + chuỗi thẻ Sản xuất / Lắp đặt, gom về một trang.
  * Đầu trang: tên, khách; MỘT nút Thao tác (Giao việc, Gia hạn deal, Kế hoạch SX & VC/LĐ, Làm mới); góc phải để chuông thông báo theo dự án.
  * Dải Tình trạng trả lời ngay: đang ở đâu, việc tiếp theo, ai đang giữ, có trễ không (cùng luật dự báo với danh sách — lib/duAnChiTiet.js).
  * Ba ô CRM · Sản xuất · Lắp đặt (TheNho của khối Hành trình — bấm mở thẻ khi xem được; Nhắc phụ trách thẻ SX / LĐ, 404).
@@ -44,7 +44,7 @@ export default function DuAnChiTiet() {
   const tai = useCallback(() => api.get(`/du-an/${deal}`).then((r) => { setD(r.data); setLoi(''); }).catch((e) => setLoi(loiCua(e))), [deal]);
   useEffect(() => { setD(null); setTb(''); tai(); }, [tai]);
 
-  const ve = <Link to="/du-an" className="nut nut-phu"><ArrowLeft className="size-4" aria-hidden /><span className="max-sm:sr-only">Mọi dự án</span></Link>;
+  const ve = <Link to="/projects" className="nut nut-phu"><ArrowLeft className="size-4" aria-hidden /><span className="max-sm:sr-only">Mọi dự án</span></Link>;
   if (!d) {
     return (
       <div className="p-4 md:p-8">

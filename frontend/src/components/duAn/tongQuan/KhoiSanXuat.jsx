@@ -84,7 +84,7 @@ export default function KhoiSanXuat({ congTyId }) {
                   <TaiXuong x={x} />
                 </li>))}
             </ul>)}
-          <Link to="/modules/san_xuat/ke-hoach" className="mt-3 inline-block text-xs font-semibold text-accent-700 hover:underline">Xem kế hoạch xưởng</Link>
+          <Link to="/modules/san_xuat/plan" className="mt-3 inline-block text-xs font-semibold text-accent-700 hover:underline">Xem kế hoạch xưởng</Link>
         </>)}
     </KhungKhoi>
   );

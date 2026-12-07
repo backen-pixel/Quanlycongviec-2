@@ -65,7 +65,7 @@ export function DsNgan({ tieuDe, ds, children }) {
 /** Tên dự án: bấm mở trang dự án khi mở được, không thì chỉ là chữ. */
 export function TenDuAn({ x, mo = true }) {
   const cls = 'min-w-0 flex-1 basis-40 truncate font-medium';
-  return mo ? <Link to={`/du-an/${x.deal_id}`} className={clsx(cls, 'hover:text-accent-700 hover:underline')}>{x.tieu_de}</Link> : <span className={cls}>{x.tieu_de}</span>;
+  return mo ? <Link to={`/projects/${x.deal_id}`} className={clsx(cls, 'hover:text-accent-700 hover:underline')}>{x.tieu_de}</Link> : <span className={cls}>{x.tieu_de}</span>;
 }
 
 /** "còn 2 ngày" · "hôm nay" · "quá 3 ngày" — n = số ngày còn lại (âm = đã quá). */

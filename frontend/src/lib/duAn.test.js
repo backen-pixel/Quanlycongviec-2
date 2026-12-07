@@ -49,8 +49,8 @@ test('cần xử lý: nhãn từng loại và nơi mở', () => {
     ['Trễ 2 ngày', 'Phát sinh quá hạn 2 ngày', 'Chốt 2 ngày, chưa bàn giao', 'Xưởng chưa nhận 2 ngày', 'Sản xuất xong 2 ngày, chưa có đội lắp', 'Còn 2 ngày tới hạn']);
   assert.equal(nhanCanXuLy(r('nguy_co', 0))[0], 'Hạn hôm nay');
   assert.equal(duongMo(r('tre', 2)), '/modules/san_xuat?record=T');
-  assert.equal(duongMo(r('tre', 2, { mo_duoc: false })), '/du-an/D');           // thẻ công ty khác chỉ có tóm tắt → mở trang dự án
-  assert.equal(duongMo(r('chot_chua_ban_giao', 3, { the_id: 'D', phan: 'crm' })), '/du-an/D');
+  assert.equal(duongMo(r('tre', 2, { mo_duoc: false })), '/projects/D');           // thẻ công ty khác chỉ có tóm tắt → mở trang dự án
+  assert.equal(duongMo(r('chot_chua_ban_giao', 3, { the_id: 'D', phan: 'crm' })), '/projects/D');
 });
 
 const ds = [

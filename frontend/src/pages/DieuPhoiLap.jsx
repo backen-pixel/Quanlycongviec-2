@@ -1,5 +1,5 @@
 /**
- * Bảng điều phối đội lắp (5.9) — /modules/ldvc/dieu-phoi: mỗi đội (người phụ trách thẻ Lắp đặt) một hàng × 7 ngày từ thứ Hai, thẻ nằm theo
+ * Bảng điều phối đội lắp (5.9) — /modules/ldvc/dispatch: mỗi đội (người phụ trách thẻ Lắp đặt) một hàng × 7 ngày từ thứ Hai, thẻ nằm theo
  * ngày lấy hàng / ngày lắp (cùng dữ liệu Lịch lắp tuần: GET /ban-ghi/lich-lap). Ô có ≥ 2 thẻ lắp hoặc ≥ 2 thẻ lấy hàng cùng giờ: cảnh báo trùng lịch.
  * Người có quyền ldvc.sua kéo thả (hoặc bấm "Đổi" — dùng được bằng bàn phím) để đổi ngày lấy hàng (dat_ngay_giao), giờ lấy hàng (dat_gio_giao),
  * đội (sửa phụ trách). Hàm SQL kiểm quyền sửa từng thẻ. Ngày lắp đặt ở deal — không đổi ở đây. Logic: lib/dieuPhoiLap.js.
@@ -82,7 +82,7 @@ export default function DieuPhoiLap() {
     <div className="p-4 md:p-8">
       <DauTrang duong={[module?.ten || 'Lắp đặt', 'Bảng điều phối đội']} tieuDe="Bảng điều phối đội lắp"
         phu={<span className="text-[13px] text-slate-500">{congTy?.ten}{sua ? ' · kéo thẻ để đổi ngày lấy hàng hoặc đội' : ' · chỉ xem'}</span>}>
-        <Link to="/modules/ldvc/lich-lap" className="nut nut-phu"><CalendarDays className="size-4" aria-hidden />Lịch lắp tuần</Link>
+        <Link to="/modules/ldvc/schedule" className="nut nut-phu"><CalendarDays className="size-4" aria-hidden />Lịch lắp tuần</Link>
       </DauTrang>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1">

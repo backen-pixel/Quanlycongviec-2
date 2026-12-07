@@ -70,8 +70,8 @@ test('hướng dẫn theo trang: đúng việc của trang, trang có tên riên
   const ma = (p) => huongDanTrang(p).viec.map((v) => v.ma);
   assert.ok(ma('/modules/crm/docs/abc').includes('ghi_khoan_thu'), 'trang hoá đơn có ghi khoản thu');
   assert.ok(ma('/modules/crm/debts').includes('cong_no_theo_deal'));
-  assert.ok(!ma('/du-an/han').includes('chi_tiet_du_an'), '/du-an/:deal không khớp nhầm /du-an/han');
-  assert.ok(ma('/du-an/han').includes('trang_han_du_an'));
+  assert.ok(!ma('/projects/deadlines').includes('chi_tiet_du_an'), '/projects/:deal không khớp nhầm /projects/deadlines');
+  assert.ok(ma('/projects/deadlines').includes('trang_han_du_an'));
   const sx = huongDanTrang('/modules/san_xuat');
   assert.ok(sx.viec.some((v) => v.ma === 'tao_ban_ghi' && v.quyen === 'san_xuat.tao'), 'việc kiểu module lấy mã phần từ đường dẫn');
   assert.ok(sx.viec.every((v) => Array.isArray(v.buoc) && v.buoc.length), 'mỗi việc có bước');

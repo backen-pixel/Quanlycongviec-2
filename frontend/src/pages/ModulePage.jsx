@@ -105,7 +105,7 @@ function OTimGoiY({ tim, setTim, ds, tenBuoc, onMo }) {
   );
 }
 
-const TAB_LOC = [['pham_vi', 'Phạm vi', ['khu_vuc', 'nguoi']], ['trang_thai', 'Trạng thái', ['trang_thai']],
+const TAB_LOC = [['pham_vi', 'Phạm vi', ['area', 'nguoi']], ['trang_thai', 'Trạng thái', ['trang_thai']],
   ['the', 'Thẻ', ['buoc', 'uu_tien', 'nhan', 'sdt']], ['nguon', 'Nguồn', ['kenh', 'trang', 'chua_doc']], ['thoi_gian', 'Ngày tạo', ['ky']]];
 const KY = [['', 'Tất cả'], ['hom_nay', 'Hôm nay'], ['tuan', 'Tuần này'], ['thang', 'Tháng này'], ['tuy', 'Tuỳ chỉnh']];
 const so_ = (t) => (t || '').replace(/\D/g, '');
@@ -371,16 +371,16 @@ export default function ModulePage() {
   const tenBuoc = Object.fromEntries(module.buoc.map((b) => [b.id, b]));
   // CRM ba pipeline (056): Kanban hiện cột của MỘT pipeline (?pipeline=lead|deal|khach). Khách là thẻ đã chốt (cột Hoàn thành) nên
   // tab Khách lấy cả thẻ đã kết thúc; tạo nhanh chỉ ở Lead (thẻ mới luôn bắt đầu từ Lead)
-  // 110: công ty có ≥ 2 pipeline (khu vực có giai đoạn riêng) → Kanban bắt chọn một khu vực (?khu_vuc=<id>|chung), không gộp cột.
+  // 110: công ty có ≥ 2 pipeline (khu vực có giai đoạn riêng) → Kanban bắt chọn một khu vực (?area=<id>|chung), không gộp cột.
   // Tab đổi cột chứ không lọc thẻ nên nằm ngoài HopLoc (docs/05 §9); thẻ ở pipeline khác không có cột nên không hiện.
   // 292: pipeline theo phân loại — khoá tab = khu vực (+ ':' + loại); thứ tự: chung trước, rồi khu vực, loại sau
   const khoaPl = (p) => `${p.khu_vuc_id || 'chung'}${p.phan_loai ? `:${p.phan_loai}` : ''}`;
   const plDs = (module.pipeline || []).filter((p) => p.dang_hoat_dong !== false)
     .sort((a, b) => !!a.khu_vuc_id - !!b.khu_vuc_id || !!a.phan_loai - !!b.phan_loai);
-  const plKv = plDs.length > 1 ? (plDs.find((p) => khoaPl(p) === tham.get('khu_vuc')) || plDs[0]) : null;
+  const plKv = plDs.length > 1 ? (plDs.find((p) => khoaPl(p) === tham.get('area')) || plDs[0]) : null;
   const buocKv = plKv ? module.buoc.filter((g) => g.pipeline_id === plKv.id) : module.buoc;
   const idKv = new Set(buocKv.map((g) => g.id));
-  const doiKv = (p) => setTham((t) => { const x = new URLSearchParams(t); x.set('khu_vuc', khoaPl(p)); return x; }, { replace: true });
+  const doiKv = (p) => setTham((t) => { const x = new URLSearchParams(t); x.set('area', khoaPl(p)); return x; }, { replace: true });
   const coPipeline = buocKv.some((g) => g.nhom);
   const pl = coPipeline ? (PIPELINE.some(([k]) => k === tham.get('pipeline')) ? tham.get('pipeline') : 'lead') : null;
   const buocPl = pl ? buocKv.filter((g) => g.nhom === pl) : buocKv;
@@ -401,7 +401,7 @@ export default function ModulePage() {
     // Lead → Deal / Khách: mở chi tiết thẻ với hộp "Chuyển Lead sang Deal" (yêu cầu, tên Deal, khu vực, phụ trách) thay vì chuyển thẳng
     const nhomCu = tenBuoc[b.buoc_id]?.nhom;
     if (nhomCu === 'lead' && [g.nhom, g.chuyen_sang].some((x) => x === 'deal' || x === 'khach')) {
-      setTham((t) => { const x = new URLSearchParams(t); x.set('record', id); x.set('sang_deal', buocId); return x; });
+      setTham((t) => { const x = new URLSearchParams(t); x.set('record', id); x.set('to_deal', buocId); return x; });
       return;
     }
     if (!daDatHan) {
@@ -416,8 +416,8 @@ export default function ModulePage() {
     try {
       await api.post(`/ban-ghi/${id}/chuyen-buoc`, { buoc_id: buocId, ly_do: ly }); setLoi('');
       setDs((x) => x.map((y) => (y.id === id ? { ...y, buoc_id: buocId } : y)));
-      // 241: giai đoạn "Tự mở tạo lịch hẹn" → mở chi tiết thẻ, form lịch hẹn tự mở (ChiTietBanGhi đọc ?hen=1 rồi xoá)
-      if (g.tao_lich_hen) setTham((t) => { const x = new URLSearchParams(t); x.set('record', id); x.set('hen', '1'); return x; });
+      // 241: giai đoạn "Tự mở tạo lịch hẹn" → mở chi tiết thẻ, form lịch hẹn tự mở (ChiTietBanGhi đọc ?appointment=1 rồi xoá)
+      if (g.tao_lich_hen) setTham((t) => { const x = new URLSearchParams(t); x.set('record', id); x.set('appointment', '1'); return x; });
     } catch (e) {
       const m = loiCua(e);
       if (m.startsWith(LOI_BAN_GIAO)) setBanGiao({ the: b, buoc: g });
@@ -455,7 +455,7 @@ export default function ModulePage() {
     loc_.some((b) => b.ly_do_ket_thuc) && { k: 'ly_do', t: 'Lý do kết thúc', csv: (b) => b.ly_do_ket_thuc, o: (b) => <span className="text-slate-600">{b.ly_do_ket_thuc || '—'}</span> },
     coKenh && { k: 'nguon', t: 'Nguồn', csv: (b) => (b.trang || []).join(', ') || b.nguon, o: (b) => <span className="text-slate-600"><NguonLead b={b} /></span> },
     coKenh && { k: 'khach_nhan', t: 'Khách nhắn', csv: (b) => b.tin_cuoi_khach && ngayCuaLuc(b.tin_cuoi_khach), o: (b) => <span className="so text-slate-500">{b.tin_cuoi_khach ? ngayCuaLuc(b.tin_cuoi_khach) : '—'}</span> },
-    khuVuc && { k: 'khu_vuc', t: 'Khu vực', csv: (b) => khuVuc[b.khu_vuc_id], o: (b) => <span className="text-slate-500">{khuVuc[b.khu_vuc_id] || '—'}</span> },
+    khuVuc && { k: 'area', t: 'Khu vực', csv: (b) => khuVuc[b.khu_vuc_id], o: (b) => <span className="text-slate-500">{khuVuc[b.khu_vuc_id] || '—'}</span> },
     nhanDs.length > 0 && { k: 'nhan', t: 'Nhãn', csv: (b) => (b.nhan || []).map((n) => n.ten).join(', '), o: (b) => <span className="flex flex-wrap gap-1">{(b.nhan || []).map((n) => <Nhan key={n.id} mau={n.mau}>{n.ten}</Nhan>)}</span> },
     { k: 'phu_trach', t: 'Phụ trách', csv: (b) => b.phu_trach, o: (b) => (b.phu_trach
       ? <span className="flex items-center gap-2"><ChuCai chu={chuCaiDau(b.phu_trach)} co="ti" />{b.phu_trach}</span>
@@ -476,7 +476,7 @@ export default function ModulePage() {
   const xoaLoc = () => { setLoc('tat_ca'); setMk(MK0); };
   const chips = [
     ...(loc === 'tat_ca' ? [] : [{ khoa: 'trang_thai', nhan: LOC.find(([k]) => k === loc)[1], bo: () => setLoc('tat_ca') }]),
-    ...(mk.khu_vuc ? [{ khoa: 'khu_vuc', nhan: mk.khu_vuc === 'khong' ? 'Chưa gán khu vực' : 'Khu vực: ' + (khuVucDs.find((k) => k.id === mk.khu_vuc)?.ten || '…'), bo: () => datMk({ khu_vuc: '' }) }] : []),
+    ...(mk.khu_vuc ? [{ khoa: 'area', nhan: mk.khu_vuc === 'khong' ? 'Chưa gán khu vực' : 'Khu vực: ' + (khuVucDs.find((k) => k.id === mk.khu_vuc)?.ten || '…'), bo: () => datMk({ khu_vuc: '' }) }] : []),
     ...(mk.nguoi ? [{ khoa: 'nguoi', nhan: 'Phụ trách: ' + (nguoiDs.find((n) => n.id === mk.nguoi)?.ho_ten || '…'), bo: () => datMk({ nguoi: '' }) }] : []),
     ...(mk.nhan ? [{ khoa: 'nhan', nhan: 'Nhãn: ' + (nhanDs.find((n) => n.id === mk.nhan)?.ten || '…'), bo: () => datMk({ nhan: '' }) }] : []),
     ...(so_(mk.sdt) ? [{ khoa: 'sdt', nhan: 'SĐT: ' + mk.sdt.trim(), bo: () => datMk({ sdt: '' }) }] : []),

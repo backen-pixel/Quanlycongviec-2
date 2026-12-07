@@ -24,7 +24,7 @@ export default function KhoiGiaoLap({ congTyId }) {
   const [mo, setMo] = useState('');
   const bat = (k, so) => (so > 0 ? () => setMo((m) => (m === k ? '' : k)) : undefined);
   return (
-    <KhungKhoi icon={Truck} tieuDe="Giao – lắp" to="/modules/ldvc/lich-lap" d={d}>
+    <KhungKhoi icon={Truck} tieuDe="Giao – lắp" to="/modules/ldvc/schedule" d={d}>
       {(v) => {
         const lay = v.lay_hom_nay + v.lay_ngay_mai;
         return (

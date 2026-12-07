@@ -59,7 +59,7 @@ export default function ChuongThongBao() {
     setMo(false);
     // 542: tin ô phiếu phát sinh → mở thẳng tab Phát sinh của thẻ (chỗ có ô), không dừng ở tab Công việc
     const tabPs = /^(Phát sinh cần bạn xử lý|Phát sinh chưa xem|Bạn có việc mới: (Lấy ý khách|Thu tiền phát sinh|Làm phần phát sinh|Bỏ phần đã bớt|Xử lý sự cố|Xếp lịch lắp cho phát sinh|Gia hạn theo phát sinh|Báo khách sự cố))/.test(x.noi_dung || '');
-    if (x.ban_ghi_id && x.module_ma) di(`/modules/${x.module_ma}?record=${x.ban_ghi_id}${tabPs ? '&tab_the=phat_sinh' : ''}`);
+    if (x.ban_ghi_id && x.module_ma) di(`/modules/${x.module_ma}?record=${x.ban_ghi_id}${tabPs ? '&card_tab=phat_sinh' : ''}`);
   }
 
   return (

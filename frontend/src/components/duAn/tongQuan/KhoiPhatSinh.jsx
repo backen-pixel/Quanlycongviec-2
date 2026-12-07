@@ -8,7 +8,7 @@ import { Nhan } from '../../HuyHieu';
 import { KhungKhoi, OSo } from './khoiGop';
 import useTongQuanErp, { phanCua } from './useTongQuanErp';
 
-const TRANG = '/du-an/phat-sinh';
+const TRANG = '/projects/changes';
 
 export default function KhoiPhatSinh({ congTyId }) {
   const d = phanCua(useTongQuanErp(congTyId), 'phat_sinh');

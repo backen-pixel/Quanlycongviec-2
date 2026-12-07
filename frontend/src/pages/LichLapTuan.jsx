@@ -49,7 +49,7 @@ export default function LichLapTuan() {
     <div className="p-4 md:p-8">
       <DauTrang duong={[module?.ten || 'Lắp đặt', 'Lịch lắp tuần']} tieuDe="Lịch lắp tuần"
         phu={<span className="text-[13px] text-slate-500">{congTy?.ten}</span>}>
-        <Link to="/modules/ldvc/dieu-phoi" className="nut nut-phu"><Users className="size-4" aria-hidden />Bảng điều phối đội</Link>
+        <Link to="/modules/ldvc/dispatch" className="nut nut-phu"><Users className="size-4" aria-hidden />Bảng điều phối đội</Link>
       </DauTrang>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1">

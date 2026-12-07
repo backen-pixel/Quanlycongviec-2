@@ -48,7 +48,7 @@ export default function ChuongDuAn({ deal, the }) {
   function moTin(x, d) {
     if (!x.da_doc_luc) api.post('/luong/thong-bao/da-doc', { id: x.id }).then(lamMoi).catch(() => {});
     setMo(false);
-    if (d && d !== deal) di(`/du-an/${d}`);
+    if (d && d !== deal) di(`/projects/${d}`);
     else if (x.ban_ghi_id && x.module_ma) di(`/modules/${x.module_ma}?record=${x.ban_ghi_id}`);
   }
   const Tin = ({ x, d }) => (

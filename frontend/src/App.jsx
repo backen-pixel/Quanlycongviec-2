@@ -95,7 +95,7 @@ export default function App() {
             <Route path="/organization" element={<ToChuc />} />
             <Route path="/roles" element={<PhanQuyen />} />
             <Route path="/audit-log" element={<NhatKy />} />
-            <Route path="/thung-rac" element={<ThungRac />} />
+            <Route path="/trash" element={<ThungRac />} />
             <Route path="/settings" element={<CauHinhCongTy />} />
             <Route path="/tax" element={<ThueVung />} />
             <Route path="/leave" element={<NghiPhep />} />
@@ -117,23 +117,23 @@ export default function App() {
             <Route path="/modules/:ma/customers/:id" element={<ChiTietKhach />} />
             <Route path="/modules/:ma/watch" element={<ModuleTheoDoi />} />
             {/* 265: Quản lý phát sinh về phân hệ Dự án (mọi module trong chuỗi); đường CRM cũ chuyển sang, đường theo module giữ cho link cũ */}
-            <Route path="/du-an" element={<DuAnTongQuan />} />
-            <Route path="/du-an/phat-sinh" element={<QuanLyPhatSinh che="du_an" />} />
-            <Route path="/du-an/viec" element={<ViecTheoVai />} />   {/* 420: việc của tôi / tôi giao / tôi giám sát */}
-            <Route path="/du-an/han" element={<DuAnHan />} />   {/* 445: hạn sắp tới / đề nghị đổi hạn / lịch sử gia hạn */}
-            <Route path="/du-an/:deal" element={<DuAnChiTiet />} />   {/* 285: chi tiết một dự án (deal → Sản xuất → Lắp đặt) */}
-            <Route path="/modules/crm/phat-sinh" element={<Navigate to="/du-an/phat-sinh" replace />} />
-            <Route path="/modules/:ma/phat-sinh" element={<QuanLyPhatSinh />} />
-            <Route path="/modules/:ma/giao-viec" element={<QuanLyPhatSinh che="viec" />} />
-            <Route path="/modules/crm/lich-hen" element={<LichHen />} />
-            <Route path="/modules/crm/khong-nguoi-giu" element={<DealKhongNguoiGiu />} />   {/* 487: chỉ quản trị HST */}
-            <Route path="/modules/ldvc/lich-lap" element={<LichLapTuan />} />
-            <Route path="/modules/ldvc/dieu-phoi" element={<DieuPhoiLap />} />
-            <Route path="/modules/san_xuat/ke-hoach" element={<KeHoachXuong />} />
-            <Route path="/mua-hang" element={<MuaHang />} />
-            <Route path="/kho" element={<Kho />} />
-            <Route path="/modules/ke_hoach/tuan" element={<KeHoachTuan />} />
-            <Route path="/modules/crm/my-tasks" element={<Navigate to="/modules/crm/giao-viec?cua_toi=1" replace />} />
+            <Route path="/projects" element={<DuAnTongQuan />} />
+            <Route path="/projects/changes" element={<QuanLyPhatSinh che="du_an" />} />
+            <Route path="/projects/tasks" element={<ViecTheoVai />} />   {/* 420: việc của tôi / tôi giao / tôi giám sát */}
+            <Route path="/projects/deadlines" element={<DuAnHan />} />   {/* 445: hạn sắp tới / đề nghị đổi hạn / lịch sử gia hạn */}
+            <Route path="/projects/:deal" element={<DuAnChiTiet />} />   {/* 285: chi tiết một dự án (deal → Sản xuất → Lắp đặt) */}
+            <Route path="/modules/crm/changes" element={<Navigate to="/projects/changes" replace />} />
+            <Route path="/modules/:ma/changes" element={<QuanLyPhatSinh />} />
+            <Route path="/modules/:ma/tasks" element={<QuanLyPhatSinh che="viec" />} />
+            <Route path="/modules/crm/events" element={<LichHen />} />
+            <Route path="/modules/crm/unassigned" element={<DealKhongNguoiGiu />} />   {/* 487: chỉ quản trị HST */}
+            <Route path="/modules/ldvc/schedule" element={<LichLapTuan />} />
+            <Route path="/modules/ldvc/dispatch" element={<DieuPhoiLap />} />
+            <Route path="/modules/san_xuat/plan" element={<KeHoachXuong />} />
+            <Route path="/purchasing" element={<MuaHang />} />
+            <Route path="/inventory" element={<Kho />} />
+            <Route path="/modules/ke_hoach/week" element={<KeHoachTuan />} />
+            <Route path="/modules/crm/my-tasks" element={<Navigate to="/modules/crm/tasks?mine=1" replace />} />
             <Route path="/modules/:ma" element={<ModulePage />} />
             <Route path="/workflows/:id" element={<ThietKeLuong />} />
             <Route path="/integrations/claude" element={<KetNoiClaude />} />

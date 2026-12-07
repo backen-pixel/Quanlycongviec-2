@@ -1,5 +1,5 @@
 /**
- * Hạn (445, docs/28-trang-han.md, Stitch "QLCV2 · Dự án") — /du-an/han, ba tab cho công ty đang chọn:
+ * Hạn (445, docs/28-trang-han.md, Stitch "QLCV2 · Dự án") — /projects/deadlines, ba tab cho công ty đang chọn:
  *   Sắp tới (ds_han_sap_toi: hạn thẻ, lấy hàng, ngày lắp, hạn chốt của khách — Quá hạn · Hôm nay · N ngày tới)
  *   Đề nghị đổi hạn (chờ tôi duyệt 415 + tôi đã gửi) · Lịch sử gia hạn (nhật ký có lý do, đếm theo bên gây trễ).
  * Chỉ thẻ mình xem được (hàm SQL lọc), không có tiền. Bộ lọc trong HopLoc (docs/05 mục 9). Tab lưu trên ?tab=.

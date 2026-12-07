@@ -1,6 +1,6 @@
 /**
  * Mảnh dùng chung của trang Dự án (284 → 287): nhãn dự báo, thanh % tiến độ, hạn đang chạy, xưởng → đội lắp, thẻ dự án gọn (Kanban theo chặng, xem theo Hạn).
- * Bấm thẻ mở trang chi tiết dự án /du-an/<id deal>. Không có tiền.
+ * Bấm thẻ mở trang chi tiết dự án /projects/<id deal>. Không có tiền.
  */
 import { Link } from 'react-router-dom';
 import { homNay, ngayVN } from '../../lib/dinhDang';
@@ -40,7 +40,7 @@ export function TienDo({ p, className }) {
 
 export function TheDuAn({ p }) {
   return (
-    <Link to={`/du-an/${p.id}`} className="block rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] hover:border-accent-600/50 hover:bg-accent-50/40">
+    <Link to={`/projects/${p.id}`} className="block rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] hover:border-accent-600/50 hover:bg-accent-50/40">
       <span className="block truncate font-semibold text-navy-900"><span className="so text-slate-500">#{p.so}</span> {p.tieu_de}</span>
       {p.khach && <span className="block truncate text-xs text-slate-500">{p.khach}</span>}
       <span className="mt-1.5 block"><DangO p={p} gon /></span>

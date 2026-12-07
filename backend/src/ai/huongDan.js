@@ -53,7 +53,7 @@ function huongDanTrang(duongDan, tenPhan) {
   const ma = (p.match(/^\/modules\/([a-z_]+)/) || [])[1];
   const m = { ma, ten: tenPhan || ma };   // tên phần do web gửi (vd. "Lắp đặt – Vận chuyển"), không có thì dùng mã
   const goc = (d) => d.split('?')[0].replace(/\/+$/, '');
-  // trang có tên riêng trong kho (vd. /du-an/han) chỉ nhận việc ghi đúng đường dẫn đó — không để mẫu /du-an/:deal khớp nhầm
+  // trang có tên riêng trong kho (vd. /projects/deadlines) chỉ nhận việc ghi đúng đường dẫn đó — không để mẫu /projects/:deal khớp nhầm
   const khop = (d) => d && (KHO.man_hinh[p] ? goc(d) === p : new RegExp(`^${goc(d).replace(/:[a-z_]+/g, '[^/]+')}$`).test(p));
   const viec = KHO.viec
     .filter((v) => !v.module || ma)

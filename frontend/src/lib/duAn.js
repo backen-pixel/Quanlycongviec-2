@@ -145,4 +145,4 @@ export function nguoiGiu(p) {
   return the?.phu_trach || p.phu_trach || null;
 }
 /** Nơi mở của một dòng: thẻ gây ra nó nếu mình mở được và nó không phải deal; còn lại mở trang dự án. */
-export const duongMo = (r) => (r.mo_duoc && r.the_id !== r.deal_id ? `/modules/${r.phan}?record=${r.the_id}` : `/du-an/${r.deal_id}`);
+export const duongMo = (r) => (r.mo_duoc && r.the_id !== r.deal_id ? `/modules/${r.phan}?record=${r.the_id}` : `/projects/${r.deal_id}`);

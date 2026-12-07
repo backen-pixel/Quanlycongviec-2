@@ -97,7 +97,7 @@ function Trang({ ma, module, dsModule, congTy, cf }) {
   const toiId = toi?.nhan_vien?.id;
   const [thamUrl] = useSearchParams();
   // Của tôi / Toàn nhóm (như QLCV1 Planner): thay trang "Việc của tôi" cũ — /modules/crm/my-tasks chuyển về đây với ?cua_toi=1
-  const [cuaToi, setCuaToi] = useState(() => { if (thamUrl.get('cua_toi') === '1') return true; try { return localStorage.getItem(`${cf.khoa}.cua_toi`) === '1'; } catch { return false; } });
+  const [cuaToi, setCuaToi] = useState(() => { if (thamUrl.get('mine') === '1') return true; try { return localStorage.getItem(`${cf.khoa}.cua_toi`) === '1'; } catch { return false; } });
   const datCuaToi = (x) => { setCuaToi(x); try { localStorage.setItem(`${cf.khoa}.cua_toi`, x ? '1' : '0'); } catch { /* riêng tư */ } };
   const [ds, setDs] = useState(null);
   const [loi, setLoi] = useState('');
@@ -238,7 +238,7 @@ function Trang({ ma, module, dsModule, congTy, cf }) {
               : xem === 'nguoi' ? <XemTheoNguoi ds={dsHien} ht={ht} />
               : xem === 'the' ? <XemTheoThe ds={dsHien} ht={ht} />
                 : <LichThang ds={dsHien.map((v) => ({ id: v.id, tieu_de: v.tieu_de, han_chot: v.han, so: v.so, ban_ghi_id: v.ban_ghi_id, module_ma: v.module_ma }))} tenBuoc={{}}
-                    donVi="việc" goiY=" — xem ở kiểu Hạn" onMo={(v) => di(`/modules/${v.module_ma || ma}?record=${v.ban_ghi_id}&tab_the=${cf.tab}`)} />}
+                    donVi="việc" goiY=" — xem ở kiểu Hạn" onMo={(v) => di(`/modules/${v.module_ma || ma}?record=${v.ban_ghi_id}&card_tab=${cf.tab}`)} />}
       {ds && ds.length >= 1000 && <p className="mt-3 text-[12px] text-slate-500">Chỉ hiện 1000 việc (chưa xong trước, gần hạn trước).</p>}
 
       {hoiXong && (
@@ -293,7 +293,7 @@ function TheViec({ v, ht, keo }) {
         <NutTrang v={v} ht={ht} />
         <div className="min-w-0 flex-1">
           <p className={clsx('line-clamp-2 text-[13.5px] font-semibold text-slate-900', v.xong && 'line-through decoration-slate-400')}>{v.tieu_de}</p>
-          <Link to={`/modules/${v.module_ma || ht.ma}?record=${v.ban_ghi_id}&tab_the=${v.ps_nguon ? 'phat_sinh' : ht.tab}`} className="so block truncate text-[12px] text-slate-500 hover:text-accent-700 hover:underline">
+          <Link to={`/modules/${v.module_ma || ht.ma}?record=${v.ban_ghi_id}&card_tab=${v.ps_nguon ? 'phat_sinh' : ht.tab}`} className="so block truncate text-[12px] text-slate-500 hover:text-accent-700 hover:underline">
             #{v.so} · {v.the}{v.buoc && ` · ${v.buoc}`}{ht.duAn && v.cong_ty_id !== ht.congTyId && ` · ${v.cong_ty}`}</Link>
           {/* 265: thẻ liên kết (xưởng, đội lắp) — deal gốc ở công ty mình */}
           {v.goc_the && <p className="so truncate text-[11px] text-slate-400">Deal #{v.goc_so} · {v.goc_the}</p>}

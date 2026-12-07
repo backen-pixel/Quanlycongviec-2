@@ -67,7 +67,7 @@ function MenuThaoTac({ onLamMoi }) {
         <MoreHorizontal className="size-4" aria-hidden /><span className="max-sm:sr-only">Thao tác</span></summary>
       <div className="absolute right-0 z-20 mt-1 w-56 rounded-xl border border-slate-200 bg-white p-1 shadow-lg" onClick={dong}>
         <button type="button" onClick={onLamMoi} className={MUC}><RefreshCw className="size-4" aria-hidden />Làm mới số liệu</button>
-        <Link to="/du-an/phat-sinh" className={MUC}><Wrench className="size-4" aria-hidden />Quản lý phát sinh</Link>
+        <Link to="/projects/changes" className={MUC}><Wrench className="size-4" aria-hidden />Quản lý phát sinh</Link>
       </div>
     </details>
   );
@@ -85,8 +85,8 @@ function Trang({ congTy, coToi }) {
   const [tim, setTim] = useState('');
   const [kieu, setKieu] = useState(() => (KIEU.some(([k]) => k === nho.kieu) ? nho.kieu : window.innerWidth < 768 ? 'han' : 'ds'));
   const [loc, setLoc] = useState(() => ({ ...LOC_TRONG, ...nho.loc }));
-  // docs/26 M3: /du-an?cua_toi=1 mở thẳng "Dự án của tôi"; 421: máy chủ lọc phụ trách deal = mình theo id
-  const [cuaToi, setCuaToi] = useState(() => coToi && (tham.get('cua_toi') === '1' || !!nho.cua_toi));
+  // docs/26 M3: /projects?mine=1 mở thẳng "Dự án của tôi"; 421: máy chủ lọc phụ trách deal = mình theo id
+  const [cuaToi, setCuaToi] = useState(() => coToi && (tham.get('mine') === '1' || !!nho.cua_toi));
   const [lan, setLan] = useState(0);   // tăng khi bấm Làm mới → các khối ERP tải lại
   const [ngayLich, setNgayLich] = useState(null);   // { ngay, ids } — ngày đang chọn trên Lịch tổng: chỉ xem dự án có việc ngày đó
   const [erp, setErp] = useState(!!nho.erp);   // docs/30: "Số liệu các phần" đóng sẵn; đã mở thì lần sau mở sẵn

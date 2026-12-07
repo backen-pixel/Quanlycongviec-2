@@ -120,7 +120,7 @@ test('7.1 du_an: lọc theo chặng (xưởng chưa tiếp nhận), trả chặn
   assert.deepStrictEqual(ra.du_an.map((p) => p.deal), ['#12 Tủ bếp chị Lan']);
   assert.strictEqual(ra.du_an[0].chang, 'Chờ xưởng nhận');
   assert.strictEqual(ra.du_an[0].du_bao, 'Nguy cơ trễ');
-  assert.strictEqual(ra.du_an[0].link, '/du-an/d1');
+  assert.strictEqual(ra.du_an[0].link, '/projects/d1');
   const xong = JSON.parse(await THEO_TEN.du_an.chay({ db, congTyId: 'ct1' }, { chang: 'xong' }));
   assert.deepStrictEqual(xong.du_an.map((p) => p.deal), ['#9 Tủ áo chị Lan'], 'chặng xong tự gồm dự án đã xong');
   assert.ok(!THEO_TEN.du_an.schema.safeParse({ chang: 'dang_lam' }).success, 'chặng lạ bị chặn');
@@ -140,7 +140,7 @@ test('7.1 can_xu_ly_du_an: gọi du_an_can_xu_ly của công ty đang hỏi, nh�
   const ra = JSON.parse(s);
   assert.deepStrictEqual(ra.theo_loai, { tre: 1, xuong_chua_nhan: 1, chot_chua_ban_giao: 1 });
   assert.deepStrictEqual(ra.dong.map((r) => r.can_lam), ['Trễ 4 ngày', 'Xưởng chưa nhận 2 ngày', 'Chốt 5 ngày, chưa bàn giao']);
-  assert.deepStrictEqual(ra.dong.map((r) => r.link), ['/modules/san_xuat?record=s9', '/du-an/d1', '/du-an/d4'], 'thẻ không mở được / chính deal → trang dự án');
+  assert.deepStrictEqual(ra.dong.map((r) => r.link), ['/modules/san_xuat?record=s9', '/projects/d1', '/projects/d4'], 'thẻ không mở được / chính deal → trang dự án');
   const loc = JSON.parse(await THEO_TEN.can_xu_ly_du_an.chay({ db, congTyId: 'ct1' }, { loai: 'xuong_chua_nhan' }));
   assert.deepStrictEqual(loc.dong.map((r) => r.deal), ['#12 Tủ bếp chị Lan']);
   assert.ok(!THEO_TEN.can_xu_ly_du_an.schema.safeParse({ loai: 'xoa' }).success);
