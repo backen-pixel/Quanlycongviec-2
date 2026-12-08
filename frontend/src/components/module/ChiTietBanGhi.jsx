@@ -718,7 +718,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                       themViec: module.chuc_nang?.viec && q.sua ? (t) => goi(() => api.post(`/ban-ghi/${id}/viec`, { tieu_de: t })) : null,
                       doiTen: q.sua ? (t) => sua({ tieu_de: t }) : null,
                       hen: coHen ? () => { setTab('phat_sinh'); setLanHen((x) => x + 1); } : null,
-                      giao: q.sua ? () => setHopGiao(true) : null,
+                      giao: q.thanh_vien ? () => setHopGiao(true) : null,   // 549: như nút "Đổi phụ trách"
                       buoc: q.chuyen_buoc ? dsNhom.filter((g) => g.id !== d.buoc_id && g.dang_hoat_dong !== false) : [],
                       chuyen,
                     }} />
