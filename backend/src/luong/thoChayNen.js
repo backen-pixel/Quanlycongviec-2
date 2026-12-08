@@ -64,6 +64,10 @@ async function chayMotLuot({ db, guiEmail, appUrl }) {
     const deNghi = await db.rpc('nhac_de_nghi_cho');
     if (deNghi.error) console.error('Thợ chạy nền: báo đề nghị chờ lâu lỗi:', deNghi.error.message);
     else if (deNghi.data) console.log(`Thợ chạy nền: đã báo quản lý ${deNghi.data} đề nghị chờ lâu`);
+    // 547: dự án sắp trễ / trễ (hạn hoàn thiện ở xưởng, ngày lắp) → báo Sale phụ trách deal, mỗi hạn một lần
+    const duAn = await db.rpc('nhac_du_an_tre');
+    if (duAn.error) console.error('Thợ chạy nền: báo dự án trễ lỗi:', duAn.error.message);
+    else if (duAn.data) console.log(`Thợ chạy nền: đã báo ${duAn.data} dự án sắp trễ / trễ`);
   }
 
   // Tin từ Facebook / Zalo (030) — lỗi ở đây cũng không chặn phần quy trình
