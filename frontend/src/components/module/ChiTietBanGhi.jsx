@@ -486,7 +486,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                       goiY: `Chuyển sang giai đoạn "${dich.ten}" — thẻ tự sang pipeline ${TEN_PIPELINE[dich.chuyen_sang]}` },
                     veTruoc && q.chuyen_buoc && { k: 've', ten: `Trả về ${TEN_PIPELINE[plTruoc]}`, Icon: RotateCcw, bam: () => chuyen(veTruoc),
                       goiY: `Về giai đoạn "${veTruoc.ten}" của ${TEN_PIPELINE[plTruoc]} — phải ghi lý do` },
-                    q.sua && { k: 'giao', ten: 'Đổi phụ trách', Icon: UserRoundCog, bam: () => setHopGiao(true), goiY: 'Chuyển người phụ trách và khu vực của thẻ' },
+                    q.thanh_vien && { k: 'giao', ten: 'Đổi phụ trách', Icon: UserRoundCog, bam: () => setHopGiao(true), goiY: 'Chuyển người phụ trách và khu vực của thẻ' },
                     coHen && { k: 'appointment', ten: 'Lịch hẹn', Icon: CalendarPlus, bam: () => { setTab('phat_sinh'); setLanHen((x) => x + 1); },
                       goiY: 'Tạo lịch hẹn (khảo sát, lắp đặt, gặp khách) gắn với thẻ' },
                     module.chuc_nang?.chung_tu && q.sua && q.xem_tien && { k: 'excel', ten: 'Báo giá Excel', Icon: FileSpreadsheet, bam: () => setHopTt('excel'),
@@ -503,7 +503,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                       goiY: 'Tạo thẻ Sản xuất mới cùng xưởng, giữ khách và ngày lắp, không tạo deal' },
                     module.ma === 'san_xuat' && coQ('san_xuat.dat_xuong') && ht?.loai !== 'huy' && { k: 'xuong_khac', ten: 'Đặt xưởng khác', Icon: Factory, bam: () => setHopTt('xuong_khac'),
                       goiY: 'Chuyển một phần hạng mục sang xưởng khác (thẻ Sản xuất mới ở công ty đó)' },
-                    q.sua && { k: 'cong_ty', ten: 'Chuyển công ty', Icon: Building2, bam: () => setHopTt('cong_ty'), goiY: 'Chuyển thẻ sang công ty khác (khu vực, người phụ trách, lý do)' },
+                    q.thanh_vien && { k: 'cong_ty', ten: 'Chuyển công ty', Icon: Building2, bam: () => setHopTt('cong_ty'), goiY: 'Chuyển thẻ sang công ty khác (khu vực, người phụ trách, lý do)' },
                     ...(q.chuyen_buoc ? buocHuy.map((g) => ({ k: g.id, ten: g.ten, Icon: XCircle, kieu: 'do', bam: () => chuyen(g), goiY: `Kết thúc thẻ ở "${g.ten}" — phải ghi lý do` })) : []),
                     q.chot && { k: 'xoa', ten: 'Xoá thẻ', Icon: Trash2, kieu: 'do', bam: () => setHopTt('xoa'), goiY: 'Xoá thẻ kèm lý do, có thể chặn SĐT khách' },
                   ].filter(Boolean)} />}
@@ -555,8 +555,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                     khach?.sdt && { k: 'sdt', nhan: 'Gọi', giaTri: khach.sdt, href: `tel:${khach.sdt.replace(/\s/g, '')}`, mau: 'text-ngoc-600', goiY: `Gọi ${khach.sdt}`,
                       o: <span className="flex size-10 items-center justify-center rounded-full bg-ngoc-50 text-ngoc-600 ring-1 ring-teal-100"><Phone className="size-4" aria-hidden /></span> },
                     // đổi người phụ trách: ô chọn trong suốt phủ lên mục — bấm là ra danh sách người
-                    { k: 'phu_trach', nhan: 'Phụ trách', giaTri: d.phu_trach || 'Chưa giao', hienTen: true, goiY: q.sua ? 'Bấm để đổi người phụ trách' : undefined,
-                      chon: q.sua && (
+                    { k: 'phu_trach', nhan: 'Phụ trách', giaTri: d.phu_trach || 'Chưa giao', hienTen: true, goiY: q.thanh_vien ? 'Bấm để đổi người phụ trách' : undefined,   // 549: đổi phụ trách = quyền quản lý thành viên
+                      chon: q.thanh_vien && (
                         <select value={d.phu_trach_id || ''} disabled={dang} onChange={(e) => sua({ phu_trach_id: e.target.value || null })}
                           aria-label="Đổi người phụ trách" className="absolute inset-0 cursor-pointer opacity-0">
                           <option value="">— Chưa giao —</option>
@@ -620,7 +620,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                   {suaTt && q.sua ? (
                     <fieldset disabled={!q.sua || dang} className="mt-2 grid gap-3">
                       <label className="block"><span className="nhan-truong">Người phụ trách</span>
-                        <select value={d.phu_trach_id || ''} onChange={(e) => sua({ phu_trach_id: e.target.value || null })} className="o-nhap">
+                        <select value={d.phu_trach_id || ''} onChange={(e) => sua({ phu_trach_id: e.target.value || null })} disabled={!q.thanh_vien} className="o-nhap">
                           <option value="">— Chưa giao —</option>
                           {!nguoiDs.some((n) => n.id === d.phu_trach_id) && d.phu_trach_id && <option value={d.phu_trach_id}>{d.phu_trach}</option>}
                           {nguoiDs.map((n) => <option key={n.id} value={n.id}>{tenKemVai(n)}</option>)}</select></label>
