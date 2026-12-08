@@ -55,6 +55,8 @@ function chiaNhom(ds, kieu, giaiDoan, buocId) {
   const ht = giaiDoan.find((b) => b.id === buocId);
   const thu = [...giaiDoan.filter((b) => b.pipeline_id === ht?.pipeline_id), ...giaiDoan.filter((b) => b.pipeline_id !== ht?.pipeline_id)];
   ds.forEach((v) => {
+    // việc phát sinh không thuộc bước nào của quy trình (dù lúc tạo bị gắn mã cột thẻ đang đứng) → nhóm riêng, đầu danh sách
+    if (v.ps_nguon) return them('phat_sinh', 'Phát sinh', v, { viTri: -1 });
     const b = !v.ma_chuan || v.ma_chuan === ht?.ma_chuan ? ht : thu.find((x) => x.ma_chuan === v.ma_chuan);
     them(b ? b.ma_chuan || b.id : '', b?.ten || 'Giai đoạn khác', v, { hienTai: !!b && b === ht, viTri: b ? thu.indexOf(b) : thu.length, soNgay: b?.so_ngay_truoc_lap });
   });
