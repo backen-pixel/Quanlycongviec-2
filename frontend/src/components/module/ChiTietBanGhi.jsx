@@ -708,7 +708,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                 {module.ma === 'crm' && module.chuc_nang?.chung_tu && <div {...an('thu_mua')}><KhoiThuMua the={d} hien={!an('thu_mua').hidden} lan={d.cap_nhat_luc} /></div>}
                 {module.chuc_nang?.hoi_thoai && <div {...an('hoi_thoai')}><KhoiHoiThoai id={id} lanTai={d.cap_nhat_luc} onSo={setSoTin} /></div>}
                 <div {...an('thanh_vien')}>
-                  <KhoiThanhVien the={d} module={module} duocSua={!!q.sua} goi={goi} dang={dang} />
+                  <KhoiThanhVien the={d} module={module} duocSua={!!q.thanh_vien} goi={goi} dang={dang} />
                 </div>
                 <div {...an('binh_luan')}>
                   <KhoiBinhLuan key={id} id={id} ds={d.dong_thoi_gian} nguoiDs={nguoiDs} duocTep={q.sua} goi={goi} dang={dang} kieu="binh_luan" onDaXem={tai}

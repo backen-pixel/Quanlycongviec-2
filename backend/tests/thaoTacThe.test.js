@@ -53,9 +53,19 @@ test('GET /:id: chi tiết bị chặn quyền thì thử the_da_xoa; không có
   const r = await gui('GET', `/b/${BG}`);
   assert.strictEqual(r.status, 200);
   assert.deepStrictEqual(await r.json(), daXoa);
-  assert.deepStrictEqual(goi.map((x) => x[0]), ['chi_tiet_ban_ghi', 'the_da_xoa']);
+  assert.deepStrictEqual(goi.map((x) => x[0]), ['chi_tiet_ban_ghi', 'quan_ly_thanh_vien_the', 'the_da_xoa']);
   daXoa = null;
   assert.strictEqual((await gui('GET', `/b/${BG}`)).status, 403);
+});
+
+test('GET /:id: 545 quyen.thanh_vien theo quan_ly_thanh_vien_the; CSDL chưa có hàm thì theo quyền sửa', async (t) => {
+  let ql = { data: false };
+  const { gui } = chay(t, (ten) => (ten === 'chi_tiet_ban_ghi' ? { data: { id: BG, quyen: { sua: true } } } : ql));
+  assert.deepStrictEqual((await (await gui('GET', `/b/${BG}`)).json()).quyen, { sua: true, thanh_vien: false });
+  ql = { data: true };
+  assert.strictEqual((await (await gui('GET', `/b/${BG}`)).json()).quyen.thanh_vien, true);
+  ql = { error: { code: 'PGRST202', message: 'không có hàm' } };
+  assert.strictEqual((await (await gui('GET', `/b/${BG}`)).json()).quyen.thanh_vien, true);
 });
 
 test('PUT /cai-dat-module/dieu-kien-deal: chỉ nhận mã điều kiện đã biết', async (t) => {

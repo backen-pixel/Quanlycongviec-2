@@ -186,7 +186,10 @@ router.post('/hang-loat', async (req, res) => {
 
 router.get('/:id', async (req, res) => {
   if (id404(req, res)) return;
-  const { data, error } = await req.db.rpc('chi_tiet_ban_ghi', { p_id: req.params.id });
+  const [{ data, error }, ql] = await Promise.all([req.db.rpc('chi_tiet_ban_ghi', { p_id: req.params.id }),
+    req.db.rpc('quan_ly_thanh_vien_the', { p_id: req.params.id })]);
+  // 545: ai thêm / bỏ / đổi vai thành viên; CSDL chưa có 545 thì giữ như cũ (theo quyền sửa) — hàm SQL vẫn là chỗ chặn
+  if (data?.quyen) data.quyen.thanh_vien = ql.error ? !!data.quyen.sua : !!ql.data;
   if (error?.code === '42501') {
     // 244: thẻ đã xoá ngoài phạm vi mọi người; quản trị HST vẫn mở được bằng link (banner "Đã xoá" + Khôi phục)
     const x = await req.db.rpc('the_da_xoa', { p_the: req.params.id });
