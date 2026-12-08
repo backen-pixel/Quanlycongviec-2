@@ -1,4 +1,4 @@
--- Kiểm 291: bộ nhiệm vụ theo phân loại. Bộ tự động: đúng loại > mọi loại, rồi khu vực > công ty > dùng chung; gắn tay chỉ bộ hợp loại;
+-- Kiểm 291: bộ nhiệm vụ theo phân loại (thứ tự chọn sửa ở 546: công ty → khu vực → loại; bộ chung không phân loại); gắn tay chỉ bộ hợp loại;
 --   phân loại phải là lựa chọn của trường "Phân loại"; mỗi chỗ + loại một bộ tự động; thẻ mới sinh việc theo bộ của loại. ROLLBACK.
 begin;
 
@@ -43,7 +43,7 @@ select pg_temp.la('00000000-0000-0000-0000-000000291001');
 do $$ begin
   insert into t values ('c', public.luu_viec_bo(pg_temp.v('crm'), null, jsonb_build_object('ten', 'C', 'loai', 'lead', 'mac_dinh', true, 'cong_ty_id', pg_temp.v('ct'))));
   insert into t values ('p', public.luu_viec_bo(pg_temp.v('crm'), null, jsonb_build_object('ten', 'P', 'loai', 'lead', 'mac_dinh', true, 'cong_ty_id', pg_temp.v('ct'), 'phan_loai', 'Tủ bếp')));
-  insert into t values ('pg', public.luu_viec_bo(pg_temp.v('crm'), null, '{"ten": "PG", "loai": "lead", "mac_dinh": true, "phan_loai": "Cửa"}'));
+  insert into t values ('pg', public.luu_viec_bo(pg_temp.v('crm'), null, jsonb_build_object('ten', 'PG', 'loai', 'lead', 'mac_dinh', true, 'cong_ty_id', pg_temp.v('ct'), 'phan_loai', 'Cửa')));
   assert (select count(*) from public.module_viec_bo where module_id = pg_temp.v('crm') and mac_dinh) = 3, 'mỗi chỗ + loại một bộ tự động';
   -- cùng chỗ cùng loại → bộ cũ thôi tự động; bộ cùng chỗ khác loại giữ
   insert into t values ('p2', public.luu_viec_bo(pg_temp.v('crm'), null, jsonb_build_object('ten', 'P2', 'loai', 'lead', 'mac_dinh', true, 'cong_ty_id', pg_temp.v('ct'), 'phan_loai', 'Tủ bếp')));
@@ -67,7 +67,7 @@ do $$ begin
   assert (select array_agg(tieu_de) from public.ban_ghi_viec where ban_ghi_id = pg_temp.v('t2')) = '{"Việc tủ bếp"}', 'thẻ tủ bếp: bộ tủ bếp của công ty';
   assert public.phan_loai_the(pg_temp.v('t2')) = 'Tủ bếp' and public.phan_loai_the(pg_temp.v('t1')) is null, 'đọc phân loại của thẻ';
   update public.ban_ghi set truong = jsonb_build_object('50000000-0000-0000-0000-000000291001', 'Cửa') where id = pg_temp.v('t1');
-  assert public.bo_tu_dong(pg_temp.v('t1'), 'lead') = pg_temp.v('pg'), 'đúng loại (dùng chung) trước mọi loại (công ty)';
+  assert public.bo_tu_dong(pg_temp.v('t1'), 'lead') = pg_temp.v('pg'), 'cùng công ty: đúng loại trước mọi loại';
   assert public.bo_hop_the(pg_temp.v('c'), pg_temp.v('t1')) and not public.bo_hop_the(pg_temp.v('p2'), pg_temp.v('t1')), 'gắn tay: bộ mọi loại được, bộ khác loại không';
 end $$;
 

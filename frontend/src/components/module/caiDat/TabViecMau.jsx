@@ -38,7 +38,7 @@ export function TabViecMau({ module, sua, boDau, choDau }) {
   const [plDs] = useDs('/cai-dat-module/pipeline', module.id);
   // pipeline của chỗ + loại (292 pipeline_cua_loai): đúng loại > mọi loại, rồi khu vực > công ty > mặc định
   const pl = plDs?.filter((p) => (!p.phan_loai || p.phan_loai === phl) && (!p.cong_ty_id || (p.cong_ty_id === ct && (!p.khu_vuc_id || p.khu_vuc_id === kv))))
-    .sort((a, b) => !a.phan_loai - !b.phan_loai || !a.khu_vuc_id - !b.khu_vuc_id || !a.cong_ty_id - !b.cong_ty_id)[0];
+    .sort((a, b) => !a.cong_ty_id - !b.cong_ty_id || !a.khu_vuc_id - !b.khu_vuc_id || !a.phan_loai - !b.phan_loai)[0];
   const [buoc, , loiBuoc] = useDs('/cai-dat-module/han', module.id, pl?.cong_ty_id ? { pipeline_id: pl.id } : undefined);
   const [mau, , loiMau, taiMau] = useDs('/cai-dat-module/viec-mau', module.id);
   const [dsBo, , loiBo, taiBo] = useDs('/cai-dat-module/viec-bo', module.id);
@@ -95,7 +95,7 @@ export function TabViecMau({ module, sua, boDau, choDau }) {
   // bộ thẻ ở chỗ này thật sự nhận — như bo_tu_dong (291): đúng loại > mọi loại, rồi khu vực > công ty > dùng chung
   const apDung = dsBo.filter((x) => x.loai === loaiHt && x.mac_dinh && (!x.cong_ty_id || (x.cong_ty_id === ct && (!x.khu_vuc_id || x.khu_vuc_id === kv)))
     && (!x.phan_loai || x.phan_loai === phl))
-    .sort((a, b) => !a.phan_loai - !b.phan_loai || !a.khu_vuc_id - !b.khu_vuc_id || !a.cong_ty_id - !b.cong_ty_id)[0];
+    .sort((a, b) => !a.cong_ty_id - !b.cong_ty_id || !a.khu_vuc_id - !b.khu_vuc_id || !a.phan_loai - !b.phan_loai)[0];
   const tenCho = (x) => [!x.cong_ty_id ? 'dùng chung' : x.khu_vuc_id ? 'khu vực' : 'công ty', x.phan_loai].filter(Boolean).join(' · ');
   const dem = (k) => dsBo.filter((x) => x.loai === k).length;
   return (
@@ -104,7 +104,7 @@ export function TabViecMau({ module, sua, boDau, choDau }) {
       <div className="space-y-3 border-b border-slate-200 px-5 py-4">{!boDau && <h2 className="text-lg font-semibold">Bộ nhiệm vụ</h2>}
         <div className={clsx('grid gap-2', plChon.length ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}>
           <label className="block"><span className="nhan-truong">Công ty</span>
-            <select value={ct} onChange={(e) => { setCt(e.target.value); setKv(''); setBoId(null); }} className="o-nhap">
+            <select value={ct} onChange={(e) => { setCt(e.target.value); setKv(''); if (!e.target.value) setPhl(''); setBoId(null); }} className="o-nhap">
               <option value="">Dùng chung</option>
               {ctDs.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>
           <label className="block"><span className="nhan-truong">Khu vực</span>
@@ -112,12 +112,12 @@ export function TabViecMau({ module, sua, boDau, choDau }) {
               <option value="">{ct ? 'Cả công ty' : '—'}</option>
               {kvDs.map((k) => <option key={k.id} value={k.id}>{k.ten}</option>)}</select></label>
           {plChon.length > 0 && <label className="block"><span className="nhan-truong">Phân loại</span>
-            <select value={phl} onChange={(e) => { setPhl(e.target.value); setBoId(null); }} className="o-nhap">
-              <option value="">Mọi loại</option>
+            <select value={phl} onChange={(e) => { setPhl(e.target.value); setBoId(null); }} disabled={!ct} className="o-nhap">
+              <option value="">{ct ? 'Mọi loại' : '—'}</option>
               {plChon.map((x) => <option key={x} value={x}>{x}</option>)}</select></label>}
         </div>
-        <p className="text-xs text-slate-500" title="Thẻ nhận bộ tự động: đúng loại trước mọi loại; rồi khu vực, công ty, dùng chung. Việc giai đoạn sau chờ tới giai đoạn đó mới tính hạn.">
-          Pipeline: <b className="font-semibold text-slate-700">{pl ? (pl.cong_ty_id ? pl.ten : 'Mặc định') : '…'}</b> · ưu tiên: loại → khu vực → công ty → dùng chung</p>
+        <p className="text-xs text-slate-500" title="Thẻ nhận bộ tự động: bộ của công ty trước bộ dùng chung; trong công ty, khu vực trước, rồi đúng loại trước mọi loại. Bộ dùng chung không gắn phân loại. Việc giai đoạn sau chờ tới giai đoạn đó mới tính hạn.">
+          Pipeline: <b className="font-semibold text-slate-700">{pl ? (pl.cong_ty_id ? pl.ten : 'Mặc định') : '…'}</b> · ưu tiên: công ty → khu vực → loại → dùng chung</p>
         {chiaBo && (
           <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Bộ nhiệm vụ">
             {BO.map(([k, t]) => (

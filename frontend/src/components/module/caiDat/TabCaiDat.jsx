@@ -33,10 +33,10 @@ export function useDs(duong, moduleId, them) {
 export const tenCho = (p) => (!p.cong_ty_id ? 'Mặc định — cả hệ sinh thái' : `${p.cong_ty_ten}${p.khu_vuc_id ? ` · ${p.khu_vuc_ten}` : ' · cả công ty'}${p.phan_loai ? ` · ${p.phan_loai}` : ''}`);
 // 292: lựa chọn của trường "Phân loại" (Sản xuất: Tủ bếp / Cửa…) — module không có trường này thì [] (không hiện ô chọn loại)
 const useLoai = (moduleId) => { const [ds] = useDs('/cai-dat-module/truong', moduleId); return ds?.find((f) => f.ten === 'Phân loại' && f.kieu === 'chon_mot')?.lua_chon || []; };
-// pipeline thẻ ở chỗ (công ty, khu vực, loại) nhận — như pipeline_cua_loai (292): đúng loại > mọi loại, rồi khu vực > công ty > mặc định
+// pipeline thẻ ở chỗ (công ty, khu vực, loại) nhận — như pipeline_cua_loai (546): công ty > mặc định, rồi khu vực, rồi đúng loại > mọi loại
 const pipelineCho = (plDs, ct, kv, loai) => (plDs || []).filter((p) => (!p.phan_loai || p.phan_loai === loai)
   && (!p.cong_ty_id || (p.cong_ty_id === ct && (!p.khu_vuc_id || p.khu_vuc_id === kv))))
-  .sort((a, b) => !a.phan_loai - !b.phan_loai || !a.khu_vuc_id - !b.khu_vuc_id || !a.cong_ty_id - !b.cong_ty_id)[0];
+  .sort((a, b) => !a.cong_ty_id - !b.cong_ty_id || !a.khu_vuc_id - !b.khu_vuc_id || !a.phan_loai - !b.phan_loai)[0];
 
 /** Sao chép pipeline (238): nguồn là pipeline bất kỳ; đích là công ty + khu vực (công ty khác cũng được). Đích đã có pipeline riêng
  *  thì bộ giai đoạn bị thay bằng bản chép — thẻ đang ở đó sang giai đoạn cùng mã, không có thì cùng loại. */

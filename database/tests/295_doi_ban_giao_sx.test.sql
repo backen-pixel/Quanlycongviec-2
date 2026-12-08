@@ -62,10 +62,13 @@ insert into t values ('d1', '50000000-0000-0000-0000-000000295b01'), ('d2', '500
 select pg_temp.la('00000000-0000-0000-0000-000000295004');
 do $$ declare v_ma text := (select ma_chuan from public.module_buoc where id = pg_temp.v('sx_dau')); begin
   insert into t values ('pl_cua_b', public.tao_pipeline(pg_temp.v('san_xuat'), pg_temp.v('xb'), null, null, 'Cửa'));
-  insert into t values ('bo_tb', public.luu_viec_bo(pg_temp.v('san_xuat'), null, '{"ten": "TB", "loai": "chung", "mac_dinh": true, "phan_loai": "Tủ bếp"}'));
-  insert into t values ('bo_cua', public.luu_viec_bo(pg_temp.v('san_xuat'), null, '{"ten": "CUA", "loai": "chung", "mac_dinh": true, "phan_loai": "Cửa"}'));
+  -- 546: bộ có phân loại phải thuộc công ty → mỗi xưởng một bộ
+  insert into t values ('bo_tb', public.luu_viec_bo(pg_temp.v('san_xuat'), null, jsonb_build_object('ten', 'TB', 'loai', 'chung', 'mac_dinh', true, 'cong_ty_id', pg_temp.v('xa'), 'phan_loai', 'Tủ bếp')));
+  insert into t values ('bo_cua', public.luu_viec_bo(pg_temp.v('san_xuat'), null, jsonb_build_object('ten', 'CUA', 'loai', 'chung', 'mac_dinh', true, 'cong_ty_id', pg_temp.v('xa'), 'phan_loai', 'Cửa')));
+  insert into t values ('bo_cua_b', public.luu_viec_bo(pg_temp.v('san_xuat'), null, jsonb_build_object('ten', 'CUA B', 'loai', 'chung', 'mac_dinh', true, 'cong_ty_id', pg_temp.v('xb'), 'phan_loai', 'Cửa')));
   perform public.luu_viec_mau(pg_temp.v('san_xuat'), null, jsonb_build_object('bo_id', pg_temp.v('bo_tb'), 'ma_chuan', v_ma, 'tieu_de', 'Đo tủ bếp'));
   perform public.luu_viec_mau(pg_temp.v('san_xuat'), null, jsonb_build_object('bo_id', pg_temp.v('bo_cua'), 'ma_chuan', v_ma, 'tieu_de', 'Đo cửa'));
+  perform public.luu_viec_mau(pg_temp.v('san_xuat'), null, jsonb_build_object('bo_id', pg_temp.v('bo_cua_b'), 'ma_chuan', v_ma, 'tieu_de', 'Đo cửa'));
 end $$;
 reset role;
 insert into public.module_buoc_nguoi (buoc_id, cong_ty_id, nhan_vien_id, thu_tu)
