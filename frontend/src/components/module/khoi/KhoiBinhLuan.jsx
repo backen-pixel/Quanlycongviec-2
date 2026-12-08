@@ -534,10 +534,12 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
       ...(kieu === 'binh_luan' && traLoi && { tra_loi_id: traLoi.id }) };
     // 243: route gửi trong banGhiKhoi nhận thêm rieng / tra_loi_id
     giuDay.current = true; setMoi(0);
-    if (await goi(() => api.post(`/ban-ghi/${id}/binh-luan/gui`, than))) {
+    // xoá ô ngay khi máy chủ nhận, không chờ goi tải lại cả thẻ
+    await goi(async () => {
+      await api.post(`/ban-ghi/${id}/binh-luan/gui`, than);
       datBl(''); setGoiY(null); setKetQua(''); setTep([]); setLoai('ghi_chu'); setRieng(false);
       if (kieu === 'binh_luan') setTraLoi(null);
-    }
+    });
   };
   // id người được @nhắc trong chữ — nháp khôi phục có sẵn "@tên" mà chưa gõ @ lần nào trong phiên này → vẫn phải tra id
   async function idNhac(chu) {

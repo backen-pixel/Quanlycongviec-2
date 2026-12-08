@@ -711,7 +711,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                   <KhoiThanhVien the={d} module={module} duocSua={!!q.thanh_vien} goi={goi} dang={dang} />
                 </div>
                 <div {...an('binh_luan')}>
-                  <KhoiBinhLuan key={id} id={id} ds={d.dong_thoi_gian} nguoiDs={nguoiDs} duocTep={q.sua} goi={goi} dang={dang} kieu="binh_luan" onDaXem={tai}
+                  {/* onDaXem chỉ xoá "· N mới" trên nhãn — trước đây tải lại cả thẻ, mỗi lần mở / mỗi bình luận tốn thêm một lượt chi_tiet_ban_ghi */}
+                  <KhoiBinhLuan key={id} id={id} ds={d.dong_thoi_gian} nguoiDs={nguoiDs} duocTep={q.sua} goi={goi} dang={dang} kieu="binh_luan" onDaXem={() => setD((x) => x && { ...x, binh_luan_chua_doc: 0 })}
                     tinMau={module.tin_mau_binh_luan || []} phanCong={module.chuc_nang?.viec && q.sua ? { the: d, module } : null} onMoi={tai}
                     lenhThe={daXoa ? null : {   // 247: lệnh "/" trong ô bình luận — cùng quyền / cùng đường như nút trên thẻ
                       themViec: module.chuc_nang?.viec && q.sua ? (t) => goi(() => api.post(`/ban-ghi/${id}/viec`, { tieu_de: t })) : null,
