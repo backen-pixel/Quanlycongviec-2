@@ -140,12 +140,12 @@ router.post('/:id/thu', (req, res) => {
   return goi(res, 'ghi_khoan_thu', { p_hoa_don: req.params.id, p_du_lieu: p.data }, 201);
 });
 
-// 532: xoá khoản thu bắt lý do (≥ 10 ký tự do SQL kiểm) và báo người chốt tiền
-router.delete('/thu/:id', (req, res) => {
+// 560: khoản thu sai thì đảo (dòng âm trỏ dòng gốc), không xoá; lý do ≥ 10 ký tự do SQL kiểm, báo người chốt tiền
+router.post('/thu/:id/dao', (req, res) => {
   if (sai(req)) return khong(res);
   const p = z.object({ ly_do: z.string().trim().max(500, 'Lý do tối đa 500 ký tự') }).safeParse(req.body || {});
-  if (!p.success) return res.status(400).json({ loi: 'Xoá khoản thu cần ghi lý do' });
-  return goi(res, 'xoa_khoan_thu', { p_id: req.params.id, p_ly_do: p.data.ly_do });
+  if (!p.success) return res.status(400).json({ loi: 'Đảo khoản thu cần ghi lý do' });
+  return goi(res, 'dao_khoan_thu', { p_id: req.params.id, p_ly_do: p.data.ly_do }, 201);
 });
 
 module.exports = router;

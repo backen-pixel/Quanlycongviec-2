@@ -60,7 +60,7 @@ test('câu hỏi hay gặp của bốn vai ra đúng việc (tên phần trong c
     'đổi xưởng': 'doi_xuong_sx', 'đổi đơn vị lắp': 'doi_don_vi_lap', 'khách xin thêm hạng mục có tính tiền': 'ghi_phat_sinh',
     'cắt sai phải làm lại': 'don_lam_lai_hang_muc', 'gia hạn thẻ sản xuất': 'gia_han_the', 'phát sinh chưa xem': 'o_phat_sinh_lien_vai',
     'khách vắng giao không thành': 'giao_khong_thanh', 'báo sự cố công trình': 'bao_su_co',
-    'ghi khoản thu': 'ghi_khoan_thu', 'xoá khoản thu ghi nhầm': 'xoa_khoan_thu', 'huỷ hoá đơn đã đảo': 'huy_hoa_don', 'deal chốt chưa có hoá đơn': 'deal_chua_hoa_don',
+    'ghi khoản thu': 'ghi_khoan_thu', 'xoá khoản thu ghi nhầm': 'dao_khoan_thu', 'huỷ hoá đơn đã đảo': 'huy_hoa_don', 'deal chốt chưa có hoá đơn': 'deal_chua_hoa_don',
   };
   for (const [q, ma] of Object.entries(CA)) assert.strictEqual(dau(q), ma, q);
 });

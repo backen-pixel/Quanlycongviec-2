@@ -110,8 +110,8 @@ do $$ declare v jsonb; begin
   assert jsonb_array_length(v -> 'chung_tu') = 4 and jsonb_array_length(v -> 'thu') = 2, '4 chứng từ, 2 khoản thu';
   assert (v ->> 'tong_hoa_don')::numeric = 5400000 and (v ->> 'da_thu')::numeric = 5400000, 'tổng thẻ';
 
-  perform public.xoa_khoan_thu(pg_temp.v('k2'), 'Ghi nhầm khoản thu');
-  assert public.chi_tiet_chung_tu(pg_temp.v('hd')) ->> 'trang_thai' = 'thu_mot_phan', 'xoá khoản thu → tính lại';
+  perform public.dao_khoan_thu(pg_temp.v('k2'), 'Ghi nhầm khoản thu');   -- 560
+  assert public.chi_tiet_chung_tu(pg_temp.v('hd')) ->> 'trang_thai' = 'thu_mot_phan', 'đảo khoản thu → tính lại';
   v := public.ds_chung_tu('10000000-0000-0000-0000-000000086c01', 'hoa_don', '{"con_no": true, "tim": "chị b"}');
   assert jsonb_array_length(v) = 1 and (v -> 0 ->> 'con_no')::numeric = 2700000 and v -> 0 ->> 'khach' = 'Chị B', 'công nợ, tìm theo khách';
   assert jsonb_array_length(public.ds_chung_tu('10000000-0000-0000-0000-000000086c01', 'bao_gia', '{"trang_thai": "chap_nhan"}')) = 1, 'lọc trạng thái';
@@ -140,15 +140,15 @@ select pg_temp.la('00000000-0000-0000-0000-000000086004');
 do $$ begin
   assert jsonb_array_length(public.ds_chung_tu('10000000-0000-0000-0000-000000086c01', 'bao_gia')) = 0, 'X: rỗng';
   begin perform public.chi_tiet_chung_tu(pg_temp.v('bg1')); raise exception 'LỖI: X đọc báo giá'; exception when insufficient_privilege then null; end;
-  begin perform public.xoa_khoan_thu((select id from public.khoan_thu limit 1), 'Ghi nhầm khoản thu'); raise exception 'LỖI: X xoá khoản thu';
+  begin perform public.dao_khoan_thu((select id from public.khoan_thu limit 1), 'Ghi nhầm khoản thu'); raise exception 'LỖI: X đảo khoản thu';
     exception when insufficient_privilege or raise_exception then null; end;
 end $$;
 reset role;
 
 do $$ begin
-  assert (select count(*) from public.khoan_thu) >= 1, 'X không xoá được';
+  assert (select count(*) from public.khoan_thu where dao_cua_id is not null) = 1, 'X không đảo được (chỉ một dòng đảo của AD)';
   assert exists (select 1 from public.nhat_ky where bang = 'chung_tu' and hanh_dong = 'XEM' and ban_ghi_id = 'ds:hoa_don'), 'nhật ký XEM danh sách';
-  assert exists (select 1 from public.nhat_ky where bang = 'khoan_thu' and hanh_dong = 'DELETE'), 'nhật ký xoá khoản thu';
+  assert exists (select 1 from public.nhat_ky where bang = 'khoan_thu' and hanh_dong = 'INSERT' and truoc ? 'khoan_goc'), 'nhật ký đảo khoản thu';
 end $$;
 
 rollback;

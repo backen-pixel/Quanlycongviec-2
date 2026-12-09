@@ -10,6 +10,7 @@ test('trungKhoanThu: cùng số tiền + ngày + hình thức trên deal (mọi 
   assert.equal(trungKhoanThu(thu, { so_tien: 5000000, ngay: '2026-12-05', hinh_thuc: 'chuyen_khoan' }), undefined);
   assert.equal(trungKhoanThu(thu, { so_tien: 4000000, ngay: '2026-12-04', hinh_thuc: 'chuyen_khoan' }), undefined);
   assert.equal(trungKhoanThu(undefined, { so_tien: 1, ngay: '2026-12-04', hinh_thuc: 'khac' }), undefined);
+  assert.equal(trungKhoanThu([{ ...thu[0], da_dao: true }], { so_tien: 5000000, ngay: '2026-12-04', hinh_thuc: 'chuyen_khoan' }), undefined);   // 560
 });
 
 test('gopCongNo: một dòng một deal, cộng hoá đơn giảm âm, hạn sớm nhất còn nợ, quá hạn, nợ nhiều trước', () => {

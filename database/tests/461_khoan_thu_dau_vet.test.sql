@@ -13,7 +13,7 @@ create function pg_temp.thu(p_hd uuid, p_tien numeric) returns text language plp
 begin perform public.ghi_khoan_thu(p_hd, jsonb_build_object('so_tien', p_tien)); return 'OK';
 exception when insufficient_privilege then return 'CHAN'; when others then return sqlerrm; end $$;
 create function pg_temp.xoa(p_id uuid) returns text language plpgsql as $$
-begin perform public.xoa_khoan_thu(p_id, 'Ghi nhầm khoản thu'); return 'OK';
+begin perform public.dao_khoan_thu(p_id, 'Ghi nhầm khoản thu'); return 'OK';   -- 560: xoá thành đảo
 exception when insufficient_privilege then return 'CHAN'; when others then return sqlerrm; end $$;
 create function pg_temp.dot(p_the uuid, p_ds jsonb) returns text language plpgsql as $$
 begin perform public.luu_dot_tt(p_the, p_ds); return 'OK';
@@ -124,23 +124,24 @@ do $$ begin
   assert not exists (select 1 from public.nhat_ky where bang in ('khoan_thu', 'ban_ghi_dot_tt')), 'X không đọc nhật ký tiền';
 end $$;
 
--- ── K3: AD xoá khoản thu 3 tr → nhật ký giữ số tiền, ngày, hình thức, đợt, hoá đơn ──
+-- ── K3 (560: đảo thay xoá): AD đảo khoản thu 3 tr → nhật ký giữ số tiền, ngày, hình thức, đợt, hoá đơn của dòng gốc ──
 select pg_temp.la('00000000-0000-0000-0000-000000461001');
-do $$ begin assert pg_temp.xoa(pg_temp.v('k1')) = 'OK', 'AD xoá'; end $$;
+do $$ begin assert pg_temp.xoa(pg_temp.v('k1')) = 'OK', 'AD đảo'; end $$;
 reset role;
 do $$ declare k jsonb; begin
-  select truoc into k from public.nhat_ky where bang = 'khoan_thu' and hanh_dong = 'DELETE' and ban_ghi_id = pg_temp.v('k1')::text;
+  select truoc into k from public.nhat_ky where bang = 'khoan_thu' and hanh_dong = 'INSERT' and truoc ->> 'khoan_goc' = pg_temp.v('k1')::text;
   assert (k ->> 'so_tien')::numeric = 3000000 and k ->> 'ngay' = (current_date - 1)::text and k ->> 'hinh_thuc' = 'tien_mat'
      and k ->> 'dot' = 'Cọc' and (k ->> 'dot_id')::uuid = pg_temp.v('coc') and (k ->> 'hoa_don')::uuid = pg_temp.v('hd')
      and k ->> 'ma_hoa_don' like 'HD-%' and k ->> 'ghi_chu' = 'Cọc tiền mặt' and k ->> 'nguoi_tao' = '20000000-0000-0000-0000-000000461001',
     'K3 nhật ký đủ: ' || coalesce(k::text, 'không có');
-  assert (select sau ->> 'hoa_don' from public.nhat_ky where bang = 'khoan_thu' and hanh_dong = 'DELETE' and ban_ghi_id = pg_temp.v('k1')::text)
+  assert (select sau ->> 'hoa_don' from public.nhat_ky where bang = 'khoan_thu' and hanh_dong = 'INSERT' and truoc ->> 'khoan_goc' = pg_temp.v('k1')::text)
     = pg_temp.v('hd')::text, 'sau giữ {hoa_don} như cũ';
-  assert not exists (select 1 from public.khoan_thu where id = pg_temp.v('k1')), 'đã xoá';
+  assert exists (select 1 from public.khoan_thu where id = pg_temp.v('k1'))
+     and exists (select 1 from public.khoan_thu where dao_cua_id = pg_temp.v('k1') and so_tien = -3000000), 'dòng gốc còn, có dòng đảo −3 tr';
   assert (select prosecdef and proconfig = array['search_path=""'] from pg_proc where oid = 'public.ghi_khoan_thu(uuid, jsonb)'::regprocedure), 'definer + search_path rỗng';
-  assert not has_function_privilege('anon', 'public.ghi_khoan_thu(uuid, jsonb)', 'execute') and not has_function_privilege('anon', 'public.xoa_khoan_thu(uuid, text)', 'execute')
+  assert not has_function_privilege('anon', 'public.ghi_khoan_thu(uuid, jsonb)', 'execute') and not has_function_privilege('anon', 'public.dao_khoan_thu(uuid, text)', 'execute')
      and not has_function_privilege('anon', 'public.luu_dot_tt(uuid, jsonb, text)', 'execute') and not has_function_privilege('anon', 'public.ds_chung_tu(uuid, text, jsonb)', 'execute')
-     and has_function_privilege('authenticated', 'public.xoa_khoan_thu(uuid, text)', 'execute'), 'quyền gọi hàm';
+     and has_function_privilege('authenticated', 'public.dao_khoan_thu(uuid, text)', 'execute'), 'quyền gọi hàm';
 end $$;
 
 rollback;

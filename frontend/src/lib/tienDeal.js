@@ -30,9 +30,10 @@ export function gopCongNo(ds = [], homNay) {
 /** Số hoá đơn "chính" chưa huỷ của deal (lập từ đơn hàng — có goc_id). Hoá đơn phát sinh / điều chỉnh không có goc_id nên không đếm. */
 export const soHoaDonChinh = (chungTu = []) => chungTu.filter((x) => x.loai === 'hoa_don' && x.trang_thai !== 'huy' && x.goc_id).length;
 
-/** Khoản thu sắp ghi giống hệt một khoản đã có của deal (cùng số tiền, ngày, hình thức — K-19). thu = `thu` của ds_chung_tu_ban_ghi. */
+/** Khoản thu sắp ghi giống hệt một khoản đã có của deal (cùng số tiền, ngày, hình thức — K-19). thu = `thu` của ds_chung_tu_ban_ghi.
+ *  560: khoản đã đảo không tính là trùng (ghi lại đúng khoản sau khi đảo là việc thường). */
 export const trungKhoanThu = (thu = [], { so_tien: soTien, ngay, hinh_thuc: hinhThuc }) =>
-  thu.find((k) => Number(k.so_tien) === Number(soTien) && k.ngay === ngay && k.hinh_thuc === hinhThuc);
+  thu.find((k) => !k.da_dao && Number(k.so_tien) === Number(soTien) && k.ngay === ngay && k.hinh_thuc === hinhThuc);
 
 /** Phát sinh sắp ghi trùng một dòng đã có (cùng loại, cùng ngày, cùng số tiền có dấu; số null = không phí). Trả dòng trùng hoặc undefined. */
 export function trungPhatSinh(ds = [], { loai, ngay, so_tien: soTien = null, giam = false }) {

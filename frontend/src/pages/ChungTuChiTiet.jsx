@@ -1,13 +1,13 @@
 /**
  * Một chứng từ bán hàng (086): tờ in (In / Lưu PDF bằng trình duyệt), đổi trạng thái, chuyển tiếp báo giá → đơn → hoá đơn,
- * ghi / xoá khoản thu của hoá đơn. Thanh công cụ và khung thu tiền không in (print:hidden). Quyền do hàm SQL quyết.
+ * ghi / đảo khoản thu của hoá đơn (560: không xoá). Thanh công cụ và khung thu tiền không in (print:hidden). Quyền do hàm SQL quyết.
  * 191: hộp thoại khi chuyển (hạn, ghi chú, điều khoản), xoá báo giá nháp, tờ in có MST khách, diễn giải dòng, chiết khấu tổng,
  * điều khoản, số tiền bằng chữ.
  * 254: sửa đơn hàng / hoá đơn sau khi tạo (đầu phiếu + dòng hàng) — HopSuaChungTu, PUT /chung-tu/:id.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Loader2, Pencil, Printer, Trash2, XCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Loader2, Pencil, Printer, Trash2, Undo2, XCircle } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { homNay, ngayVN, tienVN } from '../lib/dinhDang';
 import { BaoLoi, HopThoai } from '../components/HuyHieu';
@@ -103,11 +103,12 @@ function ThuTien({ c, xong }) {
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   const [hoiLyDo, hopLyDo] = useHoiLyDo();
-  // 532: xoá khoản thu bắt lý do, người chốt tiền và Sale được báo
-  async function xoaThu(k) {
-    const ly = await hoiLyDo(`Xoá khoản thu ${tienVN(k.so_tien)}`, true,
-      { moTa: 'Lý do ghi vào nhật ký; người chốt tiền và Sale phụ trách được báo.', nut: 'Xoá khoản thu', toiThieu: 10 });
-    if (ly) lam(() => api.delete(`/chung-tu/thu/${k.id}`, { data: { ly_do: ly } }));
+  // 560: khoản thu sai thì đảo (dòng âm, khoản gốc ở lại sổ), bắt lý do; người chốt tiền và Sale được báo
+  async function daoThu(k) {
+    const ly = await hoiLyDo(`Đảo khoản thu ${tienVN(k.so_tien)}`, true,
+      { moTa: 'Máy ghi một dòng âm trỏ khoản này, khoản gốc vẫn ở lại sổ. Lý do ghi vào nhật ký; người chốt tiền và Sale phụ trách được báo.',
+        nut: 'Đảo khoản thu', toiThieu: 10 });
+    if (ly) lam(() => api.post(`/chung-tu/thu/${k.id}/dao`, { ly_do: ly }));
   }
   useEffect(() => { api.get(`/chung-tu/ban-ghi/${c.ban_ghi_id}`).then((r) => setDeal(r.data)).catch(() => setDeal({ dot: [], thu: [] })); }, [c.ban_ghi_id, c.da_thu]);
   useEffect(() => setF((x) => ({ ...x, so_tien: conNo || '' })), [conNo]);
@@ -125,10 +126,11 @@ function ThuTien({ c, xong }) {
       {!c.thu.length ? <p className="text-[13px] text-slate-500">Chưa thu khoản nào.</p> : (
         <ul className="divide-y divide-slate-100 text-[13px]">{c.thu.map((k) => (
           <li key={k.id} className="flex items-center gap-3 py-1.5">
-            <span className="w-24">{ngayVN(k.ngay)}</span><span className="so w-32 text-right font-semibold">{tienVN(k.so_tien)}</span>
-            <span className="text-slate-500">{HINH_THUC[k.hinh_thuc]}{k.ghi_chu && ` · ${k.ghi_chu}`}</span>
-            {c.quyen.chot && <button onClick={() => xoaThu(k)}
-              className="ml-auto rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Xoá khoản thu ${tienVN(k.so_tien)}`}><Trash2 className="size-4" /></button>}
+            <span className="w-24">{ngayVN(k.ngay)}</span>
+            <span className={`so w-32 text-right font-semibold ${k.da_dao ? 'text-slate-400 line-through' : k.dao_cua_id ? 'text-rose-600' : ''}`}>{tienVN(k.so_tien)}</span>
+            <span className="text-slate-500">{k.dao_cua_id ? `Đảo · ${k.ly_do}` : `${HINH_THUC[k.hinh_thuc]}${k.ghi_chu ? ` · ${k.ghi_chu}` : ''}${k.da_dao ? ' · Đã đảo' : ''}`}</span>
+            {duoc && !k.dao_cua_id && !k.da_dao && <button onClick={() => daoThu(k)}
+              className="ml-auto rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Đảo khoản thu ${tienVN(k.so_tien)}`} title="Đảo khoản thu"><Undo2 className="size-4" /></button>}
           </li>))}</ul>)}
       {duoc && conNo > 0 && (
         <form onSubmit={(e) => { e.preventDefault();
@@ -193,7 +195,7 @@ export default function ChungTuChiTiet() {
             <label className="flex items-center gap-1.5 text-[13px]"><span className="text-slate-500">Trạng thái</span>
               <select value={c.trang_thai} disabled={dang} onChange={(e) => lam(() => api.patch(`/chung-tu/${c.id}`, { trang_thai: e.target.value }))} className="o-nhap !h-9 !w-auto">
                 {TT_THEO_LOAI[c.loai].map((k) => <option key={k} value={k}>{TT[k][0]}</option>)}</select></label>)}
-          {c.loai === 'hoa_don' && c.quyen.chot && c.trang_thai !== 'huy' && !c.thu.length && (
+          {c.loai === 'hoa_don' && c.quyen.chot && c.trang_thai !== 'huy' && !Number(c.da_thu) && (
             <button onClick={() => window.confirm('Huỷ hoá đơn này?') && lam(() => api.patch(`/chung-tu/${c.id}`, { trang_thai: 'huy' }))} className="nut nut-huy">
               <XCircle className="size-4" aria-hidden />Huỷ hoá đơn</button>)}
           {c.loai !== 'hoa_don' && c.quyen.chot && !conTiep && !['tu_choi', 'huy'].includes(c.trang_thai) && (

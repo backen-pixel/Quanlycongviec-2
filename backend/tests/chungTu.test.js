@@ -69,9 +69,10 @@ test('báo giá / chuyển / trạng thái / thu / xoá thu gọi đúng hàm', 
   await gui(`/deal-chua-hoa-don?cong_ty_id=${ID}`);   // 533
   assert.deepStrictEqual(goi.at(-1), ['ds_deal_chua_hoa_don', { p_cong_ty: ID }]);
   assert.strictEqual((await gui('/deal-chua-hoa-don')).status, 400);
-  assert.strictEqual((await gui(`/thu/${ID}`, 'DELETE')).status, 400);   // 532: thiếu lý do
-  await gui(`/thu/${ID}`, 'DELETE', { ly_do: 'Ghi nhầm khoản thu' });
-  assert.deepStrictEqual(goi.at(-1), ['xoa_khoan_thu', { p_id: ID, p_ly_do: 'Ghi nhầm khoản thu' }]);
+  assert.strictEqual((await gui(`/thu/${ID}/dao`, 'POST')).status, 400);   // 560: thiếu lý do
+  assert.strictEqual((await gui(`/thu/${ID}/dao`, 'POST', { ly_do: 'Ghi nhầm khoản thu' })).status, 201);
+  assert.deepStrictEqual(goi.at(-1), ['dao_khoan_thu', { p_id: ID, p_ly_do: 'Ghi nhầm khoản thu' }]);
+  assert.strictEqual((await gui(`/thu/${ID}`, 'DELETE', { ly_do: 'Ghi nhầm khoản thu' })).status, 404);   // không còn đường xoá
   const r = await gui(`/ban-ghi/${ID}/dot`, 'PUT', { ds: [{ ten: 'Cọc', so_tien: 100 }] });
   assert.deepStrictEqual([r.status, await r.json()], [200, { ok: true }]);
   assert.deepStrictEqual(goi.at(-1), ['luu_dot_tt', { p_ban_ghi: ID, p_ds: [{ ten: 'Cọc', so_tien: 100 }] }]);
