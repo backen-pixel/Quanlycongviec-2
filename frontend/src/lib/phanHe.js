@@ -44,6 +44,11 @@ const THU_MUA_KHO = {
     { ten: 'Kho', muc: [{ to: '/inventory', nhan: 'Kho', icon: Package, quyen: 'kho.xem', chinh: true }] },
   ],
 };
+// 561: Kế toán (docs/35 Lô 1) — hiện khi có "Xem giá trị tiền" CRM ở công ty đang chọn; mỗi deal SQL lọc lại
+const KE_TOAN = {
+  ma: 'ke_toan', ten: 'Kế toán', icon: Landmark, mau: 'xanh', vao: '/ke-toan', duong: ['/ke-toan'],
+  nhom: [{ ten: 'Kế toán', muc: [{ to: '/ke-toan', nhan: 'Kế toán', icon: Landmark, quyen: 'crm.xem_nhay_cam', chinh: true }] }],
+};
 const HE_THONG = {
   ma: 'he_thong', ten: 'Hệ thống', icon: ShieldCheck, mau: 'tim', vao: '/roles',
   duong: ['/roles', '/audit-log', '/trash', '/settings', '/workflows', '/signup'],
@@ -69,7 +74,6 @@ export const ICON_MODULE = { marketing: Megaphone, crm: Handshake, san_xuat: Fac
 const KIEU_XEM = ['overview', 'kanban', 'list', 'activity', 'lich'];
 const KIEU_CU = { ds: 'list', hoat_dong: 'activity' };   // giá trị đã lưu trong trình duyệt từ trước
 export const SAP_CO = [
-  { ten: 'Tài chính & Kế toán', icon: Landmark },
   { ten: 'Kho & Chuỗi cung ứng', icon: Boxes },
 ];
 
@@ -110,7 +114,7 @@ function duAn(dsModule) {
       // docs/22 mục 1a: Dự án là cửa vào mọi phần ERP — gom lối vào Mua hàng / Kho (lọc theo quyền thu_mua.xem / kho.xem ở usePhanHe);
       //   phân hệ Thu mua – Kho riêng (264) vẫn giữ cho người chỉ làm kho, bấm mục ở đây là sang phân hệ đó
       { ten: THU_MUA_KHO.ten, muc: THU_MUA_KHO.nhom.flatMap((n) => n.muc.map((m) => ({ ...m, chinh: false }))) },
-      { ten: 'Sắp có', muc: [{ nhan: 'Kế toán', icon: Landmark, sapCo: true }] },
+      { ten: 'Kế toán', muc: [{ to: '/ke-toan', nhan: 'Kế toán', icon: Landmark, quyen: 'crm.xem_nhay_cam' }] },   // 561
     ],
   }];
 }
@@ -182,7 +186,7 @@ export function usePhanHe() {
       return { ma: 'm:crm', maModule: 'crm', ten: m.ten, icon: ICON_MODULE.crm, mau: m.mau, vao, duong: ['/modules/crm'],
         nhom: [{ ten: 'Công việc', muc: [{ to: vao, nhan: m.ten, icon: ICON_MODULE.crm, end: true, chinh: true }] }] };
     }),
-    ...[loc(THU_MUA_KHO)].filter((ph) => ph.nhom.length),
+    ...[loc(THU_MUA_KHO), loc(KE_TOAN)].filter((ph) => ph.nhom.length),
     loc(HE_THONG),
   ];
   return { ds, hienTai: ds.find((ph) => thuoc(pathname, ph)) || null };

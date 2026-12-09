@@ -43,6 +43,7 @@ import DieuPhoiLap from './pages/DieuPhoiLap';
 import KeHoachXuong from './pages/KeHoachXuong';
 import MuaHang from './pages/MuaHang';
 import Kho from './pages/Kho';
+import KeToan from './pages/KeToan';
 import KeHoachTuan from './pages/KeHoachTuan';
 import MangXaHoi from './pages/MangXaHoi';
 import ThietKeLuong from './pages/ThietKeLuong';
@@ -132,6 +133,7 @@ export default function App() {
             <Route path="/modules/san_xuat/plan" element={<KeHoachXuong />} />
             <Route path="/purchasing" element={<MuaHang />} />
             <Route path="/inventory" element={<Kho />} />
+            <Route path="/ke-toan" element={<KeToan />} />
             <Route path="/modules/ke_hoach/week" element={<KeHoachTuan />} />
             <Route path="/modules/crm/my-tasks" element={<Navigate to="/modules/crm/tasks?mine=1" replace />} />
             <Route path="/modules/:ma" element={<ModulePage />} />

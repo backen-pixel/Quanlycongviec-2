@@ -120,5 +120,8 @@ Câu 1–3 đủ để làm Lô 1. Câu 4 trở đi hỏi dần, không cần ch
 ## 7. Việc tiếp theo
 
 1. **Lô 0:** đã viết ở migration 560 (09/12). Chờ soát phiên mới và Codex 0 CHẶN.
+   **Lô 1 (bản không nới):** đã viết ở migration 561 (09/12). Trang `/ke-toan` có 3 tab: Việc cần làm, Phải thu, Lãi gộp dự án; giao diện theo bản vẽ Stitch KT1, KT2, KT6.
+   Trang chỉ hiện deal mà người xem đã có quyền "Xem giá trị tiền", nên chưa cần câu 2.3, Q-KT3 và vai mẫu Kế toán (C-01). Khi anh trả lời 2.3 thì mới làm phần nới quyền.
+   Người dùng pkmax-bit cho làm trong giai đoạn phát triển, trước khi anh Hùng duyệt đặc tả (như 538).
 2. Song song: đưa câu 1–3 ở mục 4 lên anh (có thể trích thành phiếu ngắn bằng skill `founder-decision`).
 3. Anh trả lời xong câu 1–3 thì làm Lô 1.

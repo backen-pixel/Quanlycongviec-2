@@ -100,11 +100,24 @@ router.put('/don/:id/ngay-hen', (req, res) => {
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   goi(res, 'doi_ngay_hen_giao', { p_id: req.params.id, p_ngay: p.data.ngay_hen_giao, p_ly_do: p.data.ly_do });
 });
+// 562: mỗi lần nhận là một phiếu — ngày nhận, số phiếu giao / hoá đơn NCC, ghi chú; mỗi dòng số đạt (vào kho) + số lỗi (ghi riêng)
 router.post('/don/:id/nhan', (req, res) => {
   if (!Uuid.safeParse(req.params.id).success) return khong(res);
-  const p = z.object({ kho_id: Uuid.nullish(), ds: z.array(z.object({ dong_id: Uuid, so_luong: z.number().min(0).max(1e9) }).strict()).min(1).max(200) }).strict().safeParse(req.body);
+  const p = z.object({
+    kho_id: Uuid.nullish(),
+    ds: z.array(z.object({ dong_id: Uuid, so_luong: z.number().min(0).max(1e9), so_loi: z.number().min(0, 'Số lỗi không âm').max(1e9).optional() }).strict()).min(1).max(200),
+    ngay_nhan: Ngay.nullish(), so_chung_tu: z.string().trim().max(100, 'Số chứng từ tối đa 100 ký tự').nullish(), ghi_chu: z.string().trim().max(500).nullish(),
+  }).strict().safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
-  goi(res, 'nhan_hang_don_mua', { p_id: req.params.id, p_kho: p.data.kho_id ?? null, p_ds: p.data.ds });
+  const { kho_id: kho, ds, ...phieu } = p.data;
+  goi(res, 'nhan_hang_don_mua', { p_id: req.params.id, p_kho: kho ?? null, p_ds: ds, p_phieu: phieu });
+});
+// 562: đóng đơn đã về một phần — phần thiếu trở lại "chờ mua"
+router.post('/don/:id/dong', (req, res) => {
+  if (!Uuid.safeParse(req.params.id).success) return khong(res);
+  const p = z.object({ ly_do: z.string().trim().min(3, 'Ghi lý do đóng đơn').max(500) }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  goi(res, 'dong_don_mua', { p_id: req.params.id, p_ly_do: p.data.ly_do });
 });
 
 // ── Kho ──

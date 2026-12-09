@@ -94,6 +94,15 @@ router.get('/deal-chua-hoa-don', (req, res) => {
   return goi(res, 'ds_deal_chua_hoa_don', { p_cong_ty: ct.data });
 });
 
+// 561: trang Kế toán — phải thu theo tuổi nợ, lãi gộp dự án (chỉ deal người gọi được xem tiền — SQL lọc)
+for (const [duong, ham] of [['/phai-thu', 'ke_toan_phai_thu'], ['/lai-gop', 'ke_toan_lai_gop']]) {
+  router.get(duong, (req, res) => {
+    const ct = Uuid.safeParse(req.query.cong_ty_id);
+    if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
+    return goi(res, ham, { p_cong_ty: ct.data });
+  });
+}
+
 // ── Một chứng từ ──
 router.get('/:id', (req, res) => (sai(req) ? khong(res) : goi(res, 'chi_tiet_chung_tu', { p_id: req.params.id })));
 

@@ -69,6 +69,11 @@ test('báo giá / chuyển / trạng thái / thu / xoá thu gọi đúng hàm', 
   await gui(`/deal-chua-hoa-don?cong_ty_id=${ID}`);   // 533
   assert.deepStrictEqual(goi.at(-1), ['ds_deal_chua_hoa_don', { p_cong_ty: ID }]);
   assert.strictEqual((await gui('/deal-chua-hoa-don')).status, 400);
+  for (const [duong, ham] of [['phai-thu', 'ke_toan_phai_thu'], ['lai-gop', 'ke_toan_lai_gop']]) {   // 561
+    await gui(`/${duong}?cong_ty_id=${ID}`);
+    assert.deepStrictEqual(goi.at(-1), [ham, { p_cong_ty: ID }]);
+    assert.strictEqual((await gui(`/${duong}`)).status, 400);
+  }
   assert.strictEqual((await gui(`/thu/${ID}/dao`, 'POST')).status, 400);   // 560: thiếu lý do
   assert.strictEqual((await gui(`/thu/${ID}/dao`, 'POST', { ly_do: 'Ghi nhầm khoản thu' })).status, 201);
   assert.deepStrictEqual(goi.at(-1), ['dao_khoan_thu', { p_id: ID, p_ly_do: 'Ghi nhầm khoản thu' }]);

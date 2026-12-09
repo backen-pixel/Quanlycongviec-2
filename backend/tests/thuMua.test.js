@@ -41,7 +41,14 @@ test('thu mua: NCC, đơn mua, trạng thái, nhận hàng', async (t) => {
   assert.deepStrictEqual(goi.at(-1), ['doi_trang_thai_don_mua', { p_id: ID, p_trang_thai: 'huy', p_ly_do: 'NCC hết hàng' }]);
   assert.strictEqual((await gui(`/t/don/${ID}/trang-thai`, 'POST', { trang_thai: 'da_ve' })).status, 400, 'đã về chỉ qua nhận hàng');
   await gui(`/t/don/${ID}/nhan`, 'POST', { kho_id: CT, ds: [{ dong_id: ID, so_luong: 6 }] });
-  assert.deepStrictEqual(goi.at(-1), ['nhan_hang_don_mua', { p_id: ID, p_kho: CT, p_ds: [{ dong_id: ID, so_luong: 6 }] }]);
+  assert.deepStrictEqual(goi.at(-1), ['nhan_hang_don_mua', { p_id: ID, p_kho: CT, p_ds: [{ dong_id: ID, so_luong: 6 }], p_phieu: {} }]);
+  await gui(`/t/don/${ID}/nhan`, 'POST', { ds: [{ dong_id: ID, so_luong: 4, so_loi: 1 }], ngay_nhan: '2026-12-08', so_chung_tu: ' PGH-01 ', ghi_chu: 'Nứt góc' });   // 562
+  assert.deepStrictEqual(goi.at(-1), ['nhan_hang_don_mua', { p_id: ID, p_kho: null, p_ds: [{ dong_id: ID, so_luong: 4, so_loi: 1 }],
+    p_phieu: { ngay_nhan: '2026-12-08', so_chung_tu: 'PGH-01', ghi_chu: 'Nứt góc' } }]);
+  assert.strictEqual((await gui(`/t/don/${ID}/nhan`, 'POST', { ds: [{ dong_id: ID, so_luong: 1, so_loi: -1 }] })).status, 400);
+  await gui(`/t/don/${ID}/dong`, 'POST', { ly_do: 'NCC hết hàng' });
+  assert.deepStrictEqual(goi.at(-1), ['dong_don_mua', { p_id: ID, p_ly_do: 'NCC hết hàng' }]);
+  assert.strictEqual((await gui(`/t/don/${ID}/dong`, 'POST', { ly_do: 'x' })).status, 400);
   assert.strictEqual((await gui('/t/don/abc')).status, 404);
 });
 

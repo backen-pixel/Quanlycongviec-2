@@ -279,6 +279,9 @@ Thu mua **không** ghi phiếu chi, không đánh dấu "đã trả", không gi�
 
 Số migration: dải ≤ 299 của pkmax-bit đã hết. Dùng tiếp 400+ (đã dùng 400–404; dải 400+ còn chờ anh xác nhận, docs/15 mục 2). Kiểm số trống ngay trước khi viết, vì phiên Kế toán có thể cũng lấy số.
 
+**Đã làm 09/12 (migration 562, chưa soát):** V1, V2 của Đợt 0; TM4 phiếu nhận (ngày nhận, số phiếu NCC, số lỗi ghi riêng); TM5 đóng đơn còn thiếu. Giao diện theo bản vẽ Stitch TM3, TM4.
+Còn lại của Đợt 0: V3 (trần danh sách), V4. Người dùng pkmax-bit cho làm trước khi anh Hùng duyệt đặc tả, vì giai đoạn phát triển.
+
 **Đợt 0. Vá cho đúng luật đã có. Làm được ngay, khoảng 1 migration:**
 
 | # | Việc | Luật | Rủi ro / cổng soát |
