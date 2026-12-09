@@ -38,7 +38,7 @@ export default function NhacXuong({ ds, dong }) {
     <section className="border-b border-slate-200">
       <h3 className="flex items-center gap-1.5 bg-amber-50 px-4 py-2 text-[12px] font-bold uppercase tracking-wide text-amber-800">
         <Factory className="size-3.5" aria-hidden />Xưởng cần xử lý ({ds.length})</h3>
-      <ul className="max-h-60 divide-y divide-slate-100 overflow-y-auto">
+      <ul className="divide-y divide-slate-100">
         {ds.slice(0, 20).map((b) => (
           <li key={b.id}>
             <Link to={`/modules/san_xuat?record=${b.id}`} onClick={dong} className="block px-4 py-2.5 text-[13px] hover:bg-slate-50">

@@ -28,7 +28,8 @@ router.get('/nhat-ky', async (req, res) => {
   }).safeParse(req.query);
   if (!p.success) return res.status(400).json({ loi: 'Bộ lọc không hợp lệ' });
   const trang = p.data.trang || 1; const SO = 30;
-  let q = req.db.from('nhat_ky').select('id, luc, nguoi, bang, hanh_dong, truoc, sau, ly_do, nhan_vien_id, cong_ty_id', { count: 'exact' });
+  // đếm ước tính: đếm chính xác hơn 1 triệu dòng qua RLS mất ~8 giây (chạm statement timeout → 500); giao diện ghi "số ước tính"
+  let q = req.db.from('nhat_ky').select('id, luc, nguoi, bang, hanh_dong, truoc, sau, ly_do, nhan_vien_id, cong_ty_id', { count: 'estimated' });
   if (p.data.loai === 'thay_doi') q = q.in('hanh_dong', ['INSERT', 'UPDATE', 'DELETE']);
   else if (p.data.loai) q = q.eq(...LOAI[p.data.loai]);
   const { data, error, count } = await q.order('luc', { ascending: false }).range((trang - 1) * SO, trang * SO - 1);

@@ -20,6 +20,7 @@ import { CHUA_BAT_LDVC, congNgay, dauTuan, lichTuan } from '../lib/lichLap';
 import { canLyDoGiao, daDoiGiao, thanLichGiao } from '../lib/lapDat';
 import { bangDieuPhoi, CHUA_GIAO, idDoi, keoTha } from '../lib/dieuPhoiLap';
 import { BaoLoi, DauTrang, HopThoai, Nhan } from '../components/HuyHieu';
+import ONgay from '../components/ONgay';
 import { HopDeNghiHan } from '../components/module/DeNghiHan';
 import { NhanCanhBao } from '../components/module/NhanCanhBao';
 
@@ -80,7 +81,7 @@ export default function DieuPhoiLap() {
   const soTrung = Object.keys(bang.trung).length;
   return (
     <div className="p-4 md:p-8">
-      <DauTrang duong={[module?.ten || 'Lắp đặt', 'Bảng điều phối đội']} tieuDe="Bảng điều phối đội lắp"
+      <DauTrang duong={[module?.ten || 'Lắp đặt', 'Bảng điều phối đội']} tieuDe="Bảng điều phối đội"
         phu={<span className="text-[13px] text-slate-500">{congTy?.ten}{sua ? ' · kéo thẻ để đổi ngày lấy hàng hoặc đội' : ' · chỉ xem'}</span>}>
         <Link to="/modules/ldvc/schedule" className="nut nut-phu"><CalendarDays className="size-4" aria-hidden />Lịch lắp tuần</Link>
       </DauTrang>
@@ -96,7 +97,9 @@ export default function DieuPhoiLap() {
       {tb && <p role="status" className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800">{tb}</p>}
       <div className="mb-3"><BaoLoi>{loi}</BaoLoi></div>
       {!ds ? <div className="h-72 animate-pulse rounded-xl bg-slate-100" /> : (
-        <><DanhSachNgay ds={ds} dau={dau} hom={hom} sua={sua} mo={(b) => setHop({ b })} />
+        <>{bang.doi.length <= 1 && <p role="status" className="mb-3 rounded-lg bg-slate-50 px-3 py-2 text-[13px] text-slate-700">
+          Chưa có đội lắp nào. Đội lắp là người được giao phụ trách thẻ Lắp đặt (chọn ở nút bút chì "Đổi" trên thẻ hoặc ở chi tiết thẻ); hệ thống chưa có màn tạo đội riêng. Cần thêm người vào danh sách chọn thì nhờ quản trị thêm thành viên.</p>}
+        <DanhSachNgay ds={ds} dau={dau} hom={hom} sua={sua} mo={(b) => setHop({ b })} />
         <div className="the overflow-x-auto p-0 max-md:hidden">
           <table className={clsx('w-full min-w-[60rem] table-fixed border-collapse text-[13px]', dang && 'opacity-60')}>
             <caption className="sr-only">Đội lắp theo ngày, tuần {ngayVN(dau)}</caption>
@@ -158,7 +161,7 @@ function HopDoi({ b, sua, nguoiDs, dong, luu, dang }) {
     <HopThoai tieuDe={`Đổi lịch #${b.so}`} moTa={`${b.tieu_de} · ngày lắp ${ngayVN(b.ngay_lap)} (đổi ở deal)`} dong={dong}
       chan={<><button onClick={dong} className="nut nut-phu">Huỷ</button><button onClick={gui} disabled={dang || (canLy && ly.trim().length < 3)} className="nut nut-chinh">Lưu</button></>}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-[13px] font-medium">Ngày lấy hàng<input type="date" value={f.ngay} onChange={doi('ngay')} className="o-nhap mt-1" /></label>
+        <label className="text-[13px] font-medium">Ngày lấy hàng<ONgay value={f.ngay} onChange={doi('ngay')} className="o-nhap mt-1" /></label>
         <label className="text-[13px] font-medium">Giờ lấy hàng<input type="time" value={f.gio} onChange={doi('gio')} className="o-nhap mt-1" /></label>
         <label className="text-[13px] font-medium sm:col-span-2">Đội (phụ trách)
           <select value={f.doi} onChange={doi('doi')} className="o-nhap mt-1">

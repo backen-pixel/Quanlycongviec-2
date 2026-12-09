@@ -8,6 +8,14 @@ import { THU } from '../lib/thue';
 import { BaoLoi, DauTrang } from '../components/HuyHieu';
 import ONgay from '../components/ONgay';
 
+// Giờ 24h gõ HH:MM (ô <input type="time"> của trình duyệt hiện AM/PM theo máy); chỉ báo ra khi đủ giờ hợp lệ
+function OGio24({ value, onChange, ...rest }) {
+  const [chu, setChu] = useState((value || '').slice(0, 5));
+  useEffect(() => { setChu((value || '').slice(0, 5)); }, [value]);
+  return <input {...rest} type="text" inputMode="numeric" maxLength={5} placeholder="HH:MM" value={chu} pattern="([01]\d|2[0-3]):[0-5]\d" title="Giờ dạng 24h, ví dụ 17:00"
+    onChange={(e) => { const so = e.target.value.replace(/\D/g, '').slice(0, 4); const c = so.length > 2 ? `${so.slice(0, 2)}:${so.slice(2)}` : so; setChu(c); if (/^([01]\d|2[0-3]):[0-5]\d$/.test(c)) onChange(c); }} />;
+}
+
 const gioCua = (l) => { const [a, b] = [l.gio_vao, l.gio_ra].map((t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; }); return Math.max(0, (b - a - l.nghi_trua_phut) / 60); };
 
 /** Công chuẩn từng tháng = tổng công theo lịch (ngày lễ vẫn hưởng lương) — cùng công thức DB dùng cho bảng lương. */
@@ -65,8 +73,8 @@ export default function LichLamViec() {
                     aria-label={`Công ${THU[i]}`} className={clsx('o-nhap !h-9 !px-1 text-center text-[13px]', lich.cong_ngay[i] === 0 && 'bg-slate-50 text-slate-400')}>
                     <option value={1}>1</option><option value={0.5}>½</option><option value={0}>Nghỉ</option></select></label>))}</div></div>
             <div className="grid grid-cols-3 gap-3">
-              <label className="block"><span className="nhan-truong">Giờ vào</span><input type="time" value={lich.gio_vao} onChange={(e) => setLich({ ...lich, gio_vao: e.target.value })} className="o-nhap" /></label>
-              <label className="block"><span className="nhan-truong">Giờ ra</span><input type="time" value={lich.gio_ra} onChange={(e) => setLich({ ...lich, gio_ra: e.target.value })} className="o-nhap" /></label>
+              <label className="block"><span className="nhan-truong">Giờ vào</span><OGio24 value={lich.gio_vao} onChange={(v) => setLich({ ...lich, gio_vao: v })} className="o-nhap" /></label>
+              <label className="block"><span className="nhan-truong">Giờ ra</span><OGio24 value={lich.gio_ra} onChange={(v) => setLich({ ...lich, gio_ra: v })} className="o-nhap" /></label>
               <label className="block"><span className="nhan-truong">Nghỉ trưa (phút)</span><input type="number" min="0" max="240" value={lich.nghi_trua_phut} onChange={(e) => setLich({ ...lich, nghi_trua_phut: Number(e.target.value) })} className="o-nhap" /></label>
             </div>
           </fieldset>

@@ -26,6 +26,8 @@ import ONgay from '../components/ONgay';
 import { useTruong } from '../components/module/KhoiTruong';
 
 const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const DOW_LUOI = [...DOW.slice(1), DOW[0]];   // lưới lịch bắt đầu Thứ 2 như lịch CRM
+const thuTu = (d) => (d.getDay() + 6) % 7;
 const cong = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const ngay0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 // như QLCV1 EVENTS_TIME_PRESETS
@@ -104,7 +106,7 @@ function Trang({ congTy, module }) {
   const theoThang = xem === 'lich' || xem === 'bao_cao';
   const cuoiThang = new Date(thang.getFullYear(), thang.getMonth() + 1, 0);
   const [tu, den] = theoThang
-    ? [ymd(cong(thang, -thang.getDay())), ymd(cong(cuoiThang, 6 - cuoiThang.getDay()))]
+    ? [ymd(cong(thang, -thuTu(thang))), ymd(cong(cuoiThang, 6 - thuTu(cuoiThang)))]
     : khoangMoc(loc.moc, tuy);
   const tai = useCallback(() => {
     if (!tu || !den || den < tu) return;
@@ -213,8 +215,8 @@ function Trang({ congTy, module }) {
                         <select value={loc.moc} onChange={(e) => datLoc({ moc: e.target.value })} className="o-nhap !h-9 text-[13px]">
                           {MOC.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
                       {loc.moc === 'tuy' && <div className="grid grid-cols-2 gap-2">
-                        <label className="block"><span className="nhan-truong">Từ ngày</span><input type="date" value={tuy[0]} onChange={(e) => setTuy(([, b]) => [e.target.value, b])} className="o-nhap !h-9" /></label>
-                        <label className="block"><span className="nhan-truong">Đến ngày</span><input type="date" value={tuy[1]} onChange={(e) => setTuy(([a]) => [a, e.target.value])} className="o-nhap !h-9" /></label></div>}
+                        <label className="block"><span className="nhan-truong">Từ ngày</span><ONgay value={tuy[0]} onChange={(e) => setTuy(([, b]) => [e.target.value, b])} className="o-nhap !h-9" /></label>
+                        <label className="block"><span className="nhan-truong">Đến ngày</span><ONgay value={tuy[1]} onChange={(e) => setTuy(([a]) => [a, e.target.value])} className="o-nhap !h-9" /></label></div>}
                     </>}
                     <label className="block"><span className="nhan-truong">Người tạo / phụ trách</span>
                       <select value={loc.nguoi} onChange={(e) => datLoc({ nguoi: e.target.value })} className="o-nhap !h-9 text-[13px]">
@@ -271,12 +273,12 @@ function Trong({ coLoc, xoaLoc }) {
   );
 }
 
-/** Lịch tháng như QLCV1 CalendarView: CN đầu tuần, Ẩn / Thu gọn / Mở rộng, + tạo theo ngày, bấm ngày xem chi tiết. */
+/** Lịch tháng như QLCV1 CalendarView: T2 đầu tuần, Ẩn / Thu gọn / Mở rộng, + tạo theo ngày, bấm ngày xem chi tiết. */
 function LichThangSK({ ds, thang, doiThang, che, doiChe, ngayChon, chonNgay, tao, ht }) {
   const [sang, setSang] = useState(null);   // id sự kiện đang rê chuột (sáng các ngày của nó — ở đây một ngày)
   const nam = thang.getFullYear(); const t = thang.getMonth();
   const soNgay = new Date(nam, t + 1, 0).getDate();
-  const o = [...Array(thang.getDay()).fill(null), ...Array.from({ length: soNgay }, (_, i) => i + 1)];
+  const o = [...Array(thuTu(thang)).fill(null), ...Array.from({ length: soNgay }, (_, i) => i + 1)];
   while (o.length % 7) o.push(null);
   const theoNgay = ds.reduce((m, x) => { const d = new Date(`${x.ngay}T00:00`); if (d.getFullYear() === nam && d.getMonth() === t) m.set(d.getDate(), [...(m.get(d.getDate()) || []), x]); return m; }, new Map());
   const nay = new Date(); const thangNay = nay.getFullYear() === nam && nay.getMonth() === t;
@@ -304,7 +306,7 @@ function LichThangSK({ ds, thang, doiThang, che, doiChe, ngayChon, chonNgay, tao
       </div>
       <div className="p-3 sm:p-4">
         <div className="mb-1 grid grid-cols-7">
-          {DOW.map((d, i) => <div key={d} className={clsx('py-1.5 text-center text-[11px] font-bold uppercase tracking-wide', i === 0 ? 'text-rose-500' : 'text-slate-500')}>{d}</div>)}
+          {DOW_LUOI.map((d, i) => <div key={d} className={clsx('py-1.5 text-center text-[11px] font-bold uppercase tracking-wide', i === 6 ? 'text-rose-500' : 'text-slate-500')}>{d}</div>)}
         </div>
         <div className="grid grid-cols-7 gap-1">
           {o.map((ngay, i) => {
@@ -319,7 +321,7 @@ function LichThangSK({ ds, thang, doiThang, che, doiChe, ngayChon, chonNgay, tao
                   homNayO && !sangO ? 'bg-blue-50/40' : 'bg-white')}>
                 <div className={clsx('flex items-center justify-between px-1.5 py-1', !gon && 'border-b border-slate-100')}>
                   <span className={clsx('so inline-flex size-6 shrink-0 items-center justify-center rounded-full text-[12px] font-bold',
-                    homNayO ? 'bg-accent-600 text-white shadow-sm' : i % 7 === 0 ? 'text-rose-600' : 'text-slate-800')}>{ngay}</span>
+                    homNayO ? 'bg-accent-600 text-white shadow-sm' : i % 7 === 6 ? 'text-rose-600' : 'text-slate-800')}>{ngay}</span>
                   {gon && sk.length > 0 && <span className="flex items-center gap-0.5">
                     {sk.slice(0, 4).map((x) => <span key={x.id} className="size-1.5 rounded-full" style={{ backgroundColor: mauLoai(x.loai, ht.dsLoai) }} title={`${x.gio || ''} ${x.tieu_de}`} />)}
                     {sk.length > 4 && <span className="ml-0.5 text-[9px] font-bold text-slate-500">+{sk.length - 4}</span>}</span>}

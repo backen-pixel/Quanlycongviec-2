@@ -5,7 +5,7 @@
  * Bấm việc mở thẻ ở tab Công việc. Tab lưu trên ?role=.
  */
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import { Eye, ListTodo, RefreshCw, Send } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
@@ -22,6 +22,7 @@ const VAI = [
 export default function ViecTheoVai() {
   const { congTy } = useAuth();
   const [tham, setTham] = useSearchParams();
+  const di = useNavigate();
   const vai = VAI.some(([k]) => k === tham.get('role')) ? tham.get('role') : 'cua_toi';
   const [ds, setDs] = useState(null);
   const [loi, setLoi] = useState('');
@@ -56,10 +57,12 @@ export default function ViecTheoVai() {
             <ul className="the divide-y divide-slate-100" aria-label={`Việc ${tenVai.toLowerCase()}`}>
               {ds.map((v) => {
                 const qua = v.han && v.han < nay;
+                const duong = `/modules/${v.module_ma}?record=${v.ban_ghi_id}&card_tab=${v.ps_nguon || v.phat_sinh ? 'phat_sinh' : 'cong_viec'}`;
                 return (
-                  <li key={v.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
+                  <li key={v.id} onClick={(e) => { if (!e.target.closest('a, button')) di(duong); }}
+                    className="flex cursor-pointer flex-col gap-1 px-4 py-3 hover:bg-slate-50 sm:flex-row sm:items-center sm:gap-4">
                     <div className="min-w-0 flex-1">
-                      <Link to={`/modules/${v.module_ma}?record=${v.ban_ghi_id}&card_tab=${v.ps_nguon || v.phat_sinh ? 'phat_sinh' : 'cong_viec'}`}
+                      <Link to={duong}
                         className="block truncate text-[14px] font-semibold text-navy-900 hover:text-accent-700 hover:underline">{v.tieu_de}</Link>
                       <span className="so block truncate text-xs text-slate-500">#{v.so} {v.the} · {v.module}{v.buoc && ` · ${v.buoc}`}</span>
                     </div>

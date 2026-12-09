@@ -18,7 +18,7 @@ function TaoQuyTrinh({ hst, dong }) {
     try { const r = await api.post('/luong', { he_sinh_thai_id: hst, ten: f.ten, mo_ta: f.mo_ta || undefined }); nav(`/workflows/${r.data.id}`); } catch (e) { setLoi(loiCua(e)); }
   }
   return (
-    <HopThoai tieuDe="Tạo quy trình mới" moTa="Sau khi tạo, kéo các module vào canvas và nối chúng thành luồng." dong={dong}
+    <HopThoai tieuDe="Tạo quy trình mới" moTa="Sau khi tạo, kéo các mục vào khung vẽ và nối chúng thành luồng." dong={dong}
       chan={<><button onClick={dong} className="nut nut-phu">Huỷ</button><button onClick={tao} disabled={!f.ten.trim()} className="nut nut-chinh">Tạo và mở canvas</button></>}>
       <div className="space-y-4">
         <label className="block"><span className="nhan-truong">Tên quy trình *</span>
@@ -49,7 +49,7 @@ export default function QuyTrinh() {
   if (loi) return <div className="p-8"><BaoLoi>{loi}</BaoLoi></div>;
   return (
     <div className="p-4 md:p-8">
-      <DauTrang duong={['Hệ thống', 'Quy trình liên module']} tieuDe="Quy trình liên module">
+      <DauTrang duong={['Hệ thống', 'Quy trình liên mục']} tieuDe="Quy trình liên mục">
         {sua && <button onClick={() => setHop('tao')} data-huong-dan="tao-quy-trinh" className="nut nut-chinh"><Plus className="size-4" aria-hidden />Tạo quy trình</button>}
       </DauTrang>
 
@@ -86,9 +86,9 @@ export default function QuyTrinh() {
 
       <section className="mt-10">
         <div className="mb-3 flex items-end justify-between gap-3">
-          <div><h2 className="text-lg font-bold tracking-[-0.01em]">Danh mục module</h2>
+          <div><h2 className="text-lg font-bold tracking-[-0.01em]">Danh mục mục</h2>
             </div>
-          {sua && <button onClick={() => setHop({ module: null })} className="nut nut-phu"><Plus className="size-4" aria-hidden />Tạo module tự tạo</button>}
+          {sua && <button onClick={() => setHop({ module: null })} className="nut nut-phu"><Plus className="size-4" aria-hidden />Tạo mục tự tạo</button>}
         </div>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {mods.map((m) => {

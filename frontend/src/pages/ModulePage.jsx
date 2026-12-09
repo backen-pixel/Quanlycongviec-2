@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { CalendarClock, CalendarDays, ChevronDown, ChevronUp, Columns3, Download, Eye, EyeOff, LayoutDashboard, List, Loader2, Plus, Search, Share2, X } from 'lucide-react';
+import { CalendarClock, CalendarDays, Columns3, Download, Eye, EyeOff, LayoutDashboard, List, Loader2, Plus, Share2, X } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { chuCaiDau, gioCuaLuc, homNay, ngayCuaLuc, ngayVN } from '../lib/dinhDang';
-import { chuHanThe, MAU, NHOM_HAN, nhomHan, PIPELINE, tien, tienGon, UU_TIEN, useModules } from '../lib/module';
+import { chuHanThe, MAU, NHOM_HAN, nhomHan, PIPELINE, tien, UU_TIEN, useModules } from '../lib/module';
 import { BaoLoi, ChuCai, Nhan } from '../components/HuyHieu';
 import HopLoc from '../components/HopLoc';
 import { cheHienTai } from '../lib/phanHe';
@@ -30,6 +30,8 @@ import { ymd } from '../lib/lich';
 import { taiCsv } from '../lib/csv';
 import { khopTim, tachTim } from '../lib/timThe';
 import { useBangRealtime } from '../lib/bangRealtime';
+import OTimGoiY from '../components/module/OTimGoiY';
+import DaiSoLieu, { CHU_TIM, oSoLieu, useSoLieu } from '../components/module/DaiSoLieuModule';
 
 const KIEU = [['overview', 'Tổng quan', LayoutDashboard], ['kanban', 'Kanban', Columns3], ['list', 'Danh sách', List], ['activity', 'Hoạt động', CalendarClock], ['lich', 'Lịch', CalendarDays]];
 const LOC = [['tat_ca', 'Đang mở'], ['cua_toi', 'Của tôi'], ['qua_han', 'Quá hạn'], ['hom_nay', 'Đến hạn hôm nay'], ['khong_han', 'Chưa có hạn'],
@@ -40,70 +42,6 @@ const DIEU_KIEN = { cua_toi: (b, toi) => b.phu_trach_id === toi, chua_giao: (b) 
 // Bộ lọc trong hộp: khu vực, phụ trách, SĐT, giai đoạn, ưu tiên + dữ liệu Marketing (050) — kênh, Trang / OA, khách đang chờ, ngày tạo
 const MK0 = { khu_vuc: '', nguoi: '', sdt: '', buoc: '', uu_tien: '', nhan: '', kenh: '', trang: '', chua_doc: false, ky: '', tu: '', den: '' };
 // Bộ lọc chia tab (docs/05 HopLoc): mỗi tab gom các chip của nó để đếm số lọc đang bật
-const NHOM_GD = { lead: ['Lead', 'bg-sky-50 text-sky-700'], deal: ['Deal', 'bg-violet-50 text-violet-700'], khach: ['Khách', 'bg-emerald-50 text-emerald-700'] };
-
-/** Ô tìm có gợi ý (combobox): gõ là hiện tối đa 8 thẻ khớp trên mọi Lead / Deal / Khách (không theo bộ lọc) — bấm hoặc ↑↓ + Enter để mở thẻ,
- *  Esc đóng. Bảng bên dưới vẫn lọc theo ô tìm như cũ. Khớp dùng lib/timThe (tên, SĐT, #số, phụ trách… không dấu). */
-function OTimGoiY({ tim, setTim, ds, tenBuoc, onMo }) {
-  const [mo, setMo] = useState(false);
-  const [chon, setChon] = useState(0);
-  const goiY = useMemo(() => {
-    const tu = tachTim(tim);
-    if (!tu.length || !ds) return [];
-    const ma = tim.trim().replace(/^#/, '');
-    return ds.filter((b) => khopTim(b, tu, tenBuoc[b.buoc_id]?.ten))
-      // đúng mã lên đầu, rồi thẻ đang mở, rồi mới cập nhật
-      .sort((a, b) => (String(b.so) === ma) - (String(a.so) === ma) || !!a.ket_thuc_luc - !!b.ket_thuc_luc
-        || String(b.cap_nhat_luc || '').localeCompare(String(a.cap_nhat_luc || '')));
-  }, [tim, ds, tenBuoc]);
-  useEffect(() => { setChon(0); }, [tim]);
-  const hien = mo && tim.trim() && ds;
-  const moThe = (b) => { setMo(false); onMo(b.id); };
-  const phim = (e) => {
-    if (!hien) return;
-    if (e.key === 'ArrowDown') { e.preventDefault(); setChon((i) => Math.min(i + 1, Math.min(goiY.length, 8) - 1)); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); setChon((i) => Math.max(i - 1, 0)); }
-    else if (e.key === 'Enter' && goiY[chon]) { e.preventDefault(); moThe(goiY[chon]); }
-    else if (e.key === 'Escape') { e.stopPropagation(); setMo(false); }
-  };
-  return (
-    <div className="relative min-w-[200px] flex-1 sm:max-w-md" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setMo(false); }}>
-      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
-      <input type="search" value={tim} onChange={(e) => { setTim(e.target.value); setMo(true); }} onFocus={() => setMo(true)} onKeyDown={phim}
-        placeholder="Tìm tên khách, SĐT, mã #số, tên thẻ, người phụ trách…" title="Gõ nhiều từ để thu hẹp, vd: lan 0903 — không cần dấu"
-        aria-label="Tìm bản ghi" role="combobox" aria-expanded={!!hien} aria-controls="goi-y-tim" aria-autocomplete="list"
-        aria-activedescendant={hien && goiY[chon] ? `goi-y-${goiY[chon].id}` : undefined} className="o-nhap !h-10 pl-9 text-[13px]" />
-      {hien && (
-        <div className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl shadow-slate-900/10">
-          {!goiY.length ? <p className="px-4 py-3 text-[13px] text-slate-500">Không có thẻ nào khớp "{tim.trim()}".</p> : (
-            <ul id="goi-y-tim" role="listbox" aria-label="Gợi ý thẻ" className="max-h-96 overflow-y-auto py-1">
-              {goiY.slice(0, 8).map((b, i) => {
-                const gd = tenBuoc[b.buoc_id]; const nhom = NHOM_GD[gd?.nhom];
-                return (
-                  <li key={b.id} id={`goi-y-${b.id}`} role="option" aria-selected={i === chon}>
-                    <button type="button" tabIndex={-1} onMouseEnter={() => setChon(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => moThe(b)}
-                      className={clsx('flex w-full items-start gap-3 px-3 py-2 text-left', i === chon ? 'bg-accent-50' : 'hover:bg-slate-50')}>
-                      <span className="so mt-0.5 w-11 shrink-0 text-[12px] font-semibold text-slate-400">#{b.so}</span>
-                      <span className="min-w-0 flex-1">
-                        <span className={clsx('block truncate text-[13.5px] font-semibold', b.ket_thuc_luc ? 'text-slate-500' : 'text-slate-900')}>{b.tieu_de}</span>
-                        <span className="block truncate text-[12px] text-slate-500">
-                          {[b.khach_ten && !b.tieu_de.includes(b.khach_ten) && b.khach_ten, b.khach_sdt && !so_(b.tieu_de).includes(so_(b.khach_sdt)) && b.khach_sdt,
-                            b.phu_trach ? `PT: ${b.phu_trach}` : 'Chưa giao'].filter(Boolean).join(' · ')}</span>
-                      </span>
-                      <span className="flex shrink-0 flex-col items-end gap-1">
-                        {nhom && <span className={clsx('rounded px-1.5 py-0.5 text-[10.5px] font-bold uppercase', nhom[1])}>{nhom[0]}</span>}
-                        {gd && <span className="max-w-[9rem] truncate text-[11px] text-slate-500">{gd.ten}</span>}
-                      </span>
-                    </button>
-                  </li>);
-              })}
-            </ul>)}
-          {goiY.length > 0 && <p className="border-t border-slate-100 bg-slate-50 px-3 py-1.5 text-[11px] text-slate-500">
-            {goiY.length > 8 ? `${goiY.length} thẻ khớp — hiện 8 thẻ đầu · ` : `${goiY.length} thẻ khớp · `}↑↓ chọn · Enter mở · Esc đóng</p>}
-        </div>)}
-    </div>
-  );
-}
 
 const TAB_LOC = [['pham_vi', 'Phạm vi', ['area', 'nguoi']], ['trang_thai', 'Trạng thái', ['trang_thai']],
   ['the', 'Thẻ', ['buoc', 'uu_tien', 'nhan', 'sdt']], ['nguon', 'Nguồn', ['kenh', 'trang', 'chua_doc']], ['thoi_gian', 'Ngày tạo', ['ky']]];
@@ -124,35 +62,6 @@ const nhanKy = (mk) => (mk.ky === 'tuy'
   : `Tạo ${KY.find(([k]) => k === mk.ky)[1].toLowerCase()}`);
 const ghi = (k, v) => { try { localStorage.setItem(k, v); } catch { /* chế độ riêng tư */ } };
 
-/** Dải số liệu trên Kanban / Danh sách / Hoạt động: mỗi ô nhãn + số + ghi chú; ô có `bam` thì bấm để lọc nhanh. Thu gọn còn một dòng. */
-function DaiSoLieu({ o, gon, doiGon }) {
-  if (gon) return (
-    <div className="the mb-4 flex items-center gap-x-4 gap-y-1 overflow-x-auto px-4 py-2.5 text-[13px] text-slate-500">
-      {o.map((x) => <span key={x.nhan} className="shrink-0 whitespace-nowrap">{x.nhan} <b className={clsx('so text-slate-900', x.mau)}>{x.so}</b></span>)}
-      <button type="button" onClick={doiGon} className="ml-auto flex shrink-0 items-center gap-1 text-[12px] font-semibold text-slate-500 hover:text-accent-700" aria-expanded={false}>
-        Mở rộng<ChevronDown className="size-3.5" aria-hidden /></button>
-    </div>
-  );
-  return (
-    <section className="the relative mb-4 px-2 py-3 xl:pr-24" aria-label="Số liệu các thẻ đang lọc">
-      <button type="button" onClick={doiGon} className="absolute right-3 top-2 flex items-center gap-1 text-[12px] font-semibold text-slate-400 hover:text-accent-700" aria-expanded>
-        Thu gọn<ChevronUp className="size-3.5" aria-hidden /></button>
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:flex xl:divide-x xl:divide-slate-100">
-        {o.map((x) => {
-          const Vo = x.bam ? 'button' : 'div';
-          return (
-            <Vo key={x.nhan} {...(x.bam && { type: 'button', onClick: x.bam, title: `Lọc: ${x.nhan.toLowerCase()}` })}
-              className={clsx('min-w-0 flex-1 rounded-lg px-4 py-2 text-left', x.bam && 'transition hover:bg-slate-50')}>
-              <p className="nhan-nho truncate pr-14 xl:pr-0">{x.nhan}</p>
-              <p className={clsx('so mt-1.5 truncate text-[22px] font-bold leading-7 text-slate-900', x.mau)} title={x.tieuDe}>{x.so}</p>
-              <p className={clsx('mt-1 truncate text-[12px] text-slate-500', x.mauGhi)}>{x.ghiChu}</p>
-            </Vo>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
 
 // SĐT so bằng chữ số, +84 / 84 đầu đổi về 0
 const chuanSdt = (t) => so_(t).replace(/^84(?=\d{9}$)/, '0');
@@ -259,14 +168,16 @@ export default function ModulePage() {
   // Chọn "Đã kết thúc" mới tải đủ.
   const xemDong = loc === 'ket_thuc';
   const [soAn, setSoAn] = useState(0);
+  // lỗi tải riêng với lỗi thao tác (loi): tải lại thành công thì tự tắt, không xoá mất lỗi thao tác
+  const [loiTai, setLoiTai] = useState('');
   const tai = useCallback(() => {
     if (!module || !congTy) return;
     api.get('/ban-ghi', { params: { cong_ty_id: congTy.id, module_id: module.id, ...(!xemDong && { chi_mo: '1' }) } })
-      .then((r) => { setDs(r.data.ds ?? r.data); setSoAn(r.data.so_an || 0); setCapNhat(gioCuaLuc(new Date())); })
-      .catch((e) => setLoi(loiCua(e)));
+      .then((r) => { setDs(r.data.ds ?? r.data); setSoAn(r.data.so_an || 0); setCapNhat(gioCuaLuc(new Date())); setLoiTai(''); })
+      .catch((e) => setLoiTai(loiCua(e)));
   }, [module, congTy, xemDong]);
   const [capNhat, setCapNhat] = useState('');
-  useEffect(() => { setDs(null); setLoi(''); tai(); }, [tai]);
+  useEffect(() => { setDs(null); setLoi(''); setLoiTai(''); tai(); }, [tai]);
   // 283: người khác đổi thẻ → tự tải lại; ai đang kéo / đang xem thẻ nào
   const [keoId, setKeoId] = useState(null);
   const khac = useBangRealtime({ congTyId: congTy?.id, moduleId: module?.id, ten: toi.nhan_vien.ho_ten, xem: mo, keo: keoId, taiLai: tai });
@@ -318,24 +229,7 @@ export default function ModulePage() {
   }, [ds, mk, tim, homnay, module?.buoc]);
   const loc_ = useMemo(() => coBo.filter((b) => (loc === 'ket_thuc' ? b.ket_thuc_luc : !b.ket_thuc_luc)
     && (!DIEU_KIEN[loc] || DIEU_KIEN[loc](b, toiId))), [coBo, loc, toiId, homnay]);
-  // Dải số liệu (bản vẽ 8b) — theo các ô KPI trên trang CRM của QLCV1, chỉ những số tính được từ thẻ đã tải
-  const soLieu = useMemo(() => {
-    const loai = Object.fromEntries((module?.buoc || []).map((g) => [g.id, g.loai]));
-    const dangMo = coBo.filter((b) => !b.ket_thuc_luc);
-    const thang = homnay.slice(0, 7);
-    // shortcut: "chốt tháng này" tính theo ngày thẻ kết thúc — chưa có ngày chốt riêng; đổi khi có cột đó
-    const ketThang = coBo.filter((b) => b.ket_thuc_luc && ymd(new Date(b.ket_thuc_luc)).startsWith(thang));
-    const chot = ketThang.filter((b) => loai[b.buoc_id] === 'thang');
-    const tong = (x) => x.reduce((a, b) => a + Number(b.gia_tri || 0), 0);
-    return {
-      mo: dangMo.length, moi: coBo.filter((b) => ymd(new Date(b.tao_luc)) === homnay).length,
-      chuaGiao: dangMo.filter((b) => !b.phu_trach_id).length,
-      quaHan: dangMo.filter((b) => nhomHan(b.han_chot, b.han_gio) === 'qua_han').length, denHan: dangMo.filter((b) => nhomHan(b.han_chot, b.han_gio) === 'hom_nay').length,
-      cho: dangMo.filter((b) => b.tin_chua_doc > 0).length,
-      giaTri: tong(dangMo), chuaGia: dangMo.filter((b) => b.gia_tri == null).length,
-      chot: tong(chot), soChot: chot.length, tyLe: ketThang.length ? Math.round((chot.length * 100) / ketThang.length) : null,
-    };
-  }, [coBo, module, homnay]);
+  const soLieu = useSoLieu(coBo, module, homnay);   // dải số liệu (bản vẽ 8b): chỉ số tính được từ thẻ đã tải, theo phân hệ
   const [hoiLyDo, hopLyDo] = useHoiLyDo(module?.id);
   const [hoiThang, hopThang] = useHoiThang(module?.chuc_nang?.chung_tu);   // K12: kéo deal sang cột thắng phải hỏi lại
   // C-37: điện thoại chưa chọn lần nào → gọn, để thẻ đầu tiên nằm trong màn đầu
@@ -358,6 +252,10 @@ export default function ModulePage() {
   const [ghiDe, setGhiDe] = useState(null);   // 262: { the, buoc, ly } — cổng giao hàng chặn
   const [banGiao, setBanGiao] = useState(null);   // { the, buoc }: kéo deal vào cột "Bàn giao Sản xuất" khi chưa có thẻ Sản xuất (260)
   const [datHan, setDatHan] = useState(null);   // { id, buocId, ly }: kéo vào giai đoạn bắt đặt hạn mà thẻ chưa có hạn (241)
+  // đổi pipeline (?pipeline=): cột khác hẳn → cuộn Kanban về cột đầu (không để lại ở giữa)
+  const vungRef = useRef(null);
+  const plUrl = tham.get('pipeline');
+  useEffect(() => { const c = vungRef.current?.querySelector('.hien-dan'); if (c) c.scrollLeft = 0; }, [plUrl]);
   if (doiCt) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
   // G17: trước đây chuyển về Trang chủ không báo gì — người dùng thấy trang trắng, không biết vì sao
   if (dsModule && !module) return <div className="p-4 md:p-8"><BaoLoi>Công ty đang chọn chưa dùng mục {{ crm: 'CRM', san_xuat: 'Sản xuất', ldvc: 'Lắp đặt – Vận chuyển' }[ma] || 'này'}. Nhờ quản trị bật ở Cấu hình công ty, hoặc đổi sang công ty khác.</BaoLoi>
@@ -522,7 +420,7 @@ export default function ModulePage() {
                 {t}<span className={clsx('so rounded-full px-1.5 text-[11.5px]', pl === k ? 'bg-white/20' : 'bg-white text-slate-500')}>{trongPl(k).length}</span></button>))}
           </div>)}
         {che === 'kanban' && (plKv || pl) && <span className="hidden h-6 w-px bg-slate-200 sm:block" aria-hidden />}
-        <OTimGoiY tim={tim} setTim={setTim} ds={ds} tenBuoc={tenBuoc} onMo={moBg} />
+        <OTimGoiY tim={tim} setTim={setTim} ds={ds} tenBuoc={tenBuoc} onMo={moBg} maMod={ma} />
         <HopLoc khoa={`module.${ma}`} tieuDe="Bộ lọc" rong={380} onXoa={xoaLoc} chip={chips}>
           {/* tab dính trên cùng vùng cuộn của hộp */}
           <div role="tablist" aria-label="Nhóm bộ lọc" className="an-thanh-cuon sticky -top-3 z-10 -mx-3 -mt-3 flex gap-1 overflow-x-auto border-b border-slate-100 bg-white px-3 pb-2 pt-3">
@@ -612,24 +510,16 @@ export default function ModulePage() {
             </div>)}
         </HopLoc>
       </div>}
-      {che !== 'overview' && ds && <DaiSoLieu gon={gonSo} doiGon={() => { ghi('module.so_lieu', gonSo ? 'mo' : 'gon'); setGonSo(!gonSo); }} o={[
-        { nhan: 'Thẻ đang mở', so: soLieu.mo, ghiChu: soLieu.moi ? `+${soLieu.moi} thẻ mới hôm nay` : 'chưa có thẻ mới hôm nay', mauGhi: soLieu.moi && 'text-emerald-600', bam: () => setLoc('tat_ca') },
-        { nhan: 'Chưa giao', so: soLieu.chuaGiao, mau: soLieu.chuaGiao && 'text-amber-500', ghiChu: 'cần chia người phụ trách', bam: () => setLoc('chua_giao') },
-        { nhan: 'Quá hạn', so: soLieu.quaHan, mau: soLieu.quaHan && 'text-rose-600', ghiChu: `${soLieu.denHan} thẻ đến hạn hôm nay`, bam: () => setLoc('qua_han') },
-        ...(coKenh ? [{ nhan: 'Khách đang chờ', so: soLieu.cho, ghiChu: 'khách nhắn chưa trả lời', bam: () => datMk({ chua_doc: true }) }] : []),
-        ...(coTien ? [
-          { nhan: 'Giá trị đang theo', so: `${tienGon(soLieu.giaTri)} đ`, tieuDe: tien(soLieu.giaTri), ghiChu: `${soLieu.chuaGia} thẻ chưa định giá` },
-          { nhan: 'Đã chốt tháng này', so: `${tienGon(soLieu.chot)} đ`, tieuDe: tien(soLieu.chot), mau: 'text-emerald-600',
-            ghiChu: `${soLieu.soChot} thẻ${soLieu.tyLe != null ? ` · tỷ lệ chốt ${soLieu.tyLe}%` : ''}` },
-        ] : []),
-      ]} />}
+      {che !== 'overview' && ds && <DaiSoLieu gon={gonSo} doiGon={() => { ghi('module.so_lieu', gonSo ? 'mo' : 'gon'); setGonSo(!gonSo); }}
+        o={oSoLieu({ ma, s: soLieu, coKenh, coTien, setLoc, locKhachCho: () => datMk({ chua_doc: true }) })} />}
       <BaoLoi>{loi}</BaoLoi>
+      <BaoLoi thuLai={tai}>{loiTai}</BaoLoi>
       {tbLoat && <p role="status" className="mb-2 rounded-lg bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800">{tbLoat}</p>}
 
       {che === 'overview' ? <div className="space-y-6">
         {ma === 'san_xuat' && <TongQuanXuong ds={ds} buoc={buocKv} truongDs={truongDs} onMo={moBg} />}
-        <TongQuan congTyId={congTy.id} moduleId={module.id} laCrm={ma === 'crm'} onMo={moBg} /></div> : !ds ? <div className="h-72 animate-pulse rounded-xl bg-slate-100" /> : (
-        <div className="min-w-0 flex-1">
+        <TongQuan congTyId={congTy.id} moduleId={module.id} laCrm={ma === 'crm'} onMo={moBg} /></div> : !ds ? (loiTai ? null : <div className="h-72 animate-pulse rounded-xl bg-slate-100" />) : (
+        <div ref={vungRef} className="min-w-0 flex-1">
           {ma === 'san_xuat' && !ds.length && !coTao && <p role="status" className="mb-3 rounded-lg bg-amber-50 px-3 py-2.5 text-[13px] text-amber-800">Bạn chưa được giao lệnh sản xuất nào. Hỏi quản đốc xưởng để được giao việc.</p>}
           {che === 'kanban' && <Kanban buoc={buocPl} ds={dsKanban} hienKetThuc={loc === 'ket_thuc' || pl === 'khach'} onMo={moBg} onChuyen={chuyenNhanh} onTao={taoNhanh}
             coTao={coTao && loc === 'tat_ca' && (!pl || pl === 'lead')} khuVuc={khuVuc}

@@ -17,6 +17,7 @@ app.use(helmet({ contentSecurityPolicy: { directives: {
   'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
   'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
   'img-src': ["'self'", 'data:', 'blob:', 'https:'],
+  'media-src': ["'self'", 'blob:', 'https:'],   // video / ghi âm khách gửi qua hộp thư
   'connect-src': ["'self'", supa.origin, `wss://${supa.host}`],
 } } }));
 app.use(cors({ origin: config.corsOrigins }));
@@ -85,7 +86,7 @@ if (fs.existsSync(path.join(WEB, 'index.html'))) {
 // Express 5 tự chuyển lỗi async vào đây
 app.use((err, req, res, _next) => {
   console.error('[loi]', err);
-  res.status(500).json({ loi: 'Lỗi máy chủ' });
+  res.status(500).json({ loi: require('./helpers/loiSupabase').LOI_CHUNG });
 });
 
 if (require.main === module) {

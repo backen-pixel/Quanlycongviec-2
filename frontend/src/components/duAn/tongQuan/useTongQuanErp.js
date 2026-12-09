@@ -17,7 +17,11 @@ function tai(congTyId) {
   if (cu && Date.now() - cu.luc < HAN_MS) return cu.hua;
   const hua = api.get('/du-an-erp', { params: { cong_ty_id: congTyId } })
     .then((r) => r.data ?? null)
-    .catch((e) => (e.response?.status === 403 ? null : { loi: loiCua(e) }));
+    .catch((e) => {
+      if (e.response?.status === 403) return null;
+      nho.delete(congTyId);   // lỗi không giữ 10 giây: lần mở / Làm mới sau gọi lại ngay
+      return { loi: loiCua(e) };
+    });
   nho.set(congTyId, { luc: Date.now(), hua });
   return hua;
 }

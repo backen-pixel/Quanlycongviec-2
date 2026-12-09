@@ -230,10 +230,10 @@ export function KhoiHoiThoai({ id, lanTai, onSo }) {
   const [lan, setLan] = useState(0);
   useEffect(() => {
     setLoi('');
-    api.get(`/ban-ghi/${id}/hoi-thoai`).then((r) => { setDs(r.data); onSo?.(r.data.length); }).catch((e) => { setDs([]); setLoi(loiCua(e)); });
+    api.get(`/ban-ghi/${id}/hoi-thoai`).then((r) => { setDs(r.data); onSo?.(r.data.length); }).catch((e) => { setDs((x) => x || false); setLoi(loiCua(e)); });   // false = chưa tải được: không ghi "Chưa có tin nhắn"
   }, [id, lanTai, lan]); // eslint-disable-line react-hooks/exhaustive-deps
   // hội thoại đang gắn với thẻ này (037: lead chuyển sang CRM mang theo hội thoại) → trả lời khách ngay trên thẻ
-  const mang = ds || [];   // ds chưa tải / tải lỗi: không gọi hàm mảng trên giá trị không phải mảng (sập cả trang)
+  const mang = ds || [];   // ds = false khi tải lỗi: không gọi hàm mảng trên false (sập cả trang)
   const htId = mang.findLast((t) => t.cua_the)?.hoi_thoai_id;
   useEffect(() => {   // realtime (035): tin mới của hội thoại này → tải lại
     const xuLy = (e) => { if (mang.some((t) => t.hoi_thoai_id === e.detail?.hoi_thoai_id)) setLan((x) => x + 1); };
@@ -278,8 +278,8 @@ export function KhoiHoiThoai({ id, lanTai, onSo }) {
                 title={`Quá khung trả lời ${kenhCua(vaoCuoi.kenh).han} của ${kenhCua(vaoCuoi.kenh).ten}`}>Hết khung trả lời</span>)}
         </div>
       )}
-      <BaoLoi>{loi}</BaoLoi>
-      {ds === null ? <div className="h-32 animate-pulse rounded-lg bg-slate-100" /> : !ds.length ? (
+      <BaoLoi thuLai={ds === false ? () => setLan((x) => x + 1) : undefined}>{loi}</BaoLoi>
+      {ds === null ? <div className="h-32 animate-pulse rounded-lg bg-slate-100" /> : ds === false ? null : !ds.length ? (
         <p className="py-6 text-center text-[13px] text-slate-500">Chưa có tin nhắn.</p>
       ) : (
         <ol className="max-h-[420px] space-y-2 overflow-y-auto pr-1">

@@ -52,7 +52,7 @@ export default function ThungRac() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-[13px]">
             <thead className="border-b border-slate-200 bg-slate-50/80"><tr>
-              {['Thẻ', 'Module · công ty', 'Xoá lúc', 'Người xoá', 'Lý do', ''].map((c, i) => <th key={i} className="nhan-nho px-4 py-3">{c}</th>)}</tr></thead>
+              {['Thẻ', 'Mục · công ty', 'Xoá lúc', 'Người xoá', 'Lý do', ''].map((c, i) => <th key={i} className="nhan-nho px-4 py-3">{c}</th>)}</tr></thead>
             <tbody className="divide-y divide-slate-200">
               {!ds && <tr><td colSpan={6} className="p-4"><div className="h-40 animate-pulse rounded bg-slate-100" /></td></tr>}
               {ds?.map((x) => (

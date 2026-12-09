@@ -5,6 +5,7 @@ import { ArrowLeft, Loader2, MapPin, RotateCcw, Send, Sparkles } from 'lucide-re
 import { lamMoiPhien, layToken } from '../../lib/api';
 import { chieuSang, useTinhTrangAi } from '../../lib/ai';
 import { useAuth } from '../../lib/auth';
+import TheDeXuat from './TheDeXuat';
 
 const GOI_Y = ['Việc của tôi đang mở?', 'Tuần này ai nghỉ phép?', 'Xin nghỉ phép ở đâu?', 'Ai quản lý các phòng ban?'];
 const khoaLuu = (ct) => `tro-ly-ai.${ct}`;
@@ -89,7 +90,7 @@ export default function TroLyAI({ quayLai, dong }) {
     const moi = [...ds, { vai: 'nguoi', noi_dung: q }];
     setDs(moi);
     setDang({ chu: '', cong_cu: null });
-    let chu = ''; let loi = null; let dan = null;
+    let chu = ''; let loi = null; let dan = null; const deXuat = [];
     // ngữ cảnh: màn đang xem + việc đang mở (?record= trên trang module) — chỉ đường dẫn và mã, không gửi nội dung màn hình
     const mo = pathname.startsWith('/modules/') ? new URLSearchParams(search).get('record') : null;
     const nguCanh = { duong_dan: pathname, ...(mo && /^[0-9a-f-]{36}$/i.test(mo) && { ban_ghi_id: mo }) };
@@ -100,11 +101,12 @@ export default function TroLyAI({ quayLai, dong }) {
       await hoi({ cong_ty_id: congTy.id, tin_nhan: lichSu.map(({ vai, noi_dung }) => ({ vai, noi_dung })), ngu_canh: nguCanh }, (su, d) => {
         if (su === 'chu') { chu += d.t; setDang({ chu, cong_cu: null }); }
         if (su === 'dan_duong') dan = d;
+        if (su === 'de_xuat') deXuat.push(d);   // AI đề xuất — người dùng bấm duyệt mới làm
         if (su === 'cong_cu') setDang((x) => ({ ...x, cong_cu: d.nhan }));
         if (su === 'loi') loi = d.loi;
       });
     } catch (e) { loi = e.message; }
-    setDs([...moi, chu.trim() ? { vai: 'ai', noi_dung: chu.trim(), ...(loi && { canh_bao: loi }), ...(dan && { dan }) } : { vai: 'ai', noi_dung: loi || 'Không có câu trả lời', loi: true }]);
+    setDs([...moi, chu.trim() ? { vai: 'ai', noi_dung: chu.trim(), ...(loi && { canh_bao: loi }), ...(dan && { dan }), ...(deXuat.length && { de_xuat: deXuat }) } : { vai: 'ai', noi_dung: loi || 'Không có câu trả lời', loi: true }]);
     setDang(null);
   }
 
@@ -137,6 +139,7 @@ export default function TroLyAI({ quayLai, dong }) {
               {m.vai === 'ai' && !m.loi ? <NoiDung chu={m.noi_dung} /> : <p className="whitespace-pre-wrap">{m.noi_dung}</p>}
               {m.canh_bao && <p className="text-[12px] text-amber-700">⚠ {m.canh_bao}</p>}
               {m.dan && <TheDanDuong dan={m.dan} dong={dong} />}
+              {m.de_xuat?.map((dx, j) => <TheDeXuat key={j} dx={dx} />)}
             </div>
           </div>
         ))}

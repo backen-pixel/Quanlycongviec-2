@@ -166,3 +166,25 @@ test('7.1 giai_doan_du_an: tìm deal, khớp nhiều thì hỏi lại, một d�
   assert.match(await THEO_TEN.giai_doan_du_an.chay({ db, congTyId: 'ct1' }, { tu_khoa: 'không ai' }), /Không có dự án nào khớp/);
   assert.ok(!THEO_TEN.giai_doan_du_an.schema.safeParse({}).success);
 });
+
+test('de_xuat_*: chỉ gửi thẻ đề xuất cho web, không ghi gì; thiếu quyền sửa / người lạ / thẻ không xem được thì không đề xuất', async () => {
+  const goi = []; const gui = []; const T = '10000000-0000-0000-0000-000000000001'; const N = '20000000-0000-0000-0000-000000000002';
+  const bang = { nhan_vien: [{ id: N, ho_ten: 'Thử Sản Xuất' }], ban_ghi: [{ id: T, so: 7, tieu_de: 'Tủ bếp anh A 0912345678', phu_trach_id: N }] };
+  const tu = (ten) => ({ select: () => ({ in: async (_c, ids) => ({ data: bang[ten].filter((r) => ids.includes(r.id)) }) }) });
+  const db = (sua) => ({ rpc: async (ten, p) => (goi.push([ten, p]), { data: { so: 7, tieu_de: 'Tủ bếp anh A 0912345678', quyen: { sua } } }), from: tu });
+  const ctx = (sua) => ({ db: db(sua), gui: (su, d) => gui.push([su, d]) });
+  const gv = THEO_TEN.de_xuat_giao_viec;
+  assert.match(await gv.chay(ctx(false), { the_id: T, tieu_de: 'Đo lại' }), /không có quyền sửa/);
+  assert.match(await gv.chay(ctx(true), { the_id: T, tieu_de: 'Đo lại', nguoi_lam_id: '30000000-0000-0000-0000-000000000003' }), /Không thấy người làm/);
+  assert.strictEqual(gui.length, 0, 'chưa đủ điều kiện thì không hiện đề xuất');
+  assert.match(await gv.chay(ctx(true), { the_id: T, tieu_de: 'Đo lại', nguoi_lam_id: N, han: '2026-12-20' }), /CHƯA giao/);
+  assert.deepStrictEqual(gui[0][1].du_lieu, { tieu_de: 'Đo lại', nguoi_lam_id: N, han: '2026-12-20', mo_ta: null });
+  assert.ok(gui[0][1].the.tieu_de.includes('[SĐT]') && gui[0][1].nguoi_lam === 'Thử Sản Xuất', 'che SĐT, kèm tên người làm');
+  assert.ok(goi.every(([ten]) => ten === 'chi_tiet_ban_ghi'), 'chỉ đọc, không gọi hàm ghi');
+  assert.match(await THEO_TEN.de_xuat_nhac.chay(ctx(true), { the_ids: [T, T] }), /CHƯA nhắc/);
+  assert.strictEqual(gui[1][1].the.length, 1);
+  assert.strictEqual(gui[1][1].the[0].phu_trach, 'Thử Sản Xuất');
+  assert.match(await THEO_TEN.de_xuat_nhac.chay(ctx(true), { the_ids: ['40000000-0000-0000-0000-000000000004'] }), /Không thấy thẻ/);
+  assert.ok(!THEO_TEN.de_xuat_nhac.schema.safeParse({ the_ids: Array(11).fill(T) }).success, 'tối đa 10 thẻ');
+  assert.ok(!gv.schema.safeParse({ the_id: T, tieu_de: 'x', han: '20/12/2026' }).success, 'hạn sai dạng');
+});

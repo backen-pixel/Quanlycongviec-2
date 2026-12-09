@@ -18,8 +18,10 @@ export default function LichThang({ ds, tenBuoc, onMo, donVi = 'thẻ', goiY = '
   const [chon, setChon] = useState(homNay());
   const doi = (n) => setThang(({ nam, thang: t }) => { const d = new Date(nam, t - 1 + n, 1); return { nam: d.getFullYear(), thang: d.getMonth() + 1 }; });
   const veHomNay = () => { const d = new Date(); setThang({ nam: d.getFullYear(), thang: d.getMonth() + 1 }); setChon(homNay()); };
-  const theNgay = (ngay) => ds.filter((b) => b.han_chot === ngay);
-  const khongNgay = ds.filter((b) => !b.han_chot).length;
+  // Lắp đặt: thẻ có ngày lắp thì đặt theo ngày lắp, không thì theo hạn chót
+  const ngayCuaThe = (b) => b.ngay_lap || b.du_lieu?.ngay_lap || b.han_chot;
+  const theNgay = (ngay) => ds.filter((b) => ngayCuaThe(b) === ngay);
+  const khongNgay = ds.filter((b) => !ngayCuaThe(b)).length;
   const dsChon = theNgay(chon);
   const phu = (b) => [b.so && `#${b.so}`, tenBuoc[b.buoc_id]?.ten].filter(Boolean).join(' · ');
 

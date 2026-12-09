@@ -22,6 +22,7 @@ export function NutDong({ i, ds, setDs, ten }) {
 /** Tab Trường: trường tự thêm của thẻ (thay loại lead, người giới thiệu của QLCV1). Kiểu chỉ chọn khi tạo; trường đã lưu giữ kiểu. */
 export function TabTruong({ module, sua }) {
   const [ds, setDs, loi, taiLai] = useDs('/cai-dat-module/truong', module.id);
+  const laBH = module.ma === 'crm' || module.ma === 'marketing';
   const [loiLuu, setLoiLuu] = useState('');
   const [tb, setTb] = useState('');
   const [dangGui, setDangGui] = useState(false);
@@ -41,7 +42,7 @@ export function TabTruong({ module, sua }) {
   return (
     <div className="the">
       <div className="border-b border-slate-200 px-5 py-4"><h2 className="text-lg font-semibold">Trường thông tin</h2>
-        <p className="text-[13px] text-slate-500">Ô thông tin thêm của mỗi thẻ (loại lead, người giới thiệu…). Trường bắt buộc phải điền khi tạo thẻ.
+        <p className="text-[13px] text-slate-500">Ô thông tin thêm của mỗi thẻ ({laBH ? 'loại lead, người giới thiệu' : 'loại việc, nơi thực hiện'}…). Trường bắt buộc phải điền khi tạo thẻ.
           Bỏ một trường thì thẻ không hiện trường đó nữa.</p></div>
       {!ds.length && <p className="py-10 text-center text-[13px] text-slate-500">Chưa có trường nào.{sua && ' Bấm "Thêm trường" để tạo.'}</p>}
       <ul className="divide-y divide-slate-100">
@@ -49,7 +50,7 @@ export function TabTruong({ module, sua }) {
           <li key={t.id || `moi-${i}`} className="space-y-2 px-5 py-2.5 text-[13px]">
             {sua ? (<>
               <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-                <input value={t.ten} onChange={(e) => doi(i, { ten: e.target.value })} maxLength={60} aria-label={`Tên trường ${i + 1}`} className="o-nhap !h-9 min-w-0 flex-1 text-[13px]" placeholder="Loại lead" />
+                <input value={t.ten} onChange={(e) => doi(i, { ten: e.target.value })} maxLength={60} aria-label={`Tên trường ${i + 1}`} className="o-nhap !h-9 min-w-0 flex-1 text-[13px]" placeholder={laBH ? 'Loại lead' : 'Loại việc'} />
                 <select value={t.kieu} onChange={(e) => doi(i, { kieu: e.target.value })} disabled={!!t.id} aria-label={`Kiểu trường ${i + 1}`}
                   title={t.id ? 'Trường đã lưu không đổi kiểu' : undefined} className="o-nhap !h-9 !w-32 text-[13px] disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500">
                   {Object.entries(KIEU_TRUONG).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>

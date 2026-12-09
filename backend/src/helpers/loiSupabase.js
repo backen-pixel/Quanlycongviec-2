@@ -9,7 +9,10 @@ const BANG_MA = {
   22007: [400, 'Ngày tháng không hợp lệ'],
   22008: [400, 'Ngày tháng không hợp lệ'],
   PGRST116: [404, 'Không tìm thấy'],
+  // statement timeout 8 giây: thường do máy chủ đang bận, thử lại là được
+  57014: [503, 'Máy chủ đang bận, chưa tải xong. Thử lại sau ít phút.'],
 };
+const LOI_CHUNG = 'Lỗi máy chủ. Thử tải lại; vẫn lỗi thì báo quản trị.';
 // Lỗi do chính hàm SQL của mình raise có câu tiếng Việt rõ ràng → giữ nguyên
 const GIU_CAU = new Set(['42501', 'P0001']);
 // Ràng buộc CHECK có ý nghĩa nghiệp vụ → câu rõ ràng thay cho "Dữ liệu không hợp lệ"
@@ -21,7 +24,7 @@ const RANG_BUOC = {
 function doiLoi(error) {
   const rb = Object.keys(RANG_BUOC).find((k) => error?.message?.includes(k));
   if (rb) return { status: 400, loi: RANG_BUOC[rb] };
-  const [status, macDinh] = BANG_MA[error?.code] || [500, 'Lỗi máy chủ'];
+  const [status, macDinh] = BANG_MA[error?.code] || [500, LOI_CHUNG];
   const loi = GIU_CAU.has(error?.code) && /[À-ỹ]/.test(error.message || '') ? error.message : macDinh;
   return { status, loi };
 }
@@ -39,4 +42,4 @@ function rongThanhNull(o) {
   return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v === '' ? null : v]));
 }
 
-module.exports = { doiLoi, traLoi, rongThanhNull };
+module.exports = { LOI_CHUNG, doiLoi, traLoi, rongThanhNull };

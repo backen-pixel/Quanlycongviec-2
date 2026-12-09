@@ -30,7 +30,7 @@ export function OSo({ nhan, so, mau, phu }) {
   return (
     <div className="min-w-0 rounded-lg bg-slate-50 px-3 py-2.5">
       <div className="nhan-nho truncate">{nhan}</div>
-      <div className={clsx('so mt-0.5 truncate text-[20px] font-bold tracking-[-0.02em]', mau)}>{so}</div>
+      <div className={clsx('so mt-0.5 break-words text-[clamp(15px,1.4vw,20px)] font-bold leading-tight tracking-[-0.02em]', mau)}>{so}</div>
       {phu && <div className="truncate text-xs text-slate-500">{phu}</div>}
     </div>
   );

@@ -46,7 +46,7 @@ function TaoVaiTro({ hst, dsVaiTro, chepTu, phanHe, dong, xong }) {
     try { await api.post(`/phan-quyen/${hst}`, { ...f, chep_tu: f.chep_tu || undefined, mo_ta: f.mo_ta || undefined }); xong(f.ma); } catch (e) { setLoi(loiCua(e)); }
   }
   return (
-    <HopThoai tieuDe={chepTu ? 'Nhân bản quyền (Clone)' : 'Tạo nhóm vai trò mới'} moTa="Vai trò mới chỉ thuộc hệ sinh thái này." dong={dong}
+    <HopThoai tieuDe={chepTu ? 'Nhân bản quyền' : 'Tạo nhóm vai trò mới'} moTa="Vai trò mới chỉ thuộc hệ sinh thái này." dong={dong}
       chan={<><button onClick={dong} className="nut nut-phu">Huỷ</button><button onClick={luu} className="nut nut-chinh">Tạo vai trò</button></>}>
       <div className="space-y-4">
         <label className="block"><span className="nhan-truong">Tên vai trò *</span><input autoFocus value={f.ten} onChange={doi('ten')} placeholder="Kế toán trưởng" className="o-nhap" /></label>
@@ -118,9 +118,9 @@ export default function PhanQuyen() {
 
   return (
     <div className="p-4 pb-28 md:p-8 md:pb-28">
-      <DauTrang duong={['Hệ thống', 'Phân quyền (RBAC)']} tieuDe="Phân quyền & Vai trò">
+      <DauTrang duong={['Hệ thống', 'Phân quyền']} tieuDe="Phân quyền & Vai trò">
         {sua && <>
-          <button onClick={() => setHop({ chep: vt.ma })} className="nut nut-phu"><Copy className="size-4" aria-hidden />Nhân bản quyền (Clone)</button>
+          <button onClick={() => setHop({ chep: vt.ma })} className="nut nut-phu"><Copy className="size-4" aria-hidden />Nhân bản quyền</button>
           <button onClick={() => setHop({})} data-huong-dan="tao-vai-tro" className="nut nut-phu"><ShieldPlus className="size-4" aria-hidden />Tạo nhóm vai trò mới</button>
           <button onClick={luu} disabled={!soDoi} className="nut nut-nhan"><CheckCircle2 className="size-4" aria-hidden />Lưu ma trận phân quyền</button>
         </>}
@@ -167,7 +167,7 @@ export default function PhanQuyen() {
             <div className="flex items-start gap-3">
               <span className={clsx('flex size-12 shrink-0 items-center justify-center rounded-xl text-base font-bold text-white shadow-[0_8px_18px_-8px_rgba(15,23,42,.5)]', CHAM[d.vai_tro.indexOf(vt) % CHAM.length])} aria-hidden>{chuCai(vt.ten)}</span>
               <div>
-                <div className="nhan-nho !text-accent-600">Cấu hình vai trò · <span className="font-mono normal-case">{vt.ma}</span></div>
+                <div className="nhan-nho !text-accent-600">Cấu hình vai trò · <span className="normal-case">{vt.ten}</span></div>
                 <h2 className="mt-1 text-xl font-bold tracking-[-0.02em]">Thiết lập quyền: {vt.ten}</h2>
                 <label className="mt-2 flex items-center gap-2 text-[13px] text-slate-600">Phân hệ
                   {sua ? <select value={phanHeVaiTro(vt)} onChange={(e) => doiPhanHe(vt, e.target.value)} className="o-nhap !h-8 !w-auto !px-2 text-[13px]" aria-label={`Phân hệ của ${vt.ten}`}>
@@ -200,7 +200,7 @@ export default function PhanQuyen() {
                     <div key={x.ma} className={clsx('flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border-l-[3px] p-4 transition-colors sm:flex-nowrap',
                       nhap[x.ma] ? 'border-accent-600 bg-white ring-1 ring-slate-200' : 'border-transparent bg-slate-50 [&_.ten-quyen]:text-slate-500')}>
                       <div className="min-w-0"><div className="ten-quyen flex items-center gap-2 font-semibold">{x.ten}{(x.ma === 'nhan_vien.xem_rieng_tu' || x.ma.endsWith('.xem_nhay_cam')) && <Lock className="size-3.5 text-red-500" aria-label="Dữ liệu nhạy cảm" />}</div>
-                        <div className="text-[13px] text-slate-500">{x.mo_ta}</div><div className="font-mono text-[11px] text-slate-400">{x.ma}</div></div>
+                        <div className="text-[13px] text-slate-500">{x.mo_ta}</div></div>
                       {x.ap_pham_vi
                         ? <select value={nhap[x.ma] || ''} onChange={(e) => dat(x.ma, e.target.value)} disabled={khoa} aria-label={`Phạm vi: ${x.ten}`}
                             className={clsx('o-nhap !h-9 !w-44 shrink-0 text-[13px]', nhap[x.ma] ? 'font-semibold text-accent-700' : 'text-slate-400')}>

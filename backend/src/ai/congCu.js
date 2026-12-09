@@ -484,6 +484,52 @@ const CONG_CU = [
       }));
     },
   },
+  // ── Đề xuất (AI không tự làm): công cụ chỉ kiểm thẻ rồi gửi thẻ "đề xuất" cho web; người dùng bấm duyệt thì web gọi API thường
+  //    bằng token của họ (quyền kiểm lại ở máy chủ + RLS). Luật nền: AI chỉ đề xuất (docs/13). Không có đề xuất gửi tin cho khách.
+  {
+    name: 'de_xuat_giao_viec',
+    nhan: 'Đang soạn đề xuất giao việc',
+    description: 'ĐỀ XUẤT giao một việc trên một thẻ (lead / deal / sản xuất / lắp đặt) — KHÔNG tự tạo: người dùng thấy thẻ đề xuất và tự bấm "Giao việc". '
+      + 'Dùng khi người dùng nhờ "giao / tạo việc … cho …". Cần id thẻ (lấy từ viec_dang_mo, tim_viec, du_an…) và id người làm (tim_nhan_vien) nếu có. '
+      + 'Sau khi gọi, nói rõ là chưa giao, chờ người dùng bấm duyệt.',
+    input_schema: { type: 'object', properties: {
+      the_id: { type: 'string', description: 'id thẻ (uuid)' },
+      tieu_de: { type: 'string', description: 'Tên việc, ngắn gọn' },
+      nguoi_lam_id: { type: 'string', description: 'id nhân viên làm việc này (uuid), bỏ trống nếu chưa rõ' },
+      han: { type: 'string', description: 'Hạn dạng YYYY-MM-DD, bỏ trống nếu không có' },
+      ghi_chu: { type: 'string', description: 'Ghi chú thêm cho người làm' },
+    }, required: ['the_id', 'tieu_de'], additionalProperties: false },
+    schema: z.object({ the_id: z.string().uuid(), tieu_de: z.string().trim().min(1).max(300), nguoi_lam_id: z.string().uuid().optional(),
+      han: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), ghi_chu: z.string().trim().max(2000).optional() }),
+    async chay(ctx, v) {
+      const ct = await ctx.db.rpc('chi_tiet_ban_ghi', { p_id: v.the_id, p_khong_tien: true });
+      if (ct.error || !ct.data) return 'Không đọc được thẻ này (không có hoặc người hỏi không có quyền xem) — không đề xuất.';
+      if (!ct.data.quyen?.sua) return 'Người hỏi không có quyền sửa thẻ này nên không giao việc được — hướng dẫn họ nhờ người phụ trách thẻ.';
+      const ten = v.nguoi_lam_id ? (await tenNguoi(ctx.db, [v.nguoi_lam_id]))[v.nguoi_lam_id] : null;
+      if (v.nguoi_lam_id && !ten) return 'Không thấy người làm này trong danh sách người hỏi xem được — hỏi lại người dùng giao cho ai.';
+      ctx.gui?.('de_xuat', { loai: 'giao_viec', the: { id: v.the_id, so: ct.data.so, tieu_de: che(ct.data.tieu_de) },
+        du_lieu: { tieu_de: v.tieu_de, nguoi_lam_id: v.nguoi_lam_id || null, han: v.han || null, mo_ta: v.ghi_chu || null }, nguoi_lam: ten });
+      return 'Đã hiện đề xuất giao việc cho người dùng duyệt. CHƯA giao — chỉ khi họ bấm "Giao việc".';
+    },
+  },
+  {
+    name: 'de_xuat_nhac',
+    nhan: 'Đang soạn đề xuất nhắc',
+    description: 'ĐỀ XUẤT nhắc người phụ trách của một hoặc vài thẻ (gửi thông báo trong hệ thống) — KHÔNG tự nhắc: người dùng bấm "Nhắc" mới gửi. '
+      + 'Dùng khi người dùng nhờ "nhắc / hối … thẻ …". Không dùng để nhắn khách.',
+    input_schema: { type: 'object', properties: {
+      the_ids: { type: 'array', items: { type: 'string' }, description: 'id các thẻ (uuid), tối đa 10' },
+    }, required: ['the_ids'], additionalProperties: false },
+    schema: z.object({ the_ids: z.array(z.string().uuid()).min(1).max(10) }),
+    async chay(ctx, { the_ids: ids }) {
+      const { data, error } = await ctx.db.from('ban_ghi').select('id, so, tieu_de, phu_trach_id').in('id', [...new Set(ids)]);
+      if (error) loi(error);
+      if (!data?.length) return 'Không thấy thẻ nào người hỏi xem được — không đề xuất.';
+      const ten = await tenNguoi(ctx.db, data.map((r) => r.phu_trach_id));
+      ctx.gui?.('de_xuat', { loai: 'nhac', the: data.map((r) => ({ id: r.id, so: r.so, tieu_de: che(r.tieu_de), phu_trach: ten[r.phu_trach_id] || null })) });
+      return `Đã hiện đề xuất nhắc ${data.length} thẻ cho người dùng duyệt. CHƯA nhắc — chỉ khi họ bấm "Nhắc".`;
+    },
+  },
 ];
 
 const THEO_TEN = Object.fromEntries(CONG_CU.map((c) => [c.name, c]));

@@ -18,6 +18,7 @@ import { useModules } from '../lib/module';
 import { BaoLoi, DauTrang, TheSo } from '../components/HuyHieu';
 import HopLoc from '../components/HopLoc';
 import { useTruong } from '../components/module/KhoiTruong';
+import ONgay from '../components/ONgay';
 
 const THU = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 const TIEN_DO = [0, 25, 50, 75, 100];
@@ -134,7 +135,7 @@ function Trang({ module, congTy }) {
                     <th className="border border-slate-200 px-1 py-2 text-center">STT</th><th className="min-w-[260px] border border-slate-200 px-2 text-left">Đầu công việc</th>
                     <th className="w-28 border border-slate-200 px-2 text-left">KPI</th><th className="w-16 border border-slate-200 px-1">Ưu tiên</th>
                     <th className="w-24 border border-slate-200 px-2 text-left">Nơi TH</th><th className="w-28 border border-slate-200 px-2 text-left">Người TH</th>
-                    <th className="w-20 border border-slate-200 px-1">Bắt đầu</th><th className="w-20 border border-slate-200 px-1">Kết thúc</th>
+                    <th className="w-32 border border-slate-200 px-1">Bắt đầu</th><th className="w-32 border border-slate-200 px-1">Kết thúc</th>
                     <th className="w-32 border border-slate-200 px-1">Trạng thái</th><th className="w-20 border border-slate-200 px-1">Tiến độ</th>
                     {THU.map((t, i) => <th key={t} className={clsx('w-9 border border-slate-200 px-0.5 text-center', ngay[i] === homNay() && 'bg-amber-100 text-amber-800')}>{t}<span className="block text-[10px] font-normal">{ngay[i].slice(8)}</span></th>)}
                   </tr>
@@ -211,8 +212,8 @@ function DongThem({ module, congTy, T, t2, cn, nguoiDs, nhomDs, xong, loi }) {
           <datalist id="ke-hoach-nhom">{nhomDs.map((n) => <option key={n} value={n} />)}</datalist></td>
         <td className="border border-slate-200 p-1"><select value={f.nguoi} onChange={dat('nguoi')} aria-label="Người thực hiện" className={o}>
           <option value="">— Tôi / chưa giao —</option>{nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select></td>
-        <td className="border border-slate-200 p-1"><input type="date" value={f.bat_dau} onChange={dat('bat_dau')} aria-label="Ngày bắt đầu" className={o} /></td>
-        <td className="border border-slate-200 p-1"><input type="date" value={f.ket_thuc} min={f.bat_dau || undefined} onChange={dat('ket_thuc')} aria-label="Ngày kết thúc" className={o} /></td>
+        <td className="border border-slate-200 p-1"><ONgay value={f.bat_dau} onChange={dat('bat_dau')} aria-label="Ngày bắt đầu" className={o} /></td>
+        <td className="border border-slate-200 p-1"><ONgay value={f.ket_thuc} min={f.bat_dau || undefined} onChange={dat('ket_thuc')} aria-label="Ngày kết thúc" className={o} /></td>
         <td className="border border-slate-200 p-1" colSpan={9}>
           <button form="ke-hoach-them" disabled={dang || !f.tieu_de.trim()} className="nut nut-chinh !h-8 text-[12.5px]">
             {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Plus className="size-4" aria-hidden />}Thêm</button></td>

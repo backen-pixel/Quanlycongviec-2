@@ -94,7 +94,7 @@ function Trang({ congTy, coToi }) {
   useEffect(() => { ghiNho({ loc, kieu, cua_toi: cuaToi, erp }); }, [loc, kieu, cuaToi, erp]);
   const tai = () => {
     const params = { cong_ty_id: congTy.id };
-    api.get('/theo-doi-module/du-an', { params: { ...params, ...(cuaToi && { cua_toi: 1 }) } }).then((r) => { setDs(r.data); setLoi(''); }).catch((e) => { setDs((x) => x || []); setLoi(loiCua(e)); });
+    api.get('/theo-doi-module/du-an', { params: { ...params, ...(cuaToi && { cua_toi: 1 }) } }).then((r) => { setDs(r.data); setLoi(''); }).catch((e) => setLoi(loiCua(e)));   // lỗi: giữ ds như cũ, không giả làm danh sách rỗng (số 0, "Chưa có dự án")
     api.get('/theo-doi-module/du-an/can-xu-ly', { params }).then((r) => { setCan(r.data); setLoiCan(''); }).catch((e) => { setCan((x) => x || []); setLoiCan(loiCua(e)); });
   };
   useEffect(() => { tai(); }, [congTy.id, cuaToi]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -134,17 +134,18 @@ function Trang({ congTy, coToi }) {
         <ChuongDuAn />
       </DauTrang>
 
-      <CanXuLy ds={can && can.filter((r) => idNen.has(r.deal_id))} loi={loiCan} />
+      {/* lọc theo danh sách dự án: chưa có danh sách thì chờ (không ghi "Không có việc"); danh sách lỗi thì ẩn khối, dải lỗi bên dưới đã báo */}
+      {!(ds === null && loi) && <CanXuLy ds={ds && can && can.filter((r) => idNen.has(r.deal_id))} loi={loiCan} />}
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {THE_SO.map(([ma, nhan, k, Icon, tong]) => (
           <button key={k} type="button" aria-pressed={loc.du_bao === ma} onClick={() => datLoc({ du_bao: loc.du_bao === ma ? '' : ma })} title={ma ? `Chỉ xem dự án ${nhan.toLowerCase()}` : 'Xem mọi dự án đang chạy'}
             className={clsx('block w-full rounded-2xl text-left', loc.du_bao === ma && ma && 'ring-2 ring-accent-600')}>
             {/* "chưa có hạn" ghi dưới thẻ Đang chạy; lọc riêng ở Bộ lọc → Dự báo → Chưa có hạn */}
-            <TheSo nhan={nhan} so={dem[k]} icon={Icon} tong={tong} phu={!ma && dem.chua_han > 0 ? `${dem.chua_han} chưa có hạn` : undefined} phuMau="text-slate-500" /></button>))}
+            <TheSo nhan={nhan} so={ds ? dem[k] : '—'} icon={Icon} tong={tong} phu={!ma && dem.chua_han > 0 ? `${dem.chua_han} chưa có hạn` : undefined} phuMau="text-slate-500" /></button>))}
       </div>
 
-      <DaiHanhTrinh dem={demChang(nen, nay)} chon={loc.chang} onChon={(ma) => datLoc({ chang: ma })} />
+      {ds && <DaiHanhTrinh dem={demChang(nen, nay)} chon={loc.chang} onChon={(ma) => datLoc({ chang: ma })} />}
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <label className="relative min-w-[220px] flex-1 sm:max-w-sm">
@@ -168,7 +169,7 @@ function Trang({ congTy, coToi }) {
           className={clsx('nut !h-10 text-[13px]', cuaToi ? 'nut-chinh' : 'nut-phu')} title="Dự án mình phụ trách deal" data-huong-dan="du-an-cua-toi">
           <UserRound className="size-4" aria-hidden />Của tôi</button>}
         <div className="ml-auto flex items-center gap-3">
-          <span className="so text-[13px] text-slate-500">{hien.length} dự án</span>
+          {ds && <span className="so text-[13px] text-slate-500">{hien.length} dự án</span>}
           <div className="flex gap-0.5 rounded-lg bg-slate-100 p-0.5" role="group" aria-label="Kiểu xem">
             {KIEU.map(([k, ten, Icon]) => (
               <button key={k} type="button" onClick={() => setKieu(k)} aria-pressed={kieu === k} aria-label={`Kiểu xem ${ten}`}
@@ -178,8 +179,8 @@ function Trang({ congTy, coToi }) {
         </div>
       </div>
 
-      <BaoLoi>{loi}</BaoLoi>
-      {ds === null ? <div className="h-72 animate-pulse rounded-2xl bg-slate-100" />
+      <BaoLoi thuLai={() => { setLoi(''); tai(); }}>{loi}</BaoLoi>
+      {ds === null ? !loi && <div className="h-72 animate-pulse rounded-2xl bg-slate-100" />
         : !tat.length && cuaToi ? <p className="the p-10 text-center text-[13px] text-slate-500">Bạn chưa phụ trách deal nào đã thành dự án. Bấm lại "Của tôi" để xem mọi dự án.</p>
         : !tat.length ? (
           <p className="the p-10 text-center text-[13px] text-slate-500">Chưa có dự án nào — deal thành dự án khi đã chốt (vào cột có cờ "Bàn giao Sản xuất" ở{' '}

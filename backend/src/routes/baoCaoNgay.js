@@ -58,7 +58,7 @@ router.get('/nhom', async (req, res) => {
 router.get('/crm/ma-tran', async (req, res) => {
   const p = z.object({ cong_ty_id: Uuid, tu: Ngay, den: Ngay, nhan_vien_id: Uuid.optional() }).safeParse(req.query);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
-  const { data, error } = await req.db.rpc('bcn_crm_ma_tran', { p_cong_ty: p.data.cong_ty_id, p_tu: p.data.tu, p_den: p.data.den, p_nv: p.data.nhan_vien_id ?? null }); // 267: một người (tuần của tôi)
+  const { data, error } = await req.db.rpc('bcn_crm_ma_tran', { p_cong_ty: p.data.cong_ty_id, p_tu: p.data.tu, p_den: p.data.den, ...(p.data.nhan_vien_id && { p_nv: p.data.nhan_vien_id }) }); // 267: một người (tuần của tôi); không gửi p_nv khi xem cả nhóm để CSDL chưa áp 267 vẫn chạy
   if (error) return traLoi(res, error);
   res.json(data);
 });

@@ -135,17 +135,22 @@ const mui = (r, R, a0, a1) => `M${diem(R, a0)} A${R} ${R} 0 0 0 ${diem(R, a1)} L
 
 /** Nút "Thao tác" gom các thao tác của thẻ: rê chuột (hoặc bấm / Tab tới) thì xoè thành hình quạt góc phần tư, tâm ở nút,
  *  mỗi thao tác một múi có khung trắng ngăn cách và màu riêng (MAU_QUAT). nut: [{ k, ten, Icon, bam, kieu?, goiY }]. Esc / rời chuột thì thu lại. */
-function MenuTron({ nut, tat }) {
+function MenuTron({ nut: nutGoc, tat }) {
   const [mo, setMo] = useState(false);
-  const hen = useRef(null);
-  const vao = () => { clearTimeout(hen.current); setMo(true); };
-  const ra = () => { clearTimeout(hen.current); hen.current = setTimeout(() => setMo(false), 220); };
-  useEffect(() => () => clearTimeout(hen.current), []);
+  // Huỷ / Xoá (kieu 'do') luôn nằm cuối
+  const nut = [...nutGoc.filter((x) => x && x.kieu !== 'do'), ...nutGoc.filter((x) => x && x.kieu === 'do')];
   const n = nut.length;
   const P = 14; const rad = Math.PI / 180;
   // bên nào của nút còn nhiều chỗ thì quạt mở về bên đó (đo lại khi mở / đổi cỡ cửa sổ)
   const goc = useRef(null);
   const [veTrai, setVeTrai] = useState(true);
+  // bấm ra ngoài thì đóng
+  useEffect(() => {
+    if (!mo) return undefined;
+    const f = (e) => { if (!goc.current?.contains(e.target)) setMo(false); };
+    document.addEventListener('mousedown', f);
+    return () => document.removeEventListener('mousedown', f);
+  }, [mo]);
   useLayoutEffect(() => {
     const do_ = () => {
       const b = goc.current?.getBoundingClientRect(); if (!b) return;
@@ -167,8 +172,7 @@ function MenuTron({ nut, tat }) {
   const muiCua = (i) => { const v = vong.find((x) => i >= x.tu && i < x.tu + x.so); const buoc = (A0 - A1) / v.so; const a0 = A0 - (i - v.tu) * buoc; return { ...v, a0, a1: a0 - buoc, buoc }; };
   const bam = (x) => { setMo(false); x.bam(); };
   return (
-    <div ref={goc} className="relative z-30 shrink-0" onMouseEnter={vao} onMouseLeave={ra}
-      onFocus={vao} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) ra(); }}
+    <div ref={goc} className="relative z-30 shrink-0"
       onKeyDown={(e) => { if (e.key === 'Escape' && mo) { e.stopPropagation(); setMo(false); } }}>
       <button type="button" onClick={() => setMo(!mo)} aria-expanded={mo} aria-haspopup="menu" disabled={tat}
         className={clsx('relative z-20 flex h-10 items-center gap-2 rounded-full pl-2.5 pr-4 text-[13px] font-semibold shadow-sm transition',
@@ -445,7 +449,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   return (
     <div className="fixed inset-0 z-40 flex justify-end" role="dialog" aria-modal="true" aria-label="Chi tiết bản ghi">
       <div className="hien-mo absolute inset-0 bg-navy-900/40 backdrop-blur-[2px]" onClick={dong} />
-      <div className="truot-phai relative flex h-full w-full max-w-6xl flex-col bg-slate-50 shadow-2xl">
+      <div className="truot-phai relative flex h-full w-full max-w-6xl flex-col min-[1600px]:max-w-[1500px] bg-slate-50 shadow-2xl">
         {/* đầu ngăn (bản vẽ 02): đường dẫn · tiêu đề · chip trạng thái; nút chuyển pipeline + đóng bên phải */}
         <span className="h-1 shrink-0 bg-gradient-to-r from-accent-600 via-cham-500 to-dao-500" aria-hidden />
         <header className="flex items-start gap-3 border-b border-slate-200 bg-white px-5 py-4 sm:px-6">
@@ -681,7 +685,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                   <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Phần của thẻ">
                     {dsTab.map(([k, t, Icon, lop]) => (
                       <button key={k} role="tab" aria-selected={tabHien === k} onClick={() => setTab(k)}
-                        className={clsx('flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-[13px] font-semibold transition', lop, tabHien === k ? 'bg-navy-900 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900')}>
+                        className={clsx('flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-semibold transition', lop, tabHien === k ? 'bg-navy-900 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900')}>
                         <Icon className="size-4" aria-hidden />{t}</button>))}
                   </div>
                 </div>

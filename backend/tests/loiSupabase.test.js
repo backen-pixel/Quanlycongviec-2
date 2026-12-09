@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { doiLoi } = require('../src/helpers/loiSupabase');
+const { doiLoi, LOI_CHUNG } = require('../src/helpers/loiSupabase');
 
 test('42501 từ hàm của mình giữ câu tiếng Việt', () => {
   assert.deepStrictEqual(doiLoi({ code: '42501', message: 'Không có quyền thêm nhân viên ở công ty này' }),
@@ -15,7 +15,13 @@ test('42501 của Postgres (tiếng Anh, lộ tên bảng) đổi sang câu chun
 test('trùng → 409, khoá ngoại sai → 400, không rõ → 500 không lộ chi tiết', () => {
   assert.strictEqual(doiLoi({ code: '23505' }).status, 409);
   assert.strictEqual(doiLoi({ code: '23503' }).status, 400);
-  assert.deepStrictEqual(doiLoi({ code: 'XX000', message: 'chi tiết nội bộ' }), { status: 500, loi: 'Lỗi máy chủ' });
+  assert.deepStrictEqual(doiLoi({ code: 'XX000', message: 'chi tiết nội bộ' }), { status: 500, loi: LOI_CHUNG });
+});
+
+test('57014 (quá thời gian truy vấn) → 503, câu bảo thử lại', () => {
+  const r = doiLoi({ code: '57014', message: 'canceling statement due to statement timeout' });
+  assert.strictEqual(r.status, 503);
+  assert.match(r.loi, /Thử lại/);
 });
 
 test('P0001 (raise trong hàm SQL) giữ câu tiếng Việt, mã 400', () => {

@@ -27,7 +27,7 @@ export default function DaiGiaiDoan({ d }) {
   const khoi = khoiCua(d);
   return (
     <section className="the p-5 sm:p-6">
-      <TieuDeThe icon={Columns3} phu="Mỗi phần 5 giai đoạn tóm tắt — bấm Chi tiết để xem các cột thật trong module">Hành trình theo giai đoạn</TieuDeThe>
+      <TieuDeThe icon={Columns3} phu="Mỗi phần 5 giai đoạn tóm tắt — bấm Chi tiết để xem các cột thật trong mục">Hành trình theo giai đoạn</TieuDeThe>
       <BaoLoi>{loi}</BaoLoi>
       {!ds && !loi && <div className="h-24 animate-pulse rounded-lg bg-slate-100" />}
       <div className="space-y-4">

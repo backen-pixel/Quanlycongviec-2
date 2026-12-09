@@ -26,6 +26,27 @@ function useTaiDinhKy(fn, deps, nghe = () => true, khiDoi = fn) {
   }, deps); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+const TEN_TEP = { image: 'Ảnh', gif: 'Ảnh động', sticker: 'Nhãn dán', video: 'Video', audio: 'Ghi âm', voice: 'Ghi âm', file: 'Tệp', fallback: 'Liên kết', link: 'Liên kết', location: 'Vị trí' };
+const ANH = ['image', 'gif', 'sticker'];
+
+/** Tệp khách gửi (Facebook / Zalo): ảnh, video, ghi âm hiện ngay trong khung chat; loại khác hoặc URL hết hạn → liên kết. */
+function TepTin({ f }) {
+  const [hong, setHong] = useState(false);   // URL của Facebook hết hạn sau một thời gian → không tải được thì về liên kết
+  const ten = TEN_TEP[f.loai] || `Tệp ${f.loai}`;
+  const loi = () => setHong(true);
+  if (f.url && !hong) {
+    if (ANH.includes(f.loai)) return (
+      <a href={f.url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 block">
+        <img src={f.url} alt={ten} loading="lazy" referrerPolicy="no-referrer" onError={loi} className="max-h-64 max-w-full rounded-lg object-contain" /></a>);
+    if (f.loai === 'video') return <video src={f.url} controls preload="metadata" onError={loi} className="mt-1 max-h-72 max-w-full rounded-lg bg-black" />;
+    if (f.loai === 'audio' || f.loai === 'voice') return <audio src={f.url} controls preload="none" onError={loi} className="mt-1 max-w-full" />;
+  }
+  const nhan = <><Paperclip className="size-3.5" aria-hidden />{ten}{hong && ' (không tải được — mở liên kết)'}</>;
+  return f.url
+    ? <a href={f.url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 flex items-center gap-1 text-[12px] font-semibold underline">{nhan}</a>
+    : <span className="mt-1 flex items-center gap-1 text-[12px]">{nhan}</span>;
+}
+
 function KhungChat({ id, quayLai, daDoi, lienKet }) {
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
@@ -69,9 +90,7 @@ function KhungChat({ id, quayLai, daDoi, lienKet }) {
           <li key={t.id} className={clsx('flex', t.chieu === 'ra' && 'justify-end')}>
             <div className={clsx('max-w-[80%] rounded-2xl px-3 py-2 text-[13px]', t.chieu === 'ra' ? 'rounded-br-md bg-accent-600 text-white' : 'rounded-bl-md bg-white ring-1 ring-slate-200')}>
               {t.noi_dung && <p className="whitespace-pre-wrap break-words">{t.noi_dung}</p>}
-              {t.tep?.map((f, i) => (f.url
-                ? <a key={i} href={f.url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 flex items-center gap-1 text-[12px] font-semibold underline"><Paperclip className="size-3.5" aria-hidden />Tệp {f.loai}</a>
-                : <span key={i} className="mt-1 flex items-center gap-1 text-[12px]"><Paperclip className="size-3.5" aria-hidden />Tệp {f.loai}</span>))}
+              {t.tep?.map((f, i) => <TepTin key={i} f={f} />)}
               <div className={clsx('mt-1 text-xs', t.chieu === 'ra' ? 'text-white/80' : 'text-slate-500')}>
                 {t.chieu === 'ra' ? (t.nguoi_gui || d.trang) : 'Khách'} · {gioNgayVN(t.luc)}
                 {t.trang_thai === 'dang_gui' && <> · <Loader2 className="inline size-3 animate-spin" aria-hidden /> đang gửi</>}
@@ -106,6 +125,7 @@ const duongThe = (the, congTy) => (the?.id ? `/modules/${the.module_ma || 'marke
 
 /** Thông số hộp thư (044): ô số liệu + bảng theo Trang / công ty nhận lead (lọc qua nút Lọc hội thoại). */
 function ThongSo({ ts, kenh }) {
+  if (ts === false) return null;
   if (!ts) return <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">{[1, 2, 3, 4].map((i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-slate-100" />)}</div>;
   const dv = kenhCua(kenh).donVi;
   const bang = (tieuDe, ds, cot) => (
@@ -174,7 +194,8 @@ export default function HopThu({ congTyId, kenh, moBanDau }) {
   const taiTs = useCallback(() => {
     const so = ++lan.current.ts;
     return api.get('/hop-thu/thong-so', { params: { cong_ty_id: congTyId, kenh, ...loc } })
-      .then((r) => { if (so === lan.current.ts) setTs(r.data); }).catch(() => {});
+      .then((r) => { if (so === lan.current.ts) setTs(r.data); })
+      .catch(() => { if (so === lan.current.ts) setTs((x) => x || false); });   // false = chưa tải được: bỏ 4 ô, không để khung chờ mãi
   }, [congTyId, kenh, ketNoi, congTyNhan]);  // eslint-disable-line react-hooks/exhaustive-deps
   useTaiDinhKy(taiTs, [taiTs], () => false);   // thông số: không tải lại theo từng tin, chỉ theo chu kỳ / đổi lọc
   const trang = (ts?.theo_trang || []).find((x) => x.id === ketNoi);
@@ -216,7 +237,7 @@ export default function HopThu({ congTyId, kenh, moBanDau }) {
             </div>
           </HopLoc>
         </div>
-        <BaoLoi>{loi}</BaoLoi>
+        <BaoLoi thuLai={() => { tai(); taiTs(); }}>{loi}</BaoLoi>
         {ds === null ? <div className="m-3 h-40 animate-pulse rounded-lg bg-slate-100" /> : ds === false ? null : !ds.length ? (
           <p className="px-4 py-10 text-center text-[13px] text-slate-500">{dangLoc ? 'Không có hội thoại khớp.' : `Chưa có hội thoại. Khách nhắn tới ${kenhCua(kenh).donVi} đã nối sẽ hiện ở đây.`}</p>
         ) : (

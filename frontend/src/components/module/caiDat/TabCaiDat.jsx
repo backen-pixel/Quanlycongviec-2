@@ -16,6 +16,8 @@ export const DaLuu = ({ tb }) => (tb ? <p role="status" className="rounded-lg bg
 export const Cho = () => <div className="h-40 animate-pulse rounded-lg bg-slate-100" />;
 
 /** Tải danh sách theo đường dẫn; trả [ds, setDs, loi, taiLai]. `them`: tham số thêm (vd { pipeline_id }). */
+/** Tên loại giai đoạn: "Huỷ / thua" chỉ đúng với phân hệ bán hàng. */
+const tenLoai = (ma, k) => (k === 'huy' && ma !== 'crm' && ma !== 'marketing' ? 'Huỷ' : LOAI_BUOC[k]);
 export function useDs(duong, moduleId, them) {
   const [ds, setDs] = useState(null);
   const [loi, setLoi] = useState('');
@@ -209,7 +211,7 @@ function TinMauBinhLuan({ module, sua }) {
       <BaoLoi>{loi}</BaoLoi>
       <DaLuu tb={tb} />
       <textarea rows={4} value={chu} onChange={(e) => setChu(e.target.value)} disabled={!sua || dang} className="o-nhap !h-auto py-2"
-        placeholder={'Đã nhận deal\nĐang lên bảng vẽ'} aria-label="Tin mẫu, mỗi dòng một câu" />
+        placeholder={['san_xuat', 'ldvc'].includes(module.ma) ? 'Đã nhận việc\nĐang thực hiện' : 'Đã nhận deal\nĐang lên bảng vẽ'} aria-label="Tin mẫu, mỗi dòng một câu" />
       {sua && <div className="flex items-center justify-end gap-3">
         <span className={clsx('so text-xs', ds.length > 12 ? 'text-rose-600' : 'text-slate-500')}>{ds.length}/12 câu</span>
         <button disabled={dang || ds.length > 12} className="nut nut-chinh">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu tin mẫu</button>
@@ -318,7 +320,7 @@ function PipelineGiaiDoan({ module, hst, sua }) {
                   <span className={clsx('size-2.5 shrink-0 rounded-full', CHAM_LOAI[b.loai] || 'bg-slate-400')} aria-hidden />
                   <span className="min-w-[8rem] flex-1 break-words font-medium">{b.ten}</span>
                   {b.chuyen_sang && <Nhan mau="lam"><ArrowRight className="size-3" aria-hidden />{TEN_PIPELINE[b.chuyen_sang]}</Nhan>}
-                  {b.loai !== 'thuong' && <Nhan mau={MAU_LOAI[b.loai]}>{LOAI_BUOC[b.loai]}</Nhan>}
+                  {b.loai !== 'thuong' && <Nhan mau={MAU_LOAI[b.loai]}>{tenLoai(module.ma, b.loai)}</Nhan>}
                   {/* 241: cờ giai đoạn đang bật */}
                   {b.bat_han && <Nhan mau="vang">Bắt hạn</Nhan>}
                   {b.tao_lich_hen && <Nhan mau="lam">Tự mở lịch hẹn</Nhan>}
@@ -445,7 +447,7 @@ export function TabHan({ module, sua }) {
         {ds.map((b, i) => (
           <li key={b.id} className="flex items-center gap-3 px-5 py-2.5 text-[13px]">
             <span className="flex-1 font-semibold">{b.ten}</span>
-            <Nhan mau={MAU_LOAI[b.loai]}>{LOAI_BUOC[b.loai]}</Nhan>
+            <Nhan mau={MAU_LOAI[b.loai]}>{tenLoai(module.ma, b.loai)}</Nhan>
             {sua ? (
               <label className="flex items-center gap-2"><span className="sr-only">Số ngày tới hạn của {b.ten}</span>
                 <input type="number" min={0} max={365} value={b.han_ngay ?? ''} onChange={(e) => doi(i, e.target.value)} placeholder="—" className="o-nhap so !h-9 !w-20 text-right text-[13px]" />

@@ -59,7 +59,7 @@ function OSo({ nhan, so, trong, phu, mau }) {
   return (
     <div className={O_SO}>
       <div className="nhan-nho">{nhan}</div>
-      {so == null ? <div className="mt-1 text-[14px] font-semibold text-slate-500">{trong}</div> : <div className={clsx('so mt-1 text-[22px] font-bold tracking-[-0.02em]', mau)}>{tienVN(so)}</div>}
+      {so == null ? <div className="mt-1 text-[14px] font-semibold text-slate-500">{trong}</div> : <div className={clsx('so mt-1 break-words text-[clamp(16px,1.5vw,22px)] font-bold leading-tight tracking-[-0.02em]', mau)}>{tienVN(so)}</div>}
       {phu && <div className="mt-0.5 text-xs text-slate-500">{phu}</div>}
     </div>
   );
@@ -132,7 +132,7 @@ export function BangTien({ t }) {
         </ul>
         <div className={clsx(O_SO, 'mt-4')}>
           <div className="nhan-nho">{lg.nhan}</div>
-          {lg.so_tien != null && <div className={clsx('so mt-1 text-[22px] font-bold tracking-[-0.02em]', lg.so_tien < 0 && 'text-rose-600')}>{tienVN(lg.so_tien)}</div>}
+          {lg.so_tien != null && <div className={clsx('so mt-1 break-words text-[clamp(16px,1.5vw,22px)] font-bold leading-tight tracking-[-0.02em]', lg.so_tien < 0 && 'text-rose-600')}>{tienVN(lg.so_tien)}</div>}
           <div className={clsx('text-[13px] text-slate-600', lg.so_tien == null ? 'mt-1 font-semibold' : 'mt-0.5')}>{lg.ghi_chu}</div>
         </div>
       </section>

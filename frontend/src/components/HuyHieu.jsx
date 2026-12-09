@@ -135,7 +135,14 @@ export function HopThoai({ tieuDe, moTa, dong, children, chan, rong = 'max-w-lg'
   );
 }
 
-export function BaoLoi({ children }) {
+/** thuLai: có thì thêm nút "Tải lại" (lỗi tải dữ liệu); không có thì như cũ (lỗi thao tác). */
+export function BaoLoi({ children, thuLai }) {
   if (!children) return null;
-  return <p role="alert" className="rounded border border-[#fecaca] bg-[#fef2f2] px-3 py-2.5 text-[13px] text-[#991b1b]">{children}</p>;
+  if (!thuLai) return <p role="alert" className="rounded border border-[#fecaca] bg-[#fef2f2] px-3 py-2.5 text-[13px] text-[#991b1b]">{children}</p>;
+  return (
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#fecaca] bg-[#fef2f2] px-3 py-2 text-[13px] text-[#991b1b]">
+      <span>{children}</span>
+      <button type="button" onClick={thuLai} className="rounded bg-white px-3 py-1 font-semibold ring-1 ring-[#fecaca] hover:bg-[#fee2e2]">Tải lại</button>
+    </div>
+  );
 }

@@ -43,7 +43,7 @@ export function OSo({ nhan, so, phu, mau, onClick, mo }) {
   const trong = (
     <>
       <span className="nhan-nho block">{nhan}</span>
-      <span className={clsx('so mt-1 block text-[22px] font-bold leading-7 tracking-[-0.02em]', mau)}>{so}</span>
+      <span className={clsx('so mt-1 block break-words text-[clamp(16px,1.5vw,22px)] font-bold leading-tight tracking-[-0.02em]', mau)}>{so}</span>
       {phu && <span className="mt-0.5 block text-xs text-slate-500">{phu}</span>}
     </>);
   const khung = 'rounded-lg bg-slate-50 px-3 py-2.5 text-left';

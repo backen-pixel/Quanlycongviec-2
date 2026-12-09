@@ -15,21 +15,23 @@ const TEN_PHAN = Object.fromEntries(PHAN);
 export default function LichSuGiaHan({ congTy, ngay, loc, chonBen, lan }) {
   const [ds, setDs] = useState(null);
   const [loi, setLoi] = useState('');
+  const [thu, setThu] = useState(0);
   useEffect(() => {
     let bo = false;
     setDs(null); setLoi('');
     api.get('/han/lich-su', { params: { cong_ty_id: congTy, ngay } }).then((r) => { if (!bo) setDs(r.data || []); })
-      .catch((e) => { if (!bo) { setDs([]); setLoi(loiCua(e)); } });
+      .catch((e) => { if (!bo) setLoi(loiCua(e)); });
     return () => { bo = true; };
-  }, [congTy, ngay, lan]);
+  }, [congTy, ngay, lan, thu]);
   const theoPhan = useMemo(() => (ds || []).filter((r) => !loc.phan || r.phan === loc.phan), [ds, loc.phan]);
   const dem = useMemo(() => demTheoBen(theoPhan), [theoPhan]);
 
+  // lỗi: chỉ báo lỗi, không vẽ bốn ô "0 lần" như thể không ai đổi hạn
+  if (loi) return <BaoLoi thuLai={() => setThu((x) => x + 1)}>{loi}</BaoLoi>;
   if (ds === null) return <div className="h-64 animate-pulse rounded-2xl bg-slate-100" />;
   const tong = BEN.reduce((s, [k]) => s + dem[k].lan, 0);
   const hien = theoPhan.filter((r) => !loc.ben || benCua(r) === loc.ben);
   return <>
-    <BaoLoi>{loi}</BaoLoi>
     <section className="the mb-4 p-4" aria-label="Chậm do ai">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {BEN.map(([k, t]) => (
@@ -46,7 +48,7 @@ export default function LichSuGiaHan({ congTy, ngay, loc, chonBen, lan }) {
           {BEN.map(([k]) => dem[k].lan > 0 && <span key={k} className={MAU[k][0]} style={{ width: `${(dem[k].lan / tong) * 100}%` }} />)}
         </div>)}
     </section>
-    {!hien.length ? (!loi && <p className="the py-10 text-center text-[13px] text-slate-500">Không có lần đổi hạn nào{loc.ben && ` do ${TEN_BEN[loc.ben].toLowerCase()}`} trong khoảng này.</p>)
+    {!hien.length ? (<p className="the py-10 text-center text-[13px] text-slate-500">Không có lần đổi hạn nào{loc.ben && ` do ${TEN_BEN[loc.ben].toLowerCase()}`} trong khoảng này.</p>)
       : (
         <div className="the overflow-x-auto">
           <table className="w-full min-w-[820px] text-[13px]">

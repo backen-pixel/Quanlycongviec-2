@@ -70,6 +70,7 @@ function TrangThaiMay({ online, ms }) {
 
 function TroGiup() {
   const vt = useLocation();
+  const laModule = vt.pathname.startsWith('/modules/');   // trang phân hệ: phím "/" vào ô tìm thẻ
   const moThe = /[?&]record=/.test(vt.search);   // ngăn chi tiết thẻ (z-40) phủ cả nút Trợ giúp ở đầu trang
   const [mo, setMo] = useState(false);
   const [huongDan, setHuongDan] = useState(false);   // ngăn hướng dẫn: false | 'trang' | 'so_tay'
@@ -89,7 +90,7 @@ function TroGiup() {
           <button type="button" onClick={() => { setMo(false); setHuongDan('so_tay'); }} data-huong-dan="mo-so-tay-huong-dan"
             className="nut nut-phu mb-3 w-full !h-9 text-[13px]">Sổ tay hướng dẫn sử dụng</button>
           <div className="mb-2 font-semibold">Phím tắt</div>
-          <div className="flex justify-between"><span>Tìm nhân viên</span><kbd className="rounded border border-slate-300 px-1.5 font-mono text-xs">/</kbd></div>
+          <div className="flex justify-between"><span>{laModule ? 'Tìm thẻ' : 'Tìm nhân viên'}</span><kbd className="rounded border border-slate-300 px-1.5 font-mono text-xs">/</kbd></div>
           <p className="mt-3 text-slate-500">Cần cấp quyền hoặc tài khoản? Liên hệ quản trị hệ sinh thái của bạn.</p>
         </div>
       )}
@@ -501,6 +502,9 @@ export default function AppLayout() {
   const loc = useLocation();
   // trang module (CRM, Sản xuất…): thanh đầu là ô tìm lead / deal, đổi công ty ở bộ lọc trang hoặc menu tài khoản
   const maModule = loc.pathname.match(/^\/modules\/([^/]+)/)?.[1];
+  // đổi đường dẫn thì cuộn về đầu (đổi query như ?record= thì không)
+  const khungCuon = useRef(null);
+  useEffect(() => { khungCuon.current?.scrollTo(0, 0); }, [loc.pathname]);
   useEffect(() => {
     if (!moMenu) return undefined;
     const f = (e) => { if (e.key === 'Escape') setMoMenu(false); };
@@ -532,8 +536,9 @@ export default function AppLayout() {
             <TaiKhoan />
           </div>
         </header>
-        <div className="relative flex min-w-0 flex-1 flex-col overflow-y-auto">{/* relative: phần tử absolute (sr-only…) nằm trong khung cuộn, không kéo dài cả trang */}
-          <main key={loc.pathname} className="vao-trang flex-1"><Outlet /></main>
+        <div ref={khungCuon} className="relative flex min-w-0 flex-1 flex-col overflow-y-auto">{/* relative: phần tử absolute (sr-only…) nằm trong khung cuộn, không kéo dài cả trang */}
+          {/* pb-20: đệm đáy cho nút chat nổi không che dòng cuối / nút cuối trang */}
+          <main key={loc.pathname} className="vao-trang flex-1 pb-20"><Outlet /></main>
           {/* G19: max-md:pb-14 + pr-16 — chân trang nằm dưới nút chat nổi, nội dung phía trên cuộn lên khỏi nút */}
           <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 px-4 py-3 text-xs text-slate-500 print:hidden max-md:pb-14 max-md:pr-16 md:px-8">
             <span>© {new Date().getFullYear()} QLCV2 · {congTy?.he_sinh_thai?.ten}</span>

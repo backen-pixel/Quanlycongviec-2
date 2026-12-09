@@ -67,7 +67,10 @@ export default function LichLapTuan() {
       </div>
       <BaoLoi>{loi}</BaoLoi>
       {!ds ? <div className="h-72 animate-pulse rounded-xl bg-slate-100" /> : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <>
+        {tong === 0 && <p role="status" className="mb-3 rounded-lg bg-slate-50 px-3 py-2 text-[13px] text-slate-700">
+          {nguoi ? `Không có lịch của ${nguoi} trong tuần này.` : 'Tuần này chưa có thẻ Lắp đặt nào có ngày giao hoặc ngày lắp.'} Ngày lắp đặt được đặt ở deal (Sale chốt); ngày lấy hàng đặt ở thẻ Lắp đặt. Bấm "Tuần trước / Tuần sau" để xem tuần khác.</p>}
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-7">
           {tuan.map((d, i) => (
             <section key={d.ngay} aria-label={`${THU[i]} ${ngayVN(d.ngay)}`}
               className={clsx('the min-h-[7rem] p-3', d.ngay === hom && 'ring-2 ring-accent-600/50')}>
@@ -90,7 +93,7 @@ export default function LichLapTuan() {
                 {!d.viec.length && <li className="py-3 text-center text-[12px] text-slate-400">Không có lịch</li>}
               </ul>
             </section>))}
-        </div>)}
+        </div></>)}
     </div>
   );
 }

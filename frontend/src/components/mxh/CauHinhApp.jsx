@@ -166,7 +166,7 @@ export default function CauHinhApp({ kenh, congTyId }) {
     <details className="rounded-lg border border-slate-200 bg-slate-50/60 p-4 text-[13px]">
       <summary className="flex cursor-pointer items-center gap-2 font-semibold">
         <Wrench className="size-4 text-accent-600" aria-hidden />Cấu hình app {kenh === 'zalo' ? 'Zalo' : 'Meta'}
-        {thieu.length ? <span className="text-[#92400e]">— máy chủ còn thiếu {thieu.length} biến</span> : <span className="font-normal text-slate-500">— đã đủ biến</span>}
+        {thieu.length ? <span className="text-[#92400e]">— kênh chưa nối xong, nhờ quản trị hệ thống hoàn tất cấu hình</span> : <span className="font-normal text-slate-500">— đã đủ biến</span>}
         <button type="button" onClick={(e) => { e.preventDefault(); setMoHd(true); }} className="nut nut-phu ml-auto !h-8 text-[12.5px]">
           <BookOpen className="size-4" aria-hidden />Hướng dẫn</button>
       </summary>

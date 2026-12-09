@@ -18,7 +18,7 @@ const PHAN_HE = [
   { ma: 'tai_chinh', icon: BarChart3, ten: 'Báo cáo Tài chính', moTa: 'Dòng tiền, cân đối kế toán, P&L.', sapCo: true },
   { ma: 'van_tai', icon: Truck, ten: 'Vận tải & Chuỗi cung ứng', moTa: 'Giao nhận, phân phối đơn hàng.', sapCo: true },
 ];
-const BUOC = [['Doanh nghiệp & Workspace', Building2], ['Quản trị viên cấp cao', UserCog], ['Gói giải pháp ban đầu', LayoutGrid], ['Hoàn tất & Kích hoạt', Settings2]];
+const BUOC = [['Doanh nghiệp & không gian làm việc', Building2], ['Quản trị viên cấp cao', UserCog], ['Gói giải pháp ban đầu', LayoutGrid], ['Hoàn tất & Kích hoạt', Settings2]];
 
 /** Thước đo độ mạnh mật khẩu theo luật backend: ≥10 ký tự, chữ hoa, số, ký hiệu. */
 export function DoManhMatKhau({ mk }) {
@@ -48,7 +48,7 @@ function O({ nhan, icon: Icon, batBuoc, children, phai, ghiChu }) {
 const oNhap = 'o-nhap !h-12 !border-slate-200 !bg-slate-50 pl-10';
 
 export default function DangKyWorkspace() {
-  const { taiToi } = useAuth();
+  const { taiToi, toi } = useAuth();
   const dieuHuong = useNavigate();
   const [f, setF] = useState({ ten: '', ma: '', ma_so_thue: '', quy_mo: '1 - 50 nhân sự', nganh_nghe: 'Nội thất & Xây dựng',
     ho_ten: '', email: '', so_dien_thoai: '', password: '', password2: '', phan_he: ['hrm', 'rbac'], dong_y: false });
@@ -89,7 +89,8 @@ export default function DangKyWorkspace() {
           <span className="flex size-10 items-center justify-center rounded bg-navy-900 text-white"><LayoutGrid className="size-5" aria-hidden /></span>
           <span className="leading-5"><span className="block text-lg font-bold">QLCV2</span><span className="text-[11px] font-semibold uppercase tracking-[0.15em] text-slate-500">Enterprise platform</span></span>
         </span>
-        <span className="text-sm text-slate-600">Đã có tài khoản? <Link to="/login" className="font-semibold text-accent-600">Đăng nhập ngay →</Link></span>
+        {toi ? <Link to="/" className="text-sm font-semibold text-accent-600">← Về trang chủ</Link>
+          : <span className="text-sm text-slate-600">Đã có tài khoản? <Link to="/login" className="font-semibold text-accent-600">Đăng nhập ngay →</Link></span>}
       </header>
 
       <ol className="mx-auto mt-4 grid max-w-6xl grid-cols-2 gap-4 px-6 md:grid-cols-4">
@@ -107,7 +108,7 @@ export default function DangKyWorkspace() {
           {canXacNhan ? (
             <div className="px-6 py-16 text-center">
               <MailCheck className="mx-auto mb-4 size-12 text-emerald-600" aria-hidden />
-              <h1 className="text-2xl font-bold">Workspace "{f.ten}" đã được tạo</h1>
+              <h1 className="text-2xl font-bold">Không gian "{f.ten}" đã được tạo</h1>
               <p className="mx-auto mt-2 max-w-lg text-slate-600">Mở thư xác nhận gửi tới <b>{f.email}</b>, bấm liên kết trong thư rồi đăng nhập để bắt đầu.</p>
               <Link to="/login" className="nut nut-chinh mt-6">Tới trang đăng nhập</Link>
             </div>
@@ -115,19 +116,19 @@ export default function DangKyWorkspace() {
             <form onSubmit={gui} className="space-y-10 p-6 md:p-10">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <span className="nhan-nho flex items-center gap-1.5 !text-accent-600"><CheckCircle2 className="size-4" aria-hidden />Khởi tạo workspace đa công ty</span>
-                  <h1 className="mt-2 text-[32px] font-bold leading-10 tracking-[-0.02em]">Khởi tạo Workspace Doanh nghiệp của bạn</h1>
+                  <span className="nhan-nho flex items-center gap-1.5 !text-accent-600"><CheckCircle2 className="size-4" aria-hidden />Khởi tạo không gian đa công ty</span>
+                  <h1 className="mt-2 text-[32px] font-bold leading-10 tracking-[-0.02em]">Khởi tạo không gian làm việc của doanh nghiệp</h1>
                 </div>
               </div>
               <BaoLoi>{loi}</BaoLoi>
 
               <section>
-                <h2 className="mb-5 flex items-center gap-3 text-lg font-semibold"><span className="flex size-8 items-center justify-center rounded-full bg-accent-50 text-sm text-accent-700">01</span>Thiết lập định danh Workspace</h2>
+                <h2 className="mb-5 flex items-center gap-3 text-lg font-semibold"><span className="flex size-8 items-center justify-center rounded-full bg-accent-50 text-sm text-accent-700">01</span>Thiết lập định danh không gian làm việc</h2>
                 <div className="grid gap-5 md:grid-cols-2">
                   <O nhan="Tên doanh nghiệp / Tổ chức chính thức" icon={Building2} batBuoc>
                     <input required value={f.ten} onChange={(e) => setF({ ...f, ten: e.target.value, ma: f.ma && f.ma !== goiYMa(f.ten) ? f.ma : goiYMa(e.target.value) })} placeholder="Công ty Cổ phần Nội thất Alpha" className={oNhap} />
                   </O>
-                  <O nhan="Mã định danh Workspace" icon={Link2} batBuoc
+                  <O nhan="Mã định danh không gian làm việc" icon={Link2} batBuoc
                     ghiChu={kiemMa && <span className={clsx('mt-1.5 block text-xs font-medium', kiemMa.hop_le ? 'text-emerald-700' : 'text-red-600')}>{kiemMa.hop_le ? `✓ Mã "${f.ma}" dùng được` : kiemMa.loi}</span>}>
                     <input required value={f.ma} onChange={doi('ma')} placeholder="alpha-corp" className={oNhap} />
                   </O>
@@ -182,7 +183,7 @@ export default function DangKyWorkspace() {
               </label>
               <div className="flex justify-end">
                 <button disabled={dangGui || kiemMa?.hop_le === false} className="nut nut-chinh !h-14 !px-8 text-base">
-                  {dangGui && <Loader2 className="size-4 animate-spin" aria-hidden />} Tiến hành khởi tạo Workspace <ArrowRight className="size-5" aria-hidden />
+                  {dangGui && <Loader2 className="size-4 animate-spin" aria-hidden />} Tiến hành khởi tạo không gian <ArrowRight className="size-5" aria-hidden />
                 </button>
               </div>
             </form>

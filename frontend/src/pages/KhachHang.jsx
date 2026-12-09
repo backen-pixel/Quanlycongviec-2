@@ -193,8 +193,8 @@ export function ChiTietKhach() {
   if (chan) return chan;
   if (d === undefined) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
   if (!d) return (
-    <div className="p-4 md:p-8"><BaoLoi>{loi}</BaoLoi>
-      {!loi && <p className="py-10 text-center text-[13px] text-slate-500">Không tìm thấy khách, hoặc bạn không có quyền xem. <Link to=".." relative="path" className="font-semibold text-accent-700 hover:underline">Về danh sách khách</Link></p>}</div>);
+    <div className="p-4 md:p-8"><BaoLoi thuLai={() => setLan((x) => x + 1)}>{loi}</BaoLoi>
+      <p className="py-10 text-center text-[13px] text-slate-500">{!loi && 'Không tìm thấy khách, hoặc bạn không có quyền xem. '}<Link to=".." relative="path" className="font-semibold text-accent-700 hover:underline">Về danh sách khách</Link></p></div>);
 
   const k = d.khach;
   const doi = O_KHACH.map(([f]) => f).concat('ghi_chu').filter((f) => (gt[f] || '').trim() !== (k[f] || ''));
