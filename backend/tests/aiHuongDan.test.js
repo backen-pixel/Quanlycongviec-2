@@ -77,3 +77,15 @@ test('hướng dẫn theo trang: đúng việc của trang, trang có tên riên
   assert.ok(sx.viec.every((v) => Array.isArray(v.buoc) && v.buoc.length), 'mỗi việc có bước');
   assert.deepStrictEqual(huongDanTrang('/khong-co').viec, []);
 });
+
+test('mọi trang có "Cách dùng trang này"; trang mẫu /modules/:ma điền đúng tên phần', () => {
+  const { huongDanTrang } = require('../src/ai/huongDan');
+  for (const [p, m] of Object.entries(KHO.man_hinh)) {
+    assert.ok(Array.isArray(m.cach_dung) && m.cach_dung.length >= 1, `${p}: thiếu cach_dung`);
+    for (const b of m.cach_dung) assert.ok(typeof b === 'string' && b.trim() && b.length <= 220, `${p}: bước rỗng hoặc quá dài`);
+  }
+  const sx = huongDanTrang('/modules/san_xuat/dashboard', 'Sản xuất').man;
+  assert.ok(!/CRM/.test(`${sx.ten} ${sx.phan_he}`), 'tên trang Sản xuất không ghi CRM');
+  assert.ok(!/\{ten\}|\{ma\}/.test(`${sx.mo_ta} ${sx.cach_dung.join(' ')}`), 'không còn chữ mẫu');
+  assert.ok(sx.ten.includes('Sản xuất'));
+});

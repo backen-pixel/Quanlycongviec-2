@@ -60,7 +60,10 @@ function huongDanTrang(duongDan, tenPhan) {
     .map((v) => (v.module ? { ...v, viec: dien(v.viec, m), duong_dan: dien(v.duong_dan, m), menu: dien(v.menu, m), quyen: dien(v.quyen, m) } : v))
     .filter((v) => khop(v.duong_dan))
     .map(({ ma: m, viec: ten, menu, quyen, buoc, nut }) => ({ ma: m, viec: ten, menu, quyen: quyen || null, buoc, nut: nut || null }));
-  return { man: manHinh(p), viec };
+  const mh = manHinh(p);
+  // trang mẫu /modules/:ma/... dùng chung mọi phần: điền tên phần để không hiện "CRM" trên trang Sản xuất
+  const man = mh && (ma ? { ...mh, ten: dien(mh.ten, m), phan_he: dien(mh.phan_he, m), mo_ta: dien(mh.mo_ta, m), cach_dung: (mh.cach_dung || []).map((b) => dien(b, m)) } : mh);
+  return { man, viec };
 }
 
 module.exports = { KHO, timHuongDan, manHinh, huongDanTrang, bo };

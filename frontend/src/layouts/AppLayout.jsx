@@ -72,20 +72,22 @@ function TroGiup() {
   const vt = useLocation();
   const moThe = /[?&]record=/.test(vt.search);   // ngăn chi tiết thẻ (z-40) phủ cả nút Trợ giúp ở đầu trang
   const [mo, setMo] = useState(false);
-  const [huongDan, setHuongDan] = useState(false);   // ngăn "Hướng dẫn trang này"
+  const [huongDan, setHuongDan] = useState(false);   // ngăn hướng dẫn: false | 'trang' | 'so_tay'
   const ref = useDong(mo, setMo);
   return (
     <div ref={ref} className="relative">
       <button onClick={() => setMo(!mo)} aria-label="Trợ giúp" aria-expanded={mo} className="rounded p-2 text-slate-600 hover:bg-slate-100"><CircleHelp className="size-5" /></button>
-      {huongDan && <HuongDanTrang dong={() => setHuongDan(false)} />}
+      {huongDan && <HuongDanTrang soTay={huongDan === 'so_tay'} dong={() => setHuongDan(false)} />}
       {moThe && !huongDan && createPortal(
-        <button type="button" onClick={() => setHuongDan(true)} aria-label="Hướng dẫn trang này" title="Hướng dẫn trang này"
+        <button type="button" onClick={() => setHuongDan('trang')} aria-label="Hướng dẫn trang này" title="Hướng dẫn trang này"
           className="fixed bottom-4 left-4 z-[45] flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-[13px] font-semibold text-accent-700 shadow-lg ring-1 ring-slate-300 hover:bg-slate-50">
           <CircleHelp className="size-4" aria-hidden />Hướng dẫn trang này</button>, document.body)}
       {mo && (
         <div className="absolute right-0 top-full z-30 mt-1 w-64 rounded-lg border border-slate-300 bg-white p-4 text-[13px] shadow-[0_4px_6px_-1px_rgba(15,23,42,.08)]">
-          <button type="button" onClick={() => { setMo(false); setHuongDan(true); }} data-huong-dan="mo-huong-dan-trang"
-            className="nut nut-chinh mb-3 w-full !h-9 text-[13px]">Hướng dẫn trang này</button>
+          <button type="button" onClick={() => { setMo(false); setHuongDan('trang'); }} data-huong-dan="mo-huong-dan-trang"
+            className="nut nut-chinh mb-2 w-full !h-9 text-[13px]">Hướng dẫn trang này</button>
+          <button type="button" onClick={() => { setMo(false); setHuongDan('so_tay'); }} data-huong-dan="mo-so-tay-huong-dan"
+            className="nut nut-phu mb-3 w-full !h-9 text-[13px]">Sổ tay hướng dẫn sử dụng</button>
           <div className="mb-2 font-semibold">Phím tắt</div>
           <div className="flex justify-between"><span>Tìm nhân viên</span><kbd className="rounded border border-slate-300 px-1.5 font-mono text-xs">/</kbd></div>
           <p className="mt-3 text-slate-500">Cần cấp quyền hoặc tài khoản? Liên hệ quản trị hệ sinh thái của bạn.</p>
