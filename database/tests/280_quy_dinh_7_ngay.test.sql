@@ -55,8 +55,9 @@ do $$ begin
 end $$;
 reset role;
 do $$ begin
-  assert (pg_temp.bg('sx')).ngay_xong_kh = pg_temp.ngay(4), 'ngày hoàn thành = lắp − 2';
-  assert pg_temp.hen('Hoàn thiện SX — ') = pg_temp.ngay(4), 'lịch hẹn Hoàn thiện SX';
+  -- 466: lắp − 2 rơi vào ngày nghỉ thì lùi về ngày làm trước đó (như dòng kiểm 8 ngày bên dưới; so cứng thì đỏ khi hôm nay + 4 là Chủ nhật)
+  assert (pg_temp.bg('sx')).ngay_xong_kh = public.lui_ve_ngay_lam(pg_temp.v('xuong'), pg_temp.ngay(4)), 'ngày hoàn thành = lắp − 2';
+  assert pg_temp.hen('Hoàn thiện SX — ') = public.lui_ve_ngay_lam(pg_temp.v('xuong'), pg_temp.ngay(4)), 'lịch hẹn Hoàn thiện SX';
 end $$;
 -- đổi ngày lắp: ngày hoàn thành đang theo quy định dời theo (không chặn 7 ngày khi đã bàn giao)
 select pg_temp.la('00000000-0000-0000-0000-000000280001');
