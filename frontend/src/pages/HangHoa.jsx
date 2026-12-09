@@ -3,7 +3,7 @@
  * Ghi: hàng chung → quản trị HST; hàng riêng → quyền hang_hoa.quan_ly. Không xoá, chỉ tắt "đang dùng". API: /hang-hoa.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Download, FileDown, FileSpreadsheet, Loader2, Pencil, Plus, Search, Upload } from 'lucide-react';
+import { Download, FileDown, FileSpreadsheet, Loader2, Pencil, Plus, Ruler, Search, Upload } from 'lucide-react';
 import api, { loiCua, taiFile } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { docCsv } from '../lib/csv';
@@ -11,6 +11,9 @@ import { tienVN } from '../lib/dinhDang';
 import { BaoLoi, DauTrang, HopThoai, Nhan } from '../components/HuyHieu';
 import HopLoc from '../components/HopLoc';
 import PhanTrang from '../components/PhanTrang';
+import HopMauQuyCach from '../components/hangHoa/HopMauQuyCach';
+import CacTruongQc from '../components/hangHoa/CacTruongQc';
+import { ghepQuyCach, lamSachGt } from '../lib/quyCach';
 
 const LOC_TRONG = { nhom: '', pham_vi: '', trang_thai: 'dung' };
 const NHAN_PV = { chung: 'Dùng chung', rieng: 'Riêng công ty' };
@@ -27,6 +30,7 @@ export default function HangHoa() {
   const [soDong, setSoDong] = useState(20);
   const [sua, setSua] = useState(null);       // {} = thêm mới, hàng = sửa
   const [moNhap, setMoNhap] = useState(false);
+  const [moMau, setMoMau] = useState(false);   // 563: hộp Mẫu quy cách
   const [lanTai, setLanTai] = useState(0);
 
   const hst = congTy?.he_sinh_thai_id;
@@ -65,6 +69,7 @@ export default function HangHoa() {
     <div className="p-4 md:p-8">
       <DauTrang duong={['CRM', 'Hàng hoá']} tieuDe="Hàng hoá"
         phu={<Nhan mau={ghiRieng ? 'lam' : 'xam'}>{ghiRieng ? congTy?.ten : 'Chỉ xem'}</Nhan>}>
+        {ghiRieng && <button onClick={() => { setBao(''); setMoMau(true); }} className="nut nut-phu"><Ruler className="size-4" aria-hidden /><span className="max-sm:sr-only">Mẫu quy cách</span></button>}
         {ghiRieng && <button onClick={() => setMoNhap(true)} className="nut nut-phu"><FileSpreadsheet className="size-4" aria-hidden /><span className="max-sm:sr-only">Nhập Excel/CSV</span></button>}
         <button onClick={() => taiFile('/hang-hoa/csv', thamSo, 'hang-hoa.csv').catch((e) => setLoi(loiCua(e)))} className="nut nut-phu">
           <Download className="size-4" aria-hidden /><span className="max-sm:sr-only">Xuất CSV</span></button>
@@ -143,6 +148,8 @@ export default function HangHoa() {
 
       {sua && <SuaHang hang={sua} hst={hst} congTy={congTy} ghiChung={ghiChung} ghiRieng={ghiRieng} dsNhom={dsNhom} ds={ds} dong={() => setSua(null)}
         xong={() => xong(sua.id ? `Đã lưu ${sua.ma}.` : 'Đã thêm hàng.')} />}
+      {moMau && <HopMauQuyCach hst={hst} congTy={congTy} ghiChung={ghiChung} ghiRieng={ghiRieng} dong={() => setMoMau(false)}
+        xong={(cau) => { setMoMau(false); xong(cau); }} />}
       {moNhap && <NhapHang hst={hst} congTy={congTy} ghiChung={ghiChung} dong={() => setMoNhap(false)}
         xong={(n) => { setMoNhap(false); xong(`Đã nhập ${n} dòng hàng.`); }} />}
     </div>
@@ -168,6 +175,12 @@ function SuaHang({ hang, hst, congTy, ghiChung, dsNhom, ds, dong, xong }) {
   const [loi, setLoi] = useState('');
   const [dangGui, setDangGui] = useState(false);
   const dat = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
+  // 563: nhóm có mẫu → ô theo mẫu (giá trị mặc định); hàng cũ chỉ có chữ thì mở ở "gõ tự do" để không mất chữ.
+  // shortcut: mẫu lấy từ nhóm của các hàng đã tải — nhóm có mẫu mà chưa có hàng nào thì form vẫn là ô chữ.
+  const mau = ds?.find((h) => h.nhom?.quy_cach_mau && h.nhom.ten.toLowerCase() === f.nhom.trim().toLowerCase())?.nhom.quy_cach_mau;
+  const [gt, setGt] = useState(hang.quy_cach_ct || {});
+  const [tuDo, setTuDo] = useState(!hang.quy_cach_ct && !!hang.quy_cach);
+  const theoMau = mau && !tuDo;
 
   async function luu(e) {
     e.preventDefault();
@@ -175,7 +188,8 @@ function SuaHang({ hang, hst, congTy, ghiChung, dsNhom, ds, dong, xong }) {
     // Thêm: RPC nhập theo mã sẽ ghi đè hàng cũ cùng mã — chặn ở đây, ghi đè chỉ dành cho nhập file
     if (moi && ds?.some((h) => h.cong_ty_id === ctId && h.ma.toLowerCase() === f.ma.trim().toLowerCase())) return setLoi(`Mã ${f.ma.trim()} đã có trong phạm vi này. Sửa hàng đó thay vì thêm mới.`);
     setDangGui(true); setLoi('');
-    const dongHang = { ...f, gia_ban: f.gia_ban === '' ? 0 : Number(f.gia_ban), thue: Number(f.thue) || 0, gia_von: f.gia_von === '' ? null : Number(f.gia_von), ...(moi ? {} : { id: hang.id }) };
+    const qc = !mau ? {} : theoMau ? { quy_cach: ghepQuyCach(mau, lamSachGt(mau, gt)), quy_cach_ct: lamSachGt(mau, gt) } : { quy_cach_ct: {} };
+    const dongHang = { ...f, ...qc, gia_ban: f.gia_ban === '' ? 0 : Number(f.gia_ban), thue: Number(f.thue) || 0, gia_von: f.gia_von === '' ? null : Number(f.gia_von), ...(moi ? {} : { id: hang.id }) };
     try {
       await api.put('/hang-hoa', { he_sinh_thai_id: hst, cong_ty_id: ctId, ds: [dongHang] });
       xong();
@@ -208,9 +222,15 @@ function SuaHang({ hang, hst, congTy, ghiChung, dsNhom, ds, dong, xong }) {
           <label className="block"><span className="nhan-truong">Giá vốn (đ)</span>
             <input type="number" min="0" step="1" value={f.gia_von} onChange={dat('gia_von')} placeholder="Không bắt buộc" className="o-nhap so text-right"
               title="Giá vốn / đơn vị — tính lãi gộp trên dòng hàng, không in lên báo giá" /></label>
-          <label className="block"><span className="nhan-truong">Quy cách / kích thước</span>
-            <input value={f.quy_cach} onChange={dat('quy_cach')} maxLength={200} placeholder="Ngang 1000 × Cao 810 × Sâu 560" className="o-nhap" /></label>
+          {!theoMau && <label className="block"><span className="nhan-truong">Quy cách / kích thước</span>
+            <input value={f.quy_cach} onChange={dat('quy_cach')} maxLength={200} placeholder="Ngang 1000 × Cao 810 × Sâu 560" className="o-nhap" /></label>}
         </div>
+        {mau && <div className="space-y-2 rounded-lg border border-slate-200 p-3">
+          <div className="flex items-center justify-between gap-2 text-[13px]"><span className="font-semibold">Quy cách mặc định theo mẫu nhóm</span>
+            <button type="button" onClick={() => setTuDo((x) => !x)} className="font-semibold text-accent-600">{tuDo ? 'Điền theo mẫu' : 'Gõ tự do'}</button></div>
+          {theoMau && <><CacTruongQc mau={mau} gt={gt} doi={setGt} tien="hang-" />
+            <p className="text-xs text-slate-500">Chữ quy cách: {ghepQuyCach(mau, lamSachGt(mau, gt)) || '—'}</p></>}
+        </div>}
         <label className="block"><span className="nhan-truong">Mô tả</span><textarea value={f.mo_ta} onChange={dat('mo_ta')} rows={2} maxLength={2000} className="o-nhap !h-auto py-2" /></label>
         {!moi && <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={f.dang_dung} onChange={dat('dang_dung')} className="size-4 accent-accent-600" /> Đang dùng (bỏ chọn để ngừng bán, hàng vẫn giữ lại)</label>}
         <p className="text-xs text-slate-500">Nhóm gõ tên mới sẽ được tạo. Ghi giá bằng số nguyên, không dấu chấm.</p>

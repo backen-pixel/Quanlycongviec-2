@@ -18,6 +18,8 @@ import { canhBaoBanKhac, dotQuaHan, lechTongDot } from '../../../lib/dotCoc';
 import { soHoaDonChinh } from '../../../lib/tienDeal';
 import { useHoiLyDo } from '../HopLyDo';
 import HopNhapExcel from './HopNhapExcel';
+import OQuyCach from './OQuyCach';
+import { tinhHeSo } from '../../../lib/quyCach';
 import { XemExcelThe } from './XemExcel';
 
 export const TEN_LOAI = { bao_gia: 'Báo giá', don_hang: 'Đơn hàng', hoa_don: 'Hoá đơn' };
@@ -205,6 +207,13 @@ export function DongHang({ the, xong, ngoai }) {
     api.get('/hang-hoa', { params: { he_sinh_thai_id: the.he_sinh_thai_id, cong_ty_id: the.cong_ty_id } })
       .then(({ data }) => setHang(data.filter((h) => h.dang_dung))).catch(() => setHang([]));
   }, [duocSua, the.he_sinh_thai_id, the.cong_ty_id]);
+  const [nhomQc, setNhomQc] = useState([]);   // 563: nhóm hàng có mẫu quy cách
+  useEffect(() => {
+    if (ngoai) return;
+    api.get('/hang-hoa/nhom', { params: { he_sinh_thai_id: the.he_sinh_thai_id, cong_ty_id: the.cong_ty_id } })
+      .then(({ data }) => setNhomQc(data.filter((n) => n.quy_cach_mau))).catch(() => setNhomQc([]));
+  }, [ngoai, the.he_sinh_thai_id, the.cong_ty_id]);
+  const apQc = (i, x) => { setDs((ds_) => ds_.map((d, j) => (j !== i ? d : { ...d, ...x, ...('he_so' in x && { thanh_tien_khoa: null }) }))); setDoi(true); };
 
   // sửa SL / hệ số / đơn giá / CK của dòng đang khoá thành tiền → bỏ khoá để số tính lại theo ô vừa sửa
   const dat = (i, k, v) => {
@@ -214,7 +223,8 @@ export function DongHang({ the, xong, ngoai }) {
   const doiNhom = (k, ten) => { setDs((x) => x.map((d, j) => (j >= k.dau && j <= k.cuoi ? { ...d, nhom: ten } : d))); setDoi(true); };
   const nhomCuoi = (x) => (x.length ? x[x.length - 1].nhom || null : null);
   const them = (h) => {
-    setDs((x) => [...x, h ? { hang_hoa_id: h.id, ma: h.ma, ten: h.ten, don_vi: h.don_vi, so_luong: 1, don_gia: h.gia_ban, chiet_khau: 0, thue: Number(h.thue) || 0, he_so: 1, quy_cach: h.quy_cach || null, gia_von: h.gia_von ?? null, nhom: nhomCuoi(x) }
+    setDs((x) => [...x, h ? { hang_hoa_id: h.id, ma: h.ma, ten: h.ten, don_vi: h.don_vi, so_luong: 1, don_gia: h.gia_ban, chiet_khau: 0, thue: Number(h.thue) || 0, he_so: 1, quy_cach: h.quy_cach || null, gia_von: h.gia_von ?? null, nhom: nhomCuoi(x),
+        ...(h.nhom?.quy_cach_mau && h.quy_cach_ct && { quy_cach_ct: { nhom_id: h.nhom.id, gt: h.quy_cach_ct }, he_so: tinhHeSo(h.nhom.quy_cach_mau, h.quy_cach_ct) || 1 }) }
       : { ten: '', don_vi: 'cái', so_luong: 1, don_gia: 0, chiet_khau: 0, thue: 0, he_so: 1, nhom: nhomCuoi(x) }]);
     setDoi(true);
   };
@@ -229,7 +239,8 @@ export function DongHang({ the, xong, ngoai }) {
       await api.put(`/chung-tu/ban-ghi/${the.id}/dong`, { ds: ds.map((d) => ({ hang_hoa_id: d.hang_hoa_id || null, ten: d.ten?.trim() || null, mo_ta: d.mo_ta?.trim() || null,
         don_vi: d.don_vi?.trim() || null, so_luong: so(d.so_luong), don_gia: so(d.don_gia), chiet_khau: so(d.chiet_khau) || 0, thue: so(d.thue) || 0,
         nhom: d.nhom?.trim() || null, quy_cach: d.quy_cach?.trim() || null, he_so: so(d.he_so) || 1, tang: !!d.tang,
-        thanh_tien_khoa: d.thanh_tien_khoa == null || d.thanh_tien_khoa === '' ? null : Number(d.thanh_tien_khoa), gia_von: so(d.gia_von) })) });
+        thanh_tien_khoa: d.thanh_tien_khoa == null || d.thanh_tien_khoa === '' ? null : Number(d.thanh_tien_khoa), gia_von: so(d.gia_von),
+        quy_cach_ct: d.quy_cach_ct || null })) });
       await tai(); xong();
     } catch (e) { setLoi(loiCua(e)); } finally { setDang(false); }
   }
@@ -258,7 +269,8 @@ export function DongHang({ the, xong, ngoai }) {
             <p className="mx-1.5 mb-1 line-clamp-2 text-[11.5px] leading-snug text-slate-500" title={d.mo_ta || undefined}>
               {d.ma && <span className="mr-1 font-mono text-slate-400">{d.ma}</span>}{d.mo_ta}</p>)}</td>
         <td className={td}><textarea value={d.quy_cach || ''} onChange={(e) => dat(i, 'quy_cach', e.target.value)} disabled={!duocSua} maxLength={200} rows={1}
-          placeholder="—" className={`${o} field-sizing-content resize-none text-[11.5px] leading-snug`} aria-label={`Quy cách dòng ${i + 1}`} /></td>
+          placeholder="—" className={`${o} field-sizing-content resize-none text-[11.5px] leading-snug`} aria-label={`Quy cách dòng ${i + 1}`} />
+          {!ngoai && <OQuyCach d={d} i={i} dsNhom={nhomQc} nhomHang={hang.find((h) => h.id === d.hang_hoa_id)?.nhom?.id} sua={duocSua} ap={(x) => apQc(i, x)} />}</td>
         <td className={td}><input value={d.don_vi || ''} onChange={(e) => dat(i, 'don_vi', e.target.value)} disabled={!duocSua} maxLength={30} className={`${o} text-center`} aria-label={`Đơn vị dòng ${i + 1}`} /></td>
         <td className={td}><OSo value={d.so_luong} onChange={(v) => dat(i, 'so_luong', v)} disabled={!duocSua} className={oSo} aria-label={`Số lượng dòng ${i + 1}`} />
           {Number(d.he_so) !== 1 && d.he_so != null && d.he_so !== '' && <span className="so block px-1.5 text-right text-[10.5px] text-slate-500" title="Hệ số (m², quy cách)">× {Number(d.he_so).toLocaleString('vi-VN')}</span>}</td>

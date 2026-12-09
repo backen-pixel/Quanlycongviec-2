@@ -6,6 +6,7 @@
 const express = require('express');
 const { z } = require('zod');
 const { traLoi } = require('../helpers/loiSupabase');
+const { GiaTriQc } = require('./hangHoa');
 
 const router = express.Router();
 const Uuid = z.string().uuid();
@@ -39,6 +40,7 @@ const Dong = z.object({
   tang: z.boolean().optional(),
   thanh_tien_khoa: Tien.nullish(),
   gia_von: Tien.nullish(),   // 258: giá vốn / đơn vị — không gửi = lấy của hàng hoá
+  quy_cach_ct: z.object({ nhom_id: Uuid, gt: GiaTriQc }).strict().nullish(),   // 563: giá trị điền theo mẫu của nhóm
 }).strict().refine((d) => d.hang_hoa_id || d.ten, 'Mỗi dòng cần chọn hàng hoặc nhập tên');
 
 router.get('/ban-ghi/:id/dong', (req, res) => (sai(req) ? khong(res) : goi(res, 'ds_dong_ban_ghi', { p_ban_ghi: req.params.id })));
