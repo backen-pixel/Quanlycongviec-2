@@ -8,6 +8,7 @@ import { AlarmClockOff, Hourglass, Search, Users, Wallet } from 'lucide-react';
 import { tien, tienGon } from '../../lib/module';
 import { TheSo } from '../HuyHieu';
 import HopLoc from '../HopLoc';
+import { NutCsv, xuatCsv } from '../module/baoCao/BangNhom';
 import { LinkDeal, soQuaHan } from './TabViec';
 
 const COT = [['tong_hoa_don', 'Tổng hoá đơn'], ['da_thu', 'Đã thu'], ['con_no', 'Còn nợ'], ['chua_toi_han', 'Chưa tới hạn'],
@@ -54,6 +55,9 @@ export default function TabPhaiThu({ phaiThu }) {
           <select value={loc.phu_trach} onChange={(e) => setLoc({ ...loc, phu_trach: e.target.value })} className="o-nhap !h-9">
             <option value="">Tất cả</option>{dsPt.map((p) => <option key={p}>{p}</option>)}</select></label>
       </HopLoc>
+      <NutCsv disabled={!dong.length} onClick={() => xuatCsv({ tenFile: `phai-thu-${che === 'deal' ? 'theo-deal' : 'theo-khach'}-${new Date().toISOString().slice(0, 10)}.csv`,
+        nhanDau: che === 'deal' ? 'Deal' : 'Khách', ds: dong, tong, cot: [[(x) => (che === 'deal' ? x.khach || '' : (x.deal || []).map((d) => `#${d.so}`).join(' ')), che === 'deal' ? 'Khách' : 'Deal'], ...COT],
+        ten: (x) => (che === 'deal' ? `#${x.so} ${x.tieu_de}` : x.khach || '(chưa có khách)') })} />
       <div className="ml-auto inline-flex rounded-lg bg-slate-100 p-1 text-[13px] font-semibold" role="group" aria-label="Cách xem">
         {[['khach', 'Theo khách'], ['deal', 'Theo deal']].map(([k, t]) => (
           <button key={k} onClick={() => setChe(k)} aria-pressed={che === k} className={clsx('rounded-md px-3 py-1.5', che === k ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-500')}>{t}</button>))}

@@ -10,6 +10,7 @@ import { TEN_NGUON } from '../../lib/duAnChiTiet';
 import { tien } from '../../lib/module';
 import { BaoLoi, Nhan } from '../HuyHieu';
 import HopLoc from '../HopLoc';
+import { NutCsv, xuatCsv } from '../module/baoCao/BangNhom';
 import { LinkDeal } from './TabViec';
 
 const NGUON = ['dat_xuong', 'mua_hang', 'phi_vc_ld', 'phat_sinh'];
@@ -47,6 +48,10 @@ export default function TabLaiGop({ congTyId }) {
           <select value={tt} onChange={(e) => setTt(e.target.value)} className="o-nhap !h-9">
             <option value="">Tất cả</option><option value="du">Đủ nguồn</option><option value="tam">Tạm tính (còn thiếu nguồn)</option></select></label>
       </HopLoc>
+      <div className="ml-auto"><NutCsv disabled={!ds.length} onClick={() => xuatCsv({ tenFile: `lai-gop-du-an-${new Date().toISOString().slice(0, 10)}.csv`, nhanDau: 'Dự án', ds,
+        ten: (x) => `#${x.so} ${x.tieu_de}`, cot: [[(x) => x.khach || '', 'Khách'], [(x) => x.phu_trach || '', 'Sale'], ['doanh_thu_truoc_thue', 'Doanh thu trước thuế'],
+          ...NGUON.map((n) => [(x) => { const c = x.chi_phi?.find((y) => y.nguon === n); return c && !c.bi_an && c.so_dong > 0 ? c.so_tien : ''; }, TEN_NGUON[n]]),
+          ['lai_gop', 'Lãi gộp'], [(x) => (x.thieu_nguon?.length ? `Tạm tính, thiếu: ${x.thieu_nguon.map((n) => TEN_NGUON[n] || n).join(', ')}` : 'Đủ nguồn'), 'Trạng thái']] })} /></div>
     </div>
     {dl.cat && <p className="mb-3 text-[12px] text-amber-700">Chỉ hiện 300 / {dl.tong} dự án có hoá đơn mới nhất.</p>}
     <div className="the min-w-0 overflow-x-auto">
@@ -58,14 +63,14 @@ export default function TabLaiGop({ congTyId }) {
           {ds.map((x) => {
             const tam = x.thieu_nguon?.length > 0;
             const lai = x.lai_gop == null ? null : Number(x.lai_gop);
-            const tyLe = lai != null && Number(x.doanh_thu_truoc_thue) ? (lai / Number(x.doanh_thu_truoc_thue)) * 100 : null;
+            const tyLe = !tam && lai != null && Number(x.doanh_thu_truoc_thue) ? (lai / Number(x.doanh_thu_truoc_thue)) * 100 : null;
             return (
               <tr key={x.id} className="align-top">
                 <td className="min-w-[220px] px-3 py-2.5"><LinkDeal x={x} />{x.khach && <span className="block text-[12px] text-slate-500">{x.khach}</span>}</td>
                 <td className="px-3 py-2.5 text-slate-600">{x.phu_trach || '—'}</td>
                 <td className="so whitespace-nowrap px-3 py-2.5 text-right">{tien(x.doanh_thu_truoc_thue)}</td>
                 {NGUON.map((n) => <td key={n} className="so whitespace-nowrap px-3 py-2.5 text-right"><OChiPhi c={x.chi_phi?.find((c) => c.nguon === n)} /></td>)}
-                <td className={clsx('so whitespace-nowrap px-3 py-2.5 text-right font-semibold', tam ? 'italic text-slate-400' : lai < 0 ? 'text-rose-600' : '')}>
+                <td title={tam ? 'Chỉ trừ các nguồn chi phí đã có số, chưa phải lãi thật' : undefined} className={clsx('so whitespace-nowrap px-3 py-2.5 text-right font-semibold', tam ? 'italic text-slate-400' : lai < 0 ? 'text-rose-600' : '')}>
                   {lai == null ? '—' : tien(lai)}</td>
                 <td className={clsx('so px-3 py-2.5 text-right', tam ? 'italic text-slate-400' : tyLe < 0 && 'text-rose-600')}>
                   {tyLe == null ? '—' : `${tyLe.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`}</td>

@@ -5,11 +5,11 @@
  * lịch sử nhận hàng; Đóng đơn còn thiếu (thu_mua.duyet) — phần chưa về trở lại Chờ mua. Quyền thật do hàm SQL kiểm; nút chỉ ẩn / hiện theo coQuyen.
  * Mở mới với `yeuCau` = các yêu cầu vật tư chờ mua đã chọn → dòng đơn có sẵn (giữ yeu_cau_id để đơn gửi / hàng về báo người yêu cầu).
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Loader2, PackageCheck, Plus, Printer, Send, Trash2, X } from 'lucide-react';
 import api, { loiCua } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
-import { homNay, ngayVN } from '../../lib/dinhDang';
+import { gioCuaLuc, homNay, ngayCuaLuc, ngayVN } from '../../lib/dinhDang';
 import { tien } from '../../lib/module';
 import { inPhieu } from '../../lib/inPhieu';
 import { BaoLoi, HopThoai, Nhan } from '../HuyHieu';
@@ -31,6 +31,8 @@ export default function HopDonMua({ id, yeuCau = [], dong, xong }) {
   const [huy, setHuy] = useState(null);     // lý do huỷ đang gõ
   const [hen, setHen] = useState(null);     // 492: { ngay, ly } đổi ngày hẹn giao đơn đã gửi
   const ct = congTy?.id;
+  const refLoi = useRef(null);
+  useEffect(() => { if (loi) refLoi.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [loi]);   // câu báo ở cuối hộp: cuộn tới để thấy ngay cạnh nút vừa bấm
   const xemGia = coQuyen('thu_mua.xem');
   useEffect(() => {
     const p = { params: { cong_ty_id: ct } };
@@ -72,7 +74,7 @@ export default function HopDonMua({ id, yeuCau = [], dong, xong }) {
     <HopThoai tieuDe={d.moi ? 'Đơn mua mới' : `Đơn mua ${d.ma}`} rong="max-w-4xl" dong={dong}
       moTa={!d.moi && <span className="flex flex-wrap items-center gap-2"><Nhan mau={ttMau}>{ttTen}</Nhan>{d.nguoi_tao && <>Lập bởi {d.nguoi_tao} · {ngayVN(d.ngay)}</>}
         {d.ly_do_huy && <span className="text-rose-700">· Lý do huỷ: {d.ly_do_huy}</span>}
-        {d.ly_do_dong && <span className="text-slate-600">· Đóng còn thiếu: {d.ly_do_dong}</span>}</span>}
+        {d.ly_do_dong && <span className="text-slate-600">· Đóng còn thiếu{d.dong_luc && ` lúc ${gioCuaLuc(d.dong_luc)} ${ngayCuaLuc(d.dong_luc)}`}: {d.ly_do_dong}</span>}</span>}
       chan={<>
         {!d.moi && <button onClick={inDon} className="nut nut-phu mr-auto"><Printer className="size-4" aria-hidden />In</button>}
         <button onClick={dong} className="nut nut-phu">Đóng</button>
@@ -121,7 +123,10 @@ export default function HopDonMua({ id, yeuCau = [], dong, xong }) {
                 <option value="">— Chọn kho —</option>{kho.map((k) => <option key={k.id} value={k.id}>{k.ten}</option>)}</select></label>
             <label className="block"><span className="nhan-truong">Ghi chú{coLoi && ' *'}</span>
               <input value={nhan.ghi_chu} onChange={(e) => setNhan({ ...nhan, ghi_chu: e.target.value })} maxLength={500} placeholder={coLoi ? 'Tình trạng hàng lỗi' : ''} className="o-nhap" /></label>
-            <span className="text-xs text-slate-500 sm:col-span-4">Số đạt vào kho (dòng có mã hàng). Số lỗi ghi riêng, không vào kho, không tính đã nhận — NCC giao bù sau.</span></div>)}
+            <span className="text-xs text-slate-500 sm:col-span-4">Số đạt vào kho (dòng có mã hàng). Số lỗi ghi riêng, không vào kho, không tính đã nhận — NCC giao bù sau.</span>
+            {!nhan.kho_id && <span className="text-xs font-medium text-amber-700 sm:col-span-4">Chưa chọn kho: dòng có mã hàng sẽ không lưu được.</span>}
+            {d.dong.some((l) => !l.hang_hoa_id) && <span className="text-xs font-medium text-amber-700 sm:col-span-4">
+              {d.dong.filter((l) => !l.hang_hoa_id).length} dòng ngoài danh mục (không có mã hàng): ghi là đã nhận nhưng không vào kho.</span>}</div>)}
         <div className="overflow-x-auto rounded-xl border border-slate-200">
           <table className="w-full min-w-[640px] text-[13px]">
             <thead className="bg-slate-50 text-left text-[12px] text-slate-500"><tr>
@@ -158,7 +163,8 @@ export default function HopDonMua({ id, yeuCau = [], dong, xong }) {
               <option value="">+ Thêm hàng từ danh mục…</option>{hang.map((h) => <option key={h.id} value={h.id}>{h.ma ? `${h.ma} · ` : ''}{h.ten}</option>)}</select>
             <button type="button" onClick={() => setD({ ...d, dong: [...d.dong, { ten: '', so_luong: 1, don_gia: 0 }] })} className="nut nut-phu !h-9 text-[13px]"><Plus className="size-4" aria-hidden />Dòng ngoài danh mục</button>
           </div>)}
-        {d.xem_gia !== false && <p className="text-right text-[14px]">Tổng: <b className="so">{tien(d.moi || sua ? tong : d.tong)}</b></p>}
+        {d.xem_gia !== false && <p className="text-right text-[14px]">Tổng: <b className="so">{tien(d.moi || sua ? tong : d.tong)}</b>
+          {d.trang_thai === 'dong' && <span className="block text-[13px] text-slate-600">Giá trị thực nhận: <b className="so">{tien(d.dong.reduce((a, l) => a + Number(l.da_nhan || 0) * Number(l.don_gia || 0), 0))}</b> (phần thiếu đã đóng)</span>}</p>}
         {sua && <label className="block"><span className="nhan-truong">Ghi chú</span>
           <textarea rows={2} value={d.ghi_chu || ''} onChange={(e) => setD({ ...d, ghi_chu: e.target.value })} maxLength={2000} className="o-nhap !h-auto py-2" /></label>}
         {d.phieu_nhan?.length > 0 && (
@@ -180,7 +186,7 @@ export default function HopDonMua({ id, yeuCau = [], dong, xong }) {
               <input autoFocus value={huy} onChange={(e) => setHuy(e.target.value)} maxLength={500} placeholder="Lý do huỷ" className="o-nhap !h-9 min-w-0 flex-1 text-[13px]" aria-label="Lý do huỷ đơn" />
               <button onClick={() => doiTt('huy', huy.trim())} disabled={huy.trim().length < 3 || dang} className="nut nut-huy !h-9 text-[13px]">Huỷ đơn</button>
               <button onClick={() => setHuy(null)} className="rounded p-2 text-slate-500 hover:bg-white" aria-label="Thôi"><X className="size-4" /></button></div>)}
-        <BaoLoi>{loi}</BaoLoi>
+        <div ref={refLoi}><BaoLoi>{loi}</BaoLoi></div>
       </div>
     </HopThoai>
   );

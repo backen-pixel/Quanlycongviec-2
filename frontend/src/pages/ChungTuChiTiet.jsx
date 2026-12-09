@@ -195,8 +195,10 @@ export default function ChungTuChiTiet() {
             <label className="flex items-center gap-1.5 text-[13px]"><span className="text-slate-500">Trạng thái</span>
               <select value={c.trang_thai} disabled={dang} onChange={(e) => lam(() => api.patch(`/chung-tu/${c.id}`, { trang_thai: e.target.value }))} className="o-nhap !h-9 !w-auto">
                 {TT_THEO_LOAI[c.loai].map((k) => <option key={k} value={k}>{TT[k][0]}</option>)}</select></label>)}
-          {c.loai === 'hoa_don' && c.quyen.chot && c.trang_thai !== 'huy' && !Number(c.da_thu) && (
-            <button onClick={() => window.confirm('Huỷ hoá đơn này?') && lam(() => api.patch(`/chung-tu/${c.id}`, { trang_thai: 'huy' }))} className="nut nut-huy">
+          {c.loai === 'hoa_don' && c.quyen.chot && c.trang_thai !== 'huy' && (
+            <button onClick={() => (Number(c.da_thu)
+              ? setLoi(`Hoá đơn còn khoản thu ${tienVN(c.da_thu)}. Đảo các khoản thu ở khung Khoản thu bên dưới trước, rồi mới huỷ được.`)
+              : window.confirm('Huỷ hoá đơn này?') && lam(() => api.patch(`/chung-tu/${c.id}`, { trang_thai: 'huy' })))} className="nut nut-huy">
               <XCircle className="size-4" aria-hidden />Huỷ hoá đơn</button>)}
           {c.loai !== 'hoa_don' && c.quyen.chot && !conTiep && !['tu_choi', 'huy'].includes(c.trang_thai) && (
             <button disabled={dang} onClick={() => setHop(true)} className="nut nut-chinh">
