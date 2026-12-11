@@ -123,11 +123,11 @@ revoke execute on function public.hop_thu_bao_doi() from public, anon, authentic
 
 -- Client chỉ tự phát: hoi_thoai:<id> (đang gõ, presence) và presence trên hst:<id> (online). Không phát vào nv:, hop_thu:,
 -- không broadcast trên hst: (trước đây phát giả được 'hop_thu' làm cả HST tải lại).
-drop policy qlcv_chat_gui on realtime.messages;
-create policy qlcv_chat_gui on realtime.messages for insert to authenticated
-  with check (public.duoc_vao_kenh(topic)
-              and ((split_part(topic, ':', 1) = 'hoi_thoai' and extension in ('broadcast', 'presence'))
-                   or (split_part(topic, ':', 1) = 'hst' and extension = 'presence')));
+-- T-454 ghép PR #29: KHÔNG drop / tạo lại qlcv_chat_gui (chính sách của pkmax-bit: 017, 283 thêm nhánh presence ở bang:<công ty>:<module>) —
+-- bản drop + create trước đây xoá nhánh 'bang' của 283 (test 283 'thành viên phát presence được' đỏ). Thu hẹp bằng chính sách RESTRICTIVE riêng:
+-- ở hst:<id> chỉ cho presence (không broadcast); các kênh khác để chính sách của pkmax-bit quyết. Chính sách PERMISSIVE cũ vẫn phải cho phép trước.
+create policy qlcv_chat_gui_han_che on realtime.messages as restrictive for insert to authenticated
+  with check (split_part(topic, ':', 1) <> 'hst' or extension = 'presence');
 
 insert into public.schema_migrations (ten) values ('361_chan_cong_ty_force_rls');
 commit;
