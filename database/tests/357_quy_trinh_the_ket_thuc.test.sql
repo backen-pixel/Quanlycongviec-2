@@ -130,7 +130,7 @@ insert into t select 'yc_cu4', id from public.luong_cho_duyet where ban_ghi_id =
 update public.luong_cho_duyet set tao_luc = now() - interval '1 day' where id = pg_temp.v('yc_cu4');   -- yêu cầu tạo từ hôm qua
 update public.ban_ghi set ket_thuc_luc = now() where id = pg_temp.v('the4');                              -- đóng thẳng, không qua chuyen_buoc
 select pg_temp.la('00000000-0000-0000-0000-000000057b01');
-select public.chuyen_buoc(pg_temp.v('the4'), pg_temp.v('b_crm_bat_dau_1'));                                -- mở lại về giai đoạn đang mở
+select public.chuyen_buoc(pg_temp.v('the4'), pg_temp.v('b_crm_bat_dau_1'), 'Mở lại để kiểm thử');                                -- mở lại về giai đoạn đang mở
 reset role;
 do $$ begin
   assert (select ket_thuc_luc from public.ban_ghi where id = pg_temp.v('the4')) is null, 'thẻ đã mở lại';
@@ -197,7 +197,7 @@ do $$ declare v uuid; begin
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000057b01');
 select public.chuyen_buoc(pg_temp.v('the6'), pg_temp.v('thang_crm'));
-select public.chuyen_buoc(pg_temp.v('the6'), pg_temp.v('b_crm_bat_dau_1'));   -- bấm nhầm, đưa về giai đoạn mở
+select public.chuyen_buoc(pg_temp.v('the6'), pg_temp.v('b_crm_bat_dau_1'), 'Mở lại để kiểm thử');   -- bấm nhầm, đưa về giai đoạn mở
 reset role;
 do $$ begin
   assert not exists (select 1 from public.luong_cho_duyet where ban_ghi_id = pg_temp.v('the6') and trang_thai = 'cho'), '357-A: mở lại phải huỷ cả yêu cầu sinh cùng lúc chốt';

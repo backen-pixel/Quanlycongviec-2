@@ -98,7 +98,7 @@ select pg_temp.la('00000000-0000-0000-0000-000000369e02');
 do $$ declare v uuid := pg_temp.v('the3'); begin
   perform public.duyet_luong((select id from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'cho'), true);   -- yêu cầu cũ hơn lúc kết thúc → hệ thống từ chối
   assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'tu_choi' and nguoi_duyet is null and not da_huy_khoa) = 1, '3: yêu cầu bị hệ thống từ chối, khoá còn giữ';
-  perform public.chuyen_buoc(v, pg_temp.v('b2'));   -- mở lại (quản trị có quyền chốt) → trigger nhả khoá dòng hệ thống từ chối
+  perform public.chuyen_buoc(v, pg_temp.v('b2'), 'Mở lại để kiểm thử');   -- mở lại (quản trị có quyền chốt) → trigger nhả khoá dòng hệ thống từ chối
   assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and da_huy_khoa) = 1, '3: dòng hệ thống từ chối đã nhả khoá khi mở lại';
   perform public.chuyen_buoc(v, pg_temp.v('b6'));   -- quay lại cột chốt → b8 nối nút D
   assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and trang_thai = 'cho') = 1, '3: quay về bước duyệt sinh yêu cầu MỚI (không bị ON CONFLICT nuốt)';
@@ -135,7 +135,7 @@ select pg_temp.la('00000000-0000-0000-0000-000000369e02');
 do $$ declare v uuid := pg_temp.v('the5'); begin
   perform public.chuyen_buoc(v, pg_temp.v('b6'));   -- đóng thẻ
   assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and nut_id = 'nguoi-tu-choi' and not da_huy_khoa and nguoi_duyet is not null) = 1, '5: từ chối của người giữ nguyên khi thẻ đóng (không đổi nut_id, không da_huy_khoa)';
-  perform public.chuyen_buoc(v, pg_temp.v('b2'));   -- mở lại
+  perform public.chuyen_buoc(v, pg_temp.v('b2'), 'Mở lại để kiểm thử');   -- mở lại
   assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = v and nut_id = 'nguoi-tu-choi' and not da_huy_khoa and nguoi_duyet is not null) = 1, '5: từ chối của người giữ nguyên khi thẻ mở lại';
 end $$;
 reset role;

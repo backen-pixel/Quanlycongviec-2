@@ -50,7 +50,7 @@ do $$ declare k uuid; h uuid; r text; begin
   reset role;
   assert (select gia_tri from public.ban_ghi_nhay_cam where ban_ghi_id = h) = 500 and (select count(*) from public.ban_ghi_dong where ban_ghi_id = h) = 1, 'thẻ huỷ: giá trị và dòng hàng không đổi';
   perform set_config('role', 'authenticated', true);
-  perform public.chuyen_buoc(h, pg_temp.v('b2'));   -- mở lại (quản trị có quyền chốt)
+  perform public.chuyen_buoc(h, pg_temp.v('b2'), 'Mở lại để kiểm thử');   -- mở lại (quản trị có quyền chốt)
   assert public.luu_dong_ban_ghi(h, '[{"ten": "Bàn", "so_luong": 2, "don_gia": 500}]') = 1000, 'mở lại rồi sửa dòng hàng được';
 end $$;
 reset role;
