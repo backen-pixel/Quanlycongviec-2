@@ -83,6 +83,24 @@ begin
 end $$;
 create trigger thong_bao_pii4 before insert on public.thong_bao for each row when (new.ban_ghi_id is not null) execute function public.thong_bao_pii4();
 
+-- gui_thong_bao (thân 023, dải 001–045 — đội AI viết lại được): gói realtime chỉ phát nội dung ĐÃ LƯU (sau mọi trigger BEFORE INSERT:
+-- che SĐT 527, che mã thẻ thong_bao_pii4) và KHÔNG phát khi trigger bỏ dòng (returning không ra dòng → v_id null).
+-- Trên cây ghép, 529 (pkmax-bit, 400+) chạy sau và thay hàm này bằng bản cùng ý (chưa kiểm v_id null — đã ghi trong danh sách hỏi pkmax-bit).
+-- Che hai lần không hỏng nội dung: trigger đặt cả câu 'Có cập nhật mới ở <mã>' từ đầu, không ghép thêm vào noi_dung cũ.
+create or replace function public.gui_thong_bao(p_hst uuid, p_nv uuid, p_noi_dung text, p_ban_ghi uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_id uuid; v_nd text;
+begin
+  if p_nv is null then return; end if;
+  insert into public.thong_bao (he_sinh_thai_id, nhan_vien_id, noi_dung, ban_ghi_id) values (p_hst, p_nv, left(p_noi_dung, 500), p_ban_ghi)
+  returning id, noi_dung into v_id, v_nd;
+  if v_id is null then return; end if;   -- trigger thong_bao_pii4 bỏ qua người nhận (đã nghỉ / rời công ty)
+  begin
+    perform realtime.send(jsonb_build_object('id', v_id, 'noi_dung', v_nd, 'ban_ghi_id', p_ban_ghi), 'thong_bao', 'nv:' || p_nv, true);
+  exception when others then null; -- realtime lỗi không được chặn bàn giao
+  end;
+end $$;
+
 -- Thông báo gửi theo vai trò: chỉ mã (luong_den bản 025; chuyen_lead_noi_bo bản 352; tao_the_khach bản 043)
 create or replace function public.luong_den(p_bg uuid, p_pb uuid, p_canh jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -613,7 +631,7 @@ revoke execute on function public.ma_ban_ghi(public.ban_ghi), public.co_quyen_ba
   public.chuyen_nhat_ky_ban_ghi_cu() from public, anon, authenticated;
 revoke execute on function public.lich_su_ban_ghi(uuid), public.an_danh_khach(uuid, text) from public, anon;
 grant execute on function public.lich_su_ban_ghi(uuid), public.an_danh_khach(uuid, text) to authenticated;
--- luong_den, chuyen_lead_noi_bo, tao_the_khach, ghi_nhat_ky: create or replace giữ nguyên quyền cũ
+-- gui_thong_bao, luong_den, chuyen_lead_noi_bo, tao_the_khach, ghi_nhat_ky: create or replace giữ nguyên quyền cũ
 
 insert into public.schema_migrations (ten) values ('356_du_lieu_khach_nhat_ky_thong_bao');
 commit;
