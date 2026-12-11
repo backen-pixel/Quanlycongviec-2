@@ -24,12 +24,17 @@ const NGOAI_LE = {
   '356_du_lieu_khach_nhat_ky_thong_bao:tao_the_khach': 'thông báo chỉ mã, giữ kiểm SĐT chặn 072',
   '369_noi_pr22_nam_ham:tao_the_khach': 'gộp 110 + 072 + 356',
   '369_noi_pr22_nam_ham:gop_doi_tac': 'N1: 359 làm tu_dong_nhat_ky bất biến; gộp khách bật cờ app.cho_sua_nhat_ky chỉ quanh câu UPDATE cột trỏ (không nới trigger 359)',
-  '352_kenh_lead_va_the_ket_thuc:dat_nguoi_ban_ghi': 'giữ khoá thẻ kết thúc (B7-R, kiem_the_mo) trên nhánh chưa có PR #29; khi #29 vào, bản 545 thắng — chờ pkmax-bit N2 (thêm kiem_the_mo vào 545) rồi XOÁ ngoại lệ và đoạn trong 352',
   '369_noi_pr22_nam_ham:nhac_viec_phat_sinh': 'chống lặp theo thong_bao.viec_id vì 356 thay nội dung thông báo bằng mã thẻ',
 };
 
-// Ngoại lệ chỉ đúng khi PR #29 (282/545) chưa vào nhánh; xoá cùng ngoại lệ khi pkmax-bit làm xong N2
-const CHO_PR29 = new Set(['352_kenh_lead_va_the_ket_thuc:dat_nguoi_ban_ghi']);
+// Ngoại lệ TẠM (file:hàm → lý do): chỉ được chấp nhận khi
+//  (a) cây KHÔNG có định nghĩa của pkmax-bit (046–299 hoặc 400+) cho hàm đó — nhánh riêng chưa có PR #29; hoặc
+//  (b) bản CUỐI CÙNG theo thứ tự tên file là của pkmax-bit ở 400+ (bản 3xx bị đè, không còn hiệu lực).
+// Ngoài hai trường hợp đó (vd cây có 282 làm chủ mà không có 4xx đè) vẫn báo vi phạm. Xoá khi pkmax-bit làm xong việc nêu ở lý do.
+const NGOAI_LE_TAM = {
+  '352_kenh_lead_va_the_ket_thuc:dat_nguoi_ban_ghi': 'giữ khoá thẻ kết thúc (B7-R, kiem_the_mo) trên nhánh chưa có PR #29; khi #29 vào, bản 545 thắng — chờ pkmax-bit N2 (thêm kiem_the_mo vào 545) rồi XOÁ ngoại lệ và đoạn trong 352',
+  '356_du_lieu_khach_nhat_ky_thong_bao:gui_thong_bao': 'nhánh chưa có PR #29: realtime chỉ phát nội dung đã che, không phát khi trigger bỏ dòng; khi #29 vào, 529 thắng — chờ pkmax-bit thêm kiểm id null rồi XOÁ ngoại lệ và hàm trong 356',
+};
 
 // HAI bộ quét, vi phạm = HỢP kết quả của cả hai (bộ nào thấy cũng đỏ; chấp nhận báo dư hơn bỏ sót):
 //  1. bộ regex cũ: xoá chú thích bằng regex rồi so khớp tên hàm — thô nhưng không bị lừa bởi lỗi lexer.
@@ -101,11 +106,15 @@ function quet(files) {
     if (((n >= 46 && n <= 299) || n >= 400) && !FILE_DOI_AI.some((r) => r.test(f))) ten.forEach((t) => { if (!chu.has(t)) chu.set(t, f); });
     else if (n <= 45) ten.forEach((t) => { if (!cu.has(t)) cu.set(t, f); });
   }
+  const cuoi = new Map();     // hàm → file CUỐI CÙNG (theo tên) định nghĩa nó
+  for (const f of ds) tenHam(files[f]).forEach((t) => cuoi.set(t, f));
   const viPham = []; const baoCao = [];
   for (const f of ds) {
     if (soDau(f) < 300 || soDau(f) > 399) continue;   // chỉ file đội AI (300–399) bị luật; 400+ là của pkmax-bit
     for (const t of tenHam(files[f])) {
-      if (chu.has(t) && !NGOAI_LE[khoaFile(f) + ':' + t]) viPham.push(`${f} định nghĩa lại ${t}() (chủ: ${chu.get(t)})`);
+      const k = khoaFile(f) + ':' + t;
+      const tamOk = NGOAI_LE_TAM[k] && (!chu.has(t) || (soDau(cuoi.get(t)) >= 400 && !FILE_DOI_AI.some((r) => r.test(cuoi.get(t)))));
+      if (chu.has(t) && !NGOAI_LE[k] && !tamOk) viPham.push(`${f} định nghĩa lại ${t}() (chủ: ${chu.get(t)})`);
       else if (!chu.has(t) && cu.has(t)) baoCao.push(`${f}: ${t}() (bản 001–045: ${cu.get(t)})`);
     }
   }
@@ -125,9 +134,11 @@ test('mọi ngoại lệ còn đúng thực tế (cặp file:hàm có thật và
     const [f, h] = k.split(':');
     const co = Object.keys(files).find((x) => khoaFile(x) === f);
     // ngoại lệ chờ #29: trên nhánh chưa có #29 hàm còn nằm ở 001–045 (chủ 282 chưa vào) — vẫn coi là đúng thực tế
-    return !co || !tenHam(files[co]).has(h) || !(chu.has(h) || (CHO_PR29.has(k) && cu.has(h)));
+    return !co || !tenHam(files[co]).has(h) || !chu.has(h);
   });
   assert.deepStrictEqual(thua, [], 'Ngoại lệ không còn cần / sai tên: ' + thua.join(', '));
+  const thuaTam = Object.keys(NGOAI_LE_TAM).filter((k) => { const [f, h] = k.split(':'); const co = Object.keys(files).find((x) => khoaFile(x) === f); return !co || !tenHam(files[co]).has(h); });
+  assert.deepStrictEqual(thuaTam, [], 'Ngoại lệ tạm không còn cần / sai tên: ' + thuaTam.join(', '));
 });
 
 test('dải 001–045 (chế độ BÁO CÁO): in hàm cũ bị file ≥300 viết lại, không làm đỏ', (t) => {
@@ -186,8 +197,16 @@ test('chú thích khối lồng nhau không báo nhầm; hàm chỉ nằm trong 
   const khac = { '150_pkmax.sql': sql('public.ds_ban_ghi', 1), '399_khac.sql': sql('public.ds_ban_ghi', 2) };
   assert.strictEqual(quet(khac).viPham.length, 1, 'ngoại lệ theo cặp: ds_ban_ghi ở file không nằm trong danh sách phải bị bắt');
   // file 400+ là của pkmax-bit: viết lại hàm cũ của chính họ không phải vi phạm
-  assert.strictEqual(quet({ ...goc, '412_pkmax.sql': sql('public.duyet_luong', 2) }).viPham.length, 0, 'file 400+ của pkmax-bit không bị luật');
-  assert.strictEqual(quet({ ...goc, '412_pkmax.sql': sql('public.duyet_luong', 2), '360_ai.sql': sql('public.duyet_luong', 3) }).viPham.length, 1, 'file 3xx viết lại hàm do 400+ làm chủ cũng bị bắt');
+  // file 400+ là của pkmax-bit: hàm CHỈ có ở 400+ — chính họ định nghĩa thì không bị luật; file 3xx viết lại hàm đó thì bị bắt
+  const chiO4xx = { '412_pkmax.sql': sql('public.ham_chi_o_4xx', 1) };
+  assert.strictEqual(quet(chiO4xx).viPham.length, 0, 'file 400+ của pkmax-bit không bị luật');
+  assert.strictEqual(quet({ ...chiO4xx, '360_ai.sql': sql('public.ham_chi_o_4xx', 2) }).viPham.length, 1, 'file 3xx viết lại hàm do 400+ làm chủ cũng bị bắt');
+  // ngoại lệ TẠM: chỉ hợp lệ trên nhánh riêng (không có chủ pkmax-bit) hoặc khi bản cuối là 400+ của pkmax-bit
+  const ai352 = { '352_kenh_lead_va_the_ket_thuc.sql': sql('public.dat_nguoi_ban_ghi', 3) };
+  assert.strictEqual(quet(ai352).viPham.length, 0, 'ngoại lệ tạm: nhánh riêng (không có định nghĩa pkmax-bit) hợp lệ');
+  assert.strictEqual(quet({ '282_pkmax.sql': sql('public.dat_nguoi_ban_ghi', 2), ...ai352 }).viPham.length, 1, 'ngoại lệ tạm: cây có 282 làm chủ, 352 đè, KHÔNG có 4xx → phải đỏ');
+  assert.strictEqual(quet({ '282_pkmax.sql': sql('public.dat_nguoi_ban_ghi', 2), ...ai352, '545_pkmax.sql': sql('public.dat_nguoi_ban_ghi', 4) }).viPham.length, 0, 'ngoại lệ tạm: bản cuối là 545 (400+) của pkmax-bit → hợp lệ');
+  assert.strictEqual(quet({ '282_pkmax.sql': sql('public.dat_nguoi_ban_ghi', 2), '352_kenh_lead_va_the_ket_thuc.sql': sql('public.dat_nguoi_ban_ghi', 3), '545_pkmax.sql': sql('public.dat_nguoi_ban_ghi', 4), '362_ai.sql': sql('public.dat_nguoi_ban_ghi', 5) }).viPham.length, 1, 'ngoại lệ tạm chỉ che đúng cặp (352, dat_nguoi_ban_ghi): file 3xx khác (362) đè cùng hàm vẫn bị bắt');
   // hàm 001–045 chỉ báo cáo
   const cu = { '020_cu.sql': sql('public.ham_cu', 1), '360_ai.sql': sql('public.ham_cu', 2) };
   const r = quet(cu);
