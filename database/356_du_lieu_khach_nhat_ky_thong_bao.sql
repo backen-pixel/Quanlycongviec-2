@@ -6,7 +6,7 @@
 --          DỮ LIỆU CŨ: cuối file, chuyen_nhat_ky_ban_ghi_cu() chép tieu_de / mo_ta của mọi dòng nhat_ky bang = 'ban_ghi' sang bảng mới rồi
 --          gỡ khỏi nhat_ky (giá trị được chuyển, không mất; chạy lại được, trả 0).
 --          >>> ĐỔI DỮ LIỆU NHẬT KÝ CŨ: chạy trên production phải trình anh. <<<
---   PII-4  Thông báo in-app / realtime (gui_thong_bao): nếu gắn với một thẻ thì (a) người nhận phải còn là thành viên đang làm của công ty
+--   PII-4  Thông báo in-app / realtime (trigger thong_bao_pii4 trên thong_bao; gui_thong_bao KHÔNG viết lại): nếu gắn với một thẻ thì (a) người nhận phải còn là thành viên đang làm của công ty
 --          của thẻ (hoặc quản trị HST còn đi làm) — không thì BỎ QUA; (b) không còn quyền xem thẻ (co_quyen_ban_ghi_cua, biến thể nhận
 --          nhân viên làm tham số) thì nội dung bị thay bằng mã "[Module #số]", không mang tiêu đề / tin khách. Thông báo gửi theo VAI TRÒ
 --          (luong_den: duyệt, nút Thông báo gửi vai trò, giao việc theo vai trò; chuyen_lead_noi_bo / tao_the_khach: báo quản lý khi
@@ -59,35 +59,29 @@ language sql stable security definer set search_path = '' as $$
     where b.id = p_id), false)
 $$;
 
--- ═════════════ 3. PII-4: gui_thong_bao (thân 023 + kiểm người nhận khi gắn thẻ) ═════════════
-create or replace function public.gui_thong_bao(p_hst uuid, p_nv uuid, p_noi_dung text, p_ban_ghi uuid) returns void
+-- ═════════════ 3. PII-4: trigger BEFORE INSERT trên thong_bao (KHÔNG viết lại gui_thong_bao — T-454 ghép PR #29) ═════════════
+-- gui_thong_bao là hàm của pkmax-bit (529 sửa thân để gói realtime mang nội dung đã qua trigger). PII-4 làm bằng trigger của đội AI:
+-- tên 'thong_bao_pii4' xếp SAU dat_gap / dat_gap_tien (440 / 481) để cờ gấp đọc nội dung gốc, rồi mới thay bằng mã thẻ.
+-- Chỉ chạm tin có ban_ghi_id: (a) người nhận đã nghỉ / không còn ở công ty của thẻ → bỏ qua (return null); (b) còn đi làm nhưng
+-- không xem được thẻ → nội dung chỉ còn mã thẻ. Thẻ không tồn tại → để nguyên.
+create function public.thong_bao_pii4() returns trigger
 language plpgsql security definer set search_path = '' as $$
-declare v_id uuid; v_nd text := p_noi_dung; b public.ban_ghi;
+declare b public.ban_ghi;
 begin
-  if p_nv is null then return; end if;
-  if p_ban_ghi is not null then
-    select * into b from public.ban_ghi where id = p_ban_ghi;
-    if found then
-      -- 356: người nhận đã nghỉ / chuyển khỏi công ty của thẻ → không gửi
-      if not (public.la_thanh_vien_dang_lam(p_nv, b.cong_ty_id)
-              or exists (select 1 from public.cong_ty c join public.quan_tri_he_sinh_thai q on q.he_sinh_thai_id = c.he_sinh_thai_id
-                         join public.nhan_vien nv on nv.id = q.nhan_vien_id
-                         where c.id = b.cong_ty_id and q.nhan_vien_id = p_nv and nv.trang_thai <> 'nghi_viec')) then
-        return;
-      end if;
-      -- 356: còn đi làm nhưng không xem được thẻ → chỉ mã thẻ, không tiêu đề / tin khách
-      if not public.co_quyen_ban_ghi_cua(p_nv, p_ban_ghi, 'xem') then
-        v_nd := 'Có cập nhật mới ở ' || public.ma_ban_ghi(b);
-      end if;
-    end if;
+  select * into b from public.ban_ghi where id = new.ban_ghi_id;
+  if not found then return new; end if;
+  if not (public.la_thanh_vien_dang_lam(new.nhan_vien_id, b.cong_ty_id)
+          or exists (select 1 from public.cong_ty c join public.quan_tri_he_sinh_thai q on q.he_sinh_thai_id = c.he_sinh_thai_id
+                     join public.nhan_vien nv on nv.id = q.nhan_vien_id
+                     where c.id = b.cong_ty_id and q.nhan_vien_id = new.nhan_vien_id and nv.trang_thai <> 'nghi_viec')) then
+    return null;
   end if;
-  insert into public.thong_bao (he_sinh_thai_id, nhan_vien_id, noi_dung, ban_ghi_id) values (p_hst, p_nv, left(v_nd, 500), p_ban_ghi)
-  returning id into v_id;
-  begin
-    perform realtime.send(jsonb_build_object('id', v_id, 'noi_dung', left(v_nd, 500), 'ban_ghi_id', p_ban_ghi), 'thong_bao', 'nv:' || p_nv, true);
-  exception when others then null; -- realtime lỗi không được chặn bàn giao
-  end;
+  if not public.co_quyen_ban_ghi_cua(new.nhan_vien_id, new.ban_ghi_id, 'xem') then
+    new.noi_dung := 'Có cập nhật mới ở ' || public.ma_ban_ghi(b);
+  end if;
+  return new;
 end $$;
+create trigger thong_bao_pii4 before insert on public.thong_bao for each row when (new.ban_ghi_id is not null) execute function public.thong_bao_pii4();
 
 -- Thông báo gửi theo vai trò: chỉ mã (luong_den bản 025; chuyen_lead_noi_bo bản 352; tao_the_khach bản 043)
 create or replace function public.luong_den(p_bg uuid, p_pb uuid, p_canh jsonb) returns void
@@ -615,11 +609,11 @@ begin
 end $$;
 
 -- ═════════════ 6. Quyền thực thi ═════════════
-revoke execute on function public.ma_ban_ghi(public.ban_ghi), public.co_quyen_ban_ghi_cua(uuid, uuid, text),
+revoke execute on function public.ma_ban_ghi(public.ban_ghi), public.co_quyen_ban_ghi_cua(uuid, uuid, text), public.thong_bao_pii4(),
   public.chuyen_nhat_ky_ban_ghi_cu() from public, anon, authenticated;
 revoke execute on function public.lich_su_ban_ghi(uuid), public.an_danh_khach(uuid, text) from public, anon;
 grant execute on function public.lich_su_ban_ghi(uuid), public.an_danh_khach(uuid, text) to authenticated;
--- gui_thong_bao, luong_den, chuyen_lead_noi_bo, tao_the_khach, ghi_nhat_ky: create or replace giữ nguyên quyền cũ
+-- luong_den, chuyen_lead_noi_bo, tao_the_khach, ghi_nhat_ky: create or replace giữ nguyên quyền cũ
 
 insert into public.schema_migrations (ten) values ('356_du_lieu_khach_nhat_ky_thong_bao');
 commit;
