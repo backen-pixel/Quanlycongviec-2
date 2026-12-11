@@ -485,8 +485,12 @@ begin
     v_ht := v_ht + 1;
   end loop;
 
+  -- 352: thẻ đã kết thúc vẫn được gộp khách (nhóm C) — dấu giao dịch miễn trigger chan_doi_khach_the_ket_thuc, chỉ quanh đúng câu UPDATE này
+  v_dau := not exists (select 1 from public._cho_doi_khach_the_ket_thuc where txid = pg_catalog.txid_current());
+  insert into public._cho_doi_khach_the_ket_thuc (txid) values (pg_catalog.txid_current()) on conflict do nothing;
   update public.ban_ghi set doi_tac_id = p_giu where doi_tac_id = any(v_bo);
   get diagnostics v_the = row_count;
+  if v_dau then delete from public._cho_doi_khach_the_ket_thuc where txid = pg_catalog.txid_current(); end if;
   v_dau := not exists (select 1 from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current());   -- chỉ xoá dấu nếu CHÍNH lần gọi này tạo dấu (gọi lồng không xoá dấu của hàm ngoài)
   insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 369: dấu giao dịch (359) — chỉ quanh câu UPDATE cột trỏ dưới
   update public.tu_dong_nhat_ky set doi_tac_id = p_giu where doi_tac_id = any(v_bo);

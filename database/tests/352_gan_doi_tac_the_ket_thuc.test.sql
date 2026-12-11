@@ -1,5 +1,4 @@
--- XFAIL[B7-R: gan_doi_tac trên thẻ 2 kết thúc]: chờ pkmax-bit (282) thêm perform public.kiem_the_mo(p_ban_ghi) vào gan_doi_tac (T-454 ghép PR #29: gan_doi_tac thuộc chủ 282; 352 không viết lại nữa). Chỉ nhận ĐÚNG lỗi B7-R này; hết lỗi thì XPASS báo đỏ → bỏ dấu XFAIL.
--- Kiểm 352 (B7-R), phần gan_doi_tac: thẻ đã thắng / huỷ không đổi / gỡ khách được. Tách khỏi 352_the_ket_thuc để phần dat_nguoi_ban_ghi vẫn chạy xanh. ROLLBACK.
+-- Kiểm 352 (B7-R), phần khách: trigger chan_doi_khach_the_ket_thuc — thẻ đã thắng / huỷ không đổi / gỡ khách được (gan_doi_tac của pkmax-bit 282 không tự kiểm); gop_doi_tac (nhóm C) vẫn gộp được thẻ đã kết thúc. ROLLBACK.
 begin;
 
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
@@ -52,13 +51,25 @@ select pg_temp.la('00000000-0000-0000-0000-000000052c01');
 do $$ declare s text; i int; begin
   for i in 2..3 loop
     s := pg_temp.thu(format('select public.gan_doi_tac(%L, %L)', '60000000-0000-0000-0000-00000005' || '2c0' || i, '50000000-0000-0000-0000-000000052c02'));
-    assert s like 'nghiep_vu:Thẻ đã kết thúc%', 'B7-R: gan_doi_tac trên thẻ ' || i || ' kết thúc: ' || s;
+    assert s = 'nghiep_vu:Thẻ đã kết thúc (thắng / huỷ) — người có quyền "Chốt / thắng" mở lại giai đoạn trước khi sửa', 'B7-R: gan_doi_tac trên thẻ ' || i || ' kết thúc: ' || s;
     s := pg_temp.thu(format('select public.gan_doi_tac(%L, null)', '60000000-0000-0000-0000-00000005' || '2c0' || i));
-    assert s like 'nghiep_vu:Thẻ đã kết thúc%', 'B7-R: gỡ khách trên thẻ ' || i || ' kết thúc: ' || s;
+    assert s = 'nghiep_vu:Thẻ đã kết thúc (thắng / huỷ) — người có quyền "Chốt / thắng" mở lại giai đoạn trước khi sửa', 'B7-R: gỡ khách trên thẻ ' || i || ' kết thúc: ' || s;
   end loop;
 end $$;
 reset role;
 do $$ begin
   assert (select doi_tac_id from public.ban_ghi where id = '60000000-0000-0000-0000-000000052c02') = '50000000-0000-0000-0000-000000052c01', 'thẻ thắng giữ nguyên khách';
+end $$;
+-- gop_doi_tac (nhóm C): thẻ 2 đã thắng, đang giữ khách 01 → gộp 01 vào 02 vẫn được (dấu giao dịch miễn trigger), thẻ vẫn kết thúc
+update public.doi_tac set sdt = '0900000052' where id in ('50000000-0000-0000-0000-000000052c01', '50000000-0000-0000-0000-000000052c02');   -- khách giữ phải có SĐT (luật gộp)
+select pg_temp.la('00000000-0000-0000-0000-000000052c01');
+do $$ begin
+  perform public.gop_doi_tac('50000000-0000-0000-0000-000000052c02', array['50000000-0000-0000-0000-000000052c01']::uuid[]);
+end $$;
+reset role;
+do $$ begin
+  assert (select doi_tac_id from public.ban_ghi where id = '60000000-0000-0000-0000-000000052c02') = '50000000-0000-0000-0000-000000052c02', 'gop_doi_tac: thẻ đã thắng trỏ về khách giữ';
+  assert (select ket_thuc_luc is not null from public.ban_ghi where id = '60000000-0000-0000-0000-000000052c02'), 'thẻ vẫn kết thúc sau khi gộp';
+  assert not exists (select 1 from public._cho_doi_khach_the_ket_thuc), 'dấu giao dịch đã xoá sau gộp';
 end $$;
 rollback;

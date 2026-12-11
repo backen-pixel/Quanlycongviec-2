@@ -209,9 +209,36 @@ begin
   values (auth.uid(), 'ban_ghi_nguoi', p_id::text, 'UPDATE', jsonb_build_object('so_nguoi', coalesce(array_length(p_nguoi, 1), 0)), b.cong_ty_id, b.he_sinh_thai_id);
 end $$;
 
+-- ═════════════ 4b. B7-R cho cột khách: trigger (thay cho gan_doi_tac — hàm của pkmax-bit 282, 352 không viết lại) ═════════════
+-- Thẻ đã thắng / huỷ không đổi / gỡ khách. Chặn ở TRIGGER trên cột ban_ghi.doi_tac_id (mọi đường ghi), cùng câu lỗi với kiem_the_mo.
+-- Mọi đường ghi cột này (rà 029, 071, 244, 282, 298, 369, 549 — client không có quyền UPDATE trực tiếp, chỉ qua hàm DEFINER):
+--   · gan_doi_tac (029 / 282)               → BỊ CHẶN khi thẻ đã kết thúc (mục đích của trigger này).
+--   · gop_doi_tac (071 / 369, nhóm C)       → MIỄN bằng dấu giao dịch public._cho_doi_khach_the_ket_thuc (369 ghi dấu quanh đúng câu UPDATE ban_ghi).
+--   · chuyen_cong_ty_the (244 / 282 / 549)  → MIỄN khi cong_ty_id đổi trong cùng câu UPDATE (khách = bản chép ở công ty nhận; mọi hàm đổi công ty là chuyển thẻ).
+--   · 298 dòng 144 (pkmax-bit, UPDATE đơn lẻ lúc chạy migration) → chạy TRƯỚC 352 trên CSDL dựng mới; trên CSDL đã có thì đã chạy xong.
+--   · an_danh_khach / an_danh_hoa (356 / 359): không ghi cột này (xoá ten / sdt / ... của doi_tac, tiêu đề thẻ).
+--   · FK doi_tac → ban_ghi.doi_tac_id: khách chỉ bị xoá ở gop_doi_tac (sau khi trỏ lại thẻ), không có đường xoá khách khác.
+-- Dấu theo giao dịch (kiểu 359): bảng chỉ chủ bảng ghi, khoá = txid_current(); không GUC phiên nào client đặt được.
+create table public._cho_doi_khach_the_ket_thuc (txid bigint primary key);
+revoke all on public._cho_doi_khach_the_ket_thuc from public, anon, authenticated, service_role;
+alter table public._cho_doi_khach_the_ket_thuc enable row level security;   -- không policy: chỉ hàm DEFINER (chủ bảng) ghi / đọc
+
+create function public.chan_doi_khach_the_ket_thuc() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if old.ket_thuc_luc is not null
+     and new.cong_ty_id is not distinct from old.cong_ty_id
+     and not exists (select 1 from public._cho_doi_khach_the_ket_thuc where txid = pg_catalog.txid_current()) then
+    raise exception 'Thẻ đã kết thúc (thắng / huỷ) — người có quyền "Chốt / thắng" mở lại giai đoạn trước khi sửa';
+  end if;
+  return new;
+end $$;
+create trigger chan_doi_khach_the_ket_thuc before update of doi_tac_id on public.ban_ghi
+  for each row when (old.doi_tac_id is distinct from new.doi_tac_id) execute function public.chan_doi_khach_the_ket_thuc();
+
 -- ═════════════ 5. Quyền thực thi ═════════════
 -- nội bộ: client không gọi trực tiếp
-revoke execute on function public.duoc_chon_cong_ty_dich(uuid, uuid), public.kiem_the_mo(uuid),
+revoke execute on function public.duoc_chon_cong_ty_dich(uuid, uuid), public.kiem_the_mo(uuid), public.chan_doi_khach_the_ket_thuc(),
   public.chuyen_lead_noi_bo(uuid, uuid, uuid, uuid, boolean) from public, anon, authenticated;
 -- create or replace giữ quyền cũ của hàm người dùng (ket_noi_lua_chon, dat_so_huu_ket_noi, chuyen_lead_cong_ty, dat_nguoi_ban_ghi);
 -- sdt_ban_chep vẫn nội bộ (043)
