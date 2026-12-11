@@ -7,7 +7,7 @@
 --                   trung_voi_doi_tac_id để nhân viên có quyền trên khách cũ tự gộp. Chỉ ghép khi khách nguồn do nhân viên nhập
 --                   (nguon = 'nhap_tay') hoặc chuyển tay bởi người xem được khách đích. sdt_ban_chep chỉ lấy số của bản chép
 --                   từ đúng khách nguồn (nguon_doi_tac_id), không đi theo doi_tac_id hiện tại của thẻ đích.
---   B7-R            gan_doi_tac, dat_nguoi_ban_ghi từ chối thẻ đã thắng / huỷ (kiem_the_mo, khoá hàng). Bình luận vẫn cho.
+--   B7-R            dat_nguoi_ban_ghi (gan_doi_tac: chờ pkmax-bit, xem dưới) từ chối thẻ đã thắng / huỷ (kiem_the_mo, khoá hàng). Bình luận vẫn cho.
 begin;
 
 -- ═════════════ 1. Cột mới trên khách ═════════════
@@ -188,16 +188,7 @@ begin
   end if;
 end $$;
 
-create or replace function public.gan_doi_tac(p_ban_ghi uuid, p_doi_tac uuid) returns void
-language plpgsql security definer set search_path = '' as $$
-begin
-  if not public.co_quyen_ban_ghi(p_ban_ghi, 'sua') then raise exception 'Không có quyền sửa bản ghi này' using errcode = '42501'; end if;
-  if p_doi_tac is not null and not public.xem_duoc_doi_tac(p_doi_tac) then
-    raise exception 'Không xem được khách này' using errcode = '42501';
-  end if;
-  perform public.kiem_the_mo(p_ban_ghi);
-  update public.ban_ghi set doi_tac_id = p_doi_tac, cap_nhat_luc = now() where id = p_ban_ghi;
-end $$;
+-- gan_doi_tac: KHÔNG viết lại ở đây (T-454 ghép PR #29): hàm của pkmax-bit (282 thêm chặn thành viên chéo công ty). Phần B7-R cho gan_doi_tac chờ pkmax-bit (282) thêm perform public.kiem_the_mo(p_ban_ghi) — xem test 352_gan_doi_tac_the_ket_thuc (XFAIL).
 
 create or replace function public.dat_nguoi_ban_ghi(p_id uuid, p_nguoi uuid[]) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -222,7 +213,7 @@ end $$;
 -- nội bộ: client không gọi trực tiếp
 revoke execute on function public.duoc_chon_cong_ty_dich(uuid, uuid), public.kiem_the_mo(uuid),
   public.chuyen_lead_noi_bo(uuid, uuid, uuid, uuid, boolean) from public, anon, authenticated;
--- create or replace giữ quyền cũ của hàm người dùng (ket_noi_lua_chon, dat_so_huu_ket_noi, chuyen_lead_cong_ty, gan_doi_tac, dat_nguoi_ban_ghi);
+-- create or replace giữ quyền cũ của hàm người dùng (ket_noi_lua_chon, dat_so_huu_ket_noi, chuyen_lead_cong_ty, dat_nguoi_ban_ghi);
 -- sdt_ban_chep vẫn nội bộ (043)
 
 insert into public.schema_migrations (ten) values ('352_kenh_lead_va_the_ket_thuc');
