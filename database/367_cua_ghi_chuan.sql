@@ -581,5 +581,13 @@ grant execute on function public.tinh_ky_luong(uuid, uuid, date, int, boolean), 
   public.xoa_vai_tro(uuid, uuid, int, text, text), public.dat_quyen_rieng(uuid, uuid, uuid, int, jsonb, text)
   to authenticated;
 
+-- T-454 ghép PR #29: hàm trigger ban_ghi_chan_ngay_giao_qua() của pkmax-bit (296) chưa thu quyền thực thi; bánh cóc 'hàm trigger không mở cho authenticated' đỏ.
+-- Chỉ THU quyền (không create or replace → không viết lại hàm của pkmax-bit). Có điều kiện: nhánh chưa có PR #29 không có hàm này.
+do $$ begin
+  if to_regprocedure('public.ban_ghi_chan_ngay_giao_qua()') is not null then
+    revoke execute on function public.ban_ghi_chan_ngay_giao_qua() from public, anon, authenticated;
+  end if;
+end $$;
+
 insert into public.schema_migrations (ten) values ('367_cua_ghi_chuan');
 commit;
