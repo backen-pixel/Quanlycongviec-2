@@ -111,6 +111,10 @@ select pg_temp.la('00000000-0000-0000-0000-000000279003');
 do $$ begin
   assert (public.thong_tin_lenh(pg_temp.v('ld')) ->> 'cho_xuong')::boolean, 'thẻ LĐ đang chờ xưởng';
   assert pg_temp.loi(format('select public.chuyen_buoc(%L, %L, null)', pg_temp.v('ld'), pg_temp.v('ld_2'))) like 'Lắp đặt tạm — xưởng chưa bàn giao%', 'khoá lắp đặt tạm';
+  -- 573 (vòng 12 L3): câu chặn nêu đúng tên cột có cờ bàn giao Lắp đặt của Sản xuất, không còn chữ cố định "Bàn giao Lắp đặt"
+  assert pg_temp.loi(format('select public.chuyen_buoc(%L, %L, null)', pg_temp.v('ld'), pg_temp.v('ld_2')))
+    like format('%%Chờ xưởng chuyển thẻ tới cột "%s"%%', (select ten from public.module_buoc where pipeline_id = (select pipeline_id from public.module_buoc where id = (pg_temp.bg('sx')).buoc_id)
+      and tao_ldvc and dang_hoat_dong order by thu_tu limit 1)), '573: tên cột thật';
   assert pg_temp.loi(format('select public.dat_ngay_giao(%L, %L)', pg_temp.v('ld'), pg_temp.ngay(25))) like 'Ngày lấy hàng % sau ngày lắp%', 'đổi ngày giao sau ngày lắp bị chặn';
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000279002');

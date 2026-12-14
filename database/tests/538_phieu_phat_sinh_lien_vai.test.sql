@@ -279,6 +279,7 @@ do $$ begin
 end $$;
 
 -- ── 11. PS10: thẻ SX ở công ty khác (B) → không tạo ô, báo rõ ──
+select set_config('app.doi_ban_giao_sx', pg_temp.v('sx')::text, true);   -- 567: thẻ SX nối deal chỉ đổi công ty qua doi_ban_giao_sx (cờ này)
 update public.ban_ghi set cong_ty_id = pg_temp.v('b') where id = pg_temp.v('sx');
 select pg_temp.la('00000000-0000-0000-0000-000000538001');
 do $$ begin

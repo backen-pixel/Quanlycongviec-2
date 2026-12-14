@@ -28,6 +28,7 @@ import TamDungLenh from './TamDungLenh';
 import KhungCoc, { tuCoc, useCoc } from './KhungCoc';
 import { TT_DON } from '../../thuMua/HopDonMua';
 import HangMuc from './HangMucSx';
+import { DoiXuongTheSx } from './DoiXuongSx';
 import { HopNgayLapRieng, SuCoChoXuong, ThongTinLap, TinhHinhLap } from './KhoiLapDat';
 
 export const LOI_BAN_GIAO = 'Cần bàn giao Sản xuất';
@@ -85,31 +86,42 @@ export function HopBanGiaoSX({ the, buoc, dong, xong }) {
 export function HopBanGiaoLD({ the, buoc, dong, xong }) {
   const [d, setD] = useState(null);
   const [ct, setCt] = useState('');
+  const [nguoi, setNguoi] = useState('');   // 573: người lắp nhận lệnh — trước đây thẻ Lắp đặt sinh ra "Chưa giao" (vòng 12 L1)
   const [ngay, setNgay] = useState('');
   const [gio, setGio] = useState('');
   const [ghi, setGhi] = useState('');
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   useEffect(() => {
-    api.get(`/hanh-trinh/${the.id}/lap-dat`).then((r) => { setD(r.data); setCt(r.data.cong_ty[0]?.id || ''); }).catch((e) => setLoi(loiCua(e)));
+    api.get(`/hanh-trinh/${the.id}/lap-dat`).then((r) => { setD(r.data); doiCt(r.data.cong_ty[0]); }).catch((e) => setLoi(loiCua(e)));
   }, [the.id]);
+  const doiCt = (c) => { setCt(c?.id || ''); setNguoi(c?.nguoi?.find((n) => n.mac_dinh)?.id || ''); };   // 577: chỉ chọn sẵn người mặc định, không thì để trống
+  const dsNguoi = d?.cong_ty.find((c) => c.id === ct)?.nguoi || [];
   async function gui() {
     setDang(true); setLoi('');
-    try { await api.post(`/hanh-trinh/${the.id}/lap-dat`, { cong_ty_id: ct, ngay_giao: ngay, ...(gio && { gio_giao: gio }), ...(ghi.trim() && { ghi_chu: ghi.trim() }), ...(buoc && { buoc_id: buoc.id }) }); xong(); }
+    try { await api.post(`/hanh-trinh/${the.id}/lap-dat`, { cong_ty_id: ct, phu_trach_id: nguoi, ngay_giao: ngay, ...(gio && { gio_giao: gio }), ...(ghi.trim() && { ghi_chu: ghi.trim() }), ...(buoc && { buoc_id: buoc.id }) }); xong(); }
     catch (e) { setLoi(loiCua(e)); setDang(false); }
   }
   return (
     <HopThoai tieuDe="Bàn giao Lắp đặt" dong={dong}
       moTa={<>Thẻ <b>{the.tieu_de}</b>{buoc ? <> vào cột <b>{buoc.ten}</b></> : null} — đơn vị lắp đặt nhận lệnh kèm hạng mục, tên viết tắt + địa chỉ khách (SĐT bấm xem, có ghi nhật ký).</>}
       chan={<><button onClick={dong} className="nut nut-phu">Huỷ</button>
-        <button onClick={gui} disabled={!d || !ct || !ngay || dang} data-huong-dan="ban-giao-lap-dat" className="nut nut-chinh">
+        <button onClick={gui} disabled={!d || d.co_ldvc || !ct || !nguoi || !ngay || dang} data-huong-dan="ban-giao-lap-dat" className="nut nut-chinh">
           {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Truck className="size-4" aria-hidden />}Bàn giao</button></>}>
       {!d ? (loi ? <BaoLoi>{loi}</BaoLoi> : <div className="h-32 animate-pulse rounded-xl bg-slate-100" />) : (
         <div className="space-y-3">
+          {d.co_ldvc && <BaoLoi>Thẻ Sản xuất này đã bàn giao Lắp đặt — không bàn giao lần nữa.</BaoLoi>}
           {!d.cong_ty.length && <BaoLoi>Chưa có công ty nào trong hệ sinh thái dùng mục Lắp đặt – Vận chuyển — bật ở trang Công ty / Khối trước.</BaoLoi>}
           <label className="block"><span className="nhan-truong">Đơn vị lắp đặt</span>
-            <select value={ct} onChange={(e) => setCt(e.target.value)} className="o-nhap">
+            <select value={ct} onChange={(e) => doiCt(d.cong_ty.find((c) => c.id === e.target.value))} className="o-nhap">
               {d.cong_ty.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>
+          <label className="block"><span className="nhan-truong">Người lắp nhận lệnh <span className="text-rose-600">*</span></span>
+            <select value={nguoi} onChange={(e) => setNguoi(e.target.value)} className="o-nhap" aria-label="Người lắp nhận lệnh">
+              <option value="">— Chọn người lắp —</option>
+              {dsNguoi.map((n) => <option key={n.id} value={n.id}>{n.ten}{n.mac_dinh ? ' (mặc định)' : ''}</option>)}</select>
+            {ct && !dsNguoi.length && <span className="mt-1 block text-xs text-rose-600">Đơn vị này chưa có ai có quyền Lắp đặt — nhờ quản trị cấp quyền trước khi bàn giao.</span>}
+            {dsNguoi.length > 0 && !nguoi && <span className="mt-1 block text-xs text-amber-700">Chọn người lắp để bàn giao.</span>}
+            <span className="mt-1 block text-xs text-slate-500">Người này phụ trách thẻ Lắp đặt và được báo ngay.</span></label>
           <label className="block"><span className="nhan-truong">Ngày giao hàng <span className="text-rose-600">*</span></span>
             <ONgay value={ngay} onChange={(e) => setNgay(e.target.value || '')} className="o-nhap" aria-label="Ngày giao hàng" />
             <span className="mt-1 block text-xs text-slate-500">Ngày lắp theo deal: {d.ngay_lap ? <b className="so">{ngayVN(d.ngay_lap)}</b> : 'chưa hẹn'}.</span></label>
@@ -304,6 +316,7 @@ export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach,
         </div>)}
       {d.tiep_nhan_luc && <p className="flex items-center gap-1.5 text-[13px] text-emerald-700"><CheckCircle2 className="size-4" aria-hidden />
         Đã tiếp nhận · {d.tiep_nhan_ten || '—'} · <span className="so">{gioNgayVN(d.tiep_nhan_luc)}</span></p>}
+      {!ld && nguon && duocSua && <DoiXuongTheSx the={d} xong={xong} />}
       <ThongTinLenh the={d} module={module} duocSua={duocSua && keHoach} lan={d.cap_nhat_luc} xong={xong} />
       <LichCongDoan the={d} module={module} />
       {ld && (duocSua   // 470: ngày + giờ lấy hàng gom vào nút Lưu, đổi lịch đã hẹn ghi lý do

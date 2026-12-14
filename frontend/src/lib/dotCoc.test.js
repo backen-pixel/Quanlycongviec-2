@@ -22,14 +22,18 @@ test('gopDotCoc: giữ đợt cũ, thêm cọc mới, bỏ trùng tên / tiền 
   assert.equal(gopDotCoc(Array.from({ length: 20 }, (_, i) => ({ id: `${i}`, ten: `Đ${i}`, so_tien: 1 })), [{ ten: 'Mới', so_tien: 1 }]).them, 0, 'đủ 20 đợt thì thôi');
 });
 
-test('dotQuaHan: trừ dần đã thu theo hạn như cổng giao hàng; chưa tới hạn / không hạn không đỏ', async () => {
+test('dotQuaHan (566): trừ dần đã thu theo thứ tự đợt, kể cả đợt không hạn; chưa tới hạn / không hạn không đỏ', async () => {
   const { dotQuaHan } = await import('./dotCoc.js');
-  const dot = [{ ten: 'Còn lại', so_tien: 6e6, han: null }, { ten: 'Cọc 2', so_tien: 3e6, han: '2026-12-02' }, { ten: 'Cọc 1', so_tien: 2e6, han: '2026-12-01' },
-    { ten: 'Giao', so_tien: 4e6, han: '2026-12-20' }];
-  assert.deepEqual([...dotQuaHan(dot, 0, '2026-12-03')].sort(), [1, 2]);
-  assert.deepEqual([...dotQuaHan(dot, 2e6, '2026-12-03')], [1], 'thu 2 tr (không chọn đợt) đủ Cọc 1 có hạn sớm nhất');
+  const dot = [{ ten: 'Cọc 1', so_tien: 2e6, han: '2026-12-01' }, { ten: 'Cọc 2', so_tien: 3e6, han: '2026-12-02' },
+    { ten: 'Giao', so_tien: 4e6, han: '2026-12-20' }, { ten: 'Còn lại', so_tien: 6e6, han: null }];
+  assert.deepEqual([...dotQuaHan(dot, 0, '2026-12-03')].sort(), [0, 1]);
+  assert.deepEqual([...dotQuaHan(dot, 2e6, '2026-12-03')], [1], 'thu 2 tr đủ Cọc 1 (đợt đầu)');
   assert.equal(dotQuaHan(dot, 5e6, '2026-12-03').size, 0);
   assert.equal(dotQuaHan(dot, 0, '2026-12-01').size, 0, 'đúng ngày hạn chưa tính quá hạn');
+  // như #413: ba đợt không hạn đã thu 110 tr, đợt 6 tr quá hạn chưa thu → đỏ (trước 566: tiền ba đợt kia che mất)
+  const d413 = [{ so_tien: 45e6, han: null }, { so_tien: 35e6, han: null }, { so_tien: 30e6, han: null }, { so_tien: 6e6, han: '2026-12-09' }];
+  assert.deepEqual([...dotQuaHan(d413, 110e6, '2026-12-10')], [3]);
+  assert.equal(dotQuaHan(d413, 116e6, '2026-12-10').size, 0);
 });
 
 test('lechTongDot: cảnh báo khi tổng đợt khác tổng hoá đơn', async () => {

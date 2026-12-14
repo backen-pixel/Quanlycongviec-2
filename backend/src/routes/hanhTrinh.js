@@ -88,6 +88,7 @@ const BanGiaoLd = z.object({
   gio_giao: z.string().regex(/^\d{2}:\d{2}$/, 'Giờ lấy hàng không hợp lệ').nullish(),   // 298
   ghi_chu: z.string().max(1000, 'Ghi chú tối đa 1000 ký tự').nullish(),
   buoc_id: Uuid.nullish(),
+  phu_trach_id: Uuid.nullish(),   // 573: người lắp nhận lệnh (vòng 12 L1)
 }).strict();
 router.post('/:id/lap-dat', async (req, res) => {
   if (sai(req)) return khong(res);
@@ -115,6 +116,7 @@ const KeHoachLd = z.object({
   ngay_giao: z.string({ required_error: 'Chọn ngày lấy hàng' }).regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày lấy hàng không hợp lệ'),
   gio_giao: z.string().regex(/^\d{2}:\d{2}$/, 'Giờ lấy hàng không hợp lệ').nullish(),   // 281
   ghi_chu: z.string().max(1000, 'Ghi chú tối đa 1000 ký tự').nullish(),
+  phu_trach_id: Uuid.nullish(),   // 574: người lắp nhận lệnh (vòng 13 L1)
 }).strict();
 router.post('/:id/ke-hoach-lap-dat', async (req, res) => {
   if (sai(req)) return khong(res);

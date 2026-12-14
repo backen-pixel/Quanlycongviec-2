@@ -140,6 +140,7 @@ do $$ declare v jsonb := public.thanh_vien_du_an_the(pg_temp.v('sx')); qd jsonb;
 end $$;
 reset role;
 -- thẻ SX ở công ty B: người giữ thẻ ở công ty A không còn là "cùng công ty" với thẻ SX → không có trong danh sách gọi từ thẻ SX
+select set_config('app.doi_ban_giao_sx', pg_temp.v('sx')::text, true);   -- 567: thẻ SX nối deal chỉ đổi công ty qua doi_ban_giao_sx (cờ này)
 update public.ban_ghi set cong_ty_id = pg_temp.v('b') where id = pg_temp.v('sx');
 select pg_temp.la('00000000-0000-0000-0000-000000539001');
 do $$ begin

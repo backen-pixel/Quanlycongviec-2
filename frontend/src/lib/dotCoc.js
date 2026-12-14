@@ -17,13 +17,11 @@ export function gopDotCoc(dotCu = [], coc = []) {
   return { ds, them, bo_qua: boQua };
 }
 
-// K4 (thu-vai): chỉ số các đợt QUÁ HẠN chưa thu đủ, cùng cách cổng giao hàng 262 tính — tổng đã thu của deal (khoản thu không bắt buộc
-// chọn đợt) trừ dần cho các đợt theo thứ tự hạn rồi thứ tự lưu. Đợt không hạn không tính. homNay dạng 'YYYY-MM-DD'.
+// K4 (thu-vai): chỉ số các đợt QUÁ HẠN chưa thu đủ, cùng cách máy chủ (566 dot_con_thieu) — tổng đã thu của deal trừ dần cho MỌI đợt
+// theo thứ tự đợt (mảng `dot` đã xếp theo thu_tu), kể cả đợt không hạn; chỉ đợt có hạn mới có thể quá hạn. homNay dạng 'YYYY-MM-DD'.
 export function dotQuaHan(dot = [], daThu = 0, homNay) {
   const qua = new Set(); let ton = 0;
-  dot.map((d, i) => ({ han: d.han, tien: Number(d.so_tien) || 0, i })).filter((d) => d.han)
-    .sort((a, b) => (a.han === b.han ? a.i - b.i : a.han < b.han ? -1 : 1))
-    .forEach((d) => { ton += d.tien; if (d.han < homNay && ton > Number(daThu || 0)) qua.add(d.i); });
+  dot.forEach((d, i) => { ton += Number(d.so_tien) || 0; if (d.han && d.han < homNay && ton > Number(daThu || 0)) qua.add(i); });
   return qua;
 }
 

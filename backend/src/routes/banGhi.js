@@ -555,6 +555,27 @@ router.post('/:id/tiep-nhan', async (req, res) => {
   if (error) return traLoi(res, error);
   res.json({ ok: true });
 });
+// 567: người quản lý thẻ Sản xuất đổi xưởng / phân loại (kể cả sau tiếp nhận) — lựa chọn, rồi đổi; null = giữ. Quyền do hàm SQL quyết.
+router.get('/:id/doi-xuong', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('lua_chon_doi_xuong', { p_the: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+const DoiXuong = z.object({
+  cong_ty_id: Uuid.nullish(),
+  phan_loai: z.string().trim().min(1).max(100).nullish(),
+  ly_do: z.string({ required_error: 'Ghi lý do đổi' }).trim().min(3, 'Ghi lý do đổi').max(500),
+}).strict();
+router.post('/:id/doi-xuong', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = DoiXuong.safeParse(req.body || {});
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('doi_xuong_the_sx', { p_the: req.params.id, p_cong_ty: p.data.cong_ty_id ?? null,
+    p_phan_loai: p.data.phan_loai ?? null, p_ly_do: p.data.ly_do });
+  if (error) return traLoi(res, error);
+  res.json({ id: data });
+});
 // 491: màu / mã vật liệu của một hạng mục thẻ Sản xuất / Lắp đặt (id dòng); trống = xoá
 router.put('/hang-muc/:id/mau', async (req, res) => {
   if (id404(req, res)) return;

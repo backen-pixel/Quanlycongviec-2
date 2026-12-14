@@ -46,6 +46,10 @@ test('hành trình + tạo thẻ Sản xuất', async (t) => {
   assert.strictEqual((await gui(`/h/${ID}/lap-dat`, 'POST', { cong_ty_id: LOAI })).status, 400);
   await gui(`/h/${ID}/lap-dat`, 'POST', { cong_ty_id: LOAI, ngay_giao: '2027-03-15', buoc_id: ID });
   assert.deepStrictEqual(goi.at(-1), ['tao_the_ldvc', { p_sx: ID, p_cong_ty: LOAI, p_du_lieu: { ngay_giao: '2027-03-15', buoc_id: ID } }]);
+  // 573: người lắp nhận lệnh đi kèm; sai dạng → 400
+  await gui(`/h/${ID}/lap-dat`, 'POST', { cong_ty_id: LOAI, ngay_giao: '2027-03-15', phu_trach_id: ID });
+  assert.deepStrictEqual(goi.at(-1), ['tao_the_ldvc', { p_sx: ID, p_cong_ty: LOAI, p_du_lieu: { ngay_giao: '2027-03-15', phu_trach_id: ID } }]);
+  assert.strictEqual((await gui(`/h/${ID}/lap-dat`, 'POST', { cong_ty_id: LOAI, ngay_giao: '2027-03-15', phu_trach_id: 'abc' })).status, 400);
   await gui(`/h/${ID}/lap-dat`);
   assert.deepStrictEqual(goi.at(-1), ['ds_cong_ty_ldvc', { p_sx: ID }]);
   // 271: kế hoạch lắp đặt từ deal — bắt đơn vị + ngày lấy hàng, bỏ ghi chú rỗng, không nhận buoc_id
@@ -53,7 +57,11 @@ test('hành trình + tạo thẻ Sản xuất', async (t) => {
   assert.strictEqual((await gui(`/h/${ID}/ke-hoach-lap-dat`, 'POST', { cong_ty_id: LOAI, ngay_giao: '2027-03-15', buoc_id: ID })).status, 400);
   await gui(`/h/${ID}/ke-hoach-lap-dat`, 'POST', { cong_ty_id: LOAI, ngay_giao: '2027-03-15', gio_giao: '08:00', ghi_chu: '' });
   assert.deepStrictEqual(goi.at(-1), ['ke_hoach_ldvc', { p_deal: ID, p_cong_ty: LOAI, p_du_lieu: { ngay_giao: '2027-03-15', gio_giao: '08:00' } }]);
-  assert.strictEqual(goi.length, 7);
+  assert.strictEqual(goi.length, 8);
+  // 574: người lắp đi kèm kế hoạch; sai dạng → 400
+  await gui(`/h/${ID}/ke-hoach-lap-dat`, 'POST', { cong_ty_id: LOAI, ngay_giao: '2027-03-15', phu_trach_id: ID });
+  assert.deepStrictEqual(goi.at(-1), ['ke_hoach_ldvc', { p_deal: ID, p_cong_ty: LOAI, p_du_lieu: { ngay_giao: '2027-03-15', phu_trach_id: ID } }]);
+  assert.strictEqual((await gui(`/h/${ID}/ke-hoach-lap-dat`, 'POST', { cong_ty_id: LOAI, ngay_giao: '2027-03-15', phu_trach_id: 'abc' })).status, 400);
   // 278: bảng lịch — số đếm theo ngày
   await gui(`/h/${ID}/lich-ke-hoach?xuong=${LOAI}&tu=2027-12-01&den=2027-12-31`);
   assert.deepStrictEqual(goi.at(-1), ['lich_ke_hoach', { p_deal: ID, p_xuong: LOAI, p_ld: null, p_tu: '2027-12-01', p_den: '2027-12-31' }]);

@@ -74,7 +74,8 @@ export default function LichHen() {
 }
 
 function Trang({ congTy, module }) {
-  const { toi } = useAuth();
+  const { toi, coQuyen, laQuanTriHst } = useAuth();
+  const coTao = coQuyen('su_kien.tao', congTy.id) || laQuanTriHst(congTy.he_sinh_thai_id);   // vòng 12 S12: thiếu quyền thì hộp nói rõ
   const toiId = toi?.nhan_vien?.id;
   const truong = useTruong(module.id);
   const truongLoai = truong.find((t) => t.kieu === 'chon_mot');
@@ -254,7 +255,7 @@ function Trang({ congTy, module }) {
             </div>)}
       {ds && ds.length >= 2000 && <p className="text-[12px] text-slate-500">Chỉ hiện 2000 sự kiện đầu — thu hẹp khoảng thời gian.</p>}
 
-      {hop && <HopSuKien module={module} truong={truong} congTy={congTy} nguoiDs={nguoiDs} hop={hop} toiId={toiId} dong={() => setHop(null)}
+      {hop && <HopSuKien module={module} truong={truong} congTy={congTy} nguoiDs={nguoiDs} hop={hop} toiId={toiId} coTao={coTao} dong={() => setHop(null)}
         xong={async (t) => { setHop(null); setTb(t); await tai(); }} />}
       {huy && <HopLyDo tieuDe="Hủy sự kiện" moTa="Sự kiện sẽ chuyển sang trạng thái «Huỷ» và lưu lý do — không bị xoá khỏi hệ thống." x={huy} nut="Xác nhận hủy"
         dong={() => setHuy(null)} gui={(ly) => { const x = huy; setHuy(null); lam(x.id, () => api.post(`/ban-ghi/${x.id}/chuyen-buoc`, { buoc_id: buocHuy.id, ly_do: ly }), `Đã huỷ "${x.tieu_de}".`); }} />}
@@ -628,7 +629,7 @@ function HopLyDo({ tieuDe, moTa, x, nut, toiThieu = 1, dong, gui }) {
 }
 
 /** Tạo / sửa sự kiện (như EventCreateModal QLCV1): tiêu đề, loại, ngày, giờ bắt đầu — kết thúc, địa điểm, deal, phụ trách, người tham gia, ghi chú. */
-function HopSuKien({ module, truong, congTy, nguoiDs, hop, toiId, dong, xong }) {
+function HopSuKien({ module, truong, congTy, nguoiDs, hop, toiId, coTao, dong, xong }) {
   const sua = hop.x;
   const T = useMemo(() => ({ loai: truong.find((t) => t.kieu === 'chon_mot'), gio: truong.find((t) => /^giờ/i.test(t.ten) && !/kết thúc/i.test(t.ten)),
     gio_kt: truong.find((t) => /giờ kết thúc/i.test(t.ten)), dd: truong.find((t) => /^địa điểm/i.test(t.ten)) }), [truong]);
@@ -671,8 +672,9 @@ function HopSuKien({ module, truong, congTy, nguoiDs, hop, toiId, dong, xong }) 
   return (
     <HopThoai tieuDe={sua ? 'Sửa sự kiện' : 'Tạo sự kiện'} moTa={sua ? sua.tieu_de : 'Khảo sát, lắp đặt, bàn giao, bảo hành, gặp khách… Gắn deal để thấy khách, SĐT, sale ngay trên lịch.'} dong={dong} rong="max-w-2xl"
       chan={<><button type="button" onClick={dong} className="nut nut-phu">Huỷ</button>
-        <button form="hop-su-kien" disabled={dang || !f.tieu_de.trim() || !f.ngay} className="nut nut-chinh">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}{sua ? 'Lưu' : 'Tạo sự kiện'}</button></>}>
+        <button form="hop-su-kien" disabled={dang || !f.tieu_de.trim() || !f.ngay || (!sua && !coTao)} className="nut nut-chinh">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}{sua ? 'Lưu' : 'Tạo sự kiện'}</button></>}>
       <form id="hop-su-kien" onSubmit={gui} className="space-y-3">
+        {!sua && !coTao && <BaoLoi>Vai trò của bạn chưa có quyền «Tạo» ở mục {module.ten}. Nhờ quản trị cấp ở Hệ thống → Phân quyền & Vai trò.</BaoLoi>}
         <BaoLoi>{loi}</BaoLoi>
         <label className="block"><span className="nhan-truong">Tiêu đề *</span>
           <input autoFocus value={f.tieu_de} onChange={dat('tieu_de')} maxLength={300} placeholder="Vd: Lắp tủ bếp nhà chị Lan" className="o-nhap" /></label>

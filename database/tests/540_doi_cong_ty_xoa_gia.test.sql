@@ -135,6 +135,7 @@ do $$ declare v_ct uuid; begin
   assert not exists (select 1 from public.ban_ghi_nhay_cam where ban_ghi_id = pg_temp.v('ld')), 'Lắp đặt đổi công ty → xoá giá công ty cũ';
   -- Sản xuất sang công ty khác: mất giá
   select cong_ty_id into v_ct from public.ban_ghi where id = pg_temp.v('sx');
+  perform set_config('app.doi_ban_giao_sx', pg_temp.v('sx')::text, true);   -- 567: thẻ SX nối deal chỉ đổi công ty qua doi_ban_giao_sx (cờ này)
   update public.ban_ghi set cong_ty_id = case when v_ct = pg_temp.v('a') then pg_temp.v('b') else pg_temp.v('a') end where id = pg_temp.v('sx');
   assert not exists (select 1 from public.ban_ghi_nhay_cam where ban_ghi_id = pg_temp.v('sx')), 'Sản xuất đổi công ty → xoá giá';
   -- deal chuyển công ty: giữ giá bán

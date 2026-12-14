@@ -84,6 +84,30 @@ test('491: đơn phát sinh / làm lại mang hạng mục, ngày lắp + hạn 
   assert.strictEqual((await gui('/b/hang-muc/x/mau', 'PUT', { mau_vat_lieu: 'W' })).status, 404);
 });
 
+test('567: người quản lý thẻ Sản xuất đổi xưởng / loại — lựa chọn, đổi, bắt lý do, khoá lạ bị chặn', async (t) => {
+  const goi = [];
+  const app = express();
+  app.use(express.json());
+  app.use((req, _r, next) => { req.db = { rpc: async (ten, p) => (goi.push([ten, p]), { data: ten === 'lua_chon_doi_xuong' ? { cong_ty: [] } : ID }) }; next(); });
+  app.use('/b', banGhi);
+  const may = app.listen(0);
+  t.after(() => may.close());
+  const url = `http://127.0.0.1:${may.address().port}`;
+  const gui = (duong, method = 'GET', body) => fetch(url + duong, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+
+  const r = await gui(`/b/${ID}/doi-xuong`);
+  assert.deepStrictEqual([r.status, await r.json()], [200, { cong_ty: [] }]);
+  assert.deepStrictEqual(goi.at(-1), ['lua_chon_doi_xuong', { p_the: ID }]);
+  assert.strictEqual((await gui(`/b/${ID}/doi-xuong`, 'POST', { phan_loai: ' Cửa ', ly_do: ' Sale báo nhầm ' })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['doi_xuong_the_sx', { p_the: ID, p_cong_ty: null, p_phan_loai: 'Cửa', p_ly_do: 'Sale báo nhầm' }]);
+  const n = goi.length;
+  for (const sai of [{ cong_ty_id: ID }, { cong_ty_id: ID, ly_do: 'a' }, { cong_ty_id: 'x', ly_do: 'Nhầm' }, { ly_do: 'Nhầm', cong_ty: ID }]) {
+    assert.strictEqual((await gui(`/b/${ID}/doi-xuong`, 'POST', sai)).status, 400, JSON.stringify(sai));
+  }
+  assert.strictEqual(goi.length, n, 'dữ liệu sai không gọi DB');
+  assert.strictEqual((await gui('/b/abc/doi-xuong')).status, 404);
+});
+
 test('572: lead / deal đổi công ty, lần đổi gần nhất, khôi phục — gọi đúng hàm, bắt lý do, khoá lạ bị chặn', async (t) => {
   const goi = [];
   const app = express();

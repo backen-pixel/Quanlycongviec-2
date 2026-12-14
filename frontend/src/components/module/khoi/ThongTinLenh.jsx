@@ -51,7 +51,7 @@ export default function ThongTinLenh({ the: d, module, duocSua, lan, xong }) {  
     <div className="space-y-1.5 text-[13px] text-slate-700">
       {/* 279: thẻ Lắp đặt lập sẵn từ kế hoạch — khoá ở cột đầu tới khi xưởng bàn giao (như cột "Lắp đặt tạm" QLCV1) */}
       {tt.cho_xuong && <p className="rounded-lg bg-fuchsia-50 px-2.5 py-2 text-xs text-fuchsia-900"
-        title='Sale đã lên kế hoạch, xưởng chưa bàn giao. Thẻ chưa chuyển cột được cho tới khi xưởng tới cột "Bàn giao Lắp đặt".'>
+        title='Sale đã lên kế hoạch, xưởng chưa bàn giao. Thẻ chưa chuyển cột được cho tới khi xưởng chuyển thẻ Sản xuất tới cột bàn giao Lắp đặt (thường là cột đóng gói).'>
         <b>Lắp đặt tạm</b> · chờ xưởng bàn giao</p>}
       {/* 298: deal gốc đã Thua / huỷ hoặc bị xoá — dừng làm, hỏi Sale (không tự huỷ thẻ) */}
       {tt.deal_dung && <p role="alert" className="rounded-lg bg-rose-50 px-2.5 py-2 text-xs text-rose-800">

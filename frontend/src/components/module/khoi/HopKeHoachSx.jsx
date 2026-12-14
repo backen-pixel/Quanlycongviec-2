@@ -104,7 +104,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
   const [tr, setTr] = useState({});
   const [ngay, setNgay] = useState(the.ngay_lap || '');
   const [xacNhan, setXacNhan] = useState(false);
-  const [vc, setVc] = useState({ ct: '', ngay: '', gio: '', ghi: '' });
+  const [vc, setVc] = useState({ ct: '', nguoi: '', ngay: '', gio: '', ghi: '' });
   const [den, setDen] = useState('');   // 271: kế hoạch lắp đặt — trống đơn vị = để xưởng bàn giao sau
   const [gio, setGio] = useState(the.gio_lap?.slice(0, 5) || '');   // 279: giờ lắp (Sáng 08:00 / Chiều 14:00 / giờ khác)
   const [soNgay, setSoNgay] = useState(the.so_ngay_lap || 1);       // 279: lắp nhiều ngày liền
@@ -150,7 +150,8 @@ export default function HopKeHoachSx({ the, dong, xong }) {
   const q7 = quyDinh7Ngay(ngay, coSx ? null : tiepNhan, lichXuong.lich ? lichXuong.congNgay : null);   // 466: hoàn thiện lùi ngày nghỉ của xưởng
   const gap = doiNgay && ngay && ngay < congNgay(hom, 6);
   const lapVc = !ld.length && !!vc.ct;   // có lập kế hoạch lắp đặt lần này
-  const vcThieu = lapVc && !vc.ngay;
+  const dsNguoiLd = xg?.cong_ty_ld?.find((c) => c.id === vc.ct)?.nguoi || [];   // 574: người lắp của đơn vị đang chọn
+  const vcThieu = lapVc && (!vc.ngay || !vc.nguoi);
   const vcSauLap = lapVc && vc.ngay && ngay && vc.ngay > ngay;
 
   // bàn giao SX (chưa có) → đổi ngày lắp (đã có, nếu đổi) → lập kế hoạch lắp đặt (nếu chọn đơn vị). Bước sau lỗi thì tải lại, báo phần đã xong.
@@ -173,7 +174,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
         xongDs.push('đã đổi giờ / số ngày lắp');
       }
       if (lapVc) {
-        await api.post(`/hanh-trinh/${the.id}/ke-hoach-lap-dat`, { cong_ty_id: vc.ct, ngay_giao: vc.ngay, gio_giao: vc.gio || null, ghi_chu: vc.ghi.trim() || null });
+        await api.post(`/hanh-trinh/${the.id}/ke-hoach-lap-dat`, { cong_ty_id: vc.ct, phu_trach_id: vc.nguoi, ngay_giao: vc.ngay, gio_giao: vc.gio || null, ghi_chu: vc.ghi.trim() || null });
         xongDs.push(`đã lập kế hoạch lắp đặt với ${xg.cong_ty_ld.find((c) => c.id === vc.ct)?.ten} — đội lắp được báo`);
       }
       const m = xongDs.join(', ');
@@ -286,10 +287,16 @@ export default function HopKeHoachSx({ the, dong, xong }) {
               <DieuKhienLd theId={the.id} ld={ld[0]} dsCt={xg.cong_ty_ld || []} xong={tai} /></>
               : !xg.cong_ty_ld?.length ? <p className="text-[13px] text-slate-500">Chưa có đội lắp.</p> : <>
               <label className="block"><span className="nhan-truong">Đội lắp</span>
-                <select value={vc.ct} onChange={(e) => setVc((x) => ({ ...x, ct: e.target.value }))} className="o-nhap">
+                <select value={vc.ct} onChange={(e) => { const c = xg.cong_ty_ld.find((d) => d.id === e.target.value); setVc((x) => ({ ...x, ct: e.target.value, nguoi: c?.nguoi?.find((n) => n.mac_dinh)?.id || '' })); }} className="o-nhap">
                   <option value="">— Xưởng chọn sau —</option>
                   {xg.cong_ty_ld.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>
               {vc.ct && <>
+                <label className="block"><span className="nhan-truong">Người lắp nhận lệnh <span className="text-rose-600">*</span></span>
+                  <select value={vc.nguoi} onChange={(e) => setVc((x) => ({ ...x, nguoi: e.target.value }))} className="o-nhap" aria-label="Người lắp nhận lệnh">
+                    <option value="">— Chọn người lắp —</option>
+                    {dsNguoiLd.map((n) => <option key={n.id} value={n.id}>{n.ten}{n.mac_dinh ? ' (mặc định)' : ''}</option>)}</select>
+                  {!dsNguoiLd.length && <span className="mt-1 block text-xs text-rose-600">Đơn vị này chưa có ai có quyền Lắp đặt — nhờ quản trị cấp quyền trước.</span>}
+                  {dsNguoiLd.length > 0 && !vc.nguoi && <span className="mt-1 block text-xs text-amber-700">Chọn người lắp để lưu kế hoạch.</span>}</label>
                 <div className={clsx('rounded-xl border-2 px-3 py-2', vcSauLap ? 'border-rose-400 bg-rose-50' : 'border-sky-400 bg-sky-50')}>
                   <span className={clsx('text-xs font-bold uppercase tracking-wide', vcSauLap ? 'text-rose-700' : 'text-sky-800')}>Lấy hàng *{vcSauLap && <span className="normal-case"> — sau ngày lắp</span>}</span>
                   <ONgay value={vc.ngay} onChange={(e) => setVc((x) => ({ ...x, ngay: e.target.value || '' }))} className="o-nhap mt-1 !h-11 border-sky-300 !text-lg font-bold text-sky-900" aria-label="Ngày lấy hàng" />
