@@ -83,3 +83,30 @@ test('491: đơn phát sinh / làm lại mang hạng mục, ngày lắp + hạn 
   assert.deepStrictEqual(goi.at(-1), ['sua_mau_hang_muc', { p_dong: ID, p_mau: null }]);
   assert.strictEqual((await gui('/b/hang-muc/x/mau', 'PUT', { mau_vat_lieu: 'W' })).status, 404);
 });
+
+test('572: lead / deal đổi công ty, lần đổi gần nhất, khôi phục — gọi đúng hàm, bắt lý do, khoá lạ bị chặn', async (t) => {
+  const goi = [];
+  const app = express();
+  app.use(express.json());
+  app.use((req, _r, next) => { req.db = { rpc: async (ten, p) => (goi.push([ten, p]), { data: ten === 'doi_cong_ty_crm_gan_nhat' ? null : ten === 'cong_ty_nhan_crm' ? { cong_ty: [] } : ID }) }; next(); });
+  app.use('/b', banGhi);
+  const may = app.listen(0);
+  t.after(() => may.close());
+  const url = `http://127.0.0.1:${may.address().port}`;
+  const gui = (duong, method = 'GET', body) => fetch(url + duong, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+
+  assert.deepStrictEqual(await (await gui(`/b/${ID}/doi-cong-ty`)).json(), { cong_ty: [] });
+  assert.deepStrictEqual(goi.at(-1), ['cong_ty_nhan_crm', { p_the: ID }]);
+  assert.strictEqual((await gui(`/b/${ID}/doi-cong-ty`, 'POST', { cong_ty_id: ID, ly_do: ' Tạo nhầm ' })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['doi_cong_ty_crm', { p_the: ID, p_cong_ty: ID, p_khu_vuc: null, p_ly_do: 'Tạo nhầm' }]);
+  assert.deepStrictEqual(await (await gui(`/b/${ID}/doi-cong-ty/gan-nhat`)).json(), null);
+  assert.strictEqual((await gui(`/b/${ID}/doi-cong-ty/khoi-phuc`, 'POST', { ly_do: 'Đưa về' })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['khoi_phuc_doi_cong_ty_crm', { p_the: ID, p_ly_do: 'Đưa về' }]);
+  const n = goi.length;
+  for (const [d, b] of [['/doi-cong-ty', { cong_ty_id: ID }], ['/doi-cong-ty', { cong_ty_id: 'x', ly_do: 'Nhầm' }], ['/doi-cong-ty', { cong_ty_id: ID, ly_do: 'Nhầm', phu_trach_id: ID }],
+    ['/doi-cong-ty/khoi-phuc', { ly_do: 'a' }]]) {
+    assert.strictEqual((await gui(`/b/${ID}${d}`, 'POST', b)).status, 400, JSON.stringify(b));
+  }
+  assert.strictEqual(goi.length, n, 'dữ liệu sai không gọi DB');
+  assert.strictEqual((await gui('/b/abc/doi-cong-ty')).status, 404);
+});

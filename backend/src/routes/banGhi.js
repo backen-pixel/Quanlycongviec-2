@@ -226,6 +226,37 @@ router.post('/:id/chuyen-cong-ty-the', async (req, res) => {
   res.json(data);
 });
 
+// 572: lead / deal tạo nhầm công ty — người quản lý thẻ tự đổi (không cần quyền ở công ty nhận), có lịch sử và khôi phục. Quyền do hàm SQL quyết.
+router.get('/:id/doi-cong-ty', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('cong_ty_nhan_crm', { p_the: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+router.post('/:id/doi-cong-ty', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ cong_ty_id: Uuid, khu_vuc_id: Uuid.nullish(), ly_do: LyDo }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('doi_cong_ty_crm', { p_the: req.params.id, p_cong_ty: p.data.cong_ty_id,
+    p_khu_vuc: p.data.khu_vuc_id ?? null, p_ly_do: p.data.ly_do });
+  if (error) return traLoi(res, error);
+  res.json({ id: data });
+});
+router.get('/:id/doi-cong-ty/gan-nhat', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('doi_cong_ty_crm_gan_nhat', { p_the: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json(data ?? null);
+});
+router.post('/:id/doi-cong-ty/khoi-phuc', async (req, res) => {
+  if (id404(req, res)) return;
+  const p = z.object({ ly_do: LyDo }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('khoi_phuc_doi_cong_ty_crm', { p_the: req.params.id, p_ly_do: p.data.ly_do });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
 // Xoá thẻ: không xoá cứng — đánh dấu đã xoá kèm lý do; chan_sdt = thêm SĐT khách vào danh sách Số chặn
 router.post('/:id/xoa', async (req, res) => {
   if (id404(req, res)) return;

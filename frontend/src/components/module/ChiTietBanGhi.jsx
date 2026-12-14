@@ -38,6 +38,7 @@ import { useHoiLyDo } from './HopLyDo';
 import { useHoiThang } from './HopThangDeal';
 import { canLyDoLui, laThangDeal } from '../../lib/thangDeal';
 import { HopChuyenCongTy, HopSangDeal, HopXoaThe } from './HopThaoTacThe';
+import HopDoiCongTyCrm, { DaiDoiCongTy } from './HopDoiCongTyCrm';
 import HopNhapExcel from './khoi/HopNhapExcel';
 import HopKeHoachSx from './khoi/HopKeHoachSx';
 import { TomTatBaoGia } from './khoi/KhoiChungTu';
@@ -65,6 +66,8 @@ function ChipHan({ nhan, ngay, gio, dem, title }) {
 
 // 110: chỉ giai đoạn cùng pipeline với bước thẻ đang đứng (module có pipeline theo khu vực)
 const buocCuaThe = (ds, id) => { const pl = ds.find((b) => b.id === id)?.pipeline_id; return pl ? ds.filter((b) => b.pipeline_id === pl) : ds; };
+// lưu khu vực có pipeline riêng đưa thẻ sang pipeline khác (110) → cột đích là cột cùng mã ở pipeline thẻ đang đứng
+const cotCungMa = (ds, id, b) => buocCuaThe(ds, id).find((g) => g.ma_chuan === b.ma_chuan) || b;
 
 // Dòng thời gian chỉ trả TÊN giai đoạn → dò theo tên trong pipeline của thẻ; hai giai đoạn trùng tên thì không đoán
 const theoTen = (ds, ten) => { const x = ds.filter((b) => b.ten === ten); return x.length === 1 ? x[0] : null; };
@@ -332,7 +335,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
   const [soTin, setSoTin] = useState(null);   // null = chưa tải xong → cứ hiện tab (Marketing: Hội thoại là tab mặc định, không để nhảy từ Bình luận sang; lỗi tải cũng còn thấy)
   const [hoiLyDo, hopLyDo] = useHoiLyDo(module.id);
   const [hoiThang, hopThang] = useHoiThang(module.chuc_nang?.chung_tu);   // K12: thắng deal phải hỏi lại
-  const tai = useCallback(() => api.get(`/ban-ghi/${id}`).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e))), [id]);
+  const tai = useCallback(() => api.get(`/ban-ghi/${id}`).then((r) => { setD(r.data); return r.data; }).catch((e) => setLoi(loiCua(e))), [id]);
   useEffect(() => { setD(null); setLoi(''); setSuaTt(false); tai(); }, [tai]);
   useEffect(() => { const f = (e) => e.key === 'Escape' && dong(); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [dong]);
 
@@ -542,6 +545,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
               {/* thẻ Sản xuất / Lắp đặt: hạn thẻ nằm trong dải mốc (hạn cột → xưởng xong → lấy hàng → lắp) */}
               {lenhSx && <DaiMocHan the={d} module={module} />}
               {lenhSx && <DaiTiepNhan the={d} duocSua={!!q.sua} xong={() => { tai(); daDoi(); }} className={clsx('mt-3', !gonTt && 'lg:hidden')} />}
+              {module.ma === 'crm' && <DaiDoiCongTy key={d.cong_ty_id} id={id} xong={() => { tai(); daDoi(); }} />}
             </div>
           )}
           {loi && <div className="px-5 pt-3 sm:px-6 lg:pb-3"><BaoLoi>{loi}</BaoLoi></div>}
@@ -788,10 +792,11 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
       )}
       {sangDeal && d && <HopSangDeal the={d} khach={khach} dich={sangDeal} tenDich={TEN_PIPELINE[sangDeal.nhom === 'lead' ? sangDeal.chuyen_sang : sangDeal.nhom]}
         khuVucDs={khuVucDs} nguoiDs={nguoiDs} batBuoc={module.dieu_kien_deal || []} dong={() => setSangDeal(null)}
-        xong={async () => { const b = sangDeal; setSangDeal(null); await tai(); dayBuoc(b); }} />}
+        xong={async () => { const b = sangDeal; setSangDeal(null); const moi = await tai(); dayBuoc(moi ? cotCungMa(module.buoc, moi.buoc_id, b) : b); }} />}
       {(hopTt === 'phat_sinh' || hopTt === 'xuong_khac') && <HopSxCon the={d} kieu={hopTt} oLai={module.ma === 'crm'} dong={() => { setHopTt(null); daDoi(); }} />}
       {hopTt === 'ke_hoach' && <HopKeHoachSx the={d} dong={() => setHopTt(null)} xong={(m) => { setHopTt(null); setTb(m); tai(); daDoi(); }} />}
-      {hopTt === 'cong_ty' && <HopChuyenCongTy id={id} dong={() => setHopTt(null)} xong={() => { setHopTt(null); daDoi(); dong(); }} />}
+      {hopTt === 'cong_ty' && module.ma === 'crm' && <HopDoiCongTyCrm id={id} dong={() => setHopTt(null)} xong={() => { setHopTt(null); tai(); daDoi(); }} />}
+      {hopTt === 'cong_ty' && module.ma !== 'crm' && <HopChuyenCongTy id={id} dong={() => setHopTt(null)} xong={() => { setHopTt(null); daDoi(); dong(); }} />}
       {hopTt === 'xoa' && <HopXoaThe id={id} sdt={khach?.sdt} dong={() => setHopTt(null)} xong={() => { setHopTt(null); daDoi(); dong(); }} />}
       {hopTt === 'excel' && <HopNhapExcel theId={id} taoBaoGia dong={() => setHopTt(null)} xong={(r) => {
         setHopTt(null); tai(); daDoi();
