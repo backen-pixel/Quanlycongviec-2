@@ -6,11 +6,10 @@ Ngày 14/12/2026. Chỉ bấm giao diện, Claude in Chrome.
 
 | # | Thay đổi tạm | Chỗ bấm | Giờ | Trước khi đổi | Trả lại |
 |---|---|---|---|---|---|
-| P0 | Quyền riêng Thử Kế Toán (NV08293): Thu mua – Kho "Bật cả nhóm" (6 quyền); CRM "Xem" = Toàn công ty (trước: Mình tham gia + nhóm mình), "Xem giá trị tiền" = Toàn công ty (trước: Mình phụ trách) | Nhân sự → Danh sách nhân viên → Thử Kế Toán → "Quyền truy cập" → "Thêm / bớt quyền" → "Lưu quyền riêng" | 17:23 | "Không có — đúng theo vai trò." | chưa |
-| P0b-1 | Việc "Báo giá" (bộ "Phúc Đạt — Deal", giai đoạn Báo giá): bỏ chọn "Excel" ở "Loại tệp minh chứng bắt buộc" | CRM → Cài đặt CRM → "Pipeline & nhiệm vụ" → "Bộ nhiệm vụ" → Công ty Nhôm Kính Phúc Đạt → "Bộ Deal & Khách hàng" → bút chì "Báo giá" → "Lưu mẫu" | 17:24 | Chip "Cần tệp: Excel" | chưa |
-| P0b-2 | Việc "Hình ảnh thực tế" (giai đoạn Đã Khảo sát) → Phiếu khảo sát → trường 6 "Ảnh hiện trạng" (Tệp / ảnh): bỏ "Bắt buộc" | Cùng chỗ trên → bút chì "Hình ảnh thực tế" → "Lưu mẫu" | 17:25 | Có "Bắt buộc" | chưa |
-
-| P-S1b | Thẻ #519 `[THỬ-V16] S1b`: 3 việc giai đoạn Mới đang ở tay **Thanh Ngân** (tài khoản không phải tài khoản thử), do giao nhầm lúc 17:29 | Thẻ #519 → tab Công việc | 17:29 | Việc chưa có người làm | **Đã sửa 17:47**: mở từng việc (Tư vấn lần 1, 2, 3) → "Người làm" = Thử Sale (tự lưu). Tải lại: nhóm "Thử Sale 0/3", hết nhóm Thanh Ngân. Thanh Ngân không còn là thành viên thẻ |
+| P0 | Quyền riêng Thử Kế Toán (NV08293): Thu mua – Kho "Bật cả nhóm" (6 quyền); CRM "Xem" = Toàn công ty (trước: Mình tham gia + nhóm mình), "Xem giá trị tiền" = Toàn công ty (trước: Mình phụ trách) | Nhân sự → Danh sách nhân viên → Thử Kế Toán → "Quyền truy cập" → "Thêm / bớt quyền" → "Lưu quyền riêng" | 17:23 | "Không có — đúng theo vai trò." | **Đã trả 01:56 15/12**: "Về đúng vai trò" → "Lưu quyền riêng". Ô quyền riêng ghi lại "Không có — đúng theo vai trò." |
+| P0b-1 | Việc "Báo giá" (bộ "Phúc Đạt — Deal", giai đoạn Báo giá): bỏ chọn "Excel" ở "Loại tệp minh chứng bắt buộc" | CRM → Cài đặt CRM → "Pipeline & nhiệm vụ" → "Bộ nhiệm vụ" → Công ty Nhôm Kính Phúc Đạt → "Bộ Deal & Khách hàng" → bút chì "Báo giá" → "Lưu mẫu" | 17:24 | Chip "Cần tệp: Excel" | **Đã trả 01:55 15/12**: chọn lại "Excel" → "Lưu mẫu". Dòng Báo giá có lại chip "Cần tệp: Excel" |
+| P0b-2 | Việc "Hình ảnh thực tế" (giai đoạn Đã Khảo sát) → Phiếu khảo sát → trường 6 "Ảnh hiện trạng" (Tệp / ảnh): bỏ "Bắt buộc" | Cùng chỗ trên → bút chì "Hình ảnh thực tế" → "Lưu mẫu" | 17:25 | Có "Bắt buộc" | **Đã trả 01:55 15/12**: tick lại "Bắt buộc" → "Lưu mẫu". Mở lại mẫu: trường 6 vẫn tick "Bắt buộc" |
+| P-S1b | Thẻ #519 `[THỬ-V16] S1b`: 3 việc giai đoạn Mới đang ở tay **Thanh Ngân** (tài khoản không phải tài khoản thử), do giao nhầm lúc 17:29 | Thẻ #519 → tab Công việc | 17:29 | Việc chưa có người làm | **Đã sửa 17:47**: mở từng việc (Tư vấn lần 1, 2, 3) → "Người làm" = Thử Sale (tự lưu). Tải lại: nhóm "Thử Sale 0/3", hết nhóm Thanh Ngân. Thanh Ngân không còn là thành viên thẻ. **Kiểm lại 01:57 15/12**: tab "Theo người" có "Thử Sale 0/3" và "Chưa giao 0/9", không còn Thanh Ngân; không cần bấm gì. Đã trả |
 
 Cách trả (như vòng 15): P0b-1 chọn lại "Excel"; P0b-2 tick lại "Bắt buộc"; P0 bấm "Về đúng vai trò" → "Lưu quyền riêng".
 
@@ -116,4 +115,4 @@ Cách trả (như vòng 15): P0b-1 chọn lại "Excel"; P0b-2 tick lại "Bắt
 
 ## Tổng P (vòng 16, tới 18:00)
 
-6 tình huống: P0 Đạt · P0b Đạt · P-S1b Đạt một phần · P1 Đạt một phần · P2 Đạt · P3 Lỗi (lặp vòng 15). Không có chặn việc. Lỗi mới, mức gây phiền: đổi phụ trách lần hai không kéo việc theo; không đổi người làm hàng loạt được; trang "Giao việc" cắt ở 1000 việc; tab Công việc không làm mới sau đổi phụ trách / đổi công ty / khôi phục. P0, P0b chưa trả (S, K còn dùng).
+6 tình huống: P0 Đạt · P0b Đạt · P-S1b Đạt một phần · P1 Đạt một phần · P2 Đạt · P3 Lỗi (lặp vòng 15). Không có chặn việc. Lỗi mới, mức gây phiền: đổi phụ trách lần hai không kéo việc theo; không đổi người làm hàng loạt được; trang "Giao việc" cắt ở 1000 việc; tab Công việc không làm mới sau đổi phụ trách / đổi công ty / khôi phục. Đã trả 4/4 lúc 01:55–01:57 15/12 (P0, P0b-1, P0b-2; P-S1b chỉ kiểm lại).
