@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype — Trục chính dự án (đề xuất)</title>
+<!-- Bản vẽ thử [đề xuất 15/12/2026], chưa ai duyệt. Dữ liệu là dữ liệu mẫu. Không nối API, không phải mã của phần mềm. -->
+<style>
+  :root { --navy:#0f172a; --navy2:#1e293b; --nen:#f4f6fb; --the:#fff; --vien:#e2e8f0; --chu:#0f172a; --mo:#64748b;
+    --accent:#2563eb; --accent50:#eef4ff; --ngoc:#0d9488; --ngoc50:#f0fdfa; --vang:#b45309; --vang50:#fffbeb; --do:#be123c; --do50:#fff1f2;
+    --tim:#6d28d9; --tim50:#f5f3ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--nen); color:var(--chu); font:14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .khung { max-width:1500px; margin:0 auto; padding:20px max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left)); }
+  h1 { margin:0; font-size:26px; letter-spacing:-.02em; } h2 { margin:0; font-size:16px; } p { margin:0; }
+  .nhan-nho { font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--mo); }
+  .the { background:var(--the); border:1px solid var(--vien); border-radius:14px; }
+  .dau { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; justify-content:space-between; margin-bottom:14px; }
+  .mau { font-size:12px; color:var(--vang); background:var(--vang50); border:1px solid #fde68a; border-radius:999px; padding:3px 10px; font-weight:600; }
+  /* Tổng quan */
+  .tongquan { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:0; margin-bottom:14px; overflow:hidden; }
+  .o { padding:14px 16px; border-right:1px solid var(--vien); min-width:0; } .o:last-child { border-right:0; }
+  .o b { display:block; font-size:19px; margin-top:2px; } .o small { color:var(--mo); }
+  .thanh { height:8px; border-radius:99px; background:#e2e8f0; overflow:hidden; margin-top:8px; } .thanh i { display:block; height:100%; background:var(--accent); border-radius:99px; }
+  /* Thanh điều khiển ẩn hiện */
+  .dieukhien { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 12px; margin-bottom:10px; }
+  .chip { border:1px solid var(--vien); background:#fff; border-radius:999px; padding:6px 12px; font:inherit; font-weight:600; cursor:pointer; display:inline-flex; gap:6px; align-items:center; }
+  .chip[aria-pressed="true"] { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .chip:focus-visible, .chang:focus-visible { outline:3px solid #93c5fd; outline-offset:2px; }
+  .cham { width:9px; height:9px; border-radius:50%; display:inline-block; }
+  .gach { width:1px; height:22px; background:var(--vien); margin:0 4px; }
+  /* Trục chính */
+  .cuon { overflow-x:auto; }
+  .luoi { display:grid; grid-template-columns:150px repeat(10, minmax(150px, 1fr)); min-width:1680px; }
+  .luoi > * { border-right:1px solid var(--vien); border-bottom:1px solid var(--vien); padding:8px; min-width:0; }
+  .luoi > .goc { background:#f8fafc; position:sticky; left:0; z-index:2; display:flex; flex-direction:column; justify-content:center; gap:2px; }
+  .khoi { grid-column:span 1; text-align:center; font-weight:700; font-size:11px; letter-spacing:.06em; text-transform:uppercase; padding:6px; }
+  .khoi.crm { background:var(--accent50); color:var(--accent); } .khoi.erp { background:var(--ngoc50); color:var(--ngoc); grid-column:span 9; }
+  .chang { all:unset; box-sizing:border-box; display:block; width:100%; cursor:pointer; border-radius:10px; padding:8px 10px; border:2px solid transparent; }
+  .chang:hover { background:#f8fafc; } .chang[aria-expanded="true"] { border-color:var(--accent); background:var(--accent50); }
+  .chang .so { display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; font-weight:700; font-size:12px; background:#e2e8f0; color:var(--mo); margin-right:6px; }
+  .chang.xong .so { background:var(--ngoc); color:#fff; } .chang.dang .so { background:var(--accent); color:#fff; box-shadow:0 0 0 4px #dbe7ff; }
+  .chang .ten { font-weight:700; } .chang .han { display:block; margin-top:4px; font-size:12px; color:var(--mo); }
+  .chang .dk { display:block; margin-top:2px; font-size:12px; font-weight:600; }
+  .dk.du { color:var(--ngoc); } .dk.thieu { color:var(--vang); } .dk.chua { color:var(--mo); font-weight:500; }
+  .viec { display:block; font-size:12.5px; border-radius:8px; padding:5px 8px; margin-bottom:5px; border:1px solid var(--vien); background:#fff; }
+  .viec.xong { color:var(--mo); text-decoration:line-through; background:#f8fafc; } .viec.tre { border-color:#fecdd3; background:var(--do50); color:var(--do); }
+  .viec.sinh { border-style:dashed; border-color:#c4b5fd; background:var(--tim50); }
+  .viec em { font-style:normal; font-weight:700; }
+  .trong { color:#cbd5e1; font-size:12px; }
+  .luong-ten { font-weight:700; } .luong-dem { font-size:12px; color:var(--mo); }
+  [hidden] { display:none !important; }
+  /* Chi tiết chặng */
+  .chitiet { margin-top:12px; padding:16px; display:grid; grid-template-columns:minmax(260px, 1fr) minmax(260px, 2fr); gap:18px; }
+  .chitiet ul { margin:8px 0 0; padding:0; list-style:none; } .chitiet li { padding:6px 0; border-bottom:1px dashed var(--vien); display:flex; gap:8px; }
+  .dau-tick { flex:none; width:18px; height:18px; border-radius:5px; border:2px solid #cbd5e1; display:inline-grid; place-items:center; font-size:12px; font-weight:800; }
+  .dau-tick.co { background:var(--ngoc); border-color:var(--ngoc); color:#fff; }
+  .ghichu { font-size:12px; color:var(--mo); margin-top:10px; }
+  .chu-thich { display:flex; flex-wrap:wrap; gap:14px; font-size:12px; color:var(--mo); padding:10px 12px; }
+  /* Dải hành trình ở trang Tổng quan dự án, theo 10 chặng */
+  .muc { margin:26px 0 10px; display:flex; flex-wrap:wrap; gap:8px; align-items:baseline; }
+  .muc h2 { font-size:18px; } .muc span { color:var(--mo); font-size:13px; }
+  .dai { display:flex; gap:8px; align-items:stretch; min-width:max-content; padding:12px; }
+  .nhom { display:flex; flex-direction:column; gap:4px; }
+  .nhom > p { font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:0 4px; }
+  .nhom > div { display:flex; gap:4px; padding:4px; border-radius:12px; border:1px solid; flex:1; }
+  .n-crm > p { color:#1d4ed8; } .n-crm > div { background:#eff6ff; border-color:#bfdbfe; }
+  .n-da > p { color:#0f766e; } .n-da > div { background:#f0fdfa; border-color:#99f6e4; }
+  .n-sx > p { color:#4338ca; } .n-sx > div { background:#eef2ff; border-color:#c7d2fe; }
+  .n-ld > p { color:#047857; } .n-ld > div { background:#ecfdf5; border-color:#a7f3d0; }
+  .n-cn > p { color:#6d28d9; } .n-cn > div { background:#f5f3ff; border-color:#ddd6fe; }
+  .n-xong > p { color:#475569; } .n-xong > div { background:#f8fafc; border-color:#e2e8f0; }
+  .oc { background:#fff; border-radius:9px; padding:8px 12px; min-width:118px; }
+  .oc span { display:block; font-size:11px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--mo); white-space:nowrap; }
+  .oc b { font-size:20px; } .oc b.khong { color:#cbd5e1; } .oc i { font-style:normal; font-size:12px; font-weight:600; color:var(--do); margin-left:6px; }
+  .oc small { display:block; font-size:11px; color:var(--vang); font-weight:600; }
+  .gop { display:flex; flex-direction:column; gap:4px; } .gop > div { display:flex; gap:4px; }
+  .gop > p { font-size:12px; background:#fff; border-radius:9px; padding:5px 10px; border:1px dashed #5eead4; }
+  .mui { align-self:center; color:#cbd5e1; font-size:18px; }
+  @media (max-width:760px) { .chitiet { grid-template-columns:1fr; } h1 { font-size:21px; } }
+  @media (prefers-reduced-motion:no-preference) { .thanh i { transition:width .3s; } }
+</style>
+</head>
+<body>
+<div class="khung">
+  <!-- A. Dải hành trình ở trang Tổng quan dự án (nhiều dự án), trình bày theo 10 chặng của trục chính -->
+  <div class="muc" style="margin-top:0"><h2>A. Dải hành trình ở trang Tổng quan dự án</h2>
+    <span>Số lấy từ màn hình dev ngày 15/12/2026 (49 dự án). Bấm một ô để lọc danh sách, như dải hiện tại.</span></div>
+  <section class="the cuon" aria-label="Dải hành trình theo 10 chặng">
+    <div class="dai">
+      <div class="nhom n-crm"><p>CRM · lời hứa</p><div>
+        <div class="oc"><span>1 · Cọc</span><b class="khong">—</b><small>chưa có số</small></div></div></div>
+      <span class="mui" aria-hidden="true">›</span>
+      <div class="nhom n-da"><p>Dự án · trước xưởng</p><div><div class="gop">
+        <div><div class="oc"><span>2 · Thiết kế</span><b class="khong">—</b></div><div class="oc"><span>3 · Đàm phán</span><b class="khong">—</b></div>
+          <div class="oc"><span>4 · Hợp đồng</span><b class="khong">—</b></div><div class="oc"><span>5 · Chốt bản vẽ</span><b class="khong">—</b></div></div>
+        <p><b>20 dự án</b> đang ở cả 4 chặng này. Hôm nay phần mềm gọi chung là "Chờ bàn giao", chưa tách được.</p></div></div></div>
+      <span class="mui" aria-hidden="true">›</span>
+      <div class="nhom n-sx"><p>Sản xuất</p><div>
+        <div class="oc"><span>6 · Sản xuất</span><b>23</b><i>7 trễ</i><small style="color:var(--mo);font-weight:500">chờ xưởng nhận 6 · đang làm 17</small></div>
+        <div class="oc"><span>7 · Chờ giao</span><b>2</b></div></div></div>
+      <span class="mui" aria-hidden="true">›</span>
+      <div class="nhom n-ld"><p>Lắp đặt</p><div><div class="oc"><span>8 · Đang lắp</span><b>2</b></div></div></div>
+      <span class="mui" aria-hidden="true">›</span>
+      <div class="nhom n-cn"><p>Công nợ (thu tiền)</p><div><div class="oc"><span>9 · Chờ thu tiền</span><b>1</b></div></div></div>
+      <span class="mui" aria-hidden="true">›</span>
+      <div class="nhom n-xong"><p>Xong</p><div><div class="oc"><span>10 · Hoàn thành</span><b>1</b><small style="color:var(--mo);font-weight:500">trong tháng này</small></div></div></div>
+    </div>
+  </section>
+  <p class="ghichu">Chặng 6 gộp hai ô cũ "Chờ xưởng nhận" (6, 2 trễ) và "Đang sản xuất" (17, 5 trễ). Ô ghi "—" là chặng phần mềm chưa tính được: cần luật xếp một đơn vào chặng nào, rồi mới có số.</p>
+
+  <div class="muc"><h2>B. Trang một dự án</h2><span>Trục chính, bốn luồng và điều kiện từng chặng.</span></div>
+  <div class="dau">
+    <div>
+      <p class="nhan-nho">Dự án · Trục chính</p>
+      <h1>[MẪU] Tủ bếp chữ L — anh Thử A</h1>
+      <p style="color:var(--mo);margin-top:4px">Dự án #367 · Sale: Thử Sale · Xưởng: Nhôm Kính Phúc Đạt · Hạn gốc lắp: 18/12/2026</p>
+    </div>
+    <span class="mau">Bản vẽ thử · dữ liệu mẫu · chưa duyệt</span>
+  </div>
+
+  <!-- 1. Tổng quan -->
+  <section class="the tongquan" aria-label="Tổng quan dự án">
+    <div class="o"><span class="nhan-nho">Đang ở chặng</span><b id="tq-chang">—</b><small id="tq-chang-phu"></small></div>
+    <div class="o"><span class="nhan-nho">Tiến độ dự án</span><b><span id="tq-pt">0</span>%</b><div class="thanh" aria-hidden="true"><i id="tq-thanh" style="width:0"></i></div><small id="tq-chang-dem"></small></div>
+    <div class="o"><span class="nhan-nho">Số lượng việc</span><b id="tq-viec">—</b><small id="tq-viec-phu"></small></div>
+    <div class="o"><span class="nhan-nho">Điều kiện chặng này</span><b id="tq-dk">—</b><small id="tq-dk-phu"></small></div>
+    <div class="o"><span class="nhan-nho">Công nợ (thu tiền)</span><b>36 / 120 tr</b><small>đã thu cọc 30% · còn phải thu 84 tr</small></div>
+  </section>
+
+  <!-- 2. Ẩn / hiện -->
+  <section class="the dieukhien" aria-label="Ẩn hiện phần trình bày">
+    <span class="nhan-nho">Hiện luồng</span>
+    <span id="nut-luong"></span>
+    <span class="gach" aria-hidden="true"></span>
+    <button class="chip" id="nut-gon" aria-pressed="false">Chỉ xem chặng đang làm và kế tiếp</button>
+    <button class="chip" id="nut-viecxong" aria-pressed="true">Hiện việc đã xong</button>
+  </section>
+
+  <!-- 3. Trục chính + 4 luồng -->
+  <section class="the" aria-label="Trục chính và bốn luồng">
+    <div class="cuon"><div class="luoi" id="luoi"></div></div>
+    <div class="chu-thich">
+      <span><span class="cham" style="background:var(--ngoc)"></span> chặng đã qua</span>
+      <span><span class="cham" style="background:var(--accent)"></span> chặng đang làm</span>
+      <span><span class="cham" style="background:#e2e8f0"></span> chưa tới</span>
+      <span><span class="viec sinh" style="display:inline;margin:0">việc viền đứt</span> = phần mềm tự sinh khi tới mốc</span>
+      <span>Bấm vào một chặng để xem điều kiện qua chặng.</span>
+    </div>
+  </section>
+
+  <!-- 4. Chi tiết một chặng -->
+  <section class="the chitiet" id="chitiet" aria-live="polite"></section>
+</div>
+
+<script>
+// ---- Dữ liệu mẫu. Điều kiện và việc dưới đây là ĐỀ XUẤT để anh chốt, chưa phải luật. ----
+const LUONG = [
+  { ma:'hua',  ten:'Hứa',            phu:'CRM · Sale',            mau:'#2563eb' },
+  { ma:'lam',  ten:'Thực hiện hứa',  phu:'ERP · thiết kế, xưởng, đội lắp', mau:'#0d9488' },
+  { ma:'tien', ten:'Công nợ (thu tiền)', phu:'Tài chính · kế toán', mau:'#6d28d9' },
+  { ma:'mua',  ten:'Mua hàng',       phu:'Thu mua · kho',         mau:'#b45309' },
+];
+// tt: xong | dang | chua.  viec: [tên, trạng thái x|d|c|t(trễ), tự sinh?]
+const CHANG = [
+  { ma:'coc', ten:'Cọc', khoi:'crm', tt:'xong', han:'Xong 01/12',
+    dk:[['Đã gắn khách, có khu vực',1],['Đã gửi báo giá cho khách (điểm hứa)',1],['Kế toán ghi phiếu thu cọc (điểm cọc)',1]],
+    viec:{ hua:[['Khảo sát, tư vấn','x'],['Gửi báo giá','x']], tien:[['Ghi phiếu thu cọc','x',1],['Mở dự án sau khi đủ cọc','x',1]] },
+    ghichu:'Qua mốc cọc thì dự án mới mở. "Thắng" chưa phải là đã cọc.' },
+  { ma:'thiet_ke', ten:'Thiết kế', khoi:'erp', tt:'xong', han:'Xong 04/12 · hạn tuỳ chỉnh',
+    dk:[['Đã giao người thiết kế',1],['Có hạn thiết kế (đổi hạn phải ghi lý do)',1],['Đã tải bản vẽ lần 1',1]],
+    viec:{ hua:[['Gửi số đo, ảnh hiện trạng','x']], lam:[['Vẽ thiết kế','x'],['Gửi khách xem bản vẽ lần 1','x']] },
+    ghichu:'Hạn của chặng này chỉnh được theo từng dự án; hạn gốc lắp không đổi.' },
+  { ma:'dam_phan', ten:'Đàm phán', khoi:'erp', tt:'xong', han:'Xong 06/12',
+    dk:[['Có báo giá phiên bản cuối',1],['Chiết khấu trong mức cho phép, hoặc đã duyệt',1]],
+    viec:{ hua:[['Chốt giá với khách','x']], tien:[['Soát báo giá cuối, điều khoản thanh toán','x',1]] },
+    ghichu:'Tới chặng này phần mềm sinh việc soát giá cho kế toán.' },
+  { ma:'hop_dong', ten:'Hợp đồng', khoi:'erp', tt:'xong', han:'Xong 07/12',
+    dk:[['Đã tải hợp đồng có chữ ký',1],['Có lịch thanh toán theo đợt',1]],
+    viec:{ hua:[['Ký hợp đồng với khách','x']], tien:[['Lập lịch thanh toán theo hợp đồng','x',1],['Lập hoá đơn đợt cọc','x',1]] },
+    ghichu:'Ký hợp đồng thì sinh việc lập lịch thanh toán và hoá đơn cho kế toán.' },
+  { ma:'chot_ban_ve', ten:'Chốt bản vẽ với khách', khoi:'erp', tt:'dang', han:'Hạn 16/12 · còn 1 ngày',
+    dk:[['Khách xác nhận bản vẽ cuối',1],['Khách chốt vật liệu, màu',0],['Có ngày lắp hẹn khách',1]],
+    viec:{ hua:[['Xin khách xác nhận bản vẽ','x'],['Chốt màu cánh với khách','d']], lam:[['Sửa bản vẽ theo góp ý','x']], mua:[['Lập danh sách vật tư từ bản vẽ','d',1]] },
+    ghichu:'Chưa đủ điều kiện thì chưa bàn giao xưởng được.' },
+  { ma:'san_xuat', ten:'Sản xuất', khoi:'erp', tt:'chua', han:'Dự kiến 16/12',
+    dk:[['Đã bàn giao xưởng, xưởng tiếp nhận lệnh',0],['Đã gửi yêu cầu vật tư',0],['Kiểm tra chất lượng đạt',0]],
+    viec:{ lam:[['Bóc tách kỹ thuật','c'],['Gia công','c'],['Kiểm tra chất lượng, đóng gói','c']], mua:[['Đặt mua vật tư','c',1],['Nhận hàng, nhập kho','c',1]] } },
+  { ma:'cho_giao', ten:'Chờ giao', khoi:'erp', tt:'chua', han:'Dự kiến 17/12',
+    dk:[['Hàng đã đóng gói xong',0],['Có đội lắp và người lắp nhận lệnh',0],['Có ngày lấy hàng',0],['Các đợt tới hạn đã thu (chờ anh chốt có xét tiền không)',0]],
+    viec:{ lam:[['Chọn đội lắp, người lắp','c'],['Hẹn ngày lấy hàng','c']], tien:[['Kiểm các đợt tới hạn trước khi giao','c',1]] } },
+  { ma:'dang_lap', ten:'Đang lắp', khoi:'erp', tt:'chua', han:'Hạn gốc 18/12',
+    dk:[['Đội lắp đã tiếp nhận',0],['Lắp xong',0],['Khách ký nghiệm thu',0]],
+    viec:{ lam:[['Vận chuyển','c'],['Lắp đặt','c'],['Nghiệm thu với khách','c']], tien:[['Lập hoá đơn đợt cuối sau giao nhận','c',1],['Thu tiền phát sinh (nếu có)','c',1]] },
+    ghichu:'Giao nhận xong thì sinh việc hoá đơn đợt cuối cho kế toán.' },
+  { ma:'cho_thu_tien', ten:'Chờ thu tiền', khoi:'erp', tt:'chua', han:'Hạn thanh toán 22/12',
+    dk:[['Đã lập hoá đơn đợt cuối',0],['Đã thu đủ',0]],
+    viec:{ hua:[['Nhắc khách thanh toán','c']], tien:[['Ghi khoản thu đợt cuối','c',1],['Đối chiếu công nợ','c',1]] } },
+  { ma:'hoan_thanh', ten:'Hoàn thành', khoi:'erp', tt:'chua', han:'—',
+    dk:[['Đã thu đủ',0],['Không còn phát sinh đang mở',0]],
+    viec:{ hua:[['Chăm sóc sau bán','c']], lam:[['Đóng thi công','c']] } },
+];
+const TT_VIEC = { x:'xong', d:'', c:'', t:'tre' };
+const $ = (s) => document.querySelector(s);
+const tao = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const trangThai = { luong: Object.fromEntries(LUONG.map((l) => [l.ma, true])), gon:false, viecXong:true, chon: CHANG.find((c) => c.tt === 'dang').ma };
+
+function demViec(loc) {
+  let tong = 0, xong = 0;
+  CHANG.forEach((c) => Object.entries(c.viec || {}).forEach(([lg, ds]) => { if (!loc || loc(lg, c)) ds.forEach((v) => { tong++; if (v[1] === 'x') xong++; }); }));
+  return [xong, tong];
+}
+function veTongQuan() {
+  const i = CHANG.findIndex((c) => c.tt === 'dang'), c = CHANG[i];
+  $('#tq-chang').textContent = c.ten; $('#tq-chang-phu').textContent = c.han;
+  const pt = Math.round(i / (CHANG.length - 1) * 100);
+  $('#tq-pt').textContent = pt; $('#tq-thanh').style.width = pt + '%';
+  $('#tq-chang-dem').textContent = 'đã qua ' + i + ' / ' + CHANG.length + ' chặng';
+  const [x, t] = demViec(); $('#tq-viec').textContent = x + ' / ' + t + ' việc xong';
+  $('#tq-viec-phu').textContent = LUONG.map((l) => { const [a, b] = demViec((lg) => lg === l.ma); return l.ten.split(' ')[0] + ' ' + a + '/' + b; }).join(' · ');
+  const du = c.dk.filter((d) => d[1]).length;
+  $('#tq-dk').textContent = du + ' / ' + c.dk.length + ' đã đủ'; $('#tq-dk-phu').textContent = du < c.dk.length ? 'còn thiếu: ' + c.dk.find((d) => !d[1])[0] : 'đủ điều kiện qua chặng';
+}
+function veNutLuong() {
+  const k = $('#nut-luong'); k.innerHTML = '';
+  LUONG.forEach((l) => { const b = tao('button', 'chip', '<span class="cham" style="background:' + l.mau + '"></span>' + l.ten);
+    b.setAttribute('aria-pressed', trangThai.luong[l.ma]); b.style.marginRight = '6px';
+    b.onclick = () => { trangThai.luong[l.ma] = !trangThai.luong[l.ma]; ve(); }; k.append(b); });
+}
+function veLuoi() {
+  const g = $('#luoi'); g.innerHTML = '';
+  const iDang = CHANG.findIndex((c) => c.tt === 'dang');
+  const hien = (i) => !trangThai.gon || i === iDang || i === iDang + 1;
+  const cot = CHANG.filter((_, i) => hien(i)).length;
+  g.style.gridTemplateColumns = '150px repeat(' + cot + ', minmax(' + (trangThai.gon ? 320 : 150) + 'px, 1fr))';
+  g.style.minWidth = trangThai.gon ? '0' : '1680px';
+  // hàng khối CRM / ERP
+  g.append(tao('div', 'goc', '<span class="nhan-nho">Khối</span>'));
+  const coCrm = hien(0), soErp = CHANG.filter((c, i) => c.khoi === 'erp' && hien(i)).length;
+  if (coCrm) g.append(tao('div', 'khoi crm', 'CRM · lời hứa'));
+  if (soErp) { const e = tao('div', 'khoi erp', 'Dự án (ERP) · giữ lời'); e.style.gridColumn = 'span ' + soErp; g.append(e); }
+  // hàng trục chính
+  g.append(tao('div', 'goc', '<span class="luong-ten">Trục chính</span><span class="luong-dem">10 chặng</span>'));
+  CHANG.forEach((c, i) => { if (!hien(i)) return;
+    const du = c.dk.filter((d) => d[1]).length, o = tao('div');
+    const b = tao('button', 'chang ' + c.tt, '<span class="so">' + (c.tt === 'xong' ? '✓' : i + 1) + '</span><span class="ten">' + c.ten + '</span><span class="han">' + c.han + '</span>' +
+      '<span class="dk ' + (c.tt === 'chua' ? 'chua' : du === c.dk.length ? 'du' : 'thieu') + '">Điều kiện ' + du + '/' + c.dk.length + '</span>');
+    b.setAttribute('aria-expanded', trangThai.chon === c.ma); b.onclick = () => { trangThai.chon = c.ma; ve(); };
+    o.append(b); g.append(o); });
+  // 4 luồng
+  LUONG.forEach((l) => { if (!trangThai.luong[l.ma]) return;
+    const [x, t] = demViec((lg) => lg === l.ma);
+    g.append(tao('div', 'goc', '<span class="luong-ten"><span class="cham" style="background:' + l.mau + '"></span> ' + l.ten + '</span><span class="luong-dem">' + l.phu + '</span><span class="luong-dem">' + x + '/' + t + ' việc</span>'));
+    CHANG.forEach((c, i) => { if (!hien(i)) return;
+      const o = tao('div'), ds = ((c.viec || {})[l.ma] || []).filter((v) => trangThai.viecXong || v[1] !== 'x');
+      if (!ds.length) o.append(tao('span', 'trong', '·'));
+      ds.forEach((v) => o.append(tao('span', 'viec ' + TT_VIEC[v[1]] + (v[2] ? ' sinh' : ''), (v[1] === 'd' ? '<em>Đang làm · </em>' : '') + v[0])));
+      g.append(o); }); });
+}
+function veChiTiet() {
+  const c = CHANG.find((x) => x.ma === trangThai.chon), k = $('#chitiet'); k.innerHTML = '';
+  const trai = tao('div', '', '<p class="nhan-nho">Điều kiện để qua chặng</p><h2 style="margin-top:2px">' + c.ten + '</h2>');
+  const ul = tao('ul'); c.dk.forEach((d) => ul.append(tao('li', '', '<span class="dau-tick' + (d[1] ? ' co' : '') + '">' + (d[1] ? '✓' : '') + '</span><span>' + d[0] + '</span>'))); trai.append(ul);
+  if (c.ghichu) trai.append(tao('p', 'ghichu', c.ghichu));
+  const phai = tao('div', '', '<p class="nhan-nho">Việc của chặng này theo từng luồng</p>');
+  LUONG.forEach((l) => { const ds = (c.viec || {})[l.ma] || []; if (!ds.length) return;
+    const h = tao('p', '', '<span class="cham" style="background:' + l.mau + '"></span> <b>' + l.ten + '</b> <span style="color:var(--mo)">· ' + l.phu + '</span>'); h.style.margin = '10px 0 6px'; phai.append(h);
+    ds.forEach((v) => phai.append(tao('span', 'viec ' + TT_VIEC[v[1]] + (v[2] ? ' sinh' : ''), (v[1] === 'd' ? '<em>Đang làm · </em>' : '') + v[0] + (v[2] ? ' <span style="color:var(--tim)">· tự sinh</span>' : '')))); });
+  k.append(trai, phai);
+}
+function ve() { veTongQuan(); veNutLuong(); veLuoi(); veChiTiet(); $('#nut-gon').setAttribute('aria-pressed', trangThai.gon); $('#nut-viecxong').setAttribute('aria-pressed', trangThai.viecXong); }
+$('#nut-gon').onclick = () => { trangThai.gon = !trangThai.gon; ve(); };
+$('#nut-viecxong').onclick = () => { trangThai.viecXong = !trangThai.viecXong; ve(); };
+ve();
+</script>
+</body>
+</html>
