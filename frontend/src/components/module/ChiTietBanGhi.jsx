@@ -545,7 +545,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
               {/* thẻ Sản xuất / Lắp đặt: hạn thẻ nằm trong dải mốc (hạn cột → xưởng xong → lấy hàng → lắp) */}
               {lenhSx && <DaiMocHan the={d} module={module} />}
               {lenhSx && <DaiTiepNhan the={d} duocSua={!!q.sua} xong={() => { tai(); daDoi(); }} className={clsx('mt-3', !gonTt && 'lg:hidden')} />}
-              {module.ma === 'crm' && <DaiDoiCongTy key={d.cong_ty_id} id={id} xong={() => { tai(); daDoi(); }} />}
+              {module.ma === 'crm' && <DaiDoiCongTy key={d.cong_ty_id} id={id} xong={() => { setLanViec((x) => x + 1); tai(); daDoi(); }} />}
             </div>
           )}
           {loi && <div className="px-5 pt-3 sm:px-6 lg:pb-3"><BaoLoi>{loi}</BaoLoi></div>}
@@ -675,7 +675,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                 {module.ma === 'crm' && ['deal', 'khach'].includes(ht?.nhom) && <HanChotKhach deal={id} duocSua={!!q.sua} />}
                 <KhoiTruong id={id} module={module} giaTri={d.truong} duocSua={q.sua && !dang} goi={goi} />
                 {/* dòng hàng + báo giá / đơn / hoá đơn của thẻ (bảng đầy đủ mở trong hộp lớn) */}
-                {module.chuc_nang?.chung_tu && q.xem_tien && <TomTatBaoGia the={d} xong={tai} />}
+                {module.chuc_nang?.chung_tu && q.xem_tien && <TomTatBaoGia key={d.cong_ty_id} the={d} xong={tai} />}
                 <p className="text-xs text-slate-500">Tạo bởi {d.nguoi_tao_ten || '—'} · <span className="so">{luc(d.tao_luc)}</span>{d.ket_thuc_luc && <> · Kết thúc <span className="so">{ngayVN(d.ket_thuc_luc.slice(0, 10))}</span></>}</p>
               </aside>
 
@@ -795,7 +795,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
         xong={async () => { const b = sangDeal; setSangDeal(null); const moi = await tai(); dayBuoc(moi ? cotCungMa(module.buoc, moi.buoc_id, b) : b); }} />}
       {(hopTt === 'phat_sinh' || hopTt === 'xuong_khac') && <HopSxCon the={d} kieu={hopTt} oLai={module.ma === 'crm'} dong={() => { setHopTt(null); daDoi(); }} />}
       {hopTt === 'ke_hoach' && <HopKeHoachSx the={d} dong={() => setHopTt(null)} xong={(m) => { setHopTt(null); setTb(m); tai(); daDoi(); }} />}
-      {hopTt === 'cong_ty' && module.ma === 'crm' && <HopDoiCongTyCrm id={id} dong={() => setHopTt(null)} xong={() => { setHopTt(null); tai(); daDoi(); }} />}
+      {hopTt === 'cong_ty' && module.ma === 'crm' && <HopDoiCongTyCrm id={id} dong={() => setHopTt(null)} xong={() => { setHopTt(null); setLanViec((x) => x + 1); tai(); daDoi(); }} />}
       {hopTt === 'cong_ty' && module.ma !== 'crm' && <HopChuyenCongTy id={id} dong={() => setHopTt(null)} xong={() => { setHopTt(null); daDoi(); dong(); }} />}
       {hopTt === 'xoa' && <HopXoaThe id={id} sdt={khach?.sdt} dong={() => setHopTt(null)} xong={() => { setHopTt(null); daDoi(); dong(); }} />}
       {hopTt === 'excel' && <HopNhapExcel theId={id} taoBaoGia dong={() => setHopTt(null)} xong={(r) => {

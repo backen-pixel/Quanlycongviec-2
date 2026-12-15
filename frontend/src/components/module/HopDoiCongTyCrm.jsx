@@ -30,7 +30,7 @@ export default function HopDoiCongTyCrm({ id, dong, xong }) {
   }
   return (
     <HopThoai tieuDe="Đổi công ty của thẻ" dong={dong}
-      moTa="Thẻ sang công ty nhận, ở giai đoạn tương ứng. Việc, tệp, bình luận đi theo thẻ. Đổi nhầm thì bấm Khôi phục trên thẻ."
+      moTa="Thẻ sang công ty nhận, ở giai đoạn tương ứng. Việc chưa xong của bộ việc công ty cũ bị xoá (công ty nhận có bộ việc thì sinh việc mới); việc đã xong, tệp, bình luận giữ nguyên. Đổi nhầm thì bấm Khôi phục trên thẻ."
       chan={<><button type="button" onClick={dong} className="nut nut-phu">Huỷ</button>
         <button type="submit" form="hop-doi-ct-crm" disabled={dang || !f.cong_ty_id || f.ly_do.trim().length < 3 || lc?.da_thu} className="nut nut-chinh">
           {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Building2 className="size-4" aria-hidden />}Đổi công ty</button></>}>
@@ -51,7 +51,7 @@ export default function HopDoiCongTyCrm({ id, dong, xong }) {
               <textarea value={f.ly_do} onChange={(e) => dat('ly_do', e.target.value)} rows={2} maxLength={500} placeholder="Vd: tạo nhầm công ty" className="o-nhap !h-auto py-2" /></label>
             {lc.chung_tu_mo > 0 && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
               {lc.chung_tu_mo} báo giá / đơn / hoá đơn còn mở của công ty hiện tại sẽ bị huỷ và ở lại công ty này. Công ty nhận lập lại. Khôi phục thì trả về như cũ.</p>}
-            <p className="text-xs text-slate-500">Người phụ trách: bạn (nếu bạn làm ở công ty nhận), không thì để trống và báo quản lý công ty nhận; bạn vẫn xem được thẻ.
+            <p className="text-xs text-slate-500">Người phụ trách: bạn (nếu bạn làm ở công ty nhận), không thì để trống và báo quản lý công ty nhận; bạn chỉ còn xem được thẻ (để khôi phục).
               Khách: công ty nhận đã có khách cùng SĐT thì gắn, chưa có thì chép liên hệ; khách cũ ở lại.</p>
           </>}
         </form>)}
