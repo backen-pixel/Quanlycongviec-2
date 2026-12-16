@@ -7,6 +7,7 @@ import { ArrowRight, Check } from 'lucide-react';
 import { gioNgayVN, ngayCuaLuc, ngayVN } from '../../../lib/dinhDang';
 import { doTre, lichSuGiaHan } from '../../../lib/dieuKhienDuAn';
 import { Nhan } from '../../HuyHieu';
+import { tenDeNghi } from '../../module/DeNghiHan';
 import { khoiCua, TenThe } from './chung';
 import { noiDung } from './TabKhac';
 
@@ -120,7 +121,7 @@ export function DeNghiCho({ ds, the }) {
         return (
           <li key={r.id} className="py-2 text-[13px]">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span className="font-medium">{r.loai === 'ngay_lap' ? 'Dời ngày lắp' : 'Đổi hạn'}</span>
+              <span className="font-medium">{tenDeNghi(r.loai)}</span>
               {x && <span className="text-slate-500">{x.module} #{x.so}</span>}
               <span className="so">{ngayVN(r.han_cu)} → {ngayVN(r.han_moi)}</span>
               {ben && <Nhan mau={mau}>{ben}</Nhan>}<Nhan mau="lam">Chờ duyệt</Nhan>

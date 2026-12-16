@@ -5,6 +5,7 @@
  * /:deal/tien (286): tiền của dự án — cổng "Xem giá trị tiền" của deal nằm trong hàm tien_du_an; không có quyền → 403, không trả số nào.
  * /:deal/quyen (422): { sua } — trang dự án chỉ hiện Giao việc / Gia hạn khi sửa được deal.
  * /:deal/dieu-khien (450): đề nghị đổi hạn đang chờ + phát sinh ảnh hưởng hạn cho bảng điều khiển — chỉ thẻ mình xem đủ / đề nghị mình gửi.
+ * /:deal/dieu-kien (608): điều kiện qua từng chặng (docs/36 A2 đợt 1) — đạt / thiếu, chỉ nhắc; điều kiện tiền chỉ người xem được tiền.
  * /:deal/so (422): sổ quyết định / rủi ro / biên bản họp của dự án — chỉ người xem được deal đọc, ghi (hàm SQL kiểm). Chỉ thêm, không sửa / xoá.
  */
 const express = require('express');
@@ -14,8 +15,19 @@ const { traLoi } = require('../helpers/loiSupabase');
 const router = express.Router();
 const Uuid = z.string().uuid();
 
-for (const [duong, ham] of [['/:deal', 'chi_tiet_du_an'], ['/:deal/tien', 'tien_du_an'], ['/:deal/giai-doan', 'giai_doan_du_an'],
-  ['/:deal/quyen', 'quyen_du_an'], ['/:deal/so', 'ds_nhat_ky_du_an'], ['/:deal/dieu-khien', 'dieu_khien_du_an']]) {
+// 606: chi tiết + cờ "còn phải thu" (chỉ người xem được tiền; không số tiền) để chặng Chờ thu tiền khớp danh sách dự án.
+// CSDL chưa có 606 / lỗi cờ → coi như false (như trước), không chặn trang.
+router.get('/:deal', async (req, res) => {
+  if (!Uuid.safeParse(req.params.deal).success) return res.status(404).json({ loi: 'Không tìm thấy' });
+  const [ct, no] = await Promise.all([req.db.rpc('chi_tiet_du_an', { p_deal: req.params.deal }), req.db.rpc('con_phai_thu_du_an', { p_deal: req.params.deal })]);
+  if (ct.error) return traLoi(res, ct.error);
+  res.json({ ...ct.data, deal: { ...ct.data.deal, con_phai_thu: no.data === true } });
+});
+
+for (const [duong, ham] of [['/:deal/tien', 'tien_du_an'], ['/:deal/giai-doan', 'giai_doan_du_an'],
+  ['/:deal/quyen', 'quyen_du_an'], ['/:deal/so', 'ds_nhat_ky_du_an'], ['/:deal/dieu-khien', 'dieu_khien_du_an'],
+  ['/:deal/truc', 'luoi_truc_du_an'],   // 602: lưới trục chính × 4 luồng
+  ['/:deal/dieu-kien', 'dieu_kien_chang']]) {   // 608: còn thiếu gì để qua từng chặng (A2 đợt 1, chỉ nhắc)
   router.get(duong, async (req, res) => {
     if (!Uuid.safeParse(req.params.deal).success) return res.status(404).json({ loi: 'Không tìm thấy' });
     const { data, error } = await req.db.rpc(ham, { p_deal: req.params.deal });

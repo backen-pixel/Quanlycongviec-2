@@ -7,9 +7,9 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { CalendarClock, History, ListChecks, RefreshCw } from 'lucide-react';
+import { CalendarClock, History, ListChecks, RefreshCw, Search } from 'lucide-react';
 import { useAuth } from '../lib/auth';
-import { BEN, PHAN } from '../lib/hanDuAn';
+import { BEN, LOAI_MOC, PHAN } from '../lib/hanDuAn';
 import { DauTrang, Nhan } from '../components/HuyHieu';
 import HopLoc from '../components/HopLoc';
 import HanSapToi from '../components/duAn/han/HanSapToi';
@@ -18,7 +18,7 @@ import LichSuGiaHan from '../components/duAn/han/LichSuGiaHan';
 
 const TAB = [['sap_toi', 'Sắp tới', ListChecks], ['de_nghi', 'Đề nghị đổi hạn', CalendarClock], ['lich_su', 'Lịch sử gia hạn', History]];
 const KY = { sap_toi: [[7, '7 ngày'], [30, '30 ngày']], lich_su: [[30, '30 ngày'], [90, '90 ngày'], [365, '1 năm']] };
-const LOC_TRONG = { phan: '', cua_toi: false, ben: '' };
+const LOC_TRONG = { phan: '', cua_toi: false, ben: '', loai: '', phu_trach: '', tim: '' };
 
 export default function DuAnHan() {
   const { congTy } = useAuth();
@@ -28,10 +28,13 @@ export default function DuAnHan() {
   const [ky, setKy] = useState({ sap_toi: 7, lich_su: 30 });
   const [lan, setLan] = useState(0);
   const datLoc = (x) => setLoc((l) => ({ ...l, ...x }));
+  const [nguoiDs, setNguoiDs] = useState([]);   // người phụ trách có mốc trong kỳ (tab Sắp tới báo lên)
 
   const chip = [
     loc.phan && { khoa: 'phan', nhan: `Phần: ${PHAN.find(([k]) => k === loc.phan)[1]}`, bo: () => datLoc({ phan: '' }) },
     tab === 'sap_toi' && loc.cua_toi && { khoa: 'cua_toi', nhan: 'Của tôi', bo: () => datLoc({ cua_toi: false }) },
+    tab === 'sap_toi' && loc.loai && { khoa: 'loai', nhan: `Mốc: ${LOAI_MOC[loc.loai]}`, bo: () => datLoc({ loai: '' }) },
+    tab === 'sap_toi' && loc.phu_trach && { khoa: 'phu_trach', nhan: `Phụ trách: ${loc.phu_trach}`, bo: () => datLoc({ phu_trach: '' }) },
     tab === 'lich_su' && loc.ben && { khoa: 'ben', nhan: `Bên gây trễ: ${BEN.find(([k]) => k === loc.ben)[1]}`, bo: () => datLoc({ ben: '' }) },
   ].filter(Boolean);
   const dsKy = KY[tab];
@@ -55,20 +58,34 @@ export default function DuAnHan() {
               <button key={n} onClick={() => setKy((x) => ({ ...x, [tab]: n }))} aria-pressed={ky[tab] === n}
                 className={clsx('rounded-md px-2.5 py-1 text-[12.5px] font-semibold', ky[tab] === n ? 'bg-navy-900 text-white' : 'text-slate-600 hover:text-slate-900')}>{t}</button>))}
           </div>
+          {tab === 'sap_toi' && (
+            <label className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
+              <input type="search" value={loc.tim} onChange={(e) => datLoc({ tim: e.target.value })} placeholder="Tìm dự án, khách, #số…"
+                aria-label="Tìm dự án" className="o-nhap !h-9 w-64 !pl-8 text-[13px]" />
+            </label>)}
           <HopLoc khoa="du-an.han" chip={chip} onXoa={() => setLoc(LOC_TRONG)}>
             <div className="space-y-2.5">
               <label className="block"><span className="nhan-truong">Phần</span>
                 <select value={loc.phan} onChange={(e) => datLoc({ phan: e.target.value })} className="o-nhap !h-9 text-[13px]">
                   <option value="">Tất cả</option>{PHAN.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
-              {tab === 'sap_toi' && <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" className="size-4 accent-accent-600" checked={loc.cua_toi}
-                onChange={(e) => datLoc({ cua_toi: e.target.checked })} />Chỉ thẻ tôi phụ trách / cùng làm</label>}
+              {tab === 'sap_toi' && <>
+                <label className="block"><span className="nhan-truong">Loại mốc</span>
+                  <select value={loc.loai} onChange={(e) => datLoc({ loai: e.target.value })} className="o-nhap !h-9 text-[13px]">
+                    <option value="">Tất cả</option>{Object.entries(LOAI_MOC).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+                <label className="block"><span className="nhan-truong">Người phụ trách</span>
+                  <select value={loc.phu_trach} onChange={(e) => datLoc({ phu_trach: e.target.value })} className="o-nhap !h-9 text-[13px]">
+                    <option value="">Tất cả</option>{nguoiDs.map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+                <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" className="size-4 accent-accent-600" checked={loc.cua_toi}
+                  onChange={(e) => datLoc({ cua_toi: e.target.checked })} />Chỉ thẻ tôi phụ trách / cùng làm</label>
+              </>}
               {tab === 'lich_su' && <label className="block"><span className="nhan-truong">Bên gây trễ</span>
                 <select value={loc.ben} onChange={(e) => datLoc({ ben: e.target.value })} className="o-nhap !h-9 text-[13px]">
                   <option value="">Tất cả</option>{BEN.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>}
             </div>
           </HopLoc>
         </div>)}
-      {tab === 'sap_toi' && <HanSapToi congTy={congTy.id} sap={ky.sap_toi} loc={loc} lan={lan} />}
+      {tab === 'sap_toi' && <HanSapToi congTy={congTy.id} sap={ky.sap_toi} loc={loc} lan={lan} datNguoi={setNguoiDs} />}
       {tab === 'de_nghi' && <DeNghiDoiHan lan={lan} />}
       {tab === 'lich_su' && <LichSuGiaHan congTy={congTy.id} ngay={ky.lich_su} loc={loc} chonBen={(ben) => datLoc({ ben: loc.ben === ben ? '' : ben })} lan={lan} />}
     </div>

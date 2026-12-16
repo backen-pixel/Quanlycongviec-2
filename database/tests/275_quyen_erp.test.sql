@@ -68,14 +68,14 @@ insert into public.ban_ghi_nguoi (ban_ghi_id, nhan_vien_id, vai) values (pg_temp
 select pg_temp.la('00000000-0000-0000-0000-000000275003');
 do $$ begin
   assert public.co_quyen_ban_ghi(pg_temp.v('sx'), 'sua'), 'thợ sửa được thẻ tham gia';
-  assert pg_temp.loi(format('select public.dat_ngay_xong_kh(%L, %L)', pg_temp.v('sx'), '2027-10-10')) like 'Cần quyền "Xếp kế hoạch sản xuất"%', 'thợ không xếp lịch';
+  assert pg_temp.loi(format('select public.xep_ngay_xong(%L, %L, %L)', pg_temp.v('sx'), '2027-10-10', 'Đổi lịch thử')) like 'Cần quyền "Xếp kế hoạch sản xuất"%', 'thợ không xếp lịch';
   assert pg_temp.loi(format('select public.tao_sx_con(%L, %L, %L)', pg_temp.v('sx'), 'phat_sinh', '{}')) like 'Cần quyền "Đơn phát sinh / Đặt xưởng khác"%', 'thợ không tạo đơn con';
   assert not (select (e ->> 'sua')::boolean from jsonb_array_elements(public.ke_hoach_xuong(pg_temp.v('xuong'), '2027-10-01', '2027-10-14') -> 'the') e limit 1), 'lịch xưởng: thợ không kéo được';
 end $$;
 -- ── QĐ: xếp lịch + tạo đơn con được ──
 select pg_temp.la('00000000-0000-0000-0000-000000275002');
 do $$ begin
-  perform public.dat_ngay_xong_kh(pg_temp.v('sx'), '2027-10-10');
+  perform public.xep_ngay_xong(pg_temp.v('sx'), '2027-10-10', 'Đổi lịch thử');
   perform public.tao_sx_con(pg_temp.v('sx'), 'phat_sinh', '{}');
   assert (public.ke_hoach_xuong(pg_temp.v('xuong'), '2027-10-01', '2027-10-14') ->> 'sua_suc_lam')::boolean, 'quản đốc đặt sức làm';
 end $$;

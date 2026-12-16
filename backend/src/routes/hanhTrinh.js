@@ -110,6 +110,15 @@ router.get('/:id/lich-ke-hoach', async (req, res) => {
   if (error) return traLoi(res, error);
   res.json(data);
 });
+// 601: các đơn trong một ngày của lịch kế hoạch — tên chỉ với deal mình xem được, còn lại là số 'khac' (hàm SQL quyết)
+router.get('/:id/lich-ke-hoach/ngay', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = z.object({ xuong: Uuid.optional(), ld: Uuid.optional(), ngay: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ') }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('don_ngay_ke_hoach', { p_deal: req.params.id, p_xuong: p.data.xuong ?? null, p_ld: p.data.ld ?? null, p_ngay: p.data.ngay });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
 // 271: kế hoạch VC / LĐ từ deal — đơn vị lắp, ngày lấy hàng, ghi chú VC; tạo trước thẻ Lắp đặt từ thẻ Sản xuất của deal (quyền sửa deal)
 const KeHoachLd = z.object({
   cong_ty_id: Uuid,

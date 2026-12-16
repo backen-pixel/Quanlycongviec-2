@@ -195,7 +195,7 @@ function VatTu({ the: d, duocSua }) {
   };
   const hopLe = form?.some((l) => (l.hang_hoa_id || l.ten.trim()) && Number(l.so_luong) > 0);
   return (
-    <div>
+    <div data-huong-dan="khoi-vat-tu">
       <div className="mb-1 flex items-center justify-between gap-2"><p className="text-[12px] font-semibold text-slate-500">Vật tư cần mua</p>
         {duocSua && !d.ket_thuc_luc && !form && <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
           <button disabled={dang} onClick={async () => { setTb(''); let so = 0; if (await lam(async () => { so = (await api.post(`/ban-ghi/${d.id}/vat-tu/tu-bao-gia`)).data.so; })) setTb(so ? `Đã tạo ${so} yêu cầu mua phụ kiện / đá từ báo giá.` : 'Không có phụ kiện / đá mới trong báo giá.'); }}

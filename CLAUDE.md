@@ -161,6 +161,10 @@ PGLITE_DIR=<đường dẫn tuyệt đối tới thu-muc> node scripts/test-sql-
 - Không commit `.env`, `*.local.*`, `backup/`. Dữ liệu test (seed, hệ sinh thái thử) thêm, xoá thoải mái; không đụng dữ liệu thật.
 - Viết cho anh Hùng: tiếng Việt, câu ngắn; tránh chữ "module", nói "bảng", "mục", "cột", "nút". Đề xuất đổi cách hiển thị so với
   phần mềm cũ thì kèm phương án giữ như cũ [PM 20/11, rút từ câu anh hỏi khi đọc chữ "module"].
+- **Ghi nhật ký kiến thức** [pkmax-bit 16/12]: xong một việc (trước khi commit hoặc mở PR), thêm một mục vào `docs/nhat-ky.md`,
+  mới nhất ở trên, theo mẫu đầu file: việc gì, đã đổi gì, vì sao (ai quyết), điều cần biết thêm, còn dở gì.
+  Viết cho người không ở trong phiên đọc là hiểu; không dán log, không ghi khoá, mật khẩu, dữ liệu khách.
+  Luật hay cách làm dùng lâu thì ghi vào đúng tài liệu ở `docs/`, nhật ký chỉ trỏ tới.
 
 ## 5. Tài liệu
 
@@ -172,6 +176,7 @@ Quyết định và luật (đọc trước):
 - `docs/14-mong.md`: Móng K1–K18: luật từng phần, "xong khi", cổng trước lần deploy đầu.
 - `docs/15-chia-vung.md`: ai viết vùng nào, dải số migration, ai sửa hàm nào, cổng soát và gộp.
 - `docs/06-quy-tac-nhanh-git.md`: nhánh.
+- `docs/nhat-ky.md`: nhật ký dự án, ai đang làm gì, vì sao, còn dở gì. Đọc vài mục đầu khi bắt đầu phiên.
 
 Thiết kế cũ hơn (đọc khi cần; chỗ lệch thì ADR và docs/13–15 thắng):
 - 01–03: phần Nhân viên (kế hoạch, brief Stitch, đối chiếu cũ – mới). 04: phân quyền nhiều phần + luồng kéo thả.

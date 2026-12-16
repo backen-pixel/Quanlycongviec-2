@@ -127,6 +127,15 @@ router.get('/du-an', async (req, res) => {
   res.json(data);
 });
 
+// 598: số deal đang ở các chặng trước bàn giao xưởng (Cọc … Chốt bản vẽ) cho dải hành trình — theo quyền xem từng deal, không có tiền
+router.get('/du-an/chang-truc', async (req, res) => {
+  const p = z.object({ cong_ty_id: Uuid }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty' });
+  const { data, error } = await req.db.rpc('dem_chang_truc', { p_cong_ty: p.data.cong_ty_id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
 // 287: hàng đợi "Cần xử lý hôm nay" của Tổng quan dự án — từng dòng theo quyền xem thẻ gây ra nó (hàm SQL quyết), không có tiền
 router.get('/du-an/can-xu-ly', async (req, res) => {
   const p = z.object({ cong_ty_id: Uuid }).safeParse(req.query);

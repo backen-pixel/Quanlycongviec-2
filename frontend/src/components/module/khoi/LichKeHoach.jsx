@@ -2,14 +2,18 @@
  * Bảng lịch của hộp Kế hoạch SX & VC/LĐ (278, theo QLCV1 "Lịch sự kiện" bên phải form thiết lập kế hoạch).
  * Lịch tháng (tuần từ thứ Hai): mỗi ngày số đơn của xưởng đang chọn có ngày lắp, lượt lấy hàng + lượt lắp của đơn vị lắp — chỉ số đếm.
  * Chọn chế độ "Ngày lắp" / "Lấy hàng" rồi bấm ngày để điền vào ô tương ứng; ngày đã qua không chọn; ngày lễ / Chủ nhật tô riêng.
+ * 601 (docs/36 P4): ngày vừa bấm có số đơn thì liệt kê dưới lịch — đơn của mình có tên, đơn khác chỉ là số (don_ngay_ke_hoach).
  */
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import api from '../../../lib/api';
-import { homNay } from '../../../lib/dinhDang';
+import { homNay, ngayVN } from '../../../lib/dinhDang';
 import { DAU_TUAN, oThang, useLichCongTy } from '../../../lib/lich';
 import { congNgay } from '../../../lib/lichLap';
+
+const LOAI = { lap: ['Lắp', 'bg-indigo-100 text-indigo-800'], giao: ['Giao', 'bg-sky-100 text-sky-800'], lap_ld: ['Đội', 'bg-teal-100 text-teal-800'] };
 
 export default function LichKeHoach({ theId, congTyId, xuong, ld, ngayLap, ngayXong, soNgayLap = 1, ngayGiao, chonLap, chonGiao, coGiao, lapTu }) {
   const goc = ngayLap || homNay();
@@ -30,6 +34,15 @@ export default function LichKeHoach({ theId, congTyId, xuong, ld, ngayLap, ngayX
       .then((r) => setDem(Object.fromEntries(r.data.map((x) => [x.ngay, x])))).catch(() => setDem({}));
   }, [theId, xuong, ld, o]);
   useEffect(() => { if (!coGiao) setChe('lap'); }, [coGiao]);
+  // 601: ngày vừa bấm → danh sách đơn của ngày đó (chỉ tải khi ngày có số đếm)
+  const [xem, setXem] = useState(null);   // { ngay, don[], khac } | { ngay, loi }
+  useEffect(() => { setXem(null); }, [xuong, ld]);
+  const xemNgay = (ngay) => {
+    if (!dem[ngay]) { setXem(null); return; }
+    setXem({ ngay, dang: true });
+    api.get(`/hanh-trinh/${theId}/lich-ke-hoach/ngay`, { params: { ...(xuong && { xuong }), ...(ld && { ld }), ngay } })
+      .then((r) => setXem({ ngay, ...r.data })).catch(() => setXem({ ngay, loi: true }));
+  };
   const doiThang = (n) => setTh(({ nam, thang }) => { const t = thang + n; return t < 1 ? { nam: nam - 1, thang: 12 } : t > 12 ? { nam: nam + 1, thang: 1 } : { nam, thang: t }; });
   const nut = (k, t) => (
     <button type="button" onClick={() => setChe(k)} disabled={k === 'giao' && !coGiao} aria-pressed={che === k}
@@ -52,7 +65,7 @@ export default function LichKeHoach({ theId, congTyId, xuong, ld, ngayLap, ngayX
           const n = dem[x.ngay]; const qua = x.ngay < hom || (che === 'lap' && lapTu && x.ngay < lapTu); const nghi = x.thu === 0 || le[x.ngay];
           return (
             <button key={x.ngay} type="button" disabled={qua} title={[le[x.ngay], n?.lap && `${n.lap} đơn xưởng lắp`, n?.giao && `${n.giao} lượt lấy hàng`, n?.lap_ld && `${n.lap_ld} lượt lắp của đội`].filter(Boolean).join(' · ') || undefined}
-              onClick={() => (che === 'giao' ? chonGiao(x.ngay) : chonLap(x.ngay))}
+              onClick={() => { (che === 'giao' ? chonGiao : chonLap)(x.ngay); xemNgay(x.ngay); }}
               className={clsx('flex min-h-20 flex-col items-stretch gap-0.5 rounded-lg border p-1 text-left transition disabled:cursor-default',
                 !x.trongThang && 'opacity-40', qua ? 'border-transparent bg-transparent text-slate-300' : nghi ? 'border-rose-100 bg-rose-50/60 hover:border-slate-300' : 'border-slate-200 bg-white hover:border-accent-600/60',
                 trongLap(x.ngay) && 'ring-2 ring-teal-600', trongLap(x.ngay) && x.ngay !== ngayLap && 'bg-teal-50', x.ngay === ngayGiao && 'ring-2 ring-sky-600', x.ngay === ngayXong && 'ring-2 ring-indigo-500', x.ngay === hom && 'font-bold')}>
@@ -66,6 +79,22 @@ export default function LichKeHoach({ theId, congTyId, xuong, ld, ngayLap, ngayX
             </button>);
         })}
       </div>
+      {xem && (
+        <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3 text-[13px]" aria-live="polite" data-huong-dan="don-ngay-ke-hoach">
+          <p className="font-semibold">Cùng ngày {ngayVN(xem.ngay)}</p>
+          {xem.dang ? <p className="mt-1 text-slate-500">Đang tải…</p> : xem.loi ? <p className="mt-1 text-red-700">Chưa tải được danh sách đơn.</p> : (<>
+            <ul className="mt-1 space-y-1">
+              {xem.don.map((d, i) => (
+                <li key={i} className="flex flex-wrap items-baseline gap-x-2">
+                  <span className={clsx('so shrink-0 rounded px-1 text-[11px]', LOAI[d.loai][1])}>{LOAI[d.loai][0]}</span>
+                  {d.cua_deal_nay ? <span className="min-w-0 truncate font-medium">#{d.deal_so} {d.deal} <span className="text-slate-500">(đơn này)</span></span>
+                    : <Link to={`/projects/${d.deal_id}`} target="_blank" className="min-w-0 truncate font-medium text-accent-700 hover:underline">#{d.deal_so} {d.deal}</Link>}
+                  <span className="text-xs text-slate-500">{d.phan} #{d.the_so}</span>
+                </li>))}
+            </ul>
+            {xem.khac > 0 && <p className="mt-1 text-xs text-slate-500">+ {xem.khac} đơn khác bạn không xem được (của người khác)</p>}
+          </>)}
+        </div>)}
       <p className="mt-2 text-[11px] leading-snug text-slate-500">
         <span className="rounded bg-indigo-100 px-1 text-indigo-800">Lắp</span> đơn xưởng ·
         <span className="ml-1 rounded bg-sky-100 px-1 text-sky-800">Giao</span> lấy hàng ·

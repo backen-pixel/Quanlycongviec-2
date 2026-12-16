@@ -4,16 +4,52 @@
  *  DeNghiHanCho — mục "Đề nghị đổi hạn chờ bạn duyệt" trong chuông: duyệt (dời ngày lắp thì xem trước ảnh hưởng) / từ chối kèm lý do. */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarClock, Check, Loader2, X } from 'lucide-react';
+import { CalendarClock, Check, Factory, Loader2, X } from 'lucide-react';
 import api, { loiCua } from '../../lib/api';
 import { homNay, ngayVN } from '../../lib/dinhDang';
-import { HopThoai } from '../HuyHieu';
+import { BaoLoi, HopThoai } from '../HuyHieu';
 import ONgay from '../ONgay';
 import HopGiaHan from './HopGiaHan';
 import { XemTruocNgayLap } from './XemTruocNgayLap';
 import { useHoiLyDo } from './HopLyDo';
 
 const BEN = { khach: 'khách', noi_bo: 'nội bộ', ben_thu_ba: 'bên thứ ba' };
+/** Tên một loại đề nghị (415: han_chot, ngay_lap · 600: ngay_xong = xếp lại ngày xưởng xong). */
+export const TEN_DE_NGHI = { ngay_lap: 'Dời ngày lắp', ngay_xong: 'Xếp lại ngày xong', han_chot: 'Đổi hạn' };
+export const tenDeNghi = (loai) => TEN_DE_NGHI[loai] || 'Đổi hạn';
+
+/** 600 (docs/36 D1): Sale (PM) đề nghị xưởng xếp lại ngày xong của lệnh Sản xuất — xưởng duyệt ở chuông thì ngày đổi, có lý do trong nhật ký. */
+export function NutXepLenh({ id, ten, nho }) {
+  const [mo, setMo] = useState(false);
+  const [xong, setXong] = useState(false);
+  const [ngay, setNgay] = useState('');
+  const [ly, setLy] = useState('');
+  const [dang, setDang] = useState(false);
+  const [loi, setLoi] = useState('');
+  const gui = async () => {
+    setDang(true); setLoi('');
+    try { await api.post('/han/de-nghi-xep-lenh', { ban_ghi_id: id, ngay, ly_do: ly.trim() }); setXong(true); setMo(false); }
+    catch (e) { setLoi(loiCua(e)); } finally { setDang(false); }
+  };
+  return <>
+    <button type="button" onClick={() => setMo(true)} title={`Đề nghị xưởng xếp lại ngày xong của ${ten} — xưởng duyệt thì ngày đổi`}
+      className={nho ? 'flex items-center gap-1 text-xs font-semibold text-accent-700 hover:underline' : 'nut nut-phu !h-9 shrink-0 text-[13px]'}>
+      <Factory className="size-3.5" aria-hidden />{xong ? 'Đã gửi đề nghị xếp lệnh' : 'Đề nghị xếp lại lệnh'}</button>
+    {mo && (
+      <HopThoai tieuDe="Đề nghị xếp lại lệnh xưởng" moTa={ten} dong={() => setMo(false)}
+        chan={<><button type="button" onClick={() => setMo(false)} className="nut nut-phu">Huỷ</button>
+          <button type="button" onClick={gui} disabled={!ngay || ly.trim().length < 3 || dang} className="nut nut-chinh">
+            {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Factory className="size-4" aria-hidden />}Gửi đề nghị</button></>}>
+        <p className="text-[13px] text-slate-600">Gửi phụ trách {ten} ở xưởng. Xưởng duyệt thì ngày xưởng dự kiến xong đổi, lý do vào nhật ký thẻ; bạn được báo kết quả.
+          Ngày xong không được sau ngày lấy hàng / ngày lắp — muốn muộn hơn thì dời ngày lắp ở deal trước.</p>
+        <label className="mt-3 block"><span className="nhan-truong">Ngày xưởng xong mới *</span>
+          <ONgay value={ngay} min={homNay()} onChange={(e) => setNgay(e.target.value)} className="o-nhap" aria-label="Ngày xưởng xong mới" /></label>
+        <label className="mt-3 block"><span className="nhan-truong">Lý do *</span>
+          <textarea value={ly} maxLength={500} rows={3} onChange={(e) => setLy(e.target.value)} className="o-nhap" placeholder="Ví dụ: khách xin lấy hàng sớm 2 ngày" /></label>
+        <BaoLoi>{loi}</BaoLoi>
+      </HopThoai>)}
+  </>;
+}
 
 /** Hộp gửi đề nghị (dùng ở NutDeNghiHan và bảng điều phối khi kéo thẻ "Lắp" sang ngày khác — moiDau = ngày đã kéo tới). */
 export function HopDeNghiHan({ id, ten, cu, ngayLap, moiDau = '', dong, xong }) {
@@ -72,7 +108,7 @@ export function DeNghiHanCho({ ds, tai, dong }) {
         {ds.map((r) => (
           <li key={r.id} className="px-4 py-2.5 text-[13px]">
             <Link to={`/modules/${r.module_ma}?record=${r.ban_ghi_id}`} onClick={dong} className="block hover:text-accent-700">
-              <span className="block truncate font-semibold">{r.loai === 'ngay_lap' ? 'Dời ngày lắp' : 'Đổi hạn'} · {r.ten_the}</span>
+              <span className="block truncate font-semibold">{tenDeNghi(r.loai)} · {r.ten_the}</span>
               <span className="so block text-xs text-slate-600">{r.han_cu ? ngayVN(r.han_cu) : 'chưa có'} → {ngayVN(r.han_moi)}{r.ben_tre && ` · ${BEN[r.ben_tre]}`}</span>
               <span className="block text-xs text-slate-500">{r.nguoi_gui}: {r.ly_do}</span>
             </Link>
@@ -84,11 +120,11 @@ export function DeNghiHanCho({ ds, tai, dong }) {
           </li>))}
       </ul>
       {xem && (
-        <HopThoai tieuDe={xem.loai === 'ngay_lap' ? 'Duyệt dời ngày lắp' : 'Duyệt đổi hạn'} moTa={`${xem.ten_the}: ${xem.han_cu ? ngayVN(xem.han_cu) : 'chưa có'} → ${ngayVN(xem.han_moi)} — ${xem.nguoi_gui}: ${xem.ly_do}`} dong={() => setXem(null)}
+        <HopThoai tieuDe={`Duyệt ${tenDeNghi(xem.loai).toLowerCase()}`} moTa={`${xem.ten_the}: ${xem.han_cu ? ngayVN(xem.han_cu) : 'chưa có'} → ${ngayVN(xem.han_moi)} — ${xem.nguoi_gui}: ${xem.ly_do}`} dong={() => setXem(null)}
           chan={<><button onClick={() => setXem(null)} className="nut nut-phu">Thôi</button>
-            <button onClick={() => duyet(xem, true)} disabled={dang || khoa} className="nut nut-chinh">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}{xem.loai === 'ngay_lap' ? 'Đồng ý dời' : 'Đồng ý đổi hạn'}</button></>}>
+            <button onClick={() => duyet(xem, true)} disabled={dang || khoa} className="nut nut-chinh">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}{xem.loai === 'ngay_lap' ? 'Đồng ý dời' : xem.loai === 'ngay_xong' ? 'Đồng ý xếp lại' : 'Đồng ý đổi hạn'}</button></>}>
           {xem.loai === 'ngay_lap' ? <XemTruocNgayLap deal={xem.ban_ghi_id} moi={xem.han_moi} coLoi={setKhoa} />
-            : <p className="so text-[14px]">Hạn của thẻ: <b>{xem.han_cu ? ngayVN(xem.han_cu) : 'chưa có'}</b> → <b className="text-accent-700">{ngayVN(xem.han_moi)}</b>{xem.ben_tre && <span className="text-slate-500"> · bên gây trễ: {BEN[xem.ben_tre]}</span>}</p>}
+            : <p className="so text-[14px]">{xem.loai === 'ngay_xong' ? 'Ngày xưởng dự kiến xong:' : 'Hạn của thẻ:'} <b>{xem.han_cu ? ngayVN(xem.han_cu) : 'chưa có'}</b> → <b className="text-accent-700">{ngayVN(xem.han_moi)}</b>{xem.ben_tre && <span className="text-slate-500"> · bên gây trễ: {BEN[xem.ben_tre]}</span>}</p>}
           {loi && <p role="alert" className="mt-2 text-[12.5px] text-red-700">{loi}</p>}
         </HopThoai>)}
       {hopLyDo}

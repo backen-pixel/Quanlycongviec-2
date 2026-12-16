@@ -9,6 +9,7 @@ import clsx from 'clsx';
 import { Loader2 } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { BaoLoi } from '../../HuyHieu';
+import { CHANG_TRUOC } from '../../../lib/duAn';
 import { DaLuu, tenCho, useDs } from './TabCaiDat';
 
 export function TabGiaiDoanTt({ module, sua }) {
@@ -36,6 +37,15 @@ function Bang({ module, sua, pl, plDs, chonPl }) {
       .then((r) => { if (!bo) { setTt(r.data); setTen(r.data.ten); setCo(Object.fromEntries(r.data.gd.map((g) => [g.buoc_id, g.co]))); } }).catch((e) => { if (!bo) setLoi(loiCua(e)); });
     return () => { bo = true; };
   }, [module.id, pl, lan]);
+  // 598: chặng trục chính của cột (chỉ CRM). null = CSDL chưa áp 598 hoặc lỗi tải → ẩn ô chọn, không chặn phần 5 giai đoạn
+  const [truc, setTruc] = useState(null);   // buoc_id → mã chặng | null
+  useEffect(() => {
+    if (module.ma !== 'crm') return undefined;
+    let bo = false;
+    api.get('/cai-dat-module/chang-truc', { params: { module_id: module.id, pipeline_id: pl } })
+      .then((r) => { if (!bo) setTruc(Object.fromEntries(r.data.map((b) => [b.id, b.chang_truc]))); }).catch(() => { if (!bo) setTruc(null); });
+    return () => { bo = true; };
+  }, [module.id, module.ma, pl, lan]);
 
   const gdMay = (id) => tt?.gd.find((g) => g.buoc_id === id)?.gd;
   const dsCot = (cot || []).filter((b) => b.loai !== 'huy');
@@ -46,7 +56,8 @@ function Bang({ module, sua, pl, plDs, chonPl }) {
     try {
       await api.put('/cai-dat-module/giai-doan-tt', { module_id: module.id, ten: ten.map((x) => x.trim()),
         ds: dsCot.map((b) => ({ buoc_id: b.id, gd: co[b.id] ?? null })) });
-      setTb('Đã lưu 5 giai đoạn.'); setLan((x) => x + 1);
+      if (truc) await api.put('/cai-dat-module/chang-truc', { module_id: module.id, ds: dsCot.map((b) => ({ buoc_id: b.id, chang: truc[b.id] || null })) });
+      setTb(truc ? 'Đã lưu 5 giai đoạn và chặng trục chính.' : 'Đã lưu 5 giai đoạn.'); setLan((x) => x + 1);
     } catch (e) { setLoi(loiCua(e)); } finally { setDangGui(false); }
   }
   if (loiCot || (!tt && loi)) return <BaoLoi>{loiCot || loi}</BaoLoi>;
@@ -83,6 +94,11 @@ function Bang({ module, sua, pl, plDs, chonPl }) {
               onChange={(e) => setCo((x) => ({ ...x, [b.id]: e.target.value ? Number(e.target.value) : null }))}>
               <option value="">Tự động{tt.gd.find((g) => g.buoc_id === b.id)?.co == null && gdMay(b.id) ? ` (${gdMay(b.id)}. ${tt.ten[gdMay(b.id) - 1]})` : ''}</option>
               {ten.map((x, i) => <option key={i} value={i + 1}>{i + 1}. {x}</option>)}</select>
+            {truc && (
+              <select value={truc[b.id] || ''} disabled={!sua} aria-label={`Chặng trục chính của cột ${b.ten}`} title="Chặng trục chính của dự án (dải hành trình ở Tổng quan dự án)" className="o-nhap !h-9 !w-auto text-xs"
+                onChange={(e) => setTruc((x) => ({ ...x, [b.id]: e.target.value || null }))}>
+                <option value="">Chưa vào trục chính</option>
+                {CHANG_TRUOC.map(([ma, t], i) => <option key={ma} value={ma}>Trục chính: {i + 1}. {t}</option>)}</select>)}
           </li>))}
       </ul>
       {sua && (

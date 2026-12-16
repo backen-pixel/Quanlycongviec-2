@@ -21,10 +21,11 @@ function chay(t, loi) {
 test('chi tiết dự án: gọi chi_tiet_du_an, id sai không chạm DB', async (t) => {
   const { goi, gui } = chay(t);
   const r = await gui(`/d/${ID}`);
-  assert.deepStrictEqual([r.status, await r.json()], [200, { deal: { id: ID }, the: [] }]);
-  assert.deepStrictEqual(goi, [['chi_tiet_du_an', { p_deal: ID }]]);
+  // 606: kèm cờ còn phải thu (chỉ true khi hàm SQL trả đúng true)
+  assert.deepStrictEqual([r.status, await r.json()], [200, { deal: { id: ID, con_phai_thu: false }, the: [] }]);
+  assert.deepStrictEqual(goi, [['chi_tiet_du_an', { p_deal: ID }], ['con_phai_thu_du_an', { p_deal: ID }]]);
   assert.strictEqual((await gui('/d/abc')).status, 404);
-  assert.strictEqual(goi.length, 1);
+  assert.strictEqual(goi.length, 2);
 });
 
 test('chi tiết dự án: lỗi quyền của SQL → 403', async (t) => {
@@ -59,6 +60,14 @@ test('bảng điều khiển dự án (450): gọi dieu_khien_du_an, id sai khô
   assert.strictEqual((await gui(`/d/${ID}/dieu-khien`)).status, 200);
   assert.deepStrictEqual(goi, [['dieu_khien_du_an', { p_deal: ID }]]);
   assert.strictEqual((await gui('/d/abc/dieu-khien')).status, 404);
+  assert.strictEqual(goi.length, 1);
+});
+
+test('điều kiện qua từng chặng (608): gọi dieu_kien_chang, id sai không chạm DB', async (t) => {
+  const { goi, gui } = chay(t);
+  assert.strictEqual((await gui(`/d/${ID}/dieu-kien`)).status, 200);
+  assert.deepStrictEqual(goi, [['dieu_kien_chang', { p_deal: ID }]]);
+  assert.strictEqual((await gui('/d/abc/dieu-kien')).status, 404);
   assert.strictEqual(goi.length, 1);
 });
 

@@ -493,12 +493,12 @@ router.put('/:id/lich-lap', async (req, res) => {
   if (error) return traLoi(res, error);
   res.json({ ok: true });
 });
-// 272: ngày xưởng dự kiến xong (trang Kế hoạch sản xuất); null = bỏ xếp
+// 272: ngày xưởng dự kiến xong (trang Kế hoạch sản xuất); null = bỏ xếp. 603: đổi ngày đã xếp phải có lý do (hàm SQL bắt), Sale được báo
 router.put('/:id/ngay-xong', async (req, res) => {
   if (id404(req, res)) return;
-  const p = z.object({ ngay: NgayDb.nullable() }).strict().safeParse(req.body);
+  const p = z.object({ ngay: NgayDb.nullable(), ly_do: z.string().max(500).optional() }).strict().safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
-  const { error } = await req.db.rpc('dat_ngay_xong_kh', { p_id: req.params.id, p_ngay: p.data.ngay });
+  const { error } = await req.db.rpc('xep_ngay_xong', { p_id: req.params.id, p_ngay: p.data.ngay, p_ly_do: p.data.ly_do ?? null });
   if (error) return traLoi(res, error);
   res.json({ ok: true });
 });

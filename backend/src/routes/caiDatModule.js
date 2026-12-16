@@ -184,6 +184,25 @@ router.put('/giai-doan-tt', async (req, res) => {
   res.json({ ok: true });
 });
 
+// 598: chặng trục chính (trước bàn giao xưởng) của từng cột CRM trong một pipeline; lưu chỉ quản trị HST (luu_chang_truc kiểm), chang null = bỏ cờ
+router.get('/chang-truc', async (req, res) => {
+  const p = z.object({ module_id: Uuid, pipeline_id: Uuid }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu module / pipeline' });
+  const { data, error } = await req.db.from('module_buoc').select('id, chang_truc')
+    .eq('module_id', p.data.module_id).eq('pipeline_id', p.data.pipeline_id).eq('dang_hoat_dong', true);
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+const ChangTruc = z.object({ module_id: Uuid,
+  ds: z.array(z.object({ buoc_id: Uuid, chang: z.enum(['coc', 'thiet_ke', 'dam_phan', 'hop_dong', 'chot_ban_ve']).nullable() }).strict()).max(200) }).strict();
+router.put('/chang-truc', async (req, res) => {
+  const p = ChangTruc.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('luu_chang_truc', { p_module: p.data.module_id, p_ds: p.data.ds });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
 router.put('/han', async (req, res) => {
   const p = DsHan.safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });

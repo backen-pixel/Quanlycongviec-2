@@ -1,0 +1,35 @@
+// Lưới trục chính × 4 luồng của trang một dự án (602, docs/36 B1 · C1 · C4). Hàm thuần: xếp việc / vật tư vào ô (luồng × chặng).
+import { quaHanViec } from './dieuKhienDuAn.js';
+
+export const CHANG10 = [['coc', 'Cọc'], ['thiet_ke', 'Thiết kế'], ['dam_phan', 'Đàm phán'], ['hop_dong', 'Hợp đồng'], ['chot_ban_ve', 'Chốt bản vẽ'],
+  ['san_xuat', 'Sản xuất'], ['cho_giao', 'Chờ giao'], ['dang_lap', 'Đang lắp'], ['cho_thu_tien', 'Chờ thu tiền'], ['hoan_thanh', 'Hoàn thành']];
+// [mã, tên, phụ, màu chấm]
+export const LUONG = [['hua', 'Hứa', 'CRM · Sale', 'bg-blue-600'], ['lam', 'Thực hiện hứa', 'ERP · xưởng, đội lắp', 'bg-teal-600'],
+  ['tien', 'Công nợ (thu tiền)', 'Kế toán', 'bg-violet-700'], ['mua', 'Mua hàng', 'Thu mua · kho', 'bg-amber-700']];
+
+// chặng 7 của trang chi tiết (chang7ChiTiet) → chặng 10; 'cho_ban_giao' lấy theo cột deal (598), chưa có cột gắn cờ → Cọc
+const TU_CHANG7 = { cho_xuong_nhan: 'san_xuat', san_xuat: 'san_xuat', cho_giao: 'cho_giao', giao_lap: 'dang_lap', cho_thu_tien: 'cho_thu_tien', xong: 'hoan_thanh' };
+export const changHienTai = (chang7, changDeal) => TU_CHANG7[chang7] || changDeal || 'coc';
+
+const thu = (c) => CHANG10.findIndex(([m]) => m === c);
+/** Chặng so với chặng đang làm → 'xong' | 'dang' | 'chua'. Hoàn thành là chặng cuối: tới đó thì cả chặng đó cũng xong. */
+export const trangThaiChang = (c, hien) => (thu(c) < thu(hien) || hien === 'hoan_thanh' ? 'xong' : c === hien ? 'dang' : 'chua');
+
+/**
+ * d = chi_tiet_du_an (viec[]); truc = luoi_truc_du_an ({ chang_deal, viec{id: {chang, luong}}, vat_tu[] }); chang7 = chang7ChiTiet(d).
+ * → { hien, o: { 'luong:chang': [mục] }, dem: { luong: [xong, tong] } }.
+ * Việc không suy được chặng (cột chưa gắn cờ, phát sinh) xếp vào chặng đang làm — shortcut: chưa có chặng lúc tạo việc; cần đúng thì lưu chặng vào việc.
+ */
+export function xepLuoi(d, truc, chang7, hom) {
+  const hien = changHienTai(chang7, truc.chang_deal);
+  const o = {}; const dem = Object.fromEntries(LUONG.map(([m]) => [m, [0, 0]]));
+  const them = (l, c, x) => { (o[`${l}:${c || hien}`] ||= []).push(x); dem[l][1] += 1; if (x.xong) dem[l][0] += 1; };
+  for (const v of d.viec) {
+    const m = truc.viec?.[v.id] || {};
+    them(m.luong || 'hua', m.chang, { id: v.id, the: v.ban_ghi_id, ten: v.tieu_de, xong: v.xong, tre: quaHanViec(v, hom), tu_sinh: v.phat_sinh, nguoi: v.nguoi_lam, han: v.han });
+  }
+  for (const y of truc.vat_tu || []) {
+    them('mua', y.chang, { id: y.id, ten: `${y.ten} · ${Number(y.so_luong)}${y.don_vi ? ` ${y.don_vi}` : ''}`, xong: y.trang_thai === 'da_ve', vat_tu: y.trang_thai, the: y.the });   // the: 607
+  }
+  return { hien, o, dem };
+}

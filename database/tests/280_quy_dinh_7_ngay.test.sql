@@ -71,7 +71,7 @@ end $$;
 -- xưởng tự xếp ngày xong → lịch hẹn theo; đổi ngày lắp tiếp thì giữ ngày xưởng xếp
 -- ngày xưởng tự xếp +5: không trùng "lắp cũ − 2" kể cả khi lùi ngày nghỉ (466) — +7 trùng khi chạy vào thứ Bảy
 select pg_temp.la('00000000-0000-0000-0000-000000280002');
-do $$ begin perform public.dat_ngay_xong_kh(pg_temp.v('sx'), pg_temp.ngay(5)); end $$;
+do $$ begin perform public.xep_ngay_xong(pg_temp.v('sx'), pg_temp.ngay(5), 'Đổi lịch thử'); end $$;
 reset role;
 do $$ begin assert pg_temp.hen('Hoàn thiện SX — ') = pg_temp.ngay(5), 'lịch hẹn theo ngày xưởng xếp'; end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000280001');

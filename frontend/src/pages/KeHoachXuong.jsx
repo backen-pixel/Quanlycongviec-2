@@ -15,6 +15,7 @@ import { useModules } from '../lib/module';
 import { congNgay, dauTuan } from '../lib/lichLap';
 import { hanXuong, lichXuong } from '../lib/keHoachXuong';
 import { BaoLoi, DauTrang, Nhan } from '../components/HuyHieu';
+import { useHoiLyDo } from '../components/module/HopLyDo';
 
 const THU = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 const SO_NGAY = 14;
@@ -50,6 +51,7 @@ export default function KeHoachXuong() {
   const [keo, setKeo] = useState(null);       // đơn đang kéo — làm mờ ngày sau hạn
   const [toi, setToi] = useState(null);       // ô đang rê vào khi kéo
   const [sl, setSl] = useState('');
+  const [hoiLy, hopLy] = useHoiLyDo(null);    // 603: đổi ngày đã xếp phải có lý do, Sale được báo
   const tai = useCallback(() => {
     if (!congTy) return;
     api.get('/ban-ghi/ke-hoach-xuong', { params: { cong_ty_id: congTy.id, tu: dau, den: congNgay(dau, SO_NGAY - 1) } })
@@ -62,7 +64,11 @@ export default function KeHoachXuong() {
   const hom = homNay();
   const xep = async (id, ngay) => {
     setToi(null); setKeo(null); setLoi('');
-    try { await api.put(`/ban-ghi/${id}/ngay-xong`, { ngay }); } catch (e) { setLoi(loiCua(e)); }
+    const cu = d?.the?.find((x) => x.id === id)?.ngay_xong_kh ?? null;
+    if (cu === (ngay ?? null)) return;
+    const ly_do = cu ? await hoiLy('Lý do đổi ngày xưởng xong', true, { moTa: 'Ghi vào nhật ký của lệnh; Sale giữ đơn được báo kèm lý do này.', nut: 'Đổi ngày' }) : undefined;
+    if (cu && !ly_do) return;
+    try { await api.put(`/ban-ghi/${id}/ngay-xong`, { ngay, ...(ly_do && { ly_do }) }); } catch (e) { setLoi(loiCua(e)); }
     tai();
   };
   const tha = (ngay) => ({
@@ -128,7 +134,8 @@ export default function KeHoachXuong() {
           </div></div>
         </div>)}
       <p className="mt-3 flex items-center gap-1.5 text-[12px] text-slate-500"><CalendarRange className="size-3.5" aria-hidden />
-        Ngày xong là kế hoạch của xưởng; ngày lắp hẹn khách do Sale giữ — muốn dời, bấm "Xin dời ngày lắp" trên thẻ Sản xuất.</p>
+        Ngày xong là kế hoạch của xưởng; ngày lắp hẹn khách do Sale giữ — muốn dời, bấm "Xin dời ngày lắp" trên thẻ Sản xuất. Đổi ngày đã xếp phải ghi lý do, Sale được báo.</p>
+      {hopLy}
     </div>
   );
 }

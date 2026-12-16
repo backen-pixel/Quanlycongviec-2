@@ -14,17 +14,22 @@ import HopGiaHan from '../../module/HopGiaHan';
 import HopGiaoViec from '../../module/HopGiaoViec';
 import HopKeHoachSx from '../../module/khoi/HopKeHoachSx';
 
-export default function ThaoTacDuAn({ deal, lamMoi, xong }) {
+/** Quyền sửa deal (quyen_du_an 422) — dùng chung cho nút Thao tác và thanh nút điều khiển nhanh của trang. */
+export function useSuaDeal(deal) {
   const [sua, setSua] = useState(false);
-  const [mo, setMo] = useState(false);
-  const [hop, setHop] = useState(null);   // 'viec' | 'han' | 'ke_hoach' | { moi } (chờ lý do gia hạn)
-  const [nguoiDs, setNguoiDs] = useState([]);
-  const goc = useRef(null);
   useEffect(() => {
     let bo = false;
     if (deal.xem) api.get(`/du-an/${deal.id}/quyen`).then((r) => { if (!bo) setSua(!!r.data?.sua); }).catch(() => {});
     return () => { bo = true; };
   }, [deal.id, deal.xem]);
+  return sua;
+}
+
+/** hop / setHop do trang giữ: thanh nút điều khiển nhanh mở cùng các hộp thoại này ('viec' | 'han' | 'ke_hoach' | { moi }). */
+export default function ThaoTacDuAn({ deal, sua, hop, setHop, lamMoi, xong }) {
+  const [mo, setMo] = useState(false);
+  const [nguoiDs, setNguoiDs] = useState([]);
+  const goc = useRef(null);
   useEffect(() => {
     if (hop === 'viec' && !nguoiDs.length) api.get('/ban-ghi/nguoi', { params: { cong_ty_id: deal.cong_ty_id } }).then((r) => setNguoiDs(r.data)).catch(() => {});
   }, [hop, deal.cong_ty_id, nguoiDs.length]);

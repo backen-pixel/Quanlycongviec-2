@@ -69,4 +69,6 @@ test('5.6 chặng của trang chi tiết: cùng luật 7 chặng với danh sác
   assert.equal(chang7ChiTiet(da([the('san_xuat', { ket_thuc_luc: '2026-11-25' }), the('ldvc', { tiep_nhan_luc: '2026-11-26' })])), 'cho_giao', 'chưa có ngày giao');
   assert.equal(chang7ChiTiet(da([the('ldvc', { tiep_nhan_luc: '2026-11-26', ngay_giao: '2026-12-08' })])), 'giao_lap');
   assert.equal(chang7ChiTiet(da([the('ldvc', { ket_thuc_luc: '2026-12-09' })])), 'xong');
+  // 606: lắp xong mà còn phải thu → Chờ thu tiền, như danh sách dự án
+  assert.equal(chang7ChiTiet(da([the('ldvc', { ket_thuc_luc: '2026-12-09' })], { con_phai_thu: true })), 'cho_thu_tien');
 });

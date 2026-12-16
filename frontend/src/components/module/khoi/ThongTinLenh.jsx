@@ -13,6 +13,7 @@ import { nhanLayHang } from '../../../lib/keHoachXuong';
 import { BaoLoi, Nhan } from '../../HuyHieu';
 import ONgay from '../../ONgay';
 import { lyDoDung, useCanhBao } from '../NhanCanhBao';
+import { useHoiLyDo } from '../HopLyDo';
 
 const KIEU = { phat_sinh: 'Phát sinh', xuong_khac: 'Đặt xưởng khác', lap_dat: 'Thẻ Sản xuất' };
 
@@ -40,9 +41,12 @@ export default function ThongTinLenh({ the: d, module, duocSua, lan, xong }) {  
   const gocId = sx && tt && !tt.lap_dat && tt.goc?.kieu === 'phat_sinh' ? tt.goc.id : null;
   useEffect(() => { setLdGoc(undefined); if (gocId) api.get(`/ban-ghi/${gocId}/lenh`).then((r) => setLdGoc(r.data.lap_dat || null)).catch(() => setLdGoc(null)); }, [gocId]);
   useEffect(() => { tai(); }, [d.id, lan]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [hoiLy, hopLy] = useHoiLyDo(null);   // 603: đổi ngày đã xếp phải có lý do, Sale được báo
   const datXong = async (ngay) => {
     setLoi('');
-    try { await api.put(`/ban-ghi/${d.id}/ngay-xong`, { ngay: ngay || null }); if (xong) xong(); else tai(); } catch (e) { setLoi(loiCua(e)); }
+    const ly_do = tt.ngay_xong_kh ? await hoiLy('Lý do đổi ngày xưởng xong', true, { moTa: 'Ghi vào nhật ký của lệnh; Sale giữ đơn được báo kèm lý do này.', nut: 'Đổi ngày' }) : undefined;
+    if (tt.ngay_xong_kh && !ly_do) return;
+    try { await api.put(`/ban-ghi/${d.id}/ngay-xong`, { ngay: ngay || null, ...(ly_do && { ly_do }) }); if (xong) xong(); else tai(); } catch (e) { setLoi(loiCua(e)); }
   };
   if (!tt) return loi ? <BaoLoi>{loi}</BaoLoi> : null;
   const ld = tt.lap_dat;
@@ -88,6 +92,7 @@ export default function ThongTinLenh({ the: d, module, duocSua, lan, xong }) {  
         <div><p className="text-slate-500">Đơn con:</p>
           <ul className="mt-0.5 space-y-0.5">{tt.con.map((x) => <li key={x.id} className="flex flex-wrap gap-1"><Nhan mau="lam">{KIEU[x.kieu]}</Nhan><The x={x} /></li>)}</ul></div>)}
       <BaoLoi>{loi}</BaoLoi>
+      {hopLy}
     </div>
   );
 }

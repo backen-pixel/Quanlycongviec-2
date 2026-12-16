@@ -284,12 +284,12 @@ function NhatKyQuyTrinh({ id, lanTai }) {
 // 487: tên kèm chức danh · phòng ban (ca 3: danh sách "Đổi phụ trách" không biết ai là Sale)
 const tenKemVai = (n) => [n.ho_ten, [n.chuc_danh, n.phong_ban].filter(Boolean).join(' · ')].filter(Boolean).join(' — ');
 
-export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim, onGhim, dong, daDoi, khac }) {
+export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim, onGhim, dong, daDoi, khac, tabDau = null, viecDau = null }) {   // viecDau: id việc cần trỏ tới (trang dự án)
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   const [suaTen, setSuaTen] = useState(false);
-  const [tab, setTab] = useState(null);       // null = tab làm việc đầu tiên của module
+  const [tab, setTab] = useState(tabDau);     // null = tab làm việc đầu tiên của module; trang dự án mở thẳng tab (vd. 'phat_sinh')
   const [suaTt, setSuaTt] = useState(false);  // mục Thông tin: false = xem dạng chữ
   const [hoiMoLai, setHoiMoLai] = useState(false);
   const [hoiLui, setHoiLui] = useState(null);  // giai đoạn lùi về đang chờ xác nhận
@@ -697,7 +697,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                 {module.chuc_nang?.viec && <div {...an('cong_viec')}>
                   {d.ket_thuc_luc && <ViecConMo id={id} duocSua={!!q.sua} lanTai={lanViec} xong={() => { setLanViec((x) => x + 1); tai(); }} />}
                   <KhoiViec id={id} duocSua={q.sua} nguoiDs={nguoiDs} doiNguoi={tai} the={module.chuc_nang?.chung_tu && q.xem_tien ? d : null} giaiDoan={module.buoc} buocId={d.buoc_id} moduleId={module.id} congTyId={d.cong_ty_id} khuVucId={d.khu_vuc_id}
-                    phuTrachId={d.phu_trach_id} lanTai={lanViec} ngayLap={lenhSx ? d.ngay_lap : null} truong={d.truong} />
+                    phuTrachId={d.phu_trach_id} lanTai={lanViec} ngayLap={lenhSx ? d.ngay_lap : null} truong={d.truong} viecDau={viecDau} />
                 </div>}
                 {/* Phát sinh (QLCV1 "shared workspace"): hành trình CRM → SX → Lắp đặt, phát sinh, việc giao chéo, lịch hẹn */}
                 <div {...an('phat_sinh')}>
