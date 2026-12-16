@@ -22,7 +22,7 @@ test('bảng mã T-453b: 55000 → 409, mã theo HINT (REQUEST_DA_DUNG) hoặc m
   assert.strictEqual(doiLoi({ code: '55000', message: 'x' }).ma, 'TRANG_THAI_KHONG_CHO_PHEP');
 });
 
-test('đổi từ 500: P0002 (351:183) → 404, 22023 (355:40) → 400, giữ câu tiếng Việt', () => {
+test('đổi từ 500: P0002 (579:183) → 404, 22023 (583:40) → 400, giữ câu tiếng Việt', () => {
   assert.deepStrictEqual(doiLoi({ code: 'P0002', message: 'Không tìm thấy nhân viên' }), { status: 404, loi: 'Không tìm thấy nhân viên', ma: 'KHONG_TIM_THAY' });
   assert.deepStrictEqual(doiLoi({ code: '22023', message: 'Hạn mức AI phải từ 0 đến 1.000.000.000 token' }),
     { status: 400, loi: 'Hạn mức AI phải từ 0 đến 1.000.000.000 token', ma: 'DAU_VAO_SAI' });

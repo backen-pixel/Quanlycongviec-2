@@ -1,4 +1,4 @@
--- Kiểm 359 (Bước 1 Móng, K5): nhật ký không sửa / xoá / làm rỗng được, kể cả service_role và chủ bảng; bốn hàm ngoại lệ vẫn chạy;
+-- Kiểm 587 (Bước 1 Móng, K5): nhật ký không sửa / xoá / làm rỗng được, kể cả service_role và chủ bảng; bốn hàm ngoại lệ vẫn chạy;
 -- dòng nhật ký mới của bảng có cong_ty_id phải có cong_ty_id; bỏ xoá nhật ký tự động 30 ngày. ROLLBACK.
 begin;
 

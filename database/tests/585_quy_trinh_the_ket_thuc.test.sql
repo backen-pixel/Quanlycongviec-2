@@ -1,4 +1,4 @@
--- Kiểm 357 (LUONG-5): yêu cầu duyệt sinh trước khi thẻ kết thúc không chạy tiếp luồng (không tạo thẻ mới), bị huỷ khi thẻ vào
+-- Kiểm 585 (LUONG-5): yêu cầu duyệt sinh trước khi thẻ kết thúc không chạy tiếp luồng (không tạo thẻ mới), bị huỷ khi thẻ vào
 -- giai đoạn huỷ / thắng, không còn ở ds_cho_duyet; thẻ còn mở duyệt như cũ. ROLLBACK.
 begin;
 
@@ -118,7 +118,7 @@ do $$ begin
   assert (select count(*) from public.ban_ghi where module_id = pg_temp.v('m_san_xuat')) = 1, 'thẻ mở: có thẻ Sản xuất';
 end $$;
 
--- ── 357-1: thẻ đóng bằng đường đặt ket_thuc_luc THẲNG (037 / 352), rồi mở lại bằng chuyen_buoc → yêu cầu cũ không sống lại ──
+-- ── 585-1: thẻ đóng bằng đường đặt ket_thuc_luc THẲNG (037 / 580), rồi mở lại bằng chuyen_buoc → yêu cầu cũ không sống lại ──
 select pg_temp.la('00000000-0000-0000-0000-000000057b03');
 do $$ declare v uuid; begin
   v := public.tao_ban_ghi('10000000-0000-0000-0000-000000057b01', pg_temp.v('m_crm'), '{"tieu_de": "Thẻ 57 mở lại", "gia_tri": 1000000}');
@@ -134,35 +134,35 @@ select public.chuyen_buoc(pg_temp.v('the4'), pg_temp.v('b_crm_bat_dau_1'), 'Mở
 reset role;
 do $$ begin
   assert (select ket_thuc_luc from public.ban_ghi where id = pg_temp.v('the4')) is null, 'thẻ đã mở lại';
-  assert not exists (select 1 from public.luong_cho_duyet where ban_ghi_id = pg_temp.v('the4') and trang_thai = 'cho'), '357-1: yêu cầu cũ không còn ở trạng thái chờ';
+  assert not exists (select 1 from public.luong_cho_duyet where ban_ghi_id = pg_temp.v('the4') and trang_thai = 'cho'), '585-1: yêu cầu cũ không còn ở trạng thái chờ';
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000057b02');
 do $$ begin
   assert not exists (select 1 from jsonb_array_elements(public.ds_cho_duyet()) x where (x ->> 'ban_ghi_id')::uuid = pg_temp.v('the4')), 'yêu cầu cũ không ở ds_cho_duyet';
-  assert pg_temp.loi(format('select public.duyet_luong(%L, true)', pg_temp.v('yc_cu4')), ''), '357-1: bấm Đồng ý yêu cầu cũ phải bị từ chối';
+  assert pg_temp.loi(format('select public.duyet_luong(%L, true)', pg_temp.v('yc_cu4')), ''), '585-1: bấm Đồng ý yêu cầu cũ phải bị từ chối';
 end $$;
 reset role;
 do $$ begin
-  assert (select count(*) from public.ban_ghi where module_id = pg_temp.v('m_san_xuat')) = 1, '357-1: không sinh thẻ Sản xuất từ yêu cầu cũ (vẫn chỉ 1 thẻ của thẻ 3)';
+  assert (select count(*) from public.ban_ghi where module_id = pg_temp.v('m_san_xuat')) = 1, '585-1: không sinh thẻ Sản xuất từ yêu cầu cũ (vẫn chỉ 1 thẻ của thẻ 3)';
 end $$;
 
--- ── 357-2: thẻ đã mở lại đi lại đúng bước có node duyệt → SINH yêu cầu mới (không bị unique của 023 + on conflict do nothing chặn) ──
+-- ── 585-2: thẻ đã mở lại đi lại đúng bước có node duyệt → SINH yêu cầu mới (không bị unique của 023 + on conflict do nothing chặn) ──
 select pg_temp.la('00000000-0000-0000-0000-000000057b03');
 select public.chuyen_buoc(pg_temp.v('the4'), pg_temp.v('b_crm_thuong_2'));
 reset role;
 do $$ begin
-  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = pg_temp.v('the4') and trang_thai = 'cho') = 1, '357-2: thẻ mở lại phải có yêu cầu duyệt mới';
-  -- trigger huy_yeu_cau_khi_ket_thuc (357) nhả khoá bằng đổi nut_id (không xoá dòng): yêu cầu cũ còn đó, tu_choi, không còn giữ khoá duy nhất
+  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = pg_temp.v('the4') and trang_thai = 'cho') = 1, '585-2: thẻ mở lại phải có yêu cầu duyệt mới';
+  -- trigger huy_yeu_cau_khi_ket_thuc (585) nhả khoá bằng đổi nut_id (không xoá dòng): yêu cầu cũ còn đó, tu_choi, không còn giữ khoá duy nhất
   assert (select trang_thai = 'tu_choi' and nut_id like '%~huy~%' from public.luong_cho_duyet where id = pg_temp.v('yc_cu4')), 'yêu cầu cũ đã bị huỷ và nhả khoá';
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000057b02');
 select public.duyet_luong((select id from public.luong_cho_duyet where ban_ghi_id = pg_temp.v('the4') and trang_thai = 'cho'), true);
 reset role;
 do $$ begin
-  assert (select count(*) from public.ban_ghi where module_id = pg_temp.v('m_san_xuat')) = 2, '357-2: yêu cầu mới duyệt được và đi tiếp luồng';
+  assert (select count(*) from public.ban_ghi where module_id = pg_temp.v('m_san_xuat')) = 2, '585-2: yêu cầu mới duyệt được và đi tiếp luồng';
 end $$;
 
--- ── 357-3: luồng 023 "chốt rồi duyệt": yêu cầu sinh CÙNG giao dịch thẻ vào giai đoạn thắng (tao_luc = ket_thuc_luc) vẫn duyệt được ──
+-- ── 585-3: luồng 023 "chốt rồi duyệt": yêu cầu sinh CÙNG giao dịch thẻ vào giai đoạn thắng (tao_luc = ket_thuc_luc) vẫn duyệt được ──
 -- (đổi "<" thành "<=" hoặc lọc trơn "ket_thuc_luc is not null" làm ca này đỏ)
 select pg_temp.la('00000000-0000-0000-0000-000000057b03');
 do $$ declare v uuid; begin
@@ -189,7 +189,7 @@ do $$ begin
   assert (select count(*) from public.ban_ghi where module_id = pg_temp.v('m_san_xuat')) = 3, 'chốt rồi duyệt: có thẻ Sản xuất';
 end $$;
 
--- ── 357-A (vòng 2): chốt → mở lại → chốt lại: đúng MỘT yêu cầu 'cho' và duyệt được ──
+-- ── 585-A (vòng 2): chốt → mở lại → chốt lại: đúng MỘT yêu cầu 'cho' và duyệt được ──
 select pg_temp.la('00000000-0000-0000-0000-000000057b03');
 do $$ declare v uuid; begin
   v := public.tao_ban_ghi('10000000-0000-0000-0000-000000057b01', pg_temp.v('m_crm'), '{"tieu_de": "Thẻ 57 chốt lại", "gia_tri": 1000000}');
@@ -200,19 +200,19 @@ select public.chuyen_buoc(pg_temp.v('the6'), pg_temp.v('thang_crm'));
 select public.chuyen_buoc(pg_temp.v('the6'), pg_temp.v('b_crm_bat_dau_1'), 'Mở lại để kiểm thử');   -- bấm nhầm, đưa về giai đoạn mở
 reset role;
 do $$ begin
-  assert not exists (select 1 from public.luong_cho_duyet where ban_ghi_id = pg_temp.v('the6') and trang_thai = 'cho'), '357-A: mở lại phải huỷ cả yêu cầu sinh cùng lúc chốt';
+  assert not exists (select 1 from public.luong_cho_duyet where ban_ghi_id = pg_temp.v('the6') and trang_thai = 'cho'), '585-A: mở lại phải huỷ cả yêu cầu sinh cùng lúc chốt';
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000057b01');
 select public.chuyen_buoc(pg_temp.v('the6'), pg_temp.v('thang_crm'));          -- chốt lại
 reset role;
 do $$ begin
-  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = pg_temp.v('the6') and trang_thai = 'cho') = 1, '357-A: chốt lại phải có đúng một yêu cầu cho';
+  assert (select count(*) from public.luong_cho_duyet where ban_ghi_id = pg_temp.v('the6') and trang_thai = 'cho') = 1, '585-A: chốt lại phải có đúng một yêu cầu cho';
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000057b02');
 select public.duyet_luong((select id from public.luong_cho_duyet where ban_ghi_id = pg_temp.v('the6') and trang_thai = 'cho'), true);
 reset role;
 do $$ begin
-  assert (select count(*) from public.ban_ghi where module_id = pg_temp.v('m_san_xuat')) = 4, '357-A: chốt lại duyệt được, có thẻ Sản xuất';
+  assert (select count(*) from public.ban_ghi where module_id = pg_temp.v('m_san_xuat')) = 4, '585-A: chốt lại duyệt được, có thẻ Sản xuất';
 end $$;
 
 rollback;

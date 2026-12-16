@@ -1,4 +1,4 @@
--- Kiểm 358: hop_thu / hop_thu_chi_tiet trả khach.trung_voi_doi_tac_id + khach.an_danh_luc; khoá cũ giữ nguyên; người ngoài vẫn không thấy. ROLLBACK.
+-- Kiểm 586: hop_thu / hop_thu_chi_tiet trả khach.trung_voi_doi_tac_id + khach.an_danh_luc; khoá cũ giữ nguyên; người ngoài vẫn không thấy. ROLLBACK.
 begin;
 
 create function pg_temp.la(p_uid uuid) returns void language sql as $$

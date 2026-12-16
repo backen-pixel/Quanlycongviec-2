@@ -1,6 +1,6 @@
--- Kiểm 369 (soát vòng 1, C1): chuyen_buoc xét cột CUỐI khi thẻ tự chuyển (Lead→Deal→Khách). ROLLBACK.
+-- Kiểm 597 (soát vòng 1, C1): chuyen_buoc xét cột CUỐI khi thẻ tự chuyển (Lead→Deal→Khách). ROLLBACK.
 --   Dựng cột không kết thúc (b3) tự chuyển sang nhóm khách (cột kết thúc b8): thẻ có yêu cầu duyệt đang chờ → vào b3 → tự sang b8
---   kết thúc → yêu cầu bị huỷ (357); mở lại về b2 → yêu cầu do hệ thống huỷ bị dọn, luồng sinh yêu cầu mới (unique 023 không chặn).
+--   kết thúc → yêu cầu bị huỷ (585); mở lại về b2 → yêu cầu do hệ thống huỷ bị dọn, luồng sinh yêu cầu mới (unique 023 không chặn).
 begin;
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true),

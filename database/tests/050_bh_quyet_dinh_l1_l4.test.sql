@@ -4,7 +4,7 @@
 -- Tháng 10/2026: 01/10 là thứ Năm; Chủ nhật 04, 11, 18, 25; lịch mặc định mới T2–T7 → 27 ngày làm việc; không có ngày lễ.
 begin;
 
--- 367 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
+-- 595 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
 -- mỗi lần gọi một request_id mới, version = bản hiện tại (đọc bỏ qua RLS). Luật cũ được kiểm y như trước.
 create function pg_temp.k7_vk(p_ky uuid) returns int language sql security definer as $k7$ select version from public.ky_luong where id = p_ky $k7$;
 create function pg_temp.k7_vkt(p_ct uuid, p_thang date) returns int language sql security definer as $k7$

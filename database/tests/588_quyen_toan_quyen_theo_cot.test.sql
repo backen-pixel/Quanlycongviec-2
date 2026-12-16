@@ -1,4 +1,4 @@
--- Kiểm 360 (T-454 K3): "toàn quyền, quyền riêng không áp" là cột vai_tro.toan_quyen, không còn so chuỗi 'quan_tri'. ROLLBACK.
+-- Kiểm 588 (T-454 K3): "toàn quyền, quyền riêng không áp" là cột vai_tro.toan_quyen, không còn so chuỗi 'quan_tri'. ROLLBACK.
 begin;
 
 create function pg_temp.la(p_uid uuid) returns void language sql as $$

@@ -8,7 +8,7 @@ $$;
 create function pg_temp.loi(p_sql text) returns text language plpgsql as $$
 begin execute p_sql; return null; exception when others then return sqlerrm; end $$;
 grant execute on function pg_temp.loi(text) to authenticated;
--- T-454 369 v2: chỉnh vì cửa ghi chuẩn của đội AI (367, K7b): luu_vai_tro nay nhận request_id + version + lý do + p_tao_moi.
+-- T-454 597 v2: chỉnh vì cửa ghi chuẩn của đội AI (595, K7b): luu_vai_tro nay nhận request_id + version + lý do + p_tao_moi.
 -- Không đổi ý kiểm phần phân hệ; version = phiên bản ma trận hiện tại (đọc bỏ qua RLS), request_id mới mỗi lần.
 create function pg_temp.k7_vm(p_hst uuid) returns int language sql security definer as $k7$
   select coalesce(max(so_phien_ban), 0) from public.ma_tran_phien_ban where he_sinh_thai_id = p_hst $k7$;

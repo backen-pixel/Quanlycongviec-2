@@ -1,4 +1,4 @@
--- Kiểm 352 (B7-R), phần khách: trigger chan_doi_khach_the_ket_thuc — thẻ đã thắng / huỷ không đổi / gỡ khách được (gan_doi_tac của pkmax-bit 282 không tự kiểm); gop_doi_tac (nhóm C) vẫn gộp được thẻ đã kết thúc. ROLLBACK.
+-- Kiểm 580 (B7-R), phần khách: trigger chan_doi_khach_the_ket_thuc — thẻ đã thắng / huỷ không đổi / gỡ khách được (gan_doi_tac của pkmax-bit 282 không tự kiểm); gop_doi_tac (nhóm C) vẫn gộp được thẻ đã kết thúc. ROLLBACK.
 begin;
 
 create function pg_temp.la(p_uid uuid) returns void language sql as $$

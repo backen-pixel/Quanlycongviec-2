@@ -1,6 +1,6 @@
--- 366 (T-454 K4 — Bước 1 — Móng — ADR-QLCV2-02 §5.1, K4; T-451 T3-03; cơ chế T-452 NG-02): ma trận quyền CÓ PHIÊN BẢN + LÝ DO khi đổi.
+-- 594 (T-454 K4 — Bước 1 — Móng — ADR-QLCV2-02 §5.1, K4; T-451 T3-03; cơ chế T-452 NG-02): ma trận quyền CÓ PHIÊN BẢN + LÝ DO khi đổi.
 --   Trước: dat_quyen_vai_tro / dat_quyen_rieng xoá rồi ghi đè, không còn dấu vết phiên bản cũ.
---   Nay: bảng ma_tran_phien_ban (chỉ ghi thêm — như luật "nhật ký không xoá" của 359): mỗi lần ma trận ĐỔI THẬT của một hệ sinh thái
+--   Nay: bảng ma_tran_phien_ban (chỉ ghi thêm — như luật "nhật ký không xoá" của 587): mỗi lần ma trận ĐỔI THẬT của một hệ sinh thái
 --   ghi một dòng (số phiên bản tăng dần theo HST, lý do bắt buộc ≥ 5 ký tự, người đổi, lúc đổi, ảnh chụp SAU khi đổi gồm
 --   vai_tro + vai_tro_quyen + quyen_rieng của HST). Phiên bản trước còn nguyên. Không khoá ngoại tới he_sinh_thai: xoá HST không kéo theo xoá lịch sử.
 --   Hàm đổi ma trận nhận thêm p_ly_do text (default null để gọi cũ còn chạy; nhưng đổi thật mà thiếu lý do → lỗi 22023, hoàn tác cả giao dịch):
@@ -8,7 +8,7 @@
 --     giữ chữ ký, tự ghi phiên bản "Khởi tạo từ vai trò mẫu". Ghi lệnh SQL thẳng vào bảng (không qua hàm) không có phiên bản — chỉ service / chủ CSDL làm được.
 --   Hàm đọc: lich_su_ma_tran(p_hst, trang, so_dong), xem_ma_tran_phien_ban(p_id) — chỉ quản trị HST.
 --   Tất cả DEFINER + search_path rỗng; EXECUTE: hàm người dùng → authenticated, hàm nội bộ (chup / ghi) → không ai.
---   Không sửa 001–360; hàm lấy từ bản sau cùng: luu_vai_tro, xoa_vai_tro (004), dat_quyen_vai_tro (008), dat_quyen_rieng (022), chep_vai_tro_mau (360).
+--   Không sửa 001–588; hàm lấy từ bản sau cùng: luu_vai_tro, xoa_vai_tro (004), dat_quyen_vai_tro (008), dat_quyen_rieng (022), chep_vai_tro_mau (588).
 begin;
 
 -- ═════════════ 1. Bảng phiên bản (chỉ ghi thêm) ═════════════
@@ -30,7 +30,7 @@ begin
 end $$;
 revoke execute on function public.chan_sua_ma_tran_phien_ban() from public, anon, authenticated;
 create trigger chan_sua_xoa before update or delete on public.ma_tran_phien_ban for each row execute function public.chan_sua_ma_tran_phien_ban();
--- ly_do là ô tự do quản trị HST gõ và nằm vĩnh viễn trong bảng không xoá được → qua bộ chặn dữ liệu cá nhân của 364 (sau soát vòng 1, K4-2)
+-- ly_do là ô tự do quản trị HST gõ và nằm vĩnh viễn trong bảng không xoá được → qua bộ chặn dữ liệu cá nhân của 592 (sau soát vòng 1, K4-2)
 create trigger chan_ca_nhan before insert on public.ma_tran_phien_ban for each row execute function public.chan_du_lieu_ca_nhan_o_tu_do('ly_do');
 create trigger chan_rong before truncate on public.ma_tran_phien_ban for each statement execute function public.chan_sua_ma_tran_phien_ban();
 
@@ -89,7 +89,7 @@ language plpgsql security definer set search_path = '' as $$
 declare v_truoc jsonb;
 begin
   perform public.kiem_quan_tri_hst(p_hst);
-  -- vai toàn quyền (cột toan_quyen, 360; mặc định chỉ quan_tri) không chỉnh được
+  -- vai toàn quyền (cột toan_quyen, 588; mặc định chỉ quan_tri) không chỉnh được
   if exists (select 1 from public.vai_tro where he_sinh_thai_id = p_hst and ma = p_ma and toan_quyen) then
     raise exception 'Vai trò Quản trị luôn có toàn quyền, không chỉnh được';
   end if;
@@ -160,7 +160,7 @@ begin
   perform public.ghi_ma_tran_phien_ban(v_hst, v_truoc, p_ly_do);
 end $$;
 
--- HST mới / nạp lại vai trò mẫu: bản 360 + ghi phiên bản (lý do cố định, không cần người nhập)
+-- HST mới / nạp lại vai trò mẫu: bản 588 + ghi phiên bản (lý do cố định, không cần người nhập)
 create or replace function public.chep_vai_tro_mau(p_hst uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare v_truoc jsonb := public.chup_ma_tran(p_hst);
@@ -172,7 +172,7 @@ begin
   perform public.ghi_ma_tran_phien_ban(p_hst, v_truoc, 'Khởi tạo từ vai trò mẫu');
 end $$;
 
--- ═════════════ 3b. Gộp nợ K3: logic quyền còn so chuỗi 'quan_tri' → đọc vai_tro.toan_quyen (360) ═════════════
+-- ═════════════ 3b. Gộp nợ K3: logic quyền còn so chuỗi 'quan_tri' → đọc vai_tro.toan_quyen (588) ═════════════
 -- Hành vi với dữ liệu mặc định GIỮ NGUYÊN (chỉ 'quan_tri' có toan_quyen = true). Vai tuỳ chỉnh toan_quyen = true được đối xử như quản trị;
 -- vai tên 'quan_tri' nhưng toan_quyen = false thì không. Mỗi hàm dưới đây là bản sau cùng của nó + đúng một thay đổi (vị từ vai).
 -- Giữ nguyên chủ ý (dữ liệu mẫu / người nhận thông báo, không phải kiểm quyền): xem .team/phat-trien/T-454-K4.md mục 'Gộp nợ K3'.
@@ -308,7 +308,7 @@ begin
   end if;
 
   -- khoá hồ sơ: chuyen_cong_tac / cho_nghi_viec chạy song song trên cùng người không đọc lệch "còn vị trí nào" (soát N4)
-  -- 366: chép khối 350 (N1): FOR NO KEY UPDATE, không phải FOR UPDATE. tinh_ky_luong giữ ky_luong rồi chèn phiếu → khoá FK (KEY SHARE) trên đúng hàng nhan_vien này;
+  -- 594: chép khối 350 (N1): FOR NO KEY UPDATE, không phải FOR UPDATE. tinh_ky_luong giữ ky_luong rồi chèn phiếu → khoá FK (KEY SHARE) trên đúng hàng nhan_vien này;
   -- FOR UPDATE xung đột với KEY SHARE nên cho_nghi_viec (giữ nhan_vien rồi chờ ky_luong FOR SHARE) và tinh_ky_luong (giữ ky_luong rồi chờ nhan_vien)
   -- chờ nhau (40P01). NO KEY UPDATE vẫn loại trừ nhau giữa chuyen_cong_tac / cho_nghi_viec (cùng người) mà không xung đột KEY SHARE,
   -- nên không còn vòng chờ; thứ tự khoá ky_luong (cong_ty_id, thang) giữ nguyên.
@@ -356,7 +356,7 @@ begin
     end if;
   end loop;
 
-  -- 366: chép khối 350 (cho_nghi_viec): khoá các kỳ lương bị ảnh hưởng (FOR SHARE, thứ tự cố định cong_ty_id, thang — cùng thứ tự với tinh_ky_luong /
+  -- 594: chép khối 350 (cho_nghi_viec): khoá các kỳ lương bị ảnh hưởng (FOR SHARE, thứ tự cố định cong_ty_id, thang — cùng thứ tự với tinh_ky_luong /
   -- chot_ky_luong, chốt giữ FOR UPDATE) TRƯỚC khi kiểm đã chốt, để chốt chạy đồng thời không lọt qua
   perform 1 from public.ky_luong
   where cong_ty_id = any (v_ct) and thang between date_trunc('month', p_ngay)::date and date_trunc('month', greatest(p_ngay, v_hom_nay))::date
@@ -375,7 +375,7 @@ begin
   end if;
 end $$;
 
--- chuyen_han_cong_ty: bản 353 + vai toàn quyền đọc từ cột
+-- chuyen_han_cong_ty: bản 581 + vai toàn quyền đọc từ cột
 create or replace function public.chuyen_han_cong_ty(
   p_nv uuid, p_cong_ty_moi uuid, p_ngay date, p_phong_ban uuid, p_khu_vuc uuid, p_chuc_danh uuid,
   p_vai_tro text, p_quan_ly uuid, p_ly_do text default null
@@ -383,11 +383,11 @@ create or replace function public.chuyen_han_cong_ty(
 language plpgsql security definer set search_path = '' as $$
 declare
   v_ngay date := coalesce(p_ngay, (now() at time zone 'Asia/Ho_Chi_Minh')::date);   -- "hôm nay" theo giờ Việt Nam (như 049)
-  v_hst uuid; v_ct uuid; v_admin boolean; v_cts uuid[] := '{}';   -- v_cts: các công ty cũ bị ảnh hưởng (366: chép từ 353 / sửa PR #26)
+  v_hst uuid; v_ct uuid; v_admin boolean; v_cts uuid[] := '{}';   -- v_cts: các công ty cũ bị ảnh hưởng (594: chép từ 581 / sửa PR #26)
 begin
   select c.he_sinh_thai_id into v_hst from public.cong_ty c where c.id = p_cong_ty_moi;
   -- khoá hồ sơ; người ở HST khác hoặc không tồn tại: không nói gì thêm
-  perform 1 from public.nhan_vien n where n.id = p_nv and n.he_sinh_thai_id = v_hst for no key update;   -- NO KEY UPDATE (không FOR UPDATE): tinh_ky_luong giữ ky_luong rồi chèn phiếu cần KEY SHARE trên nhan_vien; FOR UPDATE ở đây + chờ ky_luong FOR SHARE = vòng khoá 40P01 (T-454, sửa PR #26 chép từ 353)
+  perform 1 from public.nhan_vien n where n.id = p_nv and n.he_sinh_thai_id = v_hst for no key update;   -- NO KEY UPDATE (không FOR UPDATE): tinh_ky_luong giữ ky_luong rồi chèn phiếu cần KEY SHARE trên nhan_vien; FOR UPDATE ở đây + chờ ky_luong FOR SHARE = vòng khoá 40P01 (T-454, sửa PR #26 chép từ 581)
   if v_hst is null or not found then raise exception 'Không có quyền' using errcode = '42501'; end if;
   v_admin := public.la_quan_tri_hst_cua_nv(p_nv);
   if p_nv = public.toi() and not v_admin then
@@ -420,7 +420,7 @@ begin
     v_cts := array_append(v_cts, v_ct);
   end loop;
 
-  -- 366: chép nguyên khối của 353 (PR #26 Codex v1: CHẶN 1 + NÊN SỬA 3). Khoá FOR SHARE mọi kỳ lương bị ảnh hưởng (công ty cũ + mới, từ tháng của
+  -- 594: chép nguyên khối của 581 (PR #26 Codex v1: CHẶN 1 + NÊN SỬA 3). Khoá FOR SHARE mọi kỳ lương bị ảnh hưởng (công ty cũ + mới, từ tháng của
   -- ngày hiệu lực trở đi, KỂ CẢ kỳ tương lai) theo thứ tự cố định (công ty, tháng) TRƯỚC khi kiểm đã chốt, giữ tới commit. Cùng cơ chế duyet_don_nghi (050):
   -- chot_ky_luong giữ FOR UPDATE nên chốt đang chạy thì ta chờ xong rồi thấy da_chot; ta đang chạy thì chốt chờ, rồi từ chối vì vị trí thanh_vien đổi sau tinh_luc (LUONG-3).
   perform 1 from public.ky_luong kl where kl.cong_ty_id = any (v_cts || p_cong_ty_moi) and kl.thang >= date_trunc('month', v_ngay)::date
@@ -440,14 +440,14 @@ begin
     and tv.cong_ty_id in (select c.id from public.cong_ty c where c.he_sinh_thai_id = v_hst);
 end $$;
 
--- chan_doi_email_dang_nhap: bản 354 + vai toàn quyền đọc từ cột
+-- chan_doi_email_dang_nhap: bản 582 + vai toàn quyền đọc từ cột
 create or replace function public.chan_doi_email_dang_nhap() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if auth.uid() is null or new.email is not distinct from old.email then
     return new;
   end if;
-  -- sau soát vòng 1 (354-1): an_danh_hoa đặt email = null (nghĩa vụ NĐ 13/2023) — chỉ khi hàm đó đặt cờ phiên và email về null
+  -- sau soát vòng 1 (582-1): an_danh_hoa đặt email = null (nghĩa vụ NĐ 13/2023) — chỉ khi hàm đó đặt cờ phiên và email về null
   if new.email is null and coalesce(current_setting('app.dang_an_danh', true), '') = '1' then
     return new;
   end if;
@@ -506,5 +506,5 @@ do $$ declare h record; begin
   end loop;
 end $$;
 
-insert into public.schema_migrations (ten) values ('366_ma_tran_co_phien_ban');
+insert into public.schema_migrations (ten) values ('594_ma_tran_co_phien_ban');
 commit;

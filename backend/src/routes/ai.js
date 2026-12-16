@@ -55,7 +55,7 @@ router.post('/tro-chuyen', async (req, res) => {
   }
   if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ loi: 'Chưa cấu hình trợ lý AI (thiếu ANTHROPIC_API_KEY ở máy chủ)' });
   const thieu = ghiSo.sanSang();
-  if (thieu) return res.status(503).json({ loi: thieu }); // 355-1: không ghi sổ được thì không gọi mô hình
+  if (thieu) return res.status(503).json({ loi: thieu }); // 583-1: không ghi sổ được thì không gọi mô hình
 
   const bd = await req.db.rpc('ai_bat_dau', { p_cong_ty: congTyId });
   if (bd.error) return res.status(bd.error.code === '42501' ? 403 : 400).json({ loi: bd.error.message });
@@ -155,7 +155,7 @@ router.post('/viet', async (req, res) => {
   if (!p.success) return res.status(400).json({ loi: 'Yêu cầu không hợp lệ' });
   if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ loi: 'Chưa cấu hình trợ lý AI (thiếu ANTHROPIC_API_KEY ở máy chủ)' });
   const thieu = ghiSo.sanSang();
-  if (thieu) return res.status(503).json({ loi: thieu }); // 355-1
+  if (thieu) return res.status(503).json({ loi: thieu }); // 583-1
   const { ban_ghi_id: id, kieu, y } = p.data;
 
   let viec;

@@ -1,4 +1,4 @@
--- Kiểm 356 (PII-4) phần realtime: gói "thong_bao" trên kênh nv:<người nhận> chỉ chở nội dung ĐÃ che (người không xem được thẻ → chỉ mã thẻ, không tên / SĐT khách); người đã nghỉ / rời công ty không có gói mang nội dung. ROLLBACK.
+-- Kiểm 584 (PII-4) phần realtime: gói "thong_bao" trên kênh nv:<người nhận> chỉ chở nội dung ĐÃ che (người không xem được thẻ → chỉ mã thẻ, không tên / SĐT khách); người đã nghỉ / rời công ty không có gói mang nội dung. ROLLBACK.
 begin;
 
 create function pg_temp.la(p_uid uuid) returns void language sql as $$

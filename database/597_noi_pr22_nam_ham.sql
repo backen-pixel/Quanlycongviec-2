@@ -1,18 +1,18 @@
--- 369 v2 (T-454 nối #22, nền main 17a3d6b): các hàm mà dải pkmax-bit (046–299) và dải đội AI (351–368) cùng viết lại.
+-- 597 v2 (T-454 nối #22, nền main 17a3d6b): các hàm mà dải pkmax-bit (046–299) và dải đội AI (579–596) cùng viết lại.
 --   LUẬT (PM, 28/11): không file 3xx nào create or replace một hàm có bản mới nhất ≤299 của pkmax-bit, trừ NGOẠI LỆ có lý do và có pkmax-bit xác nhận
 --   (test backend/tests/luatChuHamPkmax.test.js giữ danh sách). Phần việc của đội AI làm bằng TRIGGER / hàm riêng, không sửa thân hàm của pkmax-bit.
---   Đã chuyển ra khỏi 3xx (nhóm A): chuyen_buoc (357 → trigger huy_yeu_cau_khi_ket_thuc, 357), sua_ban_ghi (369 bỏ, 269 đủ),
---   luu_dong_ban_ghi (369 → trigger khoa_dong_hang_the_ket_thuc, mục 9).
---   Còn giữ ở 369 — NGOẠI LỆ nhóm C (chờ pkmax-bit xác nhận):
---   - ds_ban_ghi (gốc 264): bỏ bản (uuid, uuid) do 362 tạo; giữ (uuid, uuid, boolean default false); chèn trần limit 5001 (362; route cắt 5000). Lý do: trần 5000 dòng (K11) buộc sửa thân hàm.
---   - chuyen_lead_noi_bo (gốc 110 + 352/356), luong_den (110 + 356), tao_the_khach (110 + 072 + 356): 5 tham số p_chuyen_tay (KENH-2), thông báo chỉ mã (PII-4), không ghép khách theo SĐT tin nhắn.
---     Thông báo: nhánh gửi cho NGƯỜI phụ trách / người được giao mang tiêu đề (gui_thong_bao 356 tự thay bằng mã khi người nhận không xem được thẻ); nhánh gửi theo VAI TRÒ chỉ mang mã.
---   - gop_doi_tac (gốc 071): N1 — tu_dong_nhat_ky bất biến (359) nên gộp khách phải đổi CỘT TRỎ của dòng nhật ký cũ trong một ngữ cảnh gộp có kiểm soát: cờ dấu giao dịch public._cho_sua_nhat_ky
+--   Đã chuyển ra khỏi 3xx (nhóm A): chuyen_buoc (585 → trigger huy_yeu_cau_khi_ket_thuc, 585), sua_ban_ghi (597 bỏ, 269 đủ),
+--   luu_dong_ban_ghi (597 → trigger khoa_dong_hang_the_ket_thuc, mục 9).
+--   Còn giữ ở 597 — NGOẠI LỆ nhóm C (chờ pkmax-bit xác nhận):
+--   - ds_ban_ghi (gốc 264): bỏ bản (uuid, uuid) do 590 tạo; giữ (uuid, uuid, boolean default false); chèn trần limit 5001 (590; route cắt 5000). Lý do: trần 5000 dòng (K11) buộc sửa thân hàm.
+--   - chuyen_lead_noi_bo (gốc 110 + 580/584), luong_den (110 + 584), tao_the_khach (110 + 072 + 584): 5 tham số p_chuyen_tay (KENH-2), thông báo chỉ mã (PII-4), không ghép khách theo SĐT tin nhắn.
+--     Thông báo: nhánh gửi cho NGƯỜI phụ trách / người được giao mang tiêu đề (gui_thong_bao 584 tự thay bằng mã khi người nhận không xem được thẻ); nhánh gửi theo VAI TRÒ chỉ mang mã.
+--   - gop_doi_tac (gốc 071): N1 — tu_dong_nhat_ky bất biến (587) nên gộp khách phải đổi CỘT TRỎ của dòng nhật ký cũ trong một ngữ cảnh gộp có kiểm soát: cờ dấu giao dịch public._cho_sua_nhat_ky
 --     chỉ bật quanh đúng 2 câu UPDATE trong hàm gộp (doi_tac_id → khách giữ; hoi_thoai_id → hội thoại đích vì hội thoại bị gộp bị xoá, khoá ngoại cascade), thêm 1 dòng nhật ký GOP.
---     KHÔNG nới trigger 359 (nới sẽ cho service_role chuyển nhật ký sang khách công ty khác / đặt NULL). Là hàm thứ 5 bật cờ; test 369_gop_doi_tac_nhat_ky (có ca âm).
---   (duoc_vao_kenh: nhóm A — 361 dùng hàm duoc_vao_hop_thu + policy permissive riêng, không viết lại hàm 246.)
---   - nhac_viec_phat_sinh (gốc 255; HQ-12): chống lặp 10 phút theo (việc, người nhận) qua cột mới thong_bao.viec_id, vì 356 thay nội dung thông báo bằng mã thẻ làm so khớp nội dung hỏng.
---   Mục 0: LƯU định nghĩa + TOÀN BỘ ACL (proacl) của 7 hàm vào sao_luu_369.ham; lui bằng 369_noi_pr22_nam_ham_rollback.sql (sao_luu_369.lui()), không phụ thuộc thứ tự chạy số.
+--     KHÔNG nới trigger 587 (nới sẽ cho service_role chuyển nhật ký sang khách công ty khác / đặt NULL). Là hàm thứ 5 bật cờ; test 597_gop_doi_tac_nhat_ky (có ca âm).
+--   (duoc_vao_kenh: nhóm A — 589 dùng hàm duoc_vao_hop_thu + policy permissive riêng, không viết lại hàm 246.)
+--   - nhac_viec_phat_sinh (gốc 255; HQ-12): chống lặp 10 phút theo (việc, người nhận) qua cột mới thong_bao.viec_id, vì 584 thay nội dung thông báo bằng mã thẻ làm so khớp nội dung hỏng.
+--   Mục 0: LƯU định nghĩa + TOÀN BỘ ACL (proacl) của 7 hàm vào sao_luu_369.ham; lui bằng 597_noi_pr22_nam_ham_rollback.sql (sao_luu_369.lui()), không phụ thuộc thứ tự chạy số.
 --   Mục 6: revoke anon thay_hang_hoa (065) và kpi_nhat_ky_moi (100, trigger) — lỗ quyền của #22.
 begin;
 
@@ -31,7 +31,7 @@ where p.pronamespace = 'public'::regnamespace
   and p.proname in ('ds_ban_ghi', 'chuyen_lead_noi_bo', 'luong_den', 'tao_the_khach', 'gop_doi_tac', 'nhac_viec_phat_sinh');
 
 -- Phục hồi: bỏ bản chữ ký mới (không có trong bản lưu), dựng lại đúng định nghĩa, rồi đặt ACL đúng bản lưu (thu mọi quyền hiện có, cấp lại từng quyền đã lưu,
--- gồm vai ngoài PUBLIC / anon / authenticated; vai đã bị xoá thì bỏ qua). Gọi từ 369_noi_pr22_nam_ham_rollback.sql (và test lui).
+-- gồm vai ngoài PUBLIC / anon / authenticated; vai đã bị xoá thì bỏ qua). Gọi từ 597_noi_pr22_nam_ham_rollback.sql (và test lui).
 create function sao_luu_369.lui() returns void language plpgsql set search_path = public, pg_catalog as $f$
 declare r record; a record; v_chu oid; v_vai text;
 begin
@@ -66,7 +66,7 @@ reset search_path;
 revoke execute on function sao_luu_369.lui() from public, anon, authenticated;
 
 
--- 1. ds_ban_ghi (gốc: bản 264 của main; chèn trần limit 5001 của 362)
+-- 1. ds_ban_ghi (gốc: bản 264 của main; chèn trần limit 5001 của 590)
 -- (bản (uuid, uuid) nếu có)
 drop function if exists public.ds_ban_ghi(uuid, uuid);
 create or replace function public.ds_ban_ghi(p_cong_ty uuid, p_module uuid, p_chi_mo boolean DEFAULT false)
@@ -122,7 +122,7 @@ begin
     and (not p_chi_mo or public.giu_khi_chi_mo(b, v_dau_thang))
     and public.pham_vi_ban_ghi(b.cong_ty_id, v_ma || '.xem', b.id, b.phu_trach_id, b.phong_ban_id, b.khu_vuc_id)
   order by g.ban_ghi_id is not null desc, g.luc desc, b.cap_nhat_luc desc, b.id
-  limit 5001) s;   -- K11 (362): trần 5000 + 1 dòng để route biết đã cắt (route báo X-Da-Cat)
+  limit 5001) s;   -- K11 (590): trần 5000 + 1 dòng để route biết đã cắt (route báo X-Da-Cat)
   if v_co_tien then
     insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, cong_ty_id, he_sinh_thai_id)
     select auth.uid(), 'ban_ghi_nhay_cam', 'module:' || v_ma, 'XEM', p_cong_ty, c.he_sinh_thai_id from public.cong_ty c where c.id = p_cong_ty;
@@ -427,7 +427,7 @@ begin
   return jsonb_build_object('ban_ghi_id', v_bg, 'moi', true, 'chuyen', v_chuyen);
 end $function$;
 
--- 6a. gop_doi_tac (071, #22): thân 071 + mở lối ngoại lệ của 359 quanh 2 câu update tu_dong_nhat_ky (không thì gộp khách báo "Nhật ký không được sửa / xoá")
+-- 6a. gop_doi_tac (071, #22): thân 071 + mở lối ngoại lệ của 587 quanh 2 câu update tu_dong_nhat_ky (không thì gộp khách báo "Nhật ký không được sửa / xoá")
 create or replace function public.gop_doi_tac(p_giu uuid, p_bo uuid[]) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare v_dau boolean := false; g public.doi_tac; r record; v_bo uuid[]; v_dich uuid; v_the int; v_ht int := 0; v_tin int := 0; n int;
@@ -474,7 +474,7 @@ begin
       update public.kh_tin_nhan set hoi_thoai_id = v_dich where hoi_thoai_id = r.id;
       get diagnostics n = row_count; v_tin := v_tin + n;
   v_dau := not exists (select 1 from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current());   -- chỉ xoá dấu nếu CHÍNH lần gọi này tạo dấu (gọi lồng không xoá dấu của hàm ngoài)
-  insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 369: dấu giao dịch (359) — chỉ quanh câu UPDATE cột trỏ dưới
+  insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 597: dấu giao dịch (587) — chỉ quanh câu UPDATE cột trỏ dưới
       update public.tu_dong_nhat_ky set hoi_thoai_id = v_dich where hoi_thoai_id = r.id;
   if v_dau then delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current(); end if;
       update public.kh_hoi_thoai set ban_ghi_id = coalesce(ban_ghi_id, r.ban_ghi_id),
@@ -485,14 +485,14 @@ begin
     v_ht := v_ht + 1;
   end loop;
 
-  -- 352: thẻ đã kết thúc vẫn được gộp khách (nhóm C) — dấu giao dịch miễn trigger chan_doi_khach_the_ket_thuc, chỉ quanh đúng câu UPDATE này
+  -- 580: thẻ đã kết thúc vẫn được gộp khách (nhóm C) — dấu giao dịch miễn trigger chan_doi_khach_the_ket_thuc, chỉ quanh đúng câu UPDATE này
   v_dau := not exists (select 1 from public._cho_doi_khach_the_ket_thuc where txid = pg_catalog.txid_current());
   insert into public._cho_doi_khach_the_ket_thuc (txid) values (pg_catalog.txid_current()) on conflict do nothing;
   update public.ban_ghi set doi_tac_id = p_giu where doi_tac_id = any(v_bo);
   get diagnostics v_the = row_count;
   if v_dau then delete from public._cho_doi_khach_the_ket_thuc where txid = pg_catalog.txid_current(); end if;
   v_dau := not exists (select 1 from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current());   -- chỉ xoá dấu nếu CHÍNH lần gọi này tạo dấu (gọi lồng không xoá dấu của hàm ngoài)
-  insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 369: dấu giao dịch (359) — chỉ quanh câu UPDATE cột trỏ dưới
+  insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 597: dấu giao dịch (587) — chỉ quanh câu UPDATE cột trỏ dưới
   update public.tu_dong_nhat_ky set doi_tac_id = p_giu where doi_tac_id = any(v_bo);
   if v_dau then delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current(); end if;
   delete from public.doi_tac where id = any(v_bo);
@@ -548,7 +548,7 @@ begin
   for n in select distinct x from unnest(array[v.nguoi_lam_id] || array(select vn.nhan_vien_id from public.ban_ghi_viec_nguoi vn where vn.viec_id = v.id)) x
            where x is not null and x <> v_toi loop
     -- mỗi người một lần / 10 phút cho cùng việc (bấm liên tục không dội thông báo)
-    -- 369 (HQ-12): chống lặp theo (id việc, người nhận, 10 phút) qua thong_bao.viec_id — không phụ thuộc nội dung hiển thị (356 thay bằng mã thẻ khi người nhận không xem được thẻ,
+    -- 597 (HQ-12): chống lặp theo (id việc, người nhận, 10 phút) qua thong_bao.viec_id — không phụ thuộc nội dung hiển thị (584 thay bằng mã thẻ khi người nhận không xem được thẻ,
     --   vd vừa bị gỡ khỏi thẻ nhưng vẫn được giao việc). Vẫn nhận dạng thông báo cũ chưa có viec_id bằng nội dung.
     if not exists (select 1 from public.thong_bao t where t.nhan_vien_id = n and t.tao_luc > now() - interval '10 minutes'
                    and (t.viec_id = p_viec or (t.ban_ghi_id = b.id and t.noi_dung like '% nhắc ' || v_loai || ' «' || replace(replace(v.tieu_de, '%', '\%'), '_', '\_') || '»%'))) then
@@ -562,7 +562,7 @@ begin
   return v_so;
 end $function$;
 
--- 6. Quyền thực thi hàm của #22 mà test quét toàn CSDL (049 / 367 / 368) bắt được (lỗ của #22, vá ở đây vì không sửa file của pkmax-bit):
+-- 6. Quyền thực thi hàm của #22 mà test quét toàn CSDL (049 / 595 / 596) bắt được (lỗ của #22, vá ở đây vì không sửa file của pkmax-bit):
 --    thay_hang_hoa (065, hàm chính sách RLS: anon gọi được) và kpi_nhat_ky_moi (100, trigger: client gọi được).
 --    (tao_the_san_xuat: 260 đã tự revoke / grant đúng chữ ký mới — không cần ở đây.)
 revoke execute on function public.thay_hang_hoa(uuid, uuid) from public, anon;
@@ -570,5 +570,5 @@ grant execute on function public.thay_hang_hoa(uuid, uuid) to authenticated;
 revoke execute on function public.kpi_nhat_ky_moi() from public, anon, authenticated;
 
 
-insert into public.schema_migrations (ten) values ('369_noi_pr22_nam_ham');
+insert into public.schema_migrations (ten) values ('597_noi_pr22_nam_ham');
 commit;

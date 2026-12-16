@@ -3,7 +3,7 @@
 Chuẩn: không cắt âm thầm. Mẫu chung `backend/src/helpers/danhSach.js`: phân trang `{ du_lieu, tong, trang, so_dong }` (so_dong ∈ 10/20/50/100);
 cần cả tập thì có trần + header `X-Da-Cat: 1` / `X-Tran-Dong` (route trả mảng) hoặc khoá `da_cat` (route trả đối tượng); xuất file vượt trần → 503 "Danh sách quá lớn, hãy lọc thêm".
 
-## Đã sửa (362)
+## Đã sửa (590)
 `banGhi /nguoi` 1000, `banGhi /` (ds_ban_ghi, trước không trần, nay 5000), `chat /nguoi` 2000, `nghiPhep /` 500, `hopThu /` (hop_thu) 100,
 `ketNoi /hoi-thoai` 50, `toChuc /` người 5000 (da_cat), `ai /su-dung` 20000 (da_cat), `nhanVien /xuat` 5000 (503).
 

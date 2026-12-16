@@ -1,4 +1,4 @@
--- Kiểm 369 (HQ-03 + C-1): khoá thẻ đã kết thúc của sua_ban_ghi (048 B7) và luu_dong_ban_ghi (085, lối thứ hai sửa tiền) chỉ áp thẻ kết thúc NGOÀI nhóm Khách:
+-- Kiểm 597 (HQ-03 + C-1): khoá thẻ đã kết thúc của sua_ban_ghi (048 B7) và luu_dong_ban_ghi (085, lối thứ hai sửa tiền) chỉ áp thẻ kết thúc NGOÀI nhóm Khách:
 --   · thẻ khách (đã thắng, ở pipeline Khách toàn cột thắng của 056) VẪN sửa được thẻ và dòng hàng như main;
 --   · thẻ huỷ (cột huỷ, ngoài Khách) bị chặn cả hai; mở lại thì sửa được. ROLLBACK.
 begin;
@@ -29,8 +29,8 @@ grant execute on function pg_temp.loi(text) to authenticated;
 
 select pg_temp.la('00000000-0000-0000-0000-000000369d02');
 do $$ declare k uuid; h uuid; r text; begin
-  k := public.tao_ban_ghi('10000000-0000-0000-0000-000000369d01', pg_temp.v('m_crm'), '{"tieu_de": "Thẻ khách 369"}');
-  h := public.tao_ban_ghi('10000000-0000-0000-0000-000000369d01', pg_temp.v('m_crm'), '{"tieu_de": "Thẻ huỷ 369"}');
+  k := public.tao_ban_ghi('10000000-0000-0000-0000-000000369d01', pg_temp.v('m_crm'), '{"tieu_de": "Thẻ khách 597"}');
+  h := public.tao_ban_ghi('10000000-0000-0000-0000-000000369d01', pg_temp.v('m_crm'), '{"tieu_de": "Thẻ huỷ 597"}');
   insert into t values ('khach', k), ('huy', h);
   assert public.luu_dong_ban_ghi(k, '[{"ten": "Tủ", "so_luong": 2, "don_gia": 1000}]') = 2000 and public.luu_dong_ban_ghi(h, '[{"ten": "Bàn", "so_luong": 1, "don_gia": 500}]') = 500, 'thẻ đang mở: sửa dòng hàng được';
   perform public.chuyen_buoc(k, pg_temp.v('b6'));            -- chốt → tự sang Khách mới (b8, nhóm khach)
@@ -38,8 +38,8 @@ do $$ declare k uuid; h uuid; r text; begin
   assert (select ket_thuc_luc is not null from public.ban_ghi where id = k) and (select ket_thuc_luc is not null from public.ban_ghi where id = h), 'cả hai thẻ đã kết thúc';
 
   -- thẻ khách (đã thắng, nhóm khach): sửa thẻ + dòng hàng được như main
-  perform public.sua_ban_ghi(k, '{"tieu_de": "Thẻ khách 369 (đã sửa)"}');
-  assert (select tieu_de from public.ban_ghi where id = k) = 'Thẻ khách 369 (đã sửa)', 'C-1: sua_ban_ghi thẻ khách được';
+  perform public.sua_ban_ghi(k, '{"tieu_de": "Thẻ khách 597 (đã sửa)"}');
+  assert (select tieu_de from public.ban_ghi where id = k) = 'Thẻ khách 597 (đã sửa)', 'C-1: sua_ban_ghi thẻ khách được';
   assert public.luu_dong_ban_ghi(k, '[{"ten": "Tủ", "so_luong": 3, "don_gia": 1000}]') = 3000, 'C-1: luu_dong_ban_ghi thẻ khách được';
 
   -- thẻ huỷ (ngoài nhóm khach): bị chặn cả hai

@@ -38,7 +38,7 @@ router.get('/module', async (req, res) => {
 
 const TRAN_NGUOI = 1000;
 const TRAN_NGUOI_HST = 3000;   // 282: quản trị HST xem người cả hệ sinh thái
-const TRAN_DS_BAN_GHI = 5000; // khớp hàm SQL ds_ban_ghi (362 / 369): trả tối đa trần + 1 dòng
+const TRAN_DS_BAN_GHI = 5000; // khớp hàm SQL ds_ban_ghi (590 / 597): trả tối đa trần + 1 dòng
 /** Pipeline công ty dùng (110): riêng của công ty / khu vực + pipeline "chung" (của công ty nếu có, không thì mặc định HST).
  *  Chung đứng đầu. Bước của pipeline khác (công ty khác) không trả về. */
 function pipelineCuaCongTy(ds, congTyId) {
@@ -140,7 +140,7 @@ router.get('/', async (req, res) => {
   // 195: chi_mo=1 → { ds, so_an }: bỏ thẻ đã kết thúc trước tháng này (trừ pipeline Khách); không có → mảng mọi thẻ như cũ
   const { data, error } = await req.db.rpc('ds_ban_ghi', { p_cong_ty: p.data.cong_ty_id, p_module: p.data.module_id, ...(p.data.chi_mo && { p_chi_mo: true }) });
   if (error) return traLoi(res, error);
-  // 369: ds_ban_ghi trả tối đa trần + 1 thẻ (362). Không chi_mo → mảng; có chi_mo → { ds, so_an }: cắt ds, báo qua header như mảng
+  // 597: ds_ban_ghi trả tối đa trần + 1 thẻ (590). Không chi_mo → mảng; có chi_mo → { ds, so_an }: cắt ds, báo qua header như mảng
   if (Array.isArray(data)) return traMangCoTran(res, data, TRAN_DS_BAN_GHI);
   const { du_lieu, da_cat } = catCoTran(data.ds, TRAN_DS_BAN_GHI);
   res.set('X-Tran-Dong', String(TRAN_DS_BAN_GHI));
@@ -156,7 +156,7 @@ router.get('/tong-quan', async (req, res) => {
   const { cong_ty_id, module_id, tu, den } = p.data;
   const { data, error } = await req.db.rpc('tong_quan_module', { p_cong_ty: cong_ty_id, p_module: module_id, ...(tu && den ? { p_tu: tu, p_den: den } : {}) });
   if (error) return traLoi(res, error);
-  res.json(data);   // 369 (S-1): /tong-quan là số liệu tổng hợp, không phải danh sách có trần — trả nguyên như main
+  res.json(data);   // 597 (S-1): /tong-quan là số liệu tổng hợp, không phải danh sách có trần — trả nguyên như main
 });
 
 const Truong = {
@@ -735,7 +735,7 @@ router.patch('/:id/khach', async (req, res) => {
   res.json({ ok: true });
 });
 
-// Lịch sử thẻ kèm tiêu đề / mô tả cũ, mới (356, PII-3): nhật ký chung (nhat_ky) không còn giá trị này; DB chỉ trả cho người xem được thẻ.
+// Lịch sử thẻ kèm tiêu đề / mô tả cũ, mới (584, PII-3): nhật ký chung (nhat_ky) không còn giá trị này; DB chỉ trả cho người xem được thẻ.
 router.get('/:id/lich-su', async (req, res) => {
   if (id404(req, res)) return;
   const { data, error } = await req.db.rpc('lich_su_ban_ghi', { p_ban_ghi: req.params.id });

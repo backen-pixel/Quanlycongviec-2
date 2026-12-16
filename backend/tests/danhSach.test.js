@@ -102,7 +102,7 @@ test('helper: quaLon trả 503 khi mảng vượt trần, không trả khi vừa
   assert.strictEqual(res.body.loi, ds.LOI_QUA_LON);
 });
 
-// 369: ds_ban_ghi của #22 có chi_mo=1 → trả { ds, so_an }: ds cũng bị trần 5000, so_an giữ nguyên, báo qua header.
+// 597: ds_ban_ghi của #22 có chi_mo=1 → trả { ds, so_an }: ds cũng bị trần 5000, so_an giữ nguyên, báo qua header.
 const dbRpc = (data) => ({ from: () => ({}), rpc: async () => ({ data, error: null }) });
 test('/ban-ghi chi_mo=1: { ds, so_an } có 5001 thẻ → ds cắt 5000, so_an giữ, X-Da-Cat', async (t) => {
   const url = await mo(t, banGhi, dbRpc({ ds: hang(5001), so_an: 7 }));

@@ -1,12 +1,12 @@
 /**
- * Ghi sổ sử dụng AI (T-447 / 355). ai_ghi_su_dung chỉ service_role gọi được: số token là do backend đo, không do client báo.
+ * Ghi sổ sử dụng AI (T-447 / 583). ai_ghi_su_dung chỉ service_role gọi được: số token là do backend đo, không do client báo.
  * nhan_vien_id và cong_ty_id PHẢI lấy từ kết quả ai_bat_dau đã chạy bằng token người dùng (không từ body request).
  * Dùng khoá service nên lượt AI dài, JWT hết hạn giữa chừng vẫn ghi được. Lỗi không nuốt: log có nhãn, người dùng vẫn nhận kết quả.
  *
- * Đóng hướng "mở khi lỗi" (355-1): sanSang() — thiếu khoá service thì route AI trả 503 TRƯỚC khi gọi mô hình;
+ * Đóng hướng "mở khi lỗi" (583-1): sanSang() — thiếu khoá service thì route AI trả 503 TRƯỚC khi gọi mô hình;
  * kiemTruoc(nhanVienId) — lượt trước của người đó ghi sổ lỗi (đã tốn tiền, vẫn trả kết quả) thì lượt kế tiếp phải ghi bù được dòng sổ cũ
  * mới chạy tiếp (bộ nhớ của tiến trình; khởi động lại thì mất, khi đó khoá service vẫn được kiểm ở sanSang).
- * Trần mỗi lượt khớp ai_ghi_su_dung (355.sql): kẹp trước khi gọi để không mất dòng sổ khi vượt trần (355-2).
+ * Trần mỗi lượt khớp ai_ghi_su_dung (583.sql): kẹp trước khi gọi để không mất dòng sổ khi vượt trần (583-2).
  */
 const nho = { quanTri: () => require('../config/supabase').supabaseQuanTri() };
 

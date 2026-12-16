@@ -119,7 +119,7 @@ async function goiCongCu(req, ten, thamSo) {
     const bd = await db.rpc('ai_bat_dau', { p_cong_ty: congTyId });
     if (bd.error) return { loi: bd.error.message };
     nhanVienId = bd.data.nhan_vien_id;
-    const chan = await ghiSo.kiemTruoc(nhanVienId); // 355-1: không ghi sổ được thì không trả dữ liệu cho lượt không tính hạn mức
+    const chan = await ghiSo.kiemTruoc(nhanVienId); // 583-1: không ghi sổ được thì không trả dữ liệu cho lượt không tính hạn mức
     if (chan) return { loi: chan };
     text = che(await cc.chay({ db, congTyId, toi: bd.data.nhan_vien_id, congTy: bd.data.cong_ty }, p.data, viec)); // che SĐT mọi công cụ
   } catch (e) { loi = e.message || String(e); }

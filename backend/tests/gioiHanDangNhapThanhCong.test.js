@@ -1,4 +1,4 @@
-// T-447 354-2: limiter IP-only của /dang-nhap chỉ đếm lần THẤT BẠI — đăng nhập thành công không tiêu hạn mức chung của IP.
+// T-447 582-2: limiter IP-only của /dang-nhap chỉ đếm lần THẤT BẠI — đăng nhập thành công không tiêu hạn mức chung của IP.
 process.env.SUPABASE_SECRET_KEY = 'khoa-gia-quan-tri';
 process.env.GIOI_HAN_DANG_NHAP_IP = '3';
 const test = require('node:test');

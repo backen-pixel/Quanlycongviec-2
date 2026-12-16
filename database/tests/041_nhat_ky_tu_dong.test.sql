@@ -72,12 +72,12 @@ reset role;
 do $$ begin assert (select ket_qua = 'xong' and chi_tiet = 'Nguyễn Lan' from pg_temp.nk('lay_ten')), 'lấy được tên'; end $$;
 
 -- ── Chuyển lỗi (công ty sở hữu sai HST) → nhật ký lỗi; tự giao người ở Marketing ──
--- 361 (ISO-4): khoá ngoại ghép chặn trạng thái này ở CSDL; bỏ tạm trong giao dịch test để vẫn kiểm nhánh phòng thủ của hàm.
+-- 589 (ISO-4): khoá ngoại ghép chặn trạng thái này ở CSDL; bỏ tạm trong giao dịch test để vẫn kiểm nhánh phòng thủ của hàm.
 do $$ begin
   if exists (select 1 from pg_constraint where conname = 'ket_noi_kenh_ct_so_huu_cung_hst') then
     begin
       update public.ket_noi_kenh set cong_ty_so_huu_id = '10000000-0000-0000-0000-000000041c02' where id = '70000000-0000-0000-0000-000000041a01';
-      raise exception '361: khoá ngoại ghép không chặn công ty sở hữu khác HST';
+      raise exception '589: khoá ngoại ghép không chặn công ty sở hữu khác HST';
     exception when foreign_key_violation then null;
     end;
   end if;

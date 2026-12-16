@@ -1,4 +1,4 @@
--- 367 — Cửa ghi chuẩn (khuôn chung cho thao tác ghi nghiệp vụ) + hồi tố nhóm LƯƠNG.
+-- 595 — Cửa ghi chuẩn (khuôn chung cho thao tác ghi nghiệp vụ) + hồi tố nhóm LƯƠNG.
 -- Bước 1 — Móng — ADR-QLCV2-02 §5.1, K7; mặc định T-453b (đặc tả QLCV2-B1-cua-ghi-chuan.md mục 12).
 --
 -- Khuôn (thứ tự trong mỗi cửa ghi; không khối EXCEPTION nuốt lỗi, không raise 40001 / 40P01):
@@ -17,23 +17,23 @@
 -- Hồi tố có chủ đích (ADR §5.1 "hàm ghi lương: chốt kỳ, phiếu lương"): 4 cửa, đổi chữ ký (drop + create), thân = bản SAU CÙNG
 --   tinh_ky_luong (050:429), sua_phieu_luong (050:259), chot_ky_luong (050:470), mo_chot_ky_luong (011:393) + các bước khuôn.
 --   Luật cũ giữ nguyên từng dòng (đánh dấu "050" / "011" như bản gốc). Hàm nội bộ kiem_ky_mo / tinh_lai_phieu không đổi.
--- K7b — hồi tố ma trận quyền (mục 8): luu_vai_tro, dat_quyen_vai_tro, xoa_vai_tro, dat_quyen_rieng, thân = bản 366 (sau soát vòng 1
+-- K7b — hồi tố ma trận quyền (mục 8): luu_vai_tro, dat_quyen_vai_tro, xoa_vai_tro, dat_quyen_rieng, thân = bản 594 (sau soát vòng 1
 --   b9fb4ff: lý do bắt buộc khi đổi thật, phiên bản ma_tran_phien_ban, chặn PII ở lý do). Phiên bản = so_phien_ban lớn nhất của HST
 --   (đã có, tăng đúng khi ma trận đổi thật, cùng giao dịch) — không thêm cột: gọn hơn, và "phiên bản client thấy" trùng phiên bản lịch sử.
 --
 -- Quyết định nhỏ:
 --   • yeu_cau_ghi: RLS bật, KHÔNG FORCE (theo kết quả K6: FORCE không thêm lớp chặn khi chủ có BYPASSRLS, và làm hàm DEFINER
---     ghi 0 dòng khi không có). Khoá ngoại ghép (cong_ty_id, he_sinh_thai_id) theo ISO-4 (361); cong_ty_id trống được cho việc
+--     ghi 0 dòng khi không có). Khoá ngoại ghép (cong_ty_id, he_sinh_thai_id) theo ISO-4 (589); cong_ty_id trống được cho việc
 --     cấp hệ sinh thái (ma trận quyền), he_sinh_thai_id luôn có. Giữ tối thiểu 30 ngày: hàm dọn
 --     don_yeu_cau_ghi() chỉ cho chủ CSDL / service, KHÔNG tự chạy (mặc định đặc tả mục 9 câu 4: không xoá tự động).
 --   • version: ky_luong, phieu_luong. Trigger giu_version chặn sửa version ngoài +1. Sửa phiếu tăng cả version kỳ
 --     (chốt dựa trên bảng lương đã cũ → PT409); Tính kỳ tăng version kỳ và mọi phiếu đã có.
---   • nhat_ky thêm 3 cột (không đụng dòng cũ). Lý do mở chốt vẫn là chữ (đã chặn SĐT / email / CCCD bằng trigger 364) — nợ chặng 2.
+--   • nhat_ky thêm 3 cột (không đụng dòng cũ). Lý do mở chốt vẫn là chữ (đã chặn SĐT / email / CCCD bằng trigger 592) — nợ chặng 2.
 begin;
 
 -- ═════════════ 1. Nhật ký: mã yêu cầu + phiên bản trước / sau ═════════════
 alter table public.nhat_ky
-  add column if not exists request_id uuid,             -- if not exists: lui (rollback giữ 3 cột, K5) rồi áp lại 367 vẫn chạy
+  add column if not exists request_id uuid,             -- if not exists: lui (rollback giữ 3 cột, K5) rồi áp lại 595 vẫn chạy
   add column if not exists version_truoc int,
   add column if not exists version_sau int;
 
@@ -410,7 +410,7 @@ begin
   return public.yeu_cau_xong(p_request_id, jsonb_build_object('id', p_ky, 'version', v_sau, 'trang_thai', 'nhap'));
 end $$;
 
--- ═════════════ 8. K7b: hồi tố 4 cửa đổi ma trận quyền (bản 366 + khuôn K7) ═════════════
+-- ═════════════ 8. K7b: hồi tố 4 cửa đổi ma trận quyền (bản 594 + khuôn K7) ═════════════
 -- Phiên bản ma trận của HST = so_phien_ban lớn nhất (0 nếu chưa có). Nội bộ.
 create function public.phien_ban_ma_tran(p_hst uuid) returns int
 language sql stable security definer set search_path = '' as $$
@@ -480,7 +480,7 @@ begin
   v_cu := public.ma_tran_bat_dau(p_request_id, 'dat_quyen_vai_tro', p_hst, null, p_version, jsonb_build_object(
     'ma', p_ma, 'quyen', p_quyen, 'ly_do', p_ly_do));
   if v_cu is not null then return v_cu; end if;
-  -- vai toàn quyền (cột toan_quyen, 360; mặc định chỉ quan_tri) không chỉnh được
+  -- vai toàn quyền (cột toan_quyen, 588; mặc định chỉ quan_tri) không chỉnh được
   if exists (select 1 from public.vai_tro where he_sinh_thai_id = p_hst and ma = p_ma and toan_quyen) then
     raise exception 'Vai trò Quản trị luôn có toàn quyền, không chỉnh được';
   end if;
@@ -589,5 +589,5 @@ do $$ begin
   end if;
 end $$;
 
-insert into public.schema_migrations (ten) values ('367_cua_ghi_chuan');
+insert into public.schema_migrations (ten) values ('595_cua_ghi_chuan');
 commit;

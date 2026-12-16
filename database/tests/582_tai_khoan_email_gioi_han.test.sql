@@ -1,4 +1,4 @@
--- Kiểm 354: đổi email hồ sơ của người đã có tài khoản / đang là quản trị (T-447 NODE-1). ROLLBACK.
+-- Kiểm 582: đổi email hồ sơ của người đã có tài khoản / đang là quản trị (T-447 NODE-1). ROLLBACK.
 begin;
 
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
@@ -56,7 +56,7 @@ do $$ begin
   assert (select email from public.nhan_vien where id = '20000000-0000-0000-0000-000000054a02') = 'qt-moi@t.local', 'quản trị HST đổi email quản trị công ty';
 end $$;
 
--- 354-1 (sau soát vòng 1): an_danh_hoa đặt email = null không bị chặn với vai tuỳ chỉnh CÓ nhan_vien.an_danh, KHÔNG có nhan_vien.tai_khoan
+-- 582-1 (sau soát vòng 1): an_danh_hoa đặt email = null không bị chặn với vai tuỳ chỉnh CÓ nhan_vien.an_danh, KHÔNG có nhan_vien.tai_khoan
 reset role;
 select set_config('request.jwt.claims', '', true);
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000054a06', 'u54a6@t.local'), ('00000000-0000-0000-0000-000000054a07', 'u54a7@t.local');
@@ -75,7 +75,7 @@ do $$ begin
   assert not public.co_quyen_tren_nv('20000000-0000-0000-0000-000000054a07', 'nhan_vien.tai_khoan'), 'dựng sai: vai tuỳ chỉnh không được có nhan_vien.tai_khoan';
   perform public.an_danh_hoa('20000000-0000-0000-0000-000000054a07', 'Đơn yêu cầu xoá dữ liệu');
   assert (select email from public.nhan_vien where id = '20000000-0000-0000-0000-000000054a07') is null
-     and (select da_an_danh_luc from public.nhan_vien where id = '20000000-0000-0000-0000-000000054a07') is not null, '354-1: ẩn danh hoá phải đặt email = null';
+     and (select da_an_danh_luc from public.nhan_vien where id = '20000000-0000-0000-0000-000000054a07') is not null, '582-1: ẩn danh hoá phải đặt email = null';
   assert coalesce(current_setting('app.dang_an_danh', true), '') = '', 'cờ phiên phải tắt sau an_danh_hoa';
 end $$;
 

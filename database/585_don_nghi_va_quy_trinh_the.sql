@@ -1,4 +1,4 @@
--- 357 (T-447): PHEP-1 + LUONG-5 trong báo cáo rà soát QLCV-2. Không sửa 001–353.
+-- 585 (T-447): PHEP-1 + LUONG-5 trong báo cáo rà soát QLCV-2. Không sửa 001–581.
 --   PHEP-1: gui_don_nghi khoá theo người (pg_advisory_xact_lock 'don_nghi:<nv>') nên hai lần gửi song song không còn cùng đọc quỹ phép;
 --           duyet_don_nghi (bản 050 + phần mới) khi đồng ý lấy CÙNG khoá rồi kiểm lại: trùng ngày với đơn da_duyet khác của người đó,
 --           và quỹ phép năm (chỉ tính đơn đã duyệt) đủ cho đơn phep_nam. Thiếu thì lỗi rõ, đơn vẫn 'cho_duyet'.
@@ -17,7 +17,7 @@ begin
                                   and tu_ngay <= p_den and (den_ngay is null or den_ngay >= p_tu)) then
     raise exception 'Bạn không thuộc công ty này trong thời gian xin nghỉ' using errcode = '42501';
   end if;
-  -- 357: tuần tự hoá mọi lần gửi / duyệt đơn của cùng một người (quỹ phép, trùng ngày)
+  -- 585: tuần tự hoá mọi lần gửi / duyệt đơn của cùng một người (quỹ phép, trùng ngày)
   perform pg_advisory_xact_lock(hashtext('don_nghi:' || v_nv::text));
   if p_den < p_tu then raise exception 'Ngày kết thúc trước ngày bắt đầu'; end if;
   if p_den - p_tu > 366 then raise exception 'Mỗi đơn tối đa một năm'; end if;
@@ -62,7 +62,7 @@ begin
     raise exception 'Không tự duyệt đơn nghỉ của mình' using errcode = '42501';
   end if;
   if d.trang_thai <> 'cho_duyet' then raise exception 'Đơn đã được xử lý'; end if;
-  -- 357: cùng khoá với gui_don_nghi (khoá đơn trước, khoá người sau; gui_don_nghi chỉ giữ khoá người nên không vòng chờ)
+  -- 585: cùng khoá với gui_don_nghi (khoá đơn trước, khoá người sau; gui_don_nghi chỉ giữ khoá người nên không vòng chờ)
   perform pg_advisory_xact_lock(hashtext('don_nghi:' || d.nhan_vien_id::text));
   -- 050: chờ chốt kỳ đang chạy xong (chốt giữ FOR UPDATE), và chốt chờ ta xong (FOR SHARE)
   perform 1 from public.ky_luong where cong_ty_id = d.cong_ty_id
@@ -95,7 +95,7 @@ create or replace function public.duyet_luong(p_id uuid, p_dong_y boolean, p_ly_
 language plpgsql security definer set search_path = '' as $$
 declare r public.luong_cho_duyet; b public.ban_ghi;
 begin
-  -- 357: khoá ban_ghi TRƯỚC yêu cầu (chuyen_buoc cũng khoá ban_ghi rồi mới sửa yêu cầu)
+  -- 585: khoá ban_ghi TRƯỚC yêu cầu (chuyen_buoc cũng khoá ban_ghi rồi mới sửa yêu cầu)
   select * into r from public.luong_cho_duyet where id = p_id;
   if not found or not public.co_the_duyet(r.cong_ty_id, r.vai_tro) then
     raise exception 'Không có quyền duyệt yêu cầu này' using errcode = '42501';
@@ -136,7 +136,7 @@ revoke execute on function public.ds_cho_duyet() from public, anon;
 grant execute on function public.ds_cho_duyet() to authenticated;
 
 -- ═════════════ 4. Huỷ yêu cầu duyệt khi thẻ đổi trạng thái kết thúc (TRIGGER, không viết lại chuyen_buoc của pkmax-bit) ═════════════
--- Trước đây 357 viết lại chuyen_buoc (bản 048) → đè bản mới của pkmax-bit (054…269). Nay là trigger AFTER UPDATE trên ban_ghi, tên đứng TRƯỚC luong_khi_vao_buoc (023)
+-- Trước đây 585 viết lại chuyen_buoc (bản 048) → đè bản mới của pkmax-bit (054…269). Nay là trigger AFTER UPDATE trên ban_ghi, tên đứng TRƯỚC luong_khi_vao_buoc (023)
 -- nên chạy trước luồng của cột mới: yêu cầu do chính cột đích sinh ra (luồng "chốt → duyệt" của 023) được tạo SAU và không bị huỷ.
 --   · Kích hoạt khi ket_thuc_luc đổi (đóng / mở lại / đặt thẳng) HOẶC khi thẻ đã kết thúc đổi KẾT QUẢ (thắng ↔ huỷ, kể cả khi ket_thuc_luc giữ nguyên trong cùng giao dịch).
 --   · Yêu cầu 'cho' → 'tu_choi' (lý do hệ thống); yêu cầu do HỆ THỐNG từ chối (nguoi_duyet null, lý do "thẻ đã kết thúc…", gồm cả duyet_luong LUONG-5) cũng được nhả khoá;
@@ -166,5 +166,5 @@ revoke execute on function public.huy_yeu_cau_khi_ket_thuc() from public, anon, 
 create trigger huy_yeu_cau_khi_ket_thuc after update of buoc_id, ket_thuc_luc on public.ban_ghi
   for each row when (old.ket_thuc_luc is distinct from new.ket_thuc_luc or old.buoc_id is distinct from new.buoc_id) execute function public.huy_yeu_cau_khi_ket_thuc();
 
-insert into public.schema_migrations (ten) values ('357_don_nghi_va_quy_trinh_the');
+insert into public.schema_migrations (ten) values ('585_don_nghi_va_quy_trinh_the');
 commit;

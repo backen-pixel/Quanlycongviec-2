@@ -125,7 +125,7 @@ router.post('/nhap', async (req, res) => {
 router.get('/:id', async (req, res) => {
   if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });
   const db = req.db; const id = req.params.id;
-  // 351 (PII-2): 5 cột cá nhân (ngày sinh, giới tính, email cá nhân, quốc tịch, dân tộc) không còn đọc qua bảng — lấy qua hàm
+  // 579 (PII-2): 5 cột cá nhân (ngày sinh, giới tính, email cá nhân, quốc tịch, dân tộc) không còn đọc qua bảng — lấy qua hàm
   // xem_ho_so_ca_nhan (chính mình / có xem_rieng_tu / quản trị HST, có nhật ký XEM); không đủ quyền (42501) thì để null.
   const [nv, tv, nk, quanLy, quyenTren, qr, caNhan] = await Promise.all([
     db.from('nhan_vien').select('id, ma_nv, ho_ten, email, so_dien_thoai, '
@@ -327,7 +327,7 @@ router.post('/:id/chuyen-cong-tac', async (req, res) => {
   res.json({ ok: true });
 });
 
-// Chuyển HẲN sang công ty khác trong MỘT giao dịch (353): mở vị trí ở công ty mới từ ngày hiệu lực và đóng mọi vị trí ở công ty khác
+// Chuyển HẲN sang công ty khác trong MỘT giao dịch (581): mở vị trí ở công ty mới từ ngày hiệu lực và đóng mọi vị trí ở công ty khác
 // cùng hệ sinh thái vào ngày hôm trước. Cùng dữ liệu vào như /chuyen-cong-tac (cong_ty_id = công ty MỚI).
 router.post('/:id/chuyen-cong-ty', async (req, res) => {
   const p = Chuyen.safeParse(req.body);

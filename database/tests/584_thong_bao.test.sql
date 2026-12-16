@@ -1,4 +1,4 @@
--- Kiểm 356 (PII-4): thông báo gắn thẻ — người đã nghỉ / rời công ty không nhận; người còn làm nhưng hết quyền xem thẻ chỉ nhận mã "[Module #số]";
+-- Kiểm 584 (PII-4): thông báo gắn thẻ — người đã nghỉ / rời công ty không nhận; người còn làm nhưng hết quyền xem thẻ chỉ nhận mã "[Module #số]";
 -- thông báo gửi theo VAI TRÒ (duyệt, nút Thông báo vai trò, giao theo vai trò, báo lead cho quản lý) chỉ mang mã; người phụ trách xem được thẻ vẫn nhận đủ. ROLLBACK.
 begin;
 

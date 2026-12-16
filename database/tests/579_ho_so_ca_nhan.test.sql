@@ -1,4 +1,4 @@
--- Kiểm 351 (PII-2): dan_toc / ngay_sinh / gioi_tinh / quoc_tich / email_ca_nhan không đọc được qua SELECT bảng bởi authenticated;
+-- Kiểm 579 (PII-2): dan_toc / ngay_sinh / gioi_tinh / quoc_tich / email_ca_nhan không đọc được qua SELECT bảng bởi authenticated;
 -- cột còn lại vẫn đọc; xem_ho_so_ca_nhan: chính mình / có xem_rieng_tu / quản trị HST, ghi nhật ký XEM (trừ tự xem); đồng nghiệp 42501;
 -- ghi vẫn qua UPDATE (người không được xem: giữ lặng lẽ giá trị cũ, không báo lỗi theo giá trị); nhật ký không lộ 5 cột (nhat_ky_ca_nhan,
 -- chuyển dữ liệu cũ, ẩn danh xoá); v_nhan_vien không lộ lại 5 cột. ROLLBACK.
@@ -144,7 +144,7 @@ end $$;
 
 -- ═════════════ nhật ký: 5 khoá không còn trong nhat_ky.truoc/sau (người có nhat_ky.xem không thấy); quản trị HST đọc ở nhat_ky_ca_nhan ═════════════
 insert into public.vai_tro_quyen (he_sinh_thai_id, vai_tro, quyen) values ('30000000-0000-0000-0000-000000051b01', 'sua_khong_xem', 'nhat_ky.xem');
--- dòng nhật ký CŨ (dựng như trước 351: 5 khoá nằm trong truoc/sau) rồi chạy lại đúng khối chuyển của migration
+-- dòng nhật ký CŨ (dựng như trước 579: 5 khoá nằm trong truoc/sau) rồi chạy lại đúng khối chuyển của migration
 insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, truoc, sau, nhan_vien_id, he_sinh_thai_id) values
   (null, 'nhan_vien', '20000000-0000-0000-0000-000000051b03', 'UPDATE',
    '{"ho_ten": "Cu", "dan_toc": "Cu", "ngay_sinh": "1980-01-01", "gioi_tinh": "nu", "quoc_tich": "Cu", "email_ca_nhan": "cu@mail.local"}',
@@ -194,7 +194,7 @@ do $$ begin
   assert not has_table_privilege('authenticated', 'public.nhat_ky_ca_nhan', 'insert') and not has_table_privilege('authenticated', 'public.nhat_ky_ca_nhan', 'update')
     and not has_table_privilege('authenticated', 'public.nhat_ky_ca_nhan', 'delete'), 'client ghi được nhat_ky_ca_nhan';
   -- ẩn danh hoá Z (đã nghỉ việc): bản chép 5 khoá trong nhat_ky_ca_nhan bị xoá luôn
-  perform public.an_danh_hoa('20000000-0000-0000-0000-000000051b03', 'kiểm 351');
+  perform public.an_danh_hoa('20000000-0000-0000-0000-000000051b03', 'kiểm 579');
   assert not exists (select 1 from public.nhat_ky_ca_nhan where nhan_vien_id = '20000000-0000-0000-0000-000000051b03'), 'ẩn danh: nhat_ky_ca_nhan còn dòng của người đó';
 end $$;
 reset role;

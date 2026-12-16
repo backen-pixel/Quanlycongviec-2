@@ -1,4 +1,4 @@
-// T-447 355-3: PATCH /to-chuc/cong-ty/:id — cột thường lỗi thì công tắc / hạn mức AI không bị đổi.
+// T-447 583-3: PATCH /to-chuc/cong-ty/:id — cột thường lỗi thì công tắc / hạn mức AI không bị đổi.
 const test = require('node:test');
 const assert = require('node:assert');
 const express = require('express');

@@ -1,10 +1,10 @@
--- Hoàn tác 359: nhật ký không xoá / sửa được.
---   THỨ TỰ LUI: lui 369 TRƯỚC (369_noi_pr22_nam_ham_rollback.sql trả gop_doi_tac về bản trước 369, không còn ghi dấu), RỒI mới lui 359 (file này).
---   Trong CÙNG giao dịch: (1) trả bốn hàm ngoại lệ của 359 (an_danh_hoa, an_danh_khach, chuyen_nhat_ky_ca_nhan_cu, chuyen_nhat_ky_ban_ghi_cu) và ghi_nk_tu_dong về ĐÚNG
---   bản trước 359 (không còn dùng bảng dấu), (2) bỏ trigger chặn + hàm chặn, (3) bỏ bảng dấu public._cho_sua_nhat_ky. Cột cong_ty_id của nhat_ky không đổi ở 359.
+-- Hoàn tác 587: nhật ký không xoá / sửa được.
+--   THỨ TỰ LUI: lui 597 TRƯỚC (597_noi_pr22_nam_ham_rollback.sql trả gop_doi_tac về bản trước 597, không còn ghi dấu), RỒI mới lui 587 (file này).
+--   Trong CÙNG giao dịch: (1) trả bốn hàm ngoại lệ của 587 (an_danh_hoa, an_danh_khach, chuyen_nhat_ky_ca_nhan_cu, chuyen_nhat_ky_ban_ghi_cu) và ghi_nk_tu_dong về ĐÚNG
+--   bản trước 587 (không còn dùng bảng dấu), (2) bỏ trigger chặn + hàm chặn, (3) bỏ bảng dấu public._cho_sua_nhat_ky. Cột cong_ty_id của nhat_ky không đổi ở 587.
 begin;
 
--- an_danh_hoa: bản trước 359 (354_tai_khoan_email_gioi_han.sql)
+-- an_danh_hoa: bản trước 587 (582_tai_khoan_email_gioi_han.sql)
 create or replace function public.an_danh_hoa(p_nv uuid, p_ly_do text) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare v public.nhan_vien; v_auth uuid;
@@ -31,7 +31,7 @@ begin
   if coalesce(trim(p_ly_do), '') = '' then raise exception 'Cần ghi căn cứ ẩn danh hoá (ví dụ: đơn yêu cầu xoá dữ liệu ngày …)'; end if;
   v_auth := v.auth_user_id;
 
-  -- 354: cờ phiên (chỉ trong giao dịch) cho trigger chan_doi_email: đặt email = null ở đây không bị chặn
+  -- 582: cờ phiên (chỉ trong giao dịch) cho trigger chan_doi_email: đặt email = null ở đây không bị chặn
   perform set_config('app.dang_an_danh', '1', true);
   update public.nhan_vien set
     ho_ten = 'Nhân viên đã ẩn danh ' || ma_nv, email = null, so_dien_thoai = null, email_ca_nhan = null,
@@ -52,7 +52,7 @@ begin
   update public.nhat_ky set ban_ghi_id = p_nv::text, sau = sau - array['email', 'ip', 'thiet_bi']
   where nhan_vien_id = p_nv and hanh_dong in ('DANG_NHAP_SAI', 'DANG_NHAP');
 
-  -- 351: bản chép 5 khoá cá nhân trong nhat_ky_ca_nhan cũng xoá luôn
+  -- 579: bản chép 5 khoá cá nhân trong nhat_ky_ca_nhan cũng xoá luôn
   delete from public.nhat_ky_ca_nhan where nhan_vien_id = p_nv;
 
   -- dấu vết của chính việc ẩn danh (không chứa dữ liệu cá nhân)
@@ -61,7 +61,7 @@ begin
   return v_auth; -- backend xoá tài khoản Supabase Auth này
 end $$;
 
--- an_danh_khach: bản trước 359 (356_du_lieu_khach_nhat_ky_thong_bao.sql)
+-- an_danh_khach: bản trước 587 (584_du_lieu_khach_nhat_ky_thong_bao.sql)
 create or replace function public.an_danh_khach(p_doi_tac uuid, p_ly_do text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -78,7 +78,7 @@ begin
   end if;
   if d.an_danh_luc is not null then raise exception 'Khách này đã được ẩn danh'; end if;
 
-  -- (a) khách + mọi bản chép (nguon_doi_tac_id của 352, thẻ nối chuyen_cong_ty), cùng hệ sinh thái, theo cả hai chiều
+  -- (a) khách + mọi bản chép (nguon_doi_tac_id của 580, thẻ nối chuyen_cong_ty), cùng hệ sinh thái, theo cả hai chiều
   with recursive canh(a, b) as (
     select x.id, x.nguon_doi_tac_id from public.doi_tac x where x.nguon_doi_tac_id is not null
     union all select x.nguon_doi_tac_id, x.id from public.doi_tac x where x.nguon_doi_tac_id is not null
@@ -159,7 +159,7 @@ begin
           jsonb_build_object('so_khach', cardinality(v_ids), 'so_the', cardinality(v_the)), d.cong_ty_id, d.he_sinh_thai_id, v_ly_do);
 end $$;
 
--- chuyen_nhat_ky_ca_nhan_cu: bản trước 359 (351_ho_so_kiem_nhiem_va_ca_nhan.sql)
+-- chuyen_nhat_ky_ca_nhan_cu: bản trước 587 (579_ho_so_kiem_nhiem_va_ca_nhan.sql)
 create or replace function public.chuyen_nhat_ky_ca_nhan_cu() returns bigint
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -180,7 +180,7 @@ begin
   return v_n;
 end $$;
 
--- chuyen_nhat_ky_ban_ghi_cu: bản trước 359 (356_du_lieu_khach_nhat_ky_thong_bao.sql)
+-- chuyen_nhat_ky_ban_ghi_cu: bản trước 587 (584_du_lieu_khach_nhat_ky_thong_bao.sql)
 create or replace function public.chuyen_nhat_ky_ban_ghi_cu() returns bigint
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -209,7 +209,7 @@ begin
   return v_n;
 end $$;
 
--- ghi_nk_tu_dong: bản trước 359 (042_nhat_ky_che_khach.sql)
+-- ghi_nk_tu_dong: bản trước 587 (042_nhat_ky_che_khach.sql)
 create or replace function public.ghi_nk_tu_dong(k public.ket_noi_kenh, p_hoi_thoai uuid, p_doi_tac uuid, p_viec text, p_kq text, p_chi_tiet text)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
@@ -236,5 +236,5 @@ drop function if exists public.chan_sua_nhat_ky();
 drop function if exists public.bat_cong_ty_nhat_ky();
 drop table if exists public._cho_sua_nhat_ky;
 
-delete from public.schema_migrations where ten = '359_nhat_ky_khong_xoa';
+delete from public.schema_migrations where ten = '587_nhat_ky_khong_xoa';
 commit;

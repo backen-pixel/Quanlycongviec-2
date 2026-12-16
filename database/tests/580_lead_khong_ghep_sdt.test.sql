@@ -1,4 +1,4 @@
--- Kiểm 352 (KENH-2 / PII-6): lead từ webhook KHÔNG ghép vào khách có sẵn theo SĐT lấy từ tin nhắn (tạo bản mới + đánh dấu trùng);
+-- Kiểm 580 (KENH-2 / PII-6): lead từ webhook KHÔNG ghép vào khách có sẵn theo SĐT lấy từ tin nhắn (tạo bản mới + đánh dấu trùng);
 -- ghép khi khách nguồn do nhân viên nhập hoặc khi chuyển tay bởi người xem được khách đích; SĐT không chảy ngược khi thẻ đích đổi khách. ROLLBACK.
 begin;
 

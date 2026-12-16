@@ -1,8 +1,8 @@
--- Lui 368 (T-454 K8 — bảng luật có phiên bản). Không phải migration (runner bỏ qua *_rollback.sql). Chạy tay khi cần lui.
+-- Lui 596 (T-454 K8 — bảng luật có phiên bản). Không phải migration (runner bỏ qua *_rollback.sql). Chạy tay khi cần lui.
 -- Bỏ: 9 cửa + hàm nội bộ của luật, 4 bảng luật (MẤT sổ luật đã ghi trong các bảng đó), trigger khuôn trên yeu_cau_ghi,
 -- 3 hàm trigger dùng chung, ngay_vn().
--- yeu_cau_ghi.cong_ty_id giữ nguyên (nullable do K7b / 367).
--- GIỮ: dòng nhat_ky đã ghi (sổ chỉ ghi thêm). Không đụng 367.
+-- yeu_cau_ghi.cong_ty_id giữ nguyên (nullable do K7b / 595).
+-- GIỮ: dòng nhat_ky đã ghi (sổ chỉ ghi thêm). Không đụng 595.
 begin;
 
 drop function public.luat_thieu_doc(uuid, date, int, text, uuid);
@@ -36,5 +36,5 @@ drop function public.chan_doi_ghi_mot_lan();
 drop function public.chan_chi_ghi_them();
 drop function public.ngay_vn();
 
-delete from public.schema_migrations where ten = '368_luat_co_phien_ban';
+delete from public.schema_migrations where ten = '596_luat_co_phien_ban';
 commit;

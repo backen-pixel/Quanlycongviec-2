@@ -1,4 +1,4 @@
--- Kiểm 369 (N1): gop_doi_tac là lối THỨ NĂM ghi dấu giao dịch (public._cho_sua_nhat_ky) của 359 — chỉ đúng 5 hàm; gộp khách chỉ đổi cột trỏ của dòng
+-- Kiểm 597 (N1): gop_doi_tac là lối THỨ NĂM ghi dấu giao dịch (public._cho_sua_nhat_ky) của 587 — chỉ đúng 5 hàm; gộp khách chỉ đổi cột trỏ của dòng
 -- nhật ký tự động cũ (doi_tac_id → khách giữ; hoi_thoai_id → hội thoại đích vì hội thoại bị gộp sẽ bị xoá, khoá ngoại cascade),
 -- không đổi nội dung / thời điểm / kết quả; mỗi lần gộp ghi đúng MỘT dòng nhật ký mới. ROLLBACK.
 begin;
@@ -23,7 +23,7 @@ insert into public.doi_tac (id, he_sinh_thai_id, cong_ty_id, ten, sdt, tao_boi) 
   ('50000000-0000-0000-0000-000000369b01', '30000000-0000-0000-0000-000000369b01', '10000000-0000-0000-0000-000000369b01', 'Giữ', '0903369001', '20000000-0000-0000-0000-000000369b01'),
   ('50000000-0000-0000-0000-000000369b02', '30000000-0000-0000-0000-000000369b01', '10000000-0000-0000-0000-000000369b01', 'Bỏ', '+84903369001', '20000000-0000-0000-0000-000000369b01');
 insert into public.ket_noi_kenh (id, he_sinh_thai_id, cong_ty_id, kenh, tai_khoan, ten, module_id) values
-  ('70000000-0000-0000-0000-000000369b01', '30000000-0000-0000-0000-000000369b01', '10000000-0000-0000-0000-000000369b01', 'facebook', '369369', 'Trang 369',
+  ('70000000-0000-0000-0000-000000369b01', '30000000-0000-0000-0000-000000369b01', '10000000-0000-0000-0000-000000369b01', 'facebook', '369369', 'Trang 597',
    (select id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-000000369b01' and ma = 'crm'));
 insert into public.kh_hoi_thoai (id, he_sinh_thai_id, cong_ty_id, ket_noi_id, doi_tac_id, tin_cuoi_luc, tin_cuoi_khach) values
   ('80000000-0000-0000-0000-000000369b01', '30000000-0000-0000-0000-000000369b01', '10000000-0000-0000-0000-000000369b01', '70000000-0000-0000-0000-000000369b01', '50000000-0000-0000-0000-000000369b01', now(), now()),
@@ -52,7 +52,7 @@ do $$ declare a public.tu_dong_nhat_ky; b public.tu_dong_nhat_ky; begin
   assert not exists (select 1 from public._cho_sua_nhat_ky), 'dấu giao dịch đã xoá sau khi gộp';
 end $$;
 
--- ═════ TEST ÂM: ngoài hàm gộp, 359 vẫn chặn đổi cột trỏ của tu_dong_nhat_ky (không nới) ═════
+-- ═════ TEST ÂM: ngoài hàm gộp, 587 vẫn chặn đổi cột trỏ của tu_dong_nhat_ky (không nới) ═════
 insert into public.cong_ty (id, he_sinh_thai_id, ma, ten) values ('10000000-0000-0000-0000-000000369b09', '30000000-0000-0000-0000-000000369b01', 'B369b', 'B369b');
 insert into public.doi_tac (id, he_sinh_thai_id, cong_ty_id, ten, sdt) values ('50000000-0000-0000-0000-000000369b09', '30000000-0000-0000-0000-000000369b01', '10000000-0000-0000-0000-000000369b09', 'Khách công ty B', '0903369999');
 create function pg_temp.chan_nk(p_sql text) returns text language plpgsql as $$

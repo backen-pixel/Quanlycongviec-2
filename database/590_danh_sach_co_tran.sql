@@ -1,8 +1,8 @@
--- 362 (T-454, K11 — Bước 1 — Móng — ADR-QLCV2-02 §5.1; T-452 NG-15): danh sách không cắt âm thầm.
+-- 590 (T-454, K11 — Bước 1 — Móng — ADR-QLCV2-02 §5.1; T-452 NG-15): danh sách không cắt âm thầm.
 --   Hàm SQL trả tối đa TRẦN + 1 dòng để route biết có bị cắt: route cắt về trần và báo header X-Da-Cat.
 --   - ds_ban_ghi(uuid, uuid): trước đây KHÔNG giới hạn dòng (T-426 B4); nay tối đa 5001 dòng (mới nhất trước). Chữ ký, quyền, khoá trả về không đổi.
 --   - hop_thu(...): trước đây cắt im ở 100; nay trả 101 để route báo "đã cắt". Chữ ký, quyền, khoá không đổi.
---   Không sửa 001–358. Lui lại: chạy lại thân hàm bản 015 (ds_ban_ghi) và 358 (hop_thu).
+--   Không sửa 001–586. Lui lại: chạy lại thân hàm bản 015 (ds_ban_ghi) và 586 (hop_thu).
 begin;
 
 create or replace function public.ds_ban_ghi(p_cong_ty uuid, p_module uuid) returns jsonb
@@ -63,5 +63,5 @@ language sql stable security definer set search_path = '' as $$
     order by h.tin_cuoi_luc desc nulls last limit 101) s   -- trần 100 + 1 dòng để route báo đã cắt (X-Da-Cat)
 $$;
 
-insert into public.schema_migrations (ten) values ('362_danh_sach_co_tran');
+insert into public.schema_migrations (ten) values ('590_danh_sach_co_tran');
 commit;

@@ -51,7 +51,7 @@ router.post('/dat-lai-mat-khau', async (req, res) => {
   res.json({ email: nv.email, mat_khau_tam: matKhau });
 });
 
-// 363 (K12): khoá / mở khoá cần HAI NGƯỜI. Route này chỉ TẠO ĐỀ NGHỊ (202, chờ người khác duyệt ở /api/de-nghi-khoa/:id/duyet).
+// 591 (K12): khoá / mở khoá cần HAI NGƯỜI. Route này chỉ TẠO ĐỀ NGHỊ (202, chờ người khác duyệt ở /api/de-nghi-khoa/:id/duyet).
 // Ngoại lệ: { khan: true } (chỉ khoá) = quản trị HST khoá ngay vì tài khoản bị chiếm — bắt buộc lý do, DB ghi nhật ký KHOA_KHAN.
 router.post('/khoa', async (req, res) => {
   const kq = z.object({ khoa: z.boolean(), ly_do: z.string().trim().min(5).max(500), khan: z.boolean().optional() })

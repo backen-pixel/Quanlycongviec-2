@@ -41,7 +41,7 @@ insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay) value
   ('20000000-0000-0000-0000-000000037002', (select v from t where k = 'mkt_ct'), 'nhan_vien', '2024-01-01'),
   ('20000000-0000-0000-0000-000000037003', '10000000-0000-0000-0000-000000037c01', 'nhan_vien', '2024-01-01'),
   ('20000000-0000-0000-0000-000000037004', '10000000-0000-0000-0000-000000037c03', 'nhan_vien', '2024-01-01');
--- 352 (KENH-1): chọn công ty khác làm nơi nhận cần là quản trị HST hoặc có nhan_vien.xem ở công ty đó → QT là quản trị HST
+-- 580 (KENH-1): chọn công ty khác làm nơi nhận cần là quản trị HST hoặc có nhan_vien.xem ở công ty đó → QT là quản trị HST
 insert into public.quan_tri_he_sinh_thai values ('30000000-0000-0000-0000-000000037a01', '20000000-0000-0000-0000-000000037001');
 insert into public.ket_noi_kenh (id, he_sinh_thai_id, cong_ty_id, kenh, tai_khoan, ten, module_id)
 values ('70000000-0000-0000-0000-000000037a01', '30000000-0000-0000-0000-000000037a01', (select v from t where k = 'mkt_ct'), 'facebook', '373737', 'Trang 37',
@@ -118,13 +118,13 @@ end $$;
 reset role;
 
 -- ── Công ty sở hữu không nhận được (sai HST) → giữ ở Marketing, giao như cũ, không mất tin ──
--- 361 (ISO-4): khoá ngoại ghép (cong_ty_so_huu_id, he_sinh_thai_id) chặn trạng thái này ở CSDL; bỏ tạm trong giao dịch test
---   để vẫn kiểm nhánh phòng thủ của hàm (dữ liệu cũ). "if exists": chạy được cả với --max trước 361.
+-- 589 (ISO-4): khoá ngoại ghép (cong_ty_so_huu_id, he_sinh_thai_id) chặn trạng thái này ở CSDL; bỏ tạm trong giao dịch test
+--   để vẫn kiểm nhánh phòng thủ của hàm (dữ liệu cũ). "if exists": chạy được cả với --max trước 589.
 do $$ begin
   if exists (select 1 from pg_constraint where conname = 'ket_noi_kenh_ct_so_huu_cung_hst') then
     begin
       update public.ket_noi_kenh set cong_ty_so_huu_id = '10000000-0000-0000-0000-000000037c02' where id = '70000000-0000-0000-0000-000000037a01';
-      raise exception '361: khoá ngoại ghép không chặn công ty sở hữu khác HST';
+      raise exception '589: khoá ngoại ghép không chặn công ty sở hữu khác HST';
     exception when foreign_key_violation then null;
     end;
   end if;

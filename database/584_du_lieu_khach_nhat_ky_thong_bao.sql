@@ -1,8 +1,8 @@
--- 356: PII-3 + PII-4 + PII-5 (T-447, báo cáo rà soát QLCV-2, miền dữ liệu khách). Không sửa migration cũ; hàm giữ đúng chữ ký.
+-- 584: PII-3 + PII-4 + PII-5 (T-447, báo cáo rà soát QLCV-2, miền dữ liệu khách). Không sửa migration cũ; hàm giữ đúng chữ ký.
 --   PII-3  Nhật ký kiểm toán (ghi_nhat_ky) của bảng ban_ghi KHÔNG còn chép tieu_de / mo_ta (tên khách, SĐT trong tiêu đề thẻ lead) vào
 --          nhat_ky.truoc/sau — ai có nhat_ky.xem cũng đọc được dù không xem được thẻ. Giá trị cũ / mới sang bảng mới nhat_ky_ban_ghi_noi_dung
 --          (không cấp SELECT cho client), đọc qua lich_su_ban_ghi(p_ban_ghi) đòi co_quyen_ban_ghi(p_ban_ghi, 'xem'). nhat_ky giữ các cột
---          còn lại + khoá cot_doi_noi_dung = tên cột nội dung đã đổi. Cùng cách 351 làm với 5 cột cá nhân của nhan_vien.
+--          còn lại + khoá cot_doi_noi_dung = tên cột nội dung đã đổi. Cùng cách 579 làm với 5 cột cá nhân của nhan_vien.
 --          DỮ LIỆU CŨ: cuối file, chuyen_nhat_ky_ban_ghi_cu() chép tieu_de / mo_ta của mọi dòng nhat_ky bang = 'ban_ghi' sang bảng mới rồi
 --          gỡ khỏi nhat_ky (giá trị được chuyển, không mất; chạy lại được, trả 0).
 --          >>> ĐỔI DỮ LIỆU NHẬT KÝ CŨ: chạy trên production phải trình anh. <<<
@@ -13,7 +13,7 @@
 --          chưa giao ai) chỉ mang mã, giống email. Lựa chọn khi không đủ quyền: gửi bản chỉ-mã cho chính người đó (không chuyển cho
 --          quản lý, không bỏ rơi), trừ trường hợp đã nghỉ / không còn ở công ty thì bỏ qua.
 --   PII-5  an_danh_khach(p_doi_tac, p_ly_do): chỉ quản trị HST của khách đó. Ẩn danh ten / sdt / email / dia_chi / ghi_chu ở doi_tac và mọi
---          bản chép (nguon_doi_tac_id của 352, thẻ nối 'chuyen_cong_ty'); xoá doi_tac_kenh.ten_hien_thi và THAY doi_tac_kenh.ma (PSID / Zalo ID) bằng mã vô nghĩa (khách nhắn lại = khách mới); xoá nội dung tin nhắn khách
+--          bản chép (nguon_doi_tac_id của 580, thẻ nối 'chuyen_cong_ty'); xoá doi_tac_kenh.ten_hien_thi và THAY doi_tac_kenh.ma (PSID / Zalo ID) bằng mã vô nghĩa (khách nhắn lại = khách mới); xoá nội dung tin nhắn khách
 --          (kh_tin_nhan), tin_vao thô; thay tiêu đề thẻ bằng "Khách đã ẩn danh #<số>" (kể cả thẻ nối từ quy trình), xoá mô tả thẻ, bình luận trên thẻ thành "(đã ẩn danh)"; lọc
 --          nhat_ky / nhat_ky_ban_ghi_noi_dung / thong_bao / tu_dong_nhat_ky; ghi một dòng nhat_ky AN_DANH_KHACH không chứa dữ liệu cá nhân.
 --          KHÔNG HOÀN TÁC. Lý do bắt buộc (không được chứa tên / SĐT khách).
@@ -101,7 +101,7 @@ begin
   end;
 end $$;
 
--- Thông báo gửi theo vai trò: chỉ mã (luong_den bản 025; chuyen_lead_noi_bo bản 352; tao_the_khach bản 043)
+-- Thông báo gửi theo vai trò: chỉ mã (luong_den bản 025; chuyen_lead_noi_bo bản 580; tao_the_khach bản 043)
 create or replace function public.luong_den(p_bg uuid, p_pb uuid, p_canh jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -379,21 +379,21 @@ create index nhat_ky_ban_ghi_noi_dung_nk_idx on public.nhat_ky_ban_ghi_noi_dung 
 alter table public.nhat_ky_ban_ghi_noi_dung enable row level security;   -- không policy: chỉ đọc qua lich_su_ban_ghi
 revoke all on public.nhat_ky_ban_ghi_noi_dung from anon, authenticated;
 
--- ghi_nhat_ky: thân hàm bản 351 + nhánh bảng ban_ghi (đánh dấu 356)
+-- ghi_nhat_ky: thân hàm bản 579 + nhánh bảng ban_ghi (đánh dấu 584)
 create or replace function public.ghi_nhat_ky() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
   v_moi jsonb := case when tg_op <> 'DELETE' then to_jsonb(new) end;
   v_cu  jsonb := case when tg_op <> 'INSERT' then to_jsonb(old) end;
   v_dong jsonb := coalesce(v_moi, v_cu);
-  -- 351 (PII-2, nhật ký)
+  -- 579 (PII-2, nhật ký)
   k_ca text[] := array['dan_toc', 'ngay_sinh', 'gioi_tinh', 'quoc_tich', 'email_ca_nhan'];
   v_nk bigint; v_ca_moi jsonb; v_ca_cu jsonb; v_cot jsonb := '[]'::jsonb; v_ghi boolean := false;
-  -- 356 (PII-3): nội dung thẻ do khách / nhân viên gõ
+  -- 584 (PII-3): nội dung thẻ do khách / nhân viên gõ
   k_nd text[] := array['tieu_de', 'mo_ta'];
   v_nd_moi jsonb; v_nd_cu jsonb; v_cot_nd jsonb := '[]'::jsonb; v_ghi_nd boolean := false;
 begin
-  -- 351: bảng nhan_vien — 5 khoá cá nhân KHÔNG vào nhat_ky.truoc/sau (người có nhat_ky.xem đọc được) mà sang nhat_ky_ca_nhan (chỉ quản trị HST);
+  -- 579: bảng nhan_vien — 5 khoá cá nhân KHÔNG vào nhat_ky.truoc/sau (người có nhat_ky.xem đọc được) mà sang nhat_ky_ca_nhan (chỉ quản trị HST);
   -- nhat_ky giữ phần còn lại và (khi UPDATE đổi chúng) khoá cot_doi_ca_nhan = tên các cột đã đổi.
   if tg_table_name = 'nhan_vien' then
     v_ca_moi := (select coalesce(jsonb_object_agg(k, v_moi -> k), '{}'::jsonb) from unnest(k_ca) k where v_moi ? k);
@@ -406,7 +406,7 @@ begin
     if jsonb_array_length(v_cot) > 0 then v_moi := v_moi || jsonb_build_object('cot_doi_ca_nhan', v_cot); end if;
     v_ghi := tg_op <> 'UPDATE' or jsonb_array_length(v_cot) > 0;
   end if;
-  -- 356: bảng ban_ghi — tieu_de / mo_ta (tên khách, SĐT… trong tiêu đề thẻ) KHÔNG vào nhat_ky.truoc/sau (ai có nhat_ky.xem đọc được) mà sang
+  -- 584: bảng ban_ghi — tieu_de / mo_ta (tên khách, SĐT… trong tiêu đề thẻ) KHÔNG vào nhat_ky.truoc/sau (ai có nhat_ky.xem đọc được) mà sang
   -- nhat_ky_ban_ghi_noi_dung (chỉ đọc qua lich_su_ban_ghi, đòi quyền xem thẻ); nhat_ky giữ phần còn lại + cot_doi_noi_dung = tên cột đã đổi.
   if tg_table_name = 'ban_ghi' then
     v_nd_moi := (select coalesce(jsonb_object_agg(k, v_moi -> k), '{}'::jsonb) from unnest(k_nd) k where v_moi ? k);
@@ -516,7 +516,7 @@ begin
   end if;
   if d.an_danh_luc is not null then raise exception 'Khách này đã được ẩn danh'; end if;
 
-  -- (a) khách + mọi bản chép (nguon_doi_tac_id của 352, thẻ nối chuyen_cong_ty), cùng hệ sinh thái, theo cả hai chiều
+  -- (a) khách + mọi bản chép (nguon_doi_tac_id của 580, thẻ nối chuyen_cong_ty), cùng hệ sinh thái, theo cả hai chiều
   with recursive canh(a, b) as (
     select x.id, x.nguon_doi_tac_id from public.doi_tac x where x.nguon_doi_tac_id is not null
     union all select x.nguon_doi_tac_id, x.id from public.doi_tac x where x.nguon_doi_tac_id is not null
@@ -633,5 +633,5 @@ revoke execute on function public.lich_su_ban_ghi(uuid), public.an_danh_khach(uu
 grant execute on function public.lich_su_ban_ghi(uuid), public.an_danh_khach(uuid, text) to authenticated;
 -- gui_thong_bao, luong_den, chuyen_lead_noi_bo, tao_the_khach, ghi_nhat_ky: create or replace giữ nguyên quyền cũ
 
-insert into public.schema_migrations (ten) values ('356_du_lieu_khach_nhat_ky_thong_bao');
+insert into public.schema_migrations (ten) values ('584_du_lieu_khach_nhat_ky_thong_bao');
 commit;

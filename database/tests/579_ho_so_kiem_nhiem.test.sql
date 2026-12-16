@@ -1,4 +1,4 @@
--- Kiểm 351 (ISO-2): người kiêm nhiệm A+B — nhân sự A không ghi được hồ sơ riêng / người phụ thuộc / cột hồ sơ của nhan_vien;
+-- Kiểm 579 (ISO-2): người kiêm nhiệm A+B — nhân sự A không ghi được hồ sơ riêng / người phụ thuộc / cột hồ sơ của nhan_vien;
 -- người có quyền ở cả A và B, quản trị HST được; người chỉ ở A như cũ; người sắp vào B cũng tính; tự sửa hồ sơ thường giữ như cũ. ROLLBACK.
 begin;
 

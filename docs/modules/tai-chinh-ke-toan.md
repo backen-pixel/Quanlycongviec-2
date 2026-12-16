@@ -132,7 +132,7 @@ Tên bảng, cột dưới đây là **đề xuất**. Mỗi bảng mới: `he_s
 - `nhom_chi`: danh mục nhóm chi của công ty. Tách "Giá vốn" khỏi "Nguyên vật liệu" (bài học QLCV1 626).
 - `khoan_chi` (sổ chi, ghi thêm): quỹ, ngày, số tiền (âm khi đảo), nhóm, đối tượng (`ncc` / `cong_ty` xưởng / `don_vi_lap` / `luong_ky` / `khac`), nguồn (`don_mua` / `the_sx` / `the_ldvc` / `phat_sinh` / `ky_luong` / `tay`), `nguon_id`, deal gốc nếu có, `dao_cua_id`, lý do, người tạo, người duyệt (KT11). Khoá duy nhất (nguồn, `nguon_id`, phần) cho dòng tự động.
 - `ky_ke_toan`: công ty, tháng, `chot_luc`, `chot_boi`.
-- Ngưỡng duyệt chi, hạn thanh toán mặc định, mốc nhắc nợ: để trong **bảng luật có phiên bản** (Móng K8, 368). K8 chưa gộp thì chặn an toàn: chưa có luật thì không bật duyệt chi tự động (docs/13 TT5 luật 4).
+- Ngưỡng duyệt chi, hạn thanh toán mặc định, mốc nhắc nợ: để trong **bảng luật có phiên bản** (Móng K8, 596). K8 chưa gộp thì chặn an toàn: chưa có luật thì không bật duyệt chi tự động (docs/13 TT5 luật 4).
 
 **Hàm (đề xuất):** `dao_khoan_thu`, `ghi_khoan_chi`, `dao_khoan_chi`, `doi_soat_khoan_thu`, `bo_doi_soat`, `kiem_quy`, `chot_ky_ke_toan`, `phai_thu_tuoi_no(công ty)`, `phai_tra(công ty)`, `so_quy(quỹ, từ, đến)`, `dong_tien(công ty, từ, đến)`, `xuat_ke_toan(công ty, kỳ, loại)`. `tien_du_an` đọc thêm sổ chi cho nguồn `dat_xuong` và dòng chi tay.
 
@@ -221,7 +221,7 @@ Tên bảng, cột dưới đây là **đề xuất**. Mỗi bảng mới: `he_s
 | Mẫu in hoá đơn có khoản thu (251) | Thêm số tài khoản quỹ mặc định lên tờ in |
 | `ky_luong`, `phieu_luong` (011, 050, 350) | Tổng chi lương theo kỳ đã chốt (nguồn `ky_luong`) |
 | `phan_he = 'ke_toan'` của vai trò (276) | Vai mẫu "Kế toán" |
-| Móng K5 (359), K7 (367), K8 (368), K11 (362) — **chưa gộp** | Nhật ký không xoá, chống ghi trùng khi bấm "Ghi thu" hai lần, luật có phiên bản, danh sách có trần |
+| Móng K5 (587), K7 (595), K8 (596), K11 (590) — **chưa gộp** | Nhật ký không xoá, chống ghi trùng khi bấm "Ghi thu" hai lần, luật có phiên bản, danh sách có trần |
 
 ### 8.2 Phải trình anh Hùng
 

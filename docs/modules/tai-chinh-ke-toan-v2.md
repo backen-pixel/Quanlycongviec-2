@@ -261,7 +261,7 @@ Bảng riêng giữ luật KT1 ("một sổ thu duy nhất"): `khoan_thu` vẫn 
 **Lui lại.** Rollback: chạy được khi **không còn khoản báo đang chờ** (script dừng và liệt kê nếu còn). Xoá hàm, bảng `bao_thu`; cột `khoan_thu.bao_thu_id` bỏ khoá ngoại rồi xoá cột; `ma_giao_dich` giữ lại (C-21 dùng). Trả thân `ghi_khoan_thu`.
 Khoản thu đã xác nhận giữ nguyên: chúng là khoản thu bình thường.
 
-**Làm được ngay khi anh trả lời 2.2 B:** cả lô T3. Hạn 1 ngày làm việc ghi trong hàm, có dòng `shortcut:` chuyển sang luật có phiên bản khi Móng K8 (368) gộp.
+**Làm được ngay khi anh trả lời 2.2 B:** cả lô T3. Hạn 1 ngày làm việc ghi trong hàm, có dòng `shortcut:` chuyển sang luật có phiên bản khi Móng K8 (596) gộp.
 
 ### C-04. Đảo bút thay xoá
 
@@ -514,7 +514,7 @@ Khoản thu đã xác nhận giữ nguyên: chúng là khoản thu bình thườ
 
 - Hằng tháng kế toán xem danh sách đảo và từ chối theo người ghi: người hay nhập sai thì sửa hướng dẫn, không phạt.
 - Mỗi lần giám đốc duyệt hoàn / đền vượt ngưỡng, hoặc ngoại lệ, ghi lý do; quý xem lại ngưỡng (phiếu 3.7), đổi là phát hành luật mới (Móng K8), không sửa code.
-- Hạn 1 ngày làm việc (T4), ngưỡng 7 ngày công nợ âm: hôm nay ghi trong hàm (dòng `shortcut:`); khi K8 (368) gộp thì chuyển thành luật có phiên bản.
+- Hạn 1 ngày làm việc (T4), ngưỡng 7 ngày công nợ âm: hôm nay ghi trong hàm (dòng `shortcut:`); khi K8 (596) gộp thì chuyển thành luật có phiên bản.
 - Mỗi kỳ đối chiếu tổng thu, hoá đơn với phần mềm kế toán thuế; lệch thì ghi lý do, sửa mẫu xuất.
 
 ## 7. Chia lô, thứ tự, điều kiện bắt đầu

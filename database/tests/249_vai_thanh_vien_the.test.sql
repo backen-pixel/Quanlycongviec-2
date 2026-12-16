@@ -75,7 +75,7 @@ reset role;
 
 -- người mới được báo (NV1 hai lần thêm mới, NV2 một lần); đổi vai không báo
 do $$ begin
-  -- 369 v2: 356 (PII-4) — người vừa được thêm chưa xem được thẻ lúc gửi nên nhận bản chỉ-mã "Có cập nhật mới ở [...]"; số thông báo không đổi; nội dung ĐÚNG bản chỉ-mã (khớp mẫu), không phải nội dung đầy đủ. NỢ T-475 (S-4): luu_thanh_vien_the (249 của pkmax-bit) báo TRƯỚC khi người mới xem được thẻ — nên là bản chỉ-mã
+  -- 597 v2: 584 (PII-4) — người vừa được thêm chưa xem được thẻ lúc gửi nên nhận bản chỉ-mã "Có cập nhật mới ở [...]"; số thông báo không đổi; nội dung ĐÚNG bản chỉ-mã (khớp mẫu), không phải nội dung đầy đủ. NỢ T-475 (S-4): luu_thanh_vien_the (249 của pkmax-bit) báo TRƯỚC khi người mới xem được thẻ — nên là bản chỉ-mã
   assert (select count(*) from public.thong_bao where ban_ghi_id = pg_temp.v('c1') and nhan_vien_id = pg_temp.v('nv1') and noi_dung ~ '^Có cập nhật mới ở \[[^]]+ #[0-9]+\]$') = 2, 'NV1 được báo khi thêm';
   assert (select count(*) from public.thong_bao where ban_ghi_id = pg_temp.v('c1') and nhan_vien_id = pg_temp.v('nv2') and noi_dung ~ '^Có cập nhật mới ở \[[^]]+ #[0-9]+\]$') = 1, 'đổi vai không báo lại';
 end $$;

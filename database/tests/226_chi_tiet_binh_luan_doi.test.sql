@@ -106,7 +106,7 @@ do $$ declare b jsonb; x jsonb; begin
   x := pg_temp.doi('qt', 'phu_trach');
   assert x ->> 'loai' = 'sua' and x -> 'cot_doi' ? 'phu_trach_id'
      and x -> 'doi' = jsonb_build_object('phu_trach', jsonb_build_object('cu', 'NV 226-02', 'moi', 'NV 226-04')), 'đổi phụ trách: ' || x::text;
-  -- 369 v2: 356 (PII-3) chuyển tieu_de / mo_ta ra khỏi nhat_ky: dòng sửa mô tả chỉ còn khoá cot_doi_noi_dung (nội dung đọc qua lich_su_ban_ghi); doi = null như cũ
+  -- 597 v2: 584 (PII-3) chuyển tieu_de / mo_ta ra khỏi nhat_ky: dòng sửa mô tả chỉ còn khoá cot_doi_noi_dung (nội dung đọc qua lich_su_ban_ghi); doi = null như cũ
   assert (select count(*) from kq, jsonb_array_elements(d -> 'dong_thoi_gian') e where k = 'qt' and e ->> 'loai' = 'sua' and e -> 'cot_doi' ? 'cot_doi_noi_dung' and e -> 'doi' = 'null') = 1,
     'sửa cột khác thì doi = null';
   assert (select count(*) from kq, jsonb_array_elements(d -> 'dong_thoi_gian') e where k = 'qt' and e -> 'doi' <> 'null') = 2, 'chỉ hai dòng có doi';

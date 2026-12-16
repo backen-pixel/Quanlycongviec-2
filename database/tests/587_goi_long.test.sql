@@ -1,5 +1,5 @@
--- Kiểm dấu giao dịch (359 / 369) khi GỌI LỒNG và khi LỖI GIỮA CHỪNG, cho CẢ 5 hàm ghi dấu:
---   an_danh_hoa, an_danh_khach, chuyen_nhat_ky_ca_nhan_cu, chuyen_nhat_ky_ban_ghi_cu (359), gop_doi_tac (369).
+-- Kiểm dấu giao dịch (587 / 597) khi GỌI LỒNG và khi LỖI GIỮA CHỪNG, cho CẢ 5 hàm ghi dấu:
+--   an_danh_hoa, an_danh_khach, chuyen_nhat_ky_ca_nhan_cu, chuyen_nhat_ky_ban_ghi_cu (587), gop_doi_tac (597).
 --   (a) dấu đã có sẵn trước khi gọi hàm (người gọi ngoài đã chèn) → sau khi hàm trả về dấu VẪN còn (hàm không xoá dấu không phải của nó).
 --       Bỏ điều kiện `if v_dau` ở hàm nào thì phần (a) của hàm đó ĐỎ.
 --   (b) hàm lỗi giữa chừng (trigger thử ném lỗi ở câu sửa nhật ký, sau khi hàm đã ghi dấu) → dấu do nó tạo không còn. ROLLBACK.

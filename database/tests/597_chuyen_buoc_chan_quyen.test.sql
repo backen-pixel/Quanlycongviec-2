@@ -1,4 +1,4 @@
--- Kiểm 369 (HQ-08, phần quyền — LUÔN phải đạt): trên thẻ đã kết thúc người KHÔNG có quyền chốt vẫn bị chặn mở lại, đổi thắng → huỷ, đưa thẻ đang mở vào cột thắng. ROLLBACK.
+-- Kiểm 597 (HQ-08, phần quyền — LUÔN phải đạt): trên thẻ đã kết thúc người KHÔNG có quyền chốt vẫn bị chặn mở lại, đổi thắng → huỷ, đưa thẻ đang mở vào cột thắng. ROLLBACK.
 begin;
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true),
@@ -31,7 +31,7 @@ grant execute on function pg_temp.v(text) to authenticated;
 select pg_temp.la('00000000-0000-0000-0000-000000369c02');
 do $$ declare v1 uuid; v2 uuid; begin
   v1 := public.tao_ban_ghi('10000000-0000-0000-0000-000000369c01', pg_temp.v('m_crm'), '{"tieu_de": "Khách 369"}');
-  v2 := public.tao_ban_ghi('10000000-0000-0000-0000-000000369c01', pg_temp.v('m_crm'), '{"tieu_de": "Thẻ mở 369"}');
+  v2 := public.tao_ban_ghi('10000000-0000-0000-0000-000000369c01', pg_temp.v('m_crm'), '{"tieu_de": "Thẻ mở 597"}');
   insert into t values ('the1', v1), ('the2', v2);
   perform public.dat_nguoi_ban_ghi(v1, array['20000000-0000-0000-0000-000000369c03'::uuid]);
   perform public.dat_nguoi_ban_ghi(v2, array['20000000-0000-0000-0000-000000369c03'::uuid]);

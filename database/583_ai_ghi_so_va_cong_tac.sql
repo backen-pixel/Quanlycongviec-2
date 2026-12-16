@@ -1,4 +1,4 @@
--- 355: AI ghi sổ chỉ bằng khoá service + công tắc/hạn mức AI lưu được (T-447: DEF-3 = AI-2, AI-3, COV-1).
+-- 583: AI ghi sổ chỉ bằng khoá service + công tắc/hạn mức AI lưu được (T-447: DEF-3 = AI-2, AI-3, COV-1).
 --   • ai_ghi_su_dung cũ (024) mở cho authenticated, nhận số token do client tự báo → thành viên bất kỳ đốt hết hạn mức AI cả
 --     tháng của công ty. Thay bằng bản có p_nhan_vien, CHỈ service_role gọi (backend lấy nhan_vien_id / cong_ty từ ai_bat_dau
 --     đã chạy bằng token người dùng) + trần mỗi lượt (vào <= 1.000.000, ra <= 100.000).
@@ -44,5 +44,5 @@ end $$;
 revoke execute on function public.dat_ai_cong_ty(uuid, boolean, integer) from public, anon;
 grant execute on function public.dat_ai_cong_ty(uuid, boolean, integer) to authenticated;
 
-insert into public.schema_migrations (ten) values ('355_ai_ghi_so_va_cong_tac');
+insert into public.schema_migrations (ten) values ('583_ai_ghi_so_va_cong_tac');
 commit;

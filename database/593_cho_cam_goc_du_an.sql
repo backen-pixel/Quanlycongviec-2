@@ -1,4 +1,4 @@
--- 365 (T-454 K9 — Bước 1 — Móng — ADR-QLCV2-02 §5.1, K9; chờ câu 9.7 (pkmax-bit), dùng mặc định ADR): chỗ cắm gốc Dự án trên ban_ghi.
+-- 593 (T-454 K9 — Bước 1 — Móng — ADR-QLCV2-02 §5.1, K9; chờ câu 9.7 (pkmax-bit), dùng mặc định ADR): chỗ cắm gốc Dự án trên ban_ghi.
 --   CHỈ chỗ cắm. Module Dự án (thẻ gốc, giao diện, báo cáo) dựng ở bước 2; migration này KHÔNG tạo bảng / module mới.
 --   ban_ghi.nguon_id : thẻ này sinh ra từ thẻ nào (vd. thẻ Sản xuất sinh từ deal). Chỉ ghi nhận, chưa có hàm gán ở bước 1.
 --   ban_ghi.goc_id   : thẻ này thuộc "gốc" nào (gốc Dự án = một thẻ, sẽ do module Dự án ở bước 2 tạo).
@@ -7,7 +7,7 @@
 --   gốc phải là thẻ chưa có gốc (một tầng, không vòng), thẻ đang là gốc của thẻ khác không được gắn gốc.
 --   Hàm gan_goc_ban_ghi (quyền sửa + thẻ chưa kết thúc) và go_goc_ban_ghi (mặc định an toàn: cần quyền "chốt"). Nhật ký: trigger nhat_ky_ban_ghi (015) đã ghi mọi UPDATE.
 --   Không backfill nguon_id: ban_ghi_lien_ket có cạnh 'chuyen_cong_ty' (sang CÔNG TY KHÁC, vi phạm khoá ghép) và cạnh luồng có thể nhiều nguồn → không rõ "sinh từ"; để bước 2 quyết.
---   Hàm DEFINER + search_path rỗng; trigger không mở EXECUTE. Không sửa 001–360.
+--   Hàm DEFINER + search_path rỗng; trigger không mở EXECUTE. Không sửa 001–588.
 begin;
 
 alter table public.ban_ghi add constraint ban_ghi_id_cong_ty_uq unique (id, cong_ty_id);
@@ -78,5 +78,5 @@ revoke execute on function public.kiem_goc_ban_ghi() from public, anon, authenti
 revoke execute on function public.gan_goc_ban_ghi(uuid, uuid), public.go_goc_ban_ghi(uuid) from public, anon;
 grant execute on function public.gan_goc_ban_ghi(uuid, uuid), public.go_goc_ban_ghi(uuid) to authenticated;
 
-insert into public.schema_migrations (ten) values ('365_cho_cam_goc_du_an');
+insert into public.schema_migrations (ten) values ('593_cho_cam_goc_du_an');
 commit;

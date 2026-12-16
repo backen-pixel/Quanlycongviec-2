@@ -1,4 +1,4 @@
--- Kiểm 352 (B7-R): dat_nguoi_ban_ghi từ chối thẻ đã thắng / huỷ (phần gan_doi_tac: xem 352_gan_doi_tac_the_ket_thuc, XFAIL chờ pkmax-bit 282); thẻ đang mở như cũ; người không có quyền nhận 42501
+-- Kiểm 580 (B7-R): dat_nguoi_ban_ghi từ chối thẻ đã thắng / huỷ (phần gan_doi_tac: xem 580_gan_doi_tac_the_ket_thuc, XFAIL chờ pkmax-bit 282); thẻ đang mở như cũ; người không có quyền nhận 42501
 -- (không lộ trạng thái "đã kết thúc"); bình luận trên thẻ đã kết thúc vẫn cho (ghi chú sau bán hàng). ROLLBACK.
 begin;
 

@@ -1,4 +1,4 @@
--- Kiểm 352 (KENH-1 / ISO-3): ket_noi_lua_chon và dat_so_huu_ket_noi chỉ nhận công ty đích khác công ty của kết nối khi kết nối thuộc
+-- Kiểm 580 (KENH-1 / ISO-3): ket_noi_lua_chon và dat_so_huu_ket_noi chỉ nhận công ty đích khác công ty của kết nối khi kết nối thuộc
 -- đơn vị Marketing chung VÀ người gọi là quản trị HST hoặc có nhan_vien.xem ở công ty đích. ROLLBACK.
 begin;
 

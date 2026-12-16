@@ -1,4 +1,4 @@
--- 363 — Khoá / mở khoá tài khoản cần HAI NGƯỜI: một người đề nghị, NGƯỜI KHÁC duyệt.
+-- 591 — Khoá / mở khoá tài khoản cần HAI NGƯỜI: một người đề nghị, NGƯỜI KHÁC duyệt.
 -- Bước 1 — Móng — ADR-QLCV2-02 §5.1, K12 (T-454; T-452 NG-13, phần hai người).
 --
 -- Trước: dat_khoa_tai_khoan (005) cho MỘT người có quyền quản lý tài khoản khoá / mở ngay. Nay:
@@ -12,7 +12,7 @@
 --      bắt buộc lý do 10–500 ký tự, không khoá chính mình, KHÔNG nhắm vào quản trị HST (đi đường hai người), tự huỷ đề nghị 'cho' của cùng đích, nhật ký riêng hanh_dong = 'KHOA_KHAN'. MỞ khoá không có ngoại lệ: luôn hai người.
 --   6. dat_khoa_tai_khoan (005) giữ nguyên thân hàm nhưng THU EXECUTE của authenticated: client không khoá một mình bằng đường cũ nữa
 --      (service_role vẫn gọi được). Backend POST /api/nhan-vien/:id/khoa chuyển sang tạo đề nghị.
--- Hàm vẫn DEFINER + search_path rỗng. Không sửa 001–360.
+-- Hàm vẫn DEFINER + search_path rỗng. Không sửa 001–588.
 begin;
 
 -- ═════════════ 1. Bảng đề nghị ═════════════
@@ -30,7 +30,7 @@ create table public.de_nghi_khoa_tai_khoan (
   duyet_luc timestamptz,
   check ((trang_thai = 'cho') = (duyet_luc is null and nguoi_duyet is null))
 );
--- khoá ngoại ghép (như 002 / 361): công ty và nhân viên đích phải CÙNG hệ sinh thái với dòng đề nghị. cong_ty_id trống → không kiểm (MATCH SIMPLE).
+-- khoá ngoại ghép (như 002 / 589): công ty và nhân viên đích phải CÙNG hệ sinh thái với dòng đề nghị. cong_ty_id trống → không kiểm (MATCH SIMPLE).
 alter table public.de_nghi_khoa_tai_khoan
   add constraint de_nghi_khoa_cong_ty_cung_hst foreign key (cong_ty_id, he_sinh_thai_id) references public.cong_ty (id, he_sinh_thai_id),
   add constraint de_nghi_khoa_nv_cung_hst foreign key (nhan_vien_id, he_sinh_thai_id) references public.nhan_vien (id, he_sinh_thai_id);
@@ -153,5 +153,5 @@ grant execute on function public.de_nghi_khoa_tai_khoan(uuid, boolean, text), pu
 -- đường khoá một mình của 005: không còn cho client
 revoke execute on function public.dat_khoa_tai_khoan(uuid, boolean) from public, anon, authenticated;
 
-insert into public.schema_migrations (ten) values ('363_khoa_tai_khoan_hai_nguoi');
+insert into public.schema_migrations (ten) values ('591_khoa_tai_khoan_hai_nguoi');
 commit;

@@ -51,7 +51,7 @@ test('thuộc nhiều công ty mà không nêu → báo chọn; nêu tên không
   const k2 = await goiCongCu({ db, mayKhach: 'abcdef12-3456' }, 'phep_cua_toi', { cong_ty: 'van phu thanh' });
   assert.strictEqual(k2.text, '{"con_lai":7}');
   assert.deepStrictEqual(db.goi.find(([t]) => t === 'ai_bat_dau')[1], { p_cong_ty: 'c2' });
-  assert.ok(!db.goi.some(([t]) => t === 'ai_ghi_su_dung'), 'không ghi sổ bằng token người dùng (355)');
+  assert.ok(!db.goi.some(([t]) => t === 'ai_ghi_su_dung'), 'không ghi sổ bằng token người dùng (583)');
   const so = sổ.find(([t]) => t === 'ai_ghi_su_dung')[1];
   assert.deepStrictEqual([so.p_cong_ty, so.p_nhan_vien], ['c2', 'nv1'], 'người + công ty lấy từ ai_bat_dau');
   assert.strictEqual(so.p_mo_hinh, 'mcp:abcdef12');
@@ -110,7 +110,7 @@ test('HTTP: /mcp chưa đăng nhập → 401 + WWW-Authenticate chỉ tới meta
   assert.strictEqual((await fetch(`${goc}/mcp`)).status, 405);
 });
 
-test('355-1: MCP thiếu khoá ghi sổ hoặc lượt trước ghi lỗi → không chạy công cụ, trả lỗi (không có lượt ngoài hạn mức)', async () => {
+test('583-1: MCP thiếu khoá ghi sổ hoặc lượt trước ghi lỗi → không chạy công cụ, trả lỗi (không có lượt ngoài hạn mức)', async () => {
   const quanTriCu = ghiSo.nho.quanTri;
   try {
     ghiSo.nho.quanTri = () => { throw new Error('Thiếu SUPABASE_SECRET_KEY'); };

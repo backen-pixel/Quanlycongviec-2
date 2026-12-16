@@ -51,7 +51,7 @@ do $$ begin
   insert into t values ('c2', public.tao_ban_ghi(pg_temp.v('ct1'), pg_temp.v('crm'), '{"tieu_de": "Thẻ 248 sẽ xoá"}'));
 end $$;
 reset role;
--- 369 v2 (HQ-12): NV1 / NV2 KHÔNG xem được thẻ (không tham gia) nên 356 thay nội dung thông báo bằng mã thẻ; chống lặp 10 phút của nhac_viec_phat_sinh phải vẫn chạy (theo việc + người nhận)
+-- 597 v2 (HQ-12): NV1 / NV2 KHÔNG xem được thẻ (không tham gia) nên 584 thay nội dung thông báo bằng mã thẻ; chống lặp 10 phút của nhac_viec_phat_sinh phải vẫn chạy (theo việc + người nhận)
 -- việc: p1 phát sinh chưa xong (NV1 làm, NV2 cùng làm, loại có phí), p2 phát sinh đã xong, v3 việc thường, p4 phát sinh trên thẻ đã xoá
 insert into public.ban_ghi_viec (id, ban_ghi_id, tieu_de, nguoi_lam_id, han, ps_nguon, ps_khoi, ps_loai_id, tao_boi) values
   ('60000000-0000-0000-0000-000000248001', pg_temp.v('c1'), 'Thiếu kính', pg_temp.v('nv1'), current_date - 1, 'khach', 'crm', '70000000-0000-0000-0000-000000248001', pg_temp.v('qt')),
@@ -81,7 +81,7 @@ end $$;
 
 reset role;
 do $$ begin
-  -- đúng 2 thông báo của việc p1 (NV1 + NV2); nội dung là bản chỉ-mã (356) vì cả hai không xem được thẻ; chống lặp 10 phút theo (việc, người nhận) đã chạy ở trên
+  -- đúng 2 thông báo của việc p1 (NV1 + NV2); nội dung là bản chỉ-mã (584) vì cả hai không xem được thẻ; chống lặp 10 phút theo (việc, người nhận) đã chạy ở trên
   assert (select count(*) from public.thong_bao where viec_id = '60000000-0000-0000-0000-000000248001' and noi_dung ~ '^Có cập nhật mới ở \[[^]]+ #[0-9]+\]$') = 2, '2 thông báo nhắc việc p1 (chỉ-mã, gắn viec_id)';
   assert (select count(*) from public.thong_bao where ban_ghi_id = pg_temp.v('c1') and viec_id = '60000000-0000-0000-0000-000000248001') = 2, 'không gửi thừa';
 end $$;

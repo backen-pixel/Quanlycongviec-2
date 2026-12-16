@@ -9,7 +9,7 @@
 -- 05 BIẾN THỂ không phụ thuộc Chủ nhật: A → 04/11, nghỉ không lương được duyệt 02–04/11 ở A (3 ngày < 14), B từ 05/11
 begin;
 
--- 367 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
+-- 595 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
 -- mỗi lần gọi một request_id mới, version = bản hiện tại (đọc bỏ qua RLS). Luật cũ được kiểm y như trước. (T-454: chép từ 050_chot_ky_kiem_nguon cho test 350 / zz_codex_*; chỉ đổi cách gọi, không đổi điều kiện kiểm.)
 create function pg_temp.k7_vk(p_ky uuid) returns int language sql security definer as $k7$ select version from public.ky_luong where id = p_ky $k7$;
 create function pg_temp.k7_vkt(p_ct uuid, p_thang date) returns int language sql security definer as $k7$

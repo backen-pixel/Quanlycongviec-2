@@ -1,4 +1,4 @@
-// 356: POST /hop-thu/khach/:id/an-danh (PII-5) — phải gõ đúng tên khách, lý do bắt buộc, gọi đúng hàm SQL; GET /ban-ghi/:id/lich-su (PII-3).
+// 584: POST /hop-thu/khach/:id/an-danh (PII-5) — phải gõ đúng tên khách, lý do bắt buộc, gọi đúng hàm SQL; GET /ban-ghi/:id/lich-su (PII-3).
 const test = require('node:test');
 const assert = require('node:assert');
 const express = require('express');

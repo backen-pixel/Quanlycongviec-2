@@ -34,7 +34,7 @@ test('không có khoá service (dev): cảnh báo, không gãy', async () => {
 });
 
 // ── T-447 sau soát vòng 1 ──
-test('355-2: số token vượt trần một lượt được kẹp về trần (không mất dòng sổ), log ghi số đã kẹp', async () => {
+test('583-2: số token vượt trần một lượt được kẹp về trần (không mất dòng sổ), log ghi số đã kẹp', async () => {
   const goi = [];
   ghiSo.nho.quanTri = () => ({ rpc: async (t, p) => { goi.push(p); return { error: null }; } });
   const [r, log] = await bat(() => ghiSo.ghi({ ...luot, vao: 5_000_000, ra: 250_000 }));
@@ -46,7 +46,7 @@ test('355-2: số token vượt trần một lượt được kẹp về trần 
   assert.deepStrictEqual([goi[0].p_vao, goi[0].p_ra], [1_000_000, 100_000], 'đúng bằng trần: giữ nguyên');
 });
 
-test('355-1: sanSang() báo 503 khi thiếu khoá service; có khoá thì null', async () => {
+test('583-1: sanSang() báo 503 khi thiếu khoá service; có khoá thì null', async () => {
   ghiSo.nho.quanTri = () => { throw new Error('Thiếu SUPABASE_SECRET_KEY'); };
   const [thieu] = await bat(async () => ghiSo.sanSang());
   assert.match(thieu, /^Trợ lý AI tạm dừng: máy chủ chưa cấu hình ghi sổ/);
@@ -54,7 +54,7 @@ test('355-1: sanSang() báo 503 khi thiếu khoá service; có khoá thì null',
   assert.strictEqual(ghiSo.sanSang(), null);
 });
 
-test('355-1: ghi sổ lỗi giữa lượt thì lượt kế tiếp của CÙNG người bị chặn tới khi ghi bù được; người khác không bị', async () => {
+test('583-1: ghi sổ lỗi giữa lượt thì lượt kế tiếp của CÙNG người bị chặn tới khi ghi bù được; người khác không bị', async () => {
   ghiSo.choGhi.clear();
   let hong = true; const goi = [];
   ghiSo.nho.quanTri = () => ({ rpc: async (t, p) => { goi.push(p); return hong ? { error: { message: 'mất kết nối' } } : { error: null }; } });

@@ -90,7 +90,7 @@ Số lần đi muộn **chỉ đếm**, chưa gắn lương thưởng (docs/13 T
 | L10 | **Bảng công tháng:** từ ngày 1 tới hạn xác nhận (mặc định ngày 3 tháng sau), nhân viên xem bảng công tạm của mình và gửi đơn sửa. Hết hạn và 0 ngày "chưa rõ" thì người có quyền **chốt**. Chốt rồi không sửa; muốn sửa phải **mở chốt có lý do**, ghi nhật ký | [đề xuất] |
 | L11 | **Nhập file máy chấm:** mỗi dòng (mã máy + mã chấm công + giờ) chỉ ghi một lần (khoá duy nhất, T1 luật 2). Mã chấm công chưa nối với nhân viên → dòng chờ, không tự đoán | [đề xuất, theo T1 luật 3] |
 | L12 | **Điểm nối lương:** lương chỉ đọc số công của **kỳ công đã chốt**. Công ty chưa bật chấm công thì lương giữ cách cũ (đủ công theo lịch). Mở chốt kỳ công sau khi lương đã tính → lương phải tính lại trước khi chốt (như LUONG-3) | [đề xuất; lương do đội AI làm] |
-| L13 | Ngưỡng (phút cho phép muộn, bán kính, hạn xác nhận, số ngày duyệt bù tăng ca) là **thiết lập công ty có nhật ký**. Khi Móng K8 (luật có phiên bản, 368) gộp thì chuyển sang đó | [đề xuất, theo TT5 luật 3] |
+| L13 | Ngưỡng (phút cho phép muộn, bán kính, hạn xác nhận, số ngày duyệt bù tăng ca) là **thiết lập công ty có nhật ký**. Khi Móng K8 (luật có phiên bản, 596) gộp thì chuyển sang đó | [đề xuất, theo TT5 luật 3] |
 
 ## 3. Số hoá (dữ liệu, quyền)
 
@@ -147,7 +147,7 @@ Mỗi bảng có `he_sinh_thai_id`, `cong_ty_id` NOT NULL, khoá ngoại ghép t
   - `phieu_luong` chưa có cột tăng ca: đội AI thêm cột và cách tính hệ số (150% / 200% / 300%, đêm +30%, Điều 98 BLLĐ 2019).
   - `chot_ky_luong` (350:224): thêm điều kiện "kỳ công mở lại sau `tinh_luc`" vào kiểm LUONG-3.
   - `tinh_ky_luong`: từ chối khi công ty bật chấm công mà kỳ công chưa chốt.
-- Chuỗi Móng 353, 366, 367 của đội AI cũng định nghĩa lại các hàm lương này (docs/15 mục 3.3). Mọi thay đổi lương phải gộp thân với chuỗi đó, không viết đè.
+- Chuỗi Móng 581, 594, 595 của đội AI cũng định nghĩa lại các hàm lương này (docs/15 mục 3.3). Mọi thay đổi lương phải gộp thân với chuỗi đó, không viết đè.
 
 ## 4. Hiện thực hoá (màn hình, luồng)
 
@@ -211,7 +211,7 @@ Mỗi bảng có `he_sinh_thai_id`, `cong_ty_id` NOT NULL, khoá ngoại ghép t
 | Kho tệp (060), luật bỏ GPS khỏi ảnh (ADR-0003:90) | Ảnh chấm công |
 | `HopNhapExcel.jsx`, `HopLoc`, trang `NghiPhep.jsx` (147 dòng) | Nhập máy chấm, bộ lọc, khuôn trang duyệt đơn |
 | `lich_vang` (013), báo cáo ngày (027) | Hiện "ở công trình"; không bắt báo cáo ngày vắng |
-| Nhật ký không xoá (Móng K5, 359), luật có phiên bản (K8, 368) khi gộp | Sổ chấm công, ngưỡng |
+| Nhật ký không xoá (Móng K5, 587), luật có phiên bản (K8, 596) khi gộp | Sổ chấm công, ngưỡng |
 
 ### 8.2 Phải trình anh Hùng
 
@@ -244,7 +244,7 @@ Mỗi bảng có `he_sinh_thai_id`, `cong_ty_id` NOT NULL, khoá ngoại ghép t
 
 **Đợt 3. Tăng ca và nối lương (đội AI cùng làm):**
 - Đơn tăng ca, chia loại ngày, chặn trần (cần Q-CC7).
-- Đội AI đổi `tinh_lai_phieu`, `chot_ky_luong`, thêm cột tăng ca ở `phieu_luong` (mục 3.4). PR này đụng tiền → Codex, và phải gộp thân với chuỗi Móng 353/366/367.
+- Đội AI đổi `tinh_lai_phieu`, `chot_ky_luong`, thêm cột tăng ca ở `phieu_luong` (mục 3.4). PR này đụng tiền → Codex, và phải gộp thân với chuỗi Móng 581/594/595.
 - Bật theo từng công ty; công ty chưa bật thì lương giữ cách cũ.
 
 **Để sau:** app riêng đọc tên Wi-Fi (Q-E2), nối thẳng máy chấm qua mạng (thay nhập file), giờ công vào giá thành dự án (docs/09 Q4: giờ công thợ trên từng đơn).

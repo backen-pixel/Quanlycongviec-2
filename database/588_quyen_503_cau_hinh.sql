@@ -1,8 +1,8 @@
--- 360 (T-454 K3 — Bước 1 — Móng — ADR-QLCV2-02 §5.1, K3; T-451 T3-01): bỏ vai gõ cứng 'quan_tri' trong pham_vi_hieu_luc (022:34).
+-- 588 (T-454 K3 — Bước 1 — Móng — ADR-QLCV2-02 §5.1, K3; T-451 T3-01): bỏ vai gõ cứng 'quan_tri' trong pham_vi_hieu_luc (022:34).
 --   Trước: "vai trò quan_tri bỏ qua quyền riêng" là so chuỗi trong SQL. Nay là DỮ LIỆU: cột vai_tro.toan_quyen (và vai_tro_mau.toan_quyen)
 --   = vai trò luôn toàn quyền theo ma trận, quyền riêng (thêm / bớt) không áp. Dữ liệu mặc định: chỉ 'quan_tri' = true → hành vi y hệt.
 --   Phần 503 + kiểm quyền /cau-hinh nằm ở backend (không cần SQL). Hàm vẫn DEFINER + search_path rỗng; EXECUTE giữ nguyên
---   (create or replace giữ grant: 022 đã thu public / anon / authenticated — hàm nội bộ). Không sửa 001–358.
+--   (create or replace giữ grant: 022 đã thu public / anon / authenticated — hàm nội bộ). Không sửa 001–586.
 begin;
 
 alter table public.vai_tro_mau add column toan_quyen boolean not null default false;
@@ -30,5 +30,5 @@ language sql stable security definer set search_path = '' as $$
   left join public.vai_tro_quyen vq on vq.he_sinh_thai_id = p_hst and vq.vai_tro = p_vai_tro and vq.quyen = p_quyen
 $$;
 
-insert into public.schema_migrations (ten) values ('360_quyen_503_cau_hinh');
+insert into public.schema_migrations (ten) values ('588_quyen_503_cau_hinh');
 commit;

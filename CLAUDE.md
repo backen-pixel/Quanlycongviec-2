@@ -45,7 +45,7 @@ Luật không ghi ngày lấy từ mục 9 sổ tay đội AI, anh duyệt áp n
 
 ### 2.3 Năm hàm trùng với PR #22 (chờ pkmax-bit)
 - `ds_ban_ghi`, `chuyen_lead_noi_bo`, `chuyen_buoc`, `luong_den`, `tao_the_khach`: cả PR #22 (CRM, pkmax-bit) và chuỗi Móng của đội AI cùng viết lại.
-- PR sửa thân một trong 5 hàm, kể cả migration nối 369: **chỉ gộp khi pkmax-bit xác nhận và đã chạy thử chung với PR #22,
+- PR sửa thân một trong 5 hàm, kể cả migration nối 597: **chỉ gộp khi pkmax-bit xác nhận và đã chạy thử chung với PR #22,
   có số pass/fail**. Anh duyệt 26/11 cho bản gộp 5 hàm; mở ra mọi PR sửa thân 5 hàm và đòi số pass/fail là cách hiểu của PM.
   `gop_doi_tac` cùng danh sách chờ [PM 26/11]. PR không đụng 5 hàm: cổng thường [duyệt 26/11].
 - Chủ thân 5 hàm là pkmax-bit; đội AI giữ vá bảo mật và test của mình [đề xuất, chưa xác nhận]. Bảng chi tiết: `docs/15-chia-vung.md` mục 3.

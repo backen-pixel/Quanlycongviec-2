@@ -1,4 +1,4 @@
--- Kiểm 367 (T-454 K7 — cửa ghi chuẩn; đặc tả QLCV2-B1-cua-ghi-chuan.md mục 8 + 12): request_id chống trùng (replay vẫn kiểm quyền),
+-- Kiểm 595 (T-454 K7 — cửa ghi chuẩn; đặc tả QLCV2-B1-cua-ghi-chuan.md mục 8 + 12): request_id chống trùng (replay vẫn kiểm quyền),
 -- version + PT409, nhật ký cùng giao dịch, công ty / quyền ở server, mã lỗi ở HINT, bánh cóc EXECUTE. Hồi tố 4 cửa lương.
 -- Chạy dưới SET ROLE authenticated + request.jwt.claims; có ca khác công ty, đã chuyển công ty, nghỉ việc. ROLLBACK.
 -- Ca đồng thời (AC 7, 8: hai kết nối) không chạy được trên PGlite một phiên → CI-PG (ghi trong T-454-K7.md).
@@ -363,7 +363,7 @@ do $$ declare v_ky uuid := (select (gt #>> '{}')::uuid from t67 where k = 'ky');
 end $$;
 
 -- ═════════════ 11. AC 21: yêu cầu 8 ngày tuổi vẫn trả kết quả cũ; dọn chỉ xoá quá 30 ngày ═════════════
--- 368: tao_luc nay bất biến (trigger); lùi giờ trong test thì tắt trigger (session_replication_role) quanh hai lệnh
+-- 596: tao_luc nay bất biến (trigger); lùi giờ trong test thì tắt trigger (session_replication_role) quanh hai lệnh
 set local session_replication_role = replica;
 update public.yeu_cau_ghi set tao_luc = now() - interval '8 days' where request_id = '67000000-0000-0000-0000-0000000000a1';
 update public.yeu_cau_ghi set tao_luc = now() - interval '31 days' where request_id = '67000000-0000-0000-0000-0000000000a4';

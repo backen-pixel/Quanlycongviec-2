@@ -1,5 +1,5 @@
--- Kiểm 035 (bản sau cùng 361): tin mới / đổi trạng thái → phát "hop_thu" chỉ kèm mã hội thoại (không nội dung)
---   vào kênh hop_thu:<công ty giữ hộp thư>; KHÔNG còn phát vào hst:<HST> (361, ISO-5 / PII-8). ROLLBACK.
+-- Kiểm 035 (bản sau cùng 589): tin mới / đổi trạng thái → phát "hop_thu" chỉ kèm mã hội thoại (không nội dung)
+--   vào kênh hop_thu:<công ty giữ hộp thư>; KHÔNG còn phát vào hst:<HST> (589, ISO-5 / PII-8). ROLLBACK.
 begin;
 
 create function pg_temp.may() returns void language sql as $$
@@ -29,7 +29,7 @@ do $$ begin
   assert (select count(*) from realtime.messages where topic = 'hop_thu:' || (select v from t where k = 'ct') and event = 'hop_thu'
           and payload = jsonb_build_object('hoi_thoai_id', (select v from t where k = 'ht'))) >= 1, 'tin khách mới → phát tín hiệu';
   assert not exists (select 1 from realtime.messages where payload::text like '%bí mật%'), 'không phát nội dung tin';
-  assert not exists (select 1 from realtime.messages where topic like 'hst:%' and event = 'hop_thu'), '361: không phát hộp thư cho cả HST';
+  assert not exists (select 1 from realtime.messages where topic like 'hst:%' and event = 'hop_thu'), '589: không phát hộp thư cho cả HST';
 end $$;
 
 -- tin gửi đổi trạng thái → phát lại

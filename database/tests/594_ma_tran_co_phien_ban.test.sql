@@ -1,8 +1,8 @@
--- Kiểm 366 (T-454 K4): ma trận quyền có phiên bản + lý do; phiên bản chỉ ghi thêm; chỉ quản trị HST đổi / đọc. ROLLBACK.
+-- Kiểm 594 (T-454 K4): ma trận quyền có phiên bản + lý do; phiên bản chỉ ghi thêm; chỉ quản trị HST đổi / đọc. ROLLBACK.
 begin;
 
--- 367 K7b: 4 cửa đổi ma trận quyền đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký 366 cho test này:
--- mỗi lần gọi một request_id mới, version = phiên bản ma trận hiện tại của HST (đọc bỏ qua RLS). Luật 366 được kiểm y như trước.
+-- 595 K7b: 4 cửa đổi ma trận quyền đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký 594 cho test này:
+-- mỗi lần gọi một request_id mới, version = phiên bản ma trận hiện tại của HST (đọc bỏ qua RLS). Luật 594 được kiểm y như trước.
 create function pg_temp.k7_vm(p_hst uuid) returns int language sql security definer as $k7$
   select coalesce(max(so_phien_ban), 0) from public.ma_tran_phien_ban where he_sinh_thai_id = p_hst $k7$;
 create function pg_temp.luu_vai_tro(p_hst uuid, p_ma text, p_ten text, p_mo_ta text default null, p_ly_do text default null) returns void
@@ -236,7 +236,7 @@ do $$ begin
     'chan_doi_email_dang_nhap: vai tên quan_tri hết cờ vẫn bị bảo vệ như quản trị';
 end $$;
 
--- 10. (K4-2) ly_do của phiên bản ma trận qua bộ chặn dữ liệu cá nhân của 364
+-- 10. (K4-2) ly_do của phiên bản ma trận qua bộ chặn dữ liệu cá nhân của 592
 select pg_temp.la('00000000-0000-0000-0000-000000066001');
 do $$ begin
   assert pg_temp.loi_dt($q$select pg_temp.dat_quyen_vai_tro('30000000-0000-0000-0000-000000066a01', 'nhan_su', '{"crm.xem": "cong_ty"}'::jsonb, 'Theo yêu cầu khách 0912345678')$q$)

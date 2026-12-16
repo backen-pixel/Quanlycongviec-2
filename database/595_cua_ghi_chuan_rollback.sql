@@ -1,9 +1,9 @@
--- Lui 367 (T-454 K7 — cửa ghi chuẩn). Không phải migration (runner bỏ qua *_rollback.sql). Chạy tay khi cần lui, rồi lui backend cùng lúc
+-- Lui 595 (T-454 K7 — cửa ghi chuẩn). Không phải migration (runner bỏ qua *_rollback.sql). Chạy tay khi cần lui, rồi lui backend cùng lúc
 -- (route lương gửi request_id / version theo chữ ký mới).
--- Trả 4 cửa lương về bản SAU CÙNG trước 367 (050: sua_phieu_luong — 350 không đổi; 350: tinh_ky_luong, chot_ky_luong — thân chép từ 350_sua_luong_codex.sql; 011: mo_chot_ky_luong) + quyền như cũ,
--- 4 cửa ma trận (K7b) về bản 366; bỏ cột version + trigger giu_version, bỏ yeu_cau_ghi + hàm tiện ích. KHÔNG trả lại EXECUTE của 2 hàm trigger INVOKER (an toàn hơn, không gãy gì).
+-- Trả 4 cửa lương về bản SAU CÙNG trước 595 (050: sua_phieu_luong — 350 không đổi; 350: tinh_ky_luong, chot_ky_luong — thân chép từ 350_sua_luong_codex.sql; 011: mo_chot_ky_luong) + quyền như cũ,
+-- 4 cửa ma trận (K7b) về bản 594; bỏ cột version + trigger giu_version, bỏ yeu_cau_ghi + hàm tiện ích. KHÔNG trả lại EXECUTE của 2 hàm trigger INVOKER (an toàn hơn, không gãy gì).
 -- GIỮ có chủ ý: 3 cột nhat_ky.request_id / version_truoc / version_sau (sổ chỉ ghi thêm — K5; bỏ cột = mất dữ liệu nhật ký đã ghi).
--- Không mở thêm đường ghi nào: các hàm cũ chỉ grant authenticated như trước 367.
+-- Không mở thêm đường ghi nào: các hàm cũ chỉ grant authenticated như trước 595.
 begin;
 
 drop function public.tinh_ky_luong(uuid, uuid, date, int, boolean);
@@ -194,7 +194,7 @@ revoke execute on function public.tinh_ky_luong(uuid, date, boolean), public.sua
 grant execute on function public.tinh_ky_luong(uuid, date, boolean), public.sua_phieu_luong(uuid, jsonb), public.chot_ky_luong(uuid),
   public.mo_chot_ky_luong(uuid, text) to authenticated;
 
--- ═════ K7b: ma trận quyền về bản 366 (sau soát vòng 1 b9fb4ff) ═════
+-- ═════ K7b: ma trận quyền về bản 594 (sau soát vòng 1 b9fb4ff) ═════
 drop function public.luu_vai_tro(uuid, uuid, int, text, text, text, text, boolean);
 drop function public.dat_quyen_vai_tro(uuid, uuid, int, text, jsonb, text);
 drop function public.xoa_vai_tro(uuid, uuid, int, text, text);
@@ -219,7 +219,7 @@ language plpgsql security definer set search_path = '' as $$
 declare v_truoc jsonb;
 begin
   perform public.kiem_quan_tri_hst(p_hst);
-  -- vai toàn quyền (cột toan_quyen, 360; mặc định chỉ quan_tri) không chỉnh được
+  -- vai toàn quyền (cột toan_quyen, 588; mặc định chỉ quan_tri) không chỉnh được
   if exists (select 1 from public.vai_tro where he_sinh_thai_id = p_hst and ma = p_ma and toan_quyen) then
     raise exception 'Vai trò Quản trị luôn có toàn quyền, không chỉnh được';
   end if;
@@ -293,5 +293,5 @@ revoke execute on function public.luu_vai_tro(uuid, text, text, text, text), pub
 grant execute on function public.luu_vai_tro(uuid, text, text, text, text), public.dat_quyen_vai_tro(uuid, text, jsonb, text),
   public.xoa_vai_tro(uuid, text, text), public.dat_quyen_rieng(uuid, uuid, jsonb, text) to authenticated;
 
-delete from public.schema_migrations where ten = '367_cua_ghi_chuan';
+delete from public.schema_migrations where ten = '595_cua_ghi_chuan';
 commit;

@@ -1,5 +1,5 @@
--- PR #26 Codex v1 (NÊN SỬA 4): quy trình LUI 351 (phần nhật ký cá nhân + ẩn danh) chạy được và đưa DB về trạng thái trước 351:
--- an_danh_hoa bản 049, không còn helper chuyen_nhat_ky_ca_nhan_cu() (áp lại 351 không đụng hàm đã có), không còn bảng nhat_ky_ca_nhan. ROLLBACK.
+-- PR #26 Codex v1 (NÊN SỬA 4): quy trình LUI 579 (phần nhật ký cá nhân + ẩn danh) chạy được và đưa DB về trạng thái trước 579:
+-- an_danh_hoa bản 049, không còn helper chuyen_nhat_ky_ca_nhan_cu() (áp lại 579 không đụng hàm đã có), không còn bảng nhat_ky_ca_nhan. ROLLBACK.
 begin;
 
 -- ═══ bắt đầu khối LUI (giống hệt hướng dẫn lui trong thân PR) ═══

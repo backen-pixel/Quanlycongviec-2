@@ -53,7 +53,7 @@ create function pg_temp.yc(the text) returns jsonb language sql security definer
   from public.yeu_cau_vat_tu where ban_ghi_id = pg_temp.v(the) $$;
 grant execute on function pg_temp.yc(text) to authenticated;
 create function pg_temp.so_tb(nv text, mau text) returns int language sql security definer as $$
-  -- 369 v2: 356 (PII-4) thay nội dung bằng mã thẻ "Có cập nhật mới ở [...]" cho người không xem được thẻ (vd vai Mua hàng) — đếm bản đầy đủ hoặc ĐÚNG bản chỉ-mã (khớp mẫu); S-2: thông báo Thu mua tới người không xem được thẻ bị rút gọn — nợ T-475 (nên gửi không gắn thẻ / chỉ mã có chủ ý)
+  -- 597 v2: 584 (PII-4) thay nội dung bằng mã thẻ "Có cập nhật mới ở [...]" cho người không xem được thẻ (vd vai Mua hàng) — đếm bản đầy đủ hoặc ĐÚNG bản chỉ-mã (khớp mẫu); S-2: thông báo Thu mua tới người không xem được thẻ bị rút gọn — nợ T-475 (nên gửi không gắn thẻ / chỉ mã có chủ ý)
   select count(*)::int from public.thong_bao where nhan_vien_id = pg_temp.v(nv) and (noi_dung like mau or noi_dung ~ '^Có cập nhật mới ở \[[^]]+ #[0-9]+\]$') $$;
 grant execute on function pg_temp.so_tb(text, text) to authenticated;
 

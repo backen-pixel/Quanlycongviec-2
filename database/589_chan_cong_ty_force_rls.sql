@@ -1,11 +1,11 @@
--- 361 — Bước 1 — Móng — ADR-QLCV2-02 §5.1, K6 (T-454 K6; T-451 T4-10; T-447 ISO-4, ISO-5 / PII-8): chặn theo công ty chặt hơn.
+-- 589 — Bước 1 — Móng — ADR-QLCV2-02 §5.1, K6 (T-454 K6; T-451 T4-10; T-447 ISO-4, ISO-5 / PII-8): chặn theo công ty chặt hơn.
 --
 -- KHÔNG bật FORCE ROW LEVEL SECURITY (tên tệp giữ theo phiếu). Lý do (chi tiết: .team/phat-trien/T-454-K6.md):
 --   mọi bảng public và 223 hàm SECURITY DEFINER đều thuộc role chạy migration (postgres). FORCE chỉ có tác dụng với chủ bảng
 --   KHÔNG có BYPASSRLS: khi đó hàm DEFINER (chạy bằng quyền chủ bảng) bị policy dựa trên auth.uid() / toi() của người gọi lọc,
 --   gọi bằng khoá service hoặc thợ chạy nền (auth.uid() null) sẽ thấy 0 dòng mà không báo lỗi (đã thử trong PGlite: 2 dòng → 0).
 --   Nếu chủ bảng CÓ BYPASSRLS thì FORCE không đổi gì. Thêm policy "chủ bảng thấy hết" để bật FORCE an toàn thì cũng bằng không FORCE.
---   → Thay bằng test quét 361_chan_cong_ty (mọi bảng bật RLS, view security_invoker, không policy `true` trên bảng có công ty,
+--   → Thay bằng test quét 589_chan_cong_ty (mọi bảng bật RLS, view security_invoker, không policy `true` trên bảng có công ty,
 --     khoá ngoại ghép công ty–HST, người công ty A không đọc / ghi được dòng công ty B và HST khác trên MỌI bảng).
 --
 -- Làm trong tệp này:
@@ -22,7 +22,7 @@
 --          • client KHÔNG được phát vào hop_thu:; trên hst: client chỉ được presence (online), không broadcast
 --          Giao diện đang nghe "hop_thu" trên hst: → đổi sang hop_thu:<công ty> là việc T-448 (frontend). Trước khi T-448 xong,
 --          màn Nhắn tin còn tự tải lại mỗi 60 giây; khối khách trên thẻ không tự tải lại → nên phát hành cùng T-448.
--- Không sửa 001–358. Bản sau cùng của duoc_vao_kenh (028) và hop_thu_bao_doi (035) chép nguyên, chỉ thêm phần nêu trên.
+-- Không sửa 001–586. Bản sau cùng của duoc_vao_kenh (028) và hop_thu_bao_doi (035) chép nguyên, chỉ thêm phần nêu trên.
 begin;
 
 -- ═════════════ ISO-4: khoá ngoại ghép ═════════════
@@ -129,5 +129,5 @@ revoke execute on function public.hop_thu_bao_doi() from public, anon, authentic
 create policy qlcv_chat_gui_han_che on realtime.messages as restrictive for insert to authenticated
   with check (split_part(topic, ':', 1) <> 'hst' or extension = 'presence');
 
-insert into public.schema_migrations (ten) values ('361_chan_cong_ty_force_rls');
+insert into public.schema_migrations (ten) values ('589_chan_cong_ty_force_rls');
 commit;

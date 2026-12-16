@@ -1,4 +1,4 @@
--- 354 — Giới hạn đổi email hồ sơ khi email là tên đăng nhập (T-447 NODE-1).
+-- 582 — Giới hạn đổi email hồ sơ khi email là tên đăng nhập (T-447 NODE-1).
 -- Lỗ: người có quyền sửa hồ sơ (Nhân sự) đổi email của QUẢN TRỊ (chưa có tài khoản) → khi quản trị được cấp tài khoản,
 -- Auth lấy luôn email đó (email_confirm: true) → Nhân sự chiếm được tài khoản. Cũng đổi email của người ĐÃ có tài khoản
 -- làm email hồ sơ lệch email Auth.
@@ -14,7 +14,7 @@ begin
   if auth.uid() is null or new.email is not distinct from old.email then
     return new;
   end if;
-  -- sau soát vòng 1 (354-1): an_danh_hoa đặt email = null (nghĩa vụ NĐ 13/2023) — chỉ khi hàm đó đặt cờ phiên và email về null
+  -- sau soát vòng 1 (582-1): an_danh_hoa đặt email = null (nghĩa vụ NĐ 13/2023) — chỉ khi hàm đó đặt cờ phiên và email về null
   if new.email is null and coalesce(current_setting('app.dang_an_danh', true), '') = '1' then
     return new;
   end if;
@@ -37,7 +37,7 @@ create trigger chan_doi_email before update of email on public.nhan_vien
 
 revoke execute on function public.chan_doi_email_dang_nhap() from public, anon, authenticated;
 
--- 354-1: an_danh_hoa bản 351 + cờ phiên app.dang_an_danh quanh đúng câu update hồ sơ (mọi luật 049/351 giữ nguyên; quyền thực thi giữ như cũ)
+-- 582-1: an_danh_hoa bản 579 + cờ phiên app.dang_an_danh quanh đúng câu update hồ sơ (mọi luật 049/351 giữ nguyên; quyền thực thi giữ như cũ)
 create or replace function public.an_danh_hoa(p_nv uuid, p_ly_do text) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare v public.nhan_vien; v_auth uuid;
@@ -64,7 +64,7 @@ begin
   if coalesce(trim(p_ly_do), '') = '' then raise exception 'Cần ghi căn cứ ẩn danh hoá (ví dụ: đơn yêu cầu xoá dữ liệu ngày …)'; end if;
   v_auth := v.auth_user_id;
 
-  -- 354: cờ phiên (chỉ trong giao dịch) cho trigger chan_doi_email: đặt email = null ở đây không bị chặn
+  -- 582: cờ phiên (chỉ trong giao dịch) cho trigger chan_doi_email: đặt email = null ở đây không bị chặn
   perform set_config('app.dang_an_danh', '1', true);
   update public.nhan_vien set
     ho_ten = 'Nhân viên đã ẩn danh ' || ma_nv, email = null, so_dien_thoai = null, email_ca_nhan = null,
@@ -85,7 +85,7 @@ begin
   update public.nhat_ky set ban_ghi_id = p_nv::text, sau = sau - array['email', 'ip', 'thiet_bi']
   where nhan_vien_id = p_nv and hanh_dong in ('DANG_NHAP_SAI', 'DANG_NHAP');
 
-  -- 351: bản chép 5 khoá cá nhân trong nhat_ky_ca_nhan cũng xoá luôn
+  -- 579: bản chép 5 khoá cá nhân trong nhat_ky_ca_nhan cũng xoá luôn
   delete from public.nhat_ky_ca_nhan where nhan_vien_id = p_nv;
 
   -- dấu vết của chính việc ẩn danh (không chứa dữ liệu cá nhân)
@@ -94,6 +94,6 @@ begin
   return v_auth; -- backend xoá tài khoản Supabase Auth này
 end $$;
 
-insert into public.schema_migrations (ten) values ('354_tai_khoan_email_gioi_han');
+insert into public.schema_migrations (ten) values ('582_tai_khoan_email_gioi_han');
 
 commit;

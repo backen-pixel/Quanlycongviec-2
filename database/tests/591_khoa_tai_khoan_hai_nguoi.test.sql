@@ -1,4 +1,4 @@
--- Kiểm 363 (K12): khoá / mở khoá tài khoản cần HAI NGƯỜI; tự duyệt → lỗi; người đích tự duyệt → lỗi; quản trị HST khoá khẩn cấp
+-- Kiểm 591 (K12): khoá / mở khoá tài khoản cần HAI NGƯỜI; tự duyệt → lỗi; người đích tự duyệt → lỗi; quản trị HST khoá khẩn cấp
 -- (có nhật ký); người không quyền → 42501; đường khoá một mình của 005 đóng với client. ROLLBACK.
 begin;
 create function pg_temp.la(p_uid uuid) returns void language sql as $$

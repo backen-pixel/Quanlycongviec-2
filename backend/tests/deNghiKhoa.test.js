@@ -1,4 +1,4 @@
-// 363 (K12): khoá / mở khoá tài khoản cần HAI NGƯỜI. POST /nhan-vien/:id/khoa chỉ TẠO ĐỀ NGHỊ (202), duyệt / từ chối / huỷ / danh sách ở /de-nghi-khoa.
+// 591 (K12): khoá / mở khoá tài khoản cần HAI NGƯỜI. POST /nhan-vien/:id/khoa chỉ TẠO ĐỀ NGHỊ (202), duyệt / từ chối / huỷ / danh sách ở /de-nghi-khoa.
 const test = require('node:test');
 const assert = require('node:assert');
 const express = require('express');

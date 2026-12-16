@@ -14,17 +14,17 @@ const FILE_DOI_AI = [/^048_chuyen_cong_ty_va_khoa_the/, /^049_/, /^050_(bh_|chot
 
 // Ngoại lệ nhóm C theo cặp 'file:hàm' (file không kèm .sql) → lý do
 const NGOAI_LE = {
-  '362_danh_sach_co_tran:ds_ban_ghi': 'trần 5000 dòng (K11) buộc sửa thân hàm',
-  '369_noi_pr22_nam_ham:ds_ban_ghi': 'gộp trên bản 264 + trần limit 5001 (K11); bỏ bản 2 tham số của 362',
-  '352_kenh_lead_va_the_ket_thuc:chuyen_lead_noi_bo': '5 tham số p_chuyen_tay (KENH-2), không ghép khách theo SĐT tin nhắn',
-  '356_du_lieu_khach_nhat_ky_thong_bao:chuyen_lead_noi_bo': 'thông báo chỉ mã (PII-4)',
-  '369_noi_pr22_nam_ham:chuyen_lead_noi_bo': 'gộp 110 + 352/356 (5 tham số, thông báo chỉ mã)',
-  '356_du_lieu_khach_nhat_ky_thong_bao:luong_den': 'bốn câu thông báo chỉ mã thẻ (PII-4)',
-  '369_noi_pr22_nam_ham:luong_den': 'gộp 110 + 356',
-  '356_du_lieu_khach_nhat_ky_thong_bao:tao_the_khach': 'thông báo chỉ mã, giữ kiểm SĐT chặn 072',
-  '369_noi_pr22_nam_ham:tao_the_khach': 'gộp 110 + 072 + 356',
-  '369_noi_pr22_nam_ham:gop_doi_tac': 'N1: 359 làm tu_dong_nhat_ky bất biến; gộp khách bật cờ app.cho_sua_nhat_ky chỉ quanh câu UPDATE cột trỏ (không nới trigger 359)',
-  '369_noi_pr22_nam_ham:nhac_viec_phat_sinh': 'chống lặp theo thong_bao.viec_id vì 356 thay nội dung thông báo bằng mã thẻ',
+  '590_danh_sach_co_tran:ds_ban_ghi': 'trần 5000 dòng (K11) buộc sửa thân hàm',
+  '597_noi_pr22_nam_ham:ds_ban_ghi': 'gộp trên bản 264 + trần limit 5001 (K11); bỏ bản 2 tham số của 590',
+  '580_kenh_lead_va_the_ket_thuc:chuyen_lead_noi_bo': '5 tham số p_chuyen_tay (KENH-2), không ghép khách theo SĐT tin nhắn',
+  '584_du_lieu_khach_nhat_ky_thong_bao:chuyen_lead_noi_bo': 'thông báo chỉ mã (PII-4)',
+  '597_noi_pr22_nam_ham:chuyen_lead_noi_bo': 'gộp 110 + 580/584 (5 tham số, thông báo chỉ mã)',
+  '584_du_lieu_khach_nhat_ky_thong_bao:luong_den': 'bốn câu thông báo chỉ mã thẻ (PII-4)',
+  '597_noi_pr22_nam_ham:luong_den': 'gộp 110 + 584',
+  '584_du_lieu_khach_nhat_ky_thong_bao:tao_the_khach': 'thông báo chỉ mã, giữ kiểm SĐT chặn 072',
+  '597_noi_pr22_nam_ham:tao_the_khach': 'gộp 110 + 072 + 584',
+  '597_noi_pr22_nam_ham:gop_doi_tac': 'N1: 587 làm tu_dong_nhat_ky bất biến; gộp khách bật cờ app.cho_sua_nhat_ky chỉ quanh câu UPDATE cột trỏ (không nới trigger 587)',
+  '597_noi_pr22_nam_ham:nhac_viec_phat_sinh': 'chống lặp theo thong_bao.viec_id vì 584 thay nội dung thông báo bằng mã thẻ',
 };
 
 // Ngoại lệ TẠM (file:hàm → lý do): chỉ được chấp nhận khi
@@ -32,8 +32,8 @@ const NGOAI_LE = {
 //  (b) bản CUỐI CÙNG theo thứ tự tên file là của pkmax-bit ở 400+ (bản 3xx bị đè, không còn hiệu lực).
 // Ngoài hai trường hợp đó (vd cây có 282 làm chủ mà không có 4xx đè) vẫn báo vi phạm. Xoá khi pkmax-bit làm xong việc nêu ở lý do.
 const NGOAI_LE_TAM = {
-  '352_kenh_lead_va_the_ket_thuc:dat_nguoi_ban_ghi': 'giữ khoá thẻ kết thúc (B7-R, kiem_the_mo) trên nhánh chưa có PR #29; khi #29 vào, bản 545 thắng — chờ pkmax-bit N2 (thêm kiem_the_mo vào 545) rồi XOÁ ngoại lệ và đoạn trong 352',
-  '356_du_lieu_khach_nhat_ky_thong_bao:gui_thong_bao': 'nhánh chưa có PR #29: realtime chỉ phát nội dung đã che, không phát khi trigger bỏ dòng; khi #29 vào, 529 thắng — chờ pkmax-bit thêm kiểm id null rồi XOÁ ngoại lệ và hàm trong 356',
+  '580_kenh_lead_va_the_ket_thuc:dat_nguoi_ban_ghi': 'giữ khoá thẻ kết thúc (B7-R, kiem_the_mo) trên nhánh chưa có PR #29; khi #29 vào, bản 545 thắng — chờ pkmax-bit N2 (thêm kiem_the_mo vào 545) rồi XOÁ ngoại lệ và đoạn trong 580',
+  '584_du_lieu_khach_nhat_ky_thong_bao:gui_thong_bao': 'nhánh chưa có PR #29: realtime chỉ phát nội dung đã che, không phát khi trigger bỏ dòng; khi #29 vào, 529 thắng — chờ pkmax-bit thêm kiểm id null rồi XOÁ ngoại lệ và hàm trong 584',
 };
 
 // HAI bộ quét, vi phạm = HỢP kết quả của cả hai (bộ nào thấy cũng đỏ; chấp nhận báo dư hơn bỏ sót):
@@ -154,15 +154,15 @@ test('bộ quét bắt tên hàm trong ngoặc kép / không schema / chú thíc
   const goc = { '150_pkmax.sql': sql('public.duyet_luong', 1) };
   const them = (file, nd) => ({ ...goc, [file]: nd });
   const ca = [
-    ['ngoặc kép + schema + chữ hoa', them('360_ai.sql', sql('"public"."Duyet_Luong"', 2))],
-    ['không có schema', them('360_ai.sql', sql('duyet_luong', 2))],
+    ['ngoặc kép + schema + chữ hoa', them('588_ai.sql', sql('"public"."Duyet_Luong"', 2))],
+    ['không có schema', them('588_ai.sql', sql('duyet_luong', 2))],
     ['file 350', them('350_ai.sql', sql('public.duyet_luong ', 2).toUpperCase())],
     ['file 399 (biên trên dải đội AI)', them('399_ai.sql', sql('public.duyet_luong', 2))],
-    ['chú thích chen giữa schema và tên', them('361_ai.sql', sql('public./*x*/duyet_luong', 2))],
-    ['chú thích dòng chen giữa', them('361_ai.sql', 'create or replace function public. -- x\n duyet_luong(a int) returns int as $$ select 2 $$ language sql;')],
-    ['định nghĩa giữa dòng "-- /*" và dòng "-- */"', them('361_ai.sql', '-- /*\n' + sql('public.duyet_luong', 2) + '\n-- */')],
-    ["select '--'; create … cùng dòng", them('361_ai.sql', "select '--'; " + sql('public.duyet_luong', 2))],
-    ['sau chú thích khối lồng nhau đã đóng', them('361_ai.sql', '/* a /* b */ c */ ' + sql('public.duyet_luong', 2))],
+    ['chú thích chen giữa schema và tên', them('589_ai.sql', sql('public./*x*/duyet_luong', 2))],
+    ['chú thích dòng chen giữa', them('589_ai.sql', 'create or replace function public. -- x\n duyet_luong(a int) returns int as $$ select 2 $$ language sql;')],
+    ['định nghĩa giữa dòng "-- /*" và dòng "-- */"', them('589_ai.sql', '-- /*\n' + sql('public.duyet_luong', 2) + '\n-- */')],
+    ["select '--'; create … cùng dòng", them('589_ai.sql', "select '--'; " + sql('public.duyet_luong', 2))],
+    ['sau chú thích khối lồng nhau đã đóng', them('589_ai.sql', '/* a /* b */ c */ ' + sql('public.duyet_luong', 2))],
   ];
   for (const [ten, files] of ca) assert.strictEqual(quet(files).viPham.length, 1, 'ca "' + ten + '" phải bị bắt');
 });
@@ -180,7 +180,7 @@ test('5 ca Codex (E-string, $ trong định danh, tag Unicode, tag dài, DO $$ �
   ];
   for (const [ten, nd] of ca) {
     assert.ok(tenHamMoi(nd).has('duyet_luong'), 'bộ quét MỚI phải bắt ca "' + ten + '"');
-    assert.strictEqual(quet({ '150_pkmax.sql': dinhNghia, '361_ai.sql': nd }).viPham.length, 1, 'hợp hai bộ phải bắt ca "' + ten + '"');
+    assert.strictEqual(quet({ '150_pkmax.sql': dinhNghia, '589_ai.sql': nd }).viPham.length, 1, 'hợp hai bộ phải bắt ca "' + ten + '"');
   }
 });
 
@@ -188,10 +188,10 @@ test('chú thích khối lồng nhau không báo nhầm; hàm chỉ nằm trong 
   const sql = (ten, so) => 'create or replace function ' + ten + '(a int) returns int as $$ select ' + so + ' $$ language sql;';
   const goc = { '150_pkmax.sql': sql('public.duyet_luong', 1) };
   // chú thích khối lồng nhau, không định nghĩa: không báo; định nghĩa nằm trong lồng nhau: bộ MỚI không tính (bộ cũ có thể báo dư — chấp nhận)
-  assert.strictEqual(quet({ ...goc, '361_ai.sql': '/* a /* b */ c */ select 1;' }).viPham.length, 0, 'chú thích lồng nhau không có định nghĩa');
+  assert.strictEqual(quet({ ...goc, '589_ai.sql': '/* a /* b */ c */ select 1;' }).viPham.length, 0, 'chú thích lồng nhau không có định nghĩa');
   assert.ok(!tenHamMoi('/* a /* b */ ' + sql('public.duyet_luong', 2) + ' */').has('duyet_luong'), 'bộ mới: định nghĩa trong chú thích khối lồng nhau không bị tính');
   // hàm chỉ nằm trong chú thích dòng / chuỗi
-  assert.strictEqual(quet({ ...goc, '361_ai.sql': '-- ' + sql('public.duyet_luong', 2) + '\n' }).viPham.length, 0, 'tên hàm trong chú thích dòng không phải định nghĩa');
+  assert.strictEqual(quet({ ...goc, '589_ai.sql': '-- ' + sql('public.duyet_luong', 2) + '\n' }).viPham.length, 0, 'tên hàm trong chú thích dòng không phải định nghĩa');
   assert.ok(!tenHamMoi("select 'x ' || ' create function public.duyet_luong(a int)';").has('duyet_luong'), 'bộ mới: tên hàm trong chuỗi thường không bị tính');
   // ngoại lệ chỉ áp theo ĐÚNG cặp (file, hàm)
   const khac = { '150_pkmax.sql': sql('public.ds_ban_ghi', 1), '399_khac.sql': sql('public.ds_ban_ghi', 2) };
@@ -200,15 +200,15 @@ test('chú thích khối lồng nhau không báo nhầm; hàm chỉ nằm trong 
   // file 400+ là của pkmax-bit: hàm CHỈ có ở 400+ — chính họ định nghĩa thì không bị luật; file 3xx viết lại hàm đó thì bị bắt
   const chiO4xx = { '412_pkmax.sql': sql('public.ham_chi_o_4xx', 1) };
   assert.strictEqual(quet(chiO4xx).viPham.length, 0, 'file 400+ của pkmax-bit không bị luật');
-  assert.strictEqual(quet({ ...chiO4xx, '360_ai.sql': sql('public.ham_chi_o_4xx', 2) }).viPham.length, 1, 'file 3xx viết lại hàm do 400+ làm chủ cũng bị bắt');
+  assert.strictEqual(quet({ ...chiO4xx, '588_ai.sql': sql('public.ham_chi_o_4xx', 2) }).viPham.length, 1, 'file 3xx viết lại hàm do 400+ làm chủ cũng bị bắt');
   // ngoại lệ TẠM: chỉ hợp lệ trên nhánh riêng (không có chủ pkmax-bit) hoặc khi bản cuối là 400+ của pkmax-bit
-  const ai352 = { '352_kenh_lead_va_the_ket_thuc.sql': sql('public.dat_nguoi_ban_ghi', 3) };
+  const ai352 = { '580_kenh_lead_va_the_ket_thuc.sql': sql('public.dat_nguoi_ban_ghi', 3) };
   assert.strictEqual(quet(ai352).viPham.length, 0, 'ngoại lệ tạm: nhánh riêng (không có định nghĩa pkmax-bit) hợp lệ');
-  assert.strictEqual(quet({ '282_pkmax.sql': sql('public.dat_nguoi_ban_ghi', 2), ...ai352 }).viPham.length, 1, 'ngoại lệ tạm: cây có 282 làm chủ, 352 đè, KHÔNG có 4xx → phải đỏ');
+  assert.strictEqual(quet({ '282_pkmax.sql': sql('public.dat_nguoi_ban_ghi', 2), ...ai352 }).viPham.length, 1, 'ngoại lệ tạm: cây có 282 làm chủ, 580 đè, KHÔNG có 4xx → phải đỏ');
   assert.strictEqual(quet({ '282_pkmax.sql': sql('public.dat_nguoi_ban_ghi', 2), ...ai352, '545_pkmax.sql': sql('public.dat_nguoi_ban_ghi', 4) }).viPham.length, 0, 'ngoại lệ tạm: bản cuối là 545 (400+) của pkmax-bit → hợp lệ');
-  assert.strictEqual(quet({ '282_pkmax.sql': sql('public.dat_nguoi_ban_ghi', 2), '352_kenh_lead_va_the_ket_thuc.sql': sql('public.dat_nguoi_ban_ghi', 3), '545_pkmax.sql': sql('public.dat_nguoi_ban_ghi', 4), '362_ai.sql': sql('public.dat_nguoi_ban_ghi', 5) }).viPham.length, 1, 'ngoại lệ tạm chỉ che đúng cặp (352, dat_nguoi_ban_ghi): file 3xx khác (362) đè cùng hàm vẫn bị bắt');
+  assert.strictEqual(quet({ '282_pkmax.sql': sql('public.dat_nguoi_ban_ghi', 2), '580_kenh_lead_va_the_ket_thuc.sql': sql('public.dat_nguoi_ban_ghi', 3), '545_pkmax.sql': sql('public.dat_nguoi_ban_ghi', 4), '590_ai.sql': sql('public.dat_nguoi_ban_ghi', 5) }).viPham.length, 1, 'ngoại lệ tạm chỉ che đúng cặp (580, dat_nguoi_ban_ghi): file 3xx khác (590) đè cùng hàm vẫn bị bắt');
   // hàm 001–045 chỉ báo cáo
-  const cu = { '020_cu.sql': sql('public.ham_cu', 1), '360_ai.sql': sql('public.ham_cu', 2) };
+  const cu = { '020_cu.sql': sql('public.ham_cu', 1), '588_ai.sql': sql('public.ham_cu', 2) };
   const r = quet(cu);
   assert.strictEqual(r.viPham.length, 0, 'hàm 001–045 không làm đỏ');
   assert.strictEqual(r.baoCao.length, 1, 'hàm 001–045 được báo cáo');

@@ -1,4 +1,4 @@
--- Kiểm 368 (T-454 K8 — bảng luật có phiên bản; đặc tả QLCV2-B1-luat-co-phien-ban.md, mục 8 + 11): đọc thiếu luật → chặn, hiệu lực theo ngày,
+-- Kiểm 596 (T-454 K8 — bảng luật có phiên bản; đặc tả QLCV2-B1-luat-co-phien-ban.md, mục 8 + 11): đọc thiếu luật → chặn, hiệu lực theo ngày,
 -- hai người với khoá nhạy, bản đã phát hành không sửa, cột ghi-một-lần / bất biến dùng chung, tu_hop có kiểm dạng, tách HST / công ty,
 -- cửa đọc có trần, replay request_id. Chạy dưới SET ROLE authenticated + request.jwt.claims. ROLLBACK.
 -- Không chạy được trên PGlite một phiên: AC 12 đồng thời hai kết nối (khoá advisory + khoá dòng có trong mã) → CI-PG.

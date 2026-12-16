@@ -1,6 +1,6 @@
 # Nợ chuẩn: cửa ghi chuẩn (T-454 K7, ADR-QLCV2-02 §5.1, đặc tả QLCV2-B1-cua-ghi-chuan.md)
 
-Chuẩn (migration 367): mỗi cửa ghi nghiệp vụ nhận `request_id` (chống ghi trùng; gửi lại → kết quả cũ, `lap_lai: true`) và `version`
+Chuẩn (migration 595): mỗi cửa ghi nghiệp vụ nhận `request_id` (chống ghi trùng; gửi lại → kết quả cũ, `lap_lai: true`) và `version`
 (lệch → `PT409` / HTTP 409 `ma: LECH_PHIEN_BAN`), khoá dòng + kiểm quyền / công ty ở server trước khi trả kết quả cũ, ghi nhật ký
 (`nhat_ky.request_id`, `version_truoc`, `version_sau`) trong cùng giao dịch, trả `{ id, version, trang_thai, lap_lai }`.
 Mẫu: `tinh_ky_luong`, `sua_phieu_luong`, `chot_ky_luong`, `mo_chot_ky_luong` (database/367). Hàm tiện ích: `toi_hoac_chan`,
@@ -9,14 +9,14 @@ có đồng hồ chặn 10 giây), `helpers/loiSupabase.js` trả `{ loi, ma }` 
 
 Quy tắc ADR §5.1: **mã mới theo chuẩn; mã cũ sửa khi đụng tới**, trừ nhóm hồi tố có chủ đích (lương, ma trận quyền).
 
-## Đã chuyển (367)
+## Đã chuyển (595)
 - Nhóm lương (K7): `tinh_ky_luong`, `sua_phieu_luong`, `chot_ky_luong`, `mo_chot_ky_luong` (chốt kỳ, phiếu lương).
 - Ma trận quyền (K7b, mục 8): `luu_vai_tro`, `dat_quyen_vai_tro`, `xoa_vai_tro`, `dat_quyen_rieng`. Phiên bản = số phiên bản lớn nhất của HST
   trong `ma_tran_phien_ban` (GET `/api/phan-quyen` trả `version`). `yeu_cau_ghi.cong_ty_id` trống cho việc cấp HST. Route
   `POST /phan-quyen/:hst` (thêm + "chép từ") gọi 2 cửa: cửa thứ hai dùng request_id con tất định (`requestIdCon`), phiên bản = kết quả cửa thứ nhất.
 
 ## Nợ chuẩn (chưa chuyển; sửa khi đụng tới)
-Hàm DEFINER ghi mở cho `authenticated` lúc 367 (đếm bằng PGlite). Chưa có `request_id` / `version`.
+Hàm DEFINER ghi mở cho `authenticated` lúc 595 (đếm bằng PGlite). Chưa có `request_id` / `version`.
 
 | Miền | Hàm |
 |---|---|
@@ -40,5 +40,5 @@ Cổng trước deploy (ca đồng thời AC 7/8 + T0-a), có kịch bản chạ
 - Ca đồng thời (AC 7, 8: hai kết nối cùng `request_id` / cùng `version`) chưa chạy: PGlite một phiên; chạy ở CI-PG.
 - Phép thử T0-a (PostgREST thật trả `code: PT409`, HTTP 409, một lượt, < 5 giây) chưa chạy: cần CSDL thử QLCV-2 hoặc `supabase start`.
   Phải chạy trước khi miền tiền dùng cửa ghi. Trượt → đổi hằng trong `nem_lech_phien_ban()` sang `TB409` (backend đã ánh xạ sẵn).
-- `mo_chot_ky_luong` vẫn ghi lý do chữ tự do vào `nhat_ky.ly_do` (đã chặn SĐT / email / CCCD bằng trigger 364); chặng 2: sổ chỉ giữ mã.
+- `mo_chot_ky_luong` vẫn ghi lý do chữ tự do vào `nhat_ky.ly_do` (đã chặn SĐT / email / CCCD bằng trigger 592); chặng 2: sổ chỉ giữ mã.
 - Cửa đọc `nhat_ky_ban_ghi` theo khuôn (trần + `next`) chưa làm: `ban_ghi` chưa chuyển sang khuôn.

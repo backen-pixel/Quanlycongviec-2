@@ -1,4 +1,4 @@
--- Kiểm chứng CHẶN 1 (Codex hậu kiểm PR #25, commit adbfb16): ngưỡng BH 14 NGÀY làm việc bị cộng lẫn CÔNG (v_kl, 050 dòng 366–368).
+-- Kiểm chứng CHẶN 1 (Codex hậu kiểm PR #25, commit adbfb16): ngưỡng BH 14 NGÀY làm việc bị cộng lẫn CÔNG (v_kl, 050 dòng 594–596).
 -- Điều kiện thực tế: lịch mặc định đã đổi theo L4 ({0,1,1,1,1,1,1}) nên lỗi chỉ xảy ra ở công ty TỰ CẤU HÌNH thứ Bảy nửa công
 -- ({0,1,1,1,1,1,0.5}, 8 giờ x 5,5 ngày = 44 giờ/tuần, hợp lệ). Quản trị công ty (to_chuc.sua) lưu lịch đúng như PUT /api/lich
 -- (backend/src/routes/lich.js vẫn hiện mặc định cũ T7 = 0,5 khi công ty chưa có dòng lịch, nên bấm Lưu là ghi T7 = 0,5).
@@ -10,7 +10,7 @@
 -- Kỳ vọng ĐÚNG theo luật: bh_nld = bh_dn = kpcd = 0 cho cả E và G. Test ĐỎ trên adbfb16 = lỗi có thật. ROLLBACK.
 begin;
 
--- 367 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
+-- 595 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
 -- mỗi lần gọi một request_id mới, version = bản hiện tại (đọc bỏ qua RLS). Luật cũ được kiểm y như trước. (T-454: chép từ 050_chot_ky_kiem_nguon cho test 350 / zz_codex_*; chỉ đổi cách gọi, không đổi điều kiện kiểm.)
 create function pg_temp.k7_vk(p_ky uuid) returns int language sql security definer as $k7$ select version from public.ky_luong where id = p_ky $k7$;
 create function pg_temp.k7_vkt(p_ct uuid, p_thang date) returns int language sql security definer as $k7$

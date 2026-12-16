@@ -1,8 +1,8 @@
--- Kiểm 359 (Codex: cờ GUC bị vượt qua khoá ngoại): quyền sửa nhật ký chỉ do DẤU GIAO DỊCH (public._cho_sua_nhat_ky) cấp, không do cờ phiên app.cho_sua_nhat_ky. ROLLBACK.
+-- Kiểm 587 (Codex: cờ GUC bị vượt qua khoá ngoại): quyền sửa nhật ký chỉ do DẤU GIAO DỊCH (public._cho_sua_nhat_ky) cấp, không do cờ phiên app.cho_sua_nhat_ky. ROLLBACK.
 --   (a) ÂM: authenticated và service_role tự đặt cờ cũ rồi XOÁ khách (FK SET NULL) / xoá hội thoại (FK CASCADE) → vẫn bị chặn, nhật ký nguyên vẹn;
 --       client (kể cả service_role) không chèn / đọc được bảng dấu.
---   (b) dấu không sót: sau một hàm ngoại lệ trong CÙNG giao dịch, client vẫn không xoá được — phủ ở 369_gop_doi_tac_nhat_ky (gop_doi_tac xong, rồi xoá khách bị chặn) và 359_nhat_ky_khong_xoa.
---   (c) đúng 5 hàm ghi dấu (đếm theo nguồn): ở 369_gop_doi_tac_nhat_ky.
+--   (b) dấu không sót: sau một hàm ngoại lệ trong CÙNG giao dịch, client vẫn không xoá được — phủ ở 597_gop_doi_tac_nhat_ky (gop_doi_tac xong, rồi xoá khách bị chặn) và 587_nhat_ky_khong_xoa.
+--   (c) đúng 5 hàm ghi dấu (đếm theo nguồn): ở 597_gop_doi_tac_nhat_ky.
 begin;
 insert into public.he_sinh_thai (id, ma, ten) values ('30000000-0000-0000-0000-000000359d01', 'h-359d', 'H359d');
 insert into public.cong_ty (id, he_sinh_thai_id, ma, ten) values ('10000000-0000-0000-0000-000000359d01', '30000000-0000-0000-0000-000000359d01', 'A359d', 'A359d');

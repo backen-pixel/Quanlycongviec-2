@@ -1,7 +1,7 @@
 -- Kiểm 012: ngưỡng khấu trừ 10%, ăn giữa ca, hưu trí tự nguyện, TNLĐ-BNN, đoàn phí, lao động nước ngoài. Chạy rồi ROLLBACK.
 begin;
 
--- 367 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
+-- 595 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
 -- mỗi lần gọi một request_id mới, version = bản hiện tại (đọc bỏ qua RLS). Luật cũ được kiểm y như trước.
 create function pg_temp.k7_vk(p_ky uuid) returns int language sql security definer as $k7$ select version from public.ky_luong where id = p_ky $k7$;
 create function pg_temp.k7_vkt(p_ct uuid, p_thang date) returns int language sql security definer as $k7$

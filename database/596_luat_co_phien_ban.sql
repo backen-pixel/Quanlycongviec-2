@@ -1,4 +1,4 @@
--- 368 — Bảng luật có phiên bản + ngày hiệu lực + đọc thiếu luật thì chặn; chốt "ghi một lần" dùng chung; cột tu_hop có kiểm dạng.
+-- 596 — Bảng luật có phiên bản + ngày hiệu lực + đọc thiếu luật thì chặn; chốt "ghi một lần" dùng chung; cột tu_hop có kiểm dạng.
 -- Bước 1 — Móng — ADR-QLCV2-02 §5.1, K8; mặc định T-453b (đặc tả QLCV2-B1-luat-co-phien-ban.md, mục 11 thắng mọi chỗ khác).
 --
 -- Quyền đọc (thiết kế): KHÔNG bảng luật nào cấp SELECT cho authenticated; mọi đọc / ghi đi qua hàm DEFINER lấy người từ toi().
@@ -9,11 +9,11 @@
 -- Mặc định kiến trúc (T-453b): hai tầng quyền (quản trị HST soạn / đề nghị / phát hành khoá thường; ủy quyền riêng luat_uy_quyen
 --   phát hành khoá nhạy, người phát hành khác người đề nghị); khoá nhạy = anh_huong tien / kpi / quyen (chờ anh Hùng xác nhận);
 --   lỗi theo 11.2 (55000 → 409, PT409 qua nem_lech_phien_ban, P0002 → 404, P0001 → 400); người gọi từ toi(), chủ hàm postgres.
--- Dùng lại khuôn K7 (367): toi_hoac_chan, yeu_cau_bat_dau / yeu_cau_xong, nem_lech_phien_ban, giu_version, nhat_ky.request_id.
+-- Dùng lại khuôn K7 (595): toi_hoac_chan, yeu_cau_bat_dau / yeu_cau_xong, nem_lech_phien_ban, giu_version, nhat_ky.request_id.
 -- KHÔNG chuyển tham số cũ (tham_so_bao_hiem, lịch...) sang bảng luật ở đây (bước 3 Nội quy). KHÔNG gieo khoá / giá trị luật thật.
 begin;
 
--- ═════════════ 0. Khuôn K7: yeu_cau_ghi.cong_ty_id đã cho phép trống (K7b, luật cấp HST) — 368 không đụng cấu trúc ═════════════
+-- ═════════════ 0. Khuôn K7: yeu_cau_ghi.cong_ty_id đã cho phép trống (K7b, luật cấp HST) — 596 không đụng cấu trúc ═════════════
 
 -- ═════════════ 1. Cơ chế dùng chung: cột bất biến / ghi một lần / chỉ ghi thêm (T-453b 11.1) ═════════════
 -- Hàm trigger → SECURITY INVOKER, chặn kể cả owner, không có cờ bỏ qua. Tên cột qua TG_ARGV.
@@ -653,5 +653,5 @@ grant execute on function public.luat_nhap(uuid, uuid, uuid, text, jsonb, date, 
   public.luat_kha_nang(), public.luat_khoa_doc(uuid, uuid, text, text, date, int, text), public.luat_ban_doc(uuid, uuid, text, int, int),
   public.luat_thieu_doc(uuid, date, int, text, uuid) to authenticated;
 
-insert into public.schema_migrations (ten) values ('368_luat_co_phien_ban');
+insert into public.schema_migrations (ten) values ('596_luat_co_phien_ban');
 commit;

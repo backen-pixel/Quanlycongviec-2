@@ -67,7 +67,7 @@ Không hàm nào trong đặc tả này thuộc **5 hàm trùng PR #22** (CLAUDE
 
 ### 0.3 Chưa có
 
-Không có: cờ "bản hiệu lực", trạng thái "đã thay", tên phương án, đối tượng phụ lục, đợt theo %, cập nhật hạng mục SX sau bàn giao, xác nhận của xưởng, người duyệt giá, đề nghị duyệt giá, bảng luật có phiên bản (Móng K8 = 368, **chưa gộp**).
+Không có: cờ "bản hiệu lực", trạng thái "đã thay", tên phương án, đối tượng phụ lục, đợt theo %, cập nhật hạng mục SX sau bàn giao, xác nhận của xưởng, người duyệt giá, đề nghị duyệt giá, bảng luật có phiên bản (Móng K8 = 596, **chưa gộp**).
 "Bản hợp đồng" hôm nay chỉ là một **việc kèm tệp** (ca 29).
 
 ---
@@ -170,7 +170,7 @@ Lý do tách khỏi `deal`: thẻ SX có thể ở công ty khác; bảng thuộ
 `nguoi_xin, xin_luc, nguoi_duyet, duyet_luc, y_kien_duyet, han_duyet`, `luat_ma, luat_phien_ban` (bản 5% đang hiệu lực), `tu_hop` jsonb (theo TT6 luật 2).
 Một dòng `duyet` chỉ dùng được **một lần** (`da_dung`) cho đúng `chung_tu_id` và `gia_xin` (HĐ20).
 
-**Luật trong bảng luật có phiên bản (Móng K8, 368):** `nguong_giam_sale` (5%), `han_duyet_gia` (giờ làm việc), `han_nhan_hang_muc` (1 ngày làm việc), `cach_tinh_gia_tham_chieu`.
+**Luật trong bảng luật có phiên bản (Móng K8, 596):** `nguong_giam_sale` (5%), `han_duyet_gia` (giờ làm việc), `han_nhan_hang_muc` (1 ngày làm việc), `cach_tinh_gia_tham_chieu`.
 K8 chưa gộp: đợt C-18 **chờ K8** (mục 8).
 
 ### 3.3 Hàm dự kiến

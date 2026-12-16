@@ -1,4 +1,4 @@
--- Kiểm 356 (PII-3): nhật ký thẻ không còn chứa tieu_de / mo_ta (tên khách, SĐT) cho người chỉ có nhat_ky.xem; giá trị cũ / mới nằm ở
+-- Kiểm 584 (PII-3): nhật ký thẻ không còn chứa tieu_de / mo_ta (tên khách, SĐT) cho người chỉ có nhat_ky.xem; giá trị cũ / mới nằm ở
 -- nhat_ky_ban_ghi_noi_dung (client không SELECT), đọc qua lich_su_ban_ghi (đòi quyền xem thẻ); dòng nhật ký cũ được chuyển, chạy lại = 0. ROLLBACK.
 begin;
 
@@ -98,7 +98,7 @@ do $$ declare r jsonb; begin
 end $$;
 reset role;
 
--- ═════════════ Dữ liệu cũ: dựng dòng như trước 356 rồi chạy khối chuyển ═════════════
+-- ═════════════ Dữ liệu cũ: dựng dòng như trước 584 rồi chạy khối chuyển ═════════════
 insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, truoc, sau, cong_ty_id, he_sinh_thai_id) values
   (null, 'ban_ghi', pg_temp.v('the')::text, 'UPDATE',
    '{"tieu_de": "Cũ Lan 0911111111", "mo_ta": "mô tả cũ", "buoc_id": "0b000000-0000-0000-0000-000000000001", "doi_tac_id": null}',

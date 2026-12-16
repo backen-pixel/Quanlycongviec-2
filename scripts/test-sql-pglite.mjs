@@ -50,11 +50,11 @@ const chon = (arg('--tests') || '').split(',').filter(Boolean);
 
 const migrations = fs.readdirSync(path.join(goc, 'database')).filter((f) => /^\d{3}_.*\.sql$/.test(f) && !f.endsWith('_rollback.sql')).sort()
   .filter((f) => (!max || f.slice(0, 3) <= max) && !bo.has(f.slice(0, 3)));
-// Chế độ --chuoi-lui: áp đủ migration → chạy lần lượt các file lui (369 rồi 359) → chỉ chạy test có dòng đầu "-- CHUOI-LUI" (kiểm trạng thái SAU khi lui).
+// Chế độ --chuoi-lui: áp đủ migration → chạy lần lượt các file lui (597 rồi 587) → chỉ chạy test có dòng đầu "-- CHUOI-LUI" (kiểm trạng thái SAU khi lui).
 // Chế độ thường: bỏ qua test CHUOI-LUI.
 const chuoiLui = co('--chuoi-lui');
 const laTestLui = (f) => /^-- CHUOI-LUI/.test(fs.readFileSync(path.join(goc, 'database', 'tests', f), 'utf8'));
-const FILE_LUI = ['369_noi_pr22_nam_ham_rollback.sql', '359_nhat_ky_khong_xoa_rollback.sql'];
+const FILE_LUI = ['597_noi_pr22_nam_ham_rollback.sql', '587_nhat_ky_khong_xoa_rollback.sql'];
 const tests = fs.readdirSync(path.join(goc, 'database', 'tests')).filter((f) => f.endsWith('.test.sql')).sort()
   .filter((f) => !chon.length || chon.some((c) => f.includes(c)))
   .filter((f) => (chuoiLui ? laTestLui(f) : !laTestLui(f)));

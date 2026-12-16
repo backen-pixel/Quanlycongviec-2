@@ -2,8 +2,8 @@
 -- workspace chỉ service gọi, grant theo cột. Chạy rồi ROLLBACK.
 begin;
 
--- 367 K7b: 4 cửa đổi ma trận quyền đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký 366 cho test này:
--- mỗi lần gọi một request_id mới, version = phiên bản ma trận hiện tại của HST (đọc bỏ qua RLS). Luật 366 được kiểm y như trước.
+-- 595 K7b: 4 cửa đổi ma trận quyền đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký 594 cho test này:
+-- mỗi lần gọi một request_id mới, version = phiên bản ma trận hiện tại của HST (đọc bỏ qua RLS). Luật 594 được kiểm y như trước.
 create function pg_temp.k7_vm(p_hst uuid) returns int language sql security definer as $k7$
   select coalesce(max(so_phien_ban), 0) from public.ma_tran_phien_ban where he_sinh_thai_id = p_hst $k7$;
 create function pg_temp.luu_vai_tro(p_hst uuid, p_ma text, p_ten text, p_mo_ta text default null, p_ly_do text default null) returns void
@@ -126,7 +126,7 @@ do $$ declare v_id uuid; r record; begin
   v_id := public.tao_nhan_vien('10000000-0000-0000-0000-0000000004a1', 'Người Wizard', p_ngay_vao => '2026-11-01',
     p_ho_so => '{"gioi_tinh":"nu","quoc_tich":"Việt Nam","ngay_sinh":"1995-05-05"}',
     p_rieng_tu => '{"luong":30000000,"cccd":"001095000111","so_tai_khoan":"999888777","loai_hop_dong":"thu_viec"}');
-  assert (public.xem_ho_so_ca_nhan(v_id) ->> 'gioi_tinh') = 'nu', 'lưu hồ sơ mở rộng';  -- 351: cột đọc qua hàm, không qua bảng
+  assert (public.xem_ho_so_ca_nhan(v_id) ->> 'gioi_tinh') = 'nu', 'lưu hồ sơ mở rộng';  -- 579: cột đọc qua hàm, không qua bảng
   perform public.ghi_rieng_tu(v_id, '{"ngan_hang":"VCB"}');
   r := public.xem_rieng_tu(v_id);
   assert r.luong = 30000000 and r.ngan_hang = 'VCB' and r.cccd = '001095000111', 'ghi một phần không xoá cột khác';

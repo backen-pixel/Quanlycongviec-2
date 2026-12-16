@@ -1,4 +1,4 @@
--- Kiểm trigger khoa_dong_hang_the_ket_thuc (369) trên ban_ghi_dong, thẻ KHÁCH đã chốt (nhóm Khách của 056):
+-- Kiểm trigger khoa_dong_hang_the_ket_thuc (597) trên ban_ghi_dong, thẻ KHÁCH đã chốt (nhóm Khách của 056):
 --   · người ghi KHÔNG có quyền chốt → bị chặn (42501); người CÓ quyền chốt → ghi được;
 --   · ngữ cảnh không có JWT (hàm hệ thống) → bị chặn với thẻ đã kết thúc. Kiểm các nơi ghi dòng hàng trong 085 / 191 / 250 / 258 / 260 / 262 / 268 / 271:
 --     chỉ luu_dong_ban_ghi (người dùng, có JWT) ghi vào thẻ CRM có thể đã kết thúc; 260 / 262 / 268 / 271 ghi vào thẻ Sản xuất / Lắp đặt VỪA TẠO (đang mở) nên không đụng khoá.

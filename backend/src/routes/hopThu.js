@@ -18,7 +18,7 @@ router.get('/', async (req, res) => {
   const { data, error } = await req.db.rpc('hop_thu', { p_cong_ty: p.data.cong_ty_id, p_tim: p.data.tim || null, p_chua_doc: p.data.chua_doc === '1',
     p_kenh: p.data.kenh ?? null, p_ket_noi: p.data.ket_noi_id ?? null, p_cong_ty_nhan: p.data.cong_ty_nhan_id ?? null, p_lead: p.data.lead ?? null });
   if (error) return traLoi(res, error);
-  traMangCoTran(res, data, 100); // hàm SQL hop_thu (362) trả tối đa 101 dòng
+  traMangCoTran(res, data, 100); // hàm SQL hop_thu (590) trả tối đa 101 dòng
 });
 
 // Thông số hộp thư (044): tổng / chưa đọc / có lead / chờ / có tên / có SĐT / hôm nay + theo Trang, theo công ty
@@ -82,7 +82,7 @@ router.post('/:id/gui', async (req, res) => {
   kichTinNhan();   // gửi ngay qua Facebook / Zalo, không chờ lượt 15 giây
 });
 
-// Ẩn danh khách (356, PII-5) — KHÔNG hoàn tác. Chỉ quản trị hệ sinh thái (DB kiểm). Phải gõ đúng tên khách hiện tại để xác nhận;
+// Ẩn danh khách (584, PII-5) — KHÔNG hoàn tác. Chỉ quản trị hệ sinh thái (DB kiểm). Phải gõ đúng tên khách hiện tại để xác nhận;
 // DB ẩn danh cả bản chép ở công ty nhận, xoá nội dung tin / tên kênh, thay tiêu đề thẻ.
 router.post('/khach/:id/an-danh', async (req, res) => {
   const p = z.object({ ly_do: z.string().trim().min(5, 'Ghi căn cứ ẩn danh (ví dụ: đơn yêu cầu xoá dữ liệu ngày …)').max(500), xac_nhan: z.string().trim() }).strict().safeParse(req.body);

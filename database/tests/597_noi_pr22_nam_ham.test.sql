@@ -1,4 +1,4 @@
--- Kiểm 369 (T-454 nối #22): hàm hai bên cùng viết lại chỉ còn MỘT bản, mang đủ thay đổi của cả hai bên; phần việc của đội AI đã chuyển sang trigger. ROLLBACK.
+-- Kiểm 597 (T-454 nối #22): hàm hai bên cùng viết lại chỉ còn MỘT bản, mang đủ thay đổi của cả hai bên; phần việc của đội AI đã chuyển sang trigger. ROLLBACK.
 begin;
 do $$ declare r record; v text; begin
   -- mỗi tên hàm (kể cả hàm đã chuyển ra khỏi 3xx) đúng một bản trong pg_proc
@@ -16,7 +16,7 @@ do $$ declare r record; v text; begin
   assert has_function_privilege('authenticated', 'public.ds_ban_ghi(uuid, uuid, boolean)', 'execute')
      and not has_function_privilege('anon', 'public.ds_ban_ghi(uuid, uuid, boolean)', 'execute'), 'ds_ban_ghi: quyền thực thi';
 
-  -- chuyen_lead_noi_bo (110 + 352/356), luong_den (110 + 356), tao_the_khach (110 + 072 + 356)
+  -- chuyen_lead_noi_bo (110 + 580/584), luong_den (110 + 584), tao_the_khach (110 + 072 + 584)
   v := (select prosrc from pg_proc where proname = 'chuyen_lead_noi_bo' and pronamespace = 'public'::regnamespace);
   assert v ~ 'p_chuyen_tay' and v ~ 'ma_ban_ghi' and v ~ 'buoc_bat_dau', 'chuyen_lead_noi_bo thiếu phần của một bên';
   assert not has_function_privilege('authenticated', 'public.chuyen_lead_noi_bo(uuid, uuid, uuid, uuid, boolean)', 'execute'), 'chuyen_lead_noi_bo là nội bộ';
@@ -25,10 +25,10 @@ do $$ declare r record; v text; begin
   v := (select prosrc from pg_proc where proname = 'tao_the_khach' and pronamespace = 'public'::regnamespace);
   assert v ~ 'sdt_bi_chan' and v ~ 'buoc_bat_dau' and v ~ 'ma_ban_ghi', 'tao_the_khach thiếu phần của một bên';
 
-  -- duoc_vao_kenh: bản 246 (nhánh 'the'); hop_thu của 361 làm bằng policy riêng
+  -- duoc_vao_kenh: bản 246 (nhánh 'the'); hop_thu của 589 làm bằng policy riêng
   v := (select prosrc from pg_proc where proname = 'duoc_vao_kenh' and pronamespace = 'public'::regnamespace);
-  assert v ~ '''the''' and v ~ 'client_id' and v !~ 'hop_thu', 'duoc_vao_kenh phải là bản 246 (nhánh the), không bị 361 viết lại';
-  assert exists (select 1 from pg_policies where schemaname = 'realtime' and tablename = 'messages' and policyname = 'qlcv_hop_thu_doc' and permissive = 'PERMISSIVE'), '361: thiếu policy permissive qlcv_hop_thu_doc';
+  assert v ~ '''the''' and v ~ 'client_id' and v !~ 'hop_thu', 'duoc_vao_kenh phải là bản 246 (nhánh the), không bị 589 viết lại';
+  assert exists (select 1 from pg_policies where schemaname = 'realtime' and tablename = 'messages' and policyname = 'qlcv_hop_thu_doc' and permissive = 'PERMISSIVE'), '589: thiếu policy permissive qlcv_hop_thu_doc';
 
   -- chuyen_buoc / sua_ban_ghi / luu_dong_ban_ghi: thân là của pkmax-bit (269 / 258), không còn phần của đội AI trong thân
   v := (select prosrc from pg_proc where proname = 'chuyen_buoc' and pronamespace = 'public'::regnamespace);
@@ -36,11 +36,11 @@ do $$ declare r record; v text; begin
   assert v !~ '~huy~' and v !~ 'luong_cho_duyet', 'chuyen_buoc không còn khối viết lại của đội AI (đã chuyển sang trigger)';
   v := (select prosrc from pg_proc where proname = 'sua_ban_ghi' and pronamespace = 'public'::regnamespace);
   assert v ~ 'Thẻ đã kết thúc' and v ~ 'han_gio', 'sua_ban_ghi phải là bản 269 (B7 + Khách)';
-  assert (select prosrc ~ '_cho_sua_nhat_ky' from pg_proc where proname = 'gop_doi_tac' and pronamespace = 'public'::regnamespace), 'gop_doi_tac (nhóm C, 369) ghi dấu giao dịch 359 quanh câu UPDATE';
+  assert (select prosrc ~ '_cho_sua_nhat_ky' from pg_proc where proname = 'gop_doi_tac' and pronamespace = 'public'::regnamespace), 'gop_doi_tac (nhóm C, 597) ghi dấu giao dịch 587 quanh câu UPDATE';
 
   -- trigger của đội AI thay cho phần viết lại thân hàm
-  assert exists (select 1 from pg_trigger where tgname = 'huy_yeu_cau_khi_ket_thuc' and tgrelid = 'public.ban_ghi'::regclass and not tgisinternal), 'thiếu trigger huy_yeu_cau_khi_ket_thuc (357)';
-  assert exists (select 1 from pg_trigger where tgname = 'khoa_dong_hang_the_ket_thuc' and tgrelid = 'public.ban_ghi_dong'::regclass and not tgisinternal), 'thiếu trigger khoa_dong_hang_the_ket_thuc (369)';
+  assert exists (select 1 from pg_trigger where tgname = 'huy_yeu_cau_khi_ket_thuc' and tgrelid = 'public.ban_ghi'::regclass and not tgisinternal), 'thiếu trigger huy_yeu_cau_khi_ket_thuc (585)';
+  assert exists (select 1 from pg_trigger where tgname = 'khoa_dong_hang_the_ket_thuc' and tgrelid = 'public.ban_ghi_dong'::regclass and not tgisinternal), 'thiếu trigger khoa_dong_hang_the_ket_thuc (597)';
   assert 'huy_yeu_cau_khi_ket_thuc' < 'luong_khi_vao_buoc', 'tên trigger huỷ phải đứng trước luong_khi_vao_buoc (chạy trước luồng cột mới)';
 end $$;
 rollback;

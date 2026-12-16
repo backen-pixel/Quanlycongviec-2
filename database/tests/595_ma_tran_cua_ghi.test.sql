@@ -1,5 +1,5 @@
--- Kiểm 367 mục 8 (T-454 K7b): 4 cửa đổi ma trận quyền qua cửa ghi chuẩn. Phiên bản = so_phien_ban lớn nhất của HST.
--- Gửi trùng → một phiên bản; version lệch → PT409; khác HST / không phải quản trị HST → 42501; luật 366 (lý do, PII, vai toàn quyền) giữ.
+-- Kiểm 595 mục 8 (T-454 K7b): 4 cửa đổi ma trận quyền qua cửa ghi chuẩn. Phiên bản = so_phien_ban lớn nhất của HST.
+-- Gửi trùng → một phiên bản; version lệch → PT409; khác HST / không phải quản trị HST → 42501; luật 594 (lý do, PII, vai toàn quyền) giữ.
 -- Chạy dưới SET ROLE authenticated + request.jwt.claims. ROLLBACK.
 begin;
 
@@ -53,7 +53,7 @@ do $$ begin
   assert to_regprocedure('public.luu_vai_tro(uuid, text, text, text, text)') is null
      and to_regprocedure('public.dat_quyen_vai_tro(uuid, text, jsonb, text)') is null
      and to_regprocedure('public.xoa_vai_tro(uuid, text, text)') is null
-     and to_regprocedure('public.dat_quyen_rieng(uuid, uuid, jsonb, text)') is null, 'còn chữ ký 366 (đường vòng bỏ qua version)';
+     and to_regprocedure('public.dat_quyen_rieng(uuid, uuid, jsonb, text)') is null, 'còn chữ ký 594 (đường vòng bỏ qua version)';
 end $$;
 
 -- ═════════════ 2. Lần đầu → đúng một phiên bản, một nhật ký, một yêu cầu ═════════════
@@ -129,11 +129,11 @@ do $$ declare v jsonb; begin
   assert (v ->> 'version')::int = 5 and v ->> 'trang_thai' = 'da_xoa', 'xoá: ' || v::text;
   v := public.xoa_vai_tro('67b00000-0000-0000-0000-0000000000a7', '30000000-0000-0000-0000-000000067b01', 4, 'ke_toan', 'Bỏ vai trò kế toán');
   assert (v ->> 'lap_lai')::boolean, 'gửi lại xoá (vai đã mất): kết quả cũ';
-  -- không đổi thật: không bắt lý do (366), không thêm phiên bản, vẫn một yêu cầu + một nhật ký
+  -- không đổi thật: không bắt lý do (594), không thêm phiên bản, vẫn một yêu cầu + một nhật ký
   v := public.dat_quyen_vai_tro('67b00000-0000-0000-0000-0000000000a8', '30000000-0000-0000-0000-000000067b01', 5, 'nhan_su',
     '{"nhan_vien.xem": "cong_ty"}', null);
   assert (v ->> 'version')::int = 5 and not (v ->> 'lap_lai')::boolean, 'không đổi thật: ' || v::text;
-  -- luật 366 giữ: thiếu lý do khi đổi thật → 22023; PII ở lý do → P0001; vai toàn quyền → P0001
+  -- luật 594 giữ: thiếu lý do khi đổi thật → 22023; PII ở lý do → P0001; vai toàn quyền → P0001
   assert pg_temp.ma($q$select public.dat_quyen_vai_tro('67b00000-0000-0000-0000-0000000000a9', '30000000-0000-0000-0000-000000067b01', 5, 'nhan_su',
     '{}', 'abc')$q$) = '22023', 'thiếu lý do → 22023';
   assert pg_temp.ma($q$select public.dat_quyen_vai_tro('67b00000-0000-0000-0000-0000000000a9', '30000000-0000-0000-0000-000000067b01', 5, 'nhan_su',

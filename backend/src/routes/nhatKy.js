@@ -37,7 +37,7 @@ router.get('/nhat-ky', async (req, res) => {
   res.json({ du_lieu: await ganTen(req.db, data), tong: count, trang, so_dong: SO });
 });
 
-// ── Nhật ký tiền (050) và nhật ký cá nhân (351): chỉ quản trị hệ sinh thái; RLS của bảng cũng chặn, đây là cổng thứ hai + trả 403 rõ ràng ──
+// ── Nhật ký tiền (050) và nhật ký cá nhân (579): chỉ quản trị hệ sinh thái; RLS của bảng cũng chặn, đây là cổng thứ hai + trả 403 rõ ràng ──
 // Số tài khoản trong nhat_ky_tien đã che còn 4 số cuối LÚC GHI (trigger 050); route chỉ đọc, không mở thêm.
 const LocNk = z.object({
   nhan_vien_id: Uuid.optional(),

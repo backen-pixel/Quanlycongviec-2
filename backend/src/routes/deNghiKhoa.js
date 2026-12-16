@@ -1,5 +1,5 @@
 /**
- * Đề nghị khoá / mở khoá tài khoản — HAI NGƯỜI (363, K12): người này đề nghị (POST /api/nhan-vien/:id/khoa), NGƯỜI KHÁC duyệt ở đây.
+ * Đề nghị khoá / mở khoá tài khoản — HAI NGƯỜI (591, K12): người này đề nghị (POST /api/nhan-vien/:id/khoa), NGƯỜI KHÁC duyệt ở đây.
  * Mọi kiểm tra (khác người đề nghị, khác người đích, quyền quản lý tài khoản) nằm trong hàm SQL; route chỉ chuyển tiếp + cắt phiên Auth.
  */
 const express = require('express');

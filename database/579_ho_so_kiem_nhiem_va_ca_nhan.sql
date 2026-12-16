@@ -1,4 +1,4 @@
--- 351: ISO-2 + PII-2 (T-447, báo cáo rà soát QLCV-2). Không sửa migration cũ; hàm giữ đúng chữ ký.
+-- 579: ISO-2 + PII-2 (T-447, báo cáo rà soát QLCV-2). Không sửa migration cũ; hàm giữ đúng chữ ký.
 --   ISO-2  Hồ sơ riêng / người phụ thuộc / các cột hồ sơ của nhan_vien (họ tên, email, SĐT, ngày sinh, ngày vào, phép năm,
 --          giới tính, email cá nhân, quốc tịch, dân tộc) dùng CHUNG một bản cho mọi công ty. Người kiêm nhiệm A+B: nhân sự A không còn
 --          sửa được bản chung mà công ty B đang dùng (bảng lương B…). Ghi chỉ được khi người gọi có quyền ở MỌI công ty người đó
@@ -36,7 +36,7 @@ begin
      and not (old.he_sinh_thai_id in (select public.hst_toi_quan_tri())) then
     raise exception 'Không tự sửa ngày vào / ngày phép của chính mình — nhờ người khác hoặc quản trị hệ sinh thái' using errcode = '42501';
   end if;
-  -- 351 (PII-2): người KHÔNG được xem 5 cột cá nhân của người khác (không có xem_rieng_tu, không phải quản trị HST) thì không đổi được
+  -- 579 (PII-2): người KHÔNG được xem 5 cột cá nhân của người khác (không có xem_rieng_tu, không phải quản trị HST) thì không đổi được
   -- chúng. LẶNG LẼ giữ giá trị cũ bất kể gửi gì (không báo lỗi theo giá trị: báo lỗi sẽ thành "oracle" đoán giá trị thật). Chạy TRƯỚC khối
   -- ISO-2 để đoán sai không gây lỗi ISO-2 và đoán đúng / sai cho cùng một kết quả.
   if auth.uid() is not null
@@ -49,7 +49,7 @@ begin
     new.dan_toc := old.dan_toc; new.ngay_sinh := old.ngay_sinh; new.gioi_tinh := old.gioi_tinh;
     new.quoc_tich := old.quoc_tich; new.email_ca_nhan := old.email_ca_nhan;
   end if;
-  -- 351 (ISO-2): người dùng đang đăng nhập đổi cột hồ sơ của NGƯỜI KHÁC
+  -- 579 (ISO-2): người dùng đang đăng nhập đổi cột hồ sơ của NGƯỜI KHÁC
   if auth.uid() is not null
      and old.id is distinct from public.toi()
      and new.da_an_danh_luc is not distinct from old.da_an_danh_luc
@@ -64,7 +64,7 @@ begin
   return new;
 end $$;
 
--- ═════════════ 3. ISO-2: hồ sơ riêng / người phụ thuộc (thân hàm 050 + khối đánh dấu 351) ═════════════
+-- ═════════════ 3. ISO-2: hồ sơ riêng / người phụ thuộc (thân hàm 050 + khối đánh dấu 579) ═════════════
 create or replace function public.ghi_rieng_tu(p_nv uuid, p_du_lieu jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -75,7 +75,7 @@ begin
   if p_nv = public.toi() and not public.la_quan_tri_hst_cua_nv(p_nv) then
     raise exception 'Không tự sửa thông tin riêng của chính mình' using errcode = '42501';
   end if;
-  -- 351 (ISO-2): người còn làm ở công ty khác mà người gọi không có quyền ở đó
+  -- 579 (ISO-2): người còn làm ở công ty khác mà người gọi không có quyền ở đó
   if not public.du_quyen_moi_cong_ty_cua_nv(p_nv, 'nhan_vien.xem_rieng_tu') then
     raise exception 'Người này còn làm ở công ty khác mà bạn không có quyền — cần quản trị hệ sinh thái hoặc người có quyền ở mọi công ty' using errcode = '42501';
   end if;
@@ -102,7 +102,7 @@ begin
   if p_nv = public.toi() and not public.la_quan_tri_hst_cua_nv(p_nv) then   -- 050
     raise exception 'Không tự sửa người phụ thuộc của chính mình' using errcode = '42501';
   end if;
-  -- 351 (ISO-2): người còn làm ở công ty khác mà người gọi không có quyền ở đó
+  -- 579 (ISO-2): người còn làm ở công ty khác mà người gọi không có quyền ở đó
   if not public.du_quyen_moi_cong_ty_cua_nv(p_nv, 'nhan_vien.xem_rieng_tu') then
     raise exception 'Người này còn làm ở công ty khác mà bạn không có quyền — cần quản trị hệ sinh thái hoặc người có quyền ở mọi công ty' using errcode = '42501';
   end if;
@@ -146,7 +146,7 @@ begin
   if p_nv = public.toi() and not public.la_quan_tri_hst_cua_nv(p_nv) then   -- 050
     raise exception 'Không tự sửa người phụ thuộc của chính mình' using errcode = '42501';
   end if;
-  -- 351 (ISO-2): người còn làm ở công ty khác mà người gọi không có quyền ở đó
+  -- 579 (ISO-2): người còn làm ở công ty khác mà người gọi không có quyền ở đó
   if not public.du_quyen_moi_cong_ty_cua_nv(p_nv, 'nhan_vien.xem_rieng_tu') then
     raise exception 'Người này còn làm ở công ty khác mà bạn không có quyền — cần quản trị hệ sinh thái hoặc người có quyền ở mọi công ty' using errcode = '42501';
   end if;
@@ -209,18 +209,18 @@ create policy doc on public.nhat_ky_ca_nhan for select to authenticated
 revoke all on public.nhat_ky_ca_nhan from anon, authenticated;
 grant select on public.nhat_ky_ca_nhan to authenticated;   -- không insert / update / delete: chỉ trigger ghi
 
--- ghi_nhat_ky: thân hàm 010 + nhánh bảng nhan_vien (đánh dấu 351)
+-- ghi_nhat_ky: thân hàm 010 + nhánh bảng nhan_vien (đánh dấu 579)
 create or replace function public.ghi_nhat_ky() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
   v_moi jsonb := case when tg_op <> 'DELETE' then to_jsonb(new) end;
   v_cu  jsonb := case when tg_op <> 'INSERT' then to_jsonb(old) end;
   v_dong jsonb := coalesce(v_moi, v_cu);
-  -- 351 (PII-2, nhật ký)
+  -- 579 (PII-2, nhật ký)
   k_ca text[] := array['dan_toc', 'ngay_sinh', 'gioi_tinh', 'quoc_tich', 'email_ca_nhan'];
   v_nk bigint; v_ca_moi jsonb; v_ca_cu jsonb; v_cot jsonb := '[]'::jsonb; v_ghi boolean := false;
 begin
-  -- 351: bảng nhan_vien — 5 khoá cá nhân KHÔNG vào nhat_ky.truoc/sau (người có nhat_ky.xem đọc được) mà sang nhat_ky_ca_nhan (chỉ quản trị HST);
+  -- 579: bảng nhan_vien — 5 khoá cá nhân KHÔNG vào nhat_ky.truoc/sau (người có nhat_ky.xem đọc được) mà sang nhat_ky_ca_nhan (chỉ quản trị HST);
   -- nhat_ky giữ phần còn lại và (khi UPDATE đổi chúng) khoá cot_doi_ca_nhan = tên các cột đã đổi.
   if tg_table_name = 'nhan_vien' then
     v_ca_moi := (select coalesce(jsonb_object_agg(k, v_moi -> k), '{}'::jsonb) from unnest(k_ca) k where v_moi ? k);
@@ -258,7 +258,7 @@ begin
   return null;
 end $$;
 
--- an_danh_hoa: thân hàm 049 + xoá nhat_ky_ca_nhan của người đó (đánh dấu 351)
+-- an_danh_hoa: thân hàm 049 + xoá nhat_ky_ca_nhan của người đó (đánh dấu 579)
 create or replace function public.an_danh_hoa(p_nv uuid, p_ly_do text) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare v public.nhan_vien; v_auth uuid;
@@ -303,7 +303,7 @@ begin
   update public.nhat_ky set ban_ghi_id = p_nv::text, sau = sau - array['email', 'ip', 'thiet_bi']
   where nhan_vien_id = p_nv and hanh_dong in ('DANG_NHAP_SAI', 'DANG_NHAP');
 
-  -- 351: bản chép 5 khoá cá nhân trong nhat_ky_ca_nhan cũng xoá luôn
+  -- 579: bản chép 5 khoá cá nhân trong nhat_ky_ca_nhan cũng xoá luôn
   delete from public.nhat_ky_ca_nhan where nhan_vien_id = p_nv;
 
   -- dấu vết của chính việc ẩn danh (không chứa dữ liệu cá nhân)
@@ -341,5 +341,5 @@ revoke execute on function public.xem_ho_so_ca_nhan(uuid) from public, anon;
 grant execute on function public.xem_ho_so_ca_nhan(uuid) to authenticated;
 -- ghi_rieng_tu, luu/xoa_nguoi_phu_thuoc, an_danh_hoa, ghi_nhat_ky: create or replace giữ nguyên quyền cũ
 
-insert into public.schema_migrations (ten) values ('351_ho_so_kiem_nhiem_va_ca_nhan');
+insert into public.schema_migrations (ten) values ('579_ho_so_kiem_nhiem_va_ca_nhan');
 commit;

@@ -1,4 +1,4 @@
--- Kiểm 357 (PHEP-1): duyệt đơn nghỉ kiểm LẠI trùng ngày với đơn đã duyệt và quỹ phép năm (chỉ tính đơn đã duyệt);
+-- Kiểm 585 (PHEP-1): duyệt đơn nghỉ kiểm LẠI trùng ngày với đơn đã duyệt và quỹ phép năm (chỉ tính đơn đã duyệt);
 -- gui_don_nghi giữ khoá theo người; đơn hợp lệ vẫn duyệt được; từ chối không bị kiểm. Cuộc đua hai lần gửi song song
 -- được dựng bằng cách chèn thẳng hai đơn (như kết quả của đua) rồi duyệt tuần tự. ROLLBACK.
 begin;

@@ -1,4 +1,4 @@
-// 358: GET /nhat-ky/tien và /nhat-ky/ca-nhan (chỉ quản trị HST, phân trang, 400 tham số sai); /ban-ghi/:id/khach trả trung_voi_doi_tac_id + an_danh_luc.
+// 586: GET /nhat-ky/tien và /nhat-ky/ca-nhan (chỉ quản trị HST, phân trang, 400 tham số sai); /ban-ghi/:id/khach trả trung_voi_doi_tac_id + an_danh_luc.
 const test = require('node:test');
 const assert = require('node:assert');
 const express = require('express');

@@ -1,4 +1,4 @@
--- Kiểm 361 (K6 — Bước 1 Móng, ADR-QLCV2-02 §5.1; T-451 T4-10; T-447 ISO-4, ISO-5 / PII-8): chặn theo công ty. ROLLBACK.
+-- Kiểm 589 (K6 — Bước 1 Móng, ADR-QLCV2-02 §5.1; T-451 T4-10; T-447 ISO-4, ISO-5 / PII-8): chặn theo công ty. ROLLBACK.
 --   Phần 1  bất biến danh mục: mọi bảng public bật RLS; view là security_invoker; không có materialized view; không policy
 --           `true` / cho anon trên bảng có dữ liệu công ty–HST; anon không có quyền bảng nào; mọi bảng có cả cong_ty_id +
 --           he_sinh_thai_id có khoá ngoại ghép tới cong_ty(id, he_sinh_thai_id) (ISO-4); danh sách bảng "toàn cục" cố định.
@@ -158,15 +158,15 @@ do $$ declare r record; v_loi text := ''; begin
   for r in select ten from k6_bang where loai = 'toan_cuc' and ten not in (
              'bac_thue_tncn', 'chinh_sach_thue_tncn', 'khoa_cong_mcp', 'luong_toi_thieu_vung', 'module_buoc_mau', 'module_mau',
              'ngay_le_mau', 'quyen', 'schema_migrations', 'tham_so_bao_hiem', 'tin_vao', 'vai_tro_mau', 'vai_tro_quyen_mau',
-             -- 364 (K10): danh mục tên bảng / tên cột cá nhân của lược đồ — siêu dữ liệu, không dữ liệu công ty; đã thu hết quyền
+             -- 592 (K10): danh mục tên bảng / tên cột cá nhân của lược đồ — siêu dữ liệu, không dữ liệu công ty; đã thu hết quyền
              'danh_muc_cot_ca_nhan',
-             -- 368 (K8): danh mục khoá luật (toàn cục, đổi bằng migration); không cấp quyền cho client, chỉ hàm DEFINER luat_* đọc
+             -- 596 (K8): danh mục khoá luật (toàn cục, đổi bằng migration); không cấp quyền cho client, chỉ hàm DEFINER luat_* đọc
              'luat_khoa',
-             -- 359 (Codex): bảng dấu giao dịch cho phép sửa nhật ký — toàn cục, không dữ liệu công ty; đã thu hết quyền (kể cả service_role), bật RLS, không policy
+             -- 587 (Codex): bảng dấu giao dịch cho phép sửa nhật ký — toàn cục, không dữ liệu công ty; đã thu hết quyền (kể cả service_role), bật RLS, không policy
              '_cho_sua_nhat_ky',
-             -- 352 (B7-R khách): bảng dấu giao dịch cho phép gộp khách trên thẻ đã kết thúc — toàn cục, không dữ liệu công ty; thu hết quyền, bật RLS, không policy
+             -- 580 (B7-R khách): bảng dấu giao dịch cho phép gộp khách trên thẻ đã kết thúc — toàn cục, không dữ liệu công ty; thu hết quyền, bật RLS, không policy
              '_cho_doi_khach_the_ket_thuc',
-             -- mang dữ liệu thẻ nhưng không cột công ty / khoá ngoại (356, giữ lịch sử): chỉ chấp nhận khi người dùng không có quyền gì
+             -- mang dữ liệu thẻ nhưng không cột công ty / khoá ngoại (584, giữ lịch sử): chỉ chấp nhận khi người dùng không có quyền gì
              'nhat_ky_ban_ghi_noi_dung')
          -- NỢ #22 (nhóm riêng k6_no_pr22): không cột công ty
          and ten not in (select n.ten from k6_no_pr22 n where n.kieu = 'khong_cot_cong_ty') loop
@@ -230,10 +230,10 @@ begin
     if v is null and p_tang = 'A' and (select relname from pg_class where oid = p_oid) not in ('quan_tri_he_sinh_thai', 'quyen_rieng', 'thanh_vien')
        and (exists (select 1 from pg_constraint f where f.conrelid = p_oid and f.contype = 'f' and f.conkey = array[a.attnum]
                     and f.confrelid = 'public.nhan_vien'::regclass)
-            -- cột nhan_vien_id không khoá ngoại (vd. yeu_cau_ghi 367) cũng là "của QA"
+            -- cột nhan_vien_id không khoá ngoại (vd. yeu_cau_ghi 595) cũng là "của QA"
             or (a.attname = 'nhan_vien_id' and a.atttypid = 'uuid'::regtype)) then
       v := format('%L::uuid', '20000000-0000-0000-0000-000000061a01');
-      -- đề nghị khoá tài khoản (363): không ai tự quản lý tài khoản mình → đích là NV (nhân viên của A), QA quản lý được
+      -- đề nghị khoá tài khoản (591): không ai tự quản lý tài khoản mình → đích là NV (nhân viên của A), QA quản lý được
       if (select relname from pg_class where oid = p_oid) = 'de_nghi_khoa_tai_khoan' and a.attname = 'nhan_vien_id' then
         v := format('%L::uuid', '20000000-0000-0000-0000-000000061a02');
       end if;
@@ -433,9 +433,9 @@ insert into k6_khong_doc_minh values
   ('ket_noi_bi_mat', 'không grant SELECT: token kết nối kênh, chỉ backend khoá service'),
   ('ket_noi_tam', 'không grant SELECT: kết nối kênh đang dở, chỉ backend'),
   ('ky_luong', 'không grant SELECT: kỳ lương, đọc qua hàm lương'),
-  ('luat_ghi_chu', 'không grant SELECT: lý / tình của điểm chốt luật, chỉ qua hàm luat_* (368)'),
-  ('luat_phien_ban', 'không grant SELECT: sổ luật + nháp, đọc qua luat_hieu_luc / luat_khoa_doc / luat_ban_doc (368)'),
-  -- 369: bảng của PR #22 theo thiết kế của #22 (không cấp SELECT, đọc qua hàm DEFINER có kiểm quyền; hàm DEFINER chưa được test này quét — cùng nợ K6)
+  ('luat_ghi_chu', 'không grant SELECT: lý / tình của điểm chốt luật, chỉ qua hàm luat_* (596)'),
+  ('luat_phien_ban', 'không grant SELECT: sổ luật + nháp, đọc qua luat_hieu_luc / luat_khoa_doc / luat_ban_doc (596)'),
+  -- 597: bảng của PR #22 theo thiết kế của #22 (không cấp SELECT, đọc qua hàm DEFINER có kiểm quyền; hàm DEFINER chưa được test này quét — cùng nợ K6)
   ('ban_ghi_dong', 'không grant SELECT (085): dòng hàng của thẻ, đọc qua hàm'),
   ('ban_ghi_dot_tt', 'không grant SELECT (086): đợt thanh toán, đọc qua hàm'),
   ('chung_tu', 'không grant SELECT (086): chứng từ bán hàng, đọc qua hàm'),
@@ -444,7 +444,7 @@ insert into k6_khong_doc_minh values
   ('kpi_khoa_ky', 'không grant SELECT (201): khoá kỳ KPI, đọc / ghi qua hàm'),
   ('kpi_muc_tieu', 'không grant SELECT (100): mục tiêu KPI, đọc / ghi qua hàm'),
   ('kpi_so_diem', 'không grant SELECT (100): sổ điểm KPI, đọc qua hàm'),
-  -- 369 v2: bảng mới của pkmax-bit (203–268), theo thiết kế của họ: revoke all cho client, đọc / ghi qua hàm DEFINER có kiểm quyền (cùng nợ K6: hàm DEFINER chưa được test này quét)
+  -- 597 v2: bảng mới của pkmax-bit (203–268), theo thiết kế của họ: revoke all cho client, đọc / ghi qua hàm DEFINER có kiểm quyền (cùng nợ K6: hàm DEFINER chưa được test này quét)
   ('ban_ghi_phat_sinh', 'không grant SELECT (130): việc phát sinh, đọc qua hàm ds_phat_sinh / hanh_trinh'),
   ('bcn_chot_crm', 'không grant SELECT (267): chốt báo cáo ngày CRM, đọc qua hàm'),
   ('don_mua', 'không grant SELECT (264): đơn mua'),
@@ -455,14 +455,14 @@ insert into k6_khong_doc_minh values
   ('su_kien_phan_hoi', 'không grant SELECT (257): phản hồi sự kiện, đọc qua hàm'),
   ('yeu_cau_vat_tu', 'không grant SELECT (264): yêu cầu vật tư'),
   ('sdt_chan', '072: chỉ quản trị HST đọc (policy hst_toi_quan_tri), QA công ty không đọc'),
-  ('luat_uy_quyen', 'không grant SELECT: ủy quyền phát hành khoá nhạy, chỉ hàm luat_* kiểm (368)'),
+  ('luat_uy_quyen', 'không grant SELECT: ủy quyền phát hành khoá nhạy, chỉ hàm luat_* kiểm (596)'),
   ('luong_viec', 'không grant SELECT: hàng đợi thợ chạy nền'),
   ('nguoi_phu_thuoc', 'không grant SELECT: dữ liệu cá nhân, đọc qua hàm hồ sơ'),
-  ('nhan_vien_rieng_tu', 'không grant SELECT: dữ liệu cá nhân (351), đọc qua hàm hồ sơ'),
+  ('nhan_vien_rieng_tu', 'không grant SELECT: dữ liệu cá nhân (579), đọc qua hàm hồ sơ'),
   ('phieu_luong', 'không grant SELECT: phiếu lương, đọc qua hàm lương'),
   ('tu_dong_nhat_ky', 'không grant SELECT: nhật ký tự động, đọc qua hàm (Quản lý kết nối kênh) — 041'),
   -- (2) policy đọc hẹp hơn công ty: quản trị công ty A (không quản trị HST) theo thiết kế không đọc
-  ('ma_tran_phien_ban', 'chỉ quản trị HST (366)'),
+  ('ma_tran_phien_ban', 'chỉ quản trị HST (594)'),
   ('nhat_ky_ca_nhan', 'chỉ quản trị HST'),
   ('nhat_ky_tien', 'chỉ quản trị HST (050)'),
   ('quan_tri_he_sinh_thai', 'chỉ dòng của chính mình hoặc quản trị HST; dòng giả cố ý không gán QA (gán thì QA thành quản trị HST)');
@@ -550,7 +550,7 @@ grant execute on function pg_temp.bi_chan(text) to authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000061a01', 'role', 'authenticated')::text, true),
        set_config('role', 'authenticated', true);
 do $$ begin
-  -- 369 v2: quyền vào kênh = policy cũ (duoc_vao_kenh: nv / hoi_thoai / hst / the) HOẶC policy permissive riêng của 361 (duoc_vao_hop_thu: hop_thu:<công ty>); 361 không còn viết lại duoc_vao_kenh
+  -- 597 v2: quyền vào kênh = policy cũ (duoc_vao_kenh: nv / hoi_thoai / hst / the) HOẶC policy permissive riêng của 589 (duoc_vao_hop_thu: hop_thu:<công ty>); 589 không còn viết lại duoc_vao_kenh
   assert public.duoc_vao_hop_thu('hop_thu:10000000-0000-0000-0000-000000061a01'), 'QA vào kênh hộp thư công ty mình';
   assert public.duoc_vao_kenh('hst:30000000-0000-0000-0000-000000061a01') and not public.duoc_vao_kenh('hst:30000000-0000-0000-0000-000000061a02'), 'kênh hst: của HST mình được, HST khác không (kênh cũ giữ nguyên)';
   assert not public.duoc_vao_kenh('hop_thu:10000000-0000-0000-0000-000000061a01'), 'duoc_vao_kenh (246) không còn nhánh hop_thu — quyền hop_thu chỉ qua policy riêng';

@@ -1,4 +1,4 @@
--- 352: SỬA SAU RÀ SOÁT T-447 — miền kênh + thẻ kết thúc. Không sửa migration cũ.
+-- 580: SỬA SAU RÀ SOÁT T-447 — miền kênh + thẻ kết thúc. Không sửa migration cũ.
 --   KENH-1 / ISO-3  ket_noi_lua_chon / dat_so_huu_ket_noi (037): chỉ nhận công ty đích khác công ty của kết nối khi kết nối thuộc
 --                   đơn vị loai = 'chung' VÀ người gọi là quản trị HST hoặc có nhan_vien.xem ở công ty đích. Ngược lại
 --                   ket_noi_lua_chon bỏ qua p_cong_ty (trả người của chính công ty kết nối), dat_so_huu_ket_noi báo 42501.
@@ -42,7 +42,7 @@ declare k public.ket_noi_kenh; v_ct uuid;
 begin
   select * into k from public.ket_noi_kenh where id = p_id;
   if not found or not public.quan_ly_ket_noi(k.cong_ty_id) then raise exception 'Cần quyền "Quản lý kết nối kênh"' using errcode = '42501'; end if;
-  -- công ty đang chọn: kinh doanh, cùng HST, VÀ người gọi được phép nhìn (352); không thì lấy người của đơn vị nhận lead
+  -- công ty đang chọn: kinh doanh, cùng HST, VÀ người gọi được phép nhìn (580); không thì lấy người của đơn vị nhận lead
   select id into v_ct from public.cong_ty where id = p_cong_ty and he_sinh_thai_id = k.he_sinh_thai_id and loai = 'cong_ty' and dang_hoat_dong
     and public.duoc_chon_cong_ty_dich(k.cong_ty_id, id);
   return jsonb_build_object(
@@ -65,7 +65,7 @@ begin
                                             and loai = 'cong_ty' and dang_hoat_dong) then
     raise exception 'Công ty sở hữu phải là công ty đang hoạt động cùng hệ sinh thái';
   end if;
-  -- sau khi biết công ty hợp lệ: người gọi phải được phép chọn nó (352)
+  -- sau khi biết công ty hợp lệ: người gọi phải được phép chọn nó (580)
   if p_cong_ty is not null and not public.duoc_chon_cong_ty_dich(k.cong_ty_id, p_cong_ty) then
     raise exception 'Không có quyền chọn công ty này làm nơi nhận' using errcode = '42501';
   end if;
@@ -188,7 +188,7 @@ begin
   end if;
 end $$;
 
--- gan_doi_tac: KHÔNG viết lại ở đây (T-454 ghép PR #29): hàm của pkmax-bit (282 thêm chặn thành viên chéo công ty). Phần B7-R cho gan_doi_tac chờ pkmax-bit (282) thêm perform public.kiem_the_mo(p_ban_ghi) — xem test 352_gan_doi_tac_the_ket_thuc (XFAIL).
+-- gan_doi_tac: KHÔNG viết lại ở đây (T-454 ghép PR #29): hàm của pkmax-bit (282 thêm chặn thành viên chéo công ty). Phần B7-R cho gan_doi_tac chờ pkmax-bit (282) thêm perform public.kiem_the_mo(p_ban_ghi) — xem test 580_gan_doi_tac_the_ket_thuc (XFAIL).
 
 create or replace function public.dat_nguoi_ban_ghi(p_id uuid, p_nguoi uuid[]) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -209,16 +209,16 @@ begin
   values (auth.uid(), 'ban_ghi_nguoi', p_id::text, 'UPDATE', jsonb_build_object('so_nguoi', coalesce(array_length(p_nguoi, 1), 0)), b.cong_ty_id, b.he_sinh_thai_id);
 end $$;
 
--- ═════════════ 4b. B7-R cho cột khách: trigger (thay cho gan_doi_tac — hàm của pkmax-bit 282, 352 không viết lại) ═════════════
+-- ═════════════ 4b. B7-R cho cột khách: trigger (thay cho gan_doi_tac — hàm của pkmax-bit 282, 580 không viết lại) ═════════════
 -- Thẻ đã thắng / huỷ không đổi / gỡ khách. Chặn ở TRIGGER trên cột ban_ghi.doi_tac_id (mọi đường ghi), cùng câu lỗi với kiem_the_mo.
--- Mọi đường ghi cột này (rà 029, 071, 244, 282, 298, 369, 549 — client không có quyền UPDATE trực tiếp, chỉ qua hàm DEFINER):
+-- Mọi đường ghi cột này (rà 029, 071, 244, 282, 298, 597, 549 — client không có quyền UPDATE trực tiếp, chỉ qua hàm DEFINER):
 --   · gan_doi_tac (029 / 282)               → BỊ CHẶN khi thẻ đã kết thúc (mục đích của trigger này).
---   · gop_doi_tac (071 / 369, nhóm C)       → MIỄN bằng dấu giao dịch public._cho_doi_khach_the_ket_thuc (369 ghi dấu quanh đúng câu UPDATE ban_ghi).
+--   · gop_doi_tac (071 / 597, nhóm C)       → MIỄN bằng dấu giao dịch public._cho_doi_khach_the_ket_thuc (597 ghi dấu quanh đúng câu UPDATE ban_ghi).
 --   · chuyen_cong_ty_the (244 / 282 / 549)  → MIỄN khi cong_ty_id đổi trong cùng câu UPDATE (khách = bản chép ở công ty nhận; mọi hàm đổi công ty là chuyển thẻ).
---   · 298 dòng 144 (pkmax-bit, UPDATE đơn lẻ lúc chạy migration) → chạy TRƯỚC 352 trên CSDL dựng mới; trên CSDL đã có thì đã chạy xong.
---   · an_danh_khach / an_danh_hoa (356 / 359): không ghi cột này (xoá ten / sdt / ... của doi_tac, tiêu đề thẻ).
+--   · 298 dòng 144 (pkmax-bit, UPDATE đơn lẻ lúc chạy migration) → chạy TRƯỚC 580 trên CSDL dựng mới; trên CSDL đã có thì đã chạy xong.
+--   · an_danh_khach / an_danh_hoa (584 / 587): không ghi cột này (xoá ten / sdt / ... của doi_tac, tiêu đề thẻ).
 --   · FK doi_tac → ban_ghi.doi_tac_id: khách chỉ bị xoá ở gop_doi_tac (sau khi trỏ lại thẻ), không có đường xoá khách khác.
--- Dấu theo giao dịch (kiểu 359): bảng chỉ chủ bảng ghi, khoá = txid_current(); không GUC phiên nào client đặt được.
+-- Dấu theo giao dịch (kiểu 587): bảng chỉ chủ bảng ghi, khoá = txid_current(); không GUC phiên nào client đặt được.
 create table public._cho_doi_khach_the_ket_thuc (txid bigint primary key);
 revoke all on public._cho_doi_khach_the_ket_thuc from public, anon, authenticated, service_role;
 alter table public._cho_doi_khach_the_ket_thuc enable row level security;   -- không policy: chỉ hàm DEFINER (chủ bảng) ghi / đọc
@@ -243,5 +243,5 @@ revoke execute on function public.duoc_chon_cong_ty_dich(uuid, uuid), public.kie
 -- create or replace giữ quyền cũ của hàm người dùng (ket_noi_lua_chon, dat_so_huu_ket_noi, chuyen_lead_cong_ty, dat_nguoi_ban_ghi);
 -- sdt_ban_chep vẫn nội bộ (043)
 
-insert into public.schema_migrations (ten) values ('352_kenh_lead_va_the_ket_thuc');
+insert into public.schema_migrations (ten) values ('580_kenh_lead_va_the_ket_thuc');
 commit;

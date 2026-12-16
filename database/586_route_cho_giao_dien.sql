@@ -1,6 +1,6 @@
--- 358 (T-447, đợt 358): hộp thư trả thêm 2 khoá cho khách để giao diện hiện cờ "Trùng SĐT với khách có sẵn" và "Khách đã ẩn danh".
---   hop_thu (bản 044) và hop_thu_chi_tiet (bản 043): chỉ THÊM khach.trung_voi_doi_tac_id (cột 352, chỉ uuid, không đọc khách kia)
---   và khach.an_danh_luc (cột 356). Chữ ký, quyền EXECUTE (create or replace giữ nguyên), mọi khoá cũ không đổi. Không sửa 001–357.
+-- 586 (T-447, đợt 586): hộp thư trả thêm 2 khoá cho khách để giao diện hiện cờ "Trùng SĐT với khách có sẵn" và "Khách đã ẩn danh".
+--   hop_thu (bản 044) và hop_thu_chi_tiet (bản 043): chỉ THÊM khach.trung_voi_doi_tac_id (cột 580, chỉ uuid, không đọc khách kia)
+--   và khach.an_danh_luc (cột 584). Chữ ký, quyền EXECUTE (create or replace giữ nguyên), mọi khoá cũ không đổi. Không sửa 001–585.
 begin;
 
 create or replace function public.hop_thu(p_cong_ty uuid, p_tim text default null, p_chua_doc boolean default false, p_kenh text default null,
@@ -53,5 +53,5 @@ begin
       order by t.luc desc limit 500) s));
 end $$;
 
-insert into public.schema_migrations (ten) values ('358_route_cho_giao_dien');
+insert into public.schema_migrations (ten) values ('586_route_cho_giao_dien');
 commit;

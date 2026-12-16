@@ -31,7 +31,7 @@ app.use(morgan('dev'));
 
 app.get('/api/suc-khoe', (req, res) => res.json({ ok: true, luc: Date.now() }));
 // theoEmail: đếm theo IP + email — sau proxy (Render Static Site chuyển /api) nhiều người có thể chung một IP, không để cả công ty bị khoá vì một người
-// chiThatBai: chỉ đếm lần THẤT BẠI (mã >= 400) — cả văn phòng dùng chung IP đăng nhập đầu giờ không tự khoá nhau (T-447 354-2)
+// chiThatBai: chỉ đếm lần THẤT BẠI (mã >= 400) — cả văn phòng dùng chung IP đăng nhập đầu giờ không tự khoá nhau (T-447 582-2)
 const gioiHan = (phut, lan, theoEmail, chiThatBai) => rateLimit({ windowMs: phut * 60_000, limit: lan, message: { loi: `Thử quá nhiều lần, đợi ${phut} phút` },
   ...(chiThatBai && { skipSuccessfulRequests: true }),
   ...(theoEmail && { keyGenerator: (req) => `${req.ip}|${String(req.body?.email || '').trim().toLowerCase()}` }) });

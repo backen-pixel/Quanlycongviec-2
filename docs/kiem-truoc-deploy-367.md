@@ -1,12 +1,12 @@
-# Kiểm trước khi deploy 367 (cửa ghi chuẩn, T-454 K7 / K7b)
+# Kiểm trước khi deploy 595 (cửa ghi chuẩn, T-454 K7 / K7b)
 
 Hai cổng **không chặn gộp** nhưng **chặn deploy lên môi trường thật**. Chạy trên CSDL thử QLCV-2 (dữ liệu giả, không phải production)
 hoặc Postgres tạm của CI (CI-PG). Ghi kết quả + SHA vào thân PR / `.team/van-hanh/`.
-Ngoài hai cổng: 367 phải deploy CÙNG T-448 (giao diện gửi `request_id` + `version`); deploy riêng thì 4 nút lương + 4 nút ma trận nhận 400.
+Ngoài hai cổng: 595 phải deploy CÙNG T-448 (giao diện gửi `request_id` + `version`); deploy riêng thì 4 nút lương + 4 nút ma trận nhận 400.
 
 ## Cổng 1 — Ghi đồng thời (đặc tả AC 7, 8): hai phiên psql
 
-PGlite chỉ có một phiên nên chưa chạy được. Cần Postgres thật đã áp 001–367. Trên CI-PG (Postgres trơn) phải dựng lớp giả Supabase trước:
+PGlite chỉ có một phiên nên chưa chạy được. Cần Postgres thật đã áp 001–595. Trên CI-PG (Postgres trơn) phải dựng lớp giả Supabase trước:
 khối `LOP_GIA_SUPABASE` trong `scripts/test-sql-pglite.mjs` (role anon / authenticated, schema auth với `auth.uid()` đọc `request.jwt.claims`).
 
 ### 0. Dữ liệu giả (phiên quản trị, chạy một lần, COMMIT)
@@ -119,7 +119,7 @@ rollback;
 Cách đúng: nâng trần của role `authenticated` (đổi cấu hình CSDL / Supabase = hành động trình anh), hoặc tối ưu / chia lô `tinh_ky_luong`
 (vd. tính theo nhóm người, mỗi lô một lần gọi). Không chỉ nâng hạn backend.
 
-## Cổng 368 (K8, bảng luật) — AC 12 ghi đồng thời
+## Cổng 596 (K8, bảng luật) — AC 12 ghi đồng thời
 
 Cùng cách và cùng điều kiện như Cổng 1 ở trên (hai phiên psql, CI-PG hoặc CSDL thử có dữ liệu giả; chặn deploy, không chặn gộp). Hai phiên cùng gọi
 `luat_phat_hanh` (cùng `p_id`, cùng `p_version`) cho một bản nháp: khoá advisory `(HST, công ty, khoá)` + khoá dòng phải cho đúng một phiên thành công,

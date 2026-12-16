@@ -1,4 +1,4 @@
--- Kiểm 355 (DEF-3/AI-2, AI-3, COV-1): ai_ghi_su_dung chỉ service_role, trần mỗi lượt; dat_ai_cong_ty đòi to_chuc.sua. ROLLBACK.
+-- Kiểm 583 (DEF-3/AI-2, AI-3, COV-1): ai_ghi_su_dung chỉ service_role, trần mỗi lượt; dat_ai_cong_ty đòi to_chuc.sua. ROLLBACK.
 begin;
 
 create function pg_temp.la(p_uid uuid) returns void language sql as $$

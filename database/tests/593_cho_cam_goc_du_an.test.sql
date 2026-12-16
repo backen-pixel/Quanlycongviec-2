@@ -1,4 +1,4 @@
--- Kiểm 365 (T-454 K9): chỗ cắm gốc Dự án. Gắn deal vào gốc được; gốc thứ hai → lỗi; gốc khác công ty → lỗi; gốc là chính nó / vòng → lỗi;
+-- Kiểm 593 (T-454 K9): chỗ cắm gốc Dự án. Gắn deal vào gốc được; gốc thứ hai → lỗi; gốc khác công ty → lỗi; gốc là chính nó / vòng → lỗi;
 -- không quyền → 42501; thẻ kết thúc → lỗi; gỡ gốc cần quyền chốt; trigger chặn cả ghi thẳng. ROLLBACK.
 begin;
 
@@ -57,67 +57,67 @@ select pg_temp.la('00000000-0000-0000-0000-000000065b01');
 select public.gan_goc_ban_ghi(pg_temp.v('d1'), pg_temp.v('g1'));
 select public.gan_goc_ban_ghi(pg_temp.v('d1'), pg_temp.v('g1'));
 reset role;
-do $$ begin assert (select goc_id from public.ban_ghi where id = pg_temp.v('d1')) = pg_temp.v('g1'), '365-1: d1 thuộc g1'; end $$;
+do $$ begin assert (select goc_id from public.ban_ghi where id = pg_temp.v('d1')) = pg_temp.v('g1'), '593-1: d1 thuộc g1'; end $$;
 
 -- 2. Gắn sang gốc thứ hai → lỗi
 select pg_temp.la('00000000-0000-0000-0000-000000065b01');
-do $$ begin assert pg_temp.loi(format('select public.gan_goc_ban_ghi(%L, %L)', pg_temp.v('d1'), pg_temp.v('g2')), 'Thẻ đã thuộc một gốc khác'), '365-2'; end $$;
+do $$ begin assert pg_temp.loi(format('select public.gan_goc_ban_ghi(%L, %L)', pg_temp.v('d1'), pg_temp.v('g2')), 'Thẻ đã thuộc một gốc khác'), '593-2'; end $$;
 reset role;
-do $$ begin assert (select goc_id from public.ban_ghi where id = pg_temp.v('d1')) = pg_temp.v('g1'), '365-2b: vẫn g1'; end $$;
+do $$ begin assert (select goc_id from public.ban_ghi where id = pg_temp.v('d1')) = pg_temp.v('g1'), '593-2b: vẫn g1'; end $$;
 -- ghi thẳng (không qua hàm) cũng bị trigger chặn
-do $$ begin assert pg_temp.loi(format('update public.ban_ghi set goc_id = %L where id = %L', pg_temp.v('g2'), pg_temp.v('d1')), 'Thẻ đã thuộc một gốc khác'), '365-2c: ghi thẳng'; end $$;
-do $$ begin assert pg_temp.loi(format('update public.ban_ghi set goc_id = null where id = %L', pg_temp.v('d1')), 'Thẻ đã thuộc một gốc khác'), '365-2d: gỡ thẳng'; end $$;
+do $$ begin assert pg_temp.loi(format('update public.ban_ghi set goc_id = %L where id = %L', pg_temp.v('g2'), pg_temp.v('d1')), 'Thẻ đã thuộc một gốc khác'), '593-2c: ghi thẳng'; end $$;
+do $$ begin assert pg_temp.loi(format('update public.ban_ghi set goc_id = null where id = %L', pg_temp.v('d1')), 'Thẻ đã thuộc một gốc khác'), '593-2d: gỡ thẳng'; end $$;
 
 -- 3. Gốc khác công ty → lỗi (hàm báo rõ; ghi thẳng bị khoá ngoại ghép)
 select pg_temp.la('00000000-0000-0000-0000-000000065b01');
-do $$ begin assert pg_temp.loi(format('select public.gan_goc_ban_ghi(%L, %L)', pg_temp.v('d2'), pg_temp.v('gb')), 'không cùng công ty'), '365-3'; end $$;
+do $$ begin assert pg_temp.loi(format('select public.gan_goc_ban_ghi(%L, %L)', pg_temp.v('d2'), pg_temp.v('gb')), 'không cùng công ty'), '593-3'; end $$;
 reset role;
-do $$ begin assert pg_temp.loi(format('update public.ban_ghi set goc_id = %L where id = %L', pg_temp.v('gb'), pg_temp.v('d2')), 'ban_ghi_goc_fk'), '365-3b: khoá ghép'; end $$;
+do $$ begin assert pg_temp.loi(format('update public.ban_ghi set goc_id = %L where id = %L', pg_temp.v('gb'), pg_temp.v('d2')), 'ban_ghi_goc_fk'), '593-3b: khoá ghép'; end $$;
 
 -- 4. Chính nó / vòng / hai tầng
 select pg_temp.la('00000000-0000-0000-0000-000000065b01');
-do $$ begin assert pg_temp.loi(format('select public.gan_goc_ban_ghi(%L, %L)', pg_temp.v('d2'), pg_temp.v('d2')), 'chính thẻ này'), '365-4a: chính nó'; end $$;
-do $$ begin assert pg_temp.loi(format('select public.gan_goc_ban_ghi(%L, %L)', pg_temp.v('g1'), pg_temp.v('d1')), 'đang là gốc của thẻ khác'), '365-4b: gốc gắn vào con (vòng)'; end $$;
-do $$ begin assert pg_temp.loi(format('select public.gan_goc_ban_ghi(%L, %L)', pg_temp.v('d2'), pg_temp.v('d1')), 'gốc một tầng'), '365-4c: gốc của gốc'; end $$;
+do $$ begin assert pg_temp.loi(format('select public.gan_goc_ban_ghi(%L, %L)', pg_temp.v('d2'), pg_temp.v('d2')), 'chính thẻ này'), '593-4a: chính nó'; end $$;
+do $$ begin assert pg_temp.loi(format('select public.gan_goc_ban_ghi(%L, %L)', pg_temp.v('g1'), pg_temp.v('d1')), 'đang là gốc của thẻ khác'), '593-4b: gốc gắn vào con (vòng)'; end $$;
+do $$ begin assert pg_temp.loi(format('select public.gan_goc_ban_ghi(%L, %L)', pg_temp.v('d2'), pg_temp.v('d1')), 'gốc một tầng'), '593-4c: gốc của gốc'; end $$;
 reset role;
-do $$ begin assert pg_temp.loi(format('update public.ban_ghi set nguon_id = id where id = %L', pg_temp.v('d2')), 'ban_ghi_nguon_khac_chinh_no'), '365-4d: nguồn là chính nó'; end $$;
+do $$ begin assert pg_temp.loi(format('update public.ban_ghi set nguon_id = id where id = %L', pg_temp.v('d2')), 'ban_ghi_nguon_khac_chinh_no'), '593-4d: nguồn là chính nó'; end $$;
 
 -- 5. Không quyền → 42501 (người ngoài công ty; nhân viên không chốt không gỡ được)
 select pg_temp.la('00000000-0000-0000-0000-000000065b04');
-do $$ begin assert pg_temp.loi42501(format('select public.gan_goc_ban_ghi(%L, %L)', pg_temp.v('d2'), pg_temp.v('g1'))), '365-5a: người ngoài gán'; end $$;
-do $$ begin assert pg_temp.loi42501(format('select public.go_goc_ban_ghi(%L)', pg_temp.v('d1'))), '365-5b: người ngoài gỡ'; end $$;
+do $$ begin assert pg_temp.loi42501(format('select public.gan_goc_ban_ghi(%L, %L)', pg_temp.v('d2'), pg_temp.v('g1'))), '593-5a: người ngoài gán'; end $$;
+do $$ begin assert pg_temp.loi42501(format('select public.go_goc_ban_ghi(%L)', pg_temp.v('d1'))), '593-5b: người ngoài gỡ'; end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000065b03');
-do $$ begin assert pg_temp.loi42501(format('select public.go_goc_ban_ghi(%L)', pg_temp.v('d1'))), '365-5c: nhân viên không chốt gỡ'; end $$;
+do $$ begin assert pg_temp.loi42501(format('select public.go_goc_ban_ghi(%L)', pg_temp.v('d1'))), '593-5c: nhân viên không chốt gỡ'; end $$;
 -- client không ghi thẳng bảng
-do $$ begin assert pg_temp.loi42501(format('update public.ban_ghi set goc_id = %L where id = %L', pg_temp.v('g1'), pg_temp.v('d2'))), '365-5d: không UPDATE trực tiếp'; end $$;
+do $$ begin assert pg_temp.loi42501(format('update public.ban_ghi set goc_id = %L where id = %L', pg_temp.v('g1'), pg_temp.v('d2'))), '593-5d: không UPDATE trực tiếp'; end $$;
 reset role;
-do $$ begin assert not has_function_privilege('authenticated', 'public.kiem_goc_ban_ghi()', 'execute'), '365-5e: hàm trigger nội bộ';
-  assert has_function_privilege('authenticated', 'public.gan_goc_ban_ghi(uuid, uuid)', 'execute') and not has_function_privilege('anon', 'public.gan_goc_ban_ghi(uuid, uuid)', 'execute'), '365-5f: EXECUTE'; end $$;
+do $$ begin assert not has_function_privilege('authenticated', 'public.kiem_goc_ban_ghi()', 'execute'), '593-5e: hàm trigger nội bộ';
+  assert has_function_privilege('authenticated', 'public.gan_goc_ban_ghi(uuid, uuid)', 'execute') and not has_function_privilege('anon', 'public.gan_goc_ban_ghi(uuid, uuid)', 'execute'), '593-5f: EXECUTE'; end $$;
 
 -- 6. Thẻ đã kết thúc → lỗi (gán)
 select pg_temp.la('00000000-0000-0000-0000-000000065b01');
-do $$ begin assert pg_temp.loi(format('select public.gan_goc_ban_ghi(%L, %L)', pg_temp.v('dx'), pg_temp.v('g1')), 'đã kết thúc'), '365-6: thẻ kết thúc'; end $$;
+do $$ begin assert pg_temp.loi(format('select public.gan_goc_ban_ghi(%L, %L)', pg_temp.v('dx'), pg_temp.v('g1')), 'đã kết thúc'), '593-6: thẻ kết thúc'; end $$;
 
 -- 7. Gỡ gốc: người có quyền chốt gỡ được, rồi gắn gốc khác được
 select public.go_goc_ban_ghi(pg_temp.v('d1'));
 select public.gan_goc_ban_ghi(pg_temp.v('d1'), pg_temp.v('g2'));
 reset role;
-do $$ begin assert (select goc_id from public.ban_ghi where id = pg_temp.v('d1')) = pg_temp.v('g2'), '365-7: d1 sang g2 sau khi gỡ'; end $$;
+do $$ begin assert (select goc_id from public.ban_ghi where id = pg_temp.v('d1')) = pg_temp.v('g2'), '593-7: d1 sang g2 sau khi gỡ'; end $$;
 
 -- 8. Phải XEM được gốc (sau soát vòng 1): nhân viên A (b03) sửa được thẻ CỦA MÌNH nhưng không xem được gốc của người khác → lỗi như "không cùng công ty"
 select pg_temp.la('00000000-0000-0000-0000-000000065b03');
 do $$ begin insert into t values ('d_nv', public.tao_ban_ghi('10000000-0000-0000-0000-000000065b01', pg_temp.v('m_crm'), '{"tieu_de": "T65 dnv"}')); end $$;
 do $$ begin
-  assert public.co_quyen_ban_ghi(pg_temp.v('d_nv'), 'sua'), '365-8: giả định — b03 sửa được thẻ của mình';
-  assert not public.co_quyen_ban_ghi(pg_temp.v('g2'), 'xem'), '365-8: giả định — b03 không xem được gốc g2 của người khác';
-  assert pg_temp.loi(format('select public.gan_goc_ban_ghi(%L, %L)', pg_temp.v('d_nv'), pg_temp.v('g2')), 'Gốc không cùng công ty'), '365-8a: gắn vào gốc không xem được';
+  assert public.co_quyen_ban_ghi(pg_temp.v('d_nv'), 'sua'), '593-8: giả định — b03 sửa được thẻ của mình';
+  assert not public.co_quyen_ban_ghi(pg_temp.v('g2'), 'xem'), '593-8: giả định — b03 không xem được gốc g2 của người khác';
+  assert pg_temp.loi(format('select public.gan_goc_ban_ghi(%L, %L)', pg_temp.v('d_nv'), pg_temp.v('g2')), 'Gốc không cùng công ty'), '593-8a: gắn vào gốc không xem được';
 end $$;
 reset role;
-do $$ begin assert (select goc_id from public.ban_ghi where id = pg_temp.v('d_nv')) is null, '365-8b: không gắn'; end $$;
+do $$ begin assert (select goc_id from public.ban_ghi where id = pg_temp.v('d_nv')) is null, '593-8b: không gắn'; end $$;
 -- gốc xem được thì vẫn gắn được (b01 quản trị: xem mọi thẻ)
 select pg_temp.la('00000000-0000-0000-0000-000000065b01');
 select public.gan_goc_ban_ghi(pg_temp.v('d_nv'), pg_temp.v('g2'));
 reset role;
-do $$ begin assert (select goc_id from public.ban_ghi where id = pg_temp.v('d_nv')) = pg_temp.v('g2'), '365-8c: gốc xem được thì gắn được'; end $$;
+do $$ begin assert (select goc_id from public.ban_ghi where id = pg_temp.v('d_nv')) = pg_temp.v('g2'), '593-8c: gốc xem được thì gắn được'; end $$;
 
 rollback;

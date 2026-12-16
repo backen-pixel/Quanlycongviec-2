@@ -1,4 +1,4 @@
--- Kiểm 362 (T-454 K11): hàm danh sách có trần tường minh (tran + 1 để route báo "đã cắt"), chữ ký + quyền không đổi. ROLLBACK.
+-- Kiểm 590 (T-454 K11): hàm danh sách có trần tường minh (tran + 1 để route báo "đã cắt"), chữ ký + quyền không đổi. ROLLBACK.
 begin;
 do $$ begin
   assert (select prosrc from pg_proc where oid = 'public.ds_ban_ghi(uuid, uuid, boolean)'::regprocedure) ~ 'limit 5001', 'ds_ban_ghi có trần 5000 + 1';

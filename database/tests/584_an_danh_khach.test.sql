@@ -1,4 +1,4 @@
--- Kiểm 356 (PII-5): an_danh_khach — chỉ quản trị HST; lý do bắt buộc; ẩn danh khách + bản chép ở công ty nhận; xoá tên kênh, tin nhắn, tin vào thô;
+-- Kiểm 584 (PII-5): an_danh_khach — chỉ quản trị HST; lý do bắt buộc; ẩn danh khách + bản chép ở công ty nhận; xoá tên kênh, tin nhắn, tin vào thô;
 -- thay tiêu đề thẻ; lọc nhật ký / nội dung nhật ký thẻ / thông báo / nhật ký tự động; ghi một dòng AN_DANH_KHACH không chứa dữ liệu cá nhân; khách khác không bị đụng. ROLLBACK.
 begin;
 
@@ -69,7 +69,7 @@ do $$ declare v_d uuid; begin
     (pg_temp.v('crm_y'), '20000000-0000-0000-0000-000000056c03', 'Y hẹn thứ 6');
   -- đổi tiêu đề thẻ CRM của X (sinh nhat_ky_ban_ghi_noi_dung có giá trị cũ)
   update public.ban_ghi set tieu_de = tieu_de || ' (đã tư vấn)', mo_ta = 'Khách Trần Lê Khách hẹn thứ 7' where id = pg_temp.v('crm_x');
-  -- dòng nhật ký CŨ chưa chuyển (dựng như trước 356) cho thẻ CRM của X
+  -- dòng nhật ký CŨ chưa chuyển (dựng như trước 584) cho thẻ CRM của X
   insert into public.nhat_ky (nguoi, bang, ban_ghi_id, hanh_dong, truoc, sau, cong_ty_id, he_sinh_thai_id) values
     (null, 'ban_ghi', pg_temp.v('crm_x')::text, 'UPDATE', '{"tieu_de": "Trần Lê Khách cũ", "buoc_id": "0b000000-0000-0000-0000-000000000001"}', '{"tieu_de": "Trần Lê Khách mới", "buoc_id": "0b000000-0000-0000-0000-000000000002"}',
      '10000000-0000-0000-0000-000000056c01', '30000000-0000-0000-0000-000000056c01');

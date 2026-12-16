@@ -1,4 +1,4 @@
--- 353: chuyển hẳn sang công ty khác trong MỘT giao dịch (NS-1, PR #23) + công theo từng đoạn vị trí (lỗi tiền từ 012). Không sửa 050–352.
+-- 581: chuyển hẳn sang công ty khác trong MỘT giao dịch (NS-1, PR #23) + công theo từng đoạn vị trí (lỗi tiền từ 012). Không sửa 050–580.
 --   chuyen_han_cong_ty: mở vị trí ở công ty mới từ p_ngay bằng đúng chuyen_cong_tac (048: B2, vai trò, quản trị, không tự đổi vai mình…),
 --          kết thúc MỌI vị trí đang hiệu lực (den_ngay trống hoặc >= p_ngay) ở các công ty KHÁC cùng HST vào ngày p_ngay − 1. Người gọi phải có
 --          nhan_vien.sua trên người đó ở mỗi công ty cũ (vị trí cũ là quản trị công ty → thêm to_chuc.sua ở công ty đó), và ở công ty mới (do
@@ -24,8 +24,8 @@ language sql stable security definer set search_path = '' as $$
                            else tv.cong_ty_id = p_cong_ty end)
 $$;
 
--- tinh_lai_phieu: thân hàm 350 (nguyên văn, gồm mọi khối `-- 350 (...)`) + các khối đánh dấu `-- 353` (công theo đoạn; ngưỡng 14 cho chuỗi chuyển).
--- Chỗ hai bên chồng nhau (C1 đếm ngày nghỉ không lương, nửa ngày theo lịch) được viết lại theo ĐOẠN vị trí và ghi `-- 350 (C1) + 353`.
+-- tinh_lai_phieu: thân hàm 350 (nguyên văn, gồm mọi khối `-- 350 (...)`) + các khối đánh dấu `-- 581` (công theo đoạn; ngưỡng 14 cho chuỗi chuyển).
+-- Chỗ hai bên chồng nhau (C1 đếm ngày nghỉ không lương, nửa ngày theo lịch) được viết lại theo ĐOẠN vị trí và ghi `-- 350 (C1) + 581`.
 create or replace function public.tinh_lai_phieu(p_ky uuid, p_nv uuid, p_lay_lai_ho_so boolean default false) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -68,7 +68,7 @@ begin
   from public.thanh_vien tv join public.cong_ty ct on ct.id = tv.cong_ty_id left join public.khu_vuc kv on kv.id = tv.khu_vuc_id
   where tv.nhan_vien_id = p_nv and tv.cong_ty_id = k.cong_ty_id and tv.tu_ngay <= v_cuoi order by tv.tu_ngay desc limit 1;
   select muc_thang into v_ltt from public.luong_toi_thieu_vung where vung = v_vung and tu_ngay <= k.thang order by tu_ngay desc limit 1;
-  -- 353: công làm việc của công ty = tổng ngày trong TỪNG đoạn thanh_vien ở công ty này (giao tháng, ngày vào / nghỉ việc);
+  -- 581: công làm việc của công ty = tổng ngày trong TỪNG đoạn thanh_vien ở công ty này (giao tháng, ngày vào / nghỉ việc);
   -- không lấy khoảng min–max (trước đây A→B→A đếm cả ngày làm ở B, đoạn trống cũng được tính công)
   select coalesce(sum(public.cong_trong_khoang(k.cong_ty_id, x, x, false)), 0) into v_lv
   from public.ngay_o_cong_ty(k.cong_ty_id, p_nv, k.thang, false) x;
@@ -78,7 +78,7 @@ begin
   from (select d.loai,
                case when d.nua_ngay is not null
                     then (case when exists (select 1 from public.ngay_o_cong_ty(k.cong_ty_id, p_nv, k.thang, false) x where x = d.tu_ngay)
-                               then least(d.so_ngay, public.cong_trong_khoang(k.cong_ty_id, d.tu_ngay, d.tu_ngay, true)) else 0 end)   -- 353: nửa ngày chỉ khi ngày đó nằm trong đoạn ở công ty; 350 (CHẶN 1 Codex): và không quá công của ngày theo lịch / lễ HIỆN TẠI
+                               then least(d.so_ngay, public.cong_trong_khoang(k.cong_ty_id, d.tu_ngay, d.tu_ngay, true)) else 0 end)   -- 581: nửa ngày chỉ khi ngày đó nằm trong đoạn ở công ty; 350 (CHẶN 1 Codex): và không quá công của ngày theo lịch / lễ HIỆN TẠI
                     else (select coalesce(sum(public.cong_trong_khoang(k.cong_ty_id, x, x, true)), 0)
                           from public.ngay_o_cong_ty(k.cong_ty_id, p_nv, k.thang, false) x where x between d.tu_ngay and d.den_ngay) end as c
         from public.don_nghi d
@@ -86,7 +86,7 @@ begin
   select count(*) into v_cho from public.don_nghi
   where nhan_vien_id = p_nv and cong_ty_id = k.cong_ty_id and trang_thai = 'cho_duyet' and tu_ngay <= v_cuoi and den_ngay >= k.thang;
 
-  -- 350 (C1) + 353: số NGÀY (không phải công) nghỉ không hưởng lương cho ngưỡng 14, đếm trong các ĐOẠN vị trí ở công ty này (ngay_o_cong_ty), không theo min–max.
+  -- 350 (C1) + 581: số NGÀY (không phải công) nghỉ không hưởng lương cho ngưỡng 14, đếm trong các ĐOẠN vị trí ở công ty này (ngay_o_cong_ty), không theo min–max.
   -- Nghỉ trọn ngày: mỗi ngày làm việc (công > 0, không lễ) có ít nhất một đơn phủ = 1 ngày (hai đơn chồng nhau không đếm trùng).
   -- Nửa ngày: so_ngay (0,5) nhưng không quá công của ngày theo lịch hiện tại, chỉ khi ngày đó thuộc một đoạn ở công ty này.
   select coalesce(count(*), 0) into v_ngay_kl
@@ -125,7 +125,7 @@ begin
                     and r.tu_ngay < b.tu_ngay and (r.den_ngay is null or r.den_ngay >= k.thang))
   order by b.tu_ngay desc limit 1;
   v_chuyen_den := v_cty_cu is not null;
-  -- 353: quay lại công ty này trong tháng (A→B→A) cũng là "chuỗi chuyển": ngày làm ở công ty khác cùng HST không tính là "không làm việc"
+  -- 581: quay lại công ty này trong tháng (A→B→A) cũng là "chuỗi chuyển": ngày làm ở công ty khác cùng HST không tính là "không làm việc"
   select exists (select 1 from public.thanh_vien b join public.thanh_vien a on a.nhan_vien_id = b.nhan_vien_id and a.cong_ty_id <> b.cong_ty_id and a.den_ngay = b.tu_ngay - 1
                    join public.cong_ty cc on cc.id = a.cong_ty_id join public.cong_ty cb on cb.id = b.cong_ty_id and cb.he_sinh_thai_id = cc.he_sinh_thai_id
                  where b.nhan_vien_id = p_nv and b.cong_ty_id = k.cong_ty_id and b.tu_ngay > k.thang and b.tu_ngay <= v_cuoi
@@ -266,5 +266,5 @@ revoke execute on function public.ngay_o_cong_ty(uuid, uuid, date, boolean) from
 revoke execute on function public.chuyen_han_cong_ty(uuid, uuid, date, uuid, uuid, uuid, text, uuid, text) from public, anon;
 grant execute on function public.chuyen_han_cong_ty(uuid, uuid, date, uuid, uuid, uuid, text, uuid, text) to authenticated;
 
-insert into public.schema_migrations (ten) values ('353_chuyen_han_cong_ty');
+insert into public.schema_migrations (ten) values ('581_chuyen_han_cong_ty');
 commit;

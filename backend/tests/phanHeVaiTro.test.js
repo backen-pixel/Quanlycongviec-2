@@ -23,7 +23,7 @@ test('276 đổi phân hệ vai trò', async (t) => {
   assert.strictEqual(goi.length, 1);
 });
 
-// T-454 369 v2 — POST /:hst (tạo vai trò): cửa ghi chuẩn (K4/K7b: bắt buộc ly_do + request_id + version) rồi gán phân hệ (276, lần gọi riêng).
+// T-454 597 v2 — POST /:hst (tạo vai trò): cửa ghi chuẩn (K4/K7b: bắt buộc ly_do + request_id + version) rồi gán phân hệ (276, lần gọi riêng).
 test('POST tạo vai trò: cửa ghi luu_vai_tro rồi dat_phan_he_vai_tro', async (t) => {
   const R = '67b00000-0000-4000-8000-000000000001';
   const KQ = { version: 4, ma: 'tu_cua_ghi' }; // cố ý có `ma` lạ để thử: lỗi gán phân hệ không bị kết quả cửa ghi đè mã lỗi

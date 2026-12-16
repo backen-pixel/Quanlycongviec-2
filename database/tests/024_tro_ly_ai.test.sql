@@ -31,7 +31,7 @@ do $$ declare b jsonb; begin
   begin perform public.ai_bat_dau('10000000-0000-0000-0000-000000024b01');
     raise exception 'LỖI: dùng AI của công ty khác'; exception when insufficient_privilege then null; end;
 end $$;
--- 355: ghi sổ chỉ bằng khoá service (ở đây chạy bằng chủ DB); nhan_vien_id do backend truyền từ ai_bat_dau
+-- 583: ghi sổ chỉ bằng khoá service (ở đây chạy bằng chủ DB); nhan_vien_id do backend truyền từ ai_bat_dau
 reset role;
 select public.ai_ghi_su_dung('10000000-0000-0000-0000-000000024a01', '20000000-0000-0000-0000-000000024002', 'claude-opus-5-5', 1200, 300, 5000, 0, array['tim_nhan_vien'], 'Ai đang nghỉ tuần này?');
 select public.ai_ghi_su_dung('10000000-0000-0000-0000-000000024a01', '20000000-0000-0000-0000-000000024002', 'claude-opus-5-5', -50, 10, 0, 0, '{}', 'thử số âm');

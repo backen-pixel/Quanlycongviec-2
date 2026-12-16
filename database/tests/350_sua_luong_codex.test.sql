@@ -9,7 +9,7 @@
 -- Trong một giao dịch now() không đổi → mỗi ca dịch nhật ký cũ lùi 3 giờ, tinh_luc lùi 1 giờ (như 050_chot_ky_kiem_nguon). ROLLBACK.
 begin;
 
--- 367 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
+-- 595 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
 -- mỗi lần gọi một request_id mới, version = bản hiện tại (đọc bỏ qua RLS). Luật cũ được kiểm y như trước. (T-454: chép từ 050_chot_ky_kiem_nguon cho test 350 / zz_codex_*; chỉ đổi cách gọi, không đổi điều kiện kiểm.)
 create function pg_temp.k7_vk(p_ky uuid) returns int language sql security definer as $k7$ select version from public.ky_luong where id = p_ky $k7$;
 create function pg_temp.k7_vkt(p_ct uuid, p_thang date) returns int language sql security definer as $k7$
@@ -47,7 +47,7 @@ exception when others then
 end $$;
 create function pg_temp.cu() returns void language plpgsql as $$
 begin
-  insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 359: dựng dữ liệu thử (giao dịch rollback) cần sửa nhật ký
+  insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 587: dựng dữ liệu thử (giao dịch rollback) cần sửa nhật ký
   update public.nhat_ky set luc = now() - interval '3 hours';
   update public.nhat_ky_tien set luc = now() - interval '3 hours';
   update public.don_nghi set duyet_luc = now() - interval '3 hours' where duyet_luc is not null;

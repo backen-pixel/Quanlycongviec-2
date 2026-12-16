@@ -1,5 +1,5 @@
--- Kiểm 364 (Bước 1 Móng, K10): bộ chặn dữ liệu cá nhân ở ô tự do + danh mục cột cá nhân + che trong nhật ký. ROLLBACK.
--- Đỏ khi chưa có 364 (hàm / bảng chưa tồn tại); xanh khi có.
+-- Kiểm 592 (Bước 1 Móng, K10): bộ chặn dữ liệu cá nhân ở ô tự do + danh mục cột cá nhân + che trong nhật ký. ROLLBACK.
+-- Đỏ khi chưa có 592 (hàm / bảng chưa tồn tại); xanh khi có.
 begin;
 
 -- ═════ A. Nhận dạng ═════
@@ -88,12 +88,12 @@ begin
   assert v ->> 'ho_ten' = 'Nhân viên 64B', 'họ tên (che_trong_nhat_ky = false) giữ nguyên trong nhật ký';
   assert not (v::text ~ '0988777666|moi64'), 'không còn giá trị thật trong sau';
   assert not (v_cu::text ~ '0901112223|nv64@'), 'không còn giá trị thật trong truoc';
-  -- 351: 5 khoá cá nhân vẫn tách khỏi nhat_ky
+  -- 579: 5 khoá cá nhân vẫn tách khỏi nhat_ky
   update public.nhan_vien set email_ca_nhan = 'rieng64@t.local' where id = '20000000-0000-0000-0000-000000064a01';
   select sau into v from public.nhat_ky where bang = 'nhan_vien' and hanh_dong = 'UPDATE'
     and ban_ghi_id = '20000000-0000-0000-0000-000000064a01' order by id desc limit 1;
-  assert not (v ? 'email_ca_nhan') and v ->> 'cot_doi_ca_nhan' is not null, '351 giữ nguyên: email_ca_nhan tách ra, chỉ còn tên cột';
-  assert (select sau ->> 'email_ca_nhan' from public.nhat_ky_ca_nhan order by id desc limit 1) = 'rieng64@t.local', '351: bảng hẹp giữ giá trị';
+  assert not (v ? 'email_ca_nhan') and v ->> 'cot_doi_ca_nhan' is not null, '579 giữ nguyên: email_ca_nhan tách ra, chỉ còn tên cột';
+  assert (select sau ->> 'email_ca_nhan' from public.nhat_ky_ca_nhan order by id desc limit 1) = 'rieng64@t.local', '579: bảng hẹp giữ giá trị';
   -- bảng không có trong danh mục (phong_ban) không bị che
   select sau into v from public.nhat_ky where bang = 'phong_ban' and ban_ghi_id = '50000000-0000-0000-0000-000000064a01' order by id desc limit 1;
   assert v ->> 'ten' = 'Sạch', 'bảng ngoài danh mục giữ nguyên';
@@ -108,10 +108,10 @@ begin
     and sau ? 'cot_doi_ca_nhan' and sau -> 'cot_doi_ca_nhan' ? 'so_dien_thoai' order by id desc limit 1;
   assert v is not null and (v -> 'cot_doi_ca_nhan') @> '["so_dien_thoai", "email"]'::jsonb, 'thiếu cot_doi_ca_nhan cho SĐT / email: ' || coalesce(v::text, 'null');
   assert not (v ->> 'ho_ten' = '[đã che]') and not (v -> 'cot_doi_ca_nhan' ? 'ho_ten'), 'họ tên (không che) không vào cot_doi_ca_nhan';
-  -- cột 351 và cột che cùng đổi → gộp một mảng
+  -- cột 579 và cột che cùng đổi → gộp một mảng
   update public.nhan_vien set email_ca_nhan = 'rieng64b@t.local', so_dien_thoai = '0977000111' where id = '20000000-0000-0000-0000-000000064a01';
   select sau into v from public.nhat_ky where bang = 'nhan_vien' and hanh_dong = 'UPDATE' and ban_ghi_id = '20000000-0000-0000-0000-000000064a01' order by id desc limit 1;
-  assert (v -> 'cot_doi_ca_nhan') @> '["email_ca_nhan", "so_dien_thoai"]'::jsonb and jsonb_array_length(v -> 'cot_doi_ca_nhan') = 2, '351 + 364 gộp một mảng: ' || v::text;
+  assert (v -> 'cot_doi_ca_nhan') @> '["email_ca_nhan", "so_dien_thoai"]'::jsonb and jsonb_array_length(v -> 'cot_doi_ca_nhan') = 2, '579 + 592 gộp một mảng: ' || v::text;
   assert not (v::text ~ '0977000111|rieng64b'), 'cot_doi_ca_nhan không lộ giá trị';
   -- chỉ đổi cột không che → không có khoá
   update public.nhan_vien set ho_ten = 'Nhân viên 64C' where id = '20000000-0000-0000-0000-000000064a01';

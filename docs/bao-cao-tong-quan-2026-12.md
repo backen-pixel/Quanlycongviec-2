@@ -95,7 +95,7 @@ Nguồn chính: `docs/14-mong.md` mục 1 và 6. **Tài liệu này cập nhật
 **Móng chưa "xong khi"** (`docs/14-mong.md` mục 3): K1–K13 chưa gộp vào `main`, chưa có CI, anh chưa tự thử 4 ca trên bản giả.
 PR #26 (351–353) theo tài liệu "đang mở, chờ pkmax-bit xác nhận"; trạng thái trên GitHub hôm nay: chưa rõ.
 
-**Cần kiểm khi gộp Móng.** 369 v2 lấy nền `main` commit `17a3d6b` (28/11) (đầu file `database/369_noi_pr22_nam_ham.sql` ở `origin/viec/backen-pixel`).
+**Cần kiểm khi gộp Móng.** 369 v2 lấy nền `main` commit `17a3d6b` (28/11) (đầu file `database/597_noi_pr22_nam_ham.sql` ở `origin/viec/backen-pixel`).
 Nhánh pkmax-bit sau đó không viết lại 5 hàm chung (tìm `function` trong `database/*.sql`: bản cuối là 264, 269, 110, 072, 071).
 Nhưng các vá che SĐT 525–529 và 356 của đội AI cùng đụng thông báo: phải chạy thử chung trước khi gộp. Chưa ai chạy.
 

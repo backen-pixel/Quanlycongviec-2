@@ -1,4 +1,4 @@
--- Kiểm trigger huy_yeu_cau_khi_ket_thuc (357) — yêu cầu duyệt khi thẻ đổi trạng thái kết thúc; cả hai cột kết thúc nối CÙNG nút duyệt "duyet". ROLLBACK.
+-- Kiểm trigger huy_yeu_cau_khi_ket_thuc (585) — yêu cầu duyệt khi thẻ đổi trạng thái kết thúc; cả hai cột kết thúc nối CÙNG nút duyệt "duyet". ROLLBACK.
 --   1. thắng → huỷ ở giao dịch khác (ket_thuc_luc đổi): yêu cầu cũ bị huỷ + nhả khoá, đúng 1 yêu cầu mới hợp lệ, duyệt được.
 --   2. thắng → huỷ TRONG CÙNG giao dịch (ket_thuc_luc không đổi, chỉ đổi loại kết quả): vẫn huỷ + nhả khoá.
 --   3. yêu cầu do HỆ THỐNG từ chối (duyet_luong LUONG-5) cũng được nhả khoá khi mở lại → quay về bước duyệt sinh yêu cầu mới (ON CONFLICT không nuốt).

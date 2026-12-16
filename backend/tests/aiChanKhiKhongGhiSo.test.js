@@ -1,4 +1,4 @@
-// T-447 355-1: route AI không gọi mô hình khi không ghi sổ được (thiếu khoá service / lượt trước ghi sổ lỗi).
+// T-447 583-1: route AI không gọi mô hình khi không ghi sổ được (thiếu khoá service / lượt trước ghi sổ lỗi).
 const http = require('node:http');
 const test = require('node:test');
 const assert = require('node:assert');

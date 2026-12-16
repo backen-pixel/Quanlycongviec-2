@@ -1,10 +1,10 @@
--- Kiểm 353: công làm việc của một công ty = tổng ngày trong TỪNG đoạn thanh_vien ở công ty đó (không lấy min–max).
+-- Kiểm 581: công làm việc của một công ty = tổng ngày trong TỪNG đoạn thanh_vien ở công ty đó (không lấy min–max).
 -- Tháng 10/2026: 01/10 là thứ Năm, Chủ nhật 04, 11, 18, 25, lịch mặc định T2–T7 (27 ngày làm việc), không có ngày lễ. ROLLBACK.
 --   T1 A→B→A: A 01–14/10, B 15–19/10, A lại từ 20/10 (+ đơn nghỉ không lương 16/10, ngày đang làm ở B)
 --   T2 chỉ ở A: 01–09/10 và từ 20/10 (khoảng trống 10–19/10, không ở công ty nào)
 begin;
 
--- 367 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
+-- 595 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
 -- mỗi lần gọi một request_id mới, version = bản hiện tại (đọc bỏ qua RLS). Luật cũ được kiểm y như trước.
 create function pg_temp.k7_vk(p_ky uuid) returns int language sql security definer as $k7$ select version from public.ky_luong where id = p_ky $k7$;
 create function pg_temp.k7_vkt(p_ct uuid, p_thang date) returns int language sql security definer as $k7$
