@@ -4,7 +4,8 @@
 // NHẬN DIỆN file đội AI (hết dải 300–399): (1) danh sách tường minh DOI_AI_TUONG_MINH (350 + chuỗi Móng 579–597), hoặc (2) dòng đầu file là `-- DOI-AI`
 // (file đội AI mới sau Móng chỉ cần dòng này, không phải sửa test). File không nhận diện là đội AI = của pkmax-bit.
 // Hàm đội AI được GỘP THÂN với bản pkmax-bit (anh 15/12): gui_thong_bao (529), dat_nguoi_ban_ghi (545); T-454 PR-1: tao_chung_tu (598) và 12 hàm
-// chứng từ (599); T-454 PR-2a: doi_cong_ty_crm_gan_nhat, khoi_phuc_doi_cong_ty_crm (603) — xem GOP_THAN, có kiểm toàn bộ thân với bản pkmax-bit.
+// chứng từ (599); T-454 PR-2a: doi_cong_ty_crm_gan_nhat, khoi_phuc_doi_cong_ty_crm (603); T-454 PR-4: thong_tin_lap, lich_su_kien, chi_tiet_du_an,
+// ds_du_an, xem_sdt_lenh_lap (604) — xem GOP_THAN, có kiểm toàn bộ thân với bản pkmax-bit.
 // Dải 001–045: CHẾ ĐỘ BÁO CÁO (in danh sách, không làm đỏ) — hàm đó do bản của đội AI làm chủ từ nay (PM chốt).
 const test = require('node:test');
 const assert = require('node:assert');
@@ -190,6 +191,43 @@ const GOP_THAN = {
       { sau: 'select * into moi from public.cong_ty where id = h.den_cong_ty_id;', chen: 'if v_chan = \'qua_han\' then raise exception \'Đã quá 7 ngày từ lúc đổi — nhờ người quản lý thẻ ở công ty "%" khôi phục\', moi.ten using errcode = \'42501\'; elsif v_chan = \'da_lam\' then raise exception \'Công ty "%" đã làm trên thẻ (bình luận, tệp, việc cần làm, chăm sóc, dòng hàng, đợt thanh toán, phát sinh, chứng từ, sửa thẻ) — nhờ người quản lý thẻ ở đó khôi phục\', moi.ten using errcode = \'42501\'; end if;' },
     ],
     ly_do: 'T-454 hậu kiểm #29 (603): người đã đổi chỉ tự khôi phục khi còn xem thẻ, còn làm ở công ty cũ, trong 7 ngày, công ty nhận chưa làm gì (chan_khoi_phuc_doi_ct_crm); người quản lý thẻ / quản trị HST như cũ',
+  },
+  // T-454 PR-4 (hậu kiểm #29, A.4; tách phần 601 của PR-2 cũ thành 604): gộp thân bản pkmax-bit mới nhất (497 / 298 / 257 / 285 / 287) + chỉ CHÈN
+  // khối (điều kiện an_khach_nguoi_doi_ct; an_khach_goc_doi_ct qua thẻ con).
+  '604_xem_khach_nguoi_doi_cong_ty:thong_tin_lap': {
+    chu: '497_dia_chi_lap',
+    them: [
+      { sau: "select nullif(dia_chi, '') into v_khach from public.doi_tac where id = d.doi_tac_id;", chen: 'if public.an_khach_goc_doi_ct(p_the) then v_khach := null; end if;' },
+    ],
+    ly_do: 'T-454 hậu kiểm #29 (604, nguyên 601 PR-2 cũ): người đổi công ty, và người chỉ xem thẻ con lập trước lần đổi deal gốc (an_khach_goc_doi_ct), không nhận địa chỉ hồ sơ khách của công ty nhận qua tab lịch lắp',
+  },
+  '604_xem_khach_nguoi_doi_cong_ty:xem_sdt_lenh_lap': {
+    chu: '298_lap_dat_dot_0',
+    them: [
+      { sau: "select nullif(sdt, '') into v_sdt from public.doi_tac where id = v_dt;", chen: 'if public.an_khach_goc_doi_ct(p_the) then v_sdt := null; end if;' },
+    ],
+    ly_do: 'T-454 hậu kiểm #29 (604, nguyên 601 PR-2 cũ): lệnh lắp lập trước lần đổi deal gốc: người không đọc được hồ sơ khách của công ty nhận không lấy SĐT khách (an_khach_goc_doi_ct)',
+  },
+  '604_xem_khach_nguoi_doi_cong_ty:lich_su_kien': {
+    chu: '257_su_kien_nhu_qlcv1',
+    them: [
+      { sau: "public.co_quyen_ban_ghi(g.id, 'xem')", chen: 'and not public.an_khach_nguoi_doi_ct(g.id)' },
+    ],
+    ly_do: 'T-454 hậu kiểm #29 (604, nguyên 601 PR-2 cũ): lịch lắp lấy khách theo deal gốc: deal người gọi chỉ còn xem nhờ lần mình đổi công ty (an_khach_nguoi_doi_ct) thì không trả tên / SĐT / địa chỉ khách',
+  },
+  '604_xem_khach_nguoi_doi_cong_ty:chi_tiet_du_an': {
+    chu: '285_chi_tiet_du_an',
+    them: [
+      { sau: 'where dt.id = d.doi_tac_id', chen: 'and not public.an_khach_nguoi_doi_ct(d.id)' },
+    ],
+    ly_do: 'T-454 hậu kiểm #29 (604, nguyên 601 PR-2 cũ): tên khách của dự án không trả cho người đổi công ty chỉ còn xem deal nhờ lần mình đổi (an_khach_nguoi_doi_ct)',
+  },
+  '604_xem_khach_nguoi_doi_cong_ty:ds_du_an': {
+    chu: '287_tong_quan_du_an_moi',
+    them: [
+      { sau: 'left join public.doi_tac dt on dt.id = d.doi_tac_id', chen: 'and not public.an_khach_nguoi_doi_ct(d.id)' },
+    ],
+    ly_do: 'T-454 hậu kiểm #29 (604, nguyên 601 PR-2 cũ): danh sách dự án không trả tên khách của deal người gọi chỉ còn xem nhờ lần mình đổi công ty (an_khach_nguoi_doi_ct)',
   },
 };
 
