@@ -170,7 +170,7 @@ Theo CLAUDE.md 2.1 và docs/13 TT5: phần mới phải có đặc tả 6 mục 
 - App điện thoại, định vị (Q-E2).
 - Đồng bộ nhiều cột deal như QLCV1 (nếu anh muốn giữ cột "Vận chuyển / Lắp đặt / Hoá đơn" ở CRM).
 
-**Rủi ro chung:** thân `chuyen_buoc` hiện ở 269, đang mang cổng giao và chặn bàn giao lắp. Bản nối 357/369 của đội AI nếu ghi đè hàm này mà không gộp thân thì hai chặn đó mất mà không báo lỗi (docs/15:35). Phải báo trước cho người gộp.
+**Rủi ro chung:** thân `chuyen_buoc` hiện ở 269, đang mang cổng giao và chặn bàn giao lắp. Bản nối 585/597 của đội AI nếu ghi đè hàm này mà không gộp thân thì hai chặn đó mất mà không báo lỗi (docs/15:35). Phải báo trước cho người gộp.
 
 ## 9. Cần anh chốt
 

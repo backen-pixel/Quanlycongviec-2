@@ -1,6 +1,7 @@
 const express = require('express');
 const { z } = require('zod');
 const { traLoi } = require('../helpers/loiSupabase');
+const { traMangCoTran } = require('../helpers/danhSach');
 
 const router = express.Router();
 const Uuid = z.string().uuid();
@@ -19,9 +20,9 @@ router.get('/', async (req, res) => {
   if (p.data.trang_thai) q = q.eq('trang_thai', p.data.trang_thai);
   if (p.data.tu) q = q.gte('den_ngay', p.data.tu);
   if (p.data.den) q = q.lte('tu_ngay', p.data.den);
-  const { data, error } = await q.order('tu_ngay', { ascending: false }).limit(500);
+  const { data, error } = await q.order('tu_ngay', { ascending: false }).limit(501);
   if (error) return traLoi(res, error);
-  res.json(data);
+  traMangCoTran(res, data, 500);
 });
 
 // Đồng nghiệp vắng (đơn đã duyệt): chỉ tên + ngày, không loại nghỉ / lý do. Mọi thành viên công ty.

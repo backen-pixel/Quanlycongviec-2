@@ -4,18 +4,18 @@ const { doiLoi, LOI_CHUNG } = require('../src/helpers/loiSupabase');
 
 test('42501 từ hàm của mình giữ câu tiếng Việt', () => {
   assert.deepStrictEqual(doiLoi({ code: '42501', message: 'Không có quyền thêm nhân viên ở công ty này' }),
-    { status: 403, loi: 'Không có quyền thêm nhân viên ở công ty này' });
+    { status: 403, loi: 'Không có quyền thêm nhân viên ở công ty này', ma: 'KHONG_QUYEN' });
 });
 
 test('42501 của Postgres (tiếng Anh, lộ tên bảng) đổi sang câu chung', () => {
   assert.deepStrictEqual(doiLoi({ code: '42501', message: 'permission denied for table nhan_vien_rieng_tu' }),
-    { status: 403, loi: 'Bạn không có quyền làm việc này' });
+    { status: 403, loi: 'Bạn không có quyền làm việc này', ma: 'KHONG_QUYEN' });
 });
 
 test('trùng → 409, khoá ngoại sai → 400, không rõ → 500 không lộ chi tiết', () => {
   assert.strictEqual(doiLoi({ code: '23505' }).status, 409);
   assert.strictEqual(doiLoi({ code: '23503' }).status, 400);
-  assert.deepStrictEqual(doiLoi({ code: 'XX000', message: 'chi tiết nội bộ' }), { status: 500, loi: LOI_CHUNG });
+  assert.deepStrictEqual(doiLoi({ code: 'XX000', message: 'chi tiết nội bộ' }), { status: 500, loi: LOI_CHUNG, ma: 'LOI_MAY_CHU' });
 });
 
 test('57014 (quá thời gian truy vấn) → 503, câu bảo thử lại', () => {
@@ -26,7 +26,7 @@ test('57014 (quá thời gian truy vấn) → 503, câu bảo thử lại', () =
 
 test('P0001 (raise trong hàm SQL) giữ câu tiếng Việt, mã 400', () => {
   assert.deepStrictEqual(doiLoi({ code: 'P0001', message: 'Vai trò mặc định không xoá được' }),
-    { status: 400, loi: 'Vai trò mặc định không xoá được' });
+    { status: 400, loi: 'Vai trò mặc định không xoá được', ma: 'KHONG_HOP_LE' });
 });
 
 test('rongThanhNull đổi chuỗi rỗng thành null, giữ giá trị khác', () => {

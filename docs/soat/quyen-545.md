@@ -64,11 +64,11 @@ Phiên này không thay Codex. PR đụng quyền dữ liệu khách nên vẫn 
   đúng, hoặc khi người đó ở chuỗi dự án (`thanh_vien_du_an_the`, 539). Việc này không gọn bằng C1 nên tách PR được.
 - E2 (Xem → Tham gia qua giao việc): theo 7.3, vai không cho thêm quyền với người cùng công ty, nên không leo quyền. Không xếp riêng.
 
-### N2. Trùng hàm `dat_nguoi_ban_ghi` với 352 của đội AI (PR backen-pixel/Quanlycongviec-2#26, `origin/viec/backen-pixel` @ `12dff7e`)
-- 352 viết lại `dat_nguoi_ban_ghi` từ thân 015 và thêm `perform public.kiem_the_mo(p_id)` (B7-R: thẻ đã thắng / huỷ không đổi người).
-  Nhưng 352 **không có** kiểm thành viên chéo của 282 và kiểm của 545.
-- Áp theo tên file thì 545 thắng 352: dựng CSDL mới, hoặc gộp #26 trước #29, thì mất `kiem_the_mo` mà không báo lỗi.
-  Ngược lại, CSDL dev đã có 545, nếu sau này áp 352 lên dev thì 352 thắng: mất cả kiểm 282 lẫn 545 trên dev.
+### N2. Trùng hàm `dat_nguoi_ban_ghi` với 580 của đội AI (PR backen-pixel/Quanlycongviec-2#26, `origin/viec/backen-pixel` @ `12dff7e`)
+- 580 viết lại `dat_nguoi_ban_ghi` từ thân 015 và thêm `perform public.kiem_the_mo(p_id)` (B7-R: thẻ đã thắng / huỷ không đổi người).
+  Nhưng 580 **không có** kiểm thành viên chéo của 282 và kiểm của 545.
+- Áp theo tên file thì 545 thắng 580: dựng CSDL mới, hoặc gộp #26 trước #29, thì mất `kiem_the_mo` mà không báo lỗi.
+  Ngược lại, CSDL dev đã có 545, nếu sau này áp 580 lên dev thì 580 thắng: mất cả kiểm 282 lẫn 545 trên dev.
 - PR nào gộp sau phải gộp thân: kiểm 282 + kiểm 545 + `kiem_the_mo`. Báo PM và đội AI trước khi gộp PR thứ hai. Không phải 5 hàm của mục 2.3.
 - Đã kiểm `luu_thanh_vien_the`, `quan_ly_thanh_vien_the`, `sua_ban_ghi`, `luu_viec_ban_ghi` trên `origin/main` và `origin/viec/backen-pixel`
   (file 3xx–5xx): không có định nghĩa khác.

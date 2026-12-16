@@ -2,6 +2,7 @@ const express = require('express');
 const { z } = require('zod');
 const { traLoi } = require('../helpers/loiSupabase');
 const { taoCsv } = require('../helpers/csv');
+const { docCuaGhi, goiCuaGhi } = require('../helpers/cuaGhi');
 
 const router = express.Router();
 const Uuid = z.string().uuid();
@@ -23,13 +24,18 @@ router.get('/cua-toi', async (req, res) => {
   res.json(data);
 });
 
+// T-454 K7: 4 cửa ghi dưới đây nhận { request_id, version } (cửa ghi chuẩn) và trả { id, version, trang_thai, lap_lai }.
+// version = phiên bản kỳ / phiếu đang hiển thị (xem_ky_luong trả kèm); 409 ma LECH_PHIEN_BAN → tải lại, gửi request_id mới.
 router.post('/tinh', async (req, res) => {
   const p = Ky.extend({ lay_lai_ho_so: z.boolean().optional() }).safeParse(req.body);
-  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty hoặc tháng' });
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty hoặc tháng', ma: 'KHONG_HOP_LE' });
+  const g = docCuaGhi(req.body, { choPhepTaoMoi: true });   // kỳ chưa có: version = null
+  if (g.loi) return res.status(400).json(g);
   // lay_lai_ho_so = true: lấy lại lương / mức đóng BH / cách tính thuế HIỆN TẠI; mặc định giữ ảnh chụp của phiếu đã có (050)
-  const { data, error } = await req.db.rpc('tinh_ky_luong', { p_cong_ty: p.data.cong_ty_id, p_thang: p.data.thang, ...(p.data.lay_lai_ho_so ? { p_lay_lai_ho_so: true } : {}) });
+  const { data, error } = await goiCuaGhi(req.db, 'tinh_ky_luong', { p_request_id: g.request_id, p_cong_ty: p.data.cong_ty_id, p_thang: p.data.thang,
+    p_version: g.version, p_lay_lai_ho_so: !!p.data.lay_lai_ho_so });
   if (error) return traLoi(res, error);
-  res.json({ id: data });
+  res.json(data);
 });
 
 const So = z.coerce.number().int().min(0).max(1e11);
@@ -38,26 +44,34 @@ router.patch('/phieu/:id', async (req, res) => {
     phu_cap_chiu_thue: So.optional(), phu_cap_khong_chiu_thue: So.optional(), thuong: So.optional(), khau_tru_khac: So.optional(),
     tien_an_giua_ca: So.optional(), huu_tri_tu_nguyen: So.optional(),
     ghi_chu: z.string().trim().max(500).nullable().optional(),
+    request_id: z.unknown().optional(), version: z.unknown().optional(),   // kiểm ở docCuaGhi
   }).strict().safeParse(req.body);
-  if (!p.success || !Uuid.safeParse(req.params.id).success) return res.status(400).json({ loi: 'Số tiền không hợp lệ' });
-  const { error } = await req.db.rpc('sua_phieu_luong', { p_id: req.params.id, p_du_lieu: p.data });
+  if (!p.success || !Uuid.safeParse(req.params.id).success) return res.status(400).json({ loi: 'Số tiền không hợp lệ', ma: 'KHONG_HOP_LE' });
+  const g = docCuaGhi(req.body);
+  if (g.loi) return res.status(400).json(g);
+  const { request_id: _r, version: _v, ...duLieu } = p.data;
+  const { data, error } = await goiCuaGhi(req.db, 'sua_phieu_luong', { p_request_id: g.request_id, p_id: req.params.id, p_version: g.version, p_du_lieu: duLieu });
   if (error) return traLoi(res, error);
-  res.json({ ok: true });
+  res.json({ ok: true, ...data });
 });
 
 router.post('/:ky/chot', async (req, res) => {
-  if (!Uuid.safeParse(req.params.ky).success) return res.status(404).json({ loi: 'Không tìm thấy' });
-  const { error } = await req.db.rpc('chot_ky_luong', { p_ky: req.params.ky });
+  if (!Uuid.safeParse(req.params.ky).success) return res.status(404).json({ loi: 'Không tìm thấy', ma: 'KHONG_TIM_THAY' });
+  const g = docCuaGhi(req.body);
+  if (g.loi) return res.status(400).json(g);
+  const { data, error } = await goiCuaGhi(req.db, 'chot_ky_luong', { p_request_id: g.request_id, p_ky: req.params.ky, p_version: g.version });
   if (error) return traLoi(res, error);
-  res.json({ ok: true });
+  res.json({ ok: true, ...data });
 });
 
 router.post('/:ky/mo-chot', async (req, res) => {
   const p = z.object({ ly_do: z.string().trim().min(5, 'Ghi lý do mở khoá').max(500) }).safeParse(req.body);
-  if (!p.success || !Uuid.safeParse(req.params.ky).success) return res.status(400).json({ loi: p.error?.issues[0].message || 'Dữ liệu không hợp lệ' });
-  const { error } = await req.db.rpc('mo_chot_ky_luong', { p_ky: req.params.ky, p_ly_do: p.data.ly_do });
+  if (!p.success || !Uuid.safeParse(req.params.ky).success) return res.status(400).json({ loi: p.error?.issues[0].message || 'Dữ liệu không hợp lệ', ma: 'KHONG_HOP_LE' });
+  const g = docCuaGhi(req.body);
+  if (g.loi) return res.status(400).json(g);
+  const { data, error } = await goiCuaGhi(req.db, 'mo_chot_ky_luong', { p_request_id: g.request_id, p_ky: req.params.ky, p_version: g.version, p_ly_do: p.data.ly_do });
   if (error) return traLoi(res, error);
-  res.json({ ok: true });
+  res.json({ ok: true, ...data });
 });
 
 const COT_CSV = [['ma_nv', 'Mã NV'], ['ho_ten', 'Họ tên'], ['luong_thoa_thuan', 'Lương thoả thuận'], ['cong_huong_luong', 'Công hưởng lương'],

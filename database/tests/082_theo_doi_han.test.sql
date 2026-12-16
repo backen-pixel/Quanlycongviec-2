@@ -40,7 +40,10 @@ reset role;
 -- hạn giai đoạn: Tiếp nhận (b_1) 2 ngày. x vào Tiếp nhận 5 ngày trước → hạn giai đoạn trễ 3 ngày; y có hạn thẻ ngày mai, z hạn thẻ 30 ngày nữa.
 -- (đặt han_ngay SAU khi tạo thẻ nên 054 không tự đặt han_chot cho ba thẻ)
 update public.module_buoc set han_ngay = 2 where id = pg_temp.v('b_1');
+-- 597: 587 chặn sửa nhật ký; bài kiểm lùi ngày bằng lối ngoại lệ (chỉ quanh câu này, người chạy là chủ CSDL)
+insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;
 update public.nhat_ky set luc = now() - interval '5 days' where ban_ghi_id = pg_temp.v('x')::text and bang = 'ban_ghi';
+delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current();
 update public.ban_ghi set tao_luc = now() - interval '5 days' where id = pg_temp.v('x');
 update public.ban_ghi set han_chot = (now() at time zone 'Asia/Ho_Chi_Minh')::date + 1 where id = pg_temp.v('y');
 update public.ban_ghi set han_chot = (now() at time zone 'Asia/Ho_Chi_Minh')::date + 30 where id = pg_temp.v('z');

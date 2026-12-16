@@ -33,5 +33,6 @@ test('tổng quan ERP: thiếu / sai công ty → 400, không chạm DB', async 
 test('tổng quan ERP: lỗi quyền của SQL → 403', async (t) => {
   const { gui } = chay(t, { code: '42501', message: 'Chưa đăng nhập' });
   const r = await gui(`/e?cong_ty_id=${ID}`);
-  assert.deepStrictEqual([r.status, await r.json()], [403, { loi: 'Chưa đăng nhập' }]);
+  const than = await r.json();   // định dạng lỗi {loi, ma}: chỉ so loi và mã HTTP
+  assert.deepStrictEqual([r.status, than.loi], [403, 'Chưa đăng nhập']);
 });

@@ -12,6 +12,21 @@
 -- Trong một giao dịch now() không đổi → dịch nhật ký cũ lùi 3 giờ và tinh_luc lùi 1 giờ (như 050_chot_ky_kiem_nguon). ROLLBACK.
 begin;
 
+-- 595 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
+-- mỗi lần gọi một request_id mới, version = bản hiện tại (đọc bỏ qua RLS). Luật cũ được kiểm y như trước. (T-454: chép từ 050_chot_ky_kiem_nguon cho test 350 / zz_codex_*; chỉ đổi cách gọi, không đổi điều kiện kiểm.)
+create function pg_temp.k7_vk(p_ky uuid) returns int language sql security definer as $k7$ select version from public.ky_luong where id = p_ky $k7$;
+create function pg_temp.k7_vkt(p_ct uuid, p_thang date) returns int language sql security definer as $k7$
+  select version from public.ky_luong where cong_ty_id = p_ct and thang = date_trunc('month', p_thang)::date $k7$;
+create function pg_temp.k7_vp(p_id uuid) returns int language sql security definer as $k7$ select version from public.phieu_luong where id = p_id $k7$;
+create function pg_temp.tinh_ky_luong(p_ct uuid, p_thang date, p_lay boolean default false) returns uuid language sql as $k7$
+  select (public.tinh_ky_luong(gen_random_uuid(), p_ct, p_thang, pg_temp.k7_vkt(p_ct, p_thang), p_lay) ->> 'id')::uuid $k7$;
+create function pg_temp.sua_phieu_luong(p_id uuid, p_du jsonb) returns void language plpgsql as $k7$
+begin perform public.sua_phieu_luong(gen_random_uuid(), p_id, pg_temp.k7_vp(p_id), p_du); end $k7$;
+create function pg_temp.chot_ky_luong(p_ky uuid) returns void language plpgsql as $k7$
+begin perform public.chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky)); end $k7$;
+create function pg_temp.mo_chot_ky_luong(p_ky uuid, p_ly_do text) returns void language plpgsql as $k7$
+begin perform public.mo_chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky), p_ly_do); end $k7$;
+
 create or replace function public.chot_ky_luong(p_ky uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -81,8 +96,10 @@ exception when others then
 end $$;
 create function pg_temp.cu() returns void language plpgsql as $$
 begin
+  insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 587: dựng dữ liệu thử (giao dịch rollback) cần sửa nhật ký
   update public.nhat_ky set luc = now() - interval '3 hours';
   update public.nhat_ky_tien set luc = now() - interval '3 hours';
+  delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current();
 end $$;
 
 -- 01 QH quản trị HST (có phiếu, miễn tách nhiệm, KHÔNG miễn kiểm nguồn) · 02 NSB nhân sự · 03 X nhân viên vào 01/11/2026
@@ -115,7 +132,7 @@ select pg_temp.cu();
 
 -- ═════ 2. NSB Tính tháng 11/2026 → X không có phiếu ═════
 select pg_temp.la('00000000-0000-0000-0000-000000c04d02');
-do $$ begin perform public.tinh_ky_luong('10000000-0000-0000-0000-000000c04d01', '2026-11-01'); end $$;
+do $$ begin perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000c04d01', '2026-11-01'); end $$;
 reset role;
 update public.ky_luong set tinh_luc = now() - interval '1 hour'
 where cong_ty_id = '10000000-0000-0000-0000-000000c04d01' and thang = '2026-11-01';
@@ -162,7 +179,7 @@ end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000c04d02');
 do $$ begin
   if nullif(current_setting('t4.loi_chot'), '') is not null then
-    perform public.tinh_ky_luong('10000000-0000-0000-0000-000000c04d01', '2026-11-01');
+    perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000c04d01', '2026-11-01');
   end if;
 end $$;
 reset role;

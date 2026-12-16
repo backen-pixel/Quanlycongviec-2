@@ -79,7 +79,10 @@ do $$ declare n int; begin
 end $$;
 
 -- ── Chốt CRM cuối ngày: dời thao tác của công ty về hôm qua → N1 có 2 lead mới hôm qua ──
+-- 597 v2: 587 chặn sửa nhật ký; bài kiểm lùi ngày bằng lối ngoại lệ (chỉ quanh câu này, người chạy là chủ CSDL)
+insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;
 update public.nhat_ky set luc = luc - interval '1 day' where cong_ty_id = '10000000-0000-0000-0000-000000267a01';
+delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current();
 do $$ declare n int; c jsonb; begin
   n := public.bcn_chot_crm_cuoi_ngay(); -- chốt mọi công ty có CRM trong DB (kể cả dữ liệu seed) nên chỉ đếm công ty A
   assert n >= 2 and (select count(*) from public.bcn where cong_ty_id = '10000000-0000-0000-0000-000000267a01' and ngay = pg_temp.hn() - 1 and crm is not null) = 2,

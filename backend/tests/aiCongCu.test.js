@@ -102,6 +102,26 @@ test('viec_dang_mo: bỏ giá trị tiền và mã nội bộ, che SĐT trong b�
   assert.match(await THEO_TEN.viec_dang_mo.chay({ db }, {}), /không mở việc nào/);
 });
 
+// AI-4 / B11: ban_ghi_id do client gửi — thẻ công ty khác không được đọc, liên kết sang công ty khác bị bỏ
+function dbViec(congTyThe, lienKet = []) {
+  const chiTiet = { cong_ty_id: congTyThe, so: 1, tieu_de: 'Thẻ', mo_ta: '', phu_trach: null, nguoi: [], quyen: { sua: false, chuyen_buoc: false },
+    lien_ket: lienKet, cho_duyet: [], dong_thoi_gian: [] };
+  const chuoi = { select: () => chuoi, eq: () => chuoi, limit: async () => ({ data: [] }), in: async () => ({ data: [] }) };
+  return { rpc: async () => ({ data: chiTiet }), from: () => chuoi };
+}
+
+test('viec_dang_mo: thẻ thuộc công ty khác công ty đã qua ai_bat_dau → từ chối, không lộ dữ liệu', async () => {
+  const ra = await THEO_TEN.viec_dang_mo.chay({ db: dbViec('ctB'), banGhiId: 'b1', congTyId: 'ctA', congTy: 'A' }, {});
+  assert.strictEqual(ra, 'Việc đang mở thuộc công ty khác — chuyển công ty rồi hỏi lại.');
+});
+
+test('viec_dang_mo: quy_trinh chỉ giữ thẻ liên kết cùng công ty', async () => {
+  const lk = [{ id: 'x1', module_ma: 'a', mo_duoc: true, chieu: 'di', module: 'Sản xuất', cong_ty: 'A', tieu_de: 'cùng công ty' },
+    { id: 'x2', module_ma: 'b', mo_duoc: true, chieu: 'di', module: 'Lắp đặt', cong_ty: 'B', tieu_de: 'công ty khác' }];
+  const ra = await THEO_TEN.viec_dang_mo.chay({ db: dbViec('ctA', lk), banGhiId: 'b1', congTyId: 'ctA', congTy: 'A' }, {});
+  assert.ok(ra.includes('cùng công ty') && !ra.includes('công ty khác'));
+});
+
 // 7.1: trợ lý trả lời câu PM hay hỏi về dự án — mọi công cụ gọi hàm SQL bằng token người hỏi (ctx.db), công ty đang hỏi, không tiền
 const DU_AN = [
   { id: 'd1', so: 12, tieu_de: 'Tủ bếp chị Lan', khach: 'Trần Thị Lan', phu_trach: 'An', buoc: 'Chốt', dang_chay: true, tre: false, chang7: 'cho_xuong_nhan',

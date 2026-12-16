@@ -49,7 +49,7 @@ delete from public.cong_ty_module where cong_ty_id = pg_temp.v('ban') and module
 insert into public.module_buoc_nguoi (buoc_id, cong_ty_id, nhan_vien_id, thu_tu) values (pg_temp.v('sx_dau'), pg_temp.v('xuong'), pg_temp.v('qd'), 1);
 insert into public.ban_ghi (id, he_sinh_thai_id, cong_ty_id, module_id, buoc_id, so, tieu_de, phu_trach_id, nguoi_tao, ket_thuc_luc) values
   ('50000000-0000-0000-0000-000000299b01', '30000000-0000-0000-0000-000000299a01', pg_temp.v('ban'), pg_temp.v('crm'), pg_temp.v('d_thang'), 1, 'Tủ bếp 299',
-   '20000000-0000-0000-0000-000000299002', '20000000-0000-0000-0000-000000299002', now());
+   '20000000-0000-0000-0000-000000299002', '20000000-0000-0000-0000-000000299002', null);   -- B7-R khoá dòng hàng thẻ kết thúc: dựng dòng hàng TRƯỚC, kết thúc thẻ SAU (bên dưới)
 insert into t values ('deal', '50000000-0000-0000-0000-000000299b01');
 -- dòng hàng như báo giá Excel
 insert into public.ban_ghi_dong (id, ban_ghi_id, thu_tu, nhom, ten, don_vi, so_luong, don_gia) values
@@ -61,6 +61,7 @@ insert into public.ban_ghi_dong (id, ban_ghi_id, thu_tu, nhom, ten, don_vi, so_l
   ('70000000-0000-0000-0000-000000299f06', pg_temp.v('deal'), 6, 'V. THIẾT BỊ', 'Máy rửa bát', 'cái', 1, 12000000),
   ('70000000-0000-0000-0000-000000299f07', pg_temp.v('deal'), 7, 'IV. KHÁC', 'Phí vận chuyển kính', 'chuyến', 1, 500000),
   ('70000000-0000-0000-0000-000000299f08', pg_temp.v('deal'), 8, 'IV. KHÁC', 'Kính chào quý khách — tặng lịch', 'cuốn', 1, 0);
+update public.ban_ghi set ket_thuc_luc = now() where id = pg_temp.v('deal');   -- deal thắng sau khi đã có dòng hàng
 
 -- ── phân loại ──
 do $$ begin
@@ -100,7 +101,8 @@ reset role;
 do $$ begin
   assert (select count(*) from public.yeu_cau_vat_tu where ban_ghi_id = pg_temp.v('deal') and cong_ty_id = pg_temp.v('ban') and loai_mua = 'da'
           and ghi_chu like 'Gửi mua sớm: Đá đặt trước 10 ngày%' and trang_thai = 'cho_mua') = 1, 'yêu cầu ở công ty bán';
-  assert (select count(*) from public.thong_bao where nhan_vien_id = pg_temp.v('mua') and noi_dung like '1 món cần mua sớm%') = 1, 'báo người mua hàng';
+  assert (select count(*) from public.thong_bao where nhan_vien_id = pg_temp.v('mua') and noi_dung = 'Có cập nhật mới ở [CRM — Kinh doanh #1]') = 1 and not exists (select 1 from public.thong_bao where nhan_vien_id = pg_temp.v('mua') and noi_dung like '1 món cần mua sớm%'),
+    'báo người mua hàng: ngoài công ty của thẻ, không xem được → chỉ mã thẻ (PII-4; kỳ vọng cũ: "1 món cần mua sớm…" đầy đủ)';
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000299004');
 do $$ begin

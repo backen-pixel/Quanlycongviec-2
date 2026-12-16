@@ -102,6 +102,10 @@ do $$ begin
 end $$;
 
 -- ── deal 1: đổi Xưởng A Tủ bếp → Xưởng B Cửa ──
+-- mốc trước thao tác: số dòng thong_bao và số gói realtime của người xưởng cũ (soát vòng 1: "không báo" = KHÔNG phát sinh dòng / gói nào, mọi nội dung)
+reset role;
+create temp table moc (k text primary key, tb bigint not null, rt bigint not null);
+insert into moc select 'qda', (select count(*) from public.thong_bao where nhan_vien_id = pg_temp.v('qda')), (select count(*) from realtime.messages where topic = 'nv:' || pg_temp.v('qda'));
 select pg_temp.la('00000000-0000-0000-0000-000000295001');
 do $$ begin
   assert public.doi_ban_giao_sx(pg_temp.v('d1'), pg_temp.v('xb'), 'Cửa', 'Nhầm xưởng và loại') = pg_temp.v('sx1'), 'giữ mã thẻ';
@@ -116,7 +120,9 @@ do $$ begin
   assert not exists (select 1 from public.ban_ghi_nguoi where ban_ghi_id = pg_temp.v('sx1') and nhan_vien_id = pg_temp.v('qda')), 'người xưởng cũ ra';
   assert public.the_sx_cua_deal(pg_temp.v('d1')) = pg_temp.v('sx1'), 'deal vẫn trỏ thẻ';
   assert (pg_temp.bg('sx1')).ngay_lap = pg_temp.ngay(20)::date, 'giữ ngày lắp';
-  assert (select count(*) from public.thong_bao where ban_ghi_id = pg_temp.v('sx1') and nhan_vien_id = pg_temp.v('qda') and noi_dung like 'Sale đổi bàn giao%') = 1, 'báo xưởng cũ';
+  assert (select count(*) from public.thong_bao where nhan_vien_id = pg_temp.v('qda')) = (select tb from moc where k = 'qda')
+     and (select count(*) from realtime.messages where topic = 'nv:' || pg_temp.v('qda')) = (select rt from moc where k = 'qda'),
+    'xưởng cũ: thẻ đã sang xưởng khác công ty và không còn vai trên thẻ → KHÔNG phát sinh dòng / gói nào trong thao tác, mọi nội dung (PII-4 bỏ tin; kỳ vọng cũ: báo = 1)';
   assert (select count(*) from public.thong_bao where ban_ghi_id = pg_temp.v('sx1') and nhan_vien_id = pg_temp.v('qdb') and noi_dung like 'Sale đổi bàn giao%') = 1, 'báo xưởng mới (một lần)';
 end $$;
 

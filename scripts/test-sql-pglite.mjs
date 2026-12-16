@@ -50,8 +50,19 @@ const chon = (arg('--tests') || '').split(',').filter(Boolean);
 
 const migrations = fs.readdirSync(path.join(goc, 'database')).filter((f) => /^\d{3}_.*\.sql$/.test(f) && !f.endsWith('_rollback.sql')).sort()
   .filter((f) => (!max || f.slice(0, 3) <= max) && !bo.has(f.slice(0, 3)));
+// Chế độ --chuoi-lui: áp đủ migration → chạy lần lượt các file lui (597 rồi 587) → chỉ chạy test có dòng đầu "-- CHUOI-LUI" (kiểm trạng thái SAU khi lui).
+// Chế độ thường: bỏ qua test CHUOI-LUI.
+const chuoiLui = co('--chuoi-lui');
+const laTestLui = (f) => /^-- CHUOI-LUI/.test(fs.readFileSync(path.join(goc, 'database', 'tests', f), 'utf8'));
+const FILE_LUI = ['597_noi_pr22_nam_ham_rollback.sql', '587_nhat_ky_khong_xoa_rollback.sql'];
 const tests = fs.readdirSync(path.join(goc, 'database', 'tests')).filter((f) => f.endsWith('.test.sql')).sort()
-  .filter((f) => !chon.length || chon.some((c) => f.includes(c)));
+  .filter((f) => !chon.length || chon.some((c) => f.includes(c)))
+  .filter((f) => (chuoiLui ? laTestLui(f) : !laTestLui(f)));
+
+// --chuoi-lui chỉ áp chuỗi lui lên CSDL dùng chung; --fresh dựng CSDL mới cho từng test (chưa lui) → từ chối tổ hợp thay vì báo đỏ vô lý.
+if (chuoiLui && co('--fresh')) { console.error('LỖI: --chuoi-lui không dùng chung với --fresh (CSDL mới chưa được lui). Bỏ --fresh.'); process.exit(2); }
+// --tests không khớp file test nào (sau khi lọc theo chế độ) → thoát mã khác 0, không báo "0 test" như thành công.
+if (chon.length && tests.length === 0 && !co('--list')) { console.error('LỖI: --tests ' + chon.join(',') + ' không khớp file test nào' + (chuoiLui ? ' (chế độ --chuoi-lui chỉ chạy test có dòng đầu "-- CHUOI-LUI")' : '') + '.'); process.exit(2); }
 
 if (co('--list')) { console.log('MIGRATION:', migrations.join(' ')); console.log('TEST:', tests.join(' ')); process.exit(0); }
 
@@ -123,13 +134,29 @@ const t0 = Date.now();
 let chung = await dungDb();
 console.log(`Áp ${migrations.length} migration (${migrations[0]?.slice(0, 3)}…${migrations.at(-1)?.slice(0, 3)}) trong PGlite: ${chung.loi.length} lỗi`);
 chung.loi.forEach((l) => console.log('  MIGRATION LỖI  ' + l));
+if (chuoiLui) {
+  for (const fl of FILE_LUI) {
+    try { await chung.db.exec(doc(path.join(goc, 'database', fl))); console.log('  LUI  ' + fl); }
+    catch (e) { console.log('  LUI LỖI  ' + fl + ': ' + ngan(e)); try { await chung.db.exec('rollback'); } catch { /* không có giao dịch */ } chung.loi.push('lui ' + fl); }
+  }
+}
 
-let dat = 0; const hong = [];
+let dat = 0; const hong = []; const xfail = [];
 for (const f of tests) {
   const nguon = co('--fresh') ? await dungDb() : chung;
   const loi = await chayTest(nguon.db, f);
+  // Test expected-failure: dòng đầu "-- XFAIL[<mẫu regex của thông điệp lỗi>]: <lý do>" — CHỈ lỗi khớp mẫu mới là đúng kỳ vọng (chờ chủ hàm sửa), không tính đỏ;
+  // lỗi KHÁC (vd hàm thiếu do migration hỏng) vẫn đỏ; hết lỗi (XPASS) cũng đỏ để bỏ dấu.
+  const dong1 = fs.readFileSync(path.join(goc, 'database', 'tests', f), 'utf8').split(/\r?\n/, 1)[0];
+  const xf = dong1.match(/^-- XFAIL\[(.+)\]:(.*)$/);
+  if (dong1.startsWith('-- XFAIL') && !xf) { hong.push(f); console.log(`  FAIL  ${f}\n        XFAIL phải ghi mẫu lỗi: -- XFAIL[mẫu]: lý do`); }
+  else if (xf) {
+    if (loi && new RegExp(xf[1]).test(loi)) { xfail.push(f); console.log(`  xfail ${f}  (chờ:${xf[2].trim()})\n        ${loi}`); }
+    else if (loi) { hong.push(f); console.log(`  FAIL  ${f}\n        XFAIL nhận sai lỗi (mong đợi /${xf[1]}/): ${loi}`); }
+    else { hong.push(f); console.log(`  FAIL  ${f}\n        XPASS: test expected-failure đã đạt — bỏ dấu XFAIL`); }
+  } else
   if (loi) { hong.push(f); console.log(`  FAIL  ${f}\n        ${loi}`); } else { dat++; console.log(`  pass  ${f}`); }
   if (co('--fresh')) await nguon.db.close();
 }
-console.log(`\nKẾT QUẢ: ${dat} đạt / ${hong.length} lỗi / ${tests.length} test; ${chung.loi.length} migration lỗi; ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+console.log(`\nKẾT QUẢ: ${dat} đạt / ${hong.length} lỗi / ${xfail.length} xfail (chờ chủ hàm) / ${tests.length} test; ${chung.loi.length} migration lỗi; ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 process.exit(hong.length || chung.loi.length ? 1 : 0);

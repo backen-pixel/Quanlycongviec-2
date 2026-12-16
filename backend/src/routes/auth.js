@@ -1,12 +1,19 @@
 const express = require('express');
+const rateLimit = require('express-rate-limit');
 const { z } = require('zod');
 const config = require('../config');
 const { supabaseMoi, supabaseCua, supabaseQuanTri } = require('../config/supabase');
 const { canDangNhap, claims, loiTam } = require('../middleware/auth');
-const { traLoi } = require('../helpers/loiSupabase');
+const { traLoi, traLoiQuyen } = require('../helpers/loiSupabase');
 const { MatKhauManh } = require('../helpers/matKhau');
 
 const router = express.Router();
+
+// T-447 NODE-2: giới hạn các cửa hỏi mật khẩu. /doi-mat-khau đếm theo người đăng nhập (sau canDangNhap);
+// /dat-lai-mat-khau (token trong body, chưa có req.user) đếm theo IP.
+const nguong = (ten, mac) => Number(process.env[ten]) || mac;
+const gioiHanMatKhau = (ten, theoNguoi) => rateLimit({ windowMs: 15 * 60_000, limit: nguong(ten, 10), message: { loi: 'Thử quá nhiều lần, đợi 15 phút' },
+  ...(theoNguoi && { keyGenerator: (req) => req.user.id }) });
 
 function phien(session) {
   return { token: session.access_token, refresh_token: session.refresh_token, het_han: session.expires_at };
@@ -67,7 +74,7 @@ router.post('/quen-mat-khau', async (req, res) => {
 });
 
 // Đặt mật khẩu mới bằng token trong link email khôi phục.
-router.post('/dat-lai-mat-khau', async (req, res) => {
+router.post('/dat-lai-mat-khau', gioiHanMatKhau('GIOI_HAN_DAT_LAI_MAT_KHAU'), async (req, res) => {
   const p = z.object({ token: z.string().min(10), password: MatKhauManh }).safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: p.error.issues[0].message });
   // Token nằm trong body nên không qua canDangNhap: tự chặn token ứng dụng OAuth, kẻo ứng dụng được "Cho phép" đổi được mật khẩu.
@@ -154,7 +161,10 @@ router.get('/toi', canDangNhap, async (req, res) => {
     db.rpc('quyen_cua_toi'),
     db.rpc('hst_toi_quan_tri'),
   ]);
-  const loi = nv.error || ct.error || quyen.error || qtHst.error;
+  // lỗi đọc quyền (quyen_cua_toi / hst_toi_quan_tri) → 503, không 500, không cho qua (K3, soát K3-1)
+  const loiQuyen = quyen.error || qtHst.error;
+  if (loiQuyen) return traLoiQuyen(res, loiQuyen);
+  const loi = nv.error || ct.error;
   if (loi) return traLoi(res, loi);
   if (!nv.data) return res.status(403).json({ loi: 'Tài khoản chưa được cấp quyền hoặc đã bị khoá, liên hệ quản trị' });
   // đợt 2 (nhẹ): vai trò hiện tại theo công ty — chỉ để hiển thị
@@ -174,7 +184,7 @@ router.get('/toi', canDangNhap, async (req, res) => {
 
 // Tự đổi mật khẩu: kiểm mật khẩu hiện tại, đặt mới bằng token của chính người dùng, gỡ cờ "phải đổi".
 const DoiMatKhau = z.object({ mat_khau_cu: z.string().min(1, 'Nhập mật khẩu hiện tại'), mat_khau_moi: MatKhauManh });
-router.post('/doi-mat-khau', canDangNhap, async (req, res) => {
+router.post('/doi-mat-khau', canDangNhap, gioiHanMatKhau('GIOI_HAN_DOI_MAT_KHAU', true), async (req, res) => {
   const p = DoiMatKhau.safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: p.error.issues[0].message });
   if (p.data.mat_khau_cu === p.data.mat_khau_moi) return res.status(400).json({ loi: 'Mật khẩu mới phải khác mật khẩu hiện tại' });

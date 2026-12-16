@@ -5,6 +5,21 @@
 --   → với NULL: hoặc bị từ chối 42501, hoặc coi như false và phiếu GIỮ 20 triệu. Phiếu đổi sang 30 triệu = lỗi. ROLLBACK.
 begin;
 
+-- 595 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
+-- mỗi lần gọi một request_id mới, version = bản hiện tại (đọc bỏ qua RLS). Luật cũ được kiểm y như trước. (T-454: chép từ 050_chot_ky_kiem_nguon cho test 350 / zz_codex_*; chỉ đổi cách gọi, không đổi điều kiện kiểm.)
+create function pg_temp.k7_vk(p_ky uuid) returns int language sql security definer as $k7$ select version from public.ky_luong where id = p_ky $k7$;
+create function pg_temp.k7_vkt(p_ct uuid, p_thang date) returns int language sql security definer as $k7$
+  select version from public.ky_luong where cong_ty_id = p_ct and thang = date_trunc('month', p_thang)::date $k7$;
+create function pg_temp.k7_vp(p_id uuid) returns int language sql security definer as $k7$ select version from public.phieu_luong where id = p_id $k7$;
+create function pg_temp.tinh_ky_luong(p_ct uuid, p_thang date, p_lay boolean default false) returns uuid language sql as $k7$
+  select (public.tinh_ky_luong(gen_random_uuid(), p_ct, p_thang, pg_temp.k7_vkt(p_ct, p_thang), p_lay) ->> 'id')::uuid $k7$;
+create function pg_temp.sua_phieu_luong(p_id uuid, p_du jsonb) returns void language plpgsql as $k7$
+begin perform public.sua_phieu_luong(gen_random_uuid(), p_id, pg_temp.k7_vp(p_id), p_du); end $k7$;
+create function pg_temp.chot_ky_luong(p_ky uuid) returns void language plpgsql as $k7$
+begin perform public.chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky)); end $k7$;
+create function pg_temp.mo_chot_ky_luong(p_ky uuid, p_ly_do text) returns void language plpgsql as $k7$
+begin perform public.mo_chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky), p_ly_do); end $k7$;
+
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true),
          set_config('role', 'authenticated', true);
@@ -41,7 +56,7 @@ insert into public.nhan_vien_rieng_tu (nhan_vien_id, luong, muc_dong_bhxh) value
 -- Tính kỳ 10/2026 (NS) → X = 20 triệu
 select pg_temp.la('00000000-0000-0000-0000-0000000c3a01');
 do $$ begin
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-0000000c3a01', '2026-10-01');
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-0000000c3a01', '2026-10-01');
   assert (pg_temp.ph('20000000-0000-0000-0000-0000000c3a02') ->> 'luong_thoa_thuan')::numeric = 20000000, 'lần tính đầu: 20 triệu';
 end $$;
 reset role;
@@ -50,8 +65,8 @@ reset role;
 select pg_temp.la('00000000-0000-0000-0000-0000000c3a05');
 do $$ declare v_ky uuid; begin
   v_ky := (public.xem_ky_luong('10000000-0000-0000-0000-0000000c3a01', '2026-10-01') -> 'ky' ->> 'id')::uuid;
-  perform public.chot_ky_luong(v_ky);
-  perform public.mo_chot_ky_luong(v_ky, 'điều chỉnh một khoản');
+  perform pg_temp.chot_ky_luong(v_ky);
+  perform pg_temp.mo_chot_ky_luong(v_ky, 'điều chỉnh một khoản');
 end $$;
 reset role;
 do $$ begin
@@ -71,13 +86,13 @@ end $$;
 select pg_temp.la('00000000-0000-0000-0000-0000000c3a01');
 do $$ begin
   -- bỏ tham số (mặc định false): giữ ảnh chụp 20 triệu
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-0000000c3a01', '2026-10-01');
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-0000000c3a01', '2026-10-01');
   assert (pg_temp.ph('20000000-0000-0000-0000-0000000c3a02') ->> 'luong_thoa_thuan')::numeric = 20000000, 'bỏ tham số: giữ 20 triệu';
   -- false: giữ ảnh chụp 20 triệu
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-0000000c3a01', '2026-10-01', false);
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-0000000c3a01', '2026-10-01', false);
   assert (pg_temp.ph('20000000-0000-0000-0000-0000000c3a02') ->> 'luong_thoa_thuan')::numeric = 20000000, 'false: giữ 20 triệu';
   -- true: NS không phải quản trị HST → 42501
-  assert pg_temp.chan(format('select public.tinh_ky_luong(%L, %L, true)', '10000000-0000-0000-0000-0000000c3a01', '2026-10-01'),
+  assert pg_temp.chan(format('select pg_temp.tinh_ky_luong(%L, %L, true)', '10000000-0000-0000-0000-0000000c3a01', '2026-10-01'),
                       'chỉ quản trị hệ sinh thái'), 'true: NS phải bị từ chối 42501';
   assert (pg_temp.ph('20000000-0000-0000-0000-0000000c3a02') ->> 'luong_thoa_thuan')::numeric = 20000000, 'true bị từ chối: vẫn 20 triệu';
 end $$;
@@ -87,7 +102,7 @@ reset role;
 select pg_temp.la('00000000-0000-0000-0000-0000000c3a01');
 do $$ declare v_tu_choi boolean := false; p jsonb; begin
   begin
-    perform public.tinh_ky_luong('10000000-0000-0000-0000-0000000c3a01', '2026-10-01', null);
+    perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-0000000c3a01', '2026-10-01', null);
   exception when insufficient_privilege then v_tu_choi := true;
   end;
   p := pg_temp.ph('20000000-0000-0000-0000-0000000c3a02');

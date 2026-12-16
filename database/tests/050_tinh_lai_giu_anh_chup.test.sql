@@ -3,6 +3,21 @@
 -- ở kỳ chưa từng chốt cờ truyền true vẫn chạy bình thường. ROLLBACK.
 begin;
 
+-- 595 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
+-- mỗi lần gọi một request_id mới, version = bản hiện tại (đọc bỏ qua RLS). Luật cũ được kiểm y như trước.
+create function pg_temp.k7_vk(p_ky uuid) returns int language sql security definer as $k7$ select version from public.ky_luong where id = p_ky $k7$;
+create function pg_temp.k7_vkt(p_ct uuid, p_thang date) returns int language sql security definer as $k7$
+  select version from public.ky_luong where cong_ty_id = p_ct and thang = date_trunc('month', p_thang)::date $k7$;
+create function pg_temp.k7_vp(p_id uuid) returns int language sql security definer as $k7$ select version from public.phieu_luong where id = p_id $k7$;
+create function pg_temp.tinh_ky_luong(p_ct uuid, p_thang date, p_lay boolean default false) returns uuid language sql as $k7$
+  select (public.tinh_ky_luong(gen_random_uuid(), p_ct, p_thang, pg_temp.k7_vkt(p_ct, p_thang), p_lay) ->> 'id')::uuid $k7$;
+create function pg_temp.sua_phieu_luong(p_id uuid, p_du jsonb) returns void language plpgsql as $k7$
+begin perform public.sua_phieu_luong(gen_random_uuid(), p_id, pg_temp.k7_vp(p_id), p_du); end $k7$;
+create function pg_temp.chot_ky_luong(p_ky uuid) returns void language plpgsql as $k7$
+begin perform public.chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky)); end $k7$;
+create function pg_temp.mo_chot_ky_luong(p_ky uuid, p_ly_do text) returns void language plpgsql as $k7$
+begin perform public.mo_chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky), p_ly_do); end $k7$;
+
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true),
          set_config('role', 'authenticated', true);
@@ -41,7 +56,7 @@ insert into public.nhan_vien_rieng_tu (nhan_vien_id, luong, muc_dong_bhxh) value
 -- tính lần đầu
 select pg_temp.la('00000000-0000-0000-0000-000000050b01');
 do $$ declare p jsonb; begin
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050b01', '2026-10-01');
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050b01', '2026-10-01');
   p := pg_temp.ph('20000000-0000-0000-0000-000000050b02');
   assert (p ->> 'luong_thoa_thuan')::numeric = 15000000 and (p ->> 'muc_dong_bh')::numeric = 15000000, 'lần đầu: lấy hồ sơ hiện tại';
   assert p ->> 'cach_tinh_thue' = 'luy_tien' and (p ->> 'doan_phi')::numeric = 0, 'lần đầu: lũy tiến, không đoàn phí';
@@ -61,18 +76,18 @@ insert into public.nhan_vien_rieng_tu (nhan_vien_id, luong, muc_dong_bhxh) value
 select pg_temp.la('00000000-0000-0000-0000-000000050b01');
 do $$ declare p jsonb; v_id uuid; begin
   v_id := (pg_temp.ph('20000000-0000-0000-0000-000000050b02') ->> 'id')::uuid;
-  perform public.sua_phieu_luong(v_id, '{"thuong": 1000000}');
+  perform pg_temp.sua_phieu_luong(v_id, '{"thuong": 1000000}');
   p := pg_temp.ph('20000000-0000-0000-0000-000000050b02');
   assert (p ->> 'luong_thoa_thuan')::numeric = 20000000 and (p ->> 'muc_dong_bh')::numeric = 20000000, 'nháp, sửa phiếu: lương / mức đóng mới (thấy ' || (p ->> 'luong_thoa_thuan') || ')';
   assert p ->> 'cach_tinh_thue' = 'khau_tru' and (p ->> 'doan_phi')::numeric > 0, 'nháp, sửa phiếu: cách tính thuế và đoàn phí mới';
   assert (p ->> 'bh_nld')::numeric = 1900000, 'nháp, sửa phiếu: lao động nước ngoài không BHTN';
   assert (p ->> 'thuong')::numeric = 1000000, 'nháp, sửa phiếu: phần nhập tay vẫn đổi';
 
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050b01', '2026-10-01');
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050b01', '2026-10-01');
   assert (pg_temp.ph('20000000-0000-0000-0000-000000050b03') ->> 'luong_thoa_thuan')::numeric = 18000000, 'nháp, Tính: người mới lấy hồ sơ hiện tại';
   assert (pg_temp.ph('20000000-0000-0000-0000-000000050b04') ->> 'luong_thoa_thuan')::numeric = 0, 'W chưa có lương: phiếu 0';
   -- cờ true ở kỳ chưa từng chốt: vẫn chạy bình thường, không cần quản trị HST, không lỗi
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050b01', '2026-10-01', true);
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050b01', '2026-10-01', true);
   assert (pg_temp.ph('20000000-0000-0000-0000-000000050b02') ->> 'luong_thoa_thuan')::numeric = 20000000, 'nháp, cờ true: chạy bình thường';
 end $$;
 reset role;
@@ -84,10 +99,10 @@ end $$;
 -- chốt rồi mở chốt (quản trị HST): từ đây kỳ "đã từng chốt"
 select pg_temp.la('00000000-0000-0000-0000-000000050b05');
 do $$ declare v_ky uuid; begin
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050b01', '2026-10-01');
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050b01', '2026-10-01');
   v_ky := (public.xem_ky_luong('10000000-0000-0000-0000-000000050b01', '2026-10-01') -> 'ky' ->> 'id')::uuid;
-  perform public.chot_ky_luong(v_ky);
-  perform public.mo_chot_ky_luong(v_ky, 'sửa một khoản');
+  perform pg_temp.chot_ky_luong(v_ky);
+  perform pg_temp.mo_chot_ky_luong(v_ky, 'sửa một khoản');
 end $$;
 reset role;
 do $$ begin
@@ -106,16 +121,16 @@ insert into public.nhan_vien_rieng_tu (nhan_vien_id, luong, muc_dong_bhxh) value
 -- ═════ kỳ ĐÃ từng chốt: giữ ảnh chụp ═════
 select pg_temp.la('00000000-0000-0000-0000-000000050b01');
 do $$ declare p jsonb; begin
-  perform public.sua_phieu_luong((pg_temp.ph('20000000-0000-0000-0000-000000050b02') ->> 'id')::uuid, '{"thuong": 2000000}');
+  perform pg_temp.sua_phieu_luong((pg_temp.ph('20000000-0000-0000-0000-000000050b02') ->> 'id')::uuid, '{"thuong": 2000000}');
   p := pg_temp.ph('20000000-0000-0000-0000-000000050b02');
   assert (p ->> 'luong_thoa_thuan')::numeric = 20000000 and (p ->> 'muc_dong_bh')::numeric = 20000000, 'đã từng chốt, sửa phiếu: giữ lương / mức đóng cũ';
   assert p ->> 'cach_tinh_thue' = 'khau_tru' and (p ->> 'doan_phi')::numeric > 0, 'đã từng chốt, sửa phiếu: giữ cách tính thuế / cờ đoàn viên';
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050b01', '2026-10-01');
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050b01', '2026-10-01');
   assert (pg_temp.ph('20000000-0000-0000-0000-000000050b02') ->> 'luong_thoa_thuan')::numeric = 20000000, 'đã từng chốt, Tính: giữ lương cũ';
   assert (pg_temp.ph('20000000-0000-0000-0000-000000050b03') ->> 'luong_thoa_thuan')::numeric = 18000000, 'phiếu cũ trước 050: giữ lương đã chụp ở cột';
   assert (pg_temp.ph('20000000-0000-0000-0000-000000050b04') ->> 'luong_thoa_thuan')::numeric = 12000000, 'ô ảnh chụp trống: đọc hồ sơ hiện tại';
   -- nhân sự (không phải quản trị HST) không được lấy lại hồ sơ mới
-  assert pg_temp.chan(format('select public.tinh_ky_luong(%L, %L, true)', '10000000-0000-0000-0000-000000050b01', '2026-10-01'),
+  assert pg_temp.chan(format('select pg_temp.tinh_ky_luong(%L, %L, true)', '10000000-0000-0000-0000-000000050b01', '2026-10-01'),
                       'chỉ quản trị hệ sinh thái'), 'đã từng chốt: nhân sự dùng cờ lấy lại hồ sơ';
   assert (pg_temp.ph('20000000-0000-0000-0000-000000050b02') ->> 'luong_thoa_thuan')::numeric = 20000000, 'cờ bị từ chối: phiếu không đổi';
 end $$;
@@ -124,7 +139,7 @@ do $$ begin assert not exists (select 1 from public.nhat_ky where hanh_dong = 'T
 
 select pg_temp.la('00000000-0000-0000-0000-000000050b05');
 do $$ declare p jsonb; begin
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050b01', '2026-10-01', true);
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050b01', '2026-10-01', true);
   p := pg_temp.ph('20000000-0000-0000-0000-000000050b02');
   assert (p ->> 'luong_thoa_thuan')::numeric = 99000000 and (p ->> 'muc_dong_bh')::numeric = 99000000, 'quản trị HST + cờ: lương / mức đóng mới';
   assert p ->> 'cach_tinh_thue' = 'luy_tien', 'quản trị HST + cờ: cách tính thuế mới (lũy tiến)';
@@ -139,7 +154,7 @@ end $$;
 -- sau khi lấy lại, các lần Tính sau lại giữ ảnh chụp mới
 select pg_temp.la('00000000-0000-0000-0000-000000050b01');
 do $$ begin
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050b01', '2026-10-01');
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050b01', '2026-10-01');
   assert (pg_temp.ph('20000000-0000-0000-0000-000000050b02') ->> 'luong_thoa_thuan')::numeric = 99000000, 'sau khi lấy lại: giữ ảnh chụp mới';
 end $$;
 reset role;

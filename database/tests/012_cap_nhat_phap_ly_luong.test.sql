@@ -1,6 +1,21 @@
 -- Kiểm 012: ngưỡng khấu trừ 10%, ăn giữa ca, hưu trí tự nguyện, TNLĐ-BNN, đoàn phí, lao động nước ngoài. Chạy rồi ROLLBACK.
 begin;
 
+-- 595 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
+-- mỗi lần gọi một request_id mới, version = bản hiện tại (đọc bỏ qua RLS). Luật cũ được kiểm y như trước.
+create function pg_temp.k7_vk(p_ky uuid) returns int language sql security definer as $k7$ select version from public.ky_luong where id = p_ky $k7$;
+create function pg_temp.k7_vkt(p_ct uuid, p_thang date) returns int language sql security definer as $k7$
+  select version from public.ky_luong where cong_ty_id = p_ct and thang = date_trunc('month', p_thang)::date $k7$;
+create function pg_temp.k7_vp(p_id uuid) returns int language sql security definer as $k7$ select version from public.phieu_luong where id = p_id $k7$;
+create function pg_temp.tinh_ky_luong(p_ct uuid, p_thang date, p_lay boolean default false) returns uuid language sql as $k7$
+  select (public.tinh_ky_luong(gen_random_uuid(), p_ct, p_thang, pg_temp.k7_vkt(p_ct, p_thang), p_lay) ->> 'id')::uuid $k7$;
+create function pg_temp.sua_phieu_luong(p_id uuid, p_du jsonb) returns void language plpgsql as $k7$
+begin perform public.sua_phieu_luong(gen_random_uuid(), p_id, pg_temp.k7_vp(p_id), p_du); end $k7$;
+create function pg_temp.chot_ky_luong(p_ky uuid) returns void language plpgsql as $k7$
+begin perform public.chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky)); end $k7$;
+create function pg_temp.mo_chot_ky_luong(p_ky uuid, p_ly_do text) returns void language plpgsql as $k7$
+begin perform public.mo_chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky), p_ly_do); end $k7$;
+
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true),
          set_config('role', 'authenticated', true);
@@ -55,7 +70,7 @@ end $$;
 -- ── Bảng lương 11/2026 ──
 select pg_temp.la('00000000-0000-0000-0000-000000012a01');
 do $$ declare v_ky uuid; p jsonb; begin
-  v_ky := public.tinh_ky_luong('10000000-0000-0000-0000-000000012a01', '2026-11-01');
+  v_ky := pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000012a01', '2026-11-01');
 
   -- NV1: 20tr, đoàn viên → đoàn phí 0,5% = 100.000; BH NLĐ 10,5%; DN 17 + 0,5 + 3 + 1 = 21,5%
   p := (select x from jsonb_array_elements(public.xem_ky_luong('10000000-0000-0000-0000-000000012a01', '2026-11-01') -> 'phieu') x where x ->> 'ma_nv' = (select ma_nv from public.nhan_vien where id = '20000000-0000-0000-0000-000000012a02'));
@@ -65,7 +80,7 @@ do $$ declare v_ky uuid; p jsonb; begin
   assert (p ->> 'thuc_linh')::numeric = 17680000, 'thực lĩnh NV1 = 20tr − 2,1tr − 0,1tr − 0,12tr, có ' || (p ->> 'thuc_linh');
 
   -- ăn giữa ca 1,5tr (vượt 300k), hưu trí tự nguyện 4tr (trừ thuế tối đa 3tr)
-  perform public.sua_phieu_luong((p ->> 'id')::uuid, '{"tien_an_giua_ca": 1500000, "huu_tri_tu_nguyen": 4000000}');
+  perform pg_temp.sua_phieu_luong((p ->> 'id')::uuid, '{"tien_an_giua_ca": 1500000, "huu_tri_tu_nguyen": 4000000}');
   p := (select x from jsonb_array_elements(public.xem_ky_luong('10000000-0000-0000-0000-000000012a01', '2026-11-01') -> 'phieu') x where x ->> 'id' = p ->> 'id');
   assert (p ->> 'thu_nhap_chiu_thue')::numeric = 15200000, 'TNCT = 20tr + 0,3tr − 2,1tr − 3tr, có ' || (p ->> 'thu_nhap_chiu_thue');
   assert (p ->> 'thue_tncn')::numeric = 0, 'dưới giảm trừ bản thân → thuế 0';
@@ -89,7 +104,7 @@ reset role;
 update public.cong_ty set ty_le_tnld = 0.3 where id = '10000000-0000-0000-0000-000000012a01';
 select pg_temp.la('00000000-0000-0000-0000-000000012a01');
 do $$ declare p jsonb; begin
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000012a01', '2026-11-01');
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000012a01', '2026-11-01');
   p := (select x from jsonb_array_elements(public.xem_ky_luong('10000000-0000-0000-0000-000000012a01', '2026-11-01') -> 'phieu') x where x ->> 'ma_nv' = (select ma_nv from public.nhan_vien where id = '20000000-0000-0000-0000-000000012a04'));
   assert (p ->> 'bh_dn')::numeric = 4060000, 'TNLĐ 0,3%: 20tr × 20,3% = 4.060.000, có ' || (p ->> 'bh_dn');
 end $$;

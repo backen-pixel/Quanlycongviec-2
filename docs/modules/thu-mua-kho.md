@@ -148,7 +148,7 @@ Nếu chỉ được chọn một: **KPI 1**, vì nó nối thẳng với ngày 
 | TM14 | **NCC trùng.** Cùng công ty mà trùng MST, hoặc trùng tên sau khi bỏ dấu cách → cảnh báo khi lưu. NCC đã có đơn không xoá, chỉ ngừng dùng | [đề xuất] | Không chặn trùng |
 | TM15 | **Mọi điểm chốt có nhật ký cùng giao dịch:** gửi, duyệt, điều chỉnh, huỷ, đóng đơn, nhận, trả, chốt kiểm kê, sửa NCC. Ô lý do không chứa PII | TT1-T2 luật 2 [duyệt] | Thiếu (H1) |
 
-Mọi con số (H1, H2, `so_bao_gia_tu`, N, ngưỡng kiểm kê) để trong bảng luật có phiên bản (Móng K8, migration 368, chưa gộp). Khi K8 chưa có: để trong cài đặt công ty, có nhật ký. Không ghi số trong code (TT5 luật 3). Chưa có số thì **chặn an toàn** (TT5 luật 4): mọi đơn cần người thứ hai duyệt.
+Mọi con số (H1, H2, `so_bao_gia_tu`, N, ngưỡng kiểm kê) để trong bảng luật có phiên bản (Móng K8, migration 596, chưa gộp). Khi K8 chưa có: để trong cài đặt công ty, có nhật ký. Không ghi số trong code (TT5 luật 3). Chưa có số thì **chặn an toàn** (TT5 luật 4): mọi đơn cần người thứ hai duyệt.
 
 ## 3. Số hoá (dữ liệu, quyền)
 

@@ -62,7 +62,9 @@ end $$;
 reset role;
 
 -- ── Khách không còn (đã xoá / không xem được) → ẩn tên khách + kết quả lấy SĐT ──
+insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 587: dựng dữ liệu thử (rollback) cần sửa nhật ký
 update public.tu_dong_nhat_ky set doi_tac_id = null where ket_noi_id = '70000000-0000-0000-0000-000000042a01';
+delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current();
 select pg_temp.la('00000000-0000-0000-0000-000000042001');
 do $$ declare r jsonb; begin
   r := public.nhat_ky_tu_dong(pg_temp.v('mkt_ct'), '70000000-0000-0000-0000-000000042a01');

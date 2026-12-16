@@ -116,7 +116,7 @@ do $$ begin
   assert pg_temp.yc('sx1') = 'tam_dung,tam_dung', 'vật tư chờ mua → tạm dừng: ' || pg_temp.yc('sx1');
   assert pg_temp.yc('sx2') = 'cho_mua', 'CHÉO: vật tư ở B giữ nguyên';
   assert pg_temp.so_tb('qda', 'Tạm dừng %Bếp chị Năm%: Chờ cọc (Khách hẹn thứ Hai chuyển cọc) — lệnh sản xuất #%dừng làm%') = 1, 'báo quản đốc A';
-  assert pg_temp.so_tb('mua', 'Tạm dừng %Bếp chị Năm%tạm dừng 2 yêu cầu vật tư chưa mua%') = 1, 'báo người mua';
+  assert pg_temp.so_tb('mua', 'Có cập nhật mới ở [Sản xuất #1]') = 1 and pg_temp.so_tb('mua', '%Bếp chị Năm%') = 0, 'báo người mua: không xem được thẻ → chỉ mã thẻ (PII-4; kỳ vọng cũ: câu đầy đủ "Tạm dừng … tạm dừng 2 yêu cầu vật tư chưa mua")';
   assert pg_temp.so_tb('qdb', '%Tạm dừng%') = 0 and pg_temp.so_tb('sale', '%Tạm dừng%') = 0, 'CHÉO: không báo quản đốc B; không báo chính mình';
   assert pg_temp.loi(format('update public.ban_ghi set buoc_id = %L where id = %L', pg_temp.v('sx_sau'), pg_temp.v('sx1'))) like 'Lệnh đang tạm dừng (Chờ cọc)%',
     'thẻ dừng không chuyển cột';
@@ -159,7 +159,7 @@ do $$ begin
   assert public.the_khoa_do_deal(pg_temp.v('sx1')) is null, 'mở lại → hết khoá';
   assert pg_temp.yc('sx1') = 'cho_mua,cho_mua', 'vật tư về chờ mua: ' || pg_temp.yc('sx1');
   assert pg_temp.so_tb('qda', 'Mở lại %Bếp chị Năm% (đã dừng: Chờ cọc) — Kế toán báo đã nhận cọc — lệnh sản xuất #%làm tiếp được%') = 1, 'báo quản đốc mở lại';
-  assert pg_temp.so_tb('mua', 'Mở lại %2 yêu cầu vật tư%chờ mua lại%') = 1, 'báo người mua mua lại';
+  assert pg_temp.so_tb('mua', 'Có cập nhật mới ở [Sản xuất #1]') = 2 and pg_temp.so_tb('mua', '%Bếp chị Năm%') = 0, 'báo người mua mua lại: thêm một bản che chỉ mã (PII-4; kỳ vọng cũ: câu "Mở lại … 2 yêu cầu vật tư … chờ mua lại" đầy đủ)';
   assert (select ly_do_mo from public.tam_dung_lenh where deal_id = pg_temp.v('deal1')) = 'Kế toán báo đã nhận cọc', 'lưu lịch sử';
   assert pg_temp.loi(format('update public.ban_ghi set buoc_id = %L where id = %L', pg_temp.v('sx_sau'), pg_temp.v('sx1'))) is null, 'chuyển cột lại được';
 end $$;

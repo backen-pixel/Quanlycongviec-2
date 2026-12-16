@@ -1,6 +1,8 @@
 const express = require('express');
 const { z } = require('zod');
-const { traLoi, rongThanhNull } = require('../helpers/loiSupabase');
+const { traLoi, traLoiQuyen, rongThanhNull } = require('../helpers/loiSupabase');
+const { docCuaGhi, goiCuaGhi } = require('../helpers/cuaGhi');
+const { quaLon } = require('../helpers/danhSach');
 const { taoCsv } = require('../helpers/csv');
 const taiKhoan = require('./nhanVienTaiKhoan');
 const { supabaseQuanTri } = require('../config/supabase');
@@ -76,8 +78,10 @@ router.get('/xuat', async (req, res) => {
   let q = truyVan(req.db, p.data);
   const ids = String(req.query.ids || '').split(',').filter((x) => Uuid.safeParse(x).success);
   if (ids.length) q = q.in('id', ids);
-  const { data, error } = await q.limit(5000);
+  const TRAN_XUAT = 5000;
+  const { data, error } = await q.limit(TRAN_XUAT + 1);
   if (error) return traLoi(res, error);
+  if (quaLon(res, data, TRAN_XUAT)) return; // CSV không được thiếu dòng âm thầm
   res.set('Content-Type', 'text/csv; charset=utf-8');
   res.set('Content-Disposition', `attachment; filename="nhan-vien-${new Date().toISOString().slice(0, 10)}.csv"`);
   res.send(taoCsv(COT_CSV, data));
@@ -121,8 +125,10 @@ router.post('/nhap', async (req, res) => {
 router.get('/:id', async (req, res) => {
   if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });
   const db = req.db; const id = req.params.id;
-  const [nv, tv, nk, quanLy, quyenTren, qr] = await Promise.all([
-    db.from('nhan_vien').select('id, ma_nv, ho_ten, email, so_dien_thoai, ngay_sinh, gioi_tinh, email_ca_nhan, quoc_tich, dan_toc, '
+  // 579 (PII-2): 5 cột cá nhân (ngày sinh, giới tính, email cá nhân, quốc tịch, dân tộc) không còn đọc qua bảng — lấy qua hàm
+  // xem_ho_so_ca_nhan (chính mình / có xem_rieng_tu / quản trị HST, có nhật ký XEM); không đủ quyền (42501) thì để null.
+  const [nv, tv, nk, quanLy, quyenTren, qr, caNhan] = await Promise.all([
+    db.from('nhan_vien').select('id, ma_nv, ho_ten, email, so_dien_thoai, '
       + 'trang_thai, ngay_vao, ngay_nghi, he_sinh_thai_id, auth_user_id, tai_khoan_bi_khoa, phai_doi_mat_khau, da_an_danh_luc, phep_nam_co_ban').eq('id', id).maybeSingle(),
     db.from('thanh_vien')
       .select('id, vai_tro, tu_ngay, den_ngay, cong_ty_id, phong_ban_id, khu_vuc_id, chuc_danh_id, quan_ly_id, '
@@ -133,10 +139,14 @@ router.get('/:id', async (req, res) => {
     db.rpc('co_the_quan_ly_tai_khoan', { p_nv: id }),
     db.rpc('quyen_cua_toi_tren_nv', { p_nv: id }),
     db.from('quyen_rieng').select('cong_ty_id, quyen, pham_vi').eq('nhan_vien_id', id),
+    db.rpc('xem_ho_so_ca_nhan', { p_nv: id }),
   ]);
-  const loi = nv.error || tv.error || nk.error || quanLy.error || quyenTren.error || qr.error;
+  if (quyenTren.error) return traLoiQuyen(res, quyenTren.error);   // không đọc được quyền → 503
+  const loi = nv.error || tv.error || nk.error || quanLy.error || qr.error
+    || (caNhan.error && caNhan.error.code !== '42501' ? caNhan.error : null);
   if (loi) return traLoi(res, loi);
   if (!nv.data) return res.status(404).json({ loi: 'Không tìm thấy' });
+  const cotCaNhan = { ngay_sinh: null, gioi_tinh: null, email_ca_nhan: null, quoc_tich: null, dan_toc: null, ...(caNhan.data || {}) };
 
   // quyền theo vai trò của người này ở từng công ty (tab Phân quyền)
   const vaiTro = [...new Set(tv.data.filter((t) => !t.den_ngay).map((t) => t.vai_tro))];
@@ -154,6 +164,8 @@ router.get('/:id', async (req, res) => {
   const { auth_user_id, ...ho } = nv.data;
   res.json({
     ...ho,
+    ...cotCaNhan,
+    ca_nhan_xem_duoc: !caNhan.error, // false = 5 cột trên là null vì KHÔNG đủ quyền (không phải trống): web đừng cho sửa kẻo ghi đè rỗng
     thanh_vien: tv.data,
     nhat_ky: nk.data.map(({ nguoi, ...r }) => ({ ...r, nguoi: nguoi ? ten[nguoi] || 'Người dùng khác' : 'Hệ thống' })),
     quyen_theo_vai_tro: Object.fromEntries(vaiTro.map((v) => [v, vq.data?.filter((x) => x.vai_tro === v).map(({ quyen, pham_vi }) => ({ quyen, pham_vi })) || []])),
@@ -171,12 +183,15 @@ router.get('/:id', async (req, res) => {
 const PHAM_VI = z.enum(['ca_nhan', 'tham_gia', 'phong_ban', 'khu_vuc', 'cong_ty']);
 router.put('/:id/quyen-rieng', async (req, res) => {
   const id = Uuid.safeParse(req.params.id);
-  const p = z.object({ cong_ty_id: Uuid, quyen: z.record(z.string().max(80), PHAM_VI.nullable()) }).safeParse(req.body);
+  const p = z.object({ cong_ty_id: Uuid, quyen: z.record(z.string().max(80), PHAM_VI.nullable()), ly_do: z.string({ required_error: 'Nhập lý do đổi (từ 5 ký tự)', invalid_type_error: 'Nhập lý do đổi (từ 5 ký tự)' }).trim().min(5, 'Nhập lý do đổi (từ 5 ký tự)').max(500) }).safeParse(req.body);
   if (!id.success) return res.status(404).json({ loi: 'Không tìm thấy' });
-  if (!p.success || Object.keys(p.data.quyen).length > 300) return res.status(400).json({ loi: 'Dữ liệu quyền không hợp lệ' });
-  const { error } = await req.db.rpc('dat_quyen_rieng', { p_nv: id.data, p_cong_ty: p.data.cong_ty_id, p_quyen: p.data.quyen });
+  if (!p.success || Object.keys(p.data.quyen).length > 300) return res.status(400).json({ loi: p.error?.issues.find((i) => i.path[0] === 'ly_do')?.message || 'Dữ liệu quyền không hợp lệ', ma: 'KHONG_HOP_LE' });
+  const g = docCuaGhi(req.body);   // T-454 K7b: version = phiên bản ma trận của HST (GET /phan-quyen trả kèm)
+  if (g.loi) return res.status(400).json(g);
+  const { data, error } = await goiCuaGhi(req.db, 'dat_quyen_rieng', { p_request_id: g.request_id, p_nv: id.data, p_cong_ty: p.data.cong_ty_id,
+    p_version: g.version, p_quyen: p.data.quyen, p_ly_do: p.data.ly_do });
   if (error) return traLoi(res, error);
-  res.json({ ok: true });
+  res.json({ ok: true, ...data });
 });
 
 const HoSo = {
@@ -307,6 +322,20 @@ router.post('/:id/chuyen-cong-tac', async (req, res) => {
   const { error } = await req.db.rpc('chuyen_cong_tac', {
     p_nv: req.params.id, p_cong_ty: d.cong_ty_id, p_phong_ban: d.phong_ban_id ?? null, p_khu_vuc: d.khu_vuc_id ?? null,
     p_chuc_danh: d.chuc_danh_id ?? null, p_vai_tro: d.vai_tro, p_quan_ly: d.quan_ly_id ?? null, p_ngay: d.ngay, p_ly_do: d.ly_do ?? null,
+  });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
+// Chuyển HẲN sang công ty khác trong MỘT giao dịch (581): mở vị trí ở công ty mới từ ngày hiệu lực và đóng mọi vị trí ở công ty khác
+// cùng hệ sinh thái vào ngày hôm trước. Cùng dữ liệu vào như /chuyen-cong-tac (cong_ty_id = công ty MỚI).
+router.post('/:id/chuyen-cong-ty', async (req, res) => {
+  const p = Chuyen.safeParse(req.body);
+  if (!p.success || !Uuid.safeParse(req.params.id).success) return res.status(400).json({ loi: p.error?.issues[0].message || 'Dữ liệu không hợp lệ' });
+  const d = p.data;
+  const { error } = await req.db.rpc('chuyen_han_cong_ty', {
+    p_nv: req.params.id, p_cong_ty_moi: d.cong_ty_id, p_ngay: d.ngay, p_phong_ban: d.phong_ban_id ?? null, p_khu_vuc: d.khu_vuc_id ?? null,
+    p_chuc_danh: d.chuc_danh_id ?? null, p_vai_tro: d.vai_tro, p_quan_ly: d.quan_ly_id ?? null, p_ly_do: d.ly_do ?? null,
   });
   if (error) return traLoi(res, error);
   res.json({ ok: true });

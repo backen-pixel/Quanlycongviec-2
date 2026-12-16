@@ -30,10 +30,11 @@ test('chi tiết dự án: gọi chi_tiet_du_an, id sai không chạm DB', async
 test('chi tiết dự án: lỗi quyền của SQL → 403', async (t) => {
   const { gui } = chay(t, { code: '42501', message: 'Không có quyền xem dự án này' });
   const r = await gui(`/d/${ID}`);
-  assert.deepStrictEqual([r.status, await r.json()], [403, { loi: 'Không có quyền xem dự án này' }]);
+  const than = await r.json();   // định dạng lỗi {loi, ma}: chỉ so loi và mã HTTP
+  assert.deepStrictEqual([r.status, than.loi], [403, 'Không có quyền xem dự án này']);
   // tiền: không có quyền xem tiền của deal → 403, không có số nào trong thân trả về
   const tien = await gui(`/d/${ID}/tien`);
-  assert.deepStrictEqual([tien.status, Object.keys(await tien.json())], [403, ['loi']]);
+  assert.deepStrictEqual([tien.status, Object.keys(await tien.json()).filter((k) => k !== 'ma')], [403, ['loi']]);   // {loi, ma}: ngoài mã lỗi không có số nào
 });
 
 test('tiền dự án: gọi tien_du_an, id sai không chạm DB', async (t) => {

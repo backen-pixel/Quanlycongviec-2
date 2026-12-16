@@ -2,6 +2,20 @@
 -- workspace chỉ service gọi, grant theo cột. Chạy rồi ROLLBACK.
 begin;
 
+-- 595 K7b: 4 cửa đổi ma trận quyền đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký 594 cho test này:
+-- mỗi lần gọi một request_id mới, version = phiên bản ma trận hiện tại của HST (đọc bỏ qua RLS). Luật 594 được kiểm y như trước.
+create function pg_temp.k7_vm(p_hst uuid) returns int language sql security definer as $k7$
+  select coalesce(max(so_phien_ban), 0) from public.ma_tran_phien_ban where he_sinh_thai_id = p_hst $k7$;
+create function pg_temp.luu_vai_tro(p_hst uuid, p_ma text, p_ten text, p_mo_ta text default null, p_ly_do text default null) returns void
+language plpgsql as $k7$ begin perform public.luu_vai_tro(gen_random_uuid(), p_hst, pg_temp.k7_vm(p_hst), p_ma, p_ten, p_mo_ta, p_ly_do); end $k7$;
+create function pg_temp.dat_quyen_vai_tro(p_hst uuid, p_ma text, p_quyen jsonb, p_ly_do text default null) returns void
+language plpgsql as $k7$ begin perform public.dat_quyen_vai_tro(gen_random_uuid(), p_hst, pg_temp.k7_vm(p_hst), p_ma, p_quyen, p_ly_do); end $k7$;
+create function pg_temp.xoa_vai_tro(p_hst uuid, p_ma text, p_ly_do text default null) returns void
+language plpgsql as $k7$ begin perform public.xoa_vai_tro(gen_random_uuid(), p_hst, pg_temp.k7_vm(p_hst), p_ma, p_ly_do); end $k7$;
+create function pg_temp.dat_quyen_rieng(p_nv uuid, p_cong_ty uuid, p_quyen jsonb, p_ly_do text default null) returns void
+language plpgsql as $k7$ begin perform public.dat_quyen_rieng(gen_random_uuid(), p_nv, p_cong_ty,
+  pg_temp.k7_vm((select he_sinh_thai_id from public.cong_ty where id = p_cong_ty)), p_quyen, p_ly_do); end $k7$;
+
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true),
          set_config('role', 'authenticated', true);
@@ -42,22 +56,22 @@ end $$;
 -- ── Quản trị H1 bỏ quyền xem lương của vai Nhân sự TRONG H1 ──
 select pg_temp.la('00000000-0000-0000-0000-0000000004a1');
 do $$ begin
-  perform public.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000004a1', 'nhan_su', '{"nhan_vien.xem": "cong_ty", "nhan_vien.them": "cong_ty", "nhan_vien.sua": "cong_ty"}');
-  perform public.luu_vai_tro('30000000-0000-0000-0000-0000000004a1', 'ke_toan', 'Kế toán', 'Xem lương');
-  perform public.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000004a1', 'ke_toan', '{"nhan_vien.xem_rieng_tu": "cong_ty"}');
+  perform pg_temp.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000004a1', 'nhan_su', '{"nhan_vien.xem": "cong_ty", "nhan_vien.them": "cong_ty", "nhan_vien.sua": "cong_ty"}', 'Thử ma trận 366');
+  perform pg_temp.luu_vai_tro('30000000-0000-0000-0000-0000000004a1', 'ke_toan', 'Kế toán', 'Xem lương', 'Thử ma trận 366');
+  perform pg_temp.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000004a1', 'ke_toan', '{"nhan_vien.xem_rieng_tu": "cong_ty"}', 'Thử ma trận 366');
   begin
-    perform public.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000004a2', 'nhan_su', '{}');
+    perform pg_temp.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000004a2', 'nhan_su', '{}');
     raise exception 'LỖI: quản trị H1 sửa được vai trò của H2';
   exception when insufficient_privilege then null; end;
   begin
-    perform public.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000004a1', 'quan_tri', '{}');
+    perform pg_temp.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000004a1', 'quan_tri', '{}');
     raise exception 'LỖI: tước được quyền của vai Quản trị';
   exception when raise_exception then null; end;
   begin
-    perform public.xoa_vai_tro('30000000-0000-0000-0000-0000000004a1', 'nhan_vien');
+    perform pg_temp.xoa_vai_tro('30000000-0000-0000-0000-0000000004a1', 'nhan_vien');
     raise exception 'LỖI: xoá được vai trò mặc định';
   exception when raise_exception then null; end;
-  perform public.xoa_vai_tro('30000000-0000-0000-0000-0000000004a1', 'ke_toan');
+  perform pg_temp.xoa_vai_tro('30000000-0000-0000-0000-0000000004a1', 'ke_toan', 'Thử ma trận 366');
   assert exists (select 1 from public.nhat_ky where bang = 'vai_tro_quyen' and he_sinh_thai_id = '30000000-0000-0000-0000-0000000004a1'),
     'đổi quyền phải vào nhật ký, QT HST xem được';
 end $$;
@@ -69,7 +83,7 @@ do $$ begin
   assert not public.co_quyen('10000000-0000-0000-0000-0000000004a1', 'nhan_vien.xem_rieng_tu'), 'NS A đã mất quyền xem lương';
   assert public.co_quyen('10000000-0000-0000-0000-0000000004a1', 'nhan_vien.sua'), 'NS A còn quyền sửa';
   begin
-    perform public.luu_vai_tro('30000000-0000-0000-0000-0000000004a1', 'x', 'X');
+    perform pg_temp.luu_vai_tro('30000000-0000-0000-0000-0000000004a1', 'x', 'X');
     raise exception 'LỖI: nhân sự tạo được vai trò';
   exception when insufficient_privilege then null; end;
   -- grant theo cột: không đổi được he_sinh_thai_id của công ty / cong_ty_id của phòng ban
@@ -112,7 +126,7 @@ do $$ declare v_id uuid; r record; begin
   v_id := public.tao_nhan_vien('10000000-0000-0000-0000-0000000004a1', 'Người Wizard', p_ngay_vao => '2026-11-01',
     p_ho_so => '{"gioi_tinh":"nu","quoc_tich":"Việt Nam","ngay_sinh":"1995-05-05"}',
     p_rieng_tu => '{"luong":30000000,"cccd":"001095000111","so_tai_khoan":"999888777","loai_hop_dong":"thu_viec"}');
-  assert (select gioi_tinh from public.nhan_vien where id = v_id) = 'nu', 'lưu hồ sơ mở rộng';
+  assert (public.xem_ho_so_ca_nhan(v_id) ->> 'gioi_tinh') = 'nu', 'lưu hồ sơ mở rộng';  -- 579: cột đọc qua hàm, không qua bảng
   perform public.ghi_rieng_tu(v_id, '{"ngan_hang":"VCB"}');
   r := public.xem_rieng_tu(v_id);
   assert r.luong = 30000000 and r.ngan_hang = 'VCB' and r.cccd = '001095000111', 'ghi một phần không xoá cột khác';

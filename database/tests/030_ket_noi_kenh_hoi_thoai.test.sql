@@ -160,7 +160,10 @@ end $$;
 
 -- ── Gỡ khách khỏi thẻ: tin của chính thẻ vẫn hiện ──
 reset role;
+-- thẻ the1 đã kết thúc (dòng 151): trigger 580 chan_doi_khach_the_ket_thuc chặn đổi khách → dấu giao dịch (chỉ trong test, quanh đúng câu UPDATE)
+insert into public._cho_doi_khach_the_ket_thuc (txid) values (pg_catalog.txid_current()) on conflict do nothing;
 update public.ban_ghi set doi_tac_id = null where id = (select v from t where k = 'the1');
+delete from public._cho_doi_khach_the_ket_thuc where txid = pg_catalog.txid_current();
 select pg_temp.la('00000000-0000-0000-0000-000000030002');
 do $$ begin
   assert jsonb_array_length(public.hoi_thoai_cua_the(pg_temp.v('the1'))) = 5, 'gỡ khách vẫn thấy tin của thẻ';

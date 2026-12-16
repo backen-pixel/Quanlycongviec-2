@@ -8,6 +8,7 @@ const { z } = require('zod');
 const { supabaseQuanTri } = require('../config/supabase');
 const { traLoi } = require('../helpers/loiSupabase');
 const { matKhauTam } = require('../helpers/matKhau');
+const { banTaiKhoan } = require('../helpers/banTaiKhoan');
 
 const router = express.Router({ mergeParams: true });
 
@@ -50,17 +51,24 @@ router.post('/dat-lai-mat-khau', async (req, res) => {
   res.json({ email: nv.email, mat_khau_tam: matKhau });
 });
 
+// 591 (K12): khoá / mở khoá cần HAI NGƯỜI. Route này chỉ TẠO ĐỀ NGHỊ (202, chờ người khác duyệt ở /api/de-nghi-khoa/:id/duyet).
+// Ngoại lệ: { khan: true } (chỉ khoá) = quản trị HST khoá ngay vì tài khoản bị chiếm — bắt buộc lý do, DB ghi nhật ký KHOA_KHAN.
 router.post('/khoa', async (req, res) => {
-  const khoa = req.body?.khoa === true;
+  const kq = z.object({ khoa: z.boolean(), ly_do: z.string().trim().min(5).max(500), khan: z.boolean().optional() })
+    .strict().safeParse(req.body ?? {});
+  if (!kq.success) return res.status(400).json({ loi: 'Cần khoa (true / false) và lý do 5–500 ký tự' });
+  const { khoa, ly_do, khan } = kq.data;
+  if (khan && !khoa) return res.status(400).json({ loi: 'Khoá khẩn cấp chỉ để khoá; mở khoá luôn cần hai người' });
   const nv = await nguoiDich(req, res); if (!nv) return;
-  // ghi cờ khoá bằng token người gọi → nhật ký có đúng tên người khoá; toi() trả null ngay lập tức
-  const { error } = await req.db.rpc('dat_khoa_tai_khoan', { p_nv: nv.id, p_khoa: khoa });
-  if (error) return traLoi(res, error);
-  if (nv.auth_user_id) {
-    const { error: e2 } = await supabaseQuanTri().auth.admin.updateUserById(nv.auth_user_id, { ban_duration: khoa ? '876000h' : 'none' });
-    if (e2) console.error('[khoa]', e2.message); // cờ trong DB đã chặn truy cập; ban ở Auth chỉ để chặn làm mới phiên
+  if (khan) {
+    const { error } = await req.db.rpc('khoa_khan_tai_khoan', { p_nv: nv.id, p_ly_do: ly_do });
+    if (error) return traLoi(res, error);
+    await banTaiKhoan(nv.auth_user_id, true);
+    return res.json({ ok: true, bi_khoa: true, khan: true });
   }
-  res.json({ ok: true, bi_khoa: khoa });
+  const { data, error } = await req.db.rpc('de_nghi_khoa_tai_khoan', { p_nv: nv.id, p_khoa: khoa, p_ly_do: ly_do });
+  if (error) return traLoi(res, error);
+  res.status(202).json({ ok: true, cho_duyet: true, de_nghi_id: data, khoa });
 });
 
 module.exports = router;

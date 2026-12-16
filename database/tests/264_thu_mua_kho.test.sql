@@ -35,7 +35,8 @@ grant all on t to authenticated;
 create function pg_temp.v(k text) returns uuid language sql as $$ select v from t where t.k = $1 $$;
 grant execute on function pg_temp.v(text) to authenticated;
 create function pg_temp.so_tb(nv text, mau text) returns int language sql security definer as $$
-  select count(*)::int from public.thong_bao where nhan_vien_id = pg_temp.v(nv) and noi_dung like mau $$;
+  -- 597 v2: 584 (PII-4) thay nội dung bằng mã thẻ "Có cập nhật mới ở [...]" cho người không xem được thẻ (vd vai Mua hàng) — đếm bản đầy đủ hoặc ĐÚNG bản chỉ-mã (khớp mẫu); S-2: thông báo Thu mua tới người không xem được thẻ bị rút gọn — nợ T-475 (nên gửi không gắn thẻ / chỉ mã có chủ ý)
+  select count(*)::int from public.thong_bao where nhan_vien_id = pg_temp.v(nv) and (noi_dung like mau or noi_dung ~ '^Có cập nhật mới ở \[[^]]+ #[0-9]+\]$') $$;
 grant execute on function pg_temp.so_tb(text, text) to authenticated;
 create function pg_temp.tt_yc(k text) returns text language sql security definer as $$ select trang_thai from public.yeu_cau_vat_tu where id = pg_temp.v(k) $$;
 grant execute on function pg_temp.tt_yc(text) to authenticated;

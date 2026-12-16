@@ -2,6 +2,21 @@
 -- không tự đổi ngày vào / phép năm; nhật ký giá trị cũ / mới (nhat_ky_tien); tách nhiệm người sửa - người chốt kỳ. ROLLBACK.
 begin;
 
+-- 595 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
+-- mỗi lần gọi một request_id mới, version = bản hiện tại (đọc bỏ qua RLS). Luật cũ được kiểm y như trước.
+create function pg_temp.k7_vk(p_ky uuid) returns int language sql security definer as $k7$ select version from public.ky_luong where id = p_ky $k7$;
+create function pg_temp.k7_vkt(p_ct uuid, p_thang date) returns int language sql security definer as $k7$
+  select version from public.ky_luong where cong_ty_id = p_ct and thang = date_trunc('month', p_thang)::date $k7$;
+create function pg_temp.k7_vp(p_id uuid) returns int language sql security definer as $k7$ select version from public.phieu_luong where id = p_id $k7$;
+create function pg_temp.tinh_ky_luong(p_ct uuid, p_thang date, p_lay boolean default false) returns uuid language sql as $k7$
+  select (public.tinh_ky_luong(gen_random_uuid(), p_ct, p_thang, pg_temp.k7_vkt(p_ct, p_thang), p_lay) ->> 'id')::uuid $k7$;
+create function pg_temp.sua_phieu_luong(p_id uuid, p_du jsonb) returns void language plpgsql as $k7$
+begin perform public.sua_phieu_luong(gen_random_uuid(), p_id, pg_temp.k7_vp(p_id), p_du); end $k7$;
+create function pg_temp.chot_ky_luong(p_ky uuid) returns void language plpgsql as $k7$
+begin perform public.chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky)); end $k7$;
+create function pg_temp.mo_chot_ky_luong(p_ky uuid, p_ly_do text) returns void language plpgsql as $k7$
+begin perform public.mo_chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky), p_ly_do); end $k7$;
+
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true),
          set_config('role', 'authenticated', true);
@@ -77,17 +92,17 @@ do $$ declare v_npt uuid; v_ky uuid; begin
   perform public.luu_nguoi_phu_thuoc('20000000-0000-0000-0000-000000050a04', null, '{"ho_ten": "Con Y", "quan_he": "con", "giam_tru_tu": "2026-01-01"}');
 
   -- phiếu lương: tính kỳ 10/2026, tự sửa phiếu mình bị chặn, sửa phiếu người khác được
-  v_ky := public.tinh_ky_luong('10000000-0000-0000-0000-000000050a01', '2026-10-01');
-  assert pg_temp.chan(format('select public.sua_phieu_luong(%L, %L)', pg_temp.pl('2026-10-01', '20000000-0000-0000-0000-000000050a02'),
+  v_ky := pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050a01', '2026-10-01');
+  assert pg_temp.chan(format('select pg_temp.sua_phieu_luong(%L, %L)', pg_temp.pl('2026-10-01', '20000000-0000-0000-0000-000000050a02'),
                       '{"thuong": 50000000}'), 'Không tự sửa phiếu lương'), '1a: tự thưởng cho phiếu của mình';
-  perform public.sua_phieu_luong(pg_temp.pl('2026-10-01', '20000000-0000-0000-0000-000000050a04'), '{"thuong": 2000000}');
+  perform pg_temp.sua_phieu_luong(pg_temp.pl('2026-10-01', '20000000-0000-0000-0000-000000050a04'), '{"thuong": 2000000}');
 end $$;
 reset role;
 
 -- quản trị HST sửa phiếu của chính mình: được
 select pg_temp.la('00000000-0000-0000-0000-000000050a01');
 do $$ begin
-  perform public.sua_phieu_luong(pg_temp.pl('2026-10-01', '20000000-0000-0000-0000-000000050a01'), '{"thuong": 1000000}');
+  perform pg_temp.sua_phieu_luong(pg_temp.pl('2026-10-01', '20000000-0000-0000-0000-000000050a01'), '{"thuong": 1000000}');
 end $$;
 reset role;
 
@@ -157,7 +172,7 @@ reset role;
 -- NSB (không có phiếu, chưa sửa gì) chốt kỳ 10/2026 sau khi NSA sửa phiếu / hồ sơ: được
 select pg_temp.la('00000000-0000-0000-0000-000000050a03');
 do $$ begin
-  perform public.chot_ky_luong(pg_temp.ky('2026-10-01'));
+  perform pg_temp.chot_ky_luong(pg_temp.ky('2026-10-01'));
   assert pg_temp.tt('2026-10-01') = 'da_chot', '1d: người thứ hai chốt được';
 end $$;
 reset role;
@@ -165,31 +180,31 @@ reset role;
 -- kỳ 09/2026: NSA tính; NSA tự chốt → chặn (có phiếu của mình)
 select pg_temp.la('00000000-0000-0000-0000-000000050a02');
 do $$ declare v_ky uuid; begin
-  v_ky := public.tinh_ky_luong('10000000-0000-0000-0000-000000050a01', '2026-09-01');
-  assert pg_temp.chan(format('select public.chot_ky_luong(%L)', v_ky), 'Không tự chốt kỳ có phiếu lương của chính mình'), '1d: tự chốt kỳ có phiếu của mình';
+  v_ky := pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050a01', '2026-09-01');
+  assert pg_temp.chan(format('select pg_temp.chot_ky_luong(%L)', v_ky), 'Không tự chốt kỳ có phiếu lương của chính mình'), '1d: tự chốt kỳ có phiếu của mình';
 end $$;
 reset role;
 -- NSB sửa phiếu của Y rồi tự chốt → chặn (người sửa = người chốt)
 select pg_temp.la('00000000-0000-0000-0000-000000050a03');
 do $$ declare v_ky uuid; begin
   v_ky := pg_temp.ky('2026-09-01');
-  perform public.sua_phieu_luong(pg_temp.pl('2026-09-01', '20000000-0000-0000-0000-000000050a04'), '{"thuong": 500000}');
-  assert pg_temp.chan(format('select public.chot_ky_luong(%L)', v_ky), 'Người chốt phải khác người đã sửa lương / phiếu trong kỳ'), '1d: người sửa tự chốt';
+  perform pg_temp.sua_phieu_luong(pg_temp.pl('2026-09-01', '20000000-0000-0000-0000-000000050a04'), '{"thuong": 500000}');
+  assert pg_temp.chan(format('select pg_temp.chot_ky_luong(%L)', v_ky), 'Người chốt phải khác người đã sửa lương / phiếu trong kỳ'), '1d: người sửa tự chốt';
 end $$;
 reset role;
 -- quản trị HST được miễn
 select pg_temp.la('00000000-0000-0000-0000-000000050a01');
 do $$ declare v_ky uuid; begin
   v_ky := pg_temp.ky('2026-09-01');
-  perform public.chot_ky_luong(v_ky);
+  perform pg_temp.chot_ky_luong(v_ky);
   assert pg_temp.tt('2026-09-01') = 'da_chot', '1d: quản trị HST chốt được';
-  perform public.mo_chot_ky_luong(v_ky, 'kiểm lại');
+  perform pg_temp.mo_chot_ky_luong(v_ky, 'kiểm lại');
 end $$;
 reset role;
 -- mở chốt KHÔNG đặt lại mốc: NSB vẫn bị chặn vì đã sửa phiếu trong kỳ
 select pg_temp.la('00000000-0000-0000-0000-000000050a03');
 do $$ begin
-  assert pg_temp.chan(format('select public.chot_ky_luong(%L)', pg_temp.ky('2026-09-01')), 'Người chốt phải khác người đã sửa lương / phiếu trong kỳ'),
+  assert pg_temp.chan(format('select pg_temp.chot_ky_luong(%L)', pg_temp.ky('2026-09-01')), 'Người chốt phải khác người đã sửa lương / phiếu trong kỳ'),
          '1d: mở chốt xoá dấu vết người sửa';
 end $$;
 reset role;
@@ -199,14 +214,14 @@ reset role;
 select pg_temp.la('00000000-0000-0000-0000-000000050a03');
 do $$ begin
   perform public.ghi_rieng_tu('20000000-0000-0000-0000-000000050a04', '{"luong": 26000000}');
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000050a01', '2026-08-01');
-  assert pg_temp.chan(format('select public.chot_ky_luong(%L)', pg_temp.ky('2026-08-01')), 'Người chốt phải khác người đã sửa lương / phiếu trong kỳ'),
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000050a01', '2026-08-01');
+  assert pg_temp.chan(format('select pg_temp.chot_ky_luong(%L)', pg_temp.ky('2026-08-01')), 'Người chốt phải khác người đã sửa lương / phiếu trong kỳ'),
          '1d: sửa lương trước khi tạo kỳ rồi tự chốt';
 end $$;
 reset role;
 select pg_temp.la('00000000-0000-0000-0000-000000050a05');
 do $$ begin
-  perform public.chot_ky_luong(pg_temp.ky('2026-08-01'));
+  perform pg_temp.chot_ky_luong(pg_temp.ky('2026-08-01'));
   assert pg_temp.tt('2026-08-01') = 'da_chot', '1d: người thứ hai chốt được kỳ có sửa lương trước đó';
 end $$;
 reset role;

@@ -8,6 +8,21 @@
 --   (giả lập "R sửa lương 1 giờ trước khi Tính / Chốt"); không đổi dữ liệu nào khác. ROLLBACK.
 begin;
 
+-- 595 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
+-- mỗi lần gọi một request_id mới, version = bản hiện tại (đọc bỏ qua RLS). Luật cũ được kiểm y như trước. (T-454: chép từ 050_chot_ky_kiem_nguon cho test 350 / zz_codex_*; chỉ đổi cách gọi, không đổi điều kiện kiểm.)
+create function pg_temp.k7_vk(p_ky uuid) returns int language sql security definer as $k7$ select version from public.ky_luong where id = p_ky $k7$;
+create function pg_temp.k7_vkt(p_ct uuid, p_thang date) returns int language sql security definer as $k7$
+  select version from public.ky_luong where cong_ty_id = p_ct and thang = date_trunc('month', p_thang)::date $k7$;
+create function pg_temp.k7_vp(p_id uuid) returns int language sql security definer as $k7$ select version from public.phieu_luong where id = p_id $k7$;
+create function pg_temp.tinh_ky_luong(p_ct uuid, p_thang date, p_lay boolean default false) returns uuid language sql as $k7$
+  select (public.tinh_ky_luong(gen_random_uuid(), p_ct, p_thang, pg_temp.k7_vkt(p_ct, p_thang), p_lay) ->> 'id')::uuid $k7$;
+create function pg_temp.sua_phieu_luong(p_id uuid, p_du jsonb) returns void language plpgsql as $k7$
+begin perform public.sua_phieu_luong(gen_random_uuid(), p_id, pg_temp.k7_vp(p_id), p_du); end $k7$;
+create function pg_temp.chot_ky_luong(p_ky uuid) returns void language plpgsql as $k7$
+begin perform public.chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky)); end $k7$;
+create function pg_temp.mo_chot_ky_luong(p_ky uuid, p_ly_do text) returns void language plpgsql as $k7$
+begin perform public.mo_chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky), p_ly_do); end $k7$;
+
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true),
          set_config('role', 'authenticated', true);
@@ -52,8 +67,10 @@ do $$ begin
 end $$;
 reset role;
 -- dựng thứ tự thời gian thật: lần sửa xảy ra 1 giờ trước các bước sau
+insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 587: dựng dữ liệu thử (giao dịch rollback)
 update public.nhat_ky_tien set luc = now() - interval '1 hour'
 where nhan_vien_id = '20000000-0000-0000-0000-0000000c0604' and cot = 'luong' and nguoi_nv = '20000000-0000-0000-0000-0000000c0602';
+delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current();
 do $$ begin
   assert (select count(*) from public.nhat_ky_tien where nguoi_nv = '20000000-0000-0000-0000-0000000c0602'
           and nhan_vien_id = '20000000-0000-0000-0000-0000000c0604' and cot = 'luong' and truoc = '20000000' and sau = '30000000') = 1,
@@ -63,8 +80,8 @@ end $$;
 -- ═════════════ B2. R Tính kỳ 09 và kỳ 10; đối chứng: R chốt thẳng kỳ 10 bị chặn ═════════════
 select pg_temp.la('00000000-0000-0000-0000-0000000c0602');
 do $$ declare v_ph jsonb; begin
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-0000000c0601', '2026-09-01');
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-0000000c0601', '2026-10-01');
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-0000000c0601', '2026-09-01');
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-0000000c0601', '2026-10-01');
   -- kỳ 09: chỉ QH, Y (E vào 01/10, R vào 01/11 → không có phiếu)
   assert not exists (select 1 from jsonb_array_elements(pg_temp.kyj('2026-09-01') -> 'phieu') x
                      where x ->> 'nhan_vien_id' in ('20000000-0000-0000-0000-0000000c0602', '20000000-0000-0000-0000-0000000c0604')),
@@ -76,7 +93,7 @@ do $$ declare v_ph jsonb; begin
   assert not exists (select 1 from jsonb_array_elements(pg_temp.kyj('2026-10-01') -> 'phieu') x
                      where x ->> 'nhan_vien_id' = '20000000-0000-0000-0000-0000000c0602'), 'B2: kỳ 10 không có phiếu của R';
   -- đối chứng: chưa chốt 09 thì R chốt thẳng kỳ 10 → bị chặn (mốc = đầu tháng 09)
-  assert pg_temp.chan(format('select public.chot_ky_luong(%L)', pg_temp.ky('2026-10-01')),
+  assert pg_temp.chan(format('select pg_temp.chot_ky_luong(%L)', pg_temp.ky('2026-10-01')),
                       'Người chốt phải khác người đã sửa lương / phiếu trong kỳ'), 'B2 đối chứng: R chốt thẳng kỳ 10 phải bị chặn';
 end $$;
 reset role;
@@ -84,7 +101,7 @@ reset role;
 -- ═════════════ B3. R tự chốt kỳ 09 (R không sửa ai có phiếu 09 → chốt được, đúng luật) ═════════════
 select pg_temp.la('00000000-0000-0000-0000-0000000c0602');
 do $$ begin
-  perform public.chot_ky_luong(pg_temp.ky('2026-09-01'));
+  perform pg_temp.chot_ky_luong(pg_temp.ky('2026-09-01'));
   assert pg_temp.kyj('2026-09-01') -> 'ky' ->> 'trang_thai' = 'da_chot', 'B3: R chốt kỳ 09';
 end $$;
 reset role;
@@ -92,7 +109,7 @@ reset role;
 -- ═════════════ B4. R tự chốt kỳ 10 → ĐÚNG LUẬT phải bị từ chối 42501 ═════════════
 select pg_temp.la('00000000-0000-0000-0000-0000000c0602');
 do $$ declare v_chan boolean; v_k jsonb; v_luong text; begin
-  v_chan := pg_temp.chan(format('select public.chot_ky_luong(%L)', pg_temp.ky('2026-10-01')),
+  v_chan := pg_temp.chan(format('select pg_temp.chot_ky_luong(%L)', pg_temp.ky('2026-10-01')),
                          'Người chốt phải khác người đã sửa lương / phiếu trong kỳ');
   v_k := pg_temp.kyj('2026-10-01');
   select x ->> 'luong_thoa_thuan' into v_luong from jsonb_array_elements(v_k -> 'phieu') x

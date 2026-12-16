@@ -3,6 +3,7 @@ const express = require('express');
 const { z } = require('zod');
 const { traLoi } = require('../helpers/loiSupabase');
 const { taoCsv } = require('../helpers/csv');
+const TRAN_NGUOI = 5000;
 
 const router = express.Router();
 const Ten = z.string().trim().min(1, 'Tên không được trống').max(200);
@@ -19,15 +20,17 @@ router.get('/cay', async (req, res) => {
     db.from('chuc_danh').select('id, ma, ten, nhom, thu_tu, cong_ty_id, dang_hoat_dong').order('thu_tu').order('ten'),
     // người đang làm mình xem được (RLS nhan_vien.xem) — dựng sơ đồ quản lý 6 cấp ở web
     db.from('v_nhan_vien').select('id, ho_ten, cong_ty_id, phong_ban_id, khu_vuc_id, chuc_danh_id, vai_tro, quan_ly_id')
-      .eq('con_lam', true).neq('trang_thai', 'nghi_viec').limit(5000),
+      .eq('con_lam', true).neq('trang_thai', 'nghi_viec').limit(TRAN_NGUOI + 1),
     // quản lý HST: RLS chỉ cho quản trị HST (và chính người đó) thấy
     db.from('quan_tri_he_sinh_thai').select('he_sinh_thai_id, nhan_vien_id, nv:nhan_vien(ho_ten)'),
   ]);
   const loi = [hst, ct, pb, kv, cd, nv, qt].find((r) => r.error)?.error;
   if (loi) return traLoi(res, loi);
+  const daCat = nv.data.length > TRAN_NGUOI;  // vượt trần: báo da_cat, không cắt im (K11)
+  if (daCat) nv.data = nv.data.slice(0, TRAN_NGUOI);
   const dem = {}; // số người đang làm theo từng nút
   for (const r of nv.data) for (const k of [r.cong_ty_id, r.phong_ban_id, r.khu_vuc_id, r.chuc_danh_id]) if (k) dem[k] = (dem[k] || 0) + 1;
-  res.json({ he_sinh_thai: hst.data, cong_ty: ct.data, phong_ban: pb.data, khu_vuc: kv.data, chuc_danh: cd.data, so_nguoi: dem,
+  res.json({ he_sinh_thai: hst.data, cong_ty: ct.data, phong_ban: pb.data, khu_vuc: kv.data, chuc_danh: cd.data, so_nguoi: dem, da_cat: daCat,
     nguoi: nv.data.map(({ chuc_danh_id: _, ...r }) => r),
     quan_tri_hst: qt.data.map((r) => ({ he_sinh_thai_id: r.he_sinh_thai_id, nhan_vien_id: r.nhan_vien_id, ho_ten: r.nv?.ho_ten })) });
 });
@@ -152,9 +155,19 @@ const SuaCongTy = z.object({
 router.patch('/cong-ty/:id', async (req, res) => {
   const p = SuaCongTy.safeParse(req.body);
   if (!p.success || !Uuid.safeParse(req.params.id).success) return res.status(400).json({ loi: p.error?.issues[0].message || 'Dữ liệu không hợp lệ' });
-  const { data, error } = await req.db.from('cong_ty').update(p.data).eq('id', req.params.id).select('id');
-  if (error) return traLoi(res, error);
-  if (!data.length) return res.status(403).json({ loi: 'Bạn không có quyền sửa thông tin công ty' });
+  // ai_bat / ai_han_muc_thang không có quyền UPDATE trực tiếp (583): đi qua hàm dat_ai_cong_ty (đòi to_chuc.sua, trigger ghi nhật ký).
+  // Không nguyên tử (hai lệnh riêng): chạy cột thường TRƯỚC (hay lỗi: trùng mã, kiểm DB, RLS 403) rồi mới đổi công tắc / hạn mức AI
+  // (đổi chi phí) — lỗi ở cột thì AI không bị đổi. AI chỉ lỗi khi mất quyền giữa hai lệnh (cùng quyền to_chuc.sua) hoặc mất kết nối.
+  const { ai_bat: aiBat, ai_han_muc_thang: aiHanMuc, ...cot } = p.data;
+  if (Object.keys(cot).length) {
+    const { data, error } = await req.db.from('cong_ty').update(cot).eq('id', req.params.id).select('id');
+    if (error) return traLoi(res, error);
+    if (!data.length) return res.status(403).json({ loi: 'Bạn không có quyền sửa thông tin công ty' });
+  }
+  if (aiBat !== undefined || aiHanMuc !== undefined) {
+    const { error } = await req.db.rpc('dat_ai_cong_ty', { p_cong_ty: req.params.id, p_bat: aiBat ?? null, p_han_muc: aiHanMuc ?? null });
+    if (error) return traLoi(res, error);
+  }
   res.json({ ok: true });
 });
 

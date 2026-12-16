@@ -1,6 +1,20 @@
 -- Kiểm 008: phạm vi quyền (cá nhân / người mình quản lý / phòng ban / khu vực / toàn công ty). Chạy rồi ROLLBACK.
 begin;
 
+-- 595 K7b: 4 cửa đổi ma trận quyền đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký 594 cho test này:
+-- mỗi lần gọi một request_id mới, version = phiên bản ma trận hiện tại của HST (đọc bỏ qua RLS). Luật 594 được kiểm y như trước.
+create function pg_temp.k7_vm(p_hst uuid) returns int language sql security definer as $k7$
+  select coalesce(max(so_phien_ban), 0) from public.ma_tran_phien_ban where he_sinh_thai_id = p_hst $k7$;
+create function pg_temp.luu_vai_tro(p_hst uuid, p_ma text, p_ten text, p_mo_ta text default null, p_ly_do text default null) returns void
+language plpgsql as $k7$ begin perform public.luu_vai_tro(gen_random_uuid(), p_hst, pg_temp.k7_vm(p_hst), p_ma, p_ten, p_mo_ta, p_ly_do); end $k7$;
+create function pg_temp.dat_quyen_vai_tro(p_hst uuid, p_ma text, p_quyen jsonb, p_ly_do text default null) returns void
+language plpgsql as $k7$ begin perform public.dat_quyen_vai_tro(gen_random_uuid(), p_hst, pg_temp.k7_vm(p_hst), p_ma, p_quyen, p_ly_do); end $k7$;
+create function pg_temp.xoa_vai_tro(p_hst uuid, p_ma text, p_ly_do text default null) returns void
+language plpgsql as $k7$ begin perform public.xoa_vai_tro(gen_random_uuid(), p_hst, pg_temp.k7_vm(p_hst), p_ma, p_ly_do); end $k7$;
+create function pg_temp.dat_quyen_rieng(p_nv uuid, p_cong_ty uuid, p_quyen jsonb, p_ly_do text default null) returns void
+language plpgsql as $k7$ begin perform public.dat_quyen_rieng(gen_random_uuid(), p_nv, p_cong_ty,
+  pg_temp.k7_vm((select he_sinh_thai_id from public.cong_ty where id = p_cong_ty)), p_quyen, p_ly_do); end $k7$;
+
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true),
          set_config('role', 'authenticated', true);
@@ -36,15 +50,15 @@ insert into public.quan_tri_he_sinh_thai values ('30000000-0000-0000-0000-000000
 -- QT HST tạo vai "trưởng phòng" trước khi gán
 select pg_temp.la('00000000-0000-0000-0000-0000000008a1');
 do $$ begin
-  perform public.luu_vai_tro('30000000-0000-0000-0000-0000000008a1', 'truong_phong', 'Trưởng phòng', null);
-  perform public.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000008a1', 'truong_phong',
-    '{"nhan_vien.xem": "phong_ban", "nhan_vien.sua": "phong_ban", "nhan_vien.xem_rieng_tu": "tham_gia", "nhat_ky.xem": "cong_ty"}');
+  perform pg_temp.luu_vai_tro('30000000-0000-0000-0000-0000000008a1', 'truong_phong', 'Trưởng phòng', null, 'Thử ma trận 366');
+  perform pg_temp.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000008a1', 'truong_phong',
+    '{"nhan_vien.xem": "phong_ban", "nhan_vien.sua": "phong_ban", "nhan_vien.xem_rieng_tu": "tham_gia", "nhat_ky.xem": "cong_ty"}', 'Thử ma trận 366');
   begin
-    perform public.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000008a1', 'truong_phong', '{"to_chuc.sua": "phong_ban"}');
+    perform pg_temp.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000008a1', 'truong_phong', '{"to_chuc.sua": "phong_ban"}');
     raise exception 'LỖI: quyền cấp công ty nhận phạm vi phòng ban';
   exception when raise_exception then if sqlerrm like 'LỖI%' then raise; end if; end;
   begin
-    perform public.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000008a1', 'truong_phong', '{"khong.co": "cong_ty"}');
+    perform pg_temp.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000008a1', 'truong_phong', '{"khong.co": "cong_ty"}');
     raise exception 'LỖI: nhận mã quyền lạ';
   exception when raise_exception then if sqlerrm like 'LỖI%' then raise; end if; end;
 end $$;
@@ -143,8 +157,8 @@ reset role;
 -- ── Đổi phạm vi sang khu vực: thấy theo khu vực, có nhật ký UPDATE ──
 select pg_temp.la('00000000-0000-0000-0000-0000000008a1');
 do $$ begin
-  perform public.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000008a1', 'truong_phong',
-    '{"nhan_vien.xem": "khu_vuc", "nhan_vien.sua": "phong_ban", "nhan_vien.xem_rieng_tu": "tham_gia", "nhat_ky.xem": "cong_ty"}');
+  perform pg_temp.dat_quyen_vai_tro('30000000-0000-0000-0000-0000000008a1', 'truong_phong',
+    '{"nhan_vien.xem": "khu_vuc", "nhan_vien.sua": "phong_ban", "nhan_vien.xem_rieng_tu": "tham_gia", "nhat_ky.xem": "cong_ty"}', 'Thử ma trận 366');
 end $$;
 reset role;
 select pg_temp.la('00000000-0000-0000-0000-0000000008a3');

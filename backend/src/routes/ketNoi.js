@@ -14,7 +14,8 @@ const crypto = require('crypto');
 const express = require('express');
 const { z } = require('zod');
 const config = require('../config');
-const { traLoi } = require('../helpers/loiSupabase');
+const { traLoi, traLoiQuyen } = require('../helpers/loiSupabase');
+const TRAN_HOI_THOAI = 50;
 const { maHoa, giaiMa } = require('../helpers/maHoa');
 const { taoGraph } = require('../helpers/facebookGraph');
 const { taoZalo, docTokenZalo, ghiTokenZalo } = require('../helpers/zaloApi');
@@ -76,8 +77,14 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
   const chuaCauHinh = (g) => (!g.coDu() || !env.KHOA_TOKEN_KENH) && 'Chưa khai App ID / App Secret của Facebook (Cài đặt › Cấu hình app) hoặc máy chủ thiếu KHOA_TOKEN_KENH';
 
   // Thông tin để khai trong Meta / Zalo: URL webhook, URL quay về, tên miền; biến môi trường nào đã đặt (chỉ có / không, không lộ giá trị)
+  // Cần quyền "quản lý kết nối kênh" của công ty (T-454 K3, KENH-4): trả URL khai Meta/Zalo + biến nào đã đặt.
   router.get('/cau-hinh', async (req, res) => {
-    const hst = await hstThay(req, req.query.cong_ty_id);
+    const ct = Uuid.safeParse(req.query.cong_ty_id);
+    if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
+    const q = await req.db.rpc('quan_ly_ket_noi', { p_cong_ty: ct.data });
+    if (q.error) return traLoiQuyen(res, q.error);
+    if (!q.data) return res.status(403).json({ loi: 'Cần quyền "Quản lý kết nối kênh"' });
+    const hst = await hstThay(req, ct.data);
     const envH = hst ? await app.envHst(hst) : env;   // khoá HST đã khai thì tính là có
     const web = goc();
     // địa chỉ công khai của API: tên miền riêng (API_URL_GOC, vd https://be.beppro.io.vn) > địa chỉ Render tự đặt > địa chỉ web
@@ -130,7 +137,7 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
       idTrang = cu.data.tai_khoan;
     }
     const q = await req.db.rpc('quan_ly_ket_noi', { p_cong_ty: k.cong_ty_id });   // hỏi trước khi gọi Facebook
-    if (q.error) return traLoi(res, q.error);
+    if (q.error) return traLoiQuyen(res, q.error);
     if (!q.data) return res.status(403).json({ loi: 'Cần quyền "Quản lý kết nối kênh"' });
     let maToken = null;
     if (k.token) {
@@ -162,7 +169,7 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
     const thieu = chuaCauHinh(g);
     if (thieu) return res.status(503).json({ loi: thieu });
     const q = await req.db.rpc('quan_ly_ket_noi', { p_cong_ty: ct.data });
-    if (q.error) return traLoi(res, q.error);
+    if (q.error) return traLoiQuyen(res, q.error);
     if (!q.data) return res.status(403).json({ loi: 'Cần quyền "Quản lý kết nối kênh"' });
     const n = crypto.randomBytes(16).toString('base64url');
     const state = kyState({ u: req.user.id, c: ct.data, n, h: Date.now() + SONG_MS }, env);
@@ -305,14 +312,18 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
     const ct = Uuid.safeParse(req.query.cong_ty_id);
     if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
     const h = await req.db.from('kh_hoi_thoai')
-      .select('id, tin_cuoi_luc, tin_cuoi_khach, ban_ghi_id, doi_tac(ten, sdt), the:ban_ghi(so, tieu_de, ket_thuc_luc)')
-      .eq('cong_ty_id', ct.data).order('tin_cuoi_luc', { ascending: false, nullsFirst: false }).limit(50);
+      .select('id, tin_cuoi_luc, tin_cuoi_khach, ban_ghi_id, doi_tac(ten, sdt, trung_voi_doi_tac_id, an_danh_luc), the:ban_ghi(so, tieu_de, ket_thuc_luc)')
+      .eq('cong_ty_id', ct.data).order('tin_cuoi_luc', { ascending: false, nullsFirst: false }).limit(TRAN_HOI_THOAI + 1);
     if (h.error) return traLoi(res, h.error);
+    const daCatHt = h.data.length > TRAN_HOI_THOAI;  // vượt trần: báo header, không cắt im (K11)
+    if (daCatHt) h.data = h.data.slice(0, TRAN_HOI_THOAI);
     const ids = h.data.map((x) => x.id);
     const t = ids.length ? await req.db.from('kh_tin_nhan').select('hoi_thoai_id, chieu, noi_dung, tep, luc').in('hoi_thoai_id', ids).order('luc', { ascending: false }).limit(500) : { data: [] };
     if (t.error) return traLoi(res, t.error);
     const cuoi = {};
     for (const x of t.data) cuoi[x.hoi_thoai_id] ||= x;   // đã sắp mới → cũ: dòng đầu là tin cuối
+    res.set('X-Tran-Dong', String(TRAN_HOI_THOAI));
+    if (daCatHt) res.set('X-Da-Cat', '1');
     res.json(h.data.map((x) => ({ ...x, tin_cuoi: cuoi[x.id] || null })));
   });
 
@@ -372,7 +383,7 @@ function taoRouter({ env = process.env, goiMang = fetch, quanTri = supabaseQuanT
     if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
     if (!zalo.coDu() || !env.KHOA_TOKEN_KENH) return res.status(503).json({ loi: 'Máy chủ chưa cấu hình kết nối Zalo (ZALO_APP_ID, ZALO_APP_SECRET, KHOA_TOKEN_KENH)' });
     const q = await req.db.rpc('quan_ly_ket_noi', { p_cong_ty: ct.data });
-    if (q.error) return traLoi(res, q.error);
+    if (q.error) return traLoiQuyen(res, q.error);
     if (!q.data) return res.status(403).json({ loi: 'Cần quyền "Quản lý kết nối kênh"' });
     const n = crypto.randomBytes(16).toString('base64url');
     const { verifier, challenge } = zalo.pkce();

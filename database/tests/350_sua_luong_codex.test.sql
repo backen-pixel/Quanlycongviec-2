@@ -9,6 +9,21 @@
 -- Trong một giao dịch now() không đổi → mỗi ca dịch nhật ký cũ lùi 3 giờ, tinh_luc lùi 1 giờ (như 050_chot_ky_kiem_nguon). ROLLBACK.
 begin;
 
+-- 595 (K7): 4 cửa ghi lương đổi chữ ký (request_id + version, trả jsonb). Hàm bọc giữ chữ ký cũ cho test này:
+-- mỗi lần gọi một request_id mới, version = bản hiện tại (đọc bỏ qua RLS). Luật cũ được kiểm y như trước. (T-454: chép từ 050_chot_ky_kiem_nguon cho test 350 / zz_codex_*; chỉ đổi cách gọi, không đổi điều kiện kiểm.)
+create function pg_temp.k7_vk(p_ky uuid) returns int language sql security definer as $k7$ select version from public.ky_luong where id = p_ky $k7$;
+create function pg_temp.k7_vkt(p_ct uuid, p_thang date) returns int language sql security definer as $k7$
+  select version from public.ky_luong where cong_ty_id = p_ct and thang = date_trunc('month', p_thang)::date $k7$;
+create function pg_temp.k7_vp(p_id uuid) returns int language sql security definer as $k7$ select version from public.phieu_luong where id = p_id $k7$;
+create function pg_temp.tinh_ky_luong(p_ct uuid, p_thang date, p_lay boolean default false) returns uuid language sql as $k7$
+  select (public.tinh_ky_luong(gen_random_uuid(), p_ct, p_thang, pg_temp.k7_vkt(p_ct, p_thang), p_lay) ->> 'id')::uuid $k7$;
+create function pg_temp.sua_phieu_luong(p_id uuid, p_du jsonb) returns void language plpgsql as $k7$
+begin perform public.sua_phieu_luong(gen_random_uuid(), p_id, pg_temp.k7_vp(p_id), p_du); end $k7$;
+create function pg_temp.chot_ky_luong(p_ky uuid) returns void language plpgsql as $k7$
+begin perform public.chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky)); end $k7$;
+create function pg_temp.mo_chot_ky_luong(p_ky uuid, p_ly_do text) returns void language plpgsql as $k7$
+begin perform public.mo_chot_ky_luong(gen_random_uuid(), p_ky, pg_temp.k7_vk(p_ky), p_ly_do); end $k7$;
+
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true),
          set_config('role', 'authenticated', true);
@@ -23,7 +38,7 @@ $$;
 -- chốt thử rồi HOÀN TÁC: true = chốt được; false = bị từ chối vì "Dữ liệu đã đổi sau lần tính"; lỗi khác thì báo lỗi
 create function pg_temp.chot_duoc(p_ky uuid) returns boolean language plpgsql as $$
 begin
-  perform public.chot_ky_luong(p_ky);
+  perform pg_temp.chot_ky_luong(p_ky);
   raise exception 'HOAN_TAC_CHOT';
 exception when others then
   if sqlerrm = 'HOAN_TAC_CHOT' then return true; end if;
@@ -32,9 +47,11 @@ exception when others then
 end $$;
 create function pg_temp.cu() returns void language plpgsql as $$
 begin
+  insert into public._cho_sua_nhat_ky (txid) values (pg_catalog.txid_current()) on conflict do nothing;   -- 587: dựng dữ liệu thử (giao dịch rollback) cần sửa nhật ký
   update public.nhat_ky set luc = now() - interval '3 hours';
   update public.nhat_ky_tien set luc = now() - interval '3 hours';
   update public.don_nghi set duyet_luc = now() - interval '3 hours' where duyet_luc is not null;
+  delete from public._cho_sua_nhat_ky where txid = pg_catalog.txid_current();
 end $$;
 create function pg_temp.chan(p_sql text, p_doan text) returns boolean language plpgsql as $$
 begin execute p_sql; return false;
@@ -97,7 +114,7 @@ select public.gui_don_nghi('10000000-0000-0000-0000-000000350a01', 'khong_luong'
 select public.gui_don_nghi('10000000-0000-0000-0000-000000350a01', 'khong_luong', '2026-10-21', '2026-10-21', 'chieu', 'việc nhà');
 select pg_temp.la('00000000-0000-0000-0000-000000350a01');
 select public.duyet_don_nghi(d.id, true, null) from public.don_nghi d where d.trang_thai = 'cho_duyet';
-select public.tinh_ky_luong('10000000-0000-0000-0000-000000350a01', '2026-10-01');
+select pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000350a01', '2026-10-01');
 do $$ declare p1 jsonb; p2 jsonb; begin
   p1 := pg_temp.ph('10000000-0000-0000-0000-000000350a01', '2026-10-01', '20000000-0000-0000-0000-000000350a04');
   p2 := pg_temp.ph('10000000-0000-0000-0000-000000350a01', '2026-10-01', '20000000-0000-0000-0000-000000350a05');
@@ -111,7 +128,7 @@ reset role;
 
 -- ═════════════ b. T-473 (2): kỳ mở lúc lịch đổi — sửa một phiếu tính theo công chuẩn hiện tại (công ty C, 10/2026) ═════════════
 select pg_temp.la('00000000-0000-0000-0000-000000350a02');
-select public.tinh_ky_luong('10000000-0000-0000-0000-000000350a03', '2026-10-01');
+select pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000350a03', '2026-10-01');
 do $$ begin
   assert (public.xem_ky_luong('10000000-0000-0000-0000-000000350a03', '2026-10-01') -> 'ky' ->> 'cong_chuan')::numeric = 24.5, 'b-nền: công chuẩn theo lịch T7 0,5 = 24,5';
 end $$;
@@ -121,7 +138,7 @@ reset role;
 update public.lich_lam_viec set cong_ngay = '{0,1,1,1,1,1,1}' where cong_ty_id = '10000000-0000-0000-0000-000000350a03';
 select pg_temp.la('00000000-0000-0000-0000-000000350a01');
 do $$ declare p jsonb; begin
-  perform public.sua_phieu_luong((pg_temp.ph('10000000-0000-0000-0000-000000350a03', '2026-10-01', '20000000-0000-0000-0000-000000350a07') ->> 'id')::uuid, '{"thuong": 100000}');
+  perform pg_temp.sua_phieu_luong((pg_temp.ph('10000000-0000-0000-0000-000000350a03', '2026-10-01', '20000000-0000-0000-0000-000000350a07') ->> 'id')::uuid, '{"thuong": 100000}');
   p := pg_temp.ph('10000000-0000-0000-0000-000000350a03', '2026-10-01', '20000000-0000-0000-0000-000000350a07');
   assert (p ->> 'cong_huong_luong')::numeric = 27, 'b-nền: phiếu có 27 công theo lịch mới, thấy ' || (p ->> 'cong_huong_luong');
   assert (p ->> 'luong_theo_cong')::numeric = 10000000, 'b: cả tháng 27/27 công = đủ lương 10.000.000, thấy ' || (p ->> 'luong_theo_cong');
@@ -129,7 +146,7 @@ do $$ declare p jsonb; begin
   assert (public.xem_ky_luong('10000000-0000-0000-0000-000000350a03', '2026-10-01') -> 'ky' ->> 'cong_chuan')::numeric = 24.5,
          'b/N3: sửa một phiếu không được đổi cong_chuan của cả kỳ';
   assert not pg_temp.chot_duoc(pg_temp.ky('10000000-0000-0000-0000-000000350a03', '2026-10-01')), 'b/N3: công chuẩn lệch lịch hiện tại mà chốt được';
-  perform public.tinh_ky_luong('10000000-0000-0000-0000-000000350a03', '2026-10-01');
+  perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000350a03', '2026-10-01');
   assert (public.xem_ky_luong('10000000-0000-0000-0000-000000350a03', '2026-10-01') -> 'ky' ->> 'cong_chuan')::numeric = 27, 'b/N3: Tính lại cả kỳ đặt công chuẩn 27';
   assert pg_temp.chot_duoc(pg_temp.ky('10000000-0000-0000-0000-000000350a03', '2026-10-01')), 'b/N3: Tính lại xong thì chốt được';
 end $$;
@@ -138,7 +155,7 @@ reset role;
 -- ═════════════ c1. T-473 (3): lịch làm việc đổi sau lần Tính (02/2026) ═════════════
 select pg_temp.cu();
 select pg_temp.la('00000000-0000-0000-0000-000000350a02');
-do $$ begin perform public.tinh_ky_luong('10000000-0000-0000-0000-000000350a01', '2026-02-01'); end $$;
+do $$ begin perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000350a01', '2026-02-01'); end $$;
 reset role;
 update public.ky_luong set tinh_luc = now() - interval '1 hour' where thang = '2026-02-01' and cong_ty_id = '10000000-0000-0000-0000-000000350a01';
 select pg_temp.la('00000000-0000-0000-0000-000000350a01');
@@ -152,7 +169,7 @@ reset role;
 -- ═════════════ c2. T-473 (3): ngày lễ (03/2026); ngày lễ ngoài tháng không buộc Tính lại ═════════════
 select pg_temp.cu();
 select pg_temp.la('00000000-0000-0000-0000-000000350a02');
-do $$ begin perform public.tinh_ky_luong('10000000-0000-0000-0000-000000350a01', '2026-03-01'); end $$;
+do $$ begin perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000350a01', '2026-03-01'); end $$;
 reset role;
 update public.ky_luong set tinh_luc = now() - interval '1 hour' where thang = '2026-03-01' and cong_ty_id = '10000000-0000-0000-0000-000000350a01';
 select pg_temp.la('00000000-0000-0000-0000-000000350a01');
@@ -167,7 +184,7 @@ reset role;
 -- ═════════════ c3. T-473 (3): vị trí ở công ty KHÁC trong chuỗi chuyển công ty (06/2026, P: A → B 16/06) ═════════════
 select pg_temp.cu();
 select pg_temp.la('00000000-0000-0000-0000-000000350a02');
-do $$ begin perform public.tinh_ky_luong('10000000-0000-0000-0000-000000350a01', '2026-06-01'); end $$;
+do $$ begin perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000350a01', '2026-06-01'); end $$;
 reset role;
 update public.ky_luong set tinh_luc = now() - interval '1 hour' where thang = '2026-06-01' and cong_ty_id = '10000000-0000-0000-0000-000000350a01';
 select pg_temp.la('00000000-0000-0000-0000-000000350a01');
@@ -187,7 +204,7 @@ reset role;
 -- ═════════════ c4. C5: cấu hình công ty (07/2026): đổi tên không buộc Tính lại; đổi vùng lương thì buộc ═════════════
 select pg_temp.cu();
 select pg_temp.la('00000000-0000-0000-0000-000000350a02');
-do $$ begin perform public.tinh_ky_luong('10000000-0000-0000-0000-000000350a01', '2026-07-01'); end $$;
+do $$ begin perform pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000350a01', '2026-07-01'); end $$;
 reset role;
 update public.ky_luong set tinh_luc = now() - interval '1 hour' where thang = '2026-07-01' and cong_ty_id = '10000000-0000-0000-0000-000000350a01';
 update public.cong_ty set ten = 'A350 đổi tên' where id = '10000000-0000-0000-0000-000000350a01';
@@ -280,7 +297,7 @@ select public.gui_don_nghi('10000000-0000-0000-0000-000000350a06', 'khong_luong'
 select pg_temp.la('00000000-0000-0000-0000-000000350a01');
 select public.duyet_don_nghi(d.id, true, null) from public.don_nghi d where d.cong_ty_id = '10000000-0000-0000-0000-000000350a06' and d.trang_thai = 'cho_duyet';
 insert into public.ngay_le (cong_ty_id, ngay, ten) values ('10000000-0000-0000-0000-000000350a06', '2026-10-21', 'Nghỉ bổ sung');
-select public.tinh_ky_luong('10000000-0000-0000-0000-000000350a06', '2026-10-01');
+select pg_temp.tinh_ky_luong('10000000-0000-0000-0000-000000350a06', '2026-10-01');
 do $$ declare p jsonb; begin
   p := pg_temp.ph('10000000-0000-0000-0000-000000350a06', '2026-10-01', '20000000-0000-0000-0000-000000350a09');
   assert (p ->> 'nghi_khong_luong')::numeric = 13.5, 'h: nghỉ không lương 13,5 công (nửa ngày 21/10 là ngày lễ, không trừ), thấy ' || (p ->> 'nghi_khong_luong');

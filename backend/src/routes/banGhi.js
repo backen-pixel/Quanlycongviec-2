@@ -2,6 +2,7 @@
 const express = require('express');
 const { z } = require('zod');
 const { traLoi } = require('../helpers/loiSupabase');
+const { traMangCoTran, catCoTran } = require('../helpers/danhSach');
 const { Khach } = require('./khachHang');
 
 const router = express.Router();
@@ -35,6 +36,9 @@ router.get('/module', async (req, res) => {
   }));
 });
 
+const TRAN_NGUOI = 1000;
+const TRAN_NGUOI_HST = 3000;   // 282: quản trị HST xem người cả hệ sinh thái
+const TRAN_DS_BAN_GHI = 5000; // khớp hàm SQL ds_ban_ghi (590 / 597): trả tối đa trần + 1 dòng
 /** Pipeline công ty dùng (110): riêng của công ty / khu vực + pipeline "chung" (của công ty nếu có, không thì mặc định HST).
  *  Chung đứng đầu. Bước của pipeline khác (công ty khác) không trả về. */
 function pipelineCuaCongTy(ds, congTyId) {
@@ -59,13 +63,15 @@ router.get('/nguoi', async (req, res) => {
   const ct = Uuid.safeParse(req.query.cong_ty_id);
   const hst = Uuid.safeParse(req.query.he_sinh_thai_id);   // 282: quản trị HST thêm người công ty khác — cả hệ sinh thái (RLS lọc)
   if (!ct.success && !hst.success) return res.status(400).json({ loi: 'Thiếu công ty' });
-  // 249: thêm phòng ban / khu vực / chức danh để hộp Thêm thành viên lọc như QLCV1
+  // 249: thêm phòng ban / khu vực / chức danh để hộp Thêm thành viên lọc như QLCV1; trần + 1 để báo đã cắt (K11)
+  // 282: một công ty trần TRAN_NGUOI (1000); cả hệ sinh thái trần TRAN_NGUOI_HST (3000) — vượt trần vẫn báo đã cắt
+  const tran = ct.success ? TRAN_NGUOI : TRAN_NGUOI_HST;
   const q = req.db.from('v_nhan_vien').select('id, ho_ten, ma_nv, cong_ty_id, phong_ban_id, phong_ban, khu_vuc_id, khu_vuc, chuc_danh');
   // cả HST: chỉ dòng còn làm ở công ty đó (người đã rời công ty không hiện dưới tên công ty cũ)
   const { data, error } = await (ct.success ? q.eq('cong_ty_id', ct.data) : q.eq('he_sinh_thai_id', hst.data).eq('con_lam', true))
-    .neq('trang_thai', 'nghi_viec').order('ho_ten').limit(ct.success ? 1000 : 3000);
+    .neq('trang_thai', 'nghi_viec').order('ho_ten').limit(tran + 1);
   if (error) return traLoi(res, error);
-  res.json(data);
+  traMangCoTran(res, data, tran);
 });
 
 // Tên khu vực của công ty (cả khu vực đã ngừng — thẻ cũ còn trỏ tới) để thẻ Kanban ghi khu vực như QLCV1. RLS: thành viên công ty.
@@ -134,7 +140,12 @@ router.get('/', async (req, res) => {
   // 195: chi_mo=1 → { ds, so_an }: bỏ thẻ đã kết thúc trước tháng này (trừ pipeline Khách); không có → mảng mọi thẻ như cũ
   const { data, error } = await req.db.rpc('ds_ban_ghi', { p_cong_ty: p.data.cong_ty_id, p_module: p.data.module_id, ...(p.data.chi_mo && { p_chi_mo: true }) });
   if (error) return traLoi(res, error);
-  res.json(data);
+  // 597: ds_ban_ghi trả tối đa trần + 1 thẻ (590). Không chi_mo → mảng; có chi_mo → { ds, so_an }: cắt ds, báo qua header như mảng
+  if (Array.isArray(data)) return traMangCoTran(res, data, TRAN_DS_BAN_GHI);
+  const { du_lieu, da_cat } = catCoTran(data.ds, TRAN_DS_BAN_GHI);
+  res.set('X-Tran-Dong', String(TRAN_DS_BAN_GHI));
+  if (da_cat) res.set('X-Da-Cat', '1');
+  res.json({ ...data, ds: du_lieu });
 });
 
 // Tổng quan module (047, 052): số liệu, phễu theo giai đoạn, nguồn, người phụ trách, quá hạn — chỉ thẻ người xem thấy.
@@ -145,7 +156,7 @@ router.get('/tong-quan', async (req, res) => {
   const { cong_ty_id, module_id, tu, den } = p.data;
   const { data, error } = await req.db.rpc('tong_quan_module', { p_cong_ty: cong_ty_id, p_module: module_id, ...(tu && den ? { p_tu: tu, p_den: den } : {}) });
   if (error) return traLoi(res, error);
-  res.json(data);
+  res.json(data);   // 597 (S-1): /tong-quan là số liệu tổng hợp, không phải danh sách có trần — trả nguyên như main
 });
 
 const Truong = {
@@ -703,7 +714,7 @@ router.get('/:id/khach', async (req, res) => {
   if (!b.data) return res.status(404).json({ loi: 'Không tìm thấy' });
   if (!b.data.doi_tac_id) return res.json(null);
   const { data, error } = await req.db.from('doi_tac')
-    .select('id, cong_ty_id, loai, ten, sdt, email, dia_chi, ghi_chu, ma_so_thue, ten_cong_ty, nguon, tao_luc, kenh:doi_tac_kenh(kenh, ten_hien_thi)')
+    .select('id, cong_ty_id, loai, ten, sdt, email, dia_chi, ghi_chu, ma_so_thue, ten_cong_ty, nguon, tao_luc, trung_voi_doi_tac_id, an_danh_luc, kenh:doi_tac_kenh(kenh, ten_hien_thi)')
     .eq('id', b.data.doi_tac_id).maybeSingle();
   if (error) return traLoi(res, error);
   res.json(data);
@@ -722,6 +733,14 @@ router.patch('/:id/khach', async (req, res) => {
   const { error } = await req.db.rpc('luu_doi_tac', { p_cong_ty: b.data.cong_ty_id, p_id: b.data.doi_tac_id, p_du_lieu: p.data });
   if (error) return traLoi(res, error);
   res.json({ ok: true });
+});
+
+// Lịch sử thẻ kèm tiêu đề / mô tả cũ, mới (584, PII-3): nhật ký chung (nhat_ky) không còn giá trị này; DB chỉ trả cho người xem được thẻ.
+router.get('/:id/lich-su', async (req, res) => {
+  if (id404(req, res)) return;
+  const { data, error } = await req.db.rpc('lich_su_ban_ghi', { p_ban_ghi: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json({ du_lieu: data });
 });
 
 // ── Chuyển lead Marketing chung → CRM của công ty (031) ──
