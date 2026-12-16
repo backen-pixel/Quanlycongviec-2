@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, Building2, Calculator, FileDown, Landmark, Loader2, Lock, LockOpen, ShieldPlus, Wallet } from 'lucide-react';
+import { AlertTriangle, Building2, Calculator, FileDown, Landmark, Loader2, Lock, LockOpen, RotateCcw, ShieldPlus, Wallet } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { cauLoiGhi, loaiLoiGhi, CAU_LECH } from '../lib/cuaGhi';
+import { guiGhi, lenhChotKy, lenhMoChotKy, lenhSuaPhieu, lenhTinhLuong, LY_DO_TOI_THIEU } from '../lib/lenhGhi';
+import { useCuaGhi } from '../lib/useCuaGhi';
 import { tienVN } from '../lib/dinhDang';
 import { thangVN } from '../lib/thue';
 import { BaoLoi, DauTrang, Nhan } from '../components/HuyHieu';
@@ -68,19 +71,33 @@ export default function BangLuong() {
   }, [tinhDuoc, congTy, thang]);
   useEffect(() => { setDu(null); tai(); }, [tai]);
 
-  async function goi(fn) {
-    setLoi(''); setDang(true);
-    try { await fn(); tai(); } catch (e) { setLoi(loiCua(e)); }
+  // K7 cửa ghi chuẩn: mỗi ý định ghi một request_id (giữ khi bấm lại vì mạng / máy chủ bận), gửi version kỳ / phiếu đang xem.
+  // 409 LECH_PHIEN_BAN → báo "tải lại", KHÔNG tự tải (ô đang sửa giữ nguyên tới khi người dùng bấm Tải lại); 503 → "máy chủ bận, thử lại".
+  const ghi = useCuaGhi();
+  const [lech, setLech] = useState(false);
+  async function goi(build, tham) {
+    setLoi(''); setLech(false); setDang(true);
+    try { await guiGhi(ghi, api, build, tham); tai(); } catch (e) { if (loaiLoiGhi(e) === 'lech') setLech(true); else setLoi(cauLoiGhi(e, loiCua)); }
     setDang(false);
   }
-  const luu = (id, body) => goi(() => api.patch(`/bang-luong/phieu/${id}`, body));
   const ky = du?.ky; const ds = du?.phieu || []; const khoa = ky?.trang_thai === 'da_chot';
+  const tinh = () => goi(lenhTinhLuong, { congTyId: congTy.id, thang, ky });
+  const luu = (id, thayDoi) => goi(lenhSuaPhieu, { id, version: ds.find((p) => p.id === id)?.version, thayDoi });
+  const chot = () => goi(lenhChotKy, { id: ky.id, version: ky.version });
+  const moChot = (lyDo) => goi(lenhMoChotKy, { id: ky.id, version: ky.version, lyDo });
+  const taiLaiSauLech = () => { setLech(false); setLoi(''); tai(); };
   const tong = (k) => ds.reduce((a, p) => a + Number(p[k] || 0), 0);
   const coCanhBao = ds.filter((p) => p.canh_bao.length).length;
 
   return (
     <div className="p-4 md:p-8">
       <DauTrang duong={['Nhân sự', 'Bảng lương']} tieuDe="Bảng lương" />
+      {lech && (
+        <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded border border-amber-200 bg-amber-50 px-3 py-2.5 text-[13px] text-amber-900">
+          <span className="min-w-0 flex-1">{CAU_LECH} Số bạn đang gõ vẫn còn trên màn hình tới khi bạn tải lại.</span>
+          <button onClick={taiLaiSauLech} className="nut nut-phu !h-8 !px-3"><RotateCcw className="size-4" aria-hidden />Tải lại</button>
+        </div>
+      )}
       <div className="mb-4"><BaoLoi>{loi}</BaoLoi></div>
 
       {tinhDuoc && (
@@ -90,7 +107,7 @@ export default function BangLuong() {
             {ky && (khoa ? <Nhan mau="xanh" tron>Đã chốt{ky.nguoi_chot_ten && ` bởi ${ky.nguoi_chot_ten}`}</Nhan> : <Nhan mau="vang" tron>Nháp — chưa chốt</Nhan>)}
             {ky && <span className="text-[13px] text-slate-500">Công chuẩn <b className="so">{Number(ky.cong_chuan)}</b></span>}
             <div className="ml-auto flex flex-wrap gap-2">
-              {!khoa && <button data-huong-dan="tinh-luong" disabled={dang} onClick={() => goi(() => api.post('/bang-luong/tinh', { cong_ty_id: congTy.id, thang }))} className="nut nut-chinh">
+              {!khoa && <button data-huong-dan="tinh-luong" disabled={dang} onClick={tinh} className="nut nut-chinh">
                 {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Calculator className="size-4" aria-hidden />}{ky ? 'Tính lại' : 'Tính lương tháng này'}</button>}
               {ky && <a href={`/api/bang-luong/xuat?cong_ty_id=${congTy.id}&thang=${thang}`} onClick={async (e) => {
                 e.preventDefault();
@@ -98,8 +115,8 @@ export default function BangLuong() {
                   const a = document.createElement('a'); a.href = URL.createObjectURL(r.data); a.download = `bang-luong-${thang}.csv`; a.click(); URL.revokeObjectURL(a.href);
                 } catch (err) { setLoi(loiCua(err)); } }} className="nut nut-phu"><FileDown className="size-4" aria-hidden />Xuất CSV</a>}
               {ky && !khoa && <button disabled={dang} onClick={() => window.confirm(`Chốt bảng lương tháng ${thangVN(ky.thang)}? Sau khi chốt không sửa được và nhân viên sẽ thấy phiếu lương.${coCanhBao ? `\n\nCòn ${coCanhBao} phiếu có cảnh báo.` : ''}`)
-                && goi(() => api.post(`/bang-luong/${ky.id}/chot`))} className="nut nut-phu"><Lock className="size-4" aria-hidden />Chốt kỳ</button>}
-              {khoa && laQuanTriHst() && <button onClick={async () => { const ly = await hoiLyDo('Mở khoá kỳ lương', true, { moTa: 'Lý do được ghi nhật ký.', nut: 'Mở khoá' }); if (ly) goi(() => api.post(`/bang-luong/${ky.id}/mo-chot`, { ly_do: ly })); }}
+                && chot()} className="nut nut-phu"><Lock className="size-4" aria-hidden />Chốt kỳ</button>}
+              {khoa && laQuanTriHst() && <button onClick={async () => { const ly = await hoiLyDo('Mở khoá kỳ lương', true, { moTa: 'Lý do được ghi nhật ký.', nut: 'Mở khoá', toiThieu: LY_DO_TOI_THIEU }); if (ly) moChot(ly); }}
                 className="nut nut-huy"><LockOpen className="size-4" aria-hidden />Mở khoá</button>}
             </div>
           </div>

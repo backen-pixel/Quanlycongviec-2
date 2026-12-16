@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { CalendarDays, ChevronDown, ChevronsDownUp, ChevronsUpDown, IdCard, KeyRound, Lock, Network, RotateCcw, ShieldCheck } from 'lucide-react';
 import api, { loiCua } from '../../lib/api';
@@ -24,15 +24,19 @@ export function gonQuyenRieng(rieng, goc) {
   return Object.fromEntries(Object.entries(rieng || {}).filter(([k, v]) => (v ?? null) !== (goc[k] ?? null)));
 }
 
-/** Tải danh mục quyền + quyền của từng vai trò trong HST (dùng chung cho bảng và cho việc gọn dữ liệu trước khi lưu). */
+/** Quyền gốc của một vai trò theo dữ liệu GET /phan-quyen (quản trị = toàn quyền công ty). */
+export const gocTu = (d, vt) => (vt === 'quan_tri' ? Object.fromEntries((d?.quyen || []).map((q) => [q.ma, 'cong_ty'])) : d?.vai_tro.find((v) => v.ma === vt)?.quyen || {});
+
+/**
+ * Tải danh mục quyền + quyền của từng vai trò trong HST (dùng chung cho bảng và cho việc gọn dữ liệu trước khi lưu).
+ * `tai()` tải lại (trả dữ liệu mới, ném lỗi nếu hỏng); `d.version` = phiên bản ma trận HST để gửi kèm lệnh ghi (K7b).
+ */
 export function useDanhMucQuyen(hst) {
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
-  useEffect(() => {
-    if (!hst) return;
-    api.get('/phan-quyen', { params: { he_sinh_thai_id: hst } }).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e)));
-  }, [hst]);
-  return { d, loi, gocCua: (vt) => (vt === 'quan_tri' ? Object.fromEntries((d?.quyen || []).map((q) => [q.ma, 'cong_ty'])) : d?.vai_tro.find((v) => v.ma === vt)?.quyen || {}) };
+  const tai = useCallback(() => api.get('/phan-quyen', { params: { he_sinh_thai_id: hst } }).then((r) => { setD(r.data); return r.data; }), [hst]);
+  useEffect(() => { if (hst) tai().catch((e) => setLoi(loiCua(e))); }, [hst, tai]);
+  return { d, loi, tai, gocCua: (vt) => gocTu(d, vt) };
 }
 
 function CongTac({ bat, doi, khoa, nhan }) {

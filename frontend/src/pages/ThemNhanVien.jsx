@@ -6,12 +6,14 @@ import {
   RefreshCw, Save, ShieldCheck, Wallet, X,
 } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
+import { cauLoiGhi, loaiLoiGhi, taoBoGhi } from '../lib/cuaGhi';
+import { guiGhi, lenhQuyenRieng } from '../lib/lenhGhi';
 import { useAuth } from '../lib/auth';
 import { useCay, danhMucCua } from '../lib/useCay';
 import { chuCaiDau, gioCuaLuc, homNay, ngayVN, tienVN } from '../lib/dinhDang';
 import { BaoLoi, ChuCai, DauTrang } from '../components/HuyHieu';
 import { MatKhauTam } from '../components/hoSo/HopThoaiHoSo';
-import MaTranQuyen, { gonQuyenRieng, useDanhMucQuyen } from '../components/nhanVien/MaTranQuyen';
+import MaTranQuyen, { gocTu, gonQuyenRieng, useDanhMucQuyen } from '../components/nhanVien/MaTranQuyen';
 import ONgay from '../components/ONgay';
 
 const BUOC = [['Thông tin cá nhân', 'CCCD, địa chỉ thường trú, liên hệ', IdCard], ['Hợp đồng & Chế độ', 'Vị trí, hợp đồng, lương, BHXH', Briefcase],
@@ -110,9 +112,15 @@ export default function ThemNhanVien() {
       });
       localStorage.removeItem(NHAP);
       // quyền riêng lưu sau khi có hồ sơ (chỉ quản lý HST; DB kiểm lại)
-      const quyenRieng = gonQuyenRieng(f.quyen_rieng, dmQuyen.gocCua(f.vai_tro));
-      if (laQuanTriHst() && f.vai_tro !== 'quan_tri' && Object.keys(quyenRieng).length) {
-        try { await api.put(`/nhan-vien/${data.id}/quyen-rieng`, { cong_ty_id: ctId, quyen: quyenRieng }); } catch (e) { alert(`Đã lưu hồ sơ nhưng chưa lưu được quyền riêng: ${loiCua(e)}`); }
+      if (laQuanTriHst() && f.vai_tro !== 'quan_tri' && Object.keys(gonQuyenRieng(f.quyen_rieng, dmQuyen.gocCua(f.vai_tro))).length) {
+        try {
+          // K7b: màn này không mở ma trận → lấy version + quyền gốc MỚI NHẤT ngay trước khi gửi. Lý do cố định (K4), không chứa họ tên.
+          const { data: mt } = await api.get('/phan-quyen', { params: { he_sinh_thai_id: congTy?.he_sinh_thai_id } });
+          await guiGhi(taoBoGhi(), api, lenhQuyenRieng, { nvId: data.id, congTyId: ctId, quyen: gonQuyenRieng(f.quyen_rieng, gocTu(mt, f.vai_tro)),
+            lyDo: 'Cấp quyền riêng khi thêm nhân viên mới', version: mt.version });
+        } catch (e) {
+          alert(loaiLoiGhi(e) === 'lech' ? 'Đã lưu hồ sơ nhưng ma trận quyền vừa đổi — mở hồ sơ để cấp quyền riêng lại.' : `Đã lưu hồ sơ nhưng chưa lưu được quyền riêng: ${cauLoiGhi(e, loiCua)}`);
+        }
       }
       if (f.cap_tai_khoan && f.email) {
         try { const r = await api.post(`/nhan-vien/${data.id}/tai-khoan`); setMk({ ...r.data, id: data.id }); setDangGui(false); return; } catch (e) { alert(`Đã lưu hồ sơ nhưng chưa cấp được tài khoản: ${loiCua(e)}`); }

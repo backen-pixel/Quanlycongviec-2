@@ -7,10 +7,17 @@ import {
 } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { cauLoiGhi } from '../lib/cuaGhi';
 import { chuCaiDau, gioNgayVN, ngayCuaLuc, ngayVN, tenPhamVi, thamNien } from '../lib/dinhDang';
+import { guiGhi, hopLeLyDo, lenhKhoaTaiKhoan, lenhQuyenRieng, LY_DO_TOI_THIEU } from '../lib/lenhGhi';
 import { moTaNhatKy, loaiNhatKy } from '../lib/nhatKy';
+import { napTuanTu } from '../lib/quyenRieng';
+import { useCuaGhi } from '../lib/useCuaGhi';
 import { BaoLoi, ChuCai, DauTrang, HopThoai, HuyHieuTrangThai, HuyHieuVaiTro, Nhan } from '../components/HuyHieu';
-import MaTranQuyen, { gonQuyenRieng, useDanhMucQuyen } from '../components/nhanVien/MaTranQuyen';
+import { useHoiLyDo } from '../components/module/HopLyDo';
+import DaiLech, { useLech } from '../components/phanQuyen/DaiLech';
+import { OLyDo } from '../components/phanQuyen/HopLyDo';
+import MaTranQuyen, { gocTu, gonQuyenRieng } from '../components/nhanVien/MaTranQuyen';
 import { TheHopDong, TheThongTin, TieuDeThe } from '../components/hoSo/TheHoSo';
 import TheThue from '../components/hoSo/TheThue';
 import { AnDanhHoa, ChoNghiViec, ChuyenCongTac, MatKhauTam } from '../components/hoSo/HopThoaiHoSo';
@@ -22,24 +29,50 @@ const CHAM_NK = { dang_nhap: 'bg-accent-600', rieng_tu: 'bg-amber-500', quyen: '
 
 /** Thêm / bớt quyền riêng của người này ở công ty hiện tại (chỉ quản lý HST; DB kiểm và ghi nhật ký). */
 function SuaQuyenRieng({ nv, hienTai, dong, xong }) {
-  const dm = useDanhMucQuyen(nv.he_sinh_thai_id);
-  const [rieng, setRieng] = useState(() => Object.fromEntries(nv.quyen_rieng.filter((r) => r.cong_ty_id === hienTai.cong_ty_id).map((r) => [r.quyen, r.pham_vi])));
+  const ghi = useCuaGhi();
+  const ctId = hienTai.cong_ty_id;
+  const tuNv = (ds) => Object.fromEntries((ds || []).filter((r) => r.cong_ty_id === ctId).map((r) => [r.quyen, r.pham_vi]));
+  // K7b: version ma trận HST đọc TRƯỚC, quyền riêng (hồ sơ) đọc SAU — tuần tự, không song song — nên version gửi lên không mới hơn dữ liệu
+  // đang thấy; có người đổi xen giữa thì lần lưu ra 409 thay vì ghi đè lặng lẽ. Ô khoá (rieng === null) tới khi cả hai lần đọc xong.
+  const [mt, setMt] = useState(null);       // ma trận + version của CÙNG lượt đọc tuần tự
+  const [rieng, setRieng] = useState(null); // bản nháp quyền riêng; null = chưa tải xong
+  const [loiTai, setLoiTai] = useState('');
+  const [lyDo, setLyDo] = useState('');
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
+  const nap = useCallback(async (giuNhap) => {
+    const { mt: m, hs } = await napTuanTu(
+      () => api.get('/phan-quyen', { params: { he_sinh_thai_id: nv.he_sinh_thai_id } }).then((r) => r.data),
+      () => api.get(`/nhan-vien/${nv.id}`).then((r) => r.data));
+    setMt(m);
+    if (!giuNhap) setRieng(tuNv(hs.quyen_rieng));   // sau 409 giữ ô đang sửa, chỉ lấy version mới
+  }, [nv.id, nv.he_sinh_thai_id, ctId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lech = useLech(() => nap(true));
+  useEffect(() => { nap(false).catch((e) => setLoiTai(cauLoiGhi(e, loiCua))); }, [nap]);
+  const sanSang = mt != null && rieng != null && mt.version != null;
+  const dm = { d: mt, loi: '', gocCua: (vt) => gocTu(mt, vt) };
   async function luu() {
-    setDang(true); setLoi('');
+    if (!hopLeLyDo(lyDo)) return setLoi('Nhập lý do đổi (từ 5 ký tự)');
+    if (!sanSang) return;
+    setDang(true); setLoi(''); lech.xoa();
     try {
-      await api.put(`/nhan-vien/${nv.id}/quyen-rieng`, { cong_ty_id: hienTai.cong_ty_id, quyen: gonQuyenRieng(rieng, dm.gocCua(hienTai.vai_tro)) });
+      await guiGhi(ghi, api, lenhQuyenRieng, { nvId: nv.id, congTyId: ctId, quyen: gonQuyenRieng(rieng, gocTu(mt, hienTai.vai_tro)), lyDo, version: mt.version });
       xong();
-    } catch (e) { setLoi(loiCua(e)); setDang(false); }
+    } catch (e) { if (!lech.bat(e)) setLoi(cauLoiGhi(e, loiCua)); setDang(false); }
   }
   return (
     <HopThoai tieuDe={`Quyền riêng — ${nv.ho_ten}`} rong="max-w-4xl" dong={dong}
       moTa={`Tại ${hienTai.cong_ty?.ten || 'công ty hiện tại'}. Bật / tắt để thêm hoặc bớt so với vai trò; mỗi thay đổi đều ghi nhật ký.`}
       chan={<><button onClick={dong} className="nut nut-phu">Huỷ</button>
-        <button onClick={luu} disabled={dang || !dm.d} className="nut nut-chinh">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu quyền riêng</button></>}>
-      <MaTranQuyen dm={dm} vaiTro={hienTai.vai_tro} rieng={rieng} onDoi={setRieng} suaDuoc />
-      <div className="mt-3"><BaoLoi>{loi}</BaoLoi></div>
+        <button onClick={luu} disabled={dang || !sanSang} className="nut nut-chinh">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu quyền riêng</button></>}>
+      {loiTai
+        ? <div role="alert" className="flex flex-wrap items-center gap-3 rounded border border-red-200 bg-red-50 px-4 py-2.5 text-[13px] text-red-800">
+          <span className="min-w-0 flex-1">{loiTai}</span>
+          <button type="button" className="nut nut-phu !h-8" onClick={() => { setLoiTai(''); nap(false).catch((e) => setLoiTai(cauLoiGhi(e, loiCua))); }}>Thử lại</button></div>
+        : <MaTranQuyen dm={dm} vaiTro={hienTai.vai_tro} rieng={rieng || {}} onDoi={setRieng} suaDuoc={sanSang} />}
+      {mt && mt.version == null && <p role="alert" className="mt-3 text-[13px] text-amber-800">Chưa đọc được phiên bản ma trận quyền — đóng hộp rồi mở lại.</p>}
+      <div className="mt-4"><OLyDo value={lyDo} onChange={(v) => { setLyDo(v); setLoi(''); }} /></div>
+      <div className="mt-3 space-y-3"><DaiLech lech={lech} /><BaoLoi>{loi}</BaoLoi></div>
     </HopThoai>
   );
 }
@@ -52,6 +85,7 @@ export default function HoSoNhanVien() {
   const [loi, setLoi] = useState('');
   const [hop, setHop] = useState(null); // 'nghi' | 'chuyen' | {mat_khau_tam}
   const [thongBao, setThongBao] = useState('');
+  const [hoiLyDo, hopLyDo] = useHoiLyDo();   // lý do gõ tay (khoá / mở khoá tài khoản) trong hộp thoại chung
 
   const tai = useCallback(() => api.get(`/nhan-vien/${id}`).then((r) => setNv(r.data)).catch((e) => setLoi(loiCua(e))), [id]);
   useEffect(() => { setNv(null); setLoi(''); tai(); }, [tai]);
@@ -69,6 +103,18 @@ export default function HoSoNhanVien() {
   async function taiKhoan(duong, body, tb) {
     setThongBao('');
     try { const { data } = await api.post(`/nhan-vien/${nv.id}/${duong}`, body); if (data.mat_khau_tam) setHop(data); else xong(tb); tai(); } catch (e) { setThongBao(loiCua(e)); }
+  }
+  // K12 (591): khoá / mở khoá cần HAI NGƯỜI — nút này chỉ GỬI ĐỀ NGHỊ kèm lý do (backend bắt buộc 5–500 ký tự); tài khoản chỉ đổi khi người khác duyệt.
+  // Màn đề nghị / duyệt / khoá khẩn: lát 2.
+  async function deNghiKhoa(khoa) {
+    const ly = await hoiLyDo(khoa ? 'Đề nghị khoá tài khoản' : 'Đề nghị mở khoá tài khoản', true,
+      { moTa: 'Cần một người khác duyệt thì mới có hiệu lực. Lý do được ghi nhật ký.', nut: 'Gửi đề nghị', toiThieu: LY_DO_TOI_THIEU });
+    if (!ly) return;
+    setThongBao('');
+    try {
+      const { data } = await api.request(lenhKhoaTaiKhoan({ nvId: nv.id, khoa, lyDo: ly }));
+      xong(data?.cho_duyet ? `Đã gửi đề nghị ${khoa ? 'khoá' : 'mở khoá'} tài khoản, chờ người khác duyệt` : `Đã ${khoa ? 'khoá' : 'mở khoá'} tài khoản`);
+    } catch (e) { setThongBao(cauLoiGhi(e, loiCua)); }
   }
 
   return (
@@ -110,8 +156,8 @@ export default function HoSoNhanVien() {
             {hienTai && coQ('nhan_vien.sua', hienTai.cong_ty_id) && nv.trang_thai !== 'nghi_viec' && <button onClick={() => setHop('chuyen')} className="nut nut-phu"><ArrowRightLeft className="size-4" aria-hidden /><span className="max-sm:sr-only">Chuyển phòng ban</span></button>}
             <button onClick={() => window.print()} className="nut nut-phu"><FileDown className="size-4" aria-hidden /><span className="max-sm:sr-only">Xuất PDF</span></button>
             {tk.quan_ly_duoc && tk.co && (tk.bi_khoa
-              ? <button onClick={() => taiKhoan('khoa', { khoa: false }, 'Đã mở khoá tài khoản')} className="nut nut-phu" title="Mở khoá tài khoản"><LockOpen className="size-4" aria-hidden /></button>
-              : <button onClick={() => taiKhoan('khoa', { khoa: true }, 'Đã khoá tài khoản')} className="nut nut-huy" title="Khoá tài khoản" aria-label="Khoá tài khoản"><Lock className="size-4" aria-hidden /></button>)}
+              ? <button onClick={() => deNghiKhoa(false)} className="nut nut-phu" title="Đề nghị mở khoá tài khoản" aria-label="Đề nghị mở khoá tài khoản"><LockOpen className="size-4" aria-hidden /></button>
+              : <button onClick={() => deNghiKhoa(true)} className="nut nut-huy" title="Đề nghị khoá tài khoản" aria-label="Đề nghị khoá tài khoản"><Lock className="size-4" aria-hidden /></button>)}
             {coQ('nhan_vien.an_danh') && nv.trang_thai === 'nghi_viec' && !nv.da_an_danh_luc && <button onClick={() => setHop('an_danh')} className="nut nut-huy"><EyeOff className="size-4" aria-hidden />Ẩn danh hoá (NĐ 13)</button>}
             {coQ('nhan_vien.sua') && nv.trang_thai !== 'nghi_viec' && !laToi && <button onClick={() => setHop('nghi')} className="nut nut-huy" aria-label="Cho nghỉ việc" title="Cho nghỉ việc"><UserMinus className="size-4" aria-hidden /></button>}
           </div>
@@ -221,6 +267,7 @@ export default function HoSoNhanVien() {
       {hop === 'an_danh' && <AnDanhHoa nv={nv} dong={() => setHop(null)} xong={() => xong('Đã ẩn danh hoá hồ sơ')} />}
       {hop === 'chuyen' && <ChuyenCongTac nv={nv} hienTai={hienTai} dong={() => setHop(null)} xong={() => xong('Đã lưu điều chuyển')} />}
       {hop?.mat_khau_tam && <MatKhauTam kq={hop} dong={() => setHop(null)} />}
+      {hopLyDo}
       {hop === 'quyen' && <SuaQuyenRieng nv={nv} hienTai={hienTai} dong={() => setHop(null)} xong={() => xong('Đã lưu quyền riêng')} />}
     </div>
   );
