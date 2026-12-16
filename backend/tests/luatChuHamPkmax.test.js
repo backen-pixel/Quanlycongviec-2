@@ -3,7 +3,8 @@
 // pkmax-bit sửa hàm sẽ bị file đội AI đè lại khi dựng CSDL mới (lỗi 048 từng xảy ra). Phần việc của đội AI làm bằng trigger / hàm riêng.
 // NHẬN DIỆN file đội AI (hết dải 300–399): (1) danh sách tường minh DOI_AI_TUONG_MINH (350 + chuỗi Móng 579–597), hoặc (2) dòng đầu file là `-- DOI-AI`
 // (file đội AI mới sau Móng chỉ cần dòng này, không phải sửa test). File không nhận diện là đội AI = của pkmax-bit.
-// Hai hàm đội AI được GỘP THÂN với bản pkmax-bit (anh 15/12): gui_thong_bao (529) và dat_nguoi_ban_ghi (545) — xem GOP_THAN, có kiểm dấu bản pkmax-bit.
+// Hàm đội AI được GỘP THÂN với bản pkmax-bit (anh 15/12): gui_thong_bao (529), dat_nguoi_ban_ghi (545); T-454 PR-1: tao_chung_tu (598) và 12 hàm
+// chứng từ (599) — xem GOP_THAN, có kiểm toàn bộ thân với bản pkmax-bit.
 // Dải 001–045: CHẾ ĐỘ BÁO CÁO (in danh sách, không làm đỏ) — hàm đó do bản của đội AI làm chủ từ nay (PM chốt).
 const test = require('node:test');
 const assert = require('node:assert');
@@ -57,6 +58,117 @@ const GOP_THAN = {
     chu: '545_quan_ly_thanh_vien_the',
     them: [{ sau: "bỏ hay đổi vai thành viên' using errcode = '42501'; end if;", chen: 'perform public.kiem_the_mo(p_id);' }],
     ly_do: 'thân 545 (thành viên chéo + quản lý thành viên thẻ) + khoá thẻ kết thúc B7-R (kiem_the_mo)',
+  },
+  // T-454 PR-1 (hậu kiểm #29, A.1 + A.2): 598 / 599 gộp thân bản pkmax-bit mới nhất + chỉ CHÈN khối (cổng kiem_quyen_chung_tu, lọc cong_ty_id).
+  '598_so_chung_tu_theo_cong_ty:tao_chung_tu': {
+    chu: '258_gia_von',
+    them: [
+      { sau: "then raise exception 'Ghi chú / điều khoản tối đa 2000 ký tự'; end if;", chen: "if p_goc is not null and not exists (select 1 from public.chung_tu where id = p_goc and ban_ghi_id = b.id and cong_ty_id = b.cong_ty_id) then raise exception 'Chứng từ gốc thuộc công ty khác — công ty đang giữ thẻ lập chứng từ mới của mình' using errcode = '42501'; end if;" },
+      { sau: 'select so, max(phien_ban) + 1 into v_so, v_pb from public.chung_tu where ban_ghi_id = b.id', chen: 'and cong_ty_id = b.cong_ty_id' },
+    ],
+    ly_do: 'T-454 hậu kiểm #29 (598): số / phiên bản báo giá chỉ nối theo báo giá của công ty đang giữ thẻ; chứng từ gốc phải cùng thẻ và cùng công ty',
+  },
+  '599_chung_tu_theo_phap_nhan:ds_chung_tu_ban_ghi': {
+    chu: '560_dao_khoan_thu',
+    them: [
+      { sau: 'from public.chung_tu c where c.ban_ghi_id = p_ban_ghi', chen: 'and c.cong_ty_id = b.cong_ty_id' },
+      { sau: "'da_thu', coalesce((select sum(k.so_tien) from public.khoan_thu k", chen: 'join public.chung_tu x on x.id = k.chung_tu_id and x.cong_ty_id = b.cong_ty_id' },
+    ],
+    ly_do: 'T-454 hậu kiểm #29 (599): khối chứng từ của thẻ chỉ còn chứng từ (và sổ thu, tiền đã thu theo đợt) của công ty đang giữ thẻ',
+  },
+  '599_chung_tu_theo_phap_nhan:chi_tiet_chung_tu': {
+    chu: '560_dao_khoan_thu',
+    them: [
+      { sau: 'declare c public.chung_tu; b public.ban_ghi;', chen: 'v_cu boolean := false; v_truoc jsonb;' },
+      { sau: "if not found then raise exception 'Không có chứng từ này'; end if;", chen: "v_cu := exists (select 1 from public.ban_ghi x where x.id = c.ban_ghi_id and x.cong_ty_id <> c.cong_ty_id); if v_cu then b := public.kiem_quyen_chung_tu(c, null); select h.truoc into v_truoc from public.ban_ghi_chuyen_ct h where h.ban_ghi_id = b.id and h.tu_cong_ty_id = c.cong_ty_id order by h.luc desc limit 1; b.so := (v_truoc ->> 'so')::int; b.phu_trach_id := (v_truoc ->> 'phu_trach_id')::uuid; b.doi_tac_id := public.khach_cua_chung_tu(c.id); else" },
+      { sau: 'b := public.kiem_quyen_tien(c.ban_ghi_id, null);', chen: 'end if;' },
+      { sau: "'xoa_duoc',", chen: 'not v_cu and' },
+      { sau: 'from public.chung_tu g where g.id = c.goc_id', chen: 'and g.cong_ty_id = c.cong_ty_id' },
+      { sau: 'from public.chung_tu x where x.goc_id = c.id', chen: 'and x.cong_ty_id = c.cong_ty_id' },
+      { sau: "'the', jsonb_build_object('id', b.id,", chen: "'cong_ty_khac', v_cu," },
+      { sau: "'quyen', jsonb_build_object('sua',", chen: 'not v_cu and' },
+      { sau: "co_quyen_ban_ghi(b.id, 'sua'), 'chot',", chen: 'not v_cu and' },
+    ],
+    ly_do: 'T-454 hậu kiểm #29 (599): chứng từ công ty cũ: đọc qua kiem_quyen_chung_tu (chỉ đọc), thẻ/khách theo ảnh chụp, quyen/xoa_duoc = false; gốc / tiếp cùng công ty',
+  },
+  '599_chung_tu_theo_phap_nhan:doi_trang_thai_chung_tu': {
+    chu: '560_dao_khoan_thu',
+    them: [
+      { sau: "if not found then raise exception 'Không có chứng từ này'; end if;", chen: "perform public.kiem_quyen_chung_tu(c, case c.loai when 'bao_gia' then 'sua' else 'chot' end);" },
+    ],
+    ly_do: 'T-454 hậu kiểm #29 (599): cổng 599 trước kiem_quyen_tien: chứng từ công ty cũ không đổi trạng thái được',
+  },
+  '599_chung_tu_theo_phap_nhan:dao_khoan_thu': {
+    chu: '560_dao_khoan_thu',
+    them: [
+      { sau: 'select * into c from public.chung_tu where id = k.chung_tu_id for update;', chen: "perform public.kiem_quyen_chung_tu(c, 'chot');" },
+    ],
+    ly_do: 'T-454 hậu kiểm #29 (599): cổng 599: không đảo khoản thu của công ty cũ',
+  },
+  '599_chung_tu_theo_phap_nhan:xoa_phat_sinh': {
+    chu: '560_dao_khoan_thu',
+    them: [
+      { sau: 'if p.hoa_don_id is not null then', chen: "if exists (select 1 from public.chung_tu x where x.id = p.hoa_don_id and x.cong_ty_id <> b.cong_ty_id) then raise exception 'Phát sinh này đã lập hoá đơn ở công ty cũ của thẻ — giữ làm vết, không xoá được' using errcode = '42501'; end if;" },
+    ],
+    ly_do: 'T-454 hậu kiểm #29 (599): phát sinh gắn hoá đơn của công ty cũ: không xoá (không huỷ hộ hoá đơn công ty khác)',
+  },
+  '599_chung_tu_theo_phap_nhan:ds_chung_tu': {
+    chu: '566_dot_con_thieu_chung',
+    them: [
+      { sau: "'dot_qua_han', case when c.loai = 'hoa_don' then dt.qua end)", chen: "|| case when c.cong_ty_id <> b.cong_ty_id then jsonb_build_object('the_so', (cu.truoc ->> 'so')::int, 'khach', dcu.ten, 'phu_trach', nvcu.ho_ten, 'cong_ty_khac', true, 'dot_han', null, 'dot_qua_han', null) else jsonb_build_object('cong_ty_khac', false) end" },
+      { sau: 'left join public.doi_tac d on d.id = b.doi_tac_id', chen: 'and c.cong_ty_id = b.cong_ty_id' },
+      { sau: 'left join public.nhan_vien nv on nv.id = b.phu_trach_id', chen: "and c.cong_ty_id = b.cong_ty_id left join lateral (select h.truoc from public.ban_ghi_chuyen_ct h where c.cong_ty_id <> b.cong_ty_id and h.ban_ghi_id = b.id and h.tu_cong_ty_id = c.cong_ty_id order by h.luc desc limit 1) cu on true left join public.doi_tac dcu on dcu.id = (cu.truoc ->> 'doi_tac_id')::uuid left join public.nhan_vien nvcu on nvcu.id = (cu.truoc ->> 'phu_trach_id')::uuid" },
+      { sau: "or lower(coalesce(d.ten, '')) like '%' || v_tim || '%')", chen: "and (c.cong_ty_id <> b.cong_ty_id and public.co_quyen_toan_cong_ty(c.cong_ty_id, m.ma || '.xem_nhay_cam') or c.cong_ty_id = b.cong_ty_id" },
+      { sau: "public.pham_vi_ban_ghi(b.cong_ty_id, m.ma || '.xem_nhay_cam', b.id, b.phu_trach_id, b.phong_ban_id, b.khu_vuc_id)", chen: ')' },
+    ],
+    ly_do: 'T-454 hậu kiểm #29 (599): quyền theo công ty của chứng từ; công ty cũ chỉ người xem tiền toàn công ty; khách/phụ trách/số thẻ theo ảnh chụp, không lộ khách / người của công ty đang giữ thẻ',
+  },
+  '599_chung_tu_theo_phap_nhan:chuyen_chung_tu': {
+    chu: '515_bao_gia_het_han_chap_nhan',
+    them: [
+      { sau: "if not found then raise exception 'Không có chứng từ này'; end if;", chen: "perform public.kiem_quyen_chung_tu(c, 'chot');" },
+    ],
+    ly_do: 'T-454 hậu kiểm #29 (599): cổng 599: không lập đơn / hoá đơn từ chứng từ công ty cũ',
+  },
+  '599_chung_tu_theo_phap_nhan:sua_chung_tu': {
+    chu: '481_sua_tien_bat_ly_do',
+    them: [
+      { sau: "if not found then raise exception 'Không có chứng từ này'; end if;", chen: "perform public.kiem_quyen_chung_tu(c, 'chot');" },
+    ],
+    ly_do: 'T-454 hậu kiểm #29 (599): cổng 599: không sửa chứng từ công ty cũ',
+  },
+  '599_chung_tu_theo_phap_nhan:ghi_khoan_thu': {
+    chu: '461_khoan_thu_dau_vet',
+    them: [
+      { sau: "if not found then raise exception 'Không có hoá đơn này'; end if;", chen: "perform public.kiem_quyen_chung_tu(c, 'chot');" },
+    ],
+    ly_do: 'T-454 hậu kiểm #29 (599): cổng 599: không ghi thu vào hoá đơn công ty cũ',
+  },
+  '599_chung_tu_theo_phap_nhan:xoa_bao_gia_nhap': {
+    chu: '191_chung_tu_du',
+    them: [
+      { sau: "if not found then raise exception 'Không có chứng từ này'; end if;", chen: "perform public.kiem_quyen_chung_tu(c, 'sua');" },
+    ],
+    ly_do: 'T-454 hậu kiểm #29 (599): cổng 599: không xoá báo giá nháp của công ty cũ',
+  },
+  '599_chung_tu_theo_phap_nhan:chung_tu_doi_tac': {
+    chu: '192_khach_cong_no',
+    them: [
+      { sau: 'exists (select 1 from public.chung_tu c where c.ban_ghi_id = b.id', chen: 'and c.cong_ty_id = d.cong_ty_id' },
+      { sau: 'from public.chung_tu c join the on the.id = c.ban_ghi_id where the.duoc', chen: 'and c.cong_ty_id = d.cong_ty_id' },
+    ],
+    ly_do: 'T-454 hậu kiểm #29 (599): hồ sơ khách chỉ hiện chứng từ của pháp nhân giữ hồ sơ',
+  },
+  '599_chung_tu_theo_phap_nhan:ds_phat_sinh_ban_ghi': {
+    chu: '483_phat_sinh_cho_khach',
+    them: [
+      { sau: '|| case when v_tien', chen: 'and (p.hoa_don_id is null or c.id is not null)' },
+      { sau: 'where k.chung_tu_id = c.id), 0)) end)', chen: "when v_tien then jsonb_build_object('hoa_don_cong_ty_cu', true)" },
+      { sau: 'order by p.ngay desc, p.tao_luc desc) from public.ban_ghi_phat_sinh p left join public.chung_tu c on c.id = p.hoa_don_id', chen: 'and c.cong_ty_id = b.cong_ty_id' },
+      { sau: 'where p.ban_ghi_id = p_ban_ghi and p.co_phi and not p.cho_khach', chen: 'and (p.hoa_don_id is null or c.id is not null)' },
+      { sau: 'select sum(p.so_tien) from public.ban_ghi_phat_sinh p left join public.chung_tu c on c.id = p.hoa_don_id', chen: 'and c.cong_ty_id = b.cong_ty_id' },
+    ],
+    ly_do: 'T-454 hậu kiểm #29 (599): phát sinh gắn hoá đơn công ty cũ: không hiện số tiền / hoá đơn (cờ hoa_don_cong_ty_cu), không cộng vào tổng có phí',
   },
 };
 
