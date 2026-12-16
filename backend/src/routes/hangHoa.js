@@ -16,7 +16,7 @@ async function layDs(req, res) {
   const p = PhamVi.safeParse(req.query);
   if (!p.success) { res.status(400).json({ loi: 'Thiếu hệ sinh thái hoặc công ty' }); return null; }
   const { data, error } = await req.db.from('hang_hoa')
-    .select('id, cong_ty_id, ma, ten, don_vi, gia_ban, gia_von, thue, quy_cach, mo_ta, dang_dung, sua_luc, nhom:hang_hoa_nhom(id, ten)')
+    .select('id, cong_ty_id, ma, ten, don_vi, gia_ban, gia_von, thue, quy_cach, quy_cach_ct, mo_ta, dang_dung, sua_luc, nhom:hang_hoa_nhom(id, ten, quy_cach_mau)')   // 563
     .eq('he_sinh_thai_id', p.data.he_sinh_thai_id).or(`cong_ty_id.is.null,cong_ty_id.eq.${p.data.cong_ty_id}`)
     .order('ma').limit(5000);
   if (error) { traLoi(res, error); return null; }
@@ -39,6 +39,43 @@ router.get('/csv', async (req, res) => {
     pham_vi: h.cong_ty_id ? 'Riêng công ty' : 'Dùng chung' }))));
 });
 
+// 563: giá trị quy cách theo mẫu {mã trường: chữ / số}; khuôn đầy đủ do CSDL kiểm (quy_cach_gt_hop_le, quy_cach_mau_hop_le).
+const MaTruong = z.string().regex(/^[a-z0-9_]{1,30}$/, 'Mã trường chỉ gồm chữ thường không dấu, số, _ (tối đa 30)');
+const GiaTriQc = z.record(MaTruong, z.union([z.string().max(100, 'Giá trị quy cách tối đa 100 ký tự'), z.number()]))
+  .refine((o) => Object.keys(o).length <= 20, 'Tối đa 20 trường quy cách');
+const MauQc = z.object({
+  truong: z.array(z.object({
+    ma: MaTruong,
+    nhan: z.string().trim().min(1, 'Nhập nhãn trường').max(50, 'Nhãn tối đa 50 ký tự'),
+    kieu: z.enum(['so', 'chon', 'chu']),
+    don_vi: z.string().trim().max(20, 'Đơn vị tối đa 20 ký tự').nullish(),
+    lua_chon: z.array(z.string().trim().min(1).max(100, 'Lựa chọn tối đa 100 ký tự')).max(50, 'Tối đa 50 lựa chọn').nullish(),
+    cho_go_khac: z.boolean().optional(),
+    bat_buoc: z.boolean().optional(),
+  }).strict()).min(1, 'Mẫu cần ít nhất 1 trường').max(20, 'Tối đa 20 trường'),
+  he_so: z.object({ kieu: z.enum(['cai', 'm_dai', 'm2']), a: MaTruong.nullish(), b: MaTruong.nullish() }).strict().optional(),
+}).strict();
+
+// 563: nhóm hàng kèm mẫu quy cách (chung + của công ty đang xem)
+router.get('/nhom', async (req, res) => {
+  const p = PhamVi.safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu hệ sinh thái hoặc công ty' });
+  const { data, error } = await req.db.from('hang_hoa_nhom').select('id, ten, cong_ty_id, quy_cach_mau')
+    .eq('he_sinh_thai_id', p.data.he_sinh_thai_id).or(`cong_ty_id.is.null,cong_ty_id.eq.${p.data.cong_ty_id}`)
+    .order('ten').limit(1000);
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+router.put('/nhom/:id/mau', async (req, res) => {
+  if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });
+  const p = z.object({ mau: MauQc.nullable() }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('luu_mau_quy_cach', { p_nhom: req.params.id, p_mau: p.data.mau });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
 const Dong = z.object({
   id: Uuid.optional(),
   ma: z.string().trim().regex(/^[A-Za-z0-9._/-]{1,50}$/, 'Mã hàng chỉ gồm chữ không dấu, số và . _ / - (tối đa 50)'),
@@ -48,6 +85,7 @@ const Dong = z.object({
   gia_von: z.number().min(0, 'Giá vốn không âm').max(1e14).nullable().optional(),   // 258
   thue: z.number().min(0).max(100, 'VAT 0–100%').optional(),   // 252
   quy_cach: z.string().trim().max(200, 'Quy cách tối đa 200 ký tự').optional(),
+  quy_cach_ct: GiaTriQc.nullable().optional(),   // 563: {} / null = bỏ giá trị mặc định
   nhom: z.string().trim().max(100).optional(),
   mo_ta: z.string().max(2000).optional(),
   dang_dung: z.boolean().optional(),
@@ -63,3 +101,4 @@ router.put('/', async (req, res) => {
 });
 
 module.exports = router;
+module.exports.GiaTriQc = GiaTriQc;

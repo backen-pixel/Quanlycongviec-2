@@ -8,7 +8,7 @@ import { CotNgay } from '../../BieuDoCot';
 import { TienDo } from './XepHang';
 import { Khoi } from '../Khoi';
 import { gioNgayVN } from '../../../lib/dinhDang';
-import { soDiem, TEN_SU_KIEN } from './kpi';
+import { soDiem, tenSuKienCua } from './kpi';
 import { NutCsv, xuatCsv } from '../baoCao/BangNhom';
 
 // ngày giờ theo docs/05 mục 7 (HH:mm dd/mm/yyyy), không dùng toLocaleString
@@ -16,6 +16,7 @@ const gio = gioNgayVN;
 
 /** Scorecard một người một tháng: điểm / mục tiêu, điểm theo sự kiện, theo ngày, từng dòng sổ (tên thẻ chỉ hiện khi mình thấy thẻ). */
 export default function Scorecard({ congTy, module, thang, lan, nv, chonNguoi }) {
+  const TEN_SU_KIEN = tenSuKienCua(module.ma);
   const { coQuyen } = useAuth();
   const [nguoi, setNguoi] = useState([]);
   const [d, setD] = useState(null);

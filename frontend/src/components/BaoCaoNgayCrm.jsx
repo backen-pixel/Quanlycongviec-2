@@ -119,12 +119,13 @@ export function MaTranCrm({ congTyId, ngay, moPhieu, nhanVienId }) {
   const [loi, setLoi] = useState('');
   const [mo, setMo] = useState(null);
   const tu = cong(ngay, -6);
+  const [lan, setLan] = useState(0);
   useEffect(() => {
     setDs(null); setLoi('');
     api.get('/bao-cao-ngay/crm/ma-tran', { params: { cong_ty_id: congTyId, tu, den: ngay, ...(nhanVienId && { nhan_vien_id: nhanVienId }) } })
       .then((r) => setDs(r.data)).catch((e) => setLoi(loiCua(e)));
-  }, [congTyId, tu, ngay, nhanVienId]);
-  if (loi) return <BaoLoi>{loi}</BaoLoi>;
+  }, [congTyId, tu, ngay, nhanVienId, lan]);
+  if (loi) return <BaoLoi thuLai={() => setLan((x) => x + 1)}>{loi}</BaoLoi>;
   if (!ds) return <div className="h-64 animate-pulse rounded-2xl bg-slate-100" />;
   if (nhanVienId && !ds.length) return null;
   const cot = ds[0]?.ngay.map((o) => o.ngay) || [];

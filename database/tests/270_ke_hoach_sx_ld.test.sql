@@ -31,6 +31,7 @@ insert into t select 'crm', id from public.module where he_sinh_thai_id = '30000
 insert into t select 'sx', id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-000000270a01' and ma = 'san_xuat';
 insert into t select 'pl', id from public.module_pipeline where module_id = pg_temp.v('crm') and cong_ty_id is null;
 insert into t select 'd1', id from public.module_buoc where pipeline_id = pg_temp.v('pl') and nhom = 'deal' and loai = 'thuong' and dang_hoat_dong order by thu_tu limit 1;
+update public.module_buoc set tao_san_xuat = true where id = pg_temp.v('d1');   -- 279: deal thử coi như đã chốt (cột có cờ Bàn giao Sản xuất)
 insert into t select 'sx1', id from public.module_buoc where module_id = pg_temp.v('sx') and loai = 'bat_dau' and dang_hoat_dong;
 insert into t select 'pl_loai', id from public.module_truong where module_id = pg_temp.v('sx') and ten = 'Phân loại';
 delete from public.cong_ty_module where cong_ty_id = pg_temp.v('ban') and module_id = pg_temp.v('sx');
@@ -51,7 +52,8 @@ do $$ declare v jsonb; x jsonb; v_sx uuid; begin
 
   v_sx := public.tao_the_san_xuat(pg_temp.v('deal'), pg_temp.v('xuong'), jsonb_build_object('ngay_lap', '2027-05-20',
             'truong', jsonb_build_object(pg_temp.v('pl_loai'), 'Tủ bếp')));
-  x := public.hanh_trinh_ban_ghi(pg_temp.v('deal')) -> 'the' -> 0;
+  -- 279/280: bàn giao còn tạo thẻ lịch hẹn nối vào deal (cùng thời điểm) — lấy đúng thẻ Sản xuất, không dựa thứ tự
+  select e into x from jsonb_array_elements(public.hanh_trinh_ban_ghi(pg_temp.v('deal')) -> 'the') e where e ->> 'module_ma' = 'san_xuat';
   assert x ->> 'id' = v_sx::text and x ->> 'module_ma' = 'san_xuat', 'hành trình có thẻ SX';
   assert x ->> 'ngay_lap' = '2027-05-20' and x ->> 'cong_ty_id' = pg_temp.v('xuong')::text and x ? 'tiep_nhan_luc' and x ->> 'tiep_nhan_luc' is null
      and x ? 'ngay_giao', 'tóm tắt có ngày lắp, công ty, tiếp nhận, ngày giao: ' || x::text;

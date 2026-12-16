@@ -150,7 +150,8 @@ export default function BongBongChat() {
         </div>
       )}
       <button onClick={() => setMo(!mo)} aria-expanded={mo} aria-label={tongChuaDoc ? `Tin nhắn, ${tongChuaDoc} cuộc trò chuyện chưa đọc` : 'Tin nhắn'}
-        className={clsx('fixed bottom-20 right-4 z-40 flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-accent-600 to-cham-500 text-white shadow-[0_10px_25px_-8px_rgba(79,70,229,.8)] transition hover:scale-105 md:bottom-6 md:right-6',
+        // G19: điện thoại — nút nhỏ hơn (44 px) sát mép phải, bớt che nút ở chân thẻ; trang có đệm đáy (AppLayout) để cuộn nội dung lên khỏi nút
+        className={clsx('fixed bottom-[4.5rem] right-2 z-40 flex size-11 items-center justify-center rounded-full bg-gradient-to-br from-accent-600 to-cham-500 text-white shadow-[0_10px_25px_-8px_rgba(79,70,229,.8)] transition hover:scale-105 md:bottom-6 md:right-6 md:size-14',
           mo && 'max-md:hidden')}>
         {mo ? <X className="size-6" aria-hidden /> : <MessageCircle className="size-6" aria-hidden />}
         {!mo && tongChuaDoc > 0 && <span key={tongChuaDoc} className="nay so absolute -right-0.5 -top-0.5 min-w-5 rounded-full border-2 border-white bg-rose-500 px-1 text-center text-[11px] font-bold">{tongChuaDoc > 99 ? '99+' : tongChuaDoc}</span>}

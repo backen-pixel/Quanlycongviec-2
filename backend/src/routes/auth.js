@@ -3,7 +3,7 @@ const rateLimit = require('express-rate-limit');
 const { z } = require('zod');
 const config = require('../config');
 const { supabaseMoi, supabaseCua, supabaseQuanTri } = require('../config/supabase');
-const { canDangNhap, claims } = require('../middleware/auth');
+const { canDangNhap, claims, loiTam } = require('../middleware/auth');
 const { traLoi, traLoiQuyen } = require('../helpers/loiSupabase');
 const { MatKhauManh } = require('../helpers/matKhau');
 
@@ -56,6 +56,7 @@ router.post('/lam-moi', async (req, res) => {
   const refresh_token = String(req.body?.refresh_token || '');
   if (!refresh_token) return res.status(401).json({ loi: 'Phiên đăng nhập đã hết hạn' });
   const { data, error } = await supabaseMoi().auth.refreshSession({ refresh_token });
+  if (error && loiTam(error)) return res.status(503).json({ loi: 'Chưa làm mới được phiên (máy chủ xác thực không trả lời) — thử lại sau ít giây' });
   if (error || !data?.session) return res.status(401).json({ loi: 'Phiên đăng nhập đã hết hạn' });
   res.json(phien(data.session));
 });

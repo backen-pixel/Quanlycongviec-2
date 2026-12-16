@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const express = require('express');
-const { doiLoi } = require('../src/helpers/loiSupabase');
+const { doiLoi, LOI_CHUNG } = require('../src/helpers/loiSupabase');
 const { goiCuaGhi } = require('../src/helpers/cuaGhi');
 
 const KY = '50000000-0000-0000-0000-000000000001';
@@ -34,7 +34,7 @@ test('PT503 / 40001 / 40P01 / hết đồng hồ chặn → 503; mã lạ → 50
   assert.strictEqual(doiLoi({ code: '40P01', message: 'deadlock detected' }).status, 503);
   assert.deepStrictEqual(doiLoi({ code: '', message: 'TimeoutError: The operation was aborted due to timeout' }),
     { status: 503, loi: 'Máy chủ dữ liệu tạm thời không phản hồi, thử lại sau', ma: 'THU_LAI_SAU' });
-  assert.deepStrictEqual(doiLoi({ code: 'XX000', message: 'Kết quả cửa ghi sai khuôn', hint: 'LECH_PHIEN_BAN' }), { status: 500, loi: 'Lỗi máy chủ', ma: 'LOI_MAY_CHU' });
+  assert.deepStrictEqual(doiLoi({ code: 'XX000', message: 'Kết quả cửa ghi sai khuôn', hint: 'LECH_PHIEN_BAN' }), { status: 500, loi: LOI_CHUNG, ma: 'LOI_MAY_CHU' });
 });
 
 test('HINT sai mẫu không thành mã; 42501 CHUA_DANG_NHAP giữ', () => {
@@ -225,7 +225,7 @@ test('400 sớm của cửa ghi có ma KHONG_HOP_LE', async (t) => {
 // ═════════════ Soát K7b B1 + K7 K7-1 ═════════════
 test('57014 (statement_timeout cắt câu lệnh) → 503 THU_LAI_SAU, không 500', () => {
   assert.deepStrictEqual(doiLoi({ code: '57014', message: 'canceling statement due to statement timeout' }),
-    { status: 503, loi: 'Thao tác chạy quá lâu nên bị dừng, thử lại sau', ma: 'THU_LAI_SAU' });
+    { status: 503, loi: 'Máy chủ đang bận, chưa tải xong. Thử lại sau ít phút.', ma: 'THU_LAI_SAU' });
 });
 
 test('GET /phan-quyen: đọc version TRƯỚC ma trận — người khác đổi xen giữa thì version trả về là bản cũ (lưu sau ra 409, không ghi đè)', async (t) => {

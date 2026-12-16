@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { Loader2, Plus, Trash2 } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { BaoLoi } from '../../HuyHieu';
-import { QUY_TAC_MAC_DINH, SU_KIEN } from '../kpi/kpi';
+import { quyTacMacDinh, suKienCua, suKienThem } from '../kpi/kpi';
 
 /** Tab Cài đặt KPI (100): điểm cho mỗi sự kiện của thẻ hoặc khi thẻ vào một giai đoạn. Điểm ghi cho người phụ trách thẻ lúc đó.
  *  Đổi điểm chỉ áp cho sự kiện mới; tháng đã qua bấm "Tính lại" ở trang KPI. Chỉ quản trị HST sửa. */
 export function TabKpi({ module, sua }) {
+  const SU_KIEN = suKienCua(module.ma);
   const [ds, setDs] = useState(null);
   const [buoc, setBuoc] = useState([]);
   const [loi, setLoi] = useState('');
@@ -23,7 +24,7 @@ export function TabKpi({ module, sua }) {
   if (!ds) return <div className="h-40 animate-pulse rounded-lg bg-slate-100" />;
 
   const doi = (i, k, v) => setDs(ds.map((q, j) => (j === i ? { ...q, [k]: v } : q)));
-  const chuaCo = SU_KIEN.filter(([k]) => k !== 'vao_buoc' && !ds.some((q) => q.su_kien === k));
+  const chuaCo = suKienThem(module.ma).filter(([k]) => k !== 'vao_buoc' && !ds.some((q) => q.su_kien === k));
   async function luu() {
     setDangGui(true); setLoi(''); setTb('');
     try {
@@ -42,7 +43,7 @@ export function TabKpi({ module, sua }) {
       {!ds.length && (
         <div className="px-5 py-6 text-center text-[13px] text-slate-500">
           Chưa có quy tắc nào — chưa ai được tính điểm.
-          {sua && <button className="nut nut-phu ml-2 !h-8" onClick={() => setDs(QUY_TAC_MAC_DINH)}>Dùng bộ mặc định</button>}
+          {sua && <button className="nut nut-phu ml-2 !h-8" onClick={() => setDs(quyTacMacDinh(module.ma))}>Dùng bộ mặc định</button>}
         </div>
       )}
       <ul className="divide-y divide-slate-100">

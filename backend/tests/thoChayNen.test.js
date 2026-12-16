@@ -45,7 +45,7 @@ test('mỗi lượt: chốt báo cáo ngày, nhắc hạn, tin vào, rồi quy t
   const loi = { bcn_chot_den_han: 'chưa áp 027', bcn_nhac_chua_nop: 'chưa áp 267', nhac_han_crm: 'chưa áp 185', tin_vao_nhat: 'chưa áp 030' };
   const db = { rpc: async (ten) => { goi.push(ten); return loi[ten] ? { error: { message: loi[ten] } } : { data: [] }; } };
   assert.strictEqual(await chayMotLuot({ db, guiEmail: null, appUrl: '' }), 0);
-  assert.deepStrictEqual(goi, ['bcn_chot_den_han', 'bcn_nhac_chua_nop', 'bcn_chot_crm_cuoi_ngay', 'nhac_han_crm', 'tin_vao_nhat', 'luong_chay_den_han']);
+  assert.deepStrictEqual(goi, ['bcn_chot_den_han', 'bcn_nhac_chua_nop', 'bcn_chot_crm_cuoi_ngay', 'nhac_han_crm', 'nhac_han_chot_khach', 'nhac_dot_qua_han', 'nhac_phat_sinh', 'nhac_tiep_nhan_quan_ly', 'nhac_de_nghi_cho', 'nhac_du_an_tre', 'tin_vao_nhat', 'luong_chay_den_han']);
 });
 
 test('DB lỗi thì ném ra (thợ ghi log, lượt sau thử lại)', async () => {

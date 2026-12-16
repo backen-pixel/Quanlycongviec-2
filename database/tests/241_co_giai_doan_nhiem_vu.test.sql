@@ -116,12 +116,12 @@ do $$ begin
   assert pg_temp.han('c') = (current_date + 3)::text || ' 17:30', 'lưu hạn có giờ';
   assert (select x ->> 'han_gio' from jsonb_array_elements(public.ds_ban_ghi(pg_temp.v('ct'), pg_temp.v('crm'))) x where (x ->> 'id')::uuid = pg_temp.v('c')) = '17:30', 'ds_ban_ghi trả giờ';
   assert (public.chi_tiet_ban_ghi(pg_temp.v('c')) ->> 'han_gio') = '17:30:00', 'chi tiết trả giờ';
-  perform public.sua_ban_ghi(pg_temp.v('c'), jsonb_build_object('han_chot', current_date + 4));
+  perform public.sua_ban_ghi(pg_temp.v('c'), jsonb_build_object('han_chot', current_date + 4, 'ly_do', 'Khách hẹn lại', 'ben_tre', 'khach'));   -- 405
   assert pg_temp.han('c') = (current_date + 4)::text || ' 17:30', 'đổi ngày không gửi giờ → giữ giờ';
   perform public.sua_ban_ghi(pg_temp.v('c'), '{"han_gio": null}');
   assert pg_temp.han('c') = (current_date + 4)::text || ' -', 'xoá giờ = cả ngày';
   perform public.sua_ban_ghi(pg_temp.v('c'), '{"han_gio": "08:15"}');
-  perform public.sua_ban_ghi(pg_temp.v('c'), '{"han_chot": null}');
+  perform public.sua_ban_ghi(pg_temp.v('c'), '{"han_chot": null, "ly_do": "Khách tạm dừng", "ben_tre": "khach"}');   -- 405
   assert pg_temp.han('c') = '- -', 'bỏ hạn chót thì bỏ cả giờ';
   -- có hạn → vào được giai đoạn bắt hạn
   perform public.sua_ban_ghi(pg_temp.v('c'), jsonb_build_object('han_chot', current_date + 3, 'han_gio', '10:00'));

@@ -17,6 +17,7 @@ app.use(helmet({ contentSecurityPolicy: { directives: {
   'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
   'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
   'img-src': ["'self'", 'data:', 'blob:', 'https:'],
+  'media-src': ["'self'", 'blob:', 'https:'],   // video / ghi âm khách gửi qua hộp thư
   'connect-src': ["'self'", supa.origin, `wss://${supa.host}`],
 } } }));
 app.use(cors({ origin: config.corsOrigins, exposedHeaders: ['X-Da-Cat', 'X-Tran-Dong'] }));
@@ -62,6 +63,7 @@ app.use('/api/ket-noi', canDangNhap, require('./routes/ketNoi').taoRouter());
 app.use('/api/hop-thu', canDangNhap, require('./routes/hopThu'));
 app.use('/api/chat', canDangNhap, require('./routes/chat'));
 // AI: mỗi người tối đa 20 lượt hỏi / phút (chặn chạy vòng tốn token); hạn mức tháng kiểm trong DB
+app.use('/api/huong-dan', canDangNhap, require('./routes/huongDan'));   // hướng dẫn theo trang (chữ tĩnh, không AI)
 app.use('/api/ai', canDangNhap, rateLimit({ windowMs: 60_000, limit: 20, keyGenerator: (req) => req.user.id, message: { loi: 'Hỏi quá nhanh, đợi một phút' } }), require('./routes/ai'));
 app.use('/api/oauth', canDangNhap, require('./routes/oauth'));
 app.use('/api/bao-cao-ngay', canDangNhap, require('./routes/baoCaoNgay'));
@@ -71,6 +73,10 @@ app.use('/api/kpi', canDangNhap, require('./routes/kpiModule'));
 app.use('/api/hang-hoa', canDangNhap, require('./routes/hangHoa'));
 app.use('/api/chung-tu', canDangNhap, require('./routes/chungTu'));
 app.use('/api/hanh-trinh', canDangNhap, require('./routes/hanhTrinh'));
+app.use('/api/han', canDangNhap, require('./routes/hanThe'));   // 415 đề nghị đổi hạn, 417 hạn chốt của khách
+app.use('/api/du-an', canDangNhap, require('./routes/duAn'));   // 285: chi tiết dự án
+app.use('/api/du-an-erp', canDangNhap, require('./routes/duAnErp'));        // docs/23 T2: số từng phần ERP
+app.use('/api/du-an-gop', canDangNhap, require('./routes/duAnTienGop'));    // docs/23 T3: vật tư + tiền gộp
 app.use('/api/thu-mua', canDangNhap, require('./routes/thuMua'));   // 264: thu mua + kho
 app.use('/api/khach-hang', canDangNhap, require('./routes/khachHang'));
 app.use('/api/theo-doi-module', canDangNhap, require('./routes/theoDoiModule'));
@@ -88,7 +94,7 @@ if (fs.existsSync(path.join(WEB, 'index.html'))) {
 // Express 5 tự chuyển lỗi async vào đây
 app.use((err, req, res, _next) => {
   console.error('[loi]', err);
-  res.status(500).json({ loi: 'Lỗi máy chủ' });
+  res.status(500).json({ loi: require('./helpers/loiSupabase').LOI_CHUNG });
 });
 
 if (require.main === module) {

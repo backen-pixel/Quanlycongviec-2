@@ -8,6 +8,9 @@ import { ymd } from '../../lib/lich';
 import { chuHanThe, ketThuc, nhomHan, TEN_PIPELINE } from '../../lib/module';
 import { ChuCai, Nhan } from '../HuyHieu';
 import { kenhCua } from '../mxh/kenh';
+import { sauNgayLap } from '../../lib/manXuong';
+import DangTuongTac from './DangTuongTac';
+import { NhanCanhBao, useCanhBao } from './NhanCanhBao';
 
 // Lead tự tạo có tiêu đề "Tên — SĐT[ tin đầu]": tên khách làm tiêu đề, SĐT xuống dòng riêng, tin đầu không hiện trên thẻ (xem trong chi tiết).
 export const tachSdt = (t) => {
@@ -56,7 +59,7 @@ function HuyHieuKenh({ kenh, chuaDoc }) {
 
 /** Thẻ bản ghi dùng chung cho Kanban / Hoạt động. Bố cục theo bản vẽ Stitch 01-kanban: kênh · MỚI · #số · ghim → tiêu đề → SĐT → Trang → nhãn → địa chỉ → giá trị → chân (hạn, bình luận, lúc, phụ trách).
  *  Có onLam (chỉ Kanban) thì thêm sửa giá trị nhanh + nút Chuyển giai đoạn / Bình luận khi rê chuột. */
-export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGhim, sang }) {
+export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGhim, sang, khac, cb, sx }) {
   const [moRa, setMoRa] = useState(null);   // 'gia' | 'buoc' | 'bl'
   const [nhap, setNhap] = useState('');
   const han = nhomHan(b.han_chot, b.han_gio);
@@ -76,16 +79,21 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
     <div id={`the-${b.id}`} draggable={!!keo && !moRa} onDragStart={keo ? (e) => { e.dataTransfer.setData('text/plain', b.id); keo(b.id); } : undefined}
       onDragEnd={keo ? () => keo(null) : undefined}
       className={clsx('group relative w-full rounded-xl border border-slate-200 bg-white p-4 text-left shadow-[0_1px_2px_rgba(15,23,42,.04)] transition hover:shadow-[0_6px_16px_-4px_rgba(15,23,42,.12)] has-[:focus-visible]:border-accent-600 has-[:focus-visible]:ring-1 has-[:focus-visible]:ring-accent-600',
-        thaoTac ? 'hover:border-accent-600 hover:ring-1 hover:ring-accent-600' : 'hover:border-slate-300', sang && '!border-amber-400 ring-2 ring-amber-300')}>
-      <div className="mb-2.5 flex min-h-7 items-center gap-1.5">
+        thaoTac ? 'hover:border-accent-600 hover:ring-1 hover:ring-accent-600' : 'hover:border-slate-300', cb?.tam_dung && 'border-rose-200 bg-rose-50/40', sang && '!border-amber-400 ring-2 ring-amber-300')}>
+      {/* Stitch 2ab28f6f (docs/31): nhãn cảnh báo 505–506 lên ĐẦU thẻ, trước các nhãn khác */}
+      <div className="mb-2.5 flex min-h-7 flex-wrap items-center gap-1.5">
+        <NhanCanhBao x={cb} />
         {kenh.length > 0 && <HuyHieuKenh kenh={kenh} chuaDoc={b.tin_chua_doc || 0} />}
         {moi && <Nhan mau="lam">MỚI</Nhan>}
         {b.tu_crm && !b.tiep_nhan_luc && mo && <Nhan mau="vang"><Inbox className="size-3" aria-hidden />Chờ tiếp nhận</Nhan>}
         {b.cho_vat_tu > 0 && mo && <Nhan mau="lam">Chờ vật tư {b.cho_vat_tu}</Nhan>}
+        {sx && sauNgayLap(b) && <span title={`Hạn thẻ ${ngayVN(b.han_chot)} sau ngày lắp ${ngayVN(b.ngay_lap)}`}><Nhan mau="do">Sau ngày lắp</Nhan></span>}
         {b.uu_tien === 'cao' && mo && <Flag className="size-3.5 shrink-0 text-rose-500" aria-label="Ưu tiên cao" />}
         <span className="so ml-auto text-[11px] text-slate-400" title={`Tạo ${gioNgayVN(b.tao_luc)}`}>#{b.so}</span>
         {onGhim && <NutGhim ghim={b.ghim} onClick={() => onGhim(b.id, !b.ghim)} className={clsx('relative z-10 -mr-1', !b.ghim && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100')} />}
       </div>
+      {cb?.tam_dung && <p className="-mt-1 mb-2 text-[12px] text-rose-700">Không chuyển cột, không thêm vật tư — hỏi Sale mở lại lệnh</p>}
+      <DangTuongTac ds={khac} className="-mt-1 mb-2" />
       {/* nút mở trải lớp ::after phủ cả thẻ; các nút khác nằm z-10 bên trên */}
       <button type="button" onClick={() => onMo(b.id)} title={b.tieu_de}
         className="line-clamp-2 w-full text-left text-[15px] font-semibold leading-5 text-slate-900 outline-none after:absolute after:inset-0 after:rounded-xl">{ten}</button>
@@ -95,7 +103,8 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
       {b.trang?.length > 0
         ? <p className="mt-1.5 truncate text-[11px] font-medium uppercase tracking-wide text-slate-400" title={`Lead từ ${b.trang.join(', ')}`}>{b.trang.join(', ')}</p>
         : b.nguon && <p className="mt-1.5 truncate text-[11px] font-medium uppercase tracking-wide text-slate-400">{NGUON_TEN[b.nguon] || b.nguon}</p>}
-      {b.nhan?.length > 0 && <div className="mt-2 flex flex-wrap gap-1" aria-label="Nhãn">{b.nhan.map((n) => <Nhan key={n.id} mau={n.mau}>{n.ten}</Nhan>)}</div>}
+      {b.nhan?.length > 0 && <div className="mt-2 flex flex-wrap gap-1" aria-label="Nhãn">
+        {b.nhan.map((n) => <Nhan key={n.id} mau={n.mau}>{n.ten}</Nhan>)}</div>}
       {diaChi && <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[12px] text-slate-500" title={diaChi}>
         <MapPin className="size-3.5 shrink-0 text-slate-400" aria-hidden /><span className="truncate">{diaChi}</span></p>}
       {(b.ngay_lap || b.ngay_giao) && <p className="so mt-1.5 flex items-center gap-1.5 text-[12px] text-slate-600"><Truck className="size-3.5 shrink-0 text-slate-400" aria-hidden />
@@ -133,12 +142,12 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
             : <span className="flex size-6 items-center justify-center rounded-full border border-dashed border-amber-400 text-amber-500"><UserPlus className="size-3.5" aria-hidden /></span>}
         </span>
       </div>
-      {/* rê chuột / tab tới: hai thao tác nhanh phủ lên chân thẻ */}
+      {/* rê chuột / tab tới: hai thao tác nhanh phủ lên chân thẻ. Màn cảm ứng (không rê chuột, không kéo thả được): luôn hiện, nằm dưới chân thẻ, nút cao 44 px */}
       {thaoTac && !moRa && (
-        <div className="pointer-events-none absolute inset-x-px bottom-px z-10 flex items-center justify-between gap-2 rounded-b-xl border-t border-slate-100 bg-white px-4 pb-3 pt-2.5 opacity-0 transition group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
-          <button type="button" onClick={() => setMoRa('buoc')} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-accent-600 px-2.5 text-[12px] font-semibold text-white hover:bg-accent-700">
-            Chuyển giai đoạn<ArrowRight className="size-3.5" aria-hidden /></button>
-          <button type="button" onClick={() => setMoRa('bl')} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 px-2.5 text-[12px] font-semibold text-slate-700 hover:bg-slate-50">
+        <div className="pointer-events-none absolute inset-x-px bottom-px z-10 flex items-center justify-between gap-2 rounded-b-xl border-t border-slate-100 bg-white px-4 pb-3 pt-2.5 opacity-0 transition group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:relative pointer-coarse:inset-auto pointer-coarse:mt-3 pointer-coarse:px-0 pointer-coarse:pb-0 pointer-coarse:opacity-100">
+          <button type="button" onClick={() => setMoRa('buoc')} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-accent-600 px-2.5 text-[12px] font-semibold text-white hover:bg-accent-700 pointer-coarse:h-11 pointer-coarse:flex-1 pointer-coarse:justify-center pointer-coarse:text-[13px]">
+            <span className="pointer-coarse:hidden">Chuyển giai đoạn</span><span className="hidden pointer-coarse:inline">Chuyển sang…</span><ArrowRight className="size-3.5" aria-hidden /></button>
+          <button type="button" onClick={() => setMoRa('bl')} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 px-2.5 text-[12px] font-semibold text-slate-700 hover:bg-slate-50 pointer-coarse:h-11 pointer-coarse:text-[13px]">
             <MessageSquare className="size-3.5" aria-hidden />Bình luận</button>
         </div>
       )}
@@ -148,7 +157,7 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
             <button type="button" onClick={dong} className="ml-auto rounded p-0.5 hover:bg-slate-100" aria-label="Đóng"><X className="size-3.5" aria-hidden /></button></div>
           {buoc.filter((g) => g.id !== b.buoc_id).map((g, i) => (
             <button key={g.id} type="button" autoFocus={i === 0} onClick={() => { dong(); onChuyen(b.id, g.id); }}
-              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[12.5px] text-slate-700 hover:bg-slate-100 focus-visible:bg-slate-100 focus-visible:outline-none">
+              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[12.5px] text-slate-700 hover:bg-slate-100 focus-visible:bg-slate-100 focus-visible:outline-none pointer-coarse:min-h-11 pointer-coarse:text-[14px]">
               <span className={clsx('size-2 shrink-0 rounded-full', !mauGd(g) && (g.loai === 'thang' ? 'bg-emerald-500' : g.loai === 'huy' ? 'bg-rose-500' : 'bg-accent-600'))}
                 style={mauGd(g) ? { backgroundColor: mauGd(g) } : undefined} aria-hidden />{g.ten}</button>
           ))}
@@ -231,8 +240,11 @@ function MuiTenCuon({ cuonRef }) {
   return <>{nut(-1, coThe.trai, ChevronLeft, 'Cuộn sang trái')}{nut(1, coThe.phai, ChevronRight, 'Cuộn sang phải')}</>;
 }
 
-export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, coTao, khuVuc, onLam, coSua, onGhim, tim }) {
-  const [keo, setKeo] = useState(null);
+/** canhBao (505–506): thẻ Sản xuất / Lắp đặt — tải nhãn "Tạm dừng" / "Chưa qua cổng". */
+export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, coTao, khuVuc, onLam, coSua, onGhim, tim, khac, onKeo, canhBao, sx }) {
+  const cb = useCanhBao(ds.map((b) => b.id), canhBao);
+  const [keo, setKeo_] = useState(null);
+  const setKeo = (id) => { setKeo_(id); onKeo?.(id); };   // 283: báo người khác "đang kéo"
   const [tren, setTren] = useState(null);
   const cuonRef = useRef(null);
   const cot = buoc.filter((b) => hienKetThuc || !ketThuc(b));
@@ -275,8 +287,8 @@ export default function Kanban({ buoc, ds, hienKetThuc, onMo, onChuyen, onTao, c
               {i === 0 && coTao && !ketThuc(g) && <div className="mb-2"><TaoNhanh onTao={(t) => onTao(t, g.id)} /></div>}
               <div className="flex min-h-[80px] flex-1 flex-col gap-2">
                 {dsCot.map((b) => <TheBanGhi key={b.id} b={b} onMo={onMo} keo={setKeo} kv={khuVuc?.[b.khu_vuc_id]}
-                  buoc={buoc} onChuyen={onChuyen} onLam={onLam} coSua={coSua} onGhim={onGhim} sang={b.id === dau} />)}
-                {!dsCot.length && <p className="rounded-xl border border-dashed border-slate-300/80 py-8 text-center text-[12px] text-slate-400">Thả thẻ vào đây</p>}
+                  buoc={buoc} onChuyen={onChuyen} onLam={onLam} coSua={coSua} onGhim={onGhim} sang={b.id === dau} khac={khac?.[b.id]} cb={cb[b.id]} sx={sx} />)}
+                {!dsCot.length && <p className="rounded-xl border border-dashed border-slate-300/80 py-8 text-center text-[12px] text-slate-400"><span className="pointer-coarse:hidden">Thả thẻ vào đây</span><span className="hidden pointer-coarse:inline">Chưa có thẻ</span></p>}
               </div>
             </section>
           );

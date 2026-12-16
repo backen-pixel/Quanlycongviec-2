@@ -15,8 +15,15 @@ const TEN_COT = {
   phu_cap_khong_chiu_thue: 'phụ cấp không chịu thuế', thuong: 'thưởng', khau_tru_khac: 'khấu trừ khác', ngan_hang: 'ngân hàng', so_tai_khoan: 'số tài khoản', loai_hop_dong: 'loại hợp đồng',
   so_hop_dong: 'số hợp đồng', ngay_ky_hop_dong: 'ngày ký HĐ', ngay_het_han_hop_dong: 'ngày hết hạn HĐ',
   ten: 'tên', nhom: 'nhóm', ma: 'mã', thu_tu: 'thứ tự', dang_hoat_dong: 'trạng thái dùng', mo_ta: 'mô tả',
+  // thẻ (ban_ghi) và việc: các cột hay đổi nhất trong nhật ký CRM / Sản xuất / Lắp đặt
+  tieu_de: 'tiêu đề', buoc_id: 'bước', phu_trach_id: 'người phụ trách', han_chot: 'hạn chót', uu_tien: 'ưu tiên', gia_tri: 'giá trị',
+  khach_hang_id: 'khách hàng', doi_tac_id: 'đối tác', khu_vuc: 'khu vực', dia_chi_lap: 'địa chỉ lắp', ngay_lap: 'ngày lắp', gio_lap: 'giờ lắp',
+  ket_thuc_luc: 'lúc kết thúc', ly_do_ket_thuc: 'lý do kết thúc', tiep_nhan_boi: 'người tiếp nhận', tiep_nhan_luc: 'lúc tiếp nhận',
+  ngay_giao: 'ngày giao', gio_giao: 'giờ giao', xong_luc: 'lúc xong', du_lieu: 'thông tin thẻ',
 };
-const BO_QUA = new Set(['id', 'tao_luc', 'he_sinh_thai_id', 'cong_ty_id', 'nhan_vien_id', 'ma_nv', 'tu_ngay']);
+const BO_QUA = new Set(['id', 'tao_luc', 'he_sinh_thai_id', 'cong_ty_id', 'nhan_vien_id', 'ma_nv', 'tu_ngay', 'cap_nhat_luc', 'sua_luc', 'module_id']);
+// chỉ ghi tên cột, không in giá trị: object (du_lieu) và tiền của thẻ (gia_tri — chỉ đọc qua hàm, không lộ qua nhật ký)
+const CHI_TEN = new Set(['du_lieu', 'gia_tri']);
 const BANG = { phong_ban: 'phòng ban', khu_vuc: 'khu vực', chuc_danh: 'chức danh', cong_ty: 'công ty', vai_tro: 'vai trò' };
 
 function giaTri(cot, v) {
@@ -67,7 +74,9 @@ export function moTaNhatKy(r) {
   if (r.hanh_dong === 'DELETE') return `Xoá ${BANG[r.bang] || r.bang} "${r.truoc?.ten || r.truoc?.ma || ''}"`;
   const doi = Object.keys(r.sau || {})
     .filter((c) => !BO_QUA.has(c) && JSON.stringify(r.truoc?.[c]) !== JSON.stringify(r.sau?.[c]))
-    .map((c) => `${TEN_COT[c] || c}: ${giaTri(c, r.truoc?.[c])} → ${giaTri(c, r.sau?.[c])}`);
+    // cột *_id (hoặc chưa có tên): giá trị là mã, chỉ ghi tên cột — không in "đã đổi → đã đổi" hay mã thô
+    .map((c) => (c.endsWith('_id') || CHI_TEN.has(c) || !TEN_COT[c] ? TEN_COT[c] || 'thông tin khác' : `${TEN_COT[c]}: ${giaTri(c, r.truoc?.[c])} → ${giaTri(c, r.sau?.[c])}`))
+    .filter((x, i, a) => a.indexOf(x) === i);
   const vat = BANG[r.bang] ? `${BANG[r.bang]} "${r.sau?.ten || ''}" — ` : '';
   return doi.length ? `${vat ? `Sửa ${vat}` : 'Đổi '}${doi.join('; ')}` : 'Cập nhật';
 }

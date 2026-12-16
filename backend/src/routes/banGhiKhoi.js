@@ -2,6 +2,7 @@
 const express = require('express');
 const { z } = require('zod');
 const { traLoi } = require('../helpers/loiSupabase');
+const { dungDauTep, kiemDuoc } = require('../helpers/dauTep');
 
 const router = express.Router();
 const Uuid = z.string().uuid();
@@ -28,6 +29,15 @@ router.post('/:id/tep', async (req, res) => {
     viec_id: Uuid.nullish(),   // 240: tệp gắn một việc của thẻ (minh chứng)
   }).strict().safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  // 488 (bai-hoc #13): tệp minh chứng của việc phải đúng định dạng theo nội dung, không chỉ theo đuôi — sai thì xoá khỏi kho
+  if (p.data.viec_id && kiemDuoc(p.data.ten)) {
+    const { data: tep, error: loiTai } = await req.db.storage.from('ban_ghi').download(p.data.duong);
+    const dau = tep && new Uint8Array(await tep.slice(0, 16).arrayBuffer());
+    if (loiTai || !dungDauTep(p.data.ten, dau)) {
+      await req.db.storage.from('ban_ghi').remove([p.data.duong]);
+      return res.status(400).json({ loi: loiTai ? `Không đọc được "${p.data.ten}" để kiểm minh chứng` : `"${p.data.ten}" không đúng định dạng theo nội dung tệp (chỉ đổi đuôi?) — tải tệp gốc` });
+    }
+  }
   const { data, error } = await req.db.rpc('them_tep_ban_ghi', { p_ban_ghi: req.params.id, p_duong: p.data.duong, p_ten: p.data.ten, p_ghi_chu: p.data.ghi_chu ?? null,
     p_nhom: p.data.nhom ?? null, p_viec: p.data.viec_id ?? null });
   if (error) return traLoi(res, error);

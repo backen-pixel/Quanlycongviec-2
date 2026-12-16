@@ -10,7 +10,7 @@
  */
 import { useState } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, Columns2, FileSpreadsheet, Loader2, Lock, X } from 'lucide-react';
+import { AlertTriangle, Columns2, FileSpreadsheet, Loader2, Lock, ShoppingCart, X } from 'lucide-react';
 import { XemSach } from './XemExcel';
 import { gopDotCoc } from '../../../lib/dotCoc';
 import api, { loiCua } from '../../../lib/api';
@@ -19,6 +19,8 @@ import { docBaoGiaExcel, dsSheetBaoGia } from '../../../lib/docExcelBaoGia';
 import { BaoLoi, HopThoai } from '../../HuyHieu';
 import { taiTepThe } from './KhoiTep';
 import { khoiNhom, tinhDong } from './KhoiChungTu';
+import { LOAI_MUA } from './KhoiSanXuat';
+import { dsCanMua } from '../../../lib/loaiMua';
 
 const TOI_DA = 200;   // khớp giới hạn PUT dòng hàng
 let XL = null;        // thư viện xlsx, nạp lần đầu chọn file
@@ -63,6 +65,7 @@ export default function HopNhapExcel({ theId, viecId, taoBaoGia = false, dong, x
   }
 
   const dsDong = ds;
+  const canMua = dsCanMua(dsDong);   // 299: xem trước danh sách thu mua — cùng luật loai_mua_ngoai, tính lại khi sửa / bỏ dòng
   const tongDong = dsDong.reduce((a, d) => a + tinhDong(d)[0], 0);
   // QLCV1: chênh lệch với TỔNG CỘNG của file dồn vào chiết khấu tổng (chỉ khi file nhỏ hơn — không có "phụ phí" tổng); người xem lại sửa được
   //   tính trên dòng GỐC của file (kq.tong_dong) — sửa dòng lúc xem lại thì tổng đổi theo, không bị CK tổng bù mất
@@ -214,6 +217,20 @@ export default function HopNhapExcel({ theId, viecId, taoBaoGia = false, dong, x
                       <span className="so font-semibold">{tienVN(c.so_tien)}</span></li>)}
                   </ul>
                   <p className="mt-1.5 pl-6 text-[11.5px] text-slate-500">Đợt đã có giữ nguyên, trùng tên thì bỏ qua. Tiền đã nhận ghi thật khi lập hoá đơn (Ghi khoản thu vào đợt).</p>
+                </div>)}
+              {canMua.length > 0 && (
+                <div className="rounded-xl border border-violet-200 bg-violet-50/50 p-3 text-[13px]" aria-label="Danh sách thu mua">
+                  <p className="flex flex-wrap items-center gap-2 font-semibold text-violet-900"><ShoppingCart className="size-4" aria-hidden />Danh sách thu mua · {canMua.length} món
+                    <span className="font-normal text-slate-600">{Object.entries(canMua.reduce((m, d) => ({ ...m, [d.loai]: (m[d.loai] || 0) + 1 }), {}))
+                      .map(([k, n]) => `${LOAI_MUA[k]} ${n}`).join(' · ')}</span></p>
+                  <ul className="mt-1.5 max-h-48 space-y-0.5 overflow-y-auto pl-6 text-[12.5px] text-slate-700">
+                    {canMua.map((d) => (
+                      <li key={d.i} className="flex items-baseline gap-2">
+                        <span className="w-16 shrink-0 text-[11px] font-semibold text-violet-700">{LOAI_MUA[d.loai]}</span>
+                        <span className="min-w-0 flex-1 truncate">{d.ten}{d.quy_cach && <span className="text-slate-500"> · {d.quy_cach}</span>}</span>
+                        <span className="so shrink-0">{Number(d.so_luong).toLocaleString('vi-VN')} {d.don_vi}</span></li>))}
+                  </ul>
+                  <p className="mt-1.5 pl-6 text-[11.5px] text-slate-500">Dự kiến, chưa gửi ai. Sau khi nhập: xem ở tab Thu mua của thẻ; bàn giao xưởng thì tự thành yêu cầu mua; cần mua trước thì bấm Gửi mua sớm ở tab đó.</p>
                 </div>)}
               {baoGia && <label className="block"><span className="nhan-truong">Ghi chú báo giá (lấy từ file, sửa được)</span>
                 <textarea value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} maxLength={2000} rows={2} className="o-nhap !h-auto py-2 text-[13px]" /></label>}

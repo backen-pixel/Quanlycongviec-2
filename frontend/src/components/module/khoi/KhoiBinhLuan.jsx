@@ -14,6 +14,7 @@ import { layClient } from '../../../lib/chat';
 import { laAnh, tenAnToan, TOI_DA } from '../../../lib/chatTep';
 import { chuCaiDau, gioCuaLuc, gioNgayVN, ngayVN } from '../../../lib/dinhDang';
 import { nhanNgay } from '../../chat/CuocTroChuyen';
+import ONgay from '../../ONgay';
 import { BaoLoi, ChuCai, HopThoai, Nhan } from '../../HuyHieu';
 import { NUT_CHU, TIEU_DE_KHOI } from '../Khoi';
 import { datHanVaoLenh, docLenhTask, khopNguoi } from '../../../lib/lenhTask';
@@ -21,7 +22,11 @@ import { datHanVaoLenh, docLenhTask, khopNguoi } from '../../../lib/lenhTask';
 const KHO = 'ban_ghi';
 const TEP_TOI_DA = 10;   // khớp binh_luan_ban_ghi (225)
 const TEN_COT = { tieu_de: 'tiêu đề', mo_ta: 'mô tả', phu_trach_id: 'người phụ trách', han_chot: 'hạn chót', uu_tien: 'ưu tiên',
-  phong_ban_id: 'phòng ban', khu_vuc_id: 'khu vực', truong: 'trường thông tin' };
+  phong_ban_id: 'phòng ban', khu_vuc_id: 'khu vực', khu_vuc: 'khu vực', truong: 'trường thông tin',
+  dia_chi_lap: 'địa chỉ lắp', gio_lap: 'giờ lắp', ngay_lap: 'ngày lắp', so_ngay_lap: 'số ngày lắp', co_ngay_lap: 'lịch lắp', doi_tac_id: 'đối tác',
+  tiep_nhan_boi: 'người tiếp nhận', tiep_nhan_luc: 'thời điểm tiếp nhận', ngay_xong_kh: 'ngày xong dự kiến', ngay_giao: 'ngày giao', gio_giao: 'giờ giao',
+  buoc_id: 'bước', cap_nhat_luc: null };   // null = cột kỹ thuật, bỏ khỏi câu
+const tenCot = (cs) => [...new Set(cs.filter((c) => TEN_COT[c] !== null).map((c) => TEN_COT[c] || 'thông tin khác'))].join(', ');
 const LOAI_HD = { ghi_chu: ['Ghi chú', StickyNote], goi_dien: ['Gọi điện', Phone], gap_mat: ['Gặp mặt', Handshake],
   email: ['Email', Mail], zalo: ['Zalo', MessageCircle], bao_gia: ['Báo giá', FileText] };
 const TAT_CA = { id: 'tat_ca', ho_ten: 'Tất cả' };
@@ -107,7 +112,7 @@ function TuongTac({ x, tl, cap2 }) {
 
 // tl (243, chỉ tab Bình luận): { con: Map gốc → trả lời (cũ trước), daXem, thaCamXuc, moCx, datMoCx, traLoi, datTraLoi, guiTraLoi }
 function DongThoiGian({ ds, re, link, sua, datSua, luuSua, hoiXoa, dang, tl }) {
-  const icon = { binh_luan: MessageSquare, tao: Sparkles, buoc: ArrowRight, sua: Pencil, gia_tri: CircleDollarSign, nguoi: Users };
+  const icon = { binh_luan: MessageSquare, tao: Sparkles, buoc: ArrowRight, sua: Pencil, gia_tri: CircleDollarSign, nguoi: Users, xoa_viec: Trash2, xoa_tep: Trash2, dong_viec: CheckCheck };
   const laCon = new Set([...(tl?.con?.values() || [])].flat().map((x) => x.id));
   const mot = (x, i, cap2) => {
         const hd = x.loai === 'binh_luan' && x.loai_hd && x.loai_hd !== 'ghi_chu' ? LOAI_HD[x.loai_hd] : null;
@@ -155,11 +160,15 @@ function DongThoiGian({ ds, re, link, sua, datSua, luuSua, hoiXoa, dang, tl }) {
               ))}
               {x.loai === 'tao' && <p>Tạo bản ghi</p>}
               {x.loai === 'buoc' && <p>Chuyển <b>{x.tu_buoc}</b> → <b>{x.den_buoc}</b>{x.ly_do && <span className="block text-slate-500">Lý do: {x.ly_do}</span>}</p>}
-              {x.loai === 'sua' && (cotKhac.length > 0 || !x.doi) && <p>Sửa {cotKhac.map((c) => TEN_COT[c] || c).join(', ') || 'thông tin'}</p>}
+              {x.loai === 'sua' && (cotKhac.length > 0 || !x.doi) && <p>Sửa {tenCot(cotKhac) || 'thông tin'}</p>}
               {x.doi?.han_chot && <p>Hạn chót: <b className="so">{x.doi.han_chot.cu ? ngayVN(x.doi.han_chot.cu) : 'chưa đặt'}</b> → <b className="so">{x.doi.han_chot.moi ? ngayVN(x.doi.han_chot.moi) : 'bỏ hạn'}</b></p>}
               {x.doi?.phu_trach && <p>Phụ trách: <b>{x.doi.phu_trach.cu || 'chưa giao'}</b> → <b>{x.doi.phu_trach.moi || 'chưa giao'}</b></p>}
               {x.loai === 'gia_tri' && <p>Cập nhật giá trị tiền</p>}
               {x.loai === 'nguoi' && <p>Cập nhật người tham gia</p>}
+              {x.loai === 'xoa_viec' && <p>Xoá việc <b>{x.ten}</b></p>}
+              {x.loai === 'xoa_tep' && <p>Xoá tệp <b>{x.ten}</b></p>}
+              {x.loai === 'dong_viec' && <p>Đóng <b className="so">{x.so}</b> việc còn mở</p>}
+              {!['binh_luan', 'buoc'].includes(x.loai) && x.ly_do && <p className="text-slate-500">Lý do: {x.ly_do}</p>}
               {tl && x.loai === 'binh_luan' && !dangSua && <TuongTac x={x} tl={tl} cap2={cap2} />}
               {x.id && tl?.daXem?.binh_luan_id === x.id && tl.daXem.nguoi.length > 0 && (
                 <p className="mt-1 flex items-center gap-1 text-xs text-slate-500"><Eye className="size-3.5 shrink-0" aria-hidden />Đã xem: {tl.daXem.nguoi.join(', ')}</p>)}
@@ -530,10 +539,12 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
       ...(kieu === 'binh_luan' && traLoi && { tra_loi_id: traLoi.id }) };
     // 243: route gửi trong banGhiKhoi nhận thêm rieng / tra_loi_id
     giuDay.current = true; setMoi(0);
-    if (await goi(() => api.post(`/ban-ghi/${id}/binh-luan/gui`, than))) {
+    // xoá ô ngay khi máy chủ nhận, không chờ goi tải lại cả thẻ
+    await goi(async () => {
+      await api.post(`/ban-ghi/${id}/binh-luan/gui`, than);
       datBl(''); setGoiY(null); setKetQua(''); setTep([]); setLoai('ghi_chu'); setRieng(false);
       if (kieu === 'binh_luan') setTraLoi(null);
-    }
+    });
   };
   // id người được @nhắc trong chữ — nháp khôi phục có sẵn "@tên" mà chưa gõ @ lần nào trong phiên này → vẫn phải tra id
   async function idNhac(chu) {
@@ -629,8 +640,8 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
       const oHan = (
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
           <span className="font-semibold">Hạn:</span>
-          <input type="date" value={lt.han?.ngay || ''} onChange={(e) => datBl(datHanVaoLenh(bl, e.target.value, lt.han?.gio || ''))} aria-label="Ngày hạn việc phát sinh"
-            className="h-7 rounded-md border border-violet-200 bg-white px-1.5 text-[12px] text-slate-800" />
+          <ONgay value={lt.han?.ngay || ''} onChange={(e) => datBl(datHanVaoLenh(bl, e.target.value, lt.han?.gio || ''))} aria-label="Ngày hạn việc phát sinh"
+            className="h-7 w-32 rounded-md border border-violet-200 bg-white px-1.5 text-[12px] text-slate-800" />
           <input type="time" value={lt.han?.gio || ''} disabled={!lt.han} onChange={(e) => datBl(datHanVaoLenh(bl, lt.han.ngay, e.target.value))} aria-label="Giờ hạn (không bắt buộc)"
             className="h-7 rounded-md border border-violet-200 bg-white px-1.5 text-[12px] text-slate-800 disabled:opacity-50" />
           {lt.han ? <span>{lt.han.chu}</span> : <span className="font-semibold text-rose-700">bắt buộc chọn ngày</span>}

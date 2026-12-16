@@ -59,7 +59,8 @@ begin
 end $$;
 
 -- Deal CRM → thẻ Sản xuất. Trả id thẻ mới.
-create function public.tao_the_san_xuat(p_deal uuid) returns uuid
+-- or replace: 111 (số nhỏ hơn, viết sau) đã tạo hàm này khi dựng CSDL mới; 260 drop bản 1 tham số nên schema cuối như nhau
+create or replace function public.tao_the_san_xuat(p_deal uuid) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare b public.ban_ghi; v_sx uuid; v_pb uuid; v_canh jsonb; v_buoc uuid; v_pt uuid; tv public.thanh_vien; v_id uuid;
 begin

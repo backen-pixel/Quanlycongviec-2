@@ -48,6 +48,27 @@ router.put('/cham-soc-ngay', async (req, res) => {
   res.json({ ok: true });
 });
 
+// 410: ngưỡng tự nhắc — quá hạn bao nhiêu ngày thì báo quản lý; bàn giao bao nhiêu giờ chưa tiếp nhận thì nhắc (quản trị HST)
+const NguongNhac = z.object({ module_id: Uuid,
+  leo_thang_ngay: z.number().int().min(1, 'Số ngày báo quản lý từ 1 đến 60').max(60, 'Số ngày báo quản lý từ 1 đến 60'),
+  tiep_nhan_gio: z.number().int().min(1, 'Số giờ chờ tiếp nhận từ 1 đến 720').max(720, 'Số giờ chờ tiếp nhận từ 1 đến 720') });
+router.get('/nguong-nhac', async (req, res) => {
+  const id = Uuid.safeParse(req.query.module_id);
+  if (!id.success) return res.status(400).json({ loi: 'Thiếu module' });
+  const { data, error } = await req.db.from('module').select('leo_thang_ngay, tiep_nhan_gio').eq('id', id.data).maybeSingle();
+  if (error) return traLoi(res, error);
+  if (!data) return res.status(404).json({ loi: 'Không tìm thấy module' });
+  res.json(data);
+});
+router.put('/nguong-nhac', async (req, res) => {
+  const p = NguongNhac.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('dat_nguong_nhac',
+    { p_module: p.data.module_id, p_leo_thang_ngay: p.data.leo_thang_ngay, p_tiep_nhan_gio: p.data.tiep_nhan_gio });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
 const Ghim = z.object({ ghim: z.boolean() });
 router.put('/ghim/:id', async (req, res) => {
   const id = Uuid.safeParse(req.params.id);
@@ -77,6 +98,15 @@ router.get('/viec-cua-toi', async (req, res) => {
   res.json(data);
 });
 
+// 420: Việc tôi giao (vai=giao) · Việc tôi giám sát (vai=giam_sat) — việc chưa xong trên thẻ mình xem được của công ty đang chọn
+router.get('/viec-theo-vai', async (req, res) => {
+  const p = z.object({ cong_ty_id: Uuid, vai: z.enum(['giao', 'giam_sat']) }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty / vai' });
+  const { data, error } = await req.db.rpc('viec_theo_vai', { p_cong_ty: p.data.cong_ty_id, p_vai: p.data.vai });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
 // 248: trang Quản lý phát sinh — mọi việc phát sinh trên các thẻ của module ở công ty; nhắc người nhận một việc
 // 265: không module_id = phân hệ Dự án — mọi module + thẻ liên kết ở công ty khác (quyền từng thẻ do hàm SQL quyết)
 router.get('/phat-sinh', async (req, res) => {
@@ -88,10 +118,20 @@ router.get('/phat-sinh', async (req, res) => {
 });
 
 // 266: Tổng quan dự án — deal đã bàn giao + thẻ liên kết (quyền từng thẻ do hàm SQL quyết, thẻ không xem được chỉ tóm tắt)
+// 421: cua_toi=1 → chỉ dự án mình phụ trách deal, lọc theo id ở máy chủ (không theo họ tên)
 router.get('/du-an', async (req, res) => {
+  const p = z.object({ cong_ty_id: Uuid, cua_toi: z.enum(['1']).optional() }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty' });
+  const { data, error } = await req.db.rpc(p.data.cua_toi ? 'ds_du_an_cua_toi' : 'ds_du_an', { p_cong_ty: p.data.cong_ty_id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+// 287: hàng đợi "Cần xử lý hôm nay" của Tổng quan dự án — từng dòng theo quyền xem thẻ gây ra nó (hàm SQL quyết), không có tiền
+router.get('/du-an/can-xu-ly', async (req, res) => {
   const p = z.object({ cong_ty_id: Uuid }).safeParse(req.query);
   if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty' });
-  const { data, error } = await req.db.rpc('ds_du_an', { p_cong_ty: p.data.cong_ty_id });
+  const { data, error } = await req.db.rpc('du_an_can_xu_ly', { p_cong_ty: p.data.cong_ty_id });
   if (error) return traLoi(res, error);
   res.json(data);
 });

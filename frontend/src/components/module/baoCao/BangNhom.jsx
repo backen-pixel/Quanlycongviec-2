@@ -5,7 +5,7 @@ import { chuCaiDau } from '../../../lib/dinhDang';
 import { taiCsv } from '../../../lib/csv';
 import { ChuCai, Nhan } from '../../HuyHieu';
 
-const NGUON = { facebook: 'Facebook', zalo: 'Zalo', khac: 'Nhập tay / khác' };
+const NGUON = { facebook: 'Facebook', zalo: 'Zalo', khac: 'Nhập tay / khác', nhap_tay: 'Nhập tay', loi_nv: 'Lỗi nhân viên', khach: 'Khách báo' };
 export const tenNguon = (ma) => NGUON[ma] || ma;
 
 /** Cột của bảng nhóm (người / khu vực / nguồn): [khoá, nhãn, cách hiện]. Tiền chỉ khi được xem tiền. */

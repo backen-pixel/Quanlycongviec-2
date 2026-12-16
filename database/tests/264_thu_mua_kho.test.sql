@@ -100,7 +100,7 @@ do $$ declare v jsonb; begin
   assert pg_temp.loi(format('select public.luu_don_mua(%L, %L, %L)', pg_temp.v('xuong'), pg_temp.v('dm'), '{"dong": [{"ten": "x", "so_luong": 1}]}')) = 'Chỉ sửa được đơn mua nháp', 'không sửa đơn đã gửi';
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000264002');
-do $$ begin assert pg_temp.so_tb('qd', 'Vật tư bạn yêu cầu đã đặt mua — đơn DM-00001, hẹn giao 01/03/2027') = 1, 'báo quản đốc đã đặt'; end $$;
+do $$ begin assert pg_temp.so_tb('qd', 'Vật tư của % đã đặt mua — đơn DM-00001, hẹn giao 01/03/2027') = 1, 'báo quản đốc đã đặt (492: kèm tên thẻ)'; end $$;
 
 -- ── TK nhận hàng từng phần, xuất, kiểm kê ──
 select pg_temp.la('00000000-0000-0000-0000-000000264004');
@@ -157,12 +157,12 @@ do $$ begin
   perform public.doi_trang_thai_don_mua(pg_temp.v('dm2'), 'da_gui');
   assert pg_temp.loi(format('select public.doi_trang_thai_don_mua(%L, %L)', pg_temp.v('dm2'), 'huy')) = 'Ghi lý do huỷ', 'huỷ cần lý do';
   perform public.doi_trang_thai_don_mua(pg_temp.v('dm2'), 'huy', 'NCC hết hàng');
-  assert pg_temp.tt_yc('y3') = 'cho_mua', 'huỷ đơn → yêu cầu về chờ mua';
+  assert pg_temp.tt_yc('y3') = 'tam_dung', 'huỷ đơn → yêu cầu tạm dừng (492: không về chờ mua)';
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000264002');
 do $$ begin
   perform public.huy_yeu_cau_vat_tu(pg_temp.v('y3'), 'Không cần nữa');
-  assert pg_temp.tt_yc('y3') = 'huy', 'quản đốc huỷ yêu cầu chờ mua';
+  assert pg_temp.tt_yc('y3') = 'huy', 'quản đốc huỷ yêu cầu tạm dừng';
 end $$;
 
 -- ── NGOÀI: không thấy kho xưởng ──
@@ -181,7 +181,9 @@ do $$ begin
   assert exists (select 1 from public.vai_tro_quyen where vai_tro = 'mua_hang' and quyen = 'thu_mua.duyet')
      and not exists (select 1 from public.vai_tro_quyen where vai_tro = 'thu_kho' and quyen like 'thu_mua.%')
      and not exists (select 1 from public.vai_tro_quyen where vai_tro in ('mua_hang', 'thu_kho') and quyen like 'crm.%'), 'quyền vai trò';
-  assert exists (select 1 from public.vai_tro_quyen where vai_tro = 'quan_tri' and quyen = 'kho.kiem_ke' and he_sinh_thai_id <> '30000000-0000-0000-0000-000000264a01'), 'HST có sẵn: quản lý công ty có quyền kho';
+  -- chỉ kiểm khi CSDL có HST khác (CSDL thử có dữ liệu); PGlite rỗng thì bỏ qua
+  assert not exists (select 1 from public.he_sinh_thai where id <> '30000000-0000-0000-0000-000000264a01')
+      or exists (select 1 from public.vai_tro_quyen where vai_tro = 'quan_tri' and quyen = 'kho.kiem_ke' and he_sinh_thai_id <> '30000000-0000-0000-0000-000000264a01'), 'HST có sẵn: quản lý công ty có quyền kho';
 end $$;
 
 rollback;

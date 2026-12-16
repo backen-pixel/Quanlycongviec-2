@@ -28,7 +28,10 @@ test('theo dõi module: gọi đúng RPC, chặn dữ liệu sai', async (t) => 
   // 248: quản lý phát sinh
   assert.strictEqual((await fetch(`${url}/phat-sinh?cong_ty_id=${CT}&module_id=${MD}`)).status, 200);
   assert.deepStrictEqual(goi.at(-1), ['ds_phat_sinh', { p_cong_ty: CT, p_module: MD }]);
-  assert.strictEqual((await fetch(`${url}/phat-sinh?cong_ty_id=${CT}`)).status, 400);
+  // 265: bỏ module = phát sinh mọi module của công ty (trang Quản lý phát sinh của Dự án)
+  assert.strictEqual((await fetch(`${url}/phat-sinh?cong_ty_id=${CT}`)).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['ds_phat_sinh', { p_cong_ty: CT, p_module: null }]);
+  assert.strictEqual((await fetch(`${url}/phat-sinh?module_id=${MD}`)).status, 400);
   assert.strictEqual((await gui(`/phat-sinh/${BG}/nhac`, 'POST', {})).status, 200);
   assert.deepStrictEqual(goi.at(-1), ['nhac_viec_phat_sinh', { p_viec: BG }]);
   assert.strictEqual((await gui('/phat-sinh/abc/nhac', 'POST', {})).status, 400);
@@ -60,6 +63,12 @@ test('theo dõi module: gọi đúng RPC, chặn dữ liệu sai', async (t) => 
   assert.deepStrictEqual(goi.at(-1), ['dat_cham_soc_ngay', { p_module: MD, p_ngay: 14 }]);
   assert.strictEqual((await gui('/cham-soc-ngay', 'PUT', { module_id: MD, ngay: 0 })).status, 400);
 
+  assert.strictEqual((await fetch(`${url}/nguong-nhac?module_id=x`)).status, 400);
+  await gui('/nguong-nhac', 'PUT', { module_id: MD, leo_thang_ngay: 3, tiep_nhan_gio: 12 });
+  assert.deepStrictEqual(goi.at(-1), ['dat_nguong_nhac', { p_module: MD, p_leo_thang_ngay: 3, p_tiep_nhan_gio: 12 }]);
+  assert.strictEqual((await gui('/nguong-nhac', 'PUT', { module_id: MD, leo_thang_ngay: 61, tiep_nhan_gio: 12 })).status, 400);
+  assert.strictEqual((await gui('/nguong-nhac', 'PUT', { module_id: MD, leo_thang_ngay: 2, tiep_nhan_gio: 0 })).status, 400);
+
   await gui(`/ghim/${BG}`, 'PUT', { ghim: true });
   assert.deepStrictEqual(goi.at(-1), ['ghim_ban_ghi', { p_id: BG, p_ghim: true }]);
   const truoc = goi.length;
@@ -76,4 +85,16 @@ test('theo dõi module: gọi đúng RPC, chặn dữ liệu sai', async (t) => 
   assert.deepStrictEqual(goi.at(-1), ['nhac_the', { p_ids: [BG, MD] }], 'bỏ id trùng');
   await fetch(`${url}/viec-cua-toi?cong_ty_id=${CT}`);
   assert.deepStrictEqual(goi.at(-1), ['viec_cua_toi', { p_cong_ty: CT }]);
+
+  // 420: việc tôi giao / tôi giám sát · 421: dự án của tôi lọc ở máy chủ
+  await fetch(`${url}/viec-theo-vai?cong_ty_id=${CT}&vai=giam_sat`);
+  assert.deepStrictEqual(goi.at(-1), ['viec_theo_vai', { p_cong_ty: CT, p_vai: 'giam_sat' }]);
+  await fetch(`${url}/du-an?cong_ty_id=${CT}&cua_toi=1`);
+  assert.deepStrictEqual(goi.at(-1), ['ds_du_an_cua_toi', { p_cong_ty: CT }]);
+  await fetch(`${url}/du-an?cong_ty_id=${CT}`);
+  assert.deepStrictEqual(goi.at(-1), ['ds_du_an', { p_cong_ty: CT }]);
+  const sau = goi.length;
+  assert.strictEqual((await fetch(`${url}/viec-theo-vai?cong_ty_id=${CT}&vai=khac`)).status, 400);
+  assert.strictEqual((await fetch(`${url}/du-an?cong_ty_id=${CT}&cua_toi=x`)).status, 400);
+  assert.strictEqual(goi.length, sau, 'vai lạ / cờ lạ không gọi DB');
 });

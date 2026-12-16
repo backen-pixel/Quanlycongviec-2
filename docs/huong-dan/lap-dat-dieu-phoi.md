@@ -12,7 +12,7 @@ chốt nghiệm thu, ghi đè cổng giao hàng khi cần. Không vào được 
 ## Nhận lệnh và lên lịch
 
 1. Mở thẻ **Chờ tiếp nhận**. Khối **Lệnh lắp đặt**: ngày giao, ngày lắp (theo deal), trạng thái **cổng giao hàng**, hạng mục.
-   Mô tả thẻ có tên, SĐT, địa chỉ lắp của khách.
+   Mô tả thẻ có tên viết tắt và địa chỉ lắp của khách; SĐT bấm **Xem SĐT** (có ghi nhật ký). Giờ lấy hàng sửa ngay ở khối này.
 2. Bấm **Tiếp nhận** — xưởng được báo. Đổi **Ngày giao hàng** nếu cần: xưởng và sale được báo.
 3. Giao đội: sửa **Phụ trách**, thêm thợ vào **Người tham gia** (đội chỉ thấy thẻ mình tham gia).
 4. Nhập **Phí vận chuyển – lắp đặt** ở cột Thông tin → Sửa (chỉ người có quyền xem tiền thấy).

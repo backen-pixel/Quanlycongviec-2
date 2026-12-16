@@ -57,3 +57,12 @@ test('PUT /nguoi-mac-dinh gọi luu_nguoi_mac_dinh; quá 10 người → 400', a
   assert.strictEqual((await gui('PUT', '/c/nguoi-mac-dinh', { module_id: MD, cong_ty_id: CT, ds: [{ buoc_id: MD, nguoi: Array(11).fill(NV) }] })).status, 400);
   assert.strictEqual((await gui('PUT', '/c/nguoi-mac-dinh', { module_id: MD, ds })).status, 400);
 });
+
+test('GET /khong-nguoi-giu (487): gửi đúng RPC; thiếu / sai công ty → 400', async (t) => {
+  const { goi, gui } = mo(t);
+  const g = (q) => gui('GET', `/b/khong-nguoi-giu${q}`);
+  assert.strictEqual((await g(`?cong_ty_id=${CT}`)).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['deal_khong_nguoi_giu', { p_cong_ty: CT }]);
+  assert.strictEqual((await g('')).status, 400);
+  assert.strictEqual((await g('?cong_ty_id=x')).status, 400);
+});

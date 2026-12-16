@@ -15,7 +15,8 @@ const dien = (s, m) => s && s.replace(/\{ma\}/g, m.ma).replace(/\{ten\}/g, m.ten
 function dsViec(modules = []) {
   return KHO.viec.flatMap((v) => (!v.module ? [v] : modules.map((m) => ({
     ...v, viec: dien(v.viec, m), duong_dan: dien(v.duong_dan, m), menu: dien(v.menu, m), quyen: dien(v.quyen, m),
-    tu_khoa: [...v.tu_khoa, m.ten, m.ma.replace(/_/g, ' ')],
+    // tên phần chỉ để phân biệt phần nào (+1), không là cụm từ khoá: "tạm dừng lệnh sản xuất" không được ra "Tạo mới trong Sản xuất"
+    ten_phan: [m.ten, m.ma.replace(/_/g, ' ')],
   }))));
 }
 
@@ -26,8 +27,9 @@ function timHuongDan(cauHoi, modules = []) {
   return dsViec(modules)
     .map((v) => {
       const cum = v.tu_khoa.filter((k) => q.includes(bo(k))).length;
-      const trung = new Set(tu(`${v.viec} ${v.tu_khoa.join(' ')}`).filter((w) => tuHoi.has(w))).size;
-      return { v, diem: cum * 3 + trung };
+      const phan = (v.ten_phan || []).some((k) => q.includes(bo(k))) ? 1 : 0;
+      const trung = new Set(tu(`${v.tu_khoa.join(' ')} ${v.ten_phan ? '' : v.viec}`).filter((w) => tuHoi.has(w))).size;
+      return { v, diem: cum * 3 + trung + phan };
     })
     .filter((x) => x.diem >= 2)
     .sort((a, b) => b.diem - a.diem)
@@ -42,4 +44,26 @@ function manHinh(duongDan) {
   return mau ? KHO.man_hinh[mau] : null;
 }
 
-module.exports = { KHO, timHuongDan, manHinh, bo };
+/**
+ * Hướng dẫn theo trang (nút "?" → Hướng dẫn trang này): mô tả màn + các việc làm được ngay ở đúng đường dẫn đó, mỗi việc có các bước.
+ * Việc kiểu module ({ma}) lấy mã phần từ đường dẫn. Giữ `nut` (data-huong-dan) để sau này dựng tour chỉ vào nút thật.
+ */
+function huongDanTrang(duongDan, tenPhan) {
+  const p = String(duongDan || '').split('?')[0].replace(/\/+$/, '') || '/';
+  const ma = (p.match(/^\/modules\/([a-z_]+)/) || [])[1];
+  const m = { ma, ten: tenPhan || ma };   // tên phần do web gửi (vd. "Lắp đặt – Vận chuyển"), không có thì dùng mã
+  const goc = (d) => d.split('?')[0].replace(/\/+$/, '');
+  // trang có tên riêng trong kho (vd. /projects/deadlines) chỉ nhận việc ghi đúng đường dẫn đó — không để mẫu /projects/:deal khớp nhầm
+  const khop = (d) => d && (KHO.man_hinh[p] ? goc(d) === p : new RegExp(`^${goc(d).replace(/:[a-z_]+/g, '[^/]+')}$`).test(p));
+  const viec = KHO.viec
+    .filter((v) => !v.module || ma)
+    .map((v) => (v.module ? { ...v, viec: dien(v.viec, m), duong_dan: dien(v.duong_dan, m), menu: dien(v.menu, m), quyen: dien(v.quyen, m) } : v))
+    .filter((v) => khop(v.duong_dan))
+    .map(({ ma: m, viec: ten, menu, quyen, buoc, nut }) => ({ ma: m, viec: ten, menu, quyen: quyen || null, buoc, nut: nut || null }));
+  const mh = manHinh(p);
+  // trang mẫu /modules/:ma/... dùng chung mọi phần: điền tên phần để không hiện "CRM" trên trang Sản xuất
+  const man = mh && (ma ? { ...mh, ten: dien(mh.ten, m), phan_he: dien(mh.phan_he, m), mo_ta: dien(mh.mo_ta, m), cach_dung: (mh.cach_dung || []).map((b) => dien(b, m)) } : mh);
+  return { man, viec };
+}
+
+module.exports = { KHO, timHuongDan, manHinh, huongDanTrang, bo };

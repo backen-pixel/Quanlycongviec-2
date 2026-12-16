@@ -44,6 +44,30 @@ async function chayMotLuot({ db, guiEmail, appUrl }) {
     const nhac = await db.rpc('nhac_han_crm');
     if (nhac.error) console.error('Thợ chạy nền: nhắc hạn lỗi:', nhac.error.message);
     else if (nhac.data) console.log(`Thợ chạy nền: đã gửi ${nhac.data} lời nhắc hạn`);
+    // 417: hạn chốt của khách quá hạn → báo phụ trách deal (hàm riêng, mỗi mốc một lần mỗi hạn)
+    const khach = await db.rpc('nhac_han_chot_khach');
+    if (khach.error) console.error('Thợ chạy nền: nhắc hạn chốt của khách lỗi:', khach.error.message);
+    else if (khach.data) console.log(`Thợ chạy nền: đã gửi ${khach.data} lời nhắc hạn chốt của khách`);
+    // 482: đợt thanh toán quá hạn chưa thu đủ → báo Sale; quá 7 ngày → người chốt tiền (tin không số tiền)
+    const dot = await db.rpc('nhac_dot_qua_han');
+    if (dot.error) console.error('Thợ chạy nền: nhắc đợt thanh toán quá hạn lỗi:', dot.error.message);
+    else if (dot.data) console.log(`Thợ chạy nền: đã gửi ${dot.data} lời nhắc đợt thanh toán quá hạn`);
+    // 538: ô phiếu phát sinh chưa xem sau N giờ → nhắc người giữ; gấp đôi → báo quản lý
+    const psO = await db.rpc('nhac_phat_sinh');
+    if (psO.error) console.error('Thợ chạy nền: nhắc ô phát sinh lỗi:', psO.error.message);
+    else if (psO.data) console.log(`Thợ chạy nền: đã gửi ${psO.data} lời nhắc ô phát sinh`);
+    // 543: thẻ Sản xuất / Lắp đặt chờ tiếp nhận mà người giữ không phải quản lý (vd Sale) → báo quản đốc / điều phối, mỗi thẻ một lần
+    const tn = await db.rpc('nhac_tiep_nhan_quan_ly');
+    if (tn.error) console.error('Thợ chạy nền: nhắc tiếp nhận cho quản lý lỗi:', tn.error.message);
+    else if (tn.data) console.log(`Thợ chạy nền: đã nhắc quản lý ${tn.data} thẻ chờ tiếp nhận`);
+    // 487: đề nghị đổi hạn chờ quá 24 giờ → báo quản lý của người duyệt (mỗi đề nghị một lần)
+    const deNghi = await db.rpc('nhac_de_nghi_cho');
+    if (deNghi.error) console.error('Thợ chạy nền: báo đề nghị chờ lâu lỗi:', deNghi.error.message);
+    else if (deNghi.data) console.log(`Thợ chạy nền: đã báo quản lý ${deNghi.data} đề nghị chờ lâu`);
+    // 547: dự án sắp trễ / trễ (hạn hoàn thiện ở xưởng, ngày lắp) → báo Sale phụ trách deal, mỗi hạn một lần
+    const duAn = await db.rpc('nhac_du_an_tre');
+    if (duAn.error) console.error('Thợ chạy nền: báo dự án trễ lỗi:', duAn.error.message);
+    else if (duAn.data) console.log(`Thợ chạy nền: đã báo ${duAn.data} dự án sắp trễ / trễ`);
   }
 
   // Tin từ Facebook / Zalo (030) — lỗi ở đây cũng không chặn phần quy trình

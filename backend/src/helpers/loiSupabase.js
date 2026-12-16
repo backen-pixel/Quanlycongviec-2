@@ -19,8 +19,10 @@ const BANG_MA = {
   40001: [503, 'Máy chủ dữ liệu bận, thử lại sau'],
   '40P01': [503, 'Máy chủ dữ liệu bận, thử lại sau'],
   // statement_timeout của CSDL cắt câu lệnh (vd. tính kỳ lương công ty đông): giao dịch đã lui, thử lại được (soát K7 K7-1)
-  57014: [503, 'Thao tác chạy quá lâu nên bị dừng, thử lại sau'],
+  // statement timeout 8 giây: thường do máy chủ đang bận, thử lại là được (câu của main; hợp cả đọc lẫn ghi)
+  57014: [503, 'Máy chủ đang bận, chưa tải xong. Thử lại sau ít phút.'],
 };
+const LOI_CHUNG = 'Lỗi máy chủ. Thử tải lại; vẫn lỗi thì báo quản trị.';
 // Mã máy đọc (client rẽ nhánh theo `ma`, không theo HTTP). HINT của hàm SQL đúng mẫu thì thắng; không thì mặc định theo SQLSTATE.
 const MA_MAC_DINH = {
   PT409: 'LECH_PHIEN_BAN', TB409: 'LECH_PHIEN_BAN', 55000: 'TRANG_THAI_KHONG_CHO_PHEP', 42501: 'KHONG_QUYEN', P0002: 'KHONG_TIM_THAY',
@@ -46,7 +48,7 @@ function doiLoi(error) {
   }
   const rb = Object.keys(RANG_BUOC).find((k) => error?.message?.includes(k));
   if (rb) return { status: 400, loi: RANG_BUOC[rb], ma: 'KHONG_HOP_LE' };
-  const [status, macDinh] = BANG_MA[error?.code] || [500, 'Lỗi máy chủ'];
+  const [status, macDinh] = BANG_MA[error?.code] || [500, LOI_CHUNG];
   const loi = GIU_CAU.has(error?.code) && /[À-ỹ]/.test(error.message || '') ? error.message : macDinh;
   const ma = status === 500 ? 'LOI_MAY_CHU'
     : (MAU_MA.test(error?.hint || '') && BANG_MA[error?.code] ? error.hint : (MA_MAC_DINH[error?.code] || (status === 400 ? 'KHONG_HOP_LE' : 'LOI')));
@@ -73,4 +75,4 @@ function rongThanhNull(o) {
   return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v === '' ? null : v]));
 }
 
-module.exports = { doiLoi, traLoi, traLoiQuyen, rongThanhNull };
+module.exports = { LOI_CHUNG, doiLoi, traLoi, traLoiQuyen, rongThanhNull };

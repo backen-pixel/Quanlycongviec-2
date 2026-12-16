@@ -62,7 +62,7 @@ do $$ declare e text; r jsonb; begin
   assert pg_temp.loi(pg_temp.v('c1'), pg_temp.v('b_2')) = '', 'việc chặn của giai đoạn khác không chặn';
   -- sang huỷ: không chặn (vẫn cần lý do); mở lại (lùi) rồi xong việc thì tiến được
   assert pg_temp.loi(pg_temp.v('c1'), pg_temp.v('b_4'), 'Không phù hợp') = '', 'huỷ không chặn';
-  assert pg_temp.loi(pg_temp.v('c1'), pg_temp.v('b_2')) = '', 'mở lại';
+  assert pg_temp.loi(pg_temp.v('c1'), pg_temp.v('b_2'), 'Khách quay lại') = '', 'mở lại';   -- 486: mở lại cần lý do
   perform public.luu_viec_ban_ghi(pg_temp.v('c1'), (select id from public.ban_ghi_viec where ban_ghi_id = pg_temp.v('c1') and mau_id = pg_temp.v('m_chan')),
     '{"xong": true}');
   assert pg_temp.loi(pg_temp.v('c1'), pg_temp.v('b_3')) = '', 'xong việc thì đi được';
@@ -82,11 +82,13 @@ do $$ declare e text; r jsonb; begin
   begin perform public.luu_viec_ban_ghi(pg_temp.v('c1'), pg_temp.v('v_tay'), jsonb_build_object('mo_ta', repeat('x', 2001))); raise exception 'LỖI';
     exception when raise_exception then assert sqlerrm = 'Ghi chú việc tối đa 2000 ký tự', sqlerrm; end;
 
-  -- hàng loạt: thẻ bị chặn báo lỗi riêng, thẻ khác vẫn đi
+  -- hàng loạt: mỗi thẻ bị chặn báo lỗi riêng. 516: Lead c2 nhảy thẳng sang Chốt bỏ qua "Thiết kế" (mẫu chặn "Đo đạc") cũng bị chặn
   insert into t values ('c2', public.tao_ban_ghi(pg_temp.v('ct'), pg_temp.v('crm'), '{"tieu_de": "C2"}'));
   r := public.thao_tac_hang_loat(array[pg_temp.v('c1'), pg_temp.v('c2')], 'buoc', jsonb_build_object('buoc_id', pg_temp.v('b_6')));
-  assert (r ->> 'thanh_cong')::int = 1 and (r ->> 'tu_choi')::int = 1 and r -> 'loi' -> 0 ->> 'id' = pg_temp.v('c1')::text
-    and r -> 'loi' -> 0 ->> 'loi' like '%Duyệt bản vẽ%', r::text;
+  -- thứ tự các dòng lỗi không cố định: kiểm theo id thẻ
+  assert (r ->> 'thanh_cong')::int = 0 and (r ->> 'tu_choi')::int = 2
+    and exists (select 1 from jsonb_array_elements(r -> 'loi') x(l) where l ->> 'id' = pg_temp.v('c1')::text and l ->> 'loi' like '%Duyệt bản vẽ%')
+    and exists (select 1 from jsonb_array_elements(r -> 'loi') x(l) where l ->> 'id' = pg_temp.v('c2')::text and l ->> 'loi' like '%đi qua giai đoạn%"Đo đạc"%'), r::text;
 
   -- bỏ cờ việc tay, xong việc mẫu → chốt được
   perform public.luu_viec_ban_ghi(pg_temp.v('c1'), pg_temp.v('v_tay'), '{"chan_chuyen": false}');

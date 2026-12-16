@@ -53,9 +53,19 @@ test('GET /:id: chi tiết bị chặn quyền thì thử the_da_xoa; không có
   const r = await gui('GET', `/b/${BG}`);
   assert.strictEqual(r.status, 200);
   assert.deepStrictEqual(await r.json(), daXoa);
-  assert.deepStrictEqual(goi.map((x) => x[0]), ['chi_tiet_ban_ghi', 'the_da_xoa']);
+  assert.deepStrictEqual(goi.map((x) => x[0]), ['chi_tiet_ban_ghi', 'quan_ly_thanh_vien_the', 'the_da_xoa']);
   daXoa = null;
   assert.strictEqual((await gui('GET', `/b/${BG}`)).status, 403);
+});
+
+test('GET /:id: 545 quyen.thanh_vien theo quan_ly_thanh_vien_the; CSDL chưa có hàm thì theo quyền sửa', async (t) => {
+  let ql = { data: false };
+  const { gui } = chay(t, (ten) => (ten === 'chi_tiet_ban_ghi' ? { data: { id: BG, quyen: { sua: true } } } : ql));
+  assert.deepStrictEqual((await (await gui('GET', `/b/${BG}`)).json()).quyen, { sua: true, thanh_vien: false });
+  ql = { data: true };
+  assert.strictEqual((await (await gui('GET', `/b/${BG}`)).json()).quyen.thanh_vien, true);
+  ql = { error: { code: 'PGRST202', message: 'không có hàm' } };
+  assert.strictEqual((await (await gui('GET', `/b/${BG}`)).json()).quyen.thanh_vien, true);
 });
 
 test('PUT /cai-dat-module/dieu-kien-deal: chỉ nhận mã điều kiện đã biết', async (t) => {
@@ -79,4 +89,32 @@ test('PUT /cai-dat-module/dieu-kien-deal: chỉ nhận mã điều kiện đã b
   assert.deepStrictEqual(goi.at(-1)[1].p_them, []);
   assert.strictEqual((await gui('PUT', `/b/${BG}/thanh-vien`, { them: [{ nhan_vien_id: CT, vai: 'chu' }] })).status, 400);
   assert.strictEqual((await gui('PUT', `/b/${BG}/thanh-vien`, { them: [{ nhan_vien_id: 'abc', vai: 'tham_gia' }] })).status, 400);
+});
+
+test('cài đặt 5 giai đoạn tóm tắt (403): đọc tên + giai đoạn pipeline; lưu cắt khoảng trắng, chặn thiếu tên / giai đoạn ngoài 1–5', async (t) => {
+  const { goi, gui } = chay(t, (ten) => ({ data: ten === 'ten_gd_tt' ? ['a', 'b', 'c', 'd', 'e'] : [{ buoc_id: BG, gd: 1, co: null }] }));
+  const r = await gui('GET', `/c/giai-doan-tt?module_id=${MD}&pipeline_id=${KV}`);
+  assert.deepStrictEqual([r.status, await r.json()], [200, { ten: ['a', 'b', 'c', 'd', 'e'], gd: [{ buoc_id: BG, gd: 1, co: null }] }]);
+  assert.deepStrictEqual(goi.map((x) => x[0]).sort(), ['gd_tt_pipeline', 'ten_gd_tt']);
+  assert.strictEqual((await gui('GET', `/c/giai-doan-tt?module_id=${MD}`)).status, 400);
+  assert.strictEqual((await gui('PUT', '/c/giai-doan-tt', { module_id: MD, ten: [' A ', 'B', 'C', 'D', 'E'], ds: [{ buoc_id: BG, gd: null }] })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['luu_giai_doan_tt', { p_module: MD, p_ten: ['A', 'B', 'C', 'D', 'E'], p_ds: [{ buoc_id: BG, gd: null }] }]);
+  await gui('PUT', '/c/giai-doan-tt', { module_id: MD, ds: [] });
+  assert.deepStrictEqual(goi.at(-1)[1], { p_module: MD, p_ten: null, p_ds: [] });
+  const n = goi.length;
+  for (const sai of [{ module_id: MD, ten: ['A'] }, { module_id: MD, ten: ['A', 'B', 'C', 'D', ' '] }, { module_id: MD, ds: [{ buoc_id: BG, gd: 6 }] }, { module_id: MD, la: 1 }]) {
+    assert.strictEqual((await gui('PUT', '/c/giai-doan-tt', sai)).status, 400, JSON.stringify(sai));
+  }
+  assert.strictEqual(goi.length, n);
+});
+
+test('POST /:id/nhac-chuoi (404): gửi nhac_chuoi, cắt khoảng trắng; lời nhắn dài / trường lạ → 400', async (t) => {
+  const { goi, gui } = chay(t);
+  assert.strictEqual((await gui('POST', `/b/${BG}/nhac-chuoi`, { loi_nhan: ' Gấp ' })).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['nhac_chuoi', { p_the: BG, p_loi_nhan: 'Gấp' }]);
+  assert.strictEqual((await gui('POST', `/b/${BG}/nhac-chuoi`, {})).status, 200);
+  assert.deepStrictEqual(goi.at(-1)[1], { p_the: BG, p_loi_nhan: null });
+  for (const sai of [{ loi_nhan: 'a'.repeat(301) }, { loi_nhan: 'x', ai: 1 }]) assert.strictEqual((await gui('POST', `/b/${BG}/nhac-chuoi`, sai)).status, 400);
+  assert.strictEqual((await gui('POST', '/b/abc/nhac-chuoi', {})).status, 404);
+  assert.strictEqual(goi.length, 2);
 });

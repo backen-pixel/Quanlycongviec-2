@@ -35,6 +35,9 @@ Còn trống (26/11): vai MinDuc, người duyệt giao diện, chia màn với 
 - **Vì sao đổi số không đủ:** thứ tự chạy theo tên file (`scripts/test-sql-pglite.mjs` sắp theo tên). Hai bên cùng
   `create or replace` một hàm thì file số lớn hơn thắng. Thân của bên kia mất mà **không báo lỗi**. Trùng hàm phải gộp thân (mục 3).
 - **Đội AI đã giữ** (PM quyết 26/11): 350 = sửa lương (PR #27, đã gộp); 351–368 = chuỗi Móng (351–353 là PR #26); 369 = nối 5 hàm với #22. Số trống tiếp: 370.
+- **pkmax-bit hết dải ≤ 299** (01/12: 291–299 trên nhánh `viec/pkmax-bit`, chưa gộp). Dùng tiếp **400 trở đi** [đề xuất 01/12, pkmax-bit chọn;
+  chờ anh xác nhận]. Đã dùng: 400 = mô tả quyền theo 291–299 (chỉ dữ liệu). Lưu ý: 400+ chạy SAU mọi file 3xx của đội AI —
+  migration 400+ mà `create or replace` hàm đội AI cũng sửa thì thắng thân bên kia (mục 3): phải gộp thân trước.
 
 ## 3. Ai sửa hàm nào
 
@@ -94,8 +97,8 @@ K13 (giao diện) cũng do đội AI viết. K2 (CI) và K14 (Đợt A) là củ
 |---|---|---|
 | Mỗi tài khoản đúng một nhánh `viec/<tai-khoan>`. Nhánh chung duy nhất là `main` | Luật repo | `docs/06-quy-tac-nhanh-git.md` |
 | pkmax-bit dùng `viec/pkmax-bit`. Đội AI dùng `viec/backen-pixel`; PR của đội AI đi lần lượt | Đã duyệt | sổ tay đội mục 9; `docs/adr/0002-…` câu 9.4 |
-| **Ngoại lệ:** nhánh thứ hai `viec/backen-pixel-luong`, chỉ cho bản sửa lương (PR #27, đã gộp 26/11). Đi song song, không chờ pkmax-bit. Việc khác vẫn theo `docs/06` | Đã duyệt | anh 26/11: "Nhánh thứ hai" |
-| **Ngoại lệ tạm:** `viec/backen-pixel-tailieu` (bộ tài liệu này) và `viec/backen-pixel-noi369` (bản nối 369 để pkmax-bit chạy thử chung với PR #22); xoá nhánh sau khi xong | Đã duyệt | anh 26/11: "Cho nhánh tạm" |
+| **Không ngoại lệ:** mỗi tài khoản đúng một nhánh trên GitHub. Bỏ các ngoại lệ 26/11 (`-luong`, `-tailieu`, `-noi369`); việc song song làm ở nhánh trong máy | Hiệu lực 04/12 | pkmax-bit 04/12 (phụ trách giai đoạn phát triển) |
+| Dọn 04/12: `-luong` xoá (đã gộp hết, PR #27); `-tailieu` xoá trước đó. `viec/backen-pixel` tua tới `-noi369-v2` (chứa trọn PR #26) rồi gộp `-noi369` bằng `-s ours` (giữ nội dung v2, bản 1 chỉ vào lịch sử vì v2 đã làm lại trọn 369), commit `12dff7e`; xoá cả hai nhánh 369. **PR #26 vì thế mang thêm toàn bộ 369 v2** (5 hàm chung → cổng mục 3). Trên `12dff7e` (giống hệt v2): SQL `--skip 111` 185 đạt / 6 lỗi / 1 xfail / 192, backend 235 / 1 lỗi — lỗi có sẵn từ v2 | Xong | pkmax-bit 04/12 |
 
 ## 5. Soát và gộp PR
 

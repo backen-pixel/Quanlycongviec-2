@@ -31,9 +31,14 @@ export function TabViecMau({ module, sua, boDau, choDau }) {
   const ctDs = useCongTyCoModule(module.id) || [];   // chỉ công ty đã bật module này
   const [kvDs, setKvDs] = useState([]);
   useEffect(() => { setKvDs([]); if (ct) api.get('/ban-ghi/khu-vuc', { params: { cong_ty_id: ct } }).then((r) => setKvDs(r.data)).catch(() => {}); }, [ct]);
+  // 291: phân loại của bộ = một lựa chọn của trường "Phân loại" (Sản xuất: Tủ bếp / Cửa…); '' = mọi loại. Module không có trường này thì không hiện ô.
+  const [phl, setPhl] = useState(choDau?.phan_loai || '');
+  const [truongDs] = useDs('/cai-dat-module/truong', module.id);
+  const plChon = truongDs?.find((f) => f.ten === 'Phân loại' && f.kieu === 'chon_mot')?.lua_chon || [];
   const [plDs] = useDs('/cai-dat-module/pipeline', module.id);
-  const pl = plDs && ((kv && plDs.find((p) => p.cong_ty_id === ct && p.khu_vuc_id === kv))
-    || (ct && plDs.find((p) => p.cong_ty_id === ct && !p.khu_vuc_id)) || plDs.find((p) => !p.cong_ty_id));
+  // pipeline của chỗ + loại (292 pipeline_cua_loai): đúng loại > mọi loại, rồi khu vực > công ty > mặc định
+  const pl = plDs?.filter((p) => (!p.phan_loai || p.phan_loai === phl) && (!p.cong_ty_id || (p.cong_ty_id === ct && (!p.khu_vuc_id || p.khu_vuc_id === kv))))
+    .sort((a, b) => !a.cong_ty_id - !b.cong_ty_id || !a.khu_vuc_id - !b.khu_vuc_id || !a.phan_loai - !b.phan_loai)[0];
   const [buoc, , loiBuoc] = useDs('/cai-dat-module/han', module.id, pl?.cong_ty_id ? { pipeline_id: pl.id } : undefined);
   const [mau, , loiMau, taiMau] = useDs('/cai-dat-module/viec-mau', module.id);
   const [dsBo, , loiBo, taiBo] = useDs('/cai-dat-module/viec-bo', module.id);
@@ -66,7 +71,7 @@ export function TabViecMau({ module, sua, boDau, choDau }) {
   };
   const dat = (k, v) => setMo((m) => ({ ...m, [k]: v }));
   const luuBo = () => {
-    const body = { module_id: module.id, ten: suaBo.ten, mac_dinh: !!suaBo.mac_dinh, tuan_tu: !!suaBo.tuan_tu, ...(!suaBo.id && { loai: suaBo.loai, cong_ty_id: ct || null, khu_vuc_id: kv || null }) };
+    const body = { module_id: module.id, ten: suaBo.ten, mac_dinh: !!suaBo.mac_dinh, tuan_tu: !!suaBo.tuan_tu, ...(!suaBo.id && { loai: suaBo.loai, cong_ty_id: ct || null, khu_vuc_id: kv || null, phan_loai: phl || null }) };
     return goi(async () => {
       const r = await (suaBo.id ? api.put(`/cai-dat-module/viec-bo/${suaBo.id}`, body) : api.post('/cai-dat-module/viec-bo', body));
       setBoId(r.data.id);
@@ -84,33 +89,35 @@ export function TabViecMau({ module, sua, boDau, choDau }) {
     .forEach((b) => tatCa.push({ ma: b.ma_chuan, ten: `${b.ten} (cột thua / huỷ)`, bo: boCua(b.nhom) }));
   const nhom = chiaBo ? tatCa.filter((b) => !b.bo || b.bo === bo) : tatCa;
   const loaiHt = chiaBo ? bo : 'chung';
-  const cung = (x) => (x.cong_ty_id || '') === ct && (x.khu_vuc_id || '') === kv;
+  const cung = (x) => (x.cong_ty_id || '') === ct && (x.khu_vuc_id || '') === kv && (x.phan_loai || '') === phl;
   const boDs = dsBo.filter((x) => x.loai === loaiHt && cung(x));
   const boHt = boDs.find((x) => x.id === boId) || boDs.find((x) => x.mac_dinh) || boDs[0];
-  // bộ thẻ ở chỗ này thật sự nhận: khu vực > công ty > dùng chung (237 bo_tu_dong)
-  const tuDong = dsBo.filter((x) => x.loai === loaiHt && x.mac_dinh);
-  const apDung = (kv && tuDong.find((x) => x.cong_ty_id === ct && x.khu_vuc_id === kv)) || (ct && tuDong.find((x) => x.cong_ty_id === ct && !x.khu_vuc_id)) || tuDong.find((x) => !x.cong_ty_id);
-  const tenCho = (x) => (!x.cong_ty_id ? 'dùng chung' : x.khu_vuc_id ? 'của khu vực' : 'của công ty');
+  // bộ thẻ ở chỗ này thật sự nhận — như bo_tu_dong (291): đúng loại > mọi loại, rồi khu vực > công ty > dùng chung
+  const apDung = dsBo.filter((x) => x.loai === loaiHt && x.mac_dinh && (!x.cong_ty_id || (x.cong_ty_id === ct && (!x.khu_vuc_id || x.khu_vuc_id === kv)))
+    && (!x.phan_loai || x.phan_loai === phl))
+    .sort((a, b) => !a.cong_ty_id - !b.cong_ty_id || !a.khu_vuc_id - !b.khu_vuc_id || !a.phan_loai - !b.phan_loai)[0];
+  const tenCho = (x) => [!x.cong_ty_id ? 'dùng chung' : x.khu_vuc_id ? 'khu vực' : 'công ty', x.phan_loai].filter(Boolean).join(' · ');
   const dem = (k) => dsBo.filter((x) => x.loai === k).length;
   return (
     // trong hộp thoại (boDau có giá trị) hộp đã có tiêu đề và khung → bỏ khung, tiêu đề lặp
     <div className={boDau ? '-mx-6 -my-5' : 'the'}>
       <div className="space-y-3 border-b border-slate-200 px-5 py-4">{!boDau && <h2 className="text-lg font-semibold">Bộ nhiệm vụ</h2>}
-        <p className="text-[13px] text-slate-500">Mỗi loại có thể có nhiều bộ. Bộ đánh dấu <b>tự động</b> được tạo ngay khi có lead về (bộ Lead) hoặc khi thẻ chuyển
-          sang Deal (bộ Deal, dùng chung cho các giai đoạn Khách hàng); bộ khác gắn tay trên thẻ bằng "Gắn thêm bộ" trong khối Việc.
-          Việc của giai đoạn sau ở trạng thái chờ — tới giai đoạn đó mới tính hạn và báo người làm. Mỗi mẫu sinh một lần mỗi thẻ.</p>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className={clsx('grid gap-2', plChon.length ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}>
           <label className="block"><span className="nhan-truong">Công ty</span>
-            <select value={ct} onChange={(e) => { setCt(e.target.value); setKv(''); setBoId(null); }} className="o-nhap">
-              <option value="">Dùng chung mọi công ty</option>
+            <select value={ct} onChange={(e) => { setCt(e.target.value); setKv(''); if (!e.target.value) setPhl(''); setBoId(null); }} className="o-nhap">
+              <option value="">Dùng chung</option>
               {ctDs.map((c) => <option key={c.id} value={c.id}>{c.ten}</option>)}</select></label>
           <label className="block"><span className="nhan-truong">Khu vực</span>
             <select value={kv} onChange={(e) => { setKv(e.target.value); setBoId(null); }} disabled={!ct} className="o-nhap">
-              <option value="">{ct ? 'Cả công ty' : '— chọn công ty trước —'}</option>
+              <option value="">{ct ? 'Cả công ty' : '—'}</option>
               {kvDs.map((k) => <option key={k.id} value={k.id}>{k.ten}</option>)}</select></label>
+          {plChon.length > 0 && <label className="block"><span className="nhan-truong">Phân loại</span>
+            <select value={phl} onChange={(e) => { setPhl(e.target.value); setBoId(null); }} disabled={!ct} className="o-nhap">
+              <option value="">{ct ? 'Mọi loại' : '—'}</option>
+              {plChon.map((x) => <option key={x} value={x}>{x}</option>)}</select></label>}
         </div>
-        <p className="text-xs text-slate-500">Giai đoạn theo pipeline: <b className="font-semibold text-slate-700">{pl ? (pl.cong_ty_id ? pl.ten : 'Mặc định') : '…'}</b>.
-          Thẻ nhận bộ tự động của khu vực, không có thì của công ty, không có nữa thì bộ dùng chung.</p>
+        <p className="text-xs text-slate-500" title="Thẻ nhận bộ tự động: bộ của công ty trước bộ dùng chung; trong công ty, khu vực trước, rồi đúng loại trước mọi loại. Bộ dùng chung không gắn phân loại. Việc giai đoạn sau chờ tới giai đoạn đó mới tính hạn.">
+          Pipeline: <b className="font-semibold text-slate-700">{pl ? (pl.cong_ty_id ? pl.ten : 'Mặc định') : '…'}</b> · ưu tiên: công ty → khu vực → loại → dùng chung</p>
         {chiaBo && (
           <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Bộ nhiệm vụ">
             {BO.map(([k, t]) => (
@@ -132,10 +139,9 @@ export function TabViecMau({ module, sua, boDau, choDau }) {
           <div className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-[13px]">
             <span className="min-w-0 flex-1">
               {boHt.mac_dinh
-                ? <><Nhan mau="xanh"><Sparkles className="mr-1 inline size-3" aria-hidden />Bộ tự động</Nhan> <span className="text-slate-600">{TU_DONG[loaiHt]}.</span></>
-                : <span className="text-slate-600">Bộ gắn tay — chỉ áp khi người dùng bấm "Gắn thêm bộ" trên thẻ.</span>}
-              {boHt.tuan_tu && <> <Nhan mau="lam"><ListOrdered className="mr-1 inline size-3" aria-hidden />Tuần tự</Nhan>
-                <span className="text-slate-600"> Trong mỗi giai đoạn, xong việc trước mới tính hạn việc sau.</span></>}
+                ? <span title={TU_DONG[loaiHt]}><Nhan mau="xanh"><Sparkles className="mr-1 inline size-3" aria-hidden />Tự động</Nhan></span>
+                : <span title='Chỉ áp khi bấm "Gắn thêm bộ" trên thẻ'><Nhan mau="xam">Gắn tay</Nhan></span>}
+              {boHt.tuan_tu && <> <span title="Trong mỗi giai đoạn, xong việc trước mới tính hạn việc sau"><Nhan mau="lam"><ListOrdered className="mr-1 inline size-3" aria-hidden />Tuần tự</Nhan></span></>}
             </span>
             {sua && <>
               {!boHt.mac_dinh && <button onClick={() => goi(() => api.put(`/cai-dat-module/viec-bo/${boHt.id}`, { module_id: module.id, ten: boHt.ten, mac_dinh: true }), 'Đã đặt bộ tự động.')}
@@ -144,9 +150,9 @@ export function TabViecMau({ module, sua, boDau, choDau }) {
               <button onClick={() => setXoaBo(boHt)} className="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-rose-600" aria-label={`Xoá bộ ${boHt.ten}`} title="Xoá bộ"><Trash2 className="size-4" /></button>
             </>}
           </div>
-        ) : <p className="text-[13px] text-slate-500">Chưa có bộ nào ở chỗ này.{sua ? ' Bấm "Tạo bộ" để bắt đầu.' : ''}</p>}
+        ) : <p className="text-[13px] text-slate-500">Chưa có bộ.</p>}
         {apDung && !cung(apDung) && !boDs.some((x) => x.mac_dinh) && (
-          <p className="text-[13px] text-slate-600">Thẻ ở chỗ này đang nhận bộ tự động <b>"{apDung.ten}"</b> ({tenCho(apDung)}). Tạo bộ tự động riêng ở đây để thay.</p>)}
+          <p className="text-[13px] text-slate-600" title="Tạo bộ tự động ở đây để thay">Đang dùng: <b>{apDung.ten}</b> ({tenCho(apDung)})</p>)}
       </div>
       <div className="space-y-3 px-5 pt-4"><BaoLoi>{loi}</BaoLoi><DaLuu tb={tb} /></div>
       {boHt && <ul className="divide-y divide-slate-100">

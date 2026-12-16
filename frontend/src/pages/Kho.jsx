@@ -49,7 +49,8 @@ function HopXuat({ dsKho, ton, dong, xong }) {
               {dsKho.map((k) => <option key={k.id} value={k.id}>{k.ten}</option>)}</select></label>
           <label className="block"><span className="nhan-truong">Cho thẻ Sản xuất</span>
             <select value={f.ban_ghi_id} onChange={(e) => setF({ ...f, ban_ghi_id: e.target.value })} className="o-nhap">
-              <option value="">— Không gắn thẻ —</option>{the.map((b) => <option key={b.id} value={b.id}>#{b.so} {b.tieu_de}</option>)}</select></label>
+              <option value="">— Không gắn thẻ —</option>{the.map((b) => <option key={b.id} value={b.id}>#{b.so} {b.tieu_de}</option>)}</select>
+            <span className="mt-1 block text-[11.5px] text-slate-500">Chỉ hiện thẻ đang làm. Thẻ đã kết thúc không xuất kho được.</span></label>
         </div>
         {f.dong.map((l, i) => {
           const t = tonKho.find((x) => x.hang_hoa_id === l.hang_hoa_id);

@@ -121,3 +121,90 @@ test('viec_dang_mo: quy_trinh chỉ giữ thẻ liên kết cùng công ty', asy
   const ra = await THEO_TEN.viec_dang_mo.chay({ db: dbViec('ctA', lk), banGhiId: 'b1', congTyId: 'ctA', congTy: 'A' }, {});
   assert.ok(ra.includes('cùng công ty') && !ra.includes('công ty khác'));
 });
+
+// 7.1: trợ lý trả lời câu PM hay hỏi về dự án — mọi công cụ gọi hàm SQL bằng token người hỏi (ctx.db), công ty đang hỏi, không tiền
+const DU_AN = [
+  { id: 'd1', so: 12, tieu_de: 'Tủ bếp chị Lan', khach: 'Trần Thị Lan', phu_trach: 'An', buoc: 'Chốt', dang_chay: true, tre: false, chang7: 'cho_xuong_nhan',
+    du_bao: 'nguy_co', han_dang_chay: '2027-03-20', so_ngay: 2, xuong: 'Hucabi', phat_sinh_mo: 0,
+    the: [{ id: 's1', so: 3, tieu_de: 'SX tủ bếp chị Lan', cong_ty: 'Hucabi', module_ma: 'san_xuat', mo_duoc: false }] },
+  { id: 'd2', so: 13, tieu_de: 'Cửa nhôm anh Bình 0912345678', khach: 'Lê Bình', phu_trach: 'An', dang_chay: true, tre: true, chang7: 'san_xuat',
+    du_bao: 'tre', so_ngay: 4, phat_sinh_mo: 1, the: [] },
+  { id: 'd3', so: 9, tieu_de: 'Tủ áo chị Lan', khach: 'Trần Thị Lan', dang_chay: false, tre: false, chang7: 'xong', the: [] },
+];
+
+test('7.1 du_an: lọc theo chặng (xưởng chưa tiếp nhận), trả chặng / dự báo bằng chữ, link trang dự án', async () => {
+  const goi = [];
+  const db = { rpc: async (ten, p) => (goi.push([ten, p]), { data: DU_AN }) };
+  const ra = JSON.parse(await THEO_TEN.du_an.chay({ db, congTyId: 'ct1' }, { chang: 'cho_xuong_nhan' }));
+  assert.deepStrictEqual(goi[0], ['ds_du_an', { p_cong_ty: 'ct1' }]);
+  assert.deepStrictEqual(ra.du_an.map((p) => p.deal), ['#12 Tủ bếp chị Lan']);
+  assert.strictEqual(ra.du_an[0].chang, 'Chờ xưởng nhận');
+  assert.strictEqual(ra.du_an[0].du_bao, 'Nguy cơ trễ');
+  assert.strictEqual(ra.du_an[0].link, '/projects/d1');
+  const xong = JSON.parse(await THEO_TEN.du_an.chay({ db, congTyId: 'ct1' }, { chang: 'xong' }));
+  assert.deepStrictEqual(xong.du_an.map((p) => p.deal), ['#9 Tủ áo chị Lan'], 'chặng xong tự gồm dự án đã xong');
+  assert.ok(!THEO_TEN.du_an.schema.safeParse({ chang: 'dang_lam' }).success, 'chặng lạ bị chặn');
+});
+
+test('7.1 can_xu_ly_du_an: gọi du_an_can_xu_ly của công ty đang hỏi, nhãn bằng chữ, đếm theo loại, lọc loại, link thẻ / dự án, che SĐT', async () => {
+  const goi = [];
+  const dong = [
+    { loai: 'tre', deal_id: 'd2', so: 13, tieu_de: 'Cửa nhôm anh Bình 0912345678', khach: 'Lê Bình', phan: 'san_xuat', the_id: 's9', mo_duoc: true, nguoi: 'Tú', so_ngay: 4 },
+    { loai: 'xuong_chua_nhan', deal_id: 'd1', so: 12, tieu_de: 'Tủ bếp chị Lan', khach: 'Trần Thị Lan', phan: 'san_xuat', the_id: 's1', mo_duoc: false, nguoi: null, so_ngay: 2 },
+    { loai: 'chot_chua_ban_giao', deal_id: 'd4', so: 20, tieu_de: 'Bếp anh Hải', khach: null, phan: 'crm', the_id: 'd4', mo_duoc: true, nguoi: 'An', so_ngay: 5 },
+  ];
+  const db = { rpc: async (ten, p) => (goi.push([ten, p]), { data: dong }) };
+  const s = await THEO_TEN.can_xu_ly_du_an.chay({ db, congTyId: 'ct1' }, {});
+  assert.deepStrictEqual(goi[0], ['du_an_can_xu_ly', { p_cong_ty: 'ct1' }]);
+  assert.ok(!s.includes('0912345678') && s.includes('[SĐT]'), s);
+  const ra = JSON.parse(s);
+  assert.deepStrictEqual(ra.theo_loai, { tre: 1, xuong_chua_nhan: 1, chot_chua_ban_giao: 1 });
+  assert.deepStrictEqual(ra.dong.map((r) => r.can_lam), ['Trễ 4 ngày', 'Xưởng chưa nhận 2 ngày', 'Chốt 5 ngày, chưa bàn giao']);
+  assert.deepStrictEqual(ra.dong.map((r) => r.link), ['/modules/san_xuat?record=s9', '/projects/d1', '/projects/d4'], 'thẻ không mở được / chính deal → trang dự án');
+  const loc = JSON.parse(await THEO_TEN.can_xu_ly_du_an.chay({ db, congTyId: 'ct1' }, { loai: 'xuong_chua_nhan' }));
+  assert.deepStrictEqual(loc.dong.map((r) => r.deal), ['#12 Tủ bếp chị Lan']);
+  assert.ok(!THEO_TEN.can_xu_ly_du_an.schema.safeParse({ loai: 'xoa' }).success);
+  assert.match(await THEO_TEN.can_xu_ly_du_an.chay({ db: { rpc: async () => ({ data: [] }) }, congTyId: 'ct1' }, {}), /Không có việc gì/);
+});
+
+test('7.1 giai_doan_du_an: tìm deal, khớp nhiều thì hỏi lại, một dự án thì gọi giai_doan_du_an(deal) và đọc 5 giai đoạn', async () => {
+  const goi = [];
+  const gd = [
+    { id: 'd1', module_ma: 'crm', ten: ['Tiếp nhận', 'Tư vấn', 'Thiết kế – báo giá', 'Chốt – cọc', 'Khách'], gd: 4, ket_thuc: false,
+      cot: [{ ten: 'Báo giá', gd: 3, dang: false }, { ten: 'Đã cọc', gd: 4, dang: true }] },
+    { id: 's1', module_ma: 'san_xuat', ten: ['Tiếp nhận', 'Chuẩn bị', 'Gia công', 'Kiểm tra – đóng gói', 'Xong'], gd: 1, ket_thuc: false, cot: null },
+  ];
+  const db = { rpc: async (ten, p) => (goi.push([ten, p]), { data: ten === 'ds_du_an' ? DU_AN : gd }) };
+  const nhieu = JSON.parse(await THEO_TEN.giai_doan_du_an.chay({ db, congTyId: 'ct1' }, { tu_khoa: 'chi lan' }));
+  assert.ok(nhieu.can_chon && nhieu.du_an.length === 2, 'hai dự án của chị Lan → hỏi lại');
+  assert.strictEqual(goi.length, 1, 'chưa gọi giai_doan_du_an khi chưa rõ dự án');
+  const ra = JSON.parse(await THEO_TEN.giai_doan_du_an.chay({ db, congTyId: 'ct1' }, { tu_khoa: '#12' }));
+  assert.deepStrictEqual(goi.at(-1), ['giai_doan_du_an', { p_deal: 'd1' }]);
+  assert.strictEqual(ra.chang, 'Chờ xưởng nhận');
+  assert.deepStrictEqual(ra.khau[0], { khau: 'CRM', the: '#12 Tủ bếp chị Lan', giai_doan: '4/5 Chốt – cọc', cac_giai_doan: gd[0].ten, cot_dang_dung: 'Đã cọc', xong: false });
+  assert.deepStrictEqual([ra.khau[1].khau, ra.khau[1].the, ra.khau[1].giai_doan, ra.khau[1].chi_tom_tat], ['Sản xuất', '#3 SX tủ bếp chị Lan', '1/5 Tiếp nhận', true]);
+  assert.match(await THEO_TEN.giai_doan_du_an.chay({ db, congTyId: 'ct1' }, { tu_khoa: 'không ai' }), /Không có dự án nào khớp/);
+  assert.ok(!THEO_TEN.giai_doan_du_an.schema.safeParse({}).success);
+});
+
+test('de_xuat_*: chỉ gửi thẻ đề xuất cho web, không ghi gì; thiếu quyền sửa / người lạ / thẻ không xem được thì không đề xuất', async () => {
+  const goi = []; const gui = []; const T = '10000000-0000-0000-0000-000000000001'; const N = '20000000-0000-0000-0000-000000000002';
+  const bang = { nhan_vien: [{ id: N, ho_ten: 'Thử Sản Xuất' }], ban_ghi: [{ id: T, so: 7, tieu_de: 'Tủ bếp anh A 0912345678', phu_trach_id: N }] };
+  const tu = (ten) => ({ select: () => ({ in: async (_c, ids) => ({ data: bang[ten].filter((r) => ids.includes(r.id)) }) }) });
+  const db = (sua) => ({ rpc: async (ten, p) => (goi.push([ten, p]), { data: { so: 7, tieu_de: 'Tủ bếp anh A 0912345678', quyen: { sua } } }), from: tu });
+  const ctx = (sua) => ({ db: db(sua), gui: (su, d) => gui.push([su, d]) });
+  const gv = THEO_TEN.de_xuat_giao_viec;
+  assert.match(await gv.chay(ctx(false), { the_id: T, tieu_de: 'Đo lại' }), /không có quyền sửa/);
+  assert.match(await gv.chay(ctx(true), { the_id: T, tieu_de: 'Đo lại', nguoi_lam_id: '30000000-0000-0000-0000-000000000003' }), /Không thấy người làm/);
+  assert.strictEqual(gui.length, 0, 'chưa đủ điều kiện thì không hiện đề xuất');
+  assert.match(await gv.chay(ctx(true), { the_id: T, tieu_de: 'Đo lại', nguoi_lam_id: N, han: '2026-12-20' }), /CHƯA giao/);
+  assert.deepStrictEqual(gui[0][1].du_lieu, { tieu_de: 'Đo lại', nguoi_lam_id: N, han: '2026-12-20', mo_ta: null });
+  assert.ok(gui[0][1].the.tieu_de.includes('[SĐT]') && gui[0][1].nguoi_lam === 'Thử Sản Xuất', 'che SĐT, kèm tên người làm');
+  assert.ok(goi.every(([ten]) => ten === 'chi_tiet_ban_ghi'), 'chỉ đọc, không gọi hàm ghi');
+  assert.match(await THEO_TEN.de_xuat_nhac.chay(ctx(true), { the_ids: [T, T] }), /CHƯA nhắc/);
+  assert.strictEqual(gui[1][1].the.length, 1);
+  assert.strictEqual(gui[1][1].the[0].phu_trach, 'Thử Sản Xuất');
+  assert.match(await THEO_TEN.de_xuat_nhac.chay(ctx(true), { the_ids: ['40000000-0000-0000-0000-000000000004'] }), /Không thấy thẻ/);
+  assert.ok(!THEO_TEN.de_xuat_nhac.schema.safeParse({ the_ids: Array(11).fill(T) }).success, 'tối đa 10 thẻ');
+  assert.ok(!gv.schema.safeParse({ the_id: T, tieu_de: 'x', han: '20/12/2026' }).success, 'hạn sai dạng');
+});

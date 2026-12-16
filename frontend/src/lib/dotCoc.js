@@ -16,3 +16,23 @@ export function gopDotCoc(dotCu = [], coc = []) {
   }
   return { ds, them, bo_qua: boQua };
 }
+
+// K4 (thu-vai): chỉ số các đợt QUÁ HẠN chưa thu đủ, cùng cách máy chủ (566 dot_con_thieu) — tổng đã thu của deal trừ dần cho MỌI đợt
+// theo thứ tự đợt (mảng `dot` đã xếp theo thu_tu), kể cả đợt không hạn; chỉ đợt có hạn mới có thể quá hạn. homNay dạng 'YYYY-MM-DD'.
+export function dotQuaHan(dot = [], daThu = 0, homNay) {
+  const qua = new Set(); let ton = 0;
+  dot.forEach((d, i) => { ton += Number(d.so_tien) || 0; if (d.han && d.han < homNay && ton > Number(daThu || 0)) qua.add(i); });
+  return qua;
+}
+
+// Tổng các đợt khi khác tổng hoá đơn của deal (null = khớp, chưa có đợt hoặc chưa có hoá đơn) — để cảnh báo, không chặn lưu.
+export function lechTongDot(dot = [], tongHd) {
+  const tong = dot.reduce((a, d) => a + (Number(d.so_tien) || 0), 0);
+  return dot.length && tongHd != null && tong !== Number(tongHd) ? tong : null;
+}
+
+/** 489 (ca 11, 12): lập đơn từ báo giá x khi thẻ đã có báo giá khác được chấp nhận → câu nhắc (không chặn); '' = không có. */
+export function canhBaoBanKhac(ds, x) {
+  const y = x.loai === 'bao_gia' && ds.find((z) => z.loai === 'bao_gia' && z.id !== x.id && z.trang_thai === 'chap_nhan');
+  return y ? `Thẻ đã có ${y.ma} được chấp nhận${y.co_tiep ? ' và đã lập đơn' : ''}. Lập thêm đơn từ ${x.ma} có thể tính tiền hai lần — huỷ đơn cũ trước nếu khách chốt bản mới.` : '';
+}

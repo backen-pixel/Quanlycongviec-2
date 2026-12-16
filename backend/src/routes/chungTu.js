@@ -6,6 +6,7 @@
 const express = require('express');
 const { z } = require('zod');
 const { traLoi } = require('../helpers/loiSupabase');
+const { GiaTriQc } = require('./hangHoa');
 
 const router = express.Router();
 const Uuid = z.string().uuid();
@@ -39,6 +40,7 @@ const Dong = z.object({
   tang: z.boolean().optional(),
   thanh_tien_khoa: Tien.nullish(),
   gia_von: Tien.nullish(),   // 258: giá vốn / đơn vị — không gửi = lấy của hàng hoá
+  quy_cach_ct: z.object({ nhom_id: Uuid, gt: GiaTriQc }).strict().nullish(),   // 563: giá trị điền theo mẫu của nhóm
 }).strict().refine((d) => d.hang_hoa_id || d.ten, 'Mỗi dòng cần chọn hàng hoặc nhập tên');
 
 router.get('/ban-ghi/:id/dong', (req, res) => (sai(req) ? khong(res) : goi(res, 'ds_dong_ban_ghi', { p_ban_ghi: req.params.id })));
@@ -68,9 +70,10 @@ const Dot = z.object({ id: Uuid.optional(), ten: z.string().trim().min(1, 'Nhậ
   so_tien: z.number().positive('Số tiền đợt phải lớn hơn 0').max(1e14), han: Ngay.nullish() }).strict();
 router.put('/ban-ghi/:id/dot', (req, res) => {
   if (sai(req)) return khong(res);
-  const p = z.object({ ds: z.array(Dot).max(20, 'Tối đa 20 đợt') }).strict().safeParse(req.body);
+  // 481: dời / bỏ hạn / xoá đợt đã tới hạn khi chưa thu đủ → SQL bắt ly_do (≥ 10 ký tự)
+  const p = z.object({ ds: z.array(Dot).max(20, 'Tối đa 20 đợt'), ly_do: z.string().trim().max(500).optional() }).strict().safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
-  return goi(res, 'luu_dot_tt', { p_ban_ghi: req.params.id, p_ds: p.data.ds });
+  return goi(res, 'luu_dot_tt', { p_ban_ghi: req.params.id, p_ds: p.data.ds, ...(p.data.ly_do && { p_ly_do: p.data.ly_do }) });
 });
 
 // ── Danh sách theo công ty (trang Báo giá / Đơn / Hoá đơn / Công nợ) ──
@@ -86,15 +89,33 @@ router.get('/', (req, res) => {
   return goi(res, 'ds_chung_tu', { p_cong_ty: cong_ty_id, p_loai: loai, p_loc: { ...loc, ...(con_no && { con_no: true }), ...(het_han && { het_han: true }) } });
 });
 
+// 533: deal đã chốt chưa có hoá đơn (chỉ deal người gọi được xem tiền — SQL lọc)
+router.get('/deal-chua-hoa-don', (req, res) => {
+  const ct = Uuid.safeParse(req.query.cong_ty_id);
+  if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
+  return goi(res, 'ds_deal_chua_hoa_don', { p_cong_ty: ct.data });
+});
+
+// 561: trang Kế toán — phải thu theo tuổi nợ, lãi gộp dự án (chỉ deal người gọi được xem tiền — SQL lọc)
+for (const [duong, ham] of [['/phai-thu', 'ke_toan_phai_thu'], ['/lai-gop', 'ke_toan_lai_gop']]) {
+  router.get(duong, (req, res) => {
+    const ct = Uuid.safeParse(req.query.cong_ty_id);
+    if (!ct.success) return res.status(400).json({ loi: 'Thiếu công ty' });
+    return goi(res, ham, { p_cong_ty: ct.data });
+  });
+}
+
 // ── Một chứng từ ──
 router.get('/:id', (req, res) => (sai(req) ? khong(res) : goi(res, 'chi_tiet_chung_tu', { p_id: req.params.id })));
 
 router.post('/:id/chuyen', (req, res) => {
   if (sai(req)) return khong(res);
-  const p = z.object({ han: Ngay.nullish(), ghi_chu: VanBan.nullish(), dieu_khoan: VanBan.nullish() }).strict().safeParse(req.body || {});
+  // 489: ly_do — bắt buộc (SQL kiểm) khi báo giá đã hết hạn
+  const p = z.object({ han: Ngay.nullish(), ghi_chu: VanBan.nullish(), dieu_khoan: VanBan.nullish(), ly_do: z.string().trim().max(500).nullish() })
+    .strict().safeParse(req.body || {});
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   return goi(res, 'chuyen_chung_tu', { p_id: req.params.id, p_han: p.data.han ?? null, p_ghi_chu: p.data.ghi_chu ?? null,
-    p_dieu_khoan: p.data.dieu_khoan ?? null }, 201);
+    p_dieu_khoan: p.data.dieu_khoan ?? null, p_ly_do: p.data.ly_do || null }, 201);
 });
 
 // Xoá báo giá còn nháp (SQL kiểm quyền sửa thẻ + trạng thái, ghi nhật ký)
@@ -114,6 +135,7 @@ router.put('/:id', (req, res) => {
     han: Ngay.nullish(), ngay: Ngay.optional(), ghi_chu: VanBan.nullish(), dieu_khoan: VanBan.nullish(),
     chiet_khau: Tien.optional(), chiet_khau_kieu: z.enum(['tien', 'phan_tram']).optional(),
     dong: z.array(Dong).min(1, 'Chứng từ phải có ít nhất một dòng hàng').max(200, 'Tối đa 200 dòng hàng').optional(),
+    ly_do: z.string().trim().max(500).optional(),   // 481: hạ tổng hoá đơn đã có khoản thu → SQL bắt lý do
   }).strict().refine((d) => d.chiet_khau_kieu !== 'phan_tram' || (d.chiet_khau ?? 0) <= 100, 'Chiết khấu tổng 0–100%').safeParse(req.body || {});
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   return goi(res, 'sua_chung_tu', { p_id: req.params.id, p_du_lieu: p.data });
@@ -129,6 +151,12 @@ router.post('/:id/thu', (req, res) => {
   return goi(res, 'ghi_khoan_thu', { p_hoa_don: req.params.id, p_du_lieu: p.data }, 201);
 });
 
-router.delete('/thu/:id', (req, res) => (sai(req) ? khong(res) : goi(res, 'xoa_khoan_thu', { p_id: req.params.id })));
+// 560: khoản thu sai thì đảo (dòng âm trỏ dòng gốc), không xoá; lý do ≥ 10 ký tự do SQL kiểm, báo người chốt tiền
+router.post('/thu/:id/dao', (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = z.object({ ly_do: z.string().trim().max(500, 'Lý do tối đa 500 ký tự') }).safeParse(req.body || {});
+  if (!p.success) return res.status(400).json({ loi: 'Đảo khoản thu cần ghi lý do' });
+  return goi(res, 'dao_khoan_thu', { p_id: req.params.id, p_ly_do: p.data.ly_do }, 201);
+});
 
 module.exports = router;

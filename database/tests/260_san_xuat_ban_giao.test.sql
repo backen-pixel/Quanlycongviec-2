@@ -143,9 +143,9 @@ select pg_temp.la('00000000-0000-0000-0000-000000260002');
 do $$ begin
   assert pg_temp.so_tb('sale', '%đã tiếp nhận%') = 1, 'báo sale khi xưởng tiếp nhận';
   -- đổi ngày lắp ở deal → thẻ SX nhận theo, hạn tính lại theo cột đang đứng, báo quản đốc
-  perform public.dat_ngay_lap(pg_temp.v('deal'), '2027-04-01');
+  perform public.dat_ngay_lap(pg_temp.v('deal'), '2027-04-01', 'Thử dời ngày', 'noi_bo');
   assert (pg_temp.bg('the')).ngay_lap = '2027-04-01' and (pg_temp.bg('the')).han_chot = '2027-03-25', 'đổi ngày lắp';
-  assert pg_temp.so_tb('qd', 'Ngày lắp của%20/03/2027 → 01/04/2027') = 1, 'báo xưởng ngày lắp đổi';
+  assert pg_temp.so_tb('qd', 'Ngày lắp của%20/03/2027 → 01/04/2027 — Dời ngày lắp (nội bộ): Thử dời ngày') = 1, 'báo xưởng ngày lắp đổi';
   assert pg_temp.loi(format('select public.dat_ngay_lap(%L, %L)', pg_temp.v('the'), '2027-04-02')) like 'Cần quyền "Bàn giao Sản xuất / Lắp đặt"%'
       or pg_temp.loi(format('select public.dat_ngay_lap(%L, %L)', pg_temp.v('the'), '2027-04-02')) like 'Ngày lắp đặt ở deal%', 'không đặt ngày lắp ở thẻ SX';
   assert pg_temp.loi(format('select public.ds_hang_muc(%L)', pg_temp.v('deal'))) = 'Thẻ CRM xem dòng hàng ở khối Báo giá', 'ds_hang_muc không mở dòng CRM';
@@ -181,7 +181,9 @@ do $$ begin
   assert not exists (select 1 from public.vai_tro_quyen where he_sinh_thai_id = '30000000-0000-0000-0000-000000260a01'
                      and vai_tro in ('quan_doc_xuong', 'tho_xuong') and (quyen like 'crm.%' or quyen like 'marketing.%' or quyen = 'san_xuat.xem_nhay_cam')), 'vai trò xưởng không có CRM / tiền';
   assert exists (select 1 from public.vai_tro_quyen where he_sinh_thai_id = '30000000-0000-0000-0000-000000260a01' and vai_tro = 'quan_doc_xuong' and quyen = 'san_xuat.chot' and pham_vi = 'cong_ty'), 'quản đốc chốt cả công ty';
-  assert exists (select 1 from public.vai_tro where ma = 'tho_xuong' and he_sinh_thai_id = (select id from public.he_sinh_thai where id <> '30000000-0000-0000-0000-000000260a01' limit 1)), 'HST có sẵn cũng có vai trò';
+  -- chỉ kiểm khi CSDL có HST khác (chạy trên CSDL thử có dữ liệu); PGlite rỗng thì bỏ qua
+  assert not exists (select 1 from public.he_sinh_thai where id <> '30000000-0000-0000-0000-000000260a01')
+      or exists (select 1 from public.vai_tro where ma = 'tho_xuong' and he_sinh_thai_id = (select id from public.he_sinh_thai where id <> '30000000-0000-0000-0000-000000260a01' limit 1)), 'HST có sẵn cũng có vai trò';
 end $$;
 
 rollback;

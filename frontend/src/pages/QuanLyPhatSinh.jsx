@@ -21,9 +21,10 @@ import { useModules } from '../lib/module';
 import { MODULE_DU_AN } from '../lib/phanHe';
 import { BaoLoi, ChuCai, DauTrang, HopThoai, Nhan, TheSo } from '../components/HuyHieu';
 import HopLoc from '../components/HopLoc';
+import ONgay from '../components/ONgay';
 import LichThang from '../components/module/LichThang';
 import { HopPhanCong } from '../components/module/khoi/KhoiPhanCong';
-import ONgay from '../components/ONgay';
+import HopGiaoViec from '../components/module/HopGiaoViec';
 
 const TRANG = { cho: ['Chờ', 'xam', Circle], dang: ['Đang làm', 'lam', Clock], xong: ['Xong', 'xanh', Check] };
 const trangThai = (v) => (v.xong ? 'xong' : v.bat_dau_luc ? 'dang' : 'cho');
@@ -47,15 +48,15 @@ const sau = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ym
 const gioNay = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const quaHan = (v) => !v.xong && !!v.han && (v.han < homNay() || (v.han === homNay() && !!v.han_gio && v.han_gio < gioNay()));
 /** Cột Hạn như QLCV1 inboxDeadline: Quá hạn / Hôm nay / Ngày mai / Tuần này (2–7 ngày) / Tuần sau (8–14) / Sau đó / Chưa có hạn.
- *  tha = hạn mới khi thả thẻ vào cột (null = bỏ hạn); cột không có tha thì không nhận thả. */
+ *  tha: cột nhận thả (null = bỏ hạn; có ngày = mở hộp chọn ngày giờ); cột không có tha thì không nhận thả. */
 const COT_HAN = [
+  { k: 'khong_han', ten: 'Chưa có hạn', mau: 'border-t-slate-300', tha: () => null },   // đứng đầu: thường chứa nhiều việc nhất, không bị khuất bên phải
   { k: 'qua_han', ten: 'Quá hạn', mau: 'border-t-rose-500' },
   { k: 'hom_nay', ten: 'Hôm nay', mau: 'border-t-amber-500', tha: () => homNay() },
   { k: 'ngay_mai', ten: 'Ngày mai', mau: 'border-t-accent-600', tha: () => sau(1) },
   { k: 'tuan_nay', ten: 'Tuần này', mau: 'border-t-cham-500', tha: () => sau(5) },
   { k: 'tuan_sau', ten: 'Tuần sau', mau: 'border-t-violet-500', tha: () => sau(10) },
   { k: 'sau_do', ten: 'Sau đó', mau: 'border-t-slate-400' },
-  { k: 'khong_han', ten: 'Chưa có hạn', mau: 'border-t-slate-300', tha: () => null },
 ];
 function cotHan(v) {
   if (!v.han) return 'khong_han';
@@ -85,7 +86,7 @@ export default function QuanLyPhatSinh({ che = 'phat_sinh' }) {
   // 265: Dự án = các module ERP công ty có và mình xem được (tạo phát sinh chọn trong số này)
   const dsErp = dsModule.filter((m) => MODULE_DU_AN.includes(m.ma) && coQuyen(`${m.ma}.xem`));
   if (duAn ? !dsErp.length : !module) return <Navigate to="/dashboard" replace />;
-  if (!duAn && !coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem module {module.ten}.</BaoLoi></div>;
+  if (!duAn && !coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem mục {module.ten}.</BaoLoi></div>;
   return <Trang key={`${congTy.id}-${che}`} ma={ma} module={module} dsModule={dsErp} congTy={congTy} cf={{ ...CHE[che], che }} />;
 }
 
@@ -97,7 +98,7 @@ function Trang({ ma, module, dsModule, congTy, cf }) {
   const toiId = toi?.nhan_vien?.id;
   const [thamUrl] = useSearchParams();
   // Của tôi / Toàn nhóm (như QLCV1 Planner): thay trang "Việc của tôi" cũ — /modules/crm/my-tasks chuyển về đây với ?cua_toi=1
-  const [cuaToi, setCuaToi] = useState(() => { if (thamUrl.get('cua_toi') === '1') return true; try { return localStorage.getItem(`${cf.khoa}.cua_toi`) === '1'; } catch { return false; } });
+  const [cuaToi, setCuaToi] = useState(() => { if (thamUrl.get('mine') === '1') return true; try { return localStorage.getItem(`${cf.khoa}.cua_toi`) === '1'; } catch { return false; } });
   const datCuaToi = (x) => { setCuaToi(x); try { localStorage.setItem(`${cf.khoa}.cua_toi`, x ? '1' : '0'); } catch { /* riêng tư */ } };
   const [ds, setDs] = useState(null);
   const [loi, setLoi] = useState('');
@@ -116,7 +117,7 @@ function Trang({ ma, module, dsModule, congTy, cf }) {
   const datLoc = (x) => setLoc((l) => ({ ...l, ...x }));
 
   const tai = useCallback(() => api.get(cf.api, { params: { cong_ty_id: congTy.id, ...(module && { module_id: module.id }) } })
-    .then((r) => { setDs(r.data); setLoi(''); }).catch((e) => { setDs((x) => x || []); setLoi(loiCua(e)); }), [cf.api, congTy.id, module?.id]);
+    .then((r) => { setDs(r.data); setLoi(''); }).catch((e) => setLoi(loiCua(e))), [cf.api, congTy.id, module?.id]);   // lỗi: giữ ds, không giả làm rỗng (số 0, "Chưa có việc")
   useEffect(() => { tai(); }, [tai]);
   useEffect(() => { api.get('/ban-ghi/nguoi', { params: { cong_ty_id: congTy.id } }).then((r) => setNguoiDs(r.data)).catch(() => {}); }, [congTy.id]);
 
@@ -185,10 +186,10 @@ function Trang({ ma, module, dsModule, congTy, cf }) {
       </DauTrang>
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <TheSo nhan={cf.che === 'viec' ? 'Việc chưa xong' : 'Phát sinh chưa xong'} so={chuaXong.length} icon={cf.che === 'viec' ? ListChecks : Wrench} tong="lam" />
-        <TheSo nhan="Quá hạn" so={chuaXong.filter(quaHan).length} icon={AlarmClock} tong="do" />
-        <TheSo nhan="Đang làm" so={chuaXong.filter((v) => v.bat_dau_luc).length} icon={Clock} tong="vang" />
-        <TheSo nhan="Đã xong" so={tat.length - chuaXong.length} icon={CheckCircle2} tong="xanh" />
+        <TheSo nhan={cf.che === 'viec' ? 'Việc chưa xong' : 'Phát sinh chưa xong'} so={ds ? chuaXong.length : '—'} icon={cf.che === 'viec' ? ListChecks : Wrench} tong="lam" />
+        <TheSo nhan="Quá hạn" so={ds ? chuaXong.filter(quaHan).length : '—'} icon={AlarmClock} tong="do" />
+        <TheSo nhan="Đang làm" so={ds ? chuaXong.filter((v) => v.bat_dau_luc).length : '—'} icon={Clock} tong="vang" />
+        <TheSo nhan="Đã xong" so={ds ? tat.length - chuaXong.length : '—'} icon={CheckCircle2} tong="xanh" />
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -229,16 +230,16 @@ function Trang({ ma, module, dsModule, congTy, cf }) {
         </div>
       </div>
 
-      <BaoLoi>{loi}</BaoLoi>
+      <BaoLoi thuLai={() => { setLoi(''); tai(); }}>{loi}</BaoLoi>
       {tb && <p role="status" className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800">{tb}</p>}
-      {ds === null ? <div className="h-72 animate-pulse rounded-2xl bg-slate-100" />
+      {ds === null ? !loi && <div className="h-72 animate-pulse rounded-2xl bg-slate-100" />
         : !tat.length ? <p className="the p-10 text-center text-[13px] text-slate-500">{cf.trong}</p>
           : xem === 'han' ? <XemHan ds={dsHien} ht={ht} tha={(v, cot) => setTha({ v, cot })} />
             : xem === 'trang_thai' ? <XemTrangThai ds={dsHien} ht={ht} />
               : xem === 'nguoi' ? <XemTheoNguoi ds={dsHien} ht={ht} />
               : xem === 'the' ? <XemTheoThe ds={dsHien} ht={ht} />
                 : <LichThang ds={dsHien.map((v) => ({ id: v.id, tieu_de: v.tieu_de, han_chot: v.han, so: v.so, ban_ghi_id: v.ban_ghi_id, module_ma: v.module_ma }))} tenBuoc={{}}
-                    donVi="việc" goiY=" — xem ở kiểu Hạn" onMo={(v) => di(`/modules/${v.module_ma || ma}?record=${v.ban_ghi_id}&tab_the=${cf.tab}`)} />}
+                    donVi="việc" goiY=" — xem ở kiểu Hạn" onMo={(v) => di(`/modules/${v.module_ma || ma}?record=${v.ban_ghi_id}&card_tab=${cf.tab}`)} />}
       {ds && ds.length >= 1000 && <p className="mt-3 text-[12px] text-slate-500">Chỉ hiện 1000 việc (chưa xong trước, gần hạn trước).</p>}
 
       {hoiXong && (
@@ -248,12 +249,14 @@ function Trang({ ma, module, dsModule, congTy, cf }) {
               className="nut nut-chinh"><Check className="size-4" aria-hidden />Xong</button></>}>
           <p className="text-[13px] text-slate-600">Việc chuyển sang Xong. Bấm lại nút trạng thái để mở lại nếu cần.</p>
         </HopThoai>)}
-      {tha && (
-        <HopThoai tieuDe="Dời hạn?" moTa={tha.v.tieu_de} dong={() => setTha(null)}
-          chan={<><button onClick={() => setTha(null)} className="nut nut-phu">Huỷ</button>
-            <button onClick={() => { const { v, cot } = tha; setTha(null); datHan(v, cot.tha(), v.han_gio); }} className="nut nut-chinh">Dời hạn</button></>}>
-          <p className="text-[13px] text-slate-600">{(() => { const h = tha.cot.tha(); return h ? <>Hạn mới: <b className="so">{ngayVN(h)}{tha.v.han_gio && ` ${tha.v.han_gio}`}</b> (cột {tha.cot.ten}).</> : 'Bỏ hạn của việc này.'; })()}</p>
-        </HopThoai>)}
+      {/* thả vào cột có ngày: luôn hỏi ngày + giờ, mặc định bây giờ; thả vào "Chưa có hạn": hỏi bỏ hạn */}
+      {tha && (tha.cot.tha() ? <HopDoiHan v={tha.v} bayGio dong={() => setTha(null)} luu={(h, g) => { const { v } = tha; setTha(null); datHan(v, h, g); }} />
+        : (
+          <HopThoai tieuDe="Bỏ hạn?" moTa={tha.v.tieu_de} dong={() => setTha(null)}
+            chan={<><button onClick={() => setTha(null)} className="nut nut-phu">Huỷ</button>
+              <button onClick={() => { const { v } = tha; setTha(null); datHan(v, null); }} className="nut nut-chinh">Bỏ hạn</button></>}>
+            <p className="text-[13px] text-slate-600">Bỏ hạn của việc này.</p>
+          </HopThoai>))}
       {doiHan && <HopDoiHan v={doiHan} dong={() => setDoiHan(null)} luu={(h, g) => { setDoiHan(null); datHan(doiHan, h, g); }} />}
       {tao === 'chon' && <HopChonThe ma={ma} dsModule={duAn ? dsModule : null} congTyId={congTy.id} tieuDe={cf.tao} dong={() => setTao(null)}
         chon={(the, m) => setTao({ the, module: m })}
@@ -285,15 +288,19 @@ function NutTrang({ v, ht }) {
 function TheViec({ v, ht, keo }) {
   const nguoi = [v.nguoi_lam, ...v.nguoi_cung.map((n) => n.ho_ten)].filter(Boolean);
   const nut = 'rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-40';
+  const di = useNavigate();
+  const duongThe = `/modules/${v.module_ma || ht.ma}?record=${v.ban_ghi_id}&card_tab=${v.ps_nguon ? 'phat_sinh' : ht.tab}`;
   return (
-    <article draggable={keo && v.duoc_sua && !v.xong} onDragStart={(e) => { e.dataTransfer.setData('text/viec', v.id); e.dataTransfer.effectAllowed = 'move'; }}
+    <article draggable={keo && v.duoc_sua && !v.xong}
+      onClick={(e) => { if (!e.target.closest('button, a')) di(duongThe); }}
+      onDragStart={(e) => { e.dataTransfer.setData('text/viec', v.id); e.dataTransfer.effectAllowed = 'move'; }}
       className={clsx('rounded-xl border border-l-4 border-slate-200 bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,.05)]', mauVach(v),
-        keo && v.duoc_sua && !v.xong && 'cursor-grab active:cursor-grabbing', v.xong && 'opacity-75')}>
+        keo && v.duoc_sua && !v.xong ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer', v.xong && 'opacity-75')}>
       <div className="flex items-start gap-2">
         <NutTrang v={v} ht={ht} />
         <div className="min-w-0 flex-1">
           <p className={clsx('line-clamp-2 text-[13.5px] font-semibold text-slate-900', v.xong && 'line-through decoration-slate-400')}>{v.tieu_de}</p>
-          <Link to={`/modules/${v.module_ma || ht.ma}?record=${v.ban_ghi_id}&tab_the=${v.ps_nguon ? 'phat_sinh' : ht.tab}`} className="so block truncate text-[12px] text-slate-500 hover:text-accent-700 hover:underline">
+          <Link to={duongThe} className="so block truncate text-[12px] text-slate-500 hover:text-accent-700 hover:underline">
             #{v.so} · {v.the}{v.buoc && ` · ${v.buoc}`}{ht.duAn && v.cong_ty_id !== ht.congTyId && ` · ${v.cong_ty}`}</Link>
           {/* 265: thẻ liên kết (xưởng, đội lắp) — deal gốc ở công ty mình */}
           {v.goc_the && <p className="so truncate text-[11px] text-slate-400">Deal #{v.goc_so} · {v.goc_the}</p>}
@@ -331,7 +338,7 @@ function Cot({ ten, so, mau, children, thaVao, nhan }) {
   return (
     <section aria-label={ten} onDragOver={(e) => { if (nhan && e.dataTransfer.types.includes('text/viec')) { e.preventDefault(); setTren(true); } }}
       onDragLeave={() => setTren(false)} onDrop={(e) => { setTren(false); const id = e.dataTransfer.getData('text/viec'); if (nhan && id) { e.preventDefault(); thaVao(id); } }}
-      className={clsx('flex w-[280px] shrink-0 flex-col rounded-2xl border-t-4 bg-slate-50 p-2', mau, tren && 'ring-2 ring-accent-600')}>
+      className={clsx('flex min-w-[210px] flex-1 basis-0 flex-col rounded-2xl border-t-4 bg-slate-50 p-2', mau, tren && 'ring-2 ring-accent-600')}>
       <h2 className="flex items-center gap-2 px-1.5 pb-2 pt-1 text-[13.5px] font-semibold text-slate-800">{ten}<span className="so text-[12px] font-normal text-slate-500">{so}</span></h2>
       <div className="flex min-h-16 flex-col gap-2">{children}</div>
     </section>
@@ -421,10 +428,10 @@ function XemTheoThe({ ds, ht }) {
   );
 }
 
-/** Dời hạn như QLCV1 HopDoiHan: ngày, giờ, giờ nhanh, bỏ hạn. */
-function HopDoiHan({ v, dong, luu }) {
-  const [ngay, setNgay] = useState(v.han || homNay());
-  const [gio, setGio] = useState(v.han_gio || '');
+/** Dời hạn như QLCV1 HopDoiHan: ngày, giờ, giờ nhanh, bỏ hạn. bayGio (kéo thả sang cột): mặc định ngày giờ hiện tại. */
+function HopDoiHan({ v, dong, luu, bayGio }) {
+  const [ngay, setNgay] = useState(bayGio ? homNay() : v.han || homNay());
+  const [gio, setGio] = useState(bayGio ? gioNay() : v.han_gio || '');
   return (
     <HopThoai tieuDe="Dời hạn" moTa={v.tieu_de} dong={dong}
       chan={<>
@@ -433,7 +440,7 @@ function HopDoiHan({ v, dong, luu }) {
         <button onClick={() => luu(ngay, gio)} disabled={!ngay} className="nut nut-chinh">Lưu hạn</button></>}>
       <div className="grid grid-cols-2 gap-3">
         <label className="block"><span className="nhan-truong">Ngày</span>
-          <input type="date" value={ngay} onChange={(e) => setNgay(e.target.value)} className="o-nhap" /></label>
+          <ONgay value={ngay} onChange={(e) => setNgay(e.target.value)} className="o-nhap" /></label>
         <label className="block"><span className="nhan-truong">Giờ (không bắt buộc)</span>
           <input type="time" value={gio} onChange={(e) => setGio(e.target.value)} className="o-nhap" /></label>
       </div>
@@ -479,45 +486,6 @@ export function HopChonThe({ ma, dsModule, congTyId, dong, chon, tieuDe = 'Tạo
         {ds && !ds.length && <li className="py-6 text-center text-[13px] text-slate-500">Không tìm thấy thẻ nào ở công ty này.</li>}
         {!ds && <li className="py-6 text-center text-[13px] text-slate-400">Gõ để tìm thẻ.</li>}
       </ul>
-    </HopThoai>
-  );
-}
-
-/** 255: giao một việc trên thẻ đã chọn — tên, người làm, hạn, giờ, ưu tiên, ghi chú (POST /ban-ghi/:id/viec). */
-function HopGiaoViec({ the, nguoiDs, dong, xong }) {
-  const [f, setF] = useState({ tieu_de: '', nguoi_lam_id: '', han: '', han_gio: '', uu_tien: 'thuong', mo_ta: '' });
-  const [loi, setLoi] = useState('');
-  const [dang, setDang] = useState(false);
-  const dat = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
-  async function gui(e) {
-    e.preventDefault(); setLoi(''); setDang(true);
-    try {
-      await api.post(`/ban-ghi/${the.id}/viec`, { tieu_de: f.tieu_de.trim(), nguoi_lam_id: f.nguoi_lam_id || null, han: f.han || null,
-        ...(f.han && f.han_gio && { han_gio: f.han_gio }), uu_tien: f.uu_tien, mo_ta: f.mo_ta.trim() || null });
-      xong(f.tieu_de.trim());
-    } catch (er) { setLoi(loiCua(er)); setDang(false); }
-  }
-  return (
-    <HopThoai tieuDe="Giao việc" moTa={`#${the.so} · ${the.tieu_de}`} dong={dong} rong="max-w-lg"
-      chan={<><button type="button" onClick={dong} className="nut nut-phu">Huỷ</button>
-        <button form="giao-viec" disabled={dang || !f.tieu_de.trim()} className="nut nut-chinh">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Giao việc</button></>}>
-      <form id="giao-viec" onSubmit={gui} className="space-y-3">
-        <BaoLoi>{loi}</BaoLoi>
-        <label className="block"><span className="nhan-truong">Tên việc *</span>
-          <input autoFocus value={f.tieu_de} onChange={dat('tieu_de')} maxLength={300} placeholder="Vd: Gọi lại khách chốt mẫu tủ" className="o-nhap" /></label>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block"><span className="nhan-truong">Người làm</span>
-            <select value={f.nguoi_lam_id} onChange={dat('nguoi_lam_id')} className="o-nhap"><option value="">— Chưa giao —</option>
-              {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select></label>
-          <label className="block"><span className="nhan-truong">Ưu tiên</span>
-            <select value={f.uu_tien} onChange={dat('uu_tien')} className="o-nhap">{Object.entries(UU_TIEN).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
-          <label className="block"><span className="nhan-truong">Hạn</span><ONgay value={f.han} onChange={dat('han')} className="o-nhap" /></label>
-          <label className="block"><span className="nhan-truong">Giờ (không bắt buộc)</span>
-            <input type="time" value={f.han_gio} onChange={dat('han_gio')} disabled={!f.han} className="o-nhap" /></label>
-        </div>
-        <label className="block"><span className="nhan-truong">Ghi chú</span>
-          <textarea value={f.mo_ta} onChange={dat('mo_ta')} maxLength={2000} rows={2} className="o-nhap !h-auto py-2" /></label>
-      </form>
     </HopThoai>
   );
 }

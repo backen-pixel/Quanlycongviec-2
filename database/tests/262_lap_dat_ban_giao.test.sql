@@ -11,8 +11,8 @@ create function pg_temp.loi(p_sql text) returns text language plpgsql as $$
 begin execute p_sql; return null; exception when others then return sqlerrm; end $$;
 grant execute on function pg_temp.loi(text) to authenticated;
 
--- 01 QT · 02 SALE · 03 QĐ (xưởng) · 04 ĐP (điều phối VC) · 05 ĐỘI (đội lắp) · 06 NGOÀI (nhân viên công ty bán)
-insert into auth.users (id, email) select ('00000000-0000-0000-0000-0000002620' || x)::uuid, 'u262' || x || '@t.local' from unnest(array['01','02','03','04','05','06']) x;
+-- 01 QT · 02 SALE · 03 QĐ (xưởng) · 04 ĐP (điều phối VC) · 05 ĐỘI (đội lắp) · 06 NGOÀI (nhân viên công ty bán) · 07 KD (kinh doanh ở đơn vị lắp, 577)
+insert into auth.users (id, email) select ('00000000-0000-0000-0000-0000002620' || x)::uuid, 'u262' || x || '@t.local' from unnest(array['01','02','03','04','05','06','07']) x;
 insert into public.he_sinh_thai (id, ma, ten) values ('30000000-0000-0000-0000-000000262a01', 'h-262', 'H262');
 insert into public.cong_ty (id, he_sinh_thai_id, ma, ten) values
   ('10000000-0000-0000-0000-000000262c01', '30000000-0000-0000-0000-000000262a01', 'ban262', 'Bán 262'),
@@ -24,14 +24,18 @@ select c, k.id, k.he_sinh_thai_id from public.khoi k cross join (values ('100000
 where k.he_sinh_thai_id = '30000000-0000-0000-0000-000000262a01' and k.ma = v.ma on conflict do nothing;
 insert into public.nhan_vien (id, he_sinh_thai_id, auth_user_id, ho_ten, ngay_vao)
 select ('20000000-0000-0000-0000-0000002620' || x)::uuid, '30000000-0000-0000-0000-000000262a01', ('00000000-0000-0000-0000-0000002620' || x)::uuid, 'NV 262-' || x, '2024-01-01'
-from unnest(array['01','02','03','04','05','06']) x;
+from unnest(array['01','02','03','04','05','06','07']) x;
+-- 577: vai tự tạo giống "Kinh doanh" ở Phúc Đạt — chỉ có ldvc.xem phạm vi tham gia
+insert into public.vai_tro (he_sinh_thai_id, ma, ten) values ('30000000-0000-0000-0000-000000262a01', 'kinh_doanh', 'Kinh doanh');
+insert into public.vai_tro_quyen (he_sinh_thai_id, vai_tro, quyen, pham_vi) values ('30000000-0000-0000-0000-000000262a01', 'kinh_doanh', 'ldvc.xem', 'tham_gia');
 insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay, den_ngay) values
   ('20000000-0000-0000-0000-000000262001', '10000000-0000-0000-0000-000000262c01', 'quan_tri', '2024-01-01', null),
   ('20000000-0000-0000-0000-000000262002', '10000000-0000-0000-0000-000000262c01', 'nhan_vien', '2024-01-01', null),
   ('20000000-0000-0000-0000-000000262003', '10000000-0000-0000-0000-000000262c02', 'quan_doc_xuong', '2024-01-01', null),
   ('20000000-0000-0000-0000-000000262004', '10000000-0000-0000-0000-000000262c03', 'dieu_phoi_vc', '2024-01-01', null),
   ('20000000-0000-0000-0000-000000262005', '10000000-0000-0000-0000-000000262c03', 'doi_lap', '2024-01-01', null),
-  ('20000000-0000-0000-0000-000000262006', '10000000-0000-0000-0000-000000262c01', 'nhan_vien', '2024-01-01', null);
+  ('20000000-0000-0000-0000-000000262006', '10000000-0000-0000-0000-000000262c01', 'nhan_vien', '2024-01-01', null),
+  ('20000000-0000-0000-0000-000000262007', '10000000-0000-0000-0000-000000262c03', 'kinh_doanh', '2024-01-01', null);
 insert into public.quan_tri_he_sinh_thai (he_sinh_thai_id, nhan_vien_id) values ('30000000-0000-0000-0000-000000262a01', '20000000-0000-0000-0000-000000262001');
 
 create temp table t (k text primary key, v uuid);
@@ -110,7 +114,7 @@ end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000262002');
 do $$ begin
   insert into t values ('sx', public.tao_the_san_xuat(pg_temp.v('deal'), pg_temp.v('xuong'), jsonb_build_object('ngay_lap', '2027-03-20',
-    'buoc_id', pg_temp.v('d_chot'), 'truong', jsonb_build_object(pg_temp.v('pl_loai'), 'Tủ bếp'))));
+    'buoc_id', pg_temp.v('d_chot'), 'truong', jsonb_build_object(pg_temp.v('pl_loai'), 'Tủ bếp'), 'ly_do_coc', 'Khách hẹn chuyển cọc')));   -- 490: cọc tới hạn chưa thu → lý do
   assert (pg_temp.bg('sx')).cong_ty_id = pg_temp.v('xuong'), 'thẻ SX ở xưởng';
 end $$;
 reset role;
@@ -121,7 +125,23 @@ select pg_temp.la('00000000-0000-0000-0000-000000262003');
 do $$ declare v jsonb; begin
   assert pg_temp.loi(format('select public.chuyen_buoc(%L, %L)', pg_temp.v('sx'), pg_temp.v('sx_xong'))) like 'Cần bàn giao Lắp đặt trước khi vào%', 'chặn khi chưa có thẻ Lắp đặt';
   v := public.ds_cong_ty_ldvc(pg_temp.v('sx'));
-  assert v -> 'cong_ty' = jsonb_build_array(jsonb_build_object('id', pg_temp.v('lap'), 'ten', 'Lắp đặt 262')) and v ->> 'ngay_lap' = '2027-03-20', 'chỉ công ty có Lắp đặt: ' || v::text;
+  assert (select jsonb_agg(c - 'nguoi') from jsonb_array_elements(v -> 'cong_ty') c) = jsonb_build_array(jsonb_build_object('id', pg_temp.v('lap'), 'ten', 'Lắp đặt 262'))
+    and v ->> 'ngay_lap' = '2027-03-20', 'chỉ công ty có Lắp đặt: ' || v::text;
+  -- 573 (vòng 12 L1): hộp bàn giao có danh sách người lắp — người mặc định cột bắt đầu đứng đầu; không có người xưởng / công ty bán
+  -- 577 (vòng 15 S5): không có NV 262-07 (kinh doanh ở đơn vị lắp: có ldvc.xem "tham gia" nhưng không chuyển cột Lắp đặt)
+  assert v -> 'cong_ty' -> 0 -> 'nguoi' = jsonb_build_array(jsonb_build_object('id', pg_temp.v('dp'), 'ten', 'NV 262-04', 'mac_dinh', true),
+    jsonb_build_object('id', pg_temp.v('doi'), 'ten', 'NV 262-05', 'mac_dinh', false)), '573: người lắp: ' || (v -> 'cong_ty' -> 0 -> 'nguoi')::text;
+  assert pg_temp.loi(format('select public.tao_the_ldvc(%L, %L, %L)', pg_temp.v('sx'), pg_temp.v('lap'), jsonb_build_object('ngay_giao', '2027-03-15', 'phu_trach_id', pg_temp.v('sale'))))
+    = 'Người lắp không thuộc đơn vị lắp đặt này hoặc chưa có quyền xem Lắp đặt', '573: chặn người ngoài đơn vị lắp';
+  assert pg_temp.loi('select public.ds_nguoi_lap(null, null)') like 'permission denied%', '573: không gọi thẳng ds_nguoi_lap';
+  -- 573: chọn đội lắp → đội lắp phụ trách + được báo, người mặc định vào Tham gia (khối con, hoàn tác để phần dưới chạy như cũ)
+  begin
+    insert into t values ('ld_thu', public.tao_the_ldvc(pg_temp.v('sx'), pg_temp.v('lap'), jsonb_build_object('ngay_giao', '2027-03-15', 'phu_trach_id', pg_temp.v('doi'))));
+    assert (pg_temp.bg('ld_thu')).phu_trach_id = pg_temp.v('doi'), '573: người chọn phụ trách';
+    assert pg_temp.so_tb('doi', 'Lệnh lắp đặt mới%') = 1 and pg_temp.so_tb('dp', 'Lệnh lắp đặt mới%') = 1, '573: cả hai được báo';
+    raise exception 'hoan_tac_573';
+  exception when others then if sqlerrm <> 'hoan_tac_573' then raise; end if;
+  end;
   assert (public.hanh_trinh_ban_ghi(pg_temp.v('sx')) ->> 'tao_ld')::boolean, 'hành trình: nút bàn giao Lắp đặt';
   assert pg_temp.loi(format('select public.tao_the_ldvc(%L, %L, %L)', pg_temp.v('sx'), pg_temp.v('lap'), '{}')) = 'Chọn ngày giao hàng', 'bắt ngày giao';
   assert pg_temp.loi(format('select public.tao_the_ldvc(%L, %L, %L)', pg_temp.v('sx'), pg_temp.v('xuong'), '{"ngay_giao": "2027-03-15"}'))
@@ -129,7 +149,7 @@ do $$ declare v jsonb; begin
   insert into t values ('ld', public.tao_the_ldvc(pg_temp.v('sx'), pg_temp.v('lap'), jsonb_build_object('ngay_giao', '2027-03-15', 'buoc_id', pg_temp.v('sx_xong'))));
   assert (pg_temp.bg('ld')).cong_ty_id = pg_temp.v('lap') and (pg_temp.bg('ld')).phu_trach_id = pg_temp.v('dp'), 'thẻ Lắp đặt ở công ty lắp, người mặc định phụ trách';
   assert (pg_temp.bg('ld')).ngay_giao = '2027-03-15' and (pg_temp.bg('ld')).ngay_lap = '2027-03-20' and (pg_temp.bg('ld')).han_chot = '2027-03-15', 'ngày giao / lắp / hạn';
-  assert (pg_temp.bg('ld')).mo_ta like 'Khách: Chị Lan 262 — SĐT: 0903262262 — Địa chỉ lắp: 12 Lê Lợi%' and (pg_temp.bg('ld')).doi_tac_id is null, 'đội lắp có tên + SĐT + địa chỉ';
+  assert (pg_temp.bg('ld')).mo_ta like 'Khách: C. L. 262 — Địa chỉ lắp: 12 Lê Lợi%' and (pg_temp.bg('ld')).doi_tac_id is null, 'đội lắp: tên viết tắt + địa chỉ, không SĐT (298)';
   assert pg_temp.loi(format('select public.ds_hang_muc(%L)', pg_temp.v('ld'))) like 'Không có quyền xem%', 'xưởng không mở thẻ Lắp đặt công ty khác';
   assert pg_temp.gd('sx') = (select ten from public.module_buoc where id = pg_temp.v('sx_xong')) and pg_temp.viec_mo('sx') = 0, 'SX sang cột xong + đóng hết việc';
   assert pg_temp.loi(format('select public.tao_the_ldvc(%L, %L, %L)', pg_temp.v('sx'), pg_temp.v('lap'), '{"ngay_giao": "2027-03-15"}')) = 'Thẻ Sản xuất này đã bàn giao Lắp đặt', 'không trùng';
@@ -150,16 +170,16 @@ do $$ declare v jsonb; begin
   assert not (v ->> 'dat')::boolean and v ->> 'ly_do' like 'đợt "Cọc 1"%chưa thu đủ' and (v ->> 'ghi_de')::boolean, 'cổng chưa đạt: ' || v::text;
   assert pg_temp.loi(format('select public.chuyen_buoc(%L, %L)', pg_temp.v('ld'), pg_temp.v('ld_vc'))) like 'Chưa qua cổng giao hàng%Cọc 1%', 'cổng chặn';
   assert pg_temp.loi(format('select public.ghi_de_cong_giao(%L, %L, %L)', pg_temp.v('ld'), pg_temp.v('ld_vc'), 'gấp')) = 'Ghi lý do ghi đè (ít nhất 10 ký tự)', 'lý do ngắn';
-  perform public.dat_ngay_giao(pg_temp.v('ld'), '2027-03-16');
+  perform public.dat_ngay_giao(pg_temp.v('ld'), '2027-03-16', 'Thử đổi (470)');
   assert (pg_temp.bg('ld')).ngay_giao = '2027-03-16', 'đổi ngày giao';
   v := public.hanh_trinh_ban_ghi(pg_temp.v('ld'));
-  assert v -> 'goc' ->> 'module_ma' = 'crm' and jsonb_array_length(v -> 'the') = 2, 'hành trình từ deal gốc: ' || v::text;
+  assert v -> 'goc' ->> 'module_ma' = 'crm' and (select count(*) from jsonb_array_elements(v -> 'the') e where e ->> 'module_ma' in ('san_xuat', 'ldvc')) = 2, 'hành trình từ deal gốc (279: lịch hẹn kế hoạch cũng nối từ deal): ' || v::text;
   v := public.tra_lap_dat('2027-03-01', '2027-03-31');
   assert jsonb_array_length(v) = 1 and v -> 0 ->> 'ngay_giao' = '2027-03-16' and (v -> 0 ->> 'da_tiep_nhan')::boolean, 'AI lịch lắp: ' || v::text;
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000262003');
 do $$ begin
-  assert pg_temp.so_tb('qd', '%đã tiếp nhận%') = 1 and pg_temp.so_tb('qd', 'Ngày giao của%15/03/2027 → 16/03/2027') = 1, 'báo xưởng: tiếp nhận + đổi ngày giao';
+  assert pg_temp.so_tb('qd', '%đã tiếp nhận%') = 1 and pg_temp.so_tb('qd', 'Ngày lấy hàng của%15/03/2027 → 16/03/2027%') = 1, 'báo xưởng: tiếp nhận + đổi ngày giao';
 end $$;
 
 -- ── ĐỘI: ngoài thẻ không thấy; không ghi đè được ──
@@ -188,7 +208,7 @@ do $$ begin assert public.thieu_thanh_toan(pg_temp.v('ld')) is null, 'thu đủ 
 -- ── Ngày lắp ở deal đẩy tới thẻ Lắp đặt; nghiệm thu → deal tự sang Khách cuối ──
 select pg_temp.la('00000000-0000-0000-0000-000000262002');
 do $$ begin
-  perform public.dat_ngay_lap(pg_temp.v('deal'), '2027-04-01');
+  perform public.dat_ngay_lap(pg_temp.v('deal'), '2027-04-01', 'Thử dời ngày', 'noi_bo');
   assert (pg_temp.bg('ld')).ngay_lap = '2027-04-01', 'thẻ Lắp đặt nhận ngày lắp mới';
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000262004');

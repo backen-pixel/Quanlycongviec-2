@@ -78,6 +78,30 @@ async function docViec(ctx, id) {
   };
 }
 
+// 287: hành trình 7 chặng và dự báo của ds_du_an — cùng chữ với trang Dự án (frontend/src/lib/duAn.js)
+const CHANG7 = { cho_ban_giao: 'Chờ bàn giao', cho_xuong_nhan: 'Chờ xưởng nhận', san_xuat: 'Đang sản xuất', cho_giao: 'Chờ giao',
+  giao_lap: 'Giao, lắp', cho_thu_tien: 'Chờ thu tiền', xong: 'Xong' };
+const DU_BAO = { dung: 'Đúng tiến độ', nguy_co: 'Nguy cơ trễ', tre: 'Trễ hạn', chua_han: 'Chưa có hạn' };
+const TEN_KHAU = { crm: 'CRM', san_xuat: 'Sản xuất', ldvc: 'Lắp đặt' };
+/** Lọc dự án theo #số (đúng mã deal) hoặc từ khoá không dấu: tên deal, khách, phụ trách, tên thẻ / công ty trong chuỗi. */
+function khopDuAn(tu) {
+  const ma = tu?.trim().replace(/^#/, '');
+  const cac = boDau(tu || '').split(/\s+/).filter(Boolean);
+  return (p) => (ma && /^\d+$/.test(ma) ? String(p.so) === ma
+    : cac.every((t) => boDau([p.tieu_de, p.khach, p.phu_trach, ...p.the.map((x) => `${x.tieu_de} ${x.cong_ty}`)].join(' ')).includes(t)));
+}
+async function dsDuAn(ctx) {
+  const { data, error } = await ctx.db.rpc('ds_du_an', { p_cong_ty: ctx.congTyId });
+  if (error) loi(error);
+  return data;
+}
+// 287: nhãn một dòng du_an_can_xu_ly — cùng chữ với nhanCanXuLy (frontend/src/lib/duAn.js)
+const NHAN_CAN_XU_LY = {
+  tre: (n) => `Trễ ${n} ngày`, phat_sinh_qua_han: (n) => `Phát sinh quá hạn ${n} ngày`, chot_chua_ban_giao: (n) => `Chốt ${n} ngày, chưa bàn giao`,
+  xuong_chua_nhan: (n) => `Xưởng chưa nhận ${n} ngày`, sx_xong_chua_co_doi_lap: (n) => `Sản xuất xong ${n} ngày, chưa có đội lắp`,
+  nguy_co: (n) => (n ? `Còn ${n} ngày tới hạn` : 'Hạn hôm nay'),
+};
+
 const CONG_CU = [
   {
     name: 'tim_nhan_vien',
@@ -372,7 +396,7 @@ const CONG_CU = [
           viec: v.tieu_de, the: `#${v.so} ${v.the}`, module: v.module_ten, cong_ty: v.cong_ty, deal_goc: v.goc_the ? `#${v.goc_so} ${v.goc_the}` : undefined,
           loai: v.ps_loai, co_phi: v.co_phi, nguon: v.ps_nguon, khoi: v.ps_khoi, nguoi_nhan: [v.nguoi_lam, ...v.nguoi_cung.map((n) => n.ho_ten)].filter(Boolean),
           han: v.han ? `${v.han}${v.han_gio ? ` ${v.han_gio}` : ''}` : null, qua_han: quaHan(v), trang_thai: v.xong ? 'xong' : v.bat_dau_luc ? 'dang_lam' : 'cho',
-          link: `/modules/${v.module_ma}?record=${v.ban_ghi_id}&tab_the=phat_sinh`,
+          link: `/modules/${v.module_ma}?record=${v.ban_ghi_id}&card_tab=phat_sinh`,
         }));
       return che(ra(ds.length ? { so_viec: ds.length, qua_han: ds.filter((v) => v.qua_han).length, viec: ds }
         : 'Không có việc phát sinh nào khớp (trong phạm vi bạn xem được).'));
@@ -384,26 +408,131 @@ const CONG_CU = [
     nhan: 'Đang xem các dự án',
     description: 'Dự án của công ty đang hỏi = deal CRM đã bàn giao Sản xuất + các thẻ Sản xuất / Lắp đặt liên kết (kể cả ở công ty xưởng, chỉ tóm tắt nếu '
       + 'người hỏi không có quyền): khách, giai đoạn từng khâu, hạn, quá hạn, đã tiếp nhận, ngày giao / lắp, phụ trách, số phát sinh mở. Dùng cho '
-      + '"đơn chị Lan tới khâu nào", "dự án nào đang trễ", "mấy đơn đang lắp". tu_khoa: khách / tên deal / #số / xưởng; chi_tre = chỉ dự án có khâu quá hạn; '
-      + 'mặc định chỉ dự án đang chạy (ca_da_xong = gồm cả đã xong). Tối đa 20; không tiền, không SĐT.',
+      + '"đơn chị Lan tới khâu nào", "dự án nào đang trễ", "mấy đơn đang lắp", "xưởng nào chưa tiếp nhận". tu_khoa: khách / tên deal / #số / xưởng; '
+      + 'chi_tre = chỉ dự án có khâu quá hạn; chang = chỉ dự án đang ở chặng đó của hành trình (cho_ban_giao, cho_xuong_nhan = xưởng chưa tiếp nhận, '
+      + 'san_xuat, cho_giao, giao_lap, cho_thu_tien, xong); du_bao theo hạn đang chạy (hạn hoàn thiện SX / ngày lắp) như trang Dự án. '
+      + 'Mặc định chỉ dự án đang chạy (ca_da_xong = gồm cả đã xong). Tối đa 20; không tiền, không SĐT.',
     input_schema: { type: 'object', properties: { tu_khoa: { type: 'string', description: 'Tên khách, tên deal, #số deal hoặc tên xưởng' },
-      chi_tre: { type: 'boolean', description: 'Chỉ dự án có khâu quá hạn' }, ca_da_xong: { type: 'boolean', description: 'Gồm cả dự án đã xong' } }, additionalProperties: false },
-    schema: z.object({ tu_khoa: z.string().max(100).optional(), chi_tre: z.boolean().optional(), ca_da_xong: z.boolean().optional() }),
-    async chay(ctx, { tu_khoa: tu, chi_tre: tre, ca_da_xong: xong }) {
-      const { data, error } = await ctx.db.rpc('ds_du_an', { p_cong_ty: ctx.congTyId });
-      if (error) loi(error);
-      const ma = tu?.trim().replace(/^#/, '');
-      const cac = boDau(tu || '').split(/\s+/).filter(Boolean);
-      const khop = (p) => (ma && /^\d+$/.test(ma) ? String(p.so) === ma
-        : cac.every((t) => boDau([p.tieu_de, p.khach, p.phu_trach, ...p.the.map((x) => `${x.tieu_de} ${x.cong_ty}`)].join(' ')).includes(t)));
-      const ds = data.filter((p) => (xong || p.dang_chay) && (!tre || p.tre) && khop(p)).slice(0, 20).map((p) => ({
+      chi_tre: { type: 'boolean', description: 'Chỉ dự án có khâu quá hạn' }, ca_da_xong: { type: 'boolean', description: 'Gồm cả dự án đã xong' },
+      chang: { type: 'string', enum: Object.keys(CHANG7), description: 'Chỉ dự án đang ở chặng này' } }, additionalProperties: false },
+    schema: z.object({ tu_khoa: z.string().max(100).optional(), chi_tre: z.boolean().optional(), ca_da_xong: z.boolean().optional(),
+      chang: z.enum(Object.keys(CHANG7)).optional() }),
+    async chay(ctx, { tu_khoa: tu, chi_tre: tre, ca_da_xong: xong, chang }) {
+      const khop = khopDuAn(tu);
+      const ds = (await dsDuAn(ctx)).filter((p) => (xong || chang === 'xong' || p.dang_chay) && (!tre || p.tre) && (!chang || p.chang7 === chang) && khop(p))
+        .slice(0, 20).map((p) => ({
         deal: `#${p.so} ${p.tieu_de}`, khach: p.khach, giai_doan_crm: p.buoc, phu_trach: p.phu_trach, ngay_lap: p.ngay_lap,
-        dang_chay: p.dang_chay, tre: p.tre, phat_sinh_mo: p.phat_sinh_mo, link: `/modules/crm?record=${p.id}`,
+        chang: CHANG7[p.chang7], du_bao: DU_BAO[p.du_bao], han_dang_chay: p.han_dang_chay, so_ngay: p.so_ngay, xuong: p.xuong, doi_lap: p.doi_lap,
+        dang_chay: p.dang_chay, tre: p.tre, phat_sinh_mo: p.phat_sinh_mo, link: `/projects/${p.id}`,
         khau: p.the.map((x) => ({ module: x.module, the: `#${x.so} ${x.tieu_de}`, cong_ty: x.cong_ty, giai_doan: x.buoc, han: x.han_chot, qua_han: x.qua_han,
           da_tiep_nhan: x.da_tiep_nhan, ngay_giao: x.ngay_giao, phu_trach: x.phu_trach, xong: !!x.ket_thuc_luc, chi_tom_tat: !x.mo_duoc })),
       }));
       return che(ra(ds.length ? { so_du_an: ds.length, tre: ds.filter((p) => p.tre).length, du_an: ds }
         : 'Không có dự án nào khớp — deal chưa bàn giao Sản xuất thì chưa là dự án (hoặc ngoài phạm vi bạn xem được).'));
+    },
+  },
+  // 287 (docs/23 A3): hàng đợi "Cần xử lý hôm nay" — du_an_can_xu_ly dựng trên ds_du_an nên cùng quyền, không tiền
+  {
+    name: 'can_xu_ly_du_an',
+    nhan: 'Đang xem việc cần xử lý của các dự án',
+    description: 'Hàng đợi "Cần xử lý hôm nay" của trang Tổng quan dự án, đã xếp mức gấp (gấp nhất trước): dự án trễ hạn, phát sinh quá hạn, deal chốt lâu '
+      + 'chưa bàn giao xưởng, xưởng chưa tiếp nhận quá số ngày cho phép, sản xuất xong mà chưa có đội lắp, dự án sắp tới hạn (nguy cơ). Mỗi dòng: việc cần làm, '
+      + 'deal, khách, khâu, người phụ trách, số ngày, link. Dùng cho "hôm nay cần xử lý gì", "dự án nào cần tôi đẩy", "xưởng nào nhận đơn chậm". '
+      + 'loai lọc một loại. Tối đa 30 dòng; không tiền, không SĐT.',
+    input_schema: { type: 'object', properties: { loai: { type: 'string', enum: Object.keys(NHAN_CAN_XU_LY), description: 'Chỉ một loại việc' } },
+      additionalProperties: false },
+    schema: z.object({ loai: z.enum(Object.keys(NHAN_CAN_XU_LY)).optional() }),
+    async chay(ctx, { loai }) {
+      const { data, error } = await ctx.db.rpc('du_an_can_xu_ly', { p_cong_ty: ctx.congTyId });
+      if (error) loi(error);
+      const dem = {};
+      for (const r of data) dem[r.loai] = (dem[r.loai] || 0) + 1;
+      const ds = data.filter((r) => !loai || r.loai === loai).slice(0, 30).map((r) => ({
+        can_lam: NHAN_CAN_XU_LY[r.loai]?.(r.so_ngay) || r.loai, deal: `#${r.so} ${r.tieu_de}`, khach: r.khach, khau: TEN_KHAU[r.phan] || r.phan,
+        nguoi: r.nguoi, viec: r.viec || undefined,
+        // thẻ gây ra dòng này nếu mở được và không phải deal; còn lại trang dự án (như duongMo ở frontend)
+        link: r.mo_duoc && r.the_id !== r.deal_id ? `/modules/${r.phan}?record=${r.the_id}` : `/projects/${r.deal_id}`,
+      }));
+      return che(ra(ds.length ? { tong: data.length, theo_loai: dem, dong: ds }
+        : 'Không có việc gì cần xử lý gấp ở các dự án (trong phạm vi bạn xem được).'));
+    },
+  },
+  // 403: dự án / deal đang ở giai đoạn nào — tìm deal trong ds_du_an rồi giai_doan_du_an(deal) (quyền và chuỗi thẻ như trang chi tiết dự án, 285)
+  {
+    name: 'giai_doan_du_an',
+    nhan: 'Đang xem giai đoạn dự án',
+    description: 'Một dự án (deal) đang ở đâu: chặng hành trình (Chờ bàn giao → Chờ xưởng nhận → Đang sản xuất → Chờ giao → Giao, lắp → Chờ thu tiền → Xong), '
+      + 'dự báo theo hạn đang chạy, và với từng khâu CRM / Sản xuất / Lắp đặt: đang ở giai đoạn mấy trong 5 giai đoạn tóm tắt (tên giai đoạn), cột thật đang đứng. '
+      + 'Dùng cho "deal chị Lan đang ở giai đoạn nào", "đơn #12 tới đâu rồi". tu_khoa: tên khách / tên deal / #số deal (khớp nhiều dự án thì trả danh sách để hỏi lại). '
+      + 'Thẻ ở công ty khác mà người hỏi không có quyền chỉ có giai đoạn, không có cột. Không tiền, không SĐT.',
+    input_schema: { type: 'object', properties: { tu_khoa: { type: 'string', description: 'Tên khách, tên deal hoặc #số deal' } }, required: ['tu_khoa'],
+      additionalProperties: false },
+    schema: z.object({ tu_khoa: z.string().min(1).max(100) }),
+    async chay(ctx, { tu_khoa: tu }) {
+      const ds = (await dsDuAn(ctx)).filter(khopDuAn(tu));
+      if (!ds.length) return 'Không có dự án nào khớp — deal chưa chốt / chưa bàn giao thì chưa là dự án (hoặc ngoài phạm vi bạn xem được).';
+      if (ds.length > 1) {
+        return che(ra({ can_chon: 'Khớp nhiều dự án — hỏi lại người dùng muốn xem dự án nào (hoặc gọi lại với #số deal).',
+          du_an: ds.slice(0, 10).map((p) => ({ deal: `#${p.so} ${p.tieu_de}`, khach: p.khach, chang: CHANG7[p.chang7] })) }));
+      }
+      const [p] = ds;
+      const { data, error } = await ctx.db.rpc('giai_doan_du_an', { p_deal: p.id });
+      if (error) loi(error);
+      const ten = Object.fromEntries([p, ...p.the].map((x) => [x.id, `#${x.so} ${x.tieu_de}`]));
+      return che(ra({
+        deal: `#${p.so} ${p.tieu_de}`, khach: p.khach, chang: CHANG7[p.chang7], du_bao: DU_BAO[p.du_bao], han_dang_chay: p.han_dang_chay,
+        so_ngay: p.so_ngay, link: `/projects/${p.id}`,
+        khau: data.map((x) => ({
+          khau: TEN_KHAU[x.module_ma] || x.module_ma, the: ten[x.id], giai_doan: x.gd ? `${x.gd}/5 ${x.ten[x.gd - 1]}` : null, cac_giai_doan: x.ten,
+          cot_dang_dung: x.cot?.find((c) => c.dang)?.ten, xong: x.ket_thuc, chi_tom_tat: !x.cot || undefined,
+        })),
+      }));
+    },
+  },
+  // ── Đề xuất (AI không tự làm): công cụ chỉ kiểm thẻ rồi gửi thẻ "đề xuất" cho web; người dùng bấm duyệt thì web gọi API thường
+  //    bằng token của họ (quyền kiểm lại ở máy chủ + RLS). Luật nền: AI chỉ đề xuất (docs/13). Không có đề xuất gửi tin cho khách.
+  {
+    name: 'de_xuat_giao_viec',
+    nhan: 'Đang soạn đề xuất giao việc',
+    description: 'ĐỀ XUẤT giao một việc trên một thẻ (lead / deal / sản xuất / lắp đặt) — KHÔNG tự tạo: người dùng thấy thẻ đề xuất và tự bấm "Giao việc". '
+      + 'Dùng khi người dùng nhờ "giao / tạo việc … cho …". Cần id thẻ (lấy từ viec_dang_mo, tim_viec, du_an…) và id người làm (tim_nhan_vien) nếu có. '
+      + 'Sau khi gọi, nói rõ là chưa giao, chờ người dùng bấm duyệt.',
+    input_schema: { type: 'object', properties: {
+      the_id: { type: 'string', description: 'id thẻ (uuid)' },
+      tieu_de: { type: 'string', description: 'Tên việc, ngắn gọn' },
+      nguoi_lam_id: { type: 'string', description: 'id nhân viên làm việc này (uuid), bỏ trống nếu chưa rõ' },
+      han: { type: 'string', description: 'Hạn dạng YYYY-MM-DD, bỏ trống nếu không có' },
+      ghi_chu: { type: 'string', description: 'Ghi chú thêm cho người làm' },
+    }, required: ['the_id', 'tieu_de'], additionalProperties: false },
+    schema: z.object({ the_id: z.string().uuid(), tieu_de: z.string().trim().min(1).max(300), nguoi_lam_id: z.string().uuid().optional(),
+      han: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), ghi_chu: z.string().trim().max(2000).optional() }),
+    async chay(ctx, v) {
+      const ct = await ctx.db.rpc('chi_tiet_ban_ghi', { p_id: v.the_id, p_khong_tien: true });
+      if (ct.error || !ct.data) return 'Không đọc được thẻ này (không có hoặc người hỏi không có quyền xem) — không đề xuất.';
+      if (!ct.data.quyen?.sua) return 'Người hỏi không có quyền sửa thẻ này nên không giao việc được — hướng dẫn họ nhờ người phụ trách thẻ.';
+      const ten = v.nguoi_lam_id ? (await tenNguoi(ctx.db, [v.nguoi_lam_id]))[v.nguoi_lam_id] : null;
+      if (v.nguoi_lam_id && !ten) return 'Không thấy người làm này trong danh sách người hỏi xem được — hỏi lại người dùng giao cho ai.';
+      ctx.gui?.('de_xuat', { loai: 'giao_viec', the: { id: v.the_id, so: ct.data.so, tieu_de: che(ct.data.tieu_de) },
+        du_lieu: { tieu_de: v.tieu_de, nguoi_lam_id: v.nguoi_lam_id || null, han: v.han || null, mo_ta: v.ghi_chu || null }, nguoi_lam: ten });
+      return 'Đã hiện đề xuất giao việc cho người dùng duyệt. CHƯA giao — chỉ khi họ bấm "Giao việc".';
+    },
+  },
+  {
+    name: 'de_xuat_nhac',
+    nhan: 'Đang soạn đề xuất nhắc',
+    description: 'ĐỀ XUẤT nhắc người phụ trách của một hoặc vài thẻ (gửi thông báo trong hệ thống) — KHÔNG tự nhắc: người dùng bấm "Nhắc" mới gửi. '
+      + 'Dùng khi người dùng nhờ "nhắc / hối … thẻ …". Không dùng để nhắn khách.',
+    input_schema: { type: 'object', properties: {
+      the_ids: { type: 'array', items: { type: 'string' }, description: 'id các thẻ (uuid), tối đa 10' },
+    }, required: ['the_ids'], additionalProperties: false },
+    schema: z.object({ the_ids: z.array(z.string().uuid()).min(1).max(10) }),
+    async chay(ctx, { the_ids: ids }) {
+      const { data, error } = await ctx.db.from('ban_ghi').select('id, so, tieu_de, phu_trach_id').in('id', [...new Set(ids)]);
+      if (error) loi(error);
+      if (!data?.length) return 'Không thấy thẻ nào người hỏi xem được — không đề xuất.';
+      const ten = await tenNguoi(ctx.db, data.map((r) => r.phu_trach_id));
+      ctx.gui?.('de_xuat', { loai: 'nhac', the: data.map((r) => ({ id: r.id, so: r.so, tieu_de: che(r.tieu_de), phu_trach: ten[r.phu_trach_id] || null })) });
+      return `Đã hiện đề xuất nhắc ${data.length} thẻ cho người dùng duyệt. CHƯA nhắc — chỉ khi họ bấm "Nhắc".`;
     },
   },
 ];

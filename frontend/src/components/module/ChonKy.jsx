@@ -1,6 +1,6 @@
 /**
  * Thanh chọn kỳ cho trang Tổng quan (052) và Báo cáo (053) module: Hôm nay / Tuần này / Tuần trước / Tháng này / Tháng trước / 30 ngày /
- * Quý này / Năm nay / Tuỳ chỉnh. Kỳ giữ trên URL (?tu=&den=, hook useKyUrl) để đổi tab / gửi link không mất kỳ.
+ * Quý này / Năm nay / Tuỳ chỉnh. Kỳ giữ trên URL (?from=&to=, hook useKyUrl) để đổi tab / gửi link không mất kỳ.
  * Chọn kỳ không phải bộ lọc (docs/05 §9) nên đặt cạnh tiêu đề, không nằm trong HopLoc. Giá trị ISO yyyy-mm-dd.
  */
 import { useState } from 'react';
@@ -33,12 +33,12 @@ export function kyTruoc({ tu, den }) {
 }
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-/** Kỳ đọc / ghi trên URL (?tu=&den=); URL thiếu hoặc sai thì dùng tháng này. Giữ các tham số khác của URL. */
+/** Kỳ đọc / ghi trên URL (?from=&to=); URL thiếu hoặc sai thì dùng tháng này. Giữ các tham số khác của URL. */
 export function useKyUrl() {
   const [tham, setTham] = useSearchParams();
-  const tu = tham.get('tu'); const den = tham.get('den');
+  const tu = tham.get('from'); const den = tham.get('to');
   const ky = ISO.test(tu || '') && ISO.test(den || '') ? { tu, den } : kyMacDinh();
-  const datKy = (k) => setTham((p) => { const q = new URLSearchParams(p); q.set('tu', k.tu); q.set('den', k.den); return q; }, { replace: true });
+  const datKy = (k) => setTham((p) => { const q = new URLSearchParams(p); q.set('from', k.tu); q.set('to', k.den); return q; }, { replace: true });
   return [ky, datKy];
 }
 

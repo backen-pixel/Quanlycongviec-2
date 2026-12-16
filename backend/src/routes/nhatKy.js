@@ -28,7 +28,8 @@ router.get('/nhat-ky', async (req, res) => {
   }).safeParse(req.query);
   if (!p.success) return res.status(400).json({ loi: 'Bộ lọc không hợp lệ' });
   const trang = p.data.trang || 1; const SO = 30;
-  let q = req.db.from('nhat_ky').select('id, luc, nguoi, bang, hanh_dong, truoc, sau, ly_do, nhan_vien_id, cong_ty_id', { count: 'exact' });
+  // đếm ước tính: đếm chính xác hơn 1 triệu dòng qua RLS mất ~8 giây (chạm statement timeout → 500); giao diện ghi "số ước tính"
+  let q = req.db.from('nhat_ky').select('id, luc, nguoi, bang, hanh_dong, truoc, sau, ly_do, nhan_vien_id, cong_ty_id', { count: 'estimated' });
   if (p.data.loai === 'thay_doi') q = q.in('hanh_dong', ['INSERT', 'UPDATE', 'DELETE']);
   else if (p.data.loai) q = q.eq(...LOAI[p.data.loai]);
   const { data, error, count } = await q.order('luc', { ascending: false }).range((trang - 1) * SO, trang * SO - 1);
@@ -89,6 +90,11 @@ router.get('/tong-quan', async (req, res) => {
   const db = req.db; const c = ct.data;
   const homNay = new Date(); homNay.setHours(0, 0, 0, 0);
   const dem = (bang, fn) => fn(db.from(bang).select('*', { count: 'exact', head: true }));
+  // Vòng 6 G1: người không có nhat_ky.xem ở công ty này → RLS gọi hàm quyền trên MỌI dòng nhật ký, quá 8 giây (statement timeout) → 500.
+  // Giao diện chỉ hiện các ô nhật ký khi coQuyen('nhat_ky.xem') của công ty, nên không hỏi CSDL những ô đó.
+  const q = await db.rpc('co_quyen', { p_cong_ty: c, p_quyen: 'nhat_ky.xem' });
+  if (q.error) return traLoi(res, q.error);
+  const nk0 = (fn) => (q.data ? fn() : Promise.resolve({ count: 0, data: [] }));
   const r = await Promise.all([
     dem('v_nhan_vien', (q) => q.eq('cong_ty_id', c).neq('trang_thai', 'nghi_viec')),
     dem('v_nhan_vien', (q) => q.eq('cong_ty_id', c).eq('trang_thai', 'thu_viec')),
@@ -97,13 +103,13 @@ router.get('/tong-quan', async (req, res) => {
     dem('phong_ban', (q) => q.eq('cong_ty_id', c).eq('dang_hoat_dong', true)),
     dem('khu_vuc', (q) => q.eq('cong_ty_id', c).eq('dang_hoat_dong', true)),
     dem('chuc_danh', (q) => q.eq('cong_ty_id', c).eq('dang_hoat_dong', true)),
-    dem('nhat_ky', (q) => q.eq('hanh_dong', 'DANG_NHAP').gte('luc', homNay.toISOString())),
-    dem('nhat_ky', (q) => q.eq('hanh_dong', 'DANG_NHAP_SAI').gte('luc', homNay.toISOString())),
-    db.from('nhat_ky').select('id, luc, nguoi, bang, hanh_dong, truoc, sau, ly_do, nhan_vien_id').order('luc', { ascending: false }).limit(8),
+    nk0(() => dem('nhat_ky', (x) => x.eq('hanh_dong', 'DANG_NHAP').gte('luc', homNay.toISOString()))),
+    nk0(() => dem('nhat_ky', (x) => x.eq('hanh_dong', 'DANG_NHAP_SAI').gte('luc', homNay.toISOString()))),
+    nk0(() => db.from('nhat_ky').select('id, luc, nguoi, bang, hanh_dong, truoc, sau, ly_do, nhan_vien_id').order('luc', { ascending: false }).limit(8)),
     db.from('cong_ty').select('he_sinh_thai_id').eq('id', c).maybeSingle(),
     db.from('v_nhan_vien').select('phong_ban').eq('cong_ty_id', c).neq('trang_thai', 'nghi_viec'),
     // shortcut: đếm theo ngày ở Node (≤ vài nghìn dòng / 14 ngày với ~100 người); lớn hơn thì chuyển sang hàm SQL group by
-    db.from('nhat_ky').select('luc').eq('hanh_dong', 'DANG_NHAP').gte('luc', new Date(homNay.getTime() - 13 * 864e5).toISOString()).limit(5000),
+    nk0(() => db.from('nhat_ky').select('luc').eq('hanh_dong', 'DANG_NHAP').gte('luc', new Date(homNay.getTime() - 13 * 864e5).toISOString()).limit(5000)),
   ]);
   const loi = r.find((x) => x.error)?.error;
   if (loi) return traLoi(res, loi);

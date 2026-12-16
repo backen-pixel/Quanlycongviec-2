@@ -24,9 +24,9 @@ export default function ModuleKpi() {
   const { congTy, coQuyen, toi, laQuanTriHst } = useAuth();
   const dsModule = useModules(congTy?.id);
   const module = dsModule?.find((m) => m.ma === ma);
-  const thang = /^\d{4}-\d{2}$/.test(tham.get('thang') || '') ? tham.get('thang') : thangNay();
+  const thang = /^\d{4}-\d{2}$/.test(tham.get('month') || '') ? tham.get('month') : thangNay();
   const tab = tham.get('tab') === 'scorecard' ? 'scorecard' : 'xep_hang';
-  const nv = tham.get('nv') || toi?.nhan_vien?.id;
+  const nv = tham.get('employee') || toi?.nhan_vien?.id;
   const [lan, setLan] = useState(0);         // tăng → tải lại sau khi tính lại / đặt mục tiêu
   const [tinh, setTinh] = useState({ dang: false, tb: '', loi: '' });
   const [khoa, setKhoa] = useState(null);    // { khoa, khoa_boi, khoa_luc } của tháng đang xem (201)
@@ -44,7 +44,7 @@ export default function ModuleKpi() {
 
   if (dsModule && !module) return <Navigate to="/dashboard" replace />;
   if (!module) return <div className="p-8"><div className="h-64 animate-pulse rounded-lg bg-slate-100" /></div>;
-  if (!coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem module {module.ten}.</BaoLoi></div>;
+  if (!coQuyen(`${ma}.xem`)) return <div className="p-8"><BaoLoi>Bạn chưa được cấp quyền xem mục {module.ten}.</BaoLoi></div>;
 
   async function doiKhoa() {
     if (khoa?.khoa && !window.confirm(`Mở khoá KPI tháng ${thang.slice(5)}/${thang.slice(0, 4)}? Điểm mới sẽ được ghi và có thể bấm Tính lại.`)) return;
@@ -65,12 +65,12 @@ export default function ModuleKpi() {
     } catch (e) { setTinh({ dang: false, tb: '', loi: loiCua(e) }); }
   }
 
-  const chung = { congTy, module, thang, lan, quanLy, xemNguoi: (id) => { const p = new URLSearchParams(tham); p.set('tab', 'scorecard'); p.set('nv', id); setTham(p); } };
+  const chung = { congTy, module, thang, lan, quanLy, xemNguoi: (id) => { const p = new URLSearchParams(tham); p.set('tab', 'scorecard'); p.set('employee', id); setTham(p); } };
   return (
     <div className="p-4 md:p-8">
       <DauTrang duong={[module.ten, 'KPI']} tieuDe={`KPI ${module.ten}`} phu={<Nhan mau="lam">{congTy.ten}</Nhan>}>
         <ONgay thang className="o-nhap !w-36" value={thang} aria-label="Tháng" max={thangNay()}
-          onChange={(e) => e.target.value && dat('thang', e.target.value)} />
+          onChange={(e) => e.target.value && dat('month', e.target.value)} />
         {khoa?.khoa && <Nhan mau="vang"><Lock className="mr-1 inline size-3.5" aria-hidden />Đã khoá{khoa.khoa_boi ? ` · ${khoa.khoa_boi}` : ''}</Nhan>}
         {quanLy && khoa && <button className="nut nut-phu" disabled={tinh.dang} onClick={doiKhoa}
           title={khoa.khoa ? 'Mở khoá để điểm mới được ghi và tính lại được' : 'Khoá tháng: giữ nguyên điểm, không ghi điểm mới, Tính lại không ghi đè'}>
@@ -90,7 +90,7 @@ export default function ModuleKpi() {
       </div>
       {tab === 'xep_hang'
         ? <XepHang {...chung} doiMucTieu={() => setLan((x) => x + 1)} />
-        : <Scorecard {...chung} nv={nv} chonNguoi={(id) => dat('nv', id)} />}
+        : <Scorecard {...chung} nv={nv} chonNguoi={(id) => dat('employee', id)} />}
     </div>
   );
 }

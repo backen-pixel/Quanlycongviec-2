@@ -72,7 +72,7 @@ do $$ begin
   perform public.chuyen_buoc(pg_temp.v('khach'), pg_temp.v('k2'), null);
   assert (pg_temp.bg('khach')).buoc_id = pg_temp.v('k2') and (pg_temp.bg('khach')).ket_thuc_luc is not null, 'PT chuyển giữa các cột Khách, giữ ngày chốt';
   assert pg_temp.loi(format('select public.sua_ban_ghi(%L, %L)', pg_temp.v('thua'), '{"mo_ta": "x"}')) like 'Thẻ đã kết thúc (thắng / huỷ)%', 'deal thua: PT cũng phải mở lại trước';
-  perform public.chuyen_buoc(pg_temp.v('thua'), pg_temp.v('d1'), null);
+  perform public.chuyen_buoc(pg_temp.v('thua'), pg_temp.v('d1'), 'Khách quay lại');   -- 486: mở lại cần lý do
   assert (pg_temp.bg('thua')).buoc_id = pg_temp.v('d1') and (pg_temp.bg('thua')).ket_thuc_luc is null, 'PT mở lại deal thua';
 end $$;
 -- thẻ đang mở: TG sửa bình thường (luật chỉ chạm thẻ đã kết thúc)

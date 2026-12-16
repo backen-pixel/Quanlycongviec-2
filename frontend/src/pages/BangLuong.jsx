@@ -7,6 +7,7 @@ import { tienVN } from '../lib/dinhDang';
 import { thangVN } from '../lib/thue';
 import { BaoLoi, DauTrang, Nhan } from '../components/HuyHieu';
 import ONgay from '../components/ONgay';
+import { useHoiLyDo } from '../components/module/HopLyDo';
 
 const so = (v) => Number(v || 0).toLocaleString('vi-VN');
 const thangNay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
@@ -59,6 +60,7 @@ export default function BangLuong() {
   const [du, setDu] = useState(null);
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
+  const [hoiLyDo, hopLyDo] = useHoiLyDo();   // lý do gõ tay trong hộp thoại chung (thay window.prompt)
 
   const tai = useCallback(() => {
     if (!tinhDuoc || !congTy) return;
@@ -97,7 +99,7 @@ export default function BangLuong() {
                 } catch (err) { setLoi(loiCua(err)); } }} className="nut nut-phu"><FileDown className="size-4" aria-hidden />Xuất CSV</a>}
               {ky && !khoa && <button disabled={dang} onClick={() => window.confirm(`Chốt bảng lương tháng ${thangVN(ky.thang)}? Sau khi chốt không sửa được và nhân viên sẽ thấy phiếu lương.${coCanhBao ? `\n\nCòn ${coCanhBao} phiếu có cảnh báo.` : ''}`)
                 && goi(() => api.post(`/bang-luong/${ky.id}/chot`))} className="nut nut-phu"><Lock className="size-4" aria-hidden />Chốt kỳ</button>}
-              {khoa && laQuanTriHst() && <button onClick={() => { const ly = window.prompt('Lý do mở khoá kỳ lương (ghi nhật ký):'); if (ly) goi(() => api.post(`/bang-luong/${ky.id}/mo-chot`, { ly_do: ly })); }}
+              {khoa && laQuanTriHst() && <button onClick={async () => { const ly = await hoiLyDo('Mở khoá kỳ lương', true, { moTa: 'Lý do được ghi nhật ký.', nut: 'Mở khoá' }); if (ly) goi(() => api.post(`/bang-luong/${ky.id}/mo-chot`, { ly_do: ly })); }}
                 className="nut nut-huy"><LockOpen className="size-4" aria-hidden />Mở khoá</button>}
             </div>
           </div>
@@ -150,6 +152,7 @@ export default function BangLuong() {
         </section>
       )}
       <PhieuCuaToi />
+      {hopLyDo}
     </div>
   );
 }

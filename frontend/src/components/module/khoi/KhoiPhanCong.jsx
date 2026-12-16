@@ -82,20 +82,47 @@ export function HopPhanCong({ the, module, nguoiDs, v, vuaTao, dong, daLuu, taiL
       if (l?.han_ngay != null) setF((c) => (c.han ? c : { ...c, han: sauNgay(l.han_ngay) }));
     }).catch(() => setLoai([]));
   }, [module.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 539: người trong chuỗi dự án (deal + thẻ nối) cùng công ty, kèm khối họ có mặt và bộ phận. Lỗi tải: về danh sách cả công ty như trước.
+  const [tv, setTv] = useState([]);
+  const [tvLoi, setTvLoi] = useState(false);
+  const [themDa, setThemDa] = useState('');   // id người đang được thêm vào dự án
+  const [tbTv, setTbTv] = useState('');
+  const [xacNhan, setXacNhan] = useState('');   // id người chờ xác nhận thêm vào dự án (thêm = cho họ xem thẻ)
+  const taiTv = () => api.get(`/hanh-trinh/${the.id}/thanh-vien-du-an`).then((r) => { setTv(r.data || []); setTvLoi(false); }).catch(() => setTvLoi(true));
+  useEffect(() => { taiTv(); }, [the.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const doi = (x) => setF((c) => ({ ...c, ...x }));
   // loại ngừng dùng / phòng ban ngừng hoạt động: chỉ giữ khi đang được chọn
   const dsLoai = loai.filter((l) => l.dang_dung || l.id === v?.ps_loai_id);
-  const dsPb = danhMucCua(cay, the.cong_ty_id).phongBan;
+  // bộ phận theo khối phân công: bộ phận của thành viên dự án ở khối đó; khối chưa có ai thì mọi bộ phận công ty
+  const pbCua = (k) => new Set(tv.filter((n) => n.khoi?.includes(k)).map((n) => n.phong_ban_id).filter(Boolean));
+  const pbKhoi = pbCua(f.ps_khoi);
+  const dsPb = danhMucCua(cay, the.cong_ty_id).phongBan.filter((p) => !pbKhoi.size || pbKhoi.has(p.id));
+  const chonKhoi = (k) => { const pb = pbCua(k); doi({ ps_khoi: k, ...((!k || (pb.size && !pb.has(f.phong_ban_id))) && { phong_ban_id: '' }) }); };
   const chonLoai = (id) => { const l = loai.find((x) => x.id === id); doi({ ps_loai_id: id, ...(l?.han_ngay != null && { han: sauNgay(l.han_ngay) }) }); };
   const ten = Object.fromEntries([...(v ? [[v.nguoi_lam_id, v.nguoi_lam], [v.giam_sat_id, v.giam_sat], ...v.nguoi_cung.map((n) => [n.id, n.ho_ten])] : []),
-    ...nguoiDs.map((n) => [n.id, n.ho_ten])]);
+    ...tv.map((n) => [n.id, n.ho_ten]), ...nguoiDs.map((n) => [n.id, n.ho_ten])]);
+  // chỉ giao cho thành viên dự án (lọc theo bộ phận đã chọn, người ở khối phân công lên đầu); người ngoài phải "Thêm vào dự án" trước
+  const hopPb = (n) => !f.phong_ban_id || n.phong_ban_id === f.phong_ban_id;
+  const dsChon = (tvLoi ? nguoiDs : [...tv].sort((a, b) => !a.khoi?.includes(f.ps_khoi) - !b.khoi?.includes(f.ps_khoi))).filter(hopPb);
+  // không lọc theo bộ phận đã chọn: lỗi của Sale có thể cần kế toán / xưởng (vòng 7 S3)
+  const ngoai = tvLoi ? [] : nguoiDs.filter((n) => !tv.some((x) => x.id === n.id));
+  const mot = (n) => <option key={n.id} value={n.id}>{n.ho_ten}{n.phong_ban ? ` · ${n.phong_ban}` : ''}</option>;
   const chonNguoi = (k, nhan, batBuoc) => (
     <label className="block"><span className="nhan-truong">{nhan}{batBuoc && ' *'}</span>
       <select value={f[k]} onChange={(e) => doi({ [k]: e.target.value })} required={batBuoc} className="o-nhap">
-        <option value="">— Chưa giao —</option>
-        {f[k] && !nguoiDs.some((n) => n.id === f[k]) && <option value={f[k]}>{ten[f[k]] || 'Người khác'}</option>}
-        {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select></label>
+        <option value="">{dsChon.length ? '— Chưa giao —' : '— Chưa có thành viên phù hợp —'}</option>
+        {f[k] && !dsChon.some((n) => n.id === f[k]) && <option value={f[k]}>{ten[f[k]] || 'Người khác'}</option>}
+        {dsChon.map(mot)}</select></label>
   );
+  // thêm người ngoài vào dự án = thêm họ làm người tham gia thẻ đang mở (cùng API "Thêm thành viên" của thẻ, 249)
+  async function themVaoDuAn(id) {
+    if (!id) return;
+    setThemDa(id); setLoi(''); setTbTv('');
+    try {
+      await api.put(`/ban-ghi/${the.id}/thanh-vien`, { them: [{ nhan_vien_id: id, vai: 'tham_gia' }] });
+      await taiTv(); setTbTv(`Đã thêm ${ten[id] || 'người này'} vào dự án (tham gia thẻ này). Giờ chọn được họ ở các ô người.`);
+    } catch (e) { setLoi(loiCua(e)); } finally { setThemDa(''); }
+  }
 
   async function luu(e) {
     e.preventDefault(); setLoi('');
@@ -141,16 +168,22 @@ export function HopPhanCong({ the, module, nguoiDs, v, vuaTao, dong, daLuu, taiL
                 <option value="">— Chọn khối —</option>
                 {KHOI.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>)}
           <label className="block"><span className="nhan-truong">Khối phân công *</span>
-            <select value={f.ps_khoi} onChange={(e) => doi({ ps_khoi: e.target.value })} required className="o-nhap">
+            <select value={f.ps_khoi} onChange={(e) => chonKhoi(e.target.value)} required className="o-nhap">
               <option value="">— Chọn khối —</option>
               {KHOI.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+          {/* 404: việc phân công nằm trên deal — người làm chỉ chọn được trong công ty của deal; xưởng / đội lắp công ty khác không thấy */}
+          {module.ma === 'crm' && ['san_xuat', 'lap_dat'].includes(f.ps_khoi) && (
+            <p role="note" className="rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-800">
+              Việc này nằm trên deal: người làm chọn trong công ty của deal. Nếu {f.ps_khoi === 'san_xuat' ? 'xưởng' : 'đội lắp'} ở công ty khác, họ sẽ không thấy việc này —
+              {f.ps_khoi === 'san_xuat' ? ' dùng "Đơn phát sinh" của deal để xưởng nhận lệnh,' : ''} hoặc bấm Nhắc ở trang Dự án (tab Tổng quan → Hành trình theo giai đoạn).</p>)}
           <label className="block"><span className="nhan-truong">Loại phát sinh</span>
             <select value={f.ps_loai_id} onChange={(e) => chonLoai(e.target.value)} className="o-nhap">
               <option value="">{dsLoai.length ? '— Không chọn —' : 'Chưa có loại — thêm ở Cài đặt → Phát sinh'}</option>
               {dsLoai.map((l) => <option key={l.id} value={l.id}>{l.ten}{l.han_ngay != null ? ` (hạn ${l.han_ngay} ngày)` : ''}</option>)}</select></label>
           <label className="block"><span className="nhan-truong">Bộ phận</span>
-            <select value={f.phong_ban_id} onChange={(e) => doi({ phong_ban_id: e.target.value })} className="o-nhap">
-              <option value="">— Không chọn —</option>
+            <select value={f.phong_ban_id} onChange={(e) => doi({ phong_ban_id: e.target.value })} disabled={!f.ps_khoi} className="o-nhap"
+              title={f.ps_khoi ? undefined : 'Chọn khối phân công trước'}>
+              <option value="">{f.ps_khoi ? '— Không chọn —' : '— Chọn khối phân công trước —'}</option>
               {f.phong_ban_id && !dsPb.some((p) => p.id === f.phong_ban_id) && <option value={f.phong_ban_id}>{v?.phong_ban || 'Bộ phận khác'}</option>}
               {dsPb.map((p) => <option key={p.id} value={p.id}>{p.ten}</option>)}</select></label>
           <label className="block"><span className="nhan-truong">Ưu tiên</span>
@@ -176,9 +209,26 @@ export function HopPhanCong({ the, module, nguoiDs, v, vuaTao, dong, daLuu, taiL
               {f.nguoi_cung.length < 20 && (
                 <select value="" onChange={(e) => e.target.value && doi({ nguoi_cung: [...f.nguoi_cung, e.target.value] })} aria-label="Thêm người thực hiện" className="o-nhap !h-8 !w-auto text-[13px]">
                   <option value="">+ Thêm người…</option>
-                  {nguoiDs.filter((n) => n.id !== f.nguoi_lam_id && !f.nguoi_cung.includes(n.id)).map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select>)}
+                  {dsChon.filter((n) => n.id !== f.nguoi_lam_id && !f.nguoi_cung.includes(n.id)).map(mot)}</select>)}
             </div>
           </div>
+          {ngoai.length > 0 && (
+            <div className="rounded-lg border border-dashed border-slate-300 p-3 sm:col-span-2">
+              <label className="block"><span className="nhan-truong">Người chưa ở trong dự án? Thêm vào dự án trước</span>
+                <span className="flex items-center gap-2">
+                  <select value={xacNhan} onChange={(e) => setXacNhan(e.target.value)} disabled={!!themDa} className="o-nhap !h-9 text-[13px]">
+                    <option value="">{themDa ? 'Đang thêm…' : '+ Thêm người vào dự án…'}</option>
+                    {ngoai.map(mot)}</select>
+                  {themDa && <Loader2 className="size-4 shrink-0 animate-spin text-slate-500" aria-hidden />}</span></label>
+              <p className="mt-1.5 text-xs text-slate-500">Người được thêm thành người tham gia thẻ này: họ thấy thẻ, rồi mới giao phân công được.</p>
+              {xacNhan && (
+                <div role="group" aria-label="Xác nhận thêm vào dự án" className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-900">
+                  <span className="min-w-0 flex-1">Thêm <b>{ten[xacNhan] || 'người này'}</b> vào dự án? Họ sẽ thấy thẻ này và được nhận việc của thẻ.</span>
+                  <button type="button" onClick={() => setXacNhan('')} className="nut nut-phu !h-8 text-[13px]">Huỷ</button>
+                  <button type="button" onClick={() => { const id = xacNhan; setXacNhan(''); themVaoDuAn(id); }} className="nut nut-chinh !h-8 text-[13px]">Thêm vào dự án</button>
+                </div>)}
+              {tbTv && <p role="status" className="mt-1.5 text-xs font-medium text-accent-700">{tbTv}</p>}
+            </div>)}
           {!v && <p className="text-xs text-slate-500 sm:col-span-2">Tạo xong là tải được ảnh / tệp cho phân công này.</p>}
         </form>
         {/* tệp ngoài form: hộp xoá tệp của TepViec có nút không đặt type */}
@@ -208,7 +258,11 @@ export default function KhoiPhanCong({ the, module, nguoiDs, duocSua, hien, daDo
     .catch((e) => { setDs((x) => x || []); setLoi(loiCua(e)); });
   useEffect(() => { setDs(null); setLoc(''); setHop(null); setTb(''); }, [the.id]);
   // panel ẩn vẫn gắn: tải khi tab hiện — lấy luôn thay đổi làm ở khối Việc
-  useEffect(() => { if (hien) { setLoi(''); tai(); } }, [the.id, hien]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!hien) return;
+    setLoi(''); tai();
+    api.post(`/hanh-trinh/${the.id}/phat-sinh-o/xem`).catch(() => {});   // 542: mở tab Phát sinh = đã xem các ô phát sinh mình giữ ở thẻ này
+  }, [the.id, hien]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const xongDoi = async () => { await tai(); daDoi?.(); };
   async function doiTrang(v) {

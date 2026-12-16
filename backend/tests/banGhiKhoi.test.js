@@ -15,7 +15,9 @@ async function mo(t) {
   app.use((req, _r, next) => {
     req.db = {
       rpc: async (ten, p) => { goi.push([ten, p]); return { data: ten === 'xoa_tep_ban_ghi' ? `${ID}/x/a.pdf` : ten.startsWith('ds_') ? [] : 'moi' }; },
-      storage: { from: (kho) => ({ remove: async (ds) => { xoaKho.push([kho, ds]); return {}; } }) },
+      storage: { from: (kho) => ({ remove: async (ds) => { xoaKho.push([kho, ds]); return {}; },
+        // 488: tệp tên "gia" là tệp đổi đuôi (nội dung chữ); còn lại là PDF / ZIP thật
+        download: async (d) => ({ data: new Blob([d.includes('gia') ? 'chu thuong' : d.endsWith('.xlsx') ? 'PK' : '%PDF-1.4']) }) }) },
     };
     next();
   });
@@ -36,6 +38,16 @@ test('Tệp: liệt kê, ghi, xoá kèm đối tượng kho; id sai → 404', as
   // 240: tệp gắn việc
   assert.strictEqual((await gui(`/${ID}/tep`, 'POST', { duong: `${ID}/x/a.pdf`, ten: 'a.pdf', viec_id: VIEC })).status, 201);
   assert.strictEqual(goi.at(-1)[1].p_viec, VIEC);
+  // 488: minh chứng kiểm đầu tệp — .xlsx thật qua; .xlsx nội dung chữ bị từ chối, xoá khỏi kho, không ghi dòng; đuôi không kiểm được (csv) qua
+  assert.strictEqual((await gui(`/${ID}/tep`, 'POST', { duong: `${ID}/x/bg.xlsx`, ten: 'bg.xlsx', viec_id: VIEC })).status, 201);
+  const soGoi = goi.length;
+  const r = await gui(`/${ID}/tep`, 'POST', { duong: `${ID}/x/gia.xlsx`, ten: 'gia.xlsx', viec_id: VIEC });
+  assert.strictEqual(r.status, 400);
+  assert.match((await r.json()).loi, /không đúng định dạng/);
+  assert.deepStrictEqual(xoaKho.pop(), ['ban_ghi', [`${ID}/x/gia.xlsx`]]);
+  assert.strictEqual(goi.length, soGoi, 'không gọi them_tep_ban_ghi');
+  assert.strictEqual((await gui(`/${ID}/tep`, 'POST', { duong: `${ID}/x/gia.csv`, ten: 'gia.csv', viec_id: VIEC })).status, 201);
+  assert.strictEqual((await gui(`/${ID}/tep`, 'POST', { duong: `${ID}/x/gia.xlsx`, ten: 'gia.xlsx' })).status, 201, 'tệp không gắn việc: không kiểm');
   assert.strictEqual((await gui(`/${ID}/tep`, 'POST', { duong: 'x', ten: 'a', viec_id: 'x' })).status, 400);
   assert.strictEqual((await gui(`/${ID}/tep`, 'POST', { duong: 'x', ten: 'a', la: 1 })).status, 400);
   // 220: nhóm tệp

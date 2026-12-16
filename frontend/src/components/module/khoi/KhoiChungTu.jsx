@@ -14,7 +14,12 @@ import { docSoVN, homNay, ngayVN, tienVN } from '../../../lib/dinhDang';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import ONgay from '../../ONgay';
 import { tienBangChu } from '../../../lib/tienChu';
+import { canhBaoBanKhac, dotQuaHan, lechTongDot } from '../../../lib/dotCoc';
+import { soHoaDonChinh } from '../../../lib/tienDeal';
+import { useHoiLyDo } from '../HopLyDo';
 import HopNhapExcel from './HopNhapExcel';
+import OQuyCach from './OQuyCach';
+import { tinhHeSo } from '../../../lib/quyCach';
 import { XemExcelThe } from './XemExcel';
 
 export const TEN_LOAI = { bao_gia: 'Báo giá', don_hang: 'Đơn hàng', hoa_don: 'Hoá đơn' };
@@ -31,6 +36,10 @@ export const TT_THEO_LOAI = {
 export const HINH_THUC = { chuyen_khoan: 'Chuyển khoản', tien_mat: 'Tiền mặt', khac: 'Khác' };
 export const TrangThai = ({ ma, hetHan }) => (
   <>{hetHan && <><Nhan mau="do">Hết hạn</Nhan>{' '}</>}<Nhan mau={TT[ma]?.[1]}>{TT[ma]?.[0] || ma}</Nhan></>);
+const congNgay = (iso, n) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+/** G11: ngày hết hiệu lực của báo giá + nhãn "Sắp hết hạn" (còn nháp / đã gửi, hạn trong 3 ngày tới). Nhãn "Hết hạn" đã có ở TrangThai (máy chủ tính). */
+export const HanBaoGia = ({ x }) => (x.han ? <span className="so whitespace-nowrap text-slate-500">Hết hạn {ngayVN(x.han)}
+  {!x.het_han && ['nhap', 'da_gui'].includes(x.trang_thai) && x.han >= homNay() && x.han <= congNgay(homNay(), 3) && <>{' '}<Nhan mau="vang">Sắp hết hạn</Nhan></>}</span> : null);
 export const DIEU_KHOAN_MAU = [
   'Thanh toán 100% khi ký hợp đồng.',
   'Đặt cọc 50% khi ký hợp đồng, thanh toán 50% còn lại khi bàn giao.',
@@ -38,23 +47,23 @@ export const DIEU_KHOAN_MAU = [
   'Thanh toán trong 7 ngày kể từ ngày xuất hoá đơn.',
   'Thanh toán trong 30 ngày kể từ ngày xuất hoá đơn.',
 ];
-const congNgay = (iso, n) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const boDau = (x) => (x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
 /**
  * Hộp thoại lập báo giá (den = bao_gia) hoặc chuyển sang đơn / hoá đơn: hạn (báo giá +15 ngày, hoá đơn +7 ngày), ghi chú, điều khoản
  * (chọn mẫu hoặc gõ), chiết khấu tổng (chỉ khi lập báo giá — đơn / hoá đơn chép từ gốc). gui(body) ném lỗi thì hiện trong hộp.
+ * 489: hetHan = báo giá gốc đã hết hạn → bắt lý do (≥ 10 ký tự, máy chủ kiểm); canhBao = dòng cảnh báo vàng (thẻ đã có bản chấp nhận khác).
  */
-export function HopChungTu({ den, goc, dong, gui }) {
+export function HopChungTu({ den, goc, dong, gui, hetHan, canhBao }) {
   const laBaoGia = den === 'bao_gia';
-  const [f, setF] = useState({ han: den === 'don_hang' ? '' : congNgay(homNay(), laBaoGia ? 15 : 7), ghi_chu: '', dieu_khoan: '', chiet_khau: '', chiet_khau_kieu: 'phan_tram' });
+  const [f, setF] = useState({ han: den === 'don_hang' ? '' : congNgay(homNay(), laBaoGia ? 15 : 7), ghi_chu: '', dieu_khoan: '', chiet_khau: '', chiet_khau_kieu: 'phan_tram', ly_do: '' });
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   const dat = (k, v) => setF((x) => ({ ...x, [k]: v }));
   async function luu(e) {
     e.preventDefault(); setLoi(''); setDang(true);
     const body = { ...(den !== 'don_hang' && { han: f.han || null }), ghi_chu: f.ghi_chu.trim() || null, dieu_khoan: f.dieu_khoan.trim() || null,
-      ...(laBaoGia && { chiet_khau: Number(f.chiet_khau) || 0, chiet_khau_kieu: f.chiet_khau_kieu }) };
+      ...(laBaoGia && { chiet_khau: Number(f.chiet_khau) || 0, chiet_khau_kieu: f.chiet_khau_kieu }), ...(hetHan && { ly_do: f.ly_do.trim() }) };
     try { await gui(body); } catch (er) { setLoi(loiCua(er)); setDang(false); }
   }
   const tieuDe = laBaoGia ? 'Tạo báo giá' : den === 'don_hang' ? 'Lập đơn hàng' : 'Lập hoá đơn';
@@ -65,8 +74,12 @@ export function HopChungTu({ den, goc, dong, gui }) {
         <button type="submit" form="hop-chung-tu" disabled={dang} className="nut nut-chinh">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}{tieuDe}</button></>}>
       <form id="hop-chung-tu" onSubmit={luu} className="space-y-3">
         <BaoLoi>{loi}</BaoLoi>
+        {canhBao && <p className="rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-800">{canhBao}</p>}
+        {hetHan && <label className="block"><span className="nhan-truong">{goc} đã hết hạn — lý do vẫn lập đơn theo giá cũ *</span>
+          <textarea value={f.ly_do} onChange={(e) => dat('ly_do', e.target.value)} required minLength={10} maxLength={500} rows={2} autoFocus
+            className="o-nhap !h-auto py-2" placeholder="VD: Khách ký trong hạn nhưng chuyển cọc trễ 2 ngày" /></label>}
         {den !== 'don_hang' && <label className="block"><span className="nhan-truong">{laBaoGia ? 'Hiệu lực đến' : 'Hạn thanh toán'}</span>
-          <ONgay value={f.han} onChange={(e) => dat('han', e.target.value || '')} className="o-nhap" /></label>}
+          <ONgay value={f.han} onChange={(e) => dat('han', e.target.value || '')} min={laBaoGia ? homNay() : undefined} className="o-nhap" /></label>}
         {laBaoGia && (
           <div className="grid grid-cols-[1fr_auto] gap-2">
             <label className="block"><span className="nhan-truong">Chiết khấu tổng</span>
@@ -146,15 +159,16 @@ export function tinhVon(ds) {
 /** Khối tóm tắt giá vốn / lãi gộp (không in). */
 export function LaiGop({ v, ckTong = 0 }) {
   if (!v.coVon) return <p className="rounded-lg bg-amber-50 px-3 py-2 text-[12.5px] text-amber-800">Chưa có dòng nào nhập giá vốn — nhập ở cột Giá vốn (hoặc giá vốn trong danh mục Hàng hoá) để thấy lãi gộp.</p>;
+  // C-16: còn dòng thiếu giá vốn thì không hiện số tạm tính (lãi trên một phần dòng dễ đọc nhầm là lãi thật)
+  if (v.soDong < v.tongDong) return <p className="rounded-lg bg-amber-50 px-3 py-2 text-[12.5px] text-amber-800">Lãi gộp: Chưa có giá vốn / giá đặt xưởng — còn {v.tongDong - v.soDong} dòng chưa nhập giá vốn.</p>;
   const lai = v.lai - ckTong; const tyLe = v.doanhThu - ckTong > 0 ? Math.round((lai / (v.doanhThu - ckTong)) * 1000) / 10 : null;
   return (
     <dl className="ml-auto grid w-full max-w-sm grid-cols-2 gap-x-4 gap-y-1 rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3 text-[13px]">
-      <dt className="text-amber-900/80">Doanh thu (dòng có vốn)</dt><dd className="so text-right">{tienVN(v.doanhThu)}</dd>
+      <dt className="text-amber-900/80">Doanh thu</dt><dd className="so text-right">{tienVN(v.doanhThu)}</dd>
       {ckTong > 0 && <><dt className="text-amber-900/80">Chiết khấu tổng</dt><dd className="so text-right">−{tienVN(ckTong)}</dd></>}
       <dt className="text-amber-900/80">Giá vốn</dt><dd className="so text-right">−{tienVN(v.von)}</dd>
       <dt className="border-t border-amber-200 pt-1.5 font-bold text-amber-900">Lãi gộp</dt>
       <dd className={`so border-t border-amber-200 pt-1.5 text-right text-base font-bold ${lai < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{tienVN(lai)}{tyLe != null && <span className="ml-1 text-[12px] font-semibold">({tyLe}%)</span>}</dd>
-      {v.soDong < v.tongDong && <dd className="col-span-2 text-[11.5px] text-amber-800">{v.tongDong - v.soDong} dòng chưa có giá vốn — không tính vào lãi.</dd>}
     </dl>
   );
 }
@@ -193,6 +207,13 @@ export function DongHang({ the, xong, ngoai }) {
     api.get('/hang-hoa', { params: { he_sinh_thai_id: the.he_sinh_thai_id, cong_ty_id: the.cong_ty_id } })
       .then(({ data }) => setHang(data.filter((h) => h.dang_dung))).catch(() => setHang([]));
   }, [duocSua, the.he_sinh_thai_id, the.cong_ty_id]);
+  const [nhomQc, setNhomQc] = useState([]);   // 563: nhóm hàng có mẫu quy cách
+  useEffect(() => {
+    if (ngoai) return;
+    api.get('/hang-hoa/nhom', { params: { he_sinh_thai_id: the.he_sinh_thai_id, cong_ty_id: the.cong_ty_id } })
+      .then(({ data }) => setNhomQc(data.filter((n) => n.quy_cach_mau))).catch(() => setNhomQc([]));
+  }, [ngoai, the.he_sinh_thai_id, the.cong_ty_id]);
+  const apQc = (i, x) => { setDs((ds_) => ds_.map((d, j) => (j !== i ? d : { ...d, ...x, ...('he_so' in x && { thanh_tien_khoa: null }) }))); setDoi(true); };
 
   // sửa SL / hệ số / đơn giá / CK của dòng đang khoá thành tiền → bỏ khoá để số tính lại theo ô vừa sửa
   const dat = (i, k, v) => {
@@ -202,7 +223,8 @@ export function DongHang({ the, xong, ngoai }) {
   const doiNhom = (k, ten) => { setDs((x) => x.map((d, j) => (j >= k.dau && j <= k.cuoi ? { ...d, nhom: ten } : d))); setDoi(true); };
   const nhomCuoi = (x) => (x.length ? x[x.length - 1].nhom || null : null);
   const them = (h) => {
-    setDs((x) => [...x, h ? { hang_hoa_id: h.id, ma: h.ma, ten: h.ten, don_vi: h.don_vi, so_luong: 1, don_gia: h.gia_ban, chiet_khau: 0, thue: Number(h.thue) || 0, he_so: 1, quy_cach: h.quy_cach || null, gia_von: h.gia_von ?? null, nhom: nhomCuoi(x) }
+    setDs((x) => [...x, h ? { hang_hoa_id: h.id, ma: h.ma, ten: h.ten, don_vi: h.don_vi, so_luong: 1, don_gia: h.gia_ban, chiet_khau: 0, thue: Number(h.thue) || 0, he_so: 1, quy_cach: h.quy_cach || null, gia_von: h.gia_von ?? null, nhom: nhomCuoi(x),
+        ...(h.nhom?.quy_cach_mau && h.quy_cach_ct && { quy_cach_ct: { nhom_id: h.nhom.id, gt: h.quy_cach_ct }, he_so: tinhHeSo(h.nhom.quy_cach_mau, h.quy_cach_ct) || 1 }) }
       : { ten: '', don_vi: 'cái', so_luong: 1, don_gia: 0, chiet_khau: 0, thue: 0, he_so: 1, nhom: nhomCuoi(x) }]);
     setDoi(true);
   };
@@ -217,7 +239,8 @@ export function DongHang({ the, xong, ngoai }) {
       await api.put(`/chung-tu/ban-ghi/${the.id}/dong`, { ds: ds.map((d) => ({ hang_hoa_id: d.hang_hoa_id || null, ten: d.ten?.trim() || null, mo_ta: d.mo_ta?.trim() || null,
         don_vi: d.don_vi?.trim() || null, so_luong: so(d.so_luong), don_gia: so(d.don_gia), chiet_khau: so(d.chiet_khau) || 0, thue: so(d.thue) || 0,
         nhom: d.nhom?.trim() || null, quy_cach: d.quy_cach?.trim() || null, he_so: so(d.he_so) || 1, tang: !!d.tang,
-        thanh_tien_khoa: d.thanh_tien_khoa == null || d.thanh_tien_khoa === '' ? null : Number(d.thanh_tien_khoa), gia_von: so(d.gia_von) })) });
+        thanh_tien_khoa: d.thanh_tien_khoa == null || d.thanh_tien_khoa === '' ? null : Number(d.thanh_tien_khoa), gia_von: so(d.gia_von),
+        quy_cach_ct: d.quy_cach_ct || null })) });
       await tai(); xong();
     } catch (e) { setLoi(loiCua(e)); } finally { setDang(false); }
   }
@@ -246,7 +269,8 @@ export function DongHang({ the, xong, ngoai }) {
             <p className="mx-1.5 mb-1 line-clamp-2 text-[11.5px] leading-snug text-slate-500" title={d.mo_ta || undefined}>
               {d.ma && <span className="mr-1 font-mono text-slate-400">{d.ma}</span>}{d.mo_ta}</p>)}</td>
         <td className={td}><textarea value={d.quy_cach || ''} onChange={(e) => dat(i, 'quy_cach', e.target.value)} disabled={!duocSua} maxLength={200} rows={1}
-          placeholder="—" className={`${o} field-sizing-content resize-none text-[11.5px] leading-snug`} aria-label={`Quy cách dòng ${i + 1}`} /></td>
+          placeholder="—" className={`${o} field-sizing-content resize-none text-[11.5px] leading-snug`} aria-label={`Quy cách dòng ${i + 1}`} />
+          {!ngoai && <OQuyCach d={d} i={i} dsNhom={nhomQc} nhomHang={hang.find((h) => h.id === d.hang_hoa_id)?.nhom?.id} sua={duocSua} ap={(x) => apQc(i, x)} />}</td>
         <td className={td}><input value={d.don_vi || ''} onChange={(e) => dat(i, 'don_vi', e.target.value)} disabled={!duocSua} maxLength={30} className={`${o} text-center`} aria-label={`Đơn vị dòng ${i + 1}`} /></td>
         <td className={td}><OSo value={d.so_luong} onChange={(v) => dat(i, 'so_luong', v)} disabled={!duocSua} className={oSo} aria-label={`Số lượng dòng ${i + 1}`} />
           {Number(d.he_so) !== 1 && d.he_so != null && d.he_so !== '' && <span className="so block px-1.5 text-right text-[10.5px] text-slate-500" title="Hệ số (m², quy cách)">× {Number(d.he_so).toLocaleString('vi-VN')}</span>}</td>
@@ -368,15 +392,27 @@ export function DongHang({ the, xong, ngoai }) {
 }
 
 /** Đợt thanh toán của thẻ: sửa tại chỗ cả danh sách. */
-function DotThanhToan({ the, dot, duocSua, xong }) {
+function DotThanhToan({ the, dot, duocSua, xong, daThu, tongHd }) {
   const [ds, setDs] = useState(null);   // null = đang xem; mảng = đang sửa
   const [loi, setLoi] = useState('');
-  async function luu() {
+  const [hoiLyDo, hopLyDo] = useHoiLyDo();
+  const hom = homNay();
+  const qua = dotQuaHan(dot, daThu, hom);   // K4: đợt quá hạn chưa thu đủ (cùng cách cổng giao hàng) tô đỏ
+  const lech = lechTongDot(ds || dot, tongHd);
+  const canhBao = lech != null && <p className="text-[11.5px] text-amber-700">Tổng các đợt {tienVN(lech)} khác tổng hoá đơn {tienVN(tongHd)}.</p>;
+  async function luu(lyDo) {
     setLoi('');
     try {
-      await api.put(`/chung-tu/ban-ghi/${the.id}/dot`, { ds: ds.map((d) => ({ ...(d.id && { id: d.id }), ten: d.ten, so_tien: so(d.so_tien), han: d.han || null })) });
+      await api.put(`/chung-tu/ban-ghi/${the.id}/dot`, { ds: ds.map((d) => ({ ...(d.id && { id: d.id }), ten: d.ten, so_tien: so(d.so_tien), han: d.han || null })),
+        ...(lyDo && { ly_do: lyDo }) });
       setDs(null); xong();
-    } catch (e) { setLoi(loiCua(e)); }
+    } catch (e) {
+      // 481: dời / bỏ hạn / xoá đợt đã tới hạn khi chưa thu đủ → máy chủ đòi lý do; hỏi rồi lưu lại
+      const m = loiCua(e);
+      const ly = !lyDo && m.startsWith('Cần lý do') && await hoiLyDo('Lý do dời hạn đợt đã tới hạn', true, { moTa: m, nut: 'Lưu đợt', toiThieu: 10 });
+      if (ly) return luu(ly);
+      setLoi(m);
+    }
   }
   if (!ds) {
     return (
@@ -384,9 +420,11 @@ function DotThanhToan({ the, dot, duocSua, xong }) {
         <div className="mb-1 flex items-center justify-between text-[12px] font-semibold text-slate-600">Đợt thanh toán
           {duocSua && <button onClick={() => setDs(dot.length ? dot : [{ ten: 'Đặt cọc', so_tien: '', han: '' }])} className="text-accent-700 hover:underline">Sửa</button>}</div>
         {!dot.length ? <p className="text-[12.5px] text-slate-400">Chưa chia đợt.</p> : (
-          <ul className="space-y-1 text-[12.5px]">{dot.map((d) => (
-            <li key={d.id} className="flex justify-between gap-2"><span>{d.ten}{d.han && <span className="text-slate-500"> · hạn {ngayVN(d.han)}</span>}</span>
+          <ul className="space-y-1 text-[12.5px]">{dot.map((d, i) => (
+            <li key={d.id} className="flex justify-between gap-2"><span>{d.ten}{d.han && <span className={qua.has(i) ? 'font-semibold text-rose-600' : 'text-slate-500'}>
+              {qua.has(i) ? ' · quá hạn ' : ' · hạn '}{ngayVN(d.han)}</span>}</span>
               <span className="so whitespace-nowrap">{tienVN(d.da_thu)} / {tienVN(d.so_tien)}</span></li>))}</ul>)}
+        {canhBao}
       </div>
     );
   }
@@ -398,14 +436,17 @@ function DotThanhToan({ the, dot, duocSua, xong }) {
         <div key={i} className="flex flex-wrap gap-1.5">
           <input value={d.ten} onChange={(e) => dat(i, 'ten', e.target.value)} maxLength={100} placeholder="Tên đợt" className="o-nhap !h-8 min-w-[8rem] flex-1 text-[12.5px]" aria-label="Tên đợt" />
           <input type="number" min="0" step="1000" value={d.so_tien} onChange={(e) => dat(i, 'so_tien', e.target.value)} placeholder="Số tiền" className="o-nhap so !h-8 w-32 text-[12.5px]" aria-label="Số tiền đợt" />
-          <ONgay value={d.han || ''} onChange={(e) => dat(i, 'han', e.target.value)} className="o-nhap !h-8 w-32 text-[12.5px]" aria-label="Hạn đợt" />
+          <ONgay value={d.han || ''} onChange={(e) => dat(i, 'han', e.target.value)} className={`o-nhap !h-8 w-32 text-[12.5px] ${d.han && d.han < hom ? '!border-rose-400 text-rose-600' : ''}`}
+            aria-label="Hạn đợt" title={d.han && d.han < hom ? 'Hạn đã qua' : undefined} />
           <button onClick={() => setDs((x) => x.filter((_, j) => j !== i))} className="rounded p-1.5 text-slate-400 hover:text-rose-600" aria-label="Bỏ đợt"><Trash2 className="size-3.5" /></button>
         </div>))}
+      {canhBao}
       <div className="flex gap-2">
         <button onClick={() => setDs((x) => [...x, { ten: '', so_tien: '', han: '' }])} className="nut nut-phu !h-8 text-[12.5px]"><Plus className="size-3.5" aria-hidden />Thêm đợt</button>
-        <button onClick={luu} className="nut nut-chinh !h-8 text-[12.5px]">Lưu</button>
+        <button onClick={() => luu()} className="nut nut-chinh !h-8 text-[12.5px]">Lưu</button>
         <button onClick={() => setDs(null)} className="nut nut-phu !h-8 text-[12.5px]">Huỷ</button>
       </div>
+      {hopLyDo}
     </div>
   );
 }
@@ -431,7 +472,9 @@ function ChungTu({ the, lanTai, xong }) {
           <Plus className="size-3.5" aria-hidden />Tạo báo giá</button>}
       </div>
       <BaoLoi>{loi}</BaoLoi>
-      {hop && <HopChungTu den={hop.den} goc={hop.goc} dong={() => setHop(null)} gui={async (body) => {
+      {soHoaDonChinh(c.chung_tu) > 1 && <p className="rounded-lg bg-amber-50 px-3 py-2 text-[12.5px] text-amber-800">
+        Deal có {soHoaDonChinh(c.chung_tu)} hoá đơn chưa huỷ lập từ đơn — kiểm lại có lập trùng không (huỷ hoá đơn thừa khi chưa thu).</p>}
+      {hop && <HopChungTu den={hop.den} goc={hop.goc} hetHan={hop.hetHan} canhBao={hop.canhBao} dong={() => setHop(null)} gui={async (body) => {
         await api.post(hop.goc_id ? `/chung-tu/${hop.goc_id}/chuyen` : `/chung-tu/ban-ghi/${the.id}/bao-gia`, body);
         setHop(null); await tai(); xong();
       }} />}
@@ -442,9 +485,10 @@ function ChungTu({ the, lanTai, xong }) {
               <Link to={`/modules/crm/docs/${x.id}`} className="font-mono font-semibold text-accent-700 hover:underline">{x.ma}</Link>
               <TrangThai ma={x.trang_thai} hetHan={x.het_han} />
               <span className="text-slate-500">{ngayVN(x.ngay)}</span>
+              {x.loai === 'bao_gia' && <HanBaoGia x={x} />}
               <span className="so ml-auto font-semibold">{tienVN(x.tong_tien)}</span>
               {x.loai !== 'hoa_don' && c.quyen.chot && !x.co_tiep && !['tu_choi', 'huy'].includes(x.trang_thai) && (
-                <button onClick={() => setHop({ den: x.loai === 'bao_gia' ? 'don_hang' : 'hoa_don', goc_id: x.id, goc: x.ma })} disabled={dang}
+                <button onClick={() => setHop({ den: x.loai === 'bao_gia' ? 'don_hang' : 'hoa_don', goc_id: x.id, goc: x.ma, hetHan: x.het_han, canhBao: canhBaoBanKhac(c.chung_tu, x) })} disabled={dang}
                   className="flex items-center gap-0.5 rounded-full bg-accent-50 px-2 py-0.5 text-[11.5px] font-semibold text-accent-700 hover:bg-accent-100">
                   <ArrowRight className="size-3" aria-hidden />{x.loai === 'bao_gia' ? 'Lập đơn' : 'Lập hoá đơn'}</button>)}
               {x.loai === 'bao_gia' && x.trang_thai === 'nhap' && c.quyen.sua && (
@@ -454,7 +498,8 @@ function ChungTu({ the, lanTai, xong }) {
             </li>))}
         </ul>)}
       <div className="grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
-        <DotThanhToan the={the} dot={c.dot} duocSua={c.quyen.sua} xong={() => lam(async () => {})} />
+        <DotThanhToan the={the} dot={c.dot} duocSua={c.quyen.sua} xong={() => lam(async () => {})} daThu={c.da_thu}
+          tongHd={c.chung_tu.some((x) => x.loai === 'hoa_don' && x.trang_thai !== 'huy') ? c.tong_hoa_don : null} />
         <div>
           <div className="mb-1 flex items-center gap-1 text-[12px] font-semibold text-slate-600"><Wallet className="size-3.5" aria-hidden />Công nợ</div>
           <dl className="grid grid-cols-2 text-[12.5px]">

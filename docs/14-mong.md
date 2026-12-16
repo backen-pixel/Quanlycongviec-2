@@ -129,7 +129,7 @@ không dùng CSDL production để thử hay test.
 - `main` có migration 001–045, 048–050 và 350. Dải Móng của đội AI **351–369 chưa gộp**.
 - Dải số: pkmax-bit dùng tới 299, đội AI dùng 300–399 (anh giữ phương án này 26/11; đã báo pkmax-bit trên PR #22).
 - **Bản sửa lương 350** (6 lỗi chặn về tiền, quyền trong nhóm lương) **đã gộp** (PR #27, 26/11), trước #26. Nó đi nhánh riêng
-  `viec/backen-pixel-luong`: ngoại lệ của `docs/06-quy-tac-nhanh-git.md` (một nhánh mỗi tài khoản), anh cho 26/11, chỉ cho bản sửa lương.
+  `viec/backen-pixel-luong`: ngoại lệ của `docs/06-quy-tac-nhanh-git.md` (một nhánh mỗi tài khoản), anh cho 26/11, chỉ cho bản sửa lương. Nhánh đã xoá 04/12; từ 04/12 không còn ngoại lệ một nhánh mỗi tài khoản.
 - **PR #26** (351–353) đã mở. **Chờ pkmax-bit xác nhận và chạy thử chung với PR #22**, vì đụng hàm trùng với #22.
 - **5 hàm hai bên cùng viết lại** (`ds_ban_ghi`, `chuyen_lead_noi_bo`, `chuyen_buoc`, `luong_den`, `tao_the_khach`) và bản nối 369:
   luật gộp (anh 26/11), PR nào đụng, chủ thân hàm (đề xuất) ở `docs/15-chia-vung.md` mục 3.1.

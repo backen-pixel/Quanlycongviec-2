@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import ChuongThongBao from '../components/ChuongThongBao';
 import clsx from 'clsx';
@@ -12,8 +13,10 @@ import { ChuCai } from '../components/HuyHieu';
 import { chuCaiDau } from '../lib/dinhDang';
 import { MAU, useModulesNhieu } from '../lib/module';
 import { cheHienTai, SAP_CO, usePhanHe } from '../lib/phanHe';
+import { mucThanhDay } from '../lib/manXuong';
 import { ChatProvider } from '../lib/chat';
 import BongBongChat from '../components/chat/BongBongChat';
+import HuongDanTrang from '../components/HuongDanTrang';
 
 function useDong(mo, setMo) {
   const ref = useRef(null);
@@ -66,15 +69,28 @@ function TrangThaiMay({ online, ms }) {
 }
 
 function TroGiup() {
+  const vt = useLocation();
+  const laModule = vt.pathname.startsWith('/modules/');   // trang phân hệ: phím "/" vào ô tìm thẻ
+  const moThe = /[?&]record=/.test(vt.search);   // ngăn chi tiết thẻ (z-40) phủ cả nút Trợ giúp ở đầu trang
   const [mo, setMo] = useState(false);
+  const [huongDan, setHuongDan] = useState(false);   // ngăn hướng dẫn: false | 'trang' | 'so_tay'
   const ref = useDong(mo, setMo);
   return (
-    <div ref={ref} className="relative hidden sm:block">
+    <div ref={ref} className="relative">
       <button onClick={() => setMo(!mo)} aria-label="Trợ giúp" aria-expanded={mo} className="rounded p-2 text-slate-600 hover:bg-slate-100"><CircleHelp className="size-5" /></button>
+      {huongDan && <HuongDanTrang soTay={huongDan === 'so_tay'} dong={() => setHuongDan(false)} />}
+      {moThe && !huongDan && createPortal(
+        <button type="button" onClick={() => setHuongDan('trang')} aria-label="Hướng dẫn trang này" title="Hướng dẫn trang này"
+          className="fixed bottom-4 left-4 z-[45] flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-[13px] font-semibold text-accent-700 shadow-lg ring-1 ring-slate-300 hover:bg-slate-50">
+          <CircleHelp className="size-4" aria-hidden />Hướng dẫn trang này</button>, document.body)}
       {mo && (
         <div className="absolute right-0 top-full z-30 mt-1 w-64 rounded-lg border border-slate-300 bg-white p-4 text-[13px] shadow-[0_4px_6px_-1px_rgba(15,23,42,.08)]">
+          <button type="button" onClick={() => { setMo(false); setHuongDan('trang'); }} data-huong-dan="mo-huong-dan-trang"
+            className="nut nut-chinh mb-2 w-full !h-9 text-[13px]">Hướng dẫn trang này</button>
+          <button type="button" onClick={() => { setMo(false); setHuongDan('so_tay'); }} data-huong-dan="mo-so-tay-huong-dan"
+            className="nut nut-phu mb-3 w-full !h-9 text-[13px]">Sổ tay hướng dẫn sử dụng</button>
           <div className="mb-2 font-semibold">Phím tắt</div>
-          <div className="flex justify-between"><span>Tìm nhân viên</span><kbd className="rounded border border-slate-300 px-1.5 font-mono text-xs">/</kbd></div>
+          <div className="flex justify-between"><span>{laModule ? 'Tìm thẻ' : 'Tìm nhân viên'}</span><kbd className="rounded border border-slate-300 px-1.5 font-mono text-xs">/</kbd></div>
           <p className="mt-3 text-slate-500">Cần cấp quyền hoặc tài khoản? Liên hệ quản trị hệ sinh thái của bạn.</p>
         </div>
       )}
@@ -128,6 +144,7 @@ const MAU_NHOM = { lead: 'bg-accent-50 text-accent-700', deal: 'bg-amber-50 text
 
 /** Trang module (CRM…): ô tìm lead / deal theo tên, SĐT, #số trên mọi công ty xem được. Chọn thẻ ở công ty khác thì đổi công ty rồi mở thẻ. */
 function OTimThe({ ma }) {
+  const loai = ma === 'crm' ? 'lead / deal' : 'thẻ';   // chữ theo vai: màn xưởng / đội lắp không nói lead / deal
   const { congTy } = useAuth();
   const dieuHuong = useNavigate();
   const ref = useRef(null);
@@ -162,7 +179,7 @@ function OTimThe({ ma }) {
     <div ref={vung} role="search" className="relative hidden min-w-0 max-w-xl flex-1 md:block">
       {dang ? <Loader2 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-slate-400" aria-hidden />
         : <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />}
-      <input ref={ref} type="search" value={q} placeholder="Tìm lead / deal theo tên, SĐT, #số…" aria-label="Tìm lead / deal"
+      <input ref={ref} type="search" value={q} placeholder={`Tìm ${loai} theo tên, SĐT, #số…`} aria-label={`Tìm ${loai}`}
         role="combobox" aria-expanded={mo && ds !== null} aria-controls="kq-tim-the" autoComplete="off"
         onChange={(e) => { setQ(e.target.value); setMo(true); }} onFocus={() => setMo(true)}
         onKeyDown={(e) => {
@@ -175,9 +192,9 @@ function OTimThe({ ma }) {
         className="h-10 w-full rounded-xl border border-transparent bg-slate-100/80 pl-9 pr-10 text-[13px] transition focus:border-cham-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-cham-500/15" />
       <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-slate-300 bg-white px-1.5 font-mono text-[11px] text-slate-500">/</kbd>
       {mo && ds !== null && (
-        <ul id="kq-tim-the" role="listbox" aria-label="Kết quả tìm lead / deal"
+        <ul id="kq-tim-the" role="listbox" aria-label={`Kết quả tìm ${loai}`}
           className="absolute inset-x-0 top-full z-30 mt-1.5 max-h-[70vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-[0_12px_30px_-12px_rgba(15,23,42,.25)]">
-          {!ds.length ? <li className="px-3 py-6 text-center text-[13px] text-slate-500">Không thấy lead / deal nào khớp "{q.trim()}".</li>
+          {!ds.length ? <li className="px-3 py-6 text-center text-[13px] text-slate-500">Không thấy {loai} nào khớp "{q.trim()}".</li>
             : ds.map((x, i) => (
               <li key={x.id} role="option" aria-selected={i === chon}>
                 <button type="button" onMouseEnter={() => setChon(i)} onClick={() => moThe(x)}
@@ -440,13 +457,11 @@ function BangThem({ dong }) {
   );
 }
 
-/** Thanh nút dưới đáy (điện thoại): Trang chủ + tối đa 3 mục chính của phân hệ đang mở (ở App Hub: 3 phân hệ đầu) + "Thêm". */
+/** Thanh nút dưới đáy (điện thoại): Trang chủ + tối đa 3 mục chính của phân hệ đang mở (ở App Hub: 3 phân hệ, công việc trước) + "Thêm". */
 function ThanhDay({ moMenu }) {
   const { ds, hienTai } = usePhanHe();
   const dangChon = useDangChon();
-  const muc = hienTai
-    ? hienTai.nhom.flatMap((n) => n.muc).filter((m) => m.chinh && m.to).slice(0, 3)
-    : ds.slice(0, 3).map((ph) => ({ to: ph.vao, nhan: ph.ten, icon: ph.icon }));
+  const muc = mucThanhDay(ds, hienTai);
   const o = 'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[10.5px] font-semibold';
   const nut = [{ to: '/dashboard', nhan: 'Trang chủ', icon: LayoutGrid, end: true }, ...muc].map((m) => {
     const Icon = m.icon;
@@ -454,7 +469,8 @@ function ThanhDay({ moMenu }) {
       <NavLink key={m.to} to={m.to} end={m.end} className={({ isActive }) => clsx(o, dangChon(m, isActive) ? 'text-accent-600' : 'text-slate-500')}>
         {({ isActive }) => <>
           <span className={clsx('flex h-7 w-12 items-center justify-center rounded-full transition-colors', dangChon(m, isActive) && 'bg-accent-50')}><Icon className="size-5" aria-hidden /></span>
-          <span className="max-w-full truncate px-0.5">{m.nhanNgan || m.nhan}</span></>}
+          {/* G19: tên dài ("Không gian chung", "Sự kiện – Lịch lắp đặt") xuống dòng thứ hai thay vì cắt "…" */}
+          <span className="line-clamp-2 max-w-full px-0.5 text-center leading-[1.15]">{m.nhanNgan || m.nhan}</span></>}
       </NavLink>);
   });
   // "Thêm" là nút tròn nổi ở giữa: ngón cái chạm dễ nhất, mở bảng mọi chức năng
@@ -486,6 +502,9 @@ export default function AppLayout() {
   const loc = useLocation();
   // trang module (CRM, Sản xuất…): thanh đầu là ô tìm lead / deal, đổi công ty ở bộ lọc trang hoặc menu tài khoản
   const maModule = loc.pathname.match(/^\/modules\/([^/]+)/)?.[1];
+  // đổi đường dẫn thì cuộn về đầu (đổi query như ?record= thì không)
+  const khungCuon = useRef(null);
+  useEffect(() => { khungCuon.current?.scrollTo(0, 0); }, [loc.pathname]);
   useEffect(() => {
     if (!moMenu) return undefined;
     const f = (e) => { if (e.key === 'Escape') setMoMenu(false); };
@@ -506,7 +525,8 @@ export default function AppLayout() {
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="z-20 flex h-16 shrink-0 items-center gap-3 border-b border-slate-200/70 bg-white/80 px-4 backdrop-blur-md print:hidden lg:px-8">
+        {/* không backdrop-blur: blur biến thanh đầu thành khung chứa của phần tử fixed → hộp thoại mở từ chuông bị cắt trong khung chuông */}
+        <header className="z-20 flex h-16 shrink-0 items-center gap-3 border-b border-slate-200/70 bg-white px-4 print:hidden lg:px-8">
           <button onClick={() => setMoMenu(true)} className="hidden rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 md:block lg:hidden" aria-label="Mở menu"><Menu className="size-5" /></button>
           <span className="lg:hidden"><Logo /></span>
           {maModule ? <OTimThe ma={maModule} /> : <><OTim /><ChonCongTy /></>}
@@ -516,9 +536,11 @@ export default function AppLayout() {
             <TaiKhoan />
           </div>
         </header>
-        <div className="relative flex min-w-0 flex-1 flex-col overflow-y-auto">{/* relative: phần tử absolute (sr-only…) nằm trong khung cuộn, không kéo dài cả trang */}
-          <main key={loc.pathname} className="vao-trang flex-1"><Outlet /></main>
-          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 px-4 py-3 text-xs text-slate-500 print:hidden md:px-8">
+        <div ref={khungCuon} className="relative flex min-w-0 flex-1 flex-col overflow-y-auto">{/* relative: phần tử absolute (sr-only…) nằm trong khung cuộn, không kéo dài cả trang */}
+          {/* pb-20: đệm đáy cho nút chat nổi không che dòng cuối / nút cuối trang */}
+          <main key={loc.pathname} className="vao-trang flex-1 pb-20"><Outlet /></main>
+          {/* G19: max-md:pb-14 + pr-16 — chân trang nằm dưới nút chat nổi, nội dung phía trên cuộn lên khỏi nút */}
+          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 px-4 py-3 text-xs text-slate-500 print:hidden max-md:pb-14 max-md:pr-16 md:px-8">
             <span>© {new Date().getFullYear()} QLCV2 · {congTy?.he_sinh_thai?.ten}</span>
             {online !== null && (
               <span className={clsx('flex items-center gap-1.5 font-semibold', online ? 'text-emerald-700' : 'text-rose-700')}>

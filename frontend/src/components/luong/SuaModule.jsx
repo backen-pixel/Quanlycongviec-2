@@ -6,7 +6,8 @@ import { BaoLoi, HopThoai } from '../HuyHieu';
 import { LOAI_BUOC, MAU, TEN_MAU } from './mau';
 
 /** Tạo / sửa module và giai đoạn. Công ty dùng module do KHỐI quyết (QuanLyKhoi, 031). Bỏ một giai đoạn = ngừng (DB giữ lại cho luồng cũ). */
-export default function SuaModule({ hst, module: m, dong, xong }) {
+// pipeline (292): sửa giai đoạn của MỘT pipeline riêng (công ty / khu vực / loại) — lưu qua luu_pipeline, không đổi tên / màu module
+export default function SuaModule({ hst, module: m, dong, xong, pipeline }) {
   const [f, setF] = useState({ ten: m?.ten || '', mo_ta: m?.mo_ta || '', mau: m?.mau || 'tim' });
   const [buoc, setBuoc] = useState(m?.buoc.map(({ id, ten, loai }) => ({ id, ten, loai }))
     || [{ ten: 'Tiếp nhận', loai: 'bat_dau' }, { ten: 'Đang xử lý', loai: 'thuong' }, { ten: 'Hoàn thành', loai: 'thang' }]);
@@ -19,16 +20,17 @@ export default function SuaModule({ hst, module: m, dong, xong }) {
     setDangGui(true); setLoi('');
     try {
       const body = { he_sinh_thai_id: hst, ...f, mo_ta: f.mo_ta || null, buoc };
-      if (m) await api.put(`/luong/module/${m.id}`, body); else await api.post('/luong/module', body);
+      if (pipeline) await api.put(`/cai-dat-module/pipeline/${pipeline.id}`, { buoc: buoc.map(({ id, ten, loai }) => ({ ...(id && { id }), ten: ten.trim(), loai })) });
+      else if (m) await api.put(`/luong/module/${m.id}`, body); else await api.post('/luong/module', body);
       xong();
     } catch (e) { setLoi(loiCua(e)); setDangGui(false); }
   }
   return (
-    <HopThoai tieuDe={m ? `Sửa module ${m.ten}` : 'Tạo module tự tạo'} rong="max-w-2xl" dong={dong}
-      moTa="Giai đoạn là các cột Kanban của module và là cổng ra để nối sang module khác trên canvas."
+    <HopThoai tieuDe={pipeline ? `Giai đoạn · ${pipeline.ten}` : m ? `Sửa module ${m.ten}` : 'Tạo module tự tạo'} rong="max-w-2xl" dong={dong}
+      moTa={pipeline ? undefined : 'Giai đoạn là các cột Kanban của module và là cổng ra để nối sang module khác trên canvas.'}
       chan={<><button onClick={dong} className="nut nut-phu">Huỷ</button>
-        <button onClick={luu} disabled={dangGui || !f.ten.trim()} className="nut nut-chinh">{dangGui && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu module</button></>}>
-      <div className="grid gap-4 sm:grid-cols-2">
+        <button onClick={luu} disabled={dangGui || !f.ten.trim()} className="nut nut-chinh">{dangGui && <Loader2 className="size-4 animate-spin" aria-hidden />}{pipeline ? 'Lưu' : 'Lưu module'}</button></>}>
+      {!pipeline && <div className="grid gap-4 sm:grid-cols-2">
         <label className="block"><span className="nhan-truong">Tên module *</span>
           <input autoFocus value={f.ten} onChange={(e) => setF({ ...f, ten: e.target.value })} placeholder="Bảo hành" className="o-nhap" /></label>
         <div><span className="nhan-truong">Màu</span>
@@ -37,8 +39,8 @@ export default function SuaModule({ hst, module: m, dong, xong }) {
               className={clsx('size-9 rounded-lg ring-offset-2', MAU[k].dam, f.mau === k && 'ring-2 ring-navy-900')} />))}</div></div>
         <label className="block sm:col-span-2"><span className="nhan-truong">Mô tả</span>
           <input value={f.mo_ta} onChange={(e) => setF({ ...f, mo_ta: e.target.value })} className="o-nhap" /></label>
-      </div>
-      <div className="mt-5 nhan-truong">Giai đoạn (theo thứ tự)</div>
+      </div>}
+      <div className={clsx('nhan-truong', !pipeline && 'mt-5')}>Giai đoạn (theo thứ tự)</div>
       <ol className="space-y-2">
         {buoc.map((b, i) => (
           <li key={b.id || i} className="flex items-center gap-2">

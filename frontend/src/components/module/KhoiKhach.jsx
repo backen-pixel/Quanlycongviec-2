@@ -230,12 +230,13 @@ export function KhoiHoiThoai({ id, lanTai, onSo }) {
   const [lan, setLan] = useState(0);
   useEffect(() => {
     setLoi('');
-    api.get(`/ban-ghi/${id}/hoi-thoai`).then((r) => { setDs(r.data); onSo?.(r.data.length); }).catch((e) => { setDs([]); setLoi(loiCua(e)); });
+    api.get(`/ban-ghi/${id}/hoi-thoai`).then((r) => { setDs(r.data); onSo?.(r.data.length); }).catch((e) => { setDs((x) => x || false); setLoi(loiCua(e)); });   // false = chưa tải được: không ghi "Chưa có tin nhắn"
   }, [id, lanTai, lan]); // eslint-disable-line react-hooks/exhaustive-deps
   // hội thoại đang gắn với thẻ này (037: lead chuyển sang CRM mang theo hội thoại) → trả lời khách ngay trên thẻ
-  const htId = ds?.findLast((t) => t.cua_the)?.hoi_thoai_id;
+  const mang = ds || [];   // ds = false khi tải lỗi: không gọi hàm mảng trên false (sập cả trang)
+  const htId = mang.findLast((t) => t.cua_the)?.hoi_thoai_id;
   useEffect(() => {   // realtime (035): tin mới của hội thoại này → tải lại
-    const xuLy = (e) => { if (ds?.some((t) => t.hoi_thoai_id === e.detail?.hoi_thoai_id)) setLan((x) => x + 1); };
+    const xuLy = (e) => { if (mang.some((t) => t.hoi_thoai_id === e.detail?.hoi_thoai_id)) setLan((x) => x + 1); };
     window.addEventListener('hop-thu-doi', xuLy);
     return () => window.removeEventListener('hop-thu-doi', xuLy);
   }, [ds]);
@@ -248,18 +249,18 @@ export function KhoiHoiThoai({ id, lanTai, onSo }) {
   }
 
   // Hội thoại đang gắn thẻ: Trang / OA khách nhắn vào, lần khách nhắn cuối, khung trả lời còn lại
-  const cuaThe = ds?.filter((t) => t.cua_the) || [];
+  const cuaThe = mang.filter((t) => t.cua_the);
   const vaoCuoi = cuaThe.findLast((t) => t.chieu === 'vao');
   const dau = cuaThe.at(-1) || vaoCuoi;
   const conLai = vaoCuoi && KHUNG_GIO[vaoCuoi.kenh]
     ? new Date(vaoCuoi.luc).getTime() + KHUNG_GIO[vaoCuoi.kenh] * 3600e3 - Date.now() : null;
   const KenhIcon = dau ? kenhCua(dau.kenh).Icon : null;
-  const moHt = cuaThe.at(-1) || ds?.at(-1);   // hội thoại mở ở Hộp thư: của thẻ này, không có thì hội thoại có tin mới nhất của khách
+  const moHt = cuaThe.at(-1) || mang.at(-1);   // hội thoại mở ở Hộp thư: của thẻ này, không có thì hội thoại có tin mới nhất của khách
 
   return (
     <div className="the p-5">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <h3 className={TIEU_DE_KHOI}><MessagesSquare aria-hidden />Hội thoại với khách{ds?.length > 0 && ` (${ds.length})`}</h3>
+        <h3 className={TIEU_DE_KHOI}><MessagesSquare aria-hidden />Hội thoại với khách{mang.length > 0 && ` (${mang.length})`}</h3>
         {moHt && <Link to={`/modules/marketing/social?channel=${moHt.kenh}&tab=inbox&conversation=${moHt.hoi_thoai_id}`} className={NUT_CHU}>
           Mở hộp thư<ExternalLink className="ml-1 size-3.5" aria-hidden /></Link>}
       </div>
@@ -277,8 +278,8 @@ export function KhoiHoiThoai({ id, lanTai, onSo }) {
                 title={`Quá khung trả lời ${kenhCua(vaoCuoi.kenh).han} của ${kenhCua(vaoCuoi.kenh).ten}`}>Hết khung trả lời</span>)}
         </div>
       )}
-      <BaoLoi>{loi}</BaoLoi>
-      {ds === null ? <div className="h-32 animate-pulse rounded-lg bg-slate-100" /> : !ds.length ? (
+      <BaoLoi thuLai={ds === false ? () => setLan((x) => x + 1) : undefined}>{loi}</BaoLoi>
+      {ds === null ? <div className="h-32 animate-pulse rounded-lg bg-slate-100" /> : ds === false ? null : !ds.length ? (
         <p className="py-6 text-center text-[13px] text-slate-500">Chưa có tin nhắn.</p>
       ) : (
         <ol className="max-h-[420px] space-y-2 overflow-y-auto pr-1">

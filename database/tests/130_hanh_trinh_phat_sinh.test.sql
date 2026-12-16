@@ -32,6 +32,9 @@ grant execute on function pg_temp.v(text) to authenticated;
 insert into t select 'm_' || ma, id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-000000130a01';
 insert into t select 'm2_crm', id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-000000130a02' and ma = 'crm';
 insert into t select 'b_sx_dau', id from public.module_buoc where module_id = (select v from t where k = 'm_san_xuat') and loai = 'bat_dau';
+-- 466: phụ trách thẻ Sản xuất theo người mặc định cột đầu (không còn lấy người phụ trách deal) → NV 02 là người mặc định của xưởng cùng công ty
+insert into public.module_buoc_nguoi (buoc_id, cong_ty_id, nhan_vien_id, thu_tu)
+select v, '10000000-0000-0000-0000-000000130c01', '20000000-0000-0000-0000-000000130002', 1 from t where k = 'b_sx_dau';
 insert into t select 'b_crm_thang', id from public.module_buoc where module_id = (select v from t where k = 'm_crm') and loai = 'thang' order by thu_tu limit 1;
 do $$ begin assert (select (chuc_nang ->> 'phat_sinh')::boolean and (chuc_nang ->> 'hanh_trinh')::boolean from public.module where id = pg_temp.v('m_crm')), 'bật khối cho CRM'; end $$;
 
@@ -59,6 +62,7 @@ reset role;
 create function pg_temp.pl() returns jsonb language sql security definer as $$
   select jsonb_build_object('truong', jsonb_build_object(id, 'Tủ bếp')) from public.module_truong where module_id = pg_temp.v('m_san_xuat') and ten = 'Phân loại' $$;
 grant execute on function pg_temp.pl() to authenticated;
+update public.module_buoc set tao_san_xuat = true where id = (select buoc_id from public.ban_ghi where id = pg_temp.v('deal'));   -- 279: deal thử coi như đã chốt
 -- NV: không cài loại được; hành trình trống + được tạo SX; tạo SX; lần 2 bị chặn
 select pg_temp.la('00000000-0000-0000-0000-000000130002');
 do $$ declare v jsonb; begin
@@ -161,7 +165,7 @@ do $$ declare v jsonb; v_hd uuid; begin
   -- thu một phần → xoá phát sinh bị chặn
   insert into t values ('thu', public.ghi_khoan_thu(v_hd, '{"so_tien": 500000}'));
   begin perform public.xoa_phat_sinh(pg_temp.v('ps')); raise exception 'LỖI: xoá phát sinh đã thu';
-    exception when raise_exception then assert sqlerrm like '%đã có khoản thu%', sqlerrm; end;
+    exception when raise_exception then assert sqlerrm like '%còn khoản thu%', sqlerrm; end;
 end $$;
 reset role;
 
@@ -187,10 +191,10 @@ do $$ begin
 end $$;
 reset role;
 
--- AD: xoá khoản thu rồi xoá phát sinh → hoá đơn huỷ, công nợ về 0; loại phát sinh của module khác bị chặn
+-- AD: đảo khoản thu rồi xoá phát sinh → hoá đơn huỷ, công nợ về 0; loại phát sinh của module khác bị chặn
 select pg_temp.la('00000000-0000-0000-0000-000000130001');
 do $$ declare v jsonb; v_hd uuid; begin
-  perform public.xoa_khoan_thu(pg_temp.v('thu'));
+  perform public.dao_khoan_thu(pg_temp.v('thu'), 'Ghi nhầm khoản thu');   -- 560: đảo hết thì xoá phát sinh được
   select (x -> 'hoa_don' ->> 'id')::uuid into v_hd from jsonb_array_elements(public.ds_phat_sinh_ban_ghi(pg_temp.v('deal')) -> 'ds') x where x ->> 'co_phi' = 'true';
   perform public.xoa_phat_sinh(pg_temp.v('ps'));
   assert public.chi_tiet_chung_tu(v_hd) ->> 'trang_thai' = 'huy', 'hoá đơn huỷ';

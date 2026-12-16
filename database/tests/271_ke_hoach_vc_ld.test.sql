@@ -46,6 +46,7 @@ insert into t values ('ban', '10000000-0000-0000-0000-000000271c01'), ('xuong', 
 insert into t select ma, id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-000000271a01' and ma in ('crm', 'san_xuat', 'ldvc');
 insert into t select 'pl', id from public.module_pipeline where module_id = pg_temp.v('crm') and cong_ty_id is null;
 insert into t select 'd1', id from public.module_buoc where pipeline_id = pg_temp.v('pl') and nhom = 'deal' and loai = 'thuong' and dang_hoat_dong order by thu_tu limit 1;
+update public.module_buoc set tao_san_xuat = true where id = pg_temp.v('d1');   -- 279: deal thử coi như đã chốt (cột có cờ Bàn giao Sản xuất)
 insert into t select 'sx_dau', id from public.module_buoc where module_id = pg_temp.v('san_xuat') and loai = 'bat_dau' and dang_hoat_dong;
 insert into t select 'sx_xong', id from public.module_buoc where module_id = pg_temp.v('san_xuat') and loai = 'thang' and dang_hoat_dong;
 insert into t select 'ld_dau', id from public.module_buoc where module_id = pg_temp.v('ldvc') and loai = 'bat_dau' and dang_hoat_dong;
@@ -66,7 +67,11 @@ insert into t values ('deal', '50000000-0000-0000-0000-000000271b01');
 select pg_temp.la('00000000-0000-0000-0000-000000271001');
 do $$ declare v jsonb; v_sx uuid; v_ld uuid; begin
   v := public.ds_cong_ty_xuong(pg_temp.v('deal'));
-  assert v -> 'cong_ty_ld' = jsonb_build_array(jsonb_build_object('id', pg_temp.v('lap'), 'ten', 'Lắp đặt 271')), 'chỉ công ty có Lắp đặt: ' || (v -> 'cong_ty_ld')::text;
+  assert (select jsonb_agg(c - 'nguoi') from jsonb_array_elements(v -> 'cong_ty_ld') c) = jsonb_build_array(jsonb_build_object('id', pg_temp.v('lap'), 'ten', 'Lắp đặt 271')),
+    'chỉ công ty có Lắp đặt: ' || (v -> 'cong_ty_ld')::text;
+  -- 574 (vòng 13 L1): hộp Kế hoạch có danh sách người lắp — người mặc định đứng đầu, không có người công ty bán / xưởng
+  assert v -> 'cong_ty_ld' -> 0 -> 'nguoi' = jsonb_build_array(jsonb_build_object('id', pg_temp.v('dp'), 'ten', 'NV 271-03', 'mac_dinh', true)),
+    '574: người lắp: ' || (v -> 'cong_ty_ld' -> 0 -> 'nguoi')::text;
   assert jsonb_array_length(v -> 'cong_ty' -> 0 -> 'buoc') > 0, 'giữ danh sách cột xưởng (270)';
   assert pg_temp.loi(format('select public.ke_hoach_ldvc(%L, %L, %L)', pg_temp.v('deal'), pg_temp.v('lap'), '{"ngay_giao": "2027-06-08"}'))
     like 'Deal chưa bàn giao Sản xuất%', 'chưa có thẻ SX';
@@ -77,7 +82,9 @@ do $$ declare v jsonb; v_sx uuid; v_ld uuid; begin
     'gọi thẳng tao_the_ldvc vẫn chặn';
   assert pg_temp.loi(format('select public.ke_hoach_ldvc(%L, %L, %L)', pg_temp.v('deal'), null, '{"ngay_giao": "2027-06-08"}')) = 'Chọn đơn vị lắp đặt', 'thiếu đơn vị';
   assert pg_temp.loi(format('select public.ke_hoach_ldvc(%L, %L, %L)', pg_temp.v('deal'), pg_temp.v('lap'), '{}')) = 'Chọn ngày giao hàng', 'thiếu ngày lấy hàng';
-  v_ld := public.ke_hoach_ldvc(pg_temp.v('deal'), pg_temp.v('lap'), '{"ngay_giao": "2027-06-08", "ghi_chu": "Thang máy nhỏ, gọi trước 30 phút"}');
+  assert pg_temp.loi(format('select public.ke_hoach_ldvc(%L, %L, %L)', pg_temp.v('deal'), pg_temp.v('lap'), jsonb_build_object('ngay_giao', '2027-06-08', 'phu_trach_id', pg_temp.v('qd'))))
+    = 'Người lắp không thuộc đơn vị lắp đặt này hoặc chưa có quyền xem Lắp đặt', '574: chặn người ngoài đơn vị lắp';
+  v_ld := public.ke_hoach_ldvc(pg_temp.v('deal'), pg_temp.v('lap'), jsonb_build_object('ngay_giao', '2027-06-08', 'ghi_chu', 'Thang máy nhỏ, gọi trước 30 phút', 'phu_trach_id', pg_temp.v('dp')));
   insert into t values ('ld', v_ld);
   assert current_setting('app.ldvc_tu_deal', true) = '', 'cờ phiên đã tắt sau khi tạo';
   assert pg_temp.loi(format('select public.tao_the_ldvc(%L, %L, %L)', v_sx, pg_temp.v('lap'), '{"ngay_giao": "2027-06-09"}')) like 'Cần quyền sửa thẻ Sản xuất%',
@@ -86,7 +93,8 @@ end $$;
 reset role;
 do $$ begin
   assert (pg_temp.bg('ld')).cong_ty_id = pg_temp.v('lap') and (pg_temp.bg('ld')).ngay_giao = '2027-06-08' and (pg_temp.bg('ld')).ngay_lap = '2027-06-10', 'thẻ lắp đặt: công ty, ngày giao, ngày lắp';
-  assert (pg_temp.bg('ld')).mo_ta like 'Khách: Anh Nam 271 — SĐT: 0903271271 — Địa chỉ lắp: 5 Hai Bà Trưng%' and (pg_temp.bg('ld')).mo_ta like '%Ghi chú VC: Thang máy nhỏ, gọi trước 30 phút',
+  assert (pg_temp.bg('ld')).mo_ta like 'Khách: A. N. 271 — Địa chỉ lắp: 5 Hai Bà Trưng%'   -- 298: tên viết tắt, không SĐT
+     and (pg_temp.bg('ld')).mo_ta not like '%0903271271%' and (pg_temp.bg('ld')).mo_ta like '%Ghi chú VC: Thang máy nhỏ, gọi trước 30 phút',
     'mô tả: khách + ghi chú VC: ' || (pg_temp.bg('ld')).mo_ta;
   assert (pg_temp.bg('ld')).phu_trach_id = pg_temp.v('dp') and pg_temp.so_tb('dp', 'Kế hoạch lắp đặt%xưởng đang sản xuất, dự kiến lấy hàng ngày 08/06/2027%') = 1, 'báo điều phối kiểu kế hoạch';
   assert pg_temp.so_tb('sale', '%đã bàn giao lắp đặt%') = 0, 'không tự báo cho Sale vừa lập';

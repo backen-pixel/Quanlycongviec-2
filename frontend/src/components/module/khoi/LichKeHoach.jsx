@@ -9,8 +9,9 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import api from '../../../lib/api';
 import { homNay } from '../../../lib/dinhDang';
 import { DAU_TUAN, oThang, useLichCongTy } from '../../../lib/lich';
+import { congNgay } from '../../../lib/lichLap';
 
-export default function LichKeHoach({ theId, congTyId, xuong, ld, ngayLap, ngayGiao, chonLap, chonGiao, coGiao }) {
+export default function LichKeHoach({ theId, congTyId, xuong, ld, ngayLap, ngayXong, soNgayLap = 1, ngayGiao, chonLap, chonGiao, coGiao, lapTu }) {
   const goc = ngayLap || homNay();
   const [th, setTh] = useState({ nam: Number(goc.slice(0, 4)), thang: Number(goc.slice(5, 7)) });
   const [che, setChe] = useState('lap');
@@ -18,6 +19,9 @@ export default function LichKeHoach({ theId, congTyId, xuong, ld, ngayLap, ngayG
   const { le, napNam } = useLichCongTy(congTyId);
   const o = useMemo(() => oThang(th.nam, th.thang), [th]);
   const hom = homNay();
+  // 279: lắp nhiều ngày liền — tô cả dải ngày lắp
+  const cuoiLap = ngayLap && soNgayLap > 1 ? congNgay(ngayLap, soNgayLap - 1) : ngayLap;
+  const trongLap = (n) => ngayLap && n >= ngayLap && n <= cuoiLap;
   useEffect(() => { napNam(th.nam); }, [th.nam, napNam]);
   useEffect(() => {
     setDem({});
@@ -40,30 +44,32 @@ export default function LichKeHoach({ theId, congTyId, xuong, ld, ngayLap, ngayG
         <button type="button" onClick={() => doiThang(1)} className="rounded p-1.5 text-slate-500 hover:bg-white" aria-label="Tháng sau"><ChevronRight className="size-4" aria-hidden /></button>
       </div>
       <div className="mt-2 flex items-center gap-1.5" role="group" aria-label="Bấm ngày để điền">
-        <span className="text-xs text-slate-500">Bấm ngày để chọn:</span>{nut('lap', 'Ngày lắp')}{nut('giao', 'Lấy hàng')}
+        <span className="text-xs text-slate-500">Chọn:</span>{nut('lap', 'Ngày lắp')}{nut('giao', 'Lấy hàng')}
       </div>
       <div className="mt-3 grid grid-cols-7 gap-1.5 text-center">
         {DAU_TUAN.map((t) => <span key={t} className="text-[11px] font-semibold uppercase text-slate-400">{t}</span>)}
         {o.map((x) => {
-          const n = dem[x.ngay]; const qua = x.ngay < hom; const nghi = x.thu === 0 || le[x.ngay];
+          const n = dem[x.ngay]; const qua = x.ngay < hom || (che === 'lap' && lapTu && x.ngay < lapTu); const nghi = x.thu === 0 || le[x.ngay];
           return (
             <button key={x.ngay} type="button" disabled={qua} title={[le[x.ngay], n?.lap && `${n.lap} đơn xưởng lắp`, n?.giao && `${n.giao} lượt lấy hàng`, n?.lap_ld && `${n.lap_ld} lượt lắp của đội`].filter(Boolean).join(' · ') || undefined}
               onClick={() => (che === 'giao' ? chonGiao(x.ngay) : chonLap(x.ngay))}
-              className={clsx('flex min-h-16 flex-col items-stretch gap-0.5 rounded-lg border p-1 text-left transition disabled:cursor-default',
+              className={clsx('flex min-h-20 flex-col items-stretch gap-0.5 rounded-lg border p-1 text-left transition disabled:cursor-default',
                 !x.trongThang && 'opacity-40', qua ? 'border-transparent bg-transparent text-slate-300' : nghi ? 'border-rose-100 bg-rose-50/60 hover:border-slate-300' : 'border-slate-200 bg-white hover:border-accent-600/60',
-                x.ngay === ngayLap && 'ring-2 ring-teal-600', x.ngay === ngayGiao && 'ring-2 ring-sky-600', x.ngay === hom && 'font-bold')}>
+                trongLap(x.ngay) && 'ring-2 ring-teal-600', trongLap(x.ngay) && x.ngay !== ngayLap && 'bg-teal-50', x.ngay === ngayGiao && 'ring-2 ring-sky-600', x.ngay === ngayXong && 'ring-2 ring-indigo-500', x.ngay === hom && 'font-bold')}>
               <span className={clsx('so px-0.5 text-sm', nghi && !qua && 'text-rose-600')}>{x.so}</span>
               {n?.lap > 0 && <span className="so truncate rounded bg-indigo-100 px-1 text-[11px] text-indigo-800">Lắp {n.lap}</span>}
               {n?.giao > 0 && <span className="so truncate rounded bg-sky-100 px-1 text-[11px] text-sky-800">Giao {n.giao}</span>}
               {n?.lap_ld > 0 && <span className="so truncate rounded bg-teal-100 px-1 text-[11px] text-teal-800">Đội {n.lap_ld}</span>}
+              {/* mốc của deal này — chữ đặc, dễ thấy */}
+              {[[ngayXong, 'Hoàn thiện', 'bg-indigo-600'], [ngayGiao, 'Lấy hàng', 'bg-sky-600'], [ngayLap, 'Lắp', 'bg-teal-600']].map(([d, t, mau]) => d === x.ngay &&
+                <span key={t} className={clsx('mt-auto truncate rounded px-1 text-center text-[10px] font-bold uppercase text-white', mau)}>{t}</span>)}
             </button>);
         })}
       </div>
       <p className="mt-2 text-[11px] leading-snug text-slate-500">
-        <span className="rounded bg-indigo-100 px-1 text-indigo-800">Lắp</span> đơn của xưởng có ngày lắp ·
-        <span className="ml-1 rounded bg-sky-100 px-1 text-sky-800">Giao</span> lượt lấy hàng ·
-        <span className="ml-1 rounded bg-teal-100 px-1 text-teal-800">Đội</span> lượt lắp của đơn vị lắp — chỉ số đếm.
-        Viền <span className="text-teal-700">xanh lá</span> = ngày lắp, <span className="text-sky-700">xanh dương</span> = lấy hàng đang chọn.</p>
+        <span className="rounded bg-indigo-100 px-1 text-indigo-800">Lắp</span> đơn xưởng ·
+        <span className="ml-1 rounded bg-sky-100 px-1 text-sky-800">Giao</span> lấy hàng ·
+        <span className="ml-1 rounded bg-teal-100 px-1 text-teal-800">Đội</span> đội lắp</p>
     </div>
   );
 }

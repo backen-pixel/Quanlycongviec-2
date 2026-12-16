@@ -18,10 +18,14 @@ export default function NhatKy() {
   const [kq, setKq] = useState(null);
   const [loi, setLoi] = useState('');
   useEffect(() => { setTrang(1); }, [loai]);
+  const [lan, setLan] = useState(0);
   useEffect(() => {
-    setKq(null);
-    api.get('/nhat-ky', { params: { loai: loai || undefined, trang } }).then((r) => setKq(r.data)).catch((e) => setLoi(loiCua(e)));
-  }, [loai, trang]);
+    let bo = false;
+    setKq(null); setLoi('');
+    api.get('/nhat-ky', { params: { loai: loai || undefined, trang } })
+      .then((r) => { if (!bo) setKq(r.data); }).catch((e) => { if (!bo) setLoi(loiCua(e)); });
+    return () => { bo = true; };   // đổi tab nhanh: kết quả của tab cũ về sau không ghi đè
+  }, [loai, trang, lan]);
 
   return (
     <div className="p-4 md:p-8">
@@ -31,13 +35,13 @@ export default function NhatKy() {
           <button key={k} role="tab" aria-selected={loai === k} onClick={() => setLoai(k)} className={clsx('rounded px-3 py-1.5 text-[13px] font-semibold', loai === k ? 'bg-accent-600 text-white' : 'text-slate-600')}>{t}</button>
         ))}
       </div>
-      <BaoLoi>{loi}</BaoLoi>
+      <BaoLoi thuLai={() => setLan((x) => x + 1)}>{loi}</BaoLoi>
       <div className="the overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-[13px]">
             <thead className="border-b border-slate-200 bg-slate-50/80"><tr>{['Thời điểm', 'Hành động', 'Người thực hiện', 'Đối tượng', 'Lý do / chi tiết'].map((c) => <th key={c} className="nhan-nho px-4 py-3">{c}</th>)}</tr></thead>
             <tbody className="divide-y divide-slate-200">
-              {!kq && <tr><td colSpan={5} className="p-4"><div className="h-40 animate-pulse rounded bg-slate-100" /></td></tr>}
+              {!kq && !loi && <tr><td colSpan={5} className="p-4"><div className="h-40 animate-pulse rounded bg-slate-100" /></td></tr>}
               {kq?.du_lieu.map((r) => {
                 const [Icon, mau] = ICON[loaiNhatKy(r)];
                 return (
@@ -54,7 +58,7 @@ export default function NhatKy() {
             </tbody>
           </table>
         </div>
-        {kq && kq.tong > 0 && <PhanTrang trang={trang} tong={kq.tong} soDong={kq.so_dong} doiTrang={setTrang} nhan="bản ghi" />}
+        {kq && kq.tong > 0 && <PhanTrang trang={trang} tong={kq.tong} soDong={kq.so_dong} doiTrang={setTrang} nhan="bản ghi (số ước tính)" />}
       </div>
     </div>
   );

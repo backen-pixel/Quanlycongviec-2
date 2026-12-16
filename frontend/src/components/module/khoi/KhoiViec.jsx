@@ -5,11 +5,12 @@
  *  242: việc có form → nút "Điền …" trên dòng + tóm tắt câu trả lời khi mở; mục checklist có ưu tiên và tệp riêng. */
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, ArrowDown, ArrowUp, Check, CheckCheck, ChevronDown, ClipboardList, CopyPlus, Download, FileSpreadsheet, FileText, Flag, GripVertical, ListChecks, Loader2, Lock, Paperclip, Pencil, Plus,
+import { AlertTriangle, ArrowDown, ArrowUp, Camera, Check, CheckCheck, ChevronDown, ClipboardList, CopyPlus, Download, FileSpreadsheet, FileText, Flag, GripVertical, ListChecks, Loader2, Lock, Paperclip, Pencil, Plus,
   RotateCcw, Settings2, Trash2, Upload, Users, X } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
 import { homNay, ngayCuaLuc, ngayVN } from '../../../lib/dinhDang';
+import { congNgay } from '../../../lib/lichLap';
 import ONgay from '../../ONgay';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import { TabViecMau } from '../caiDat/TabViecMau';
@@ -54,8 +55,10 @@ function chiaNhom(ds, kieu, giaiDoan, buocId) {
   const ht = giaiDoan.find((b) => b.id === buocId);
   const thu = [...giaiDoan.filter((b) => b.pipeline_id === ht?.pipeline_id), ...giaiDoan.filter((b) => b.pipeline_id !== ht?.pipeline_id)];
   ds.forEach((v) => {
+    // việc phát sinh không thuộc bước nào của quy trình (dù lúc tạo bị gắn mã cột thẻ đang đứng) → nhóm riêng, đầu danh sách
+    if (v.ps_nguon) return them('phat_sinh', 'Phát sinh', v, { viTri: -1 });
     const b = !v.ma_chuan || v.ma_chuan === ht?.ma_chuan ? ht : thu.find((x) => x.ma_chuan === v.ma_chuan);
-    them(b ? b.ma_chuan || b.id : '', b?.ten || 'Giai đoạn khác', v, { hienTai: !!b && b === ht, viTri: b ? thu.indexOf(b) : thu.length });
+    them(b ? b.ma_chuan || b.id : '', b?.ten || 'Giai đoạn khác', v, { hienTai: !!b && b === ht, viTri: b ? thu.indexOf(b) : thu.length, soNgay: b?.so_ngay_truoc_lap });
   });
   return [...nhom.values()].sort((a, b) => a.viTri - b.viTri);
 }
@@ -93,6 +96,7 @@ export function TepViec({ id, v, duocSua, taiLai, nhanDan }) {
   const [dang, setDang] = useState(false);
   const [xoa, setXoa] = useState(null);
   const oTep = useRef(null);
+  const oAnh = useRef(null);
   useEffect(() => {
     let bo = false;
     api.get(`/ban-ghi/${id}/tep`).then(async (r) => {
@@ -134,7 +138,11 @@ export function TepViec({ id, v, duocSua, taiLai, nhanDan }) {
           <input ref={oTep} type="file" multiple hidden accept={acceptLoaiTep(v.loai_tep)} onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; taiLen(f); }} />
           <button type="button" onClick={() => oTep.current.click()} disabled={dang} className="nut nut-phu !h-9 text-[13px]">
             {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Upload className="size-4" aria-hidden />}Tải tệp</button>
-          <span className="text-xs text-slate-500">hoặc bấm vào việc này rồi dán ảnh (Ctrl+V). Tối đa 20 MB mỗi tệp.</span>
+          {(!v.loai_tep?.length || v.loai_tep.includes('anh')) && <>
+            <input ref={oAnh} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; taiLen(f); }} />
+            <span className="hidden pointer-coarse:inline-flex"><button type="button" onClick={() => oAnh.current.click()} disabled={dang} className="nut nut-chinh !h-11 text-[13px]">
+              <Camera className="size-4" aria-hidden />Chụp ảnh</button></span></>}
+          <span className="text-xs text-slate-500"><span className="pointer-coarse:hidden">hoặc bấm vào việc này rồi dán ảnh (Ctrl+V). </span>Tối đa 20 MB mỗi tệp.</span>
         </div>)}
       {xoa && (
         <div onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setXoa(null); } }}>
@@ -171,7 +179,8 @@ function MucChecklist({ id, m, i, v, duocSua, nguoiDs, tenNguoi, datCl }) {
   return (
     <li className="text-[13px]">
       <div className="flex items-center gap-2">
-        <input type="checkbox" checked={m.xong} disabled={!duocSua} className="size-4 accent-accent-600" aria-label={m.ten} onChange={(e) => doi({ xong: e.target.checked })} />
+        <label className="grid shrink-0 place-items-center pointer-coarse:-my-2 pointer-coarse:size-11">
+          <input type="checkbox" checked={m.xong} disabled={!duocSua} className="size-4 accent-accent-600 pointer-coarse:size-6" aria-label={m.ten} onChange={(e) => doi({ xong: e.target.checked })} /></label>
         <span className={clsx('min-w-0 flex-1', m.xong && 'text-slate-500 line-through')}>{m.ten}
           {m.nguoi_id && <span className="ml-1.5 text-xs text-slate-500 no-underline">· {tenNguoi(m.nguoi_id)}</span>}</span>
         {m.uu_tien === 'cao' && !m.xong && <Nhan mau="do"><Flag className="size-3" aria-hidden />Cao</Nhan>}
@@ -206,13 +215,14 @@ function MucChecklist({ id, m, i, v, duocSua, nguoiDs, tenNguoi, datCl }) {
 }
 
 // mo / doiMo do KhoiViec giữ: việc đổi hạn / người làm / xong là nhảy sang nhóm khác (remount) — không được tự gập lại
-function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo, taiLai, dich, keo, moForm, doiThe, the }) {
+function Viec({ id, v, duocSua, quyenSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo, taiLai, dich, keo, moForm, doiThe, the, hanCot }) {
   const [muc, setMuc] = useState('');
   const [bg, setBg] = useState(null);   // 253: 'excel' = hộp úp báo giá Excel · 'sua' = bảng dòng hàng & báo giá (việc đã xong)
   const [suaHan, setSuaHan] = useState(false);
   const nhanDan = useRef(null);
   // tải tệp ngay trên dòng (nút kẹp giấy hoặc kéo tệp thả vào dòng) — không cần mở việc
   const oTep = useRef(null);
+  const oAnh = useRef(null);   // ô chụp ảnh: capture mở máy ảnh ngay trên điện thoại (đội lắp chụp tại công trình)
   const [dangTep, setDangTep] = useState(false);
   const [loiTep, setLoiTep] = useState('');
   const [thaTep, setThaTep] = useState(false);
@@ -248,8 +258,9 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
         onDrop={(e) => { if (coTep(e)) { e.preventDefault(); setThaTep(false); if (duocSua) taiNhanh([...e.dataTransfer.files]); } else keo?.tha?.(e); }}
         onDragEnd={keo?.xong}>
         {keo && <GripVertical className="mt-2 size-4 shrink-0 cursor-grab text-slate-400" aria-hidden />}
-        <input type="checkbox" checked={v.xong} disabled={!duocSua} onChange={(e) => luu(v, { xong: e.target.checked })}
-          className="mt-2 size-4 shrink-0 accent-accent-600" aria-label={`Đánh dấu xong: ${v.tieu_de}`} />
+        <label className="mt-2 grid shrink-0 place-items-center pointer-coarse:mt-0 pointer-coarse:size-11">
+          <input type="checkbox" checked={v.xong} disabled={!duocSua} onChange={(e) => luu(v, { xong: e.target.checked })}
+            className="size-4 accent-accent-600 pointer-coarse:size-6" aria-label={`Đánh dấu xong: ${v.tieu_de}`} /></label>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1">
             <button onClick={doiMo} className="flex min-w-0 flex-1 items-center gap-2 text-left" aria-expanded={mo}>
@@ -269,6 +280,11 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
                   className={clsx('flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold transition hover:bg-accent-50 hover:text-accent-700', v.so_tep ? 'text-accent-700' : 'text-slate-500')}>
                   {dangTep ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Paperclip className="size-4" aria-hidden />}
                   {v.so_tep > 0 ? <span className="so">{v.so_tep} tệp</span> : duocSua && <span className="max-sm:hidden">Tải tệp</span>}</button>)}
+              {duocSua && (!v.loai_tep?.length || v.loai_tep.includes('anh')) && <>
+                <input ref={oAnh} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; taiNhanh(f); }} />
+                <button type="button" onClick={() => oAnh.current.click()} disabled={dangTep} data-huong-dan="chup-anh-viec" aria-label={`Chụp ảnh cho việc ${v.tieu_de}`}
+                  className="hidden h-11 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-slate-500 hover:bg-accent-50 hover:text-accent-700 pointer-coarse:flex">
+                  <Camera className="size-4" aria-hidden />Chụp</button></>}
               {!v.xong && (v.cho_giai_doan || v.cho_luot || v.can_minh_chung) && (() => {
                 // ổ khoá thay các nhãn "Chờ giai đoạn / Chờ lượt / Cần minh chứng": rê chuột xem lý do
                 const ly = [v.cho_giai_doan && 'Chờ giai đoạn — tới giai đoạn đó mới tính hạn và báo người làm',
@@ -319,6 +335,8 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
                       className={clsx('so rounded hover:bg-slate-100 hover:underline', qua && 'font-semibold text-rose-600')}>{qua ? 'Quá hạn' : 'Hạn'} {chuHan(v)}</button>
                   : <span className={clsx('so', qua && 'font-semibold text-rose-600')}>{qua ? 'Quá hạn' : 'Hạn'} {chuHan(v)}</span>)
                   : duocSua && !v.cho_giai_doan && !v.cho_luot && <button type="button" onClick={() => setSuaHan(true)} className="rounded font-medium text-accent-700 hover:underline">+ Đặt hạn</button>}
+              {/* hạn việc muộn hơn hạn cột theo ngày lắp (sửa tay / chờ giai đoạn) — xưởng dễ trễ lịch mà không thấy */}
+              {hanCot && v.han > hanCot && <span title={`Hạn cột theo ngày lắp là ${ngayVN(hanCot)} — việc này hạn muộn hơn`}><Nhan mau="vang">Sau hạn cột {ngayVN(hanCot).slice(0, 5)}</Nhan></span>}
               {v.nguoi_lam && v.nguoi_lam_id !== toiId && <span className="max-w-[160px] truncate">{v.nguoi_lam}</span>}
             </>)}
             {v.nguoi_cung.length > 0 && <span className="flex items-center gap-1" title={`Cùng làm: ${v.nguoi_cung.map((n) => n.ho_ten).join(', ')}`}>
@@ -405,8 +423,9 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
             <ul className="mt-1 space-y-1">
               {v.checklist.map((m, i) => <MucChecklist key={`${i}-${m.ten}`} id={id} m={m} i={i} v={v} duocSua={duocSua} nguoiDs={nguoiDs} tenNguoi={tenNguoi} datCl={datCl} />)}
             </ul>
-            {duocSua && v.checklist.length < 50 && (
-              <form onSubmit={(e) => { e.preventDefault(); if (muc.trim()) { datCl([...v.checklist, { ten: muc.trim(), xong: false }]); setMuc(''); } }} className="mt-1 flex gap-2">
+            {/* quyenSua: duocSua tắt trong lúc lưu — giữ ô nhập (con trỏ + chữ đang gõ), chỉ chặn gửi tới khi lưu xong */}
+            {quyenSua && v.checklist.length < 50 && (
+              <form onSubmit={(e) => { e.preventDefault(); if (duocSua && muc.trim()) { datCl([...v.checklist, { ten: muc.trim(), xong: false }]); setMuc(''); } }} className="mt-1 flex gap-2">
                 <input value={muc} onChange={(e) => setMuc(e.target.value)} maxLength={300} placeholder="Thêm mục…" aria-label="Thêm mục checklist" className="o-nhap !h-8 flex-1 text-[13px]" />
                 <button disabled={!muc.trim()} className="nut nut-phu !h-8 !px-2.5" aria-label="Thêm mục" title="Thêm mục"><Plus className="size-4" /></button>
               </form>
@@ -427,9 +446,11 @@ function Viec({ id, v, duocSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo,
   );
 }
 
-export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = [], buocId, moduleId, congTyId, khuVucId, phuTrachId, lanTai, the }) {   // the: thẻ (khi xem được chứng từ) — sửa báo giá từ việc
+// the: thẻ (khi xem được chứng từ) — sửa báo giá từ việc. ngayLap: thẻ Sản xuất / Lắp đặt — nhóm giai đoạn hiện hạn cột (ngày lắp − số ngày trước lắp)
+export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = [], buocId, moduleId, congTyId, khuVucId, phuTrachId, lanTai, the, ngayLap, truong }) {   // truong: giá trị trường tự thêm của thẻ (291 — lấy phân loại)
   const { toi, laQuanTriHst } = useAuth();
   const toiId = toi?.nhan_vien?.id;
+  const [lyDoXoa, setLyDoXoa] = useState('');
   const [boMo, setBoMo] = useState(false);   // hộp Bộ nhiệm vụ (235)
   const [ds, setDs] = useState(null);
   const [loi, setLoi] = useState('');
@@ -453,6 +474,14 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
   useEffect(() => { setDs(null); setLoi(''); setThieu(0); setMoNhom({}); setMoViec({}); tai(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   // hộp việc chặn ở ngăn thẻ vừa tích xong việc → tải lại, giữ nhóm / việc đang mở
   useEffect(() => { if (lanTai) tai(); }, [lanTai]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 291: phân loại của thẻ (giá trị trường "Phân loại") — chỉ tải định nghĩa trường khi module có bộ theo loại
+  const [plId, setPlId] = useState(null);
+  const coBoLoai = dsBo.some((x) => x.phan_loai);
+  useEffect(() => {
+    if (coBoLoai && moduleId) api.get('/cai-dat-module/truong', { params: { module_id: moduleId } })
+      .then((r) => setPlId(r.data.find((f) => f.ten === 'Phân loại')?.id || null)).catch(() => {});
+  }, [coBoLoai, moduleId]);
+  const phanLoai = (plId && truong?.[plId]) || '';
 
   async function goi(fn) {
     setLoi(''); setDang(true);
@@ -481,7 +510,8 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
   const loaiHt = nhomHt === 'lead' ? 'lead' : nhomHt === 'deal' || nhomHt === 'khach' ? 'deal' : 'chung';
   const boDung = dsBo.filter((x) => daGan.includes(x.id));
   // 237: chỉ bộ cùng chỗ hoặc rộng hơn chỗ của thẻ (dùng chung / công ty / khu vực)
-  const hopCho = (x) => !x.cong_ty_id || (x.cong_ty_id === congTyId && (!x.khu_vuc_id || x.khu_vuc_id === khuVucId));
+  const hopCho = (x) => (!x.cong_ty_id || (x.cong_ty_id === congTyId && (!x.khu_vuc_id || x.khu_vuc_id === khuVucId)))
+    && (!x.phan_loai || x.phan_loai === phanLoai);   // 291: bộ theo phân loại chỉ gắn vào thẻ cùng loại
   const boChua = dsBo.filter((x) => x.loai === loaiHt && hopCho(x) && !daGan.includes(x.id));
   const xong = ds?.filter((v) => v.xong).length || 0;
   const soQuaHan = ds?.filter(quaHan).length || 0;
@@ -494,7 +524,7 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
         <h3 className={clsx(tieuDe, 'min-w-0 flex-1 [&>span>svg]:!text-current')}><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-50 text-accent-600" aria-hidden><ListChecks className="size-4" /></span>Việc{ds?.length ? ` (${xong}/${ds.length})` : ''}
           {dang && <Loader2 className="size-3.5 animate-spin text-accent-600" aria-hidden />}</h3>
         {moduleId && (
-          <button onClick={() => setBoMo(true)} className="nut nut-phu !h-9 shrink-0 !px-2.5 text-[13px]" title="Bộ nhiệm vụ Lead / Deal — việc tự có khi thẻ vào pipeline">
+          <button onClick={() => setBoMo(true)} className="nut nut-phu !h-9 shrink-0 !px-2.5 text-[13px]" title="Bộ nhiệm vụ — việc tự có khi thẻ vào giai đoạn">
             <Settings2 className="size-4" aria-hidden /><span className="max-sm:sr-only">Bộ nhiệm vụ</span></button>)}
       </div>
       <BaoLoi>{loi}</BaoLoi>
@@ -528,6 +558,7 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
               // mặc định: đóng nhóm đã xong hết, trừ giai đoạn đang đứng và nhóm có việc đang mở chi tiết (vừa tích xong việc đang sửa thì không bị giấu)
               const mo = moNhom[khoa] ?? (n.hienTai || con.length > 0 || n.ds.some((v) => moViec[v.id]));
               const trongNhom = keo && n.ds.some((v) => v.id === keo);
+              const hanCot = kieu === 'giai_doan' && ngayLap && n.soNgay != null ? congNgay(ngayLap, -n.soNgay) : null;
               return (
                 <section key={khoa} className="rounded-lg border border-slate-200">
                   <div className="flex items-center gap-2 px-3 py-1.5">
@@ -535,6 +566,8 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
                       <ChevronDown className={clsx('size-4 shrink-0 text-slate-500 transition', !mo && '-rotate-90')} aria-hidden />
                       <span className={clsx('min-w-0 truncate text-[13px] font-semibold', n.khoa === 'qua' && kieu === 'han' && 'text-rose-600')}>{n.ten}</span>
                       {n.hienTai && <Nhan mau="lam">Đang ở</Nhan>}
+                      {hanCot && <span title={`Hạn cột = ngày lắp ${ngayVN(ngayLap)} − ${n.soNgay} ngày`}
+                        className={clsx('so shrink-0 text-xs', con.length && hanCot < homNay() ? 'font-semibold text-rose-600' : 'text-slate-500')}>hạn cột {ngayVN(hanCot).slice(0, 5)}</span>}
                       <span className="so shrink-0 text-xs text-slate-500">{n.ds.length - con.length}/{n.ds.length}</span>
                     </button>
                     <ThanhTienDo xong={n.ds.length - con.length} tong={n.ds.length} nhan={`Tiến độ nhóm ${n.ten}`} lop="w-14 shrink-0 max-sm:hidden" />
@@ -554,8 +587,8 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
                           tha: (e) => { e.preventDefault(); if (trongNhom) xep(n.ds, keo, i); setKeo(null); },
                           xong: () => setKeo(null),
                         } : null;
-                        return <Viec key={v.id} id={id} v={v} duocSua={duocSua && !dang} nguoiDs={nguoiDs} toiId={toiId} phuTrachId={phuTrachId} luu={luu} xoa={setXoa}
-                          mo={!!moViec[v.id]} doiMo={() => setMoViec((x) => ({ ...x, [v.id]: !x[v.id] }))} taiLai={tai} dich={dich} keo={keoV} moForm={setForm} doiThe={doiNguoi} the={the} />;
+                        return <Viec key={v.id} id={id} v={v} duocSua={duocSua && !dang} quyenSua={duocSua} nguoiDs={nguoiDs} toiId={toiId} phuTrachId={phuTrachId} luu={luu} xoa={setXoa}
+                          mo={!!moViec[v.id]} doiMo={() => setMoViec((x) => ({ ...x, [v.id]: !x[v.id] }))} taiLai={tai} dich={dich} keo={keoV} moForm={setForm} doiThe={doiNguoi} the={the} hanCot={hanCot} />;
                       })}
                     </ul>
                   )}
@@ -586,17 +619,31 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
         </form>
       )}
       {xoa && (
-        <HopThoai tieuDe="Xoá việc?" moTa={xoa.tieu_de} dong={() => setXoa(null)}
-          chan={<><button onClick={() => setXoa(null)} className="nut nut-phu">Huỷ</button>
-            <button onClick={async () => { if (await goi(() => api.delete(`/ban-ghi/${id}/viec/${xoa.id}`))) setXoa(null); }} disabled={dang} className="nut nut-huy"><Trash2 className="size-4" aria-hidden />Xoá</button></>}>
+        <HopThoai tieuDe="Xoá việc?" moTa={xoa.tieu_de} dong={() => { setXoa(null); setLyDoXoa(''); }}
+          chan={<><button onClick={() => { setXoa(null); setLyDoXoa(''); }} className="nut nut-phu">Huỷ</button>
+            <button onClick={async () => {
+              // việc bắt buộc: lý do ghi thành bình luận trên thẻ (dòng thời gian) trước khi xoá — route xoá việc không lưu lý do
+              const ok = await goi(async () => {
+                if (xoa.chan_chuyen) await api.post(`/ban-ghi/${id}/binh-luan`, { noi_dung: `Xoá việc bắt buộc "${xoa.tieu_de}": ${lyDoXoa.trim()}`.slice(0, 5000) });
+                await api.delete(`/ban-ghi/${id}/viec/${xoa.id}`);
+              });
+              if (ok) { setXoa(null); setLyDoXoa(''); } }}
+              disabled={dang || (xoa.chan_chuyen && lyDoXoa.trim().length < 10)} className="nut nut-huy"><Trash2 className="size-4" aria-hidden />Xoá</button></>}>
           <p className="text-[13px] text-slate-600">Việc và checklist của nó bị xoá, không khôi phục được.{xoa.so_tep > 0 && ' Tệp minh chứng vẫn ở tab Tài liệu.'}</p>
+          {xoa.chan_chuyen && (
+            <div className="mt-2 space-y-2 text-[13px]">
+              <p className="rounded-lg bg-amber-50 p-2 font-semibold text-amber-800">Việc này bắt buộc để qua giai đoạn "{giaiDoan.find((b) => b.id === buocId)?.ten || 'hiện tại'}". Xoá xong vẫn không chuyển được giai đoạn — hệ thống sẽ đòi tạo lại việc này, phiếu / tệp đã điền sẽ mất.</p>
+              <label className="block"><span className="nhan-truong">Lý do xoá (ít nhất 10 ký tự, ghi vào bình luận của thẻ)</span>
+                <textarea value={lyDoXoa} onChange={(e) => setLyDoXoa(e.target.value)} rows={2} maxLength={500} className="o-nhap w-full" /></label>
+            </div>
+          )}
         </HopThoai>
       )}
       {boMo && (
         <HopThoai tieuDe="Bộ nhiệm vụ" rong="max-w-3xl" dong={() => { setBoMo(false); tai(); }}
-          moTa={laQuanTriHst() ? 'Sửa ở đây áp cho mọi thẻ của module từ nay; thẻ đang có bấm "Bù việc còn thiếu".' : 'Chỉ quản trị hệ sinh thái sửa được bộ nhiệm vụ.'}
+          moTa={laQuanTriHst() ? 'Sửa ở đây áp cho mọi thẻ của mục này từ nay; thẻ đang có bấm "Bù việc còn thiếu".' : 'Chỉ quản trị hệ sinh thái sửa được bộ nhiệm vụ.'}
           chan={<button onClick={() => { setBoMo(false); tai(); }} className="nut nut-chinh">Xong</button>}>
-          <TabViecMau module={{ id: moduleId }} sua={laQuanTriHst()} choDau={{ cong_ty_id: congTyId, khu_vuc_id: khuVucId }}
+          <TabViecMau module={{ id: moduleId }} sua={laQuanTriHst()} choDau={{ cong_ty_id: congTyId, khu_vuc_id: khuVucId, phan_loai: phanLoai }}
             boDau={['deal', 'khach'].includes(giaiDoan.find((b) => b.id === buocId)?.nhom) ? 'deal' : 'lead'} />
         </HopThoai>
       )}

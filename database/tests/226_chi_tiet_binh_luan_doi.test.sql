@@ -68,7 +68,7 @@ update public.ban_ghi_binh_luan set tep = tep || pg_temp.v('f2') where id = pg_t
 -- QT đổi hạn, rồi đổi phụ trách NV1 → NV3; xem bằng cả hai kiểu gọi
 select pg_temp.la('00000000-0000-0000-0000-000000226001');
 do $$ begin
-  perform public.sua_ban_ghi(pg_temp.v('c'), jsonb_build_object('han_chot', '2026-12-10'));
+  perform public.sua_ban_ghi(pg_temp.v('c'), jsonb_build_object('han_chot', '2026-12-10', 'ly_do', 'Khách hẹn lại', 'ben_tre', 'khach'));   -- 405: đổi hạn đã có cần lý do
   perform public.sua_ban_ghi(pg_temp.v('c'), jsonb_build_object('phu_trach_id', pg_temp.v('nv3')));
   perform public.sua_ban_ghi(pg_temp.v('c'), jsonb_build_object('mo_ta', 'chỉ đổi mô tả'));
   insert into kq values ('qt', public.chi_tiet_ban_ghi(pg_temp.v('c')));

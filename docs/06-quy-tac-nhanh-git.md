@@ -6,10 +6,11 @@ Mục tiêu: repo sạch, nhìn danh sách nhánh là biết ai đang làm gì; 
 
 - Repo có: **`main`** + nhánh làm việc của cộng tác viên (collaborator), tên **luôn bắt đầu bằng tài khoản GitHub**:
   `viec/<tai-khoan>` là nhánh chính của người đó (ví dụ `viec/pkmax-bit`).
-- **Được mở thêm nhánh để chạy song song**: `viec/<tai-khoan>-<viec>` (ví dụ `viec/pkmax-bit-backend`,
-  `viec/pkmax-bit-frontend`) — mỗi nhánh một PR, hai PR đi cùng lúc, không phải xếp hàng chờ nhau.
-  Mọi nhánh của một người đều mang tên tài khoản người đó; không mở nhánh không mang tên mình.
-- Nhánh phụ gộp xong thì xoá ngay; `viec/<tai-khoan>` giữ lâu dài.
+- **Mỗi tài khoản tham gia đúng một nhánh trên GitHub: `viec/<tai-khoan>`.** Không mở nhánh phụ
+  `viec/<tai-khoan>-<viec>`, kể cả nhánh tạm cho tài liệu, bản nối hay bản sửa gấp; không có ngoại lệ
+  [pkmax-bit 04/12, người phụ trách giai đoạn phát triển; thay luật "được mở thêm nhánh để chạy song song" và các ngoại lệ 26/11].
+  Việc song song chạy ở worktree / nhánh **trong máy**, gộp vào `viec/<tai-khoan>` rồi mới đẩy.
+  Các PR của một tài khoản đi lần lượt từ nhánh đó.
 - Không đẩy nhánh tạm / thử / backup lên GitHub. Cần cất tạm thì `git stash`, hoặc commit luôn vào nhánh của mình.
 - Phiên AI / công cụ làm việc trong repo cũng theo luật này: làm trên nhánh mang tên tài khoản của người đang dùng.
 
@@ -26,24 +27,18 @@ git fetch origin && git merge origin/main   # sau khi gộp: cập nhật nhánh
 
 Không cần xoá rồi tạo lại sau mỗi lần gộp. Chỉ xoá khi người đó thôi tham gia repo.
 
-**Gộp PR xong là dọn ngay, không để nhánh chết nằm lại.** Với nhánh phụ `viec/<tai-khoan>-<viec>`:
-
-```bash
-# trên GitHub: bấm Delete branch ngay sau khi gộp PR
-git switch viec/<tai-khoan> && git fetch --prune && git merge origin/main
-git branch -d viec/<tai-khoan>-<viec>       # -d: chỉ xoá được khi đã gộp — đúng ý
-```
-
-Người gộp PR chịu trách nhiệm dọn. Nhánh chính `viec/<tai-khoan>` thì không xoá, chỉ `merge origin/main` để bắt kịp.
+Nhánh trong máy (worktree của phiên AI, nhánh thử) gộp vào `viec/<tai-khoan>` xong thì xoá bằng `git branch -d`.
+Nhánh `viec/<tai-khoan>` thì không xoá, chỉ `merge origin/main` để bắt kịp.
 
 ## Dọn định kỳ
 
 ```bash
 git fetch --prune
-git branch -a                               # chỉ được thấy main + các nhánh viec/<tai-khoan>… của cộng tác viên
+git branch -r                               # chỉ được thấy main + đúng một viec/<tai-khoan> cho mỗi người
 ```
 
-Nhánh nào không mang tên tài khoản ai, hoặc nhánh phụ đã gộp vào `main`, thì xoá; chưa gộp thì hỏi chủ nhánh trước.
+Nhánh remote thứ hai của một tài khoản: đã gộp hết vào `main` thì xoá; chưa gộp thì dồn vào `viec/<tai-khoan>` của người đó
+(không làm phình PR đang mở: chờ PR đó gộp rồi mới dồn), hỏi chủ nhánh trước khi xoá.
 
 ## CI (GitHub Actions) — tạm TẮT trong giai đoạn phát triển
 

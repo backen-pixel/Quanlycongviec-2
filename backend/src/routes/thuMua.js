@@ -64,6 +64,8 @@ router.post('/yeu-cau/:id/huy', (req, res) => {
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   goi(res, 'huy_yeu_cau_vat_tu', { p_id: req.params.id, p_ly_do: p.data.ly_do });
 });
+// 492: yêu cầu "tạm dừng" (đơn mua đã huỷ) → chờ mua lại
+router.post('/yeu-cau/:id/tiep-tuc', (req, res) => (Uuid.safeParse(req.params.id).success ? goi(res, 'tiep_tuc_yeu_cau_vat_tu', { p_id: req.params.id }) : khong(res)));
 const DongMua = z.object({
   hang_hoa_id: Uuid.nullish(), ten: z.string().trim().min(1, 'Nhập tên hàng').max(300), don_vi: z.string().trim().max(30).nullish(),
   so_luong: SoLuong, don_gia: z.number().min(0, 'Đơn giá không âm').max(1e13).default(0), yeu_cau_id: Uuid.nullish(),
@@ -91,11 +93,31 @@ router.post('/don/:id/trang-thai', (req, res) => {
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   goi(res, 'doi_trang_thai_don_mua', { p_id: req.params.id, p_trang_thai: p.data.trang_thai, p_ly_do: p.data.ly_do ?? null });
 });
+// 492: đổi ngày hẹn giao của đơn đã gửi (NCC hẹn lại) — bắt lý do, báo xưởng
+router.put('/don/:id/ngay-hen', (req, res) => {
+  if (!Uuid.safeParse(req.params.id).success) return khong(res);
+  const p = z.object({ ngay_hen_giao: Ngay, ly_do: z.string().trim().min(3, 'Ghi lý do đổi ngày hẹn giao').max(500) }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  goi(res, 'doi_ngay_hen_giao', { p_id: req.params.id, p_ngay: p.data.ngay_hen_giao, p_ly_do: p.data.ly_do });
+});
+// 562: mỗi lần nhận là một phiếu — ngày nhận, số phiếu giao / hoá đơn NCC, ghi chú; mỗi dòng số đạt (vào kho) + số lỗi (ghi riêng)
 router.post('/don/:id/nhan', (req, res) => {
   if (!Uuid.safeParse(req.params.id).success) return khong(res);
-  const p = z.object({ kho_id: Uuid.nullish(), ds: z.array(z.object({ dong_id: Uuid, so_luong: z.number().min(0).max(1e9) }).strict()).min(1).max(200) }).strict().safeParse(req.body);
+  const p = z.object({
+    kho_id: Uuid.nullish(),
+    ds: z.array(z.object({ dong_id: Uuid, so_luong: z.number().min(0).max(1e9), so_loi: z.number().min(0, 'Số lỗi không âm').max(1e9).optional() }).strict()).min(1).max(200),
+    ngay_nhan: Ngay.nullish(), so_chung_tu: z.string().trim().max(100, 'Số chứng từ tối đa 100 ký tự').nullish(), ghi_chu: z.string().trim().max(500).nullish(),
+  }).strict().safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
-  goi(res, 'nhan_hang_don_mua', { p_id: req.params.id, p_kho: p.data.kho_id ?? null, p_ds: p.data.ds });
+  const { kho_id: kho, ds, ...phieu } = p.data;
+  goi(res, 'nhan_hang_don_mua', { p_id: req.params.id, p_kho: kho ?? null, p_ds: ds, p_phieu: phieu });
+});
+// 562: đóng đơn đã về một phần — phần thiếu trở lại "chờ mua"
+router.post('/don/:id/dong', (req, res) => {
+  if (!Uuid.safeParse(req.params.id).success) return khong(res);
+  const p = z.object({ ly_do: z.string().trim().min(3, 'Ghi lý do đóng đơn').max(500) }).strict().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  goi(res, 'dong_don_mua', { p_id: req.params.id, p_ly_do: p.data.ly_do });
 });
 
 // ── Kho ──

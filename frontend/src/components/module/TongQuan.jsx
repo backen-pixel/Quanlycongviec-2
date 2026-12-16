@@ -13,9 +13,18 @@ import { BaoLoi, ChuCai, Nhan, TheSo } from '../HuyHieu';
 import { Khoi, TH } from './Khoi';
 import { CotNgang } from '../BieuDoCot';
 import { tienGon } from '../../lib/module';
+import { tenNguon } from './baoCao/BangNhom';
 import { chuCaiDau, gioNgayVN, ngayVN } from '../../lib/dinhDang';
 
-const NGUON = { facebook: 'Facebook', zalo: 'Zalo', khac: 'Nhập tay / khác' };
+/** Gộp giai đoạn trùng tên (mỗi pipeline / khu vực có bộ cột riêng) — cùng loại + cùng tên thì cộng số, tiền. shortcut: gộp theo tên vì máy chủ chưa trả mã chuẩn (ma_chuan); đổi khi có. */
+function gopBuoc(ds) {
+  const m = new Map();
+  for (const b of ds) {
+    const k = `${b.loai}|${(b.ten || '').trim().toLowerCase()}`; const x = m.get(k);
+    if (!x) m.set(k, { ...b }); else { x.so += b.so; if (b.gia_tri != null) x.gia_tri = (x.gia_tri ?? 0) + b.gia_tri; }
+  }
+  return [...m.values()];
+}
 
 /** Một dòng thanh ngang theo bản vẽ 04: chấm + nhãn, tỉ lệ % và số bên phải, thanh dày bên dưới. */
 function Thanh({ nhan, so, toiDa, tong, phu, mau = 'bg-accent-600', dam }) {
@@ -67,9 +76,10 @@ export default function TongQuan({ congTyId, moduleId, laCrm, onMo, tu, den }) {
   // chỉ thấy tiền một phần thẻ (vd quản lý: tiền của mình, thẻ của cả nhóm) → ghi rõ, không để tưởng là tổng đủ
   const tien = (v) => (d.xem_tien && v != null ? `${tienGon(v)} đ${d.tien_mot_phan ? ' (một phần)' : ''}` : null);
   const chuaGiao = (d.theo_nguoi || []).find((x) => !x.id)?.mo || 0;
-  const dangChay = (d.theo_buoc || []).filter((b) => b.loai !== 'thang' && b.loai !== 'huy');
-  const ketThuc = (d.theo_buoc || []).filter((b) => b.loai === 'thang' || b.loai === 'huy');
-  const toiDaBuoc = Math.max(1, ...(d.theo_buoc || []).map((b) => b.so));
+  const buocGop = gopBuoc(d.theo_buoc || []);
+  const dangChay = buocGop.filter((b) => b.loai !== 'thang' && b.loai !== 'huy' && b.so > 0);   // bước 0 thẻ ẩn
+  const ketThuc = buocGop.filter((b) => b.loai === 'thang' || b.loai === 'huy');
+  const toiDaBuoc = Math.max(1, ...buocGop.map((b) => b.so));
   const toiDaNguon = Math.max(1, ...(d.theo_nguon || []).map((x) => x.so));
   const k = d.ky; const kt = d.ky_truoc || {};
   const chuY = [
@@ -128,13 +138,13 @@ export default function TongQuan({ congTyId, moduleId, laCrm, onMo, tu, den }) {
         <Khoi tieuDe="Phễu theo giai đoạn" phu={laCrm ? 'Thẻ đang mở theo giai đoạn' : 'Thẻ đang xử lý'}
           chan={<span>Tổng đang xử lý: <b className="so text-navy-900">{tongDangChay}</b> thẻ</span>}>
           <div className="space-y-4">
-            {dangChay.length ? dangChay.map((b) => <Thanh key={b.id} nhan={b.ten} so={b.so} toiDa={toiDaBuoc} tong={tongDangChay} phu={tien(b.gia_tri)} />)
+            {dangChay.length ? dangChay.map((b) => <Thanh key={`${b.loai}|${b.ten}`} nhan={b.ten} so={b.so} toiDa={toiDaBuoc} tong={tongDangChay} phu={tien(b.gia_tri)} />)
               : <p className="py-6 text-center text-[13px] text-slate-500">Chưa có thẻ đang xử lý.</p>}
           </div>
           {ketThuc.length > 0 && (
             <div className="mt-5 space-y-4 border-t border-slate-100 pt-4">
               <h3 className="nhan-nho">{k ? 'Kết thúc trong kỳ' : 'Kết thúc trong tháng'}</h3>
-              {ketThuc.map((b) => <Thanh key={b.id} nhan={b.ten} so={b.so} toiDa={toiDaBuoc} phu={tien(b.gia_tri)} dam
+              {ketThuc.map((b) => <Thanh key={`${b.loai}|${b.ten}`} nhan={b.ten} so={b.so} toiDa={toiDaBuoc} phu={tien(b.gia_tri)} dam
                 mau={b.loai === 'thang' ? 'bg-emerald-500' : 'bg-rose-400'} />)}
             </div>
           )}
@@ -148,7 +158,7 @@ export default function TongQuan({ congTyId, moduleId, laCrm, onMo, tu, den }) {
                 <th className={clsx(TH, 'text-right')}>Tỉ lệ</th></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {d.theo_nguon.map((x) => (
-                  <tr key={x.nguon}><td className="py-2.5"><span className="flex items-center gap-2"><span className="size-2 rounded-full bg-accent-600" aria-hidden />{NGUON[x.nguon] || x.nguon}</span></td>
+                  <tr key={x.nguon}><td className="py-2.5"><span className="flex items-center gap-2"><span className="size-2 rounded-full bg-accent-600" aria-hidden />{tenNguon(x.nguon)}</span></td>
                     <td className="so py-2.5 text-right font-medium">{x.so}</td>
                     <td className="so py-2.5 text-right text-slate-500">{Math.round((100 * x.so) / (tongNguon || 1))}%</td></tr>
                 ))}

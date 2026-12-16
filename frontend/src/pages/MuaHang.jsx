@@ -12,6 +12,7 @@ import { ngayVN } from '../lib/dinhDang';
 import { tien } from '../lib/module';
 import { BaoLoi, DauTrang, HopThoai, Nhan } from '../components/HuyHieu';
 import HopDonMua, { TT_DON } from '../components/thuMua/HopDonMua';
+import { LOAI_MUA } from '../components/module/khoi/KhoiSanXuat';
 
 const TAB = [['yeu_cau', 'Yêu cầu chờ mua', ClipboardList], ['don', 'Đơn mua', FileText], ['ncc', 'Nhà cung cấp', Truck]];
 const TH = 'px-3 py-2 text-left text-[12px] font-semibold text-slate-500';
@@ -92,7 +93,7 @@ export default function MuaHang() {
                     <td className="px-3"><input type="checkbox" disabled={y.trong_nhap || !coQuyen('thu_mua.tao')} checked={chon.includes(y.id)} aria-label={`Chọn ${y.ten}`}
                       onChange={(e) => setChon((c) => (e.target.checked ? [...c, y.id] : c.filter((x) => x !== y.id)))} className="size-4 accent-accent-600" /></td>
                     <td className="px-3 py-2 font-medium">{y.ten}{y.trong_nhap && <span className="ml-2"><Nhan mau="xam">trong đơn nháp</Nhan></span>}
-                      {y.loai_mua && <span className="ml-2"><Nhan mau="lam">{y.loai_mua === 'da' ? 'Đá' : 'Phụ kiện'}</Nhan></span>}
+                      {y.loai_mua && <span className="ml-2"><Nhan mau="lam">{LOAI_MUA[y.loai_mua] || y.loai_mua}</Nhan></span>}
                       {y.ghi_chu && <span className="block text-[12px] font-normal text-slate-500">{y.ghi_chu}</span>}</td>
                     <td className="so px-3 py-2 text-right">{Number(y.so_luong).toLocaleString('vi-VN')} {y.don_vi}</td>
                     <td className="so px-3 py-2">{y.can_ngay ? ngayVN(y.can_ngay) : <span className="text-slate-400">{y.ngay_lap ? `lắp ${ngayVN(y.ngay_lap)}` : '—'}</span>}</td>
