@@ -1,3 +1,4 @@
+// 602: mock cửa gia_von_hang_hoa trả {} (có quyền, chưa hàng nào có giá vốn) → CSV vẫn có cột Giá vốn, ô trống.
 // Hàng hoá (065): GET lọc đúng HST + (chung | công ty); CSV có tiêu đề tiếng Việt, chặn công thức; PUT gọi luu_hang_hoa, dữ liệu sai → 400.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -14,7 +15,7 @@ function chay(t) {
     limit: async () => ({ data: DONG }) };
   const app = express();
   app.use(express.json());
-  app.use((req, _r, next) => { req.db = { from: (b) => (goi.push(['from', b]), q), rpc: async (ten, p) => (goi.push([ten, p]), { data: 1 }) }; next(); });
+  app.use((req, _r, next) => { req.db = { from: (b) => (goi.push(['from', b]), q), rpc: async (ten, p) => (goi.push([ten, p]), { data: ten === 'gia_von_hang_hoa' ? {} : 1 }) }; next(); });
   app.use('/h', hangHoa);
   const may = app.listen(0);
   t.after(() => may.close());
