@@ -5,7 +5,7 @@ import { loaiLoiGhi } from '../../lib/cuaGhi';
 
 /**
  * K13 / K7b: lệch phiên bản (409 LECH_PHIEN_BAN).
- * `taiLai()` tải dữ liệu máy chủ (version mới) nhưng KHÔNG xoá ô người dùng đang sửa; ném lỗi nếu tải thất bại.
+ * `taiLai()` tải dữ liệu máy chủ (version mới) và gộp phần người dùng đã sửa lên bản mới (KHÔNG đè ô người khác vừa đổi); ném lỗi nếu tải thất bại.
  * `bat(e)` trả true nếu `e` là lỗi lệch phiên bản (đã bật dải cảnh báo) — nơi gọi thôi hiện lỗi thường.
  */
 export function useLech(taiLai) {
@@ -30,8 +30,8 @@ export default function DaiLech({ lech }) {
       <AlertTriangle className="size-4 shrink-0" aria-hidden />
       <span className="min-w-0 flex-1">
         {daTai
-          ? <><b>Đã tải bản mới.</b> Thay đổi của bạn chưa lưu — các ô bạn đang sửa vẫn được giữ lại. Xem lại rồi bấm lưu lần nữa.</>
-          : <>Vừa có người khác đổi dữ liệu này, tải lại để lấy bản mới. Các ô bạn đang sửa sẽ được giữ lại.</>}
+          ? <><b>Đã tải bản mới.</b> Thay đổi của bạn chưa lưu — chỉ những ô bạn đã sửa được giữ lại, ô còn lại lấy theo bản mới. Xem lại rồi bấm lưu lần nữa.</>
+          : <>Vừa có người khác đổi dữ liệu này, tải lại để lấy bản mới. Những ô bạn đã sửa sẽ được giữ lại, ô còn lại lấy theo bản mới.</>}
         {lech.loi && <span className="mt-1 block text-red-700">{lech.loi}</span>}
       </span>
       {!daTai && <button type="button" onClick={lech.tai} disabled={lech.dang} className="nut nut-phu !h-8">

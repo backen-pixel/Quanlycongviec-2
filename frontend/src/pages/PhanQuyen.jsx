@@ -4,12 +4,15 @@ import { CheckCircle2, Copy, Lock, Pencil, Search, ShieldAlert, ShieldPlus, Tras
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { cauLoiGhi } from '../lib/cuaGhi';
+import { versionMaTran } from '../lib/chonVersion';
+import { gopBanNhap } from '../lib/gopBanNhap';
 import { guiGhi, hopLeLyDo, lenhLuuMaTran, lenhTaoVaiTro, lenhXoaVaiTro } from '../lib/lenhGhi';
 import { useCuaGhi } from '../lib/useCuaGhi';
 import { BaoLoi, DauTrang, HopThoai } from '../components/HuyHieu';
+import DaiGop from '../components/phanQuyen/DaiGop';
 import DaiLech, { useLech } from '../components/phanQuyen/DaiLech';
 import HopLyDo, { OLyDo } from '../components/phanQuyen/HopLyDo';
-import { PHAM_VI } from '../lib/dinhDang';
+import { PHAM_VI, tenPhamVi } from '../lib/dinhDang';
 import { PHAN_HE, phanHeQuyen, phanHeVaiTro } from '../lib/phanHeQuyen';
 
 const TEN_PH = Object.fromEntries(PHAN_HE);
@@ -30,6 +33,10 @@ function ChipPhanHe({ dem, chon, doi, nhan }) {
 // Quyền trên bản ghi module: "cá nhân" = mình phụ trách, "tham gia" = mình có tên trên bản ghi.
 const PHAM_VI_BAN_GHI = { ca_nhan: 'Mình phụ trách', tham_gia: 'Mình tham gia + nhóm mình quản lý' };
 
+/** Quyền gốc của một vai trò trong dữ liệu GET /phan-quyen (quản trị = toàn quyền công ty). */
+const gocVaiTro = (d, v) => (v.ma === 'quan_tri' ? Object.fromEntries(d.quyen.map((x) => [x.ma, 'cong_ty'])) : v.quyen);
+const hienGiaTri = (v) => (v ? tenPhamVi(v) : 'Không cấp');
+
 const chuCai = (t) => t.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 const CHAM = ['bg-red-600', 'bg-accent-600', 'bg-emerald-600', 'bg-navy-900', 'bg-amber-500', 'bg-violet-600', 'bg-slate-400'];
 
@@ -49,7 +56,11 @@ function TaoVaiTro({ hst, version, taiLai, ghi, dsVaiTro, chepTu, phanHe, dong, 
   const [lyDo, setLyDo] = useState('');
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
-  const lech = useLech(taiLai);
+  // Nhân bản có HAI cửa ghi: cửa 1 tạo vai, cửa 2 chép quyền. 409 ở cửa 2 thì vai ĐÃ được tạo (backend chưa báo) — bấm "Tạo" lần nữa sẽ ra "trùng mã".
+  // Nên sau "Tải lại", mã vừa gõ đã nằm trong danh sách thì chặn tạo lại và mời mở vai đó để đặt quyền (mã vốn có sẵn từ trước cũng bị chặn: đằng nào cũng "trùng").
+  // Gốc rễ ở backend (nên trả da_tao_vai_tro khi cửa 2 lỗi) — ngoài phạm vi giao diện, ghi ở T-k13-lat1-than.md mục 5.
+  const [daCo, setDaCo] = useState(false);
+  const lech = useLech(async () => { const moi = await taiLai(); setDaCo(!!f.ma && !!moi?.vai_tro?.some((v) => v.ma === f.ma)); });
   const doi = (k) => (e) => setF({ ...f, [k]: e.target.value });
   async function luu() {
     setDang(true); setLoi(''); lech.xoa();
@@ -58,10 +69,10 @@ function TaoVaiTro({ hst, version, taiLai, ghi, dsVaiTro, chepTu, phanHe, dong, 
   return (
     <HopThoai tieuDe={chepTu ? 'Nhân bản quyền' : 'Tạo nhóm vai trò mới'} moTa="Vai trò mới chỉ thuộc hệ sinh thái này." dong={dong}
       chan={<><button onClick={dong} className="nut nut-phu">Huỷ</button>
-        <button onClick={luu} disabled={dang || version == null || !f.ten.trim() || !f.ma || !hopLeLyDo(lyDo)} className="nut nut-chinh">{dang ? 'Đang gửi…' : 'Tạo vai trò'}</button></>}>
+        <button onClick={luu} disabled={dang || daCo || version == null || !f.ten.trim() || !f.ma || !hopLeLyDo(lyDo)} className="nut nut-chinh">{dang ? 'Đang gửi…' : 'Tạo vai trò'}</button></>}>
       <div className="space-y-4">
         <label className="block"><span className="nhan-truong">Tên vai trò *</span><input autoFocus value={f.ten} onChange={doi('ten')} placeholder="Kế toán trưởng" className="o-nhap" /></label>
-        <label className="block"><span className="nhan-truong">Mã (không dấu) *</span><input value={f.ma} onChange={(e) => setF({ ...f, ma: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_') })} placeholder="ke_toan_truong" className="o-nhap font-mono" /></label>
+        <label className="block"><span className="nhan-truong">Mã (không dấu) *</span><input value={f.ma} onChange={(e) => { setDaCo(false); setF({ ...f, ma: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_') }); }} placeholder="ke_toan_truong" className="o-nhap font-mono" /></label>
         <label className="block"><span className="nhan-truong">Mô tả</span><input value={f.mo_ta} onChange={doi('mo_ta')} className="o-nhap" /></label>
         <label className="block"><span className="nhan-truong">Phân hệ</span>
           <select value={f.phan_he} onChange={doi('phan_he')} className="o-nhap">{PHAN_HE.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
@@ -70,6 +81,12 @@ function TaoVaiTro({ hst, version, taiLai, ghi, dsVaiTro, chepTu, phanHe, dong, 
           <select value={f.chep_tu} onChange={doi('chep_tu')} className="o-nhap"><option value="">— Không, bắt đầu trống —</option>{dsVaiTro.map((v) => <option key={v.ma} value={v.ma}>{v.ten}</option>)}</select></label>
         <OLyDo value={lyDo} onChange={setLyDo} />
         <DaiLech lech={lech} />
+        {daCo && (
+          <div role="alert" className="flex flex-wrap items-center gap-3 rounded border border-amber-300 bg-amber-50 px-4 py-2.5 text-[13px] text-amber-900">
+            <span className="min-w-0 flex-1">Vai trò <b className="font-mono">{f.ma}</b> đã có trong danh sách{f.chep_tu ? ' — có thể lần bấm vừa rồi đã tạo nó nhưng chưa chép được quyền' : ''}. Đừng tạo lại: mở vai trò này, kiểm ma trận và bấm lưu.</span>
+            <button type="button" onClick={() => xong(f.ma)} className="nut nut-phu !h-8">Mở vai trò này</button>
+          </div>
+        )}
         <BaoLoi>{loi}</BaoLoi>
       </div>
     </HopThoai>
@@ -90,24 +107,35 @@ export default function PhanQuyen() {
   const [phQ, setPhQ] = useState('');   // lọc ma trận quyền theo phân hệ
   const sua = laQuanTriHst();
   const ghi = useCuaGhi();
-  const giu = useRef(false);     // true: lần đặt `d` kế tiếp là tải lại sau 409 → giữ ô đang sửa
+  const giu = useRef(false);     // true: lần đặt `d` kế tiếp là tải lại sau 409 → `nhap` đã được gộp sẵn, effect không đặt lại
   const maNhap = useRef('');     // vai trò mà `nhap` đang là bản nháp của
+  const veGanNhat = useRef(null); // { ma, goc, nhap } của lần vẽ gần nhất: taiLai cần bản gốc CŨ để biết ô nào người dùng đã sửa
+  const [gop, setGop] = useState(null); // kết quả gộp sau 409: { ma, xungDot, nguoiKhacDoi }
 
   const tai = useCallback(() => api.get('/phan-quyen', { params: { he_sinh_thai_id: hst } }).then((r) => setD(r.data)).catch((e) => setLoi(loiCua(e))), [hst]);
   useEffect(() => { if (hst) tai(); }, [tai, hst]);
   const vt = d?.vai_tro.find((v) => v.ma === chon) || d?.vai_tro[0];
-  const gocCua = useCallback((v) => (v.ma === 'quan_tri' ? Object.fromEntries(d.quyen.map((x) => [x.ma, 'cong_ty'])) : v.quyen), [d]);
+  const gocCua = useCallback((v) => gocVaiTro(d, v), [d]);
   useEffect(() => {
     if (!vt) return;
-    const giuNhap = giu.current && maNhap.current === vt.ma;   // vai trò đang sửa còn đó → giữ bản nháp
+    const giuNhap = giu.current && maNhap.current === vt.ma;   // vai trò đang sửa còn đó → giữ bản nháp (đã gộp trong taiLai)
     giu.current = false;
     if (giuNhap) return;
-    maNhap.current = vt.ma; setNhap({ ...gocCua(vt) });
+    maNhap.current = vt.ma; setNhap({ ...gocCua(vt) }); setGop(null);
   }, [vt, gocCua]);
-  // tải lại sau 409: lỗi ném ra cho dải cảnh báo hiện; bản nháp ô đang sửa được giữ, version mới dùng cho lần lưu sau
-  const taiLai = useCallback(async () => {
+  // Tải lại sau 409. Backend THAY CẢ BỘ quyền của vai, nên không được gửi nguyên bản nháp cũ với version mới (sẽ xoá thay đổi của người kia):
+  // gộp "ô tôi đã sửa" lên bản mới của máy chủ; ô trùng thì giữ của máy chủ và hỏi lại (DaiGop). `dongHop`: đóng hộp lý do để thấy ma trận đã gộp.
+  const taiLai = useCallback(async (dongHop = true) => {
     const r = await api.get('/phan-quyen', { params: { he_sinh_thai_id: hst } });
-    giu.current = true; setD(r.data);
+    const moi = r.data; const cu = veGanNhat.current;
+    const vtMoi = cu && moi.vai_tro.find((v) => v.ma === cu.ma);
+    if (vtMoi) {
+      const g = gopBanNhap(cu.goc, cu.nhap, gocVaiTro(moi, vtMoi));
+      giu.current = true; setNhap(g.nhap); setGop({ ma: cu.ma, xungDot: g.xungDot, nguoiKhacDoi: g.nguoiKhacDoi });
+    } else setGop(null);   // vai trò đang sửa đã bị xoá → effect đặt lại theo vai trò khác
+    setD(moi);
+    if (dongHop) setHop(null);
+    return moi;
   }, [hst]);
 
   const nhom = useMemo(() => {
@@ -120,6 +148,14 @@ export default function PhanQuyen() {
   if (!d || !vt || !nhap) return <div className="m-8 h-96 animate-pulse rounded-lg bg-slate-100" />;
 
   const goc = gocCua(vt);
+  veGanNhat.current = { ma: vt.ma, goc, nhap };
+  const gopHienTai = gop?.ma === vt.ma ? gop : null;
+  const tenQuyenMa = (k) => d.quyen.find((x) => x.ma === k)?.ten || k;
+  const chonCuaToi = (k) => {   // xung đột: người dùng chọn giữ giá trị CỦA MÌNH
+    const x = gop.xungDot.find((y) => y.khoa === k);
+    const s = { ...nhap }; if (x.toi === undefined) delete s[k]; else s[k] = x.toi;
+    setNhap(s); setGop({ ...gop, xungDot: gop.xungDot.filter((y) => y.khoa !== k) });
+  };
   const soDoi = [...new Set([...Object.keys(goc), ...Object.keys(nhap)])].filter((x) => goc[x] !== nhap[x]).length;
   const khoa = !sua || vt.ma === 'quan_tri';
   const tongNguoi = d.vai_tro.reduce((a, v) => a + v.so_nguoi, 0);
@@ -127,11 +163,11 @@ export default function PhanQuyen() {
   const luu = () => setHop({ luuMaTran: true });   // K4: đổi ma trận phải ghi lý do → mở hộp hỏi lý do, gửi ở guiMaTran
   async function guiMaTran(lyDo) {
     setTb('');
-    await guiGhi(ghi, api, lenhLuuMaTran, { hst, ma: vt.ma, quyen: nhap, lyDo, version: d.version });
+    await guiGhi(ghi, api, lenhLuuMaTran, { hst, ma: vt.ma, quyen: nhap, lyDo, version: versionMaTran(d) });
     setHop(null); setTb(`Đã lưu ma trận quyền của "${vt.ten}"`); await tai(); taiVaiTro();
   }
   async function guiXoa(v, lyDo) {
-    await guiGhi(ghi, api, lenhXoaVaiTro, { hst, ma: v.ma, lyDo, version: d.version });
+    await guiGhi(ghi, api, lenhXoaVaiTro, { hst, ma: v.ma, lyDo, version: versionMaTran(d) });
     setHop(null); setChon('nhan_su'); await tai(); taiVaiTro();
   }
   async function doiPhanHe(v, phanHe) {
@@ -210,6 +246,8 @@ export default function PhanQuyen() {
               toàn công ty (Quản lý công ty). Quản trị hệ sinh thái thấy mọi công ty. Xét theo vị trí hiện tại của người được xem.</p>
           </div>
 
+          <DaiGop gop={gopHienTai} ten={tenQuyenMa} hien={hienGiaTri} chonCuaToi={chonCuaToi} />
+
           <div className="the overflow-clip">
             <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-accent-50 px-5 py-3">
               <span className="nhan-nho !text-navy-800">Ma trận phân quyền chi tiết</span>
@@ -229,7 +267,9 @@ export default function PhanQuyen() {
                   {ds.map((x) => (
                     <div key={x.ma} className={clsx('flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border-l-[3px] p-4 transition-colors sm:flex-nowrap',
                       nhap[x.ma] ? 'border-accent-600 bg-white ring-1 ring-slate-200' : 'border-transparent bg-slate-50 [&_.ten-quyen]:text-slate-500')}>
-                      <div className="min-w-0"><div className="ten-quyen flex items-center gap-2 font-semibold">{x.ten}{(x.ma === 'nhan_vien.xem_rieng_tu' || x.ma.endsWith('.xem_nhay_cam')) && <Lock className="size-3.5 text-red-500" aria-label="Dữ liệu nhạy cảm" />}</div>
+                      <div className="min-w-0"><div className="ten-quyen flex items-center gap-2 font-semibold">{x.ten}{(x.ma === 'nhan_vien.xem_rieng_tu' || x.ma.endsWith('.xem_nhay_cam')) && <Lock className="size-3.5 text-red-500" aria-label="Dữ liệu nhạy cảm" />}
+                        {gopHienTai?.xungDot.some((y) => y.khoa === x.ma) ? <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800">Trùng với người khác</span>
+                          : gopHienTai?.nguoiKhacDoi.includes(x.ma) && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800">Người khác vừa đổi</span>}</div>
                         <div className="text-[13px] text-slate-500">{x.mo_ta}</div></div>
                       {x.ap_pham_vi
                         ? <select value={nhap[x.ma] || ''} onChange={(e) => dat(x.ma, e.target.value)} disabled={khoa} aria-label={`Phạm vi: ${x.ten}`}
@@ -257,13 +297,13 @@ export default function PhanQuyen() {
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-4px_6px_-1px_rgba(15,23,42,.06)] lg:left-[260px]">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
             <span className="flex items-center gap-2 text-[13px]"><span className="size-2 rounded-full bg-accent-600" />Đã phát hiện <b>{soDoi} thay đổi chưa lưu</b> đối với nhóm "{vt.ten}".</span>
-            <span className="flex gap-2"><button onClick={() => setNhap({ ...goc })} className="nut nut-phu">Huỷ thay đổi</button><button onClick={luu} disabled={d.version == null} className="nut nut-nhan"><Pencil className="size-4" aria-hidden />Lưu thiết lập quyền hạn</button></span>
+            <span className="flex gap-2"><button onClick={() => { setNhap({ ...goc }); setGop(null); }} className="nut nut-phu">Huỷ thay đổi</button><button onClick={luu} disabled={d.version == null} className="nut nut-nhan"><Pencil className="size-4" aria-hidden />Lưu thiết lập quyền hạn</button></span>
           </div>
         </div>
       )}
       {hop?.luuMaTran && <HopLyDo tieuDe="Lưu ma trận phân quyền" moTa={`Vai trò "${vt.ten}": ${soDoi} thay đổi. Lý do được ghi vào lịch sử phiên bản.`} nhanNut="Xác nhận lưu" dong={() => setHop(null)} gui={guiMaTran} taiLai={taiLai} />}
       {hop?.xoaVt && <HopLyDo tieuDe={`Xoá vai trò "${hop.xoaVt.ten}"`} moTa="Không hoàn tác được." nhanNut="Xoá vai trò" nguy dong={() => setHop(null)} gui={(ly) => guiXoa(hop.xoaVt, ly)} taiLai={taiLai} />}
-      {hop && !hop.luuMaTran && !hop.xoaVt && <TaoVaiTro hst={hst} version={d.version} taiLai={taiLai} ghi={ghi} dsVaiTro={d.vai_tro} chepTu={hop.chep} phanHe={ph || undefined} dong={() => setHop(null)} xong={async (ma) => { setHop(null); await tai(); taiVaiTro(); setChon(ma); }} />}
+      {hop && !hop.luuMaTran && !hop.xoaVt && <TaoVaiTro hst={hst} version={versionMaTran(d)} taiLai={() => taiLai(false)} ghi={ghi} dsVaiTro={d.vai_tro} chepTu={hop.chep} phanHe={ph || undefined} dong={() => setHop(null)} xong={async (ma) => { setHop(null); await tai(); taiVaiTro(); setChon(ma); }} />}
     </div>
   );
 }

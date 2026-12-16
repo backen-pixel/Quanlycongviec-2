@@ -4,6 +4,7 @@ import { AlertTriangle, Building2, Calculator, FileDown, Landmark, Loader2, Lock
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { cauLoiGhi, loaiLoiGhi, CAU_LECH } from '../lib/cuaGhi';
+import { versionCuaPhieu, versionKy } from '../lib/chonVersion';
 import { guiGhi, lenhChotKy, lenhMoChotKy, lenhSuaPhieu, lenhTinhLuong, LY_DO_TOI_THIEU } from '../lib/lenhGhi';
 import { useCuaGhi } from '../lib/useCuaGhi';
 import { tienVN } from '../lib/dinhDang';
@@ -66,8 +67,8 @@ export default function BangLuong() {
   const [hoiLyDo, hopLyDo] = useHoiLyDo();   // lý do gõ tay trong hộp thoại chung (thay window.prompt)
 
   const tai = useCallback(() => {
-    if (!tinhDuoc || !congTy) return;
-    api.get('/bang-luong', { params: { cong_ty_id: congTy.id, thang } }).then((r) => setDu(r.data)).catch((e) => setLoi(loiCua(e)));
+    if (!tinhDuoc || !congTy) return Promise.resolve();
+    return api.get('/bang-luong', { params: { cong_ty_id: congTy.id, thang } }).then((r) => setDu(r.data)).catch((e) => setLoi(loiCua(e)));   // trả promise: nơi gọi chờ được
   }, [tinhDuoc, congTy, thang]);
   useEffect(() => { setDu(null); tai(); }, [tai]);
 
@@ -77,14 +78,16 @@ export default function BangLuong() {
   const [lech, setLech] = useState(false);
   async function goi(build, tham) {
     setLoi(''); setLech(false); setDang(true);
-    try { await guiGhi(ghi, api, build, tham); tai(); } catch (e) { if (loaiLoiGhi(e) === 'lech') setLech(true); else setLoi(cauLoiGhi(e, loiCua)); }
+    let xong = false;
+    try { await guiGhi(ghi, api, build, tham); xong = true; } catch (e) { if (loaiLoiGhi(e) === 'lech') setLech(true); else setLoi(cauLoiGhi(e, loiCua)); }
+    if (xong) await tai();   // chờ tải lại xong rồi mới mở khoá nút: bấm nhanh sau khi ghi sẽ không gửi version cũ → 409 giả
     setDang(false);
   }
   const ky = du?.ky; const ds = du?.phieu || []; const khoa = ky?.trang_thai === 'da_chot';
   const tinh = () => goi(lenhTinhLuong, { congTyId: congTy.id, thang, ky });
-  const luu = (id, thayDoi) => goi(lenhSuaPhieu, { id, version: ds.find((p) => p.id === id)?.version, thayDoi });
-  const chot = () => goi(lenhChotKy, { id: ky.id, version: ky.version });
-  const moChot = (lyDo) => goi(lenhMoChotKy, { id: ky.id, version: ky.version, lyDo });
+  const luu = (id, thayDoi) => goi(lenhSuaPhieu, { id, version: versionCuaPhieu(ds, id), thayDoi });
+  const chot = () => goi(lenhChotKy, { id: ky.id, version: versionKy(ky) });
+  const moChot = (lyDo) => goi(lenhMoChotKy, { id: ky.id, version: versionKy(ky), lyDo });
   const taiLaiSauLech = () => { setLech(false); setLoi(''); tai(); };
   const tong = (k) => ds.reduce((a, p) => a + Number(p[k] || 0), 0);
   const coCanhBao = ds.filter((p) => p.canh_bao.length).length;
