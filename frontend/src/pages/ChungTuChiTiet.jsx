@@ -187,7 +187,10 @@ export default function ChungTuChiTiet() {
   return (
     <div className="p-4 md:p-8 print:p-0">
       <div className="mx-auto mb-4 flex max-w-4xl flex-wrap items-center gap-2 print:hidden">
-        <Link to={`/modules/${c.the.module}?record=${c.the.id}`} className="nut nut-phu"><ArrowLeft className="size-4" aria-hidden />Thẻ #{c.the.so}</Link>
+        {c.the.cong_ty_khac
+          // T-454 (599): chứng từ của công ty cũ — thẻ đã sang công ty khác, người xem ở công ty cũ không mở được thẻ: hiện chữ, không phải đường dẫn
+          ? <span className="text-[13px] text-slate-500">Thẻ{c.the.so != null && ` #${c.the.so}`} (đã chuyển sang công ty khác)</span>
+          : <Link to={`/modules/${c.the.module}?record=${c.the.id}`} className="nut nut-phu"><ArrowLeft className="size-4" aria-hidden />Thẻ #{c.the.so}</Link>}
         <TrangThai ma={c.trang_thai} hetHan={c.het_han} />
         {dang && <Loader2 className="size-4 animate-spin text-accent-600" aria-hidden />}
         <div className="ml-auto flex flex-wrap gap-2">
@@ -241,7 +244,7 @@ export default function ChungTuChiTiet() {
           {c.khach?.ten_cong_ty && <div><span className="text-slate-500">Đơn vị: </span>{c.khach.ten_cong_ty}</div>}
           {c.khach?.ma_so_thue && <div><span className="text-slate-500">Mã số thuế: </span>{c.khach.ma_so_thue}</div>}
           <div className="sm:col-span-2"><span className="text-slate-500">Địa chỉ: </span>{c.khach?.dia_chi || '—'}</div>
-          <div className="sm:col-span-2"><span className="text-slate-500">Nội dung: </span>{c.the.tieu_de}{c.the.phu_trach && <span className="text-slate-500"> · Phụ trách: {c.the.phu_trach}</span>}</div>
+          <div className="sm:col-span-2"><span className="text-slate-500">Nội dung: </span>{c.the.tieu_de || '—'}{c.the.phu_trach && <span className="text-slate-500"> · Phụ trách: {c.the.phu_trach}</span>}</div>
         </section>
         {c.loai === 'bao_gia' && mi.loi_chao && <p className="mb-3 whitespace-pre-wrap">{mi.loi_chao}</p>}
         <div className="overflow-x-auto">
