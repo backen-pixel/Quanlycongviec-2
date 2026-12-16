@@ -6,7 +6,9 @@
 --   chi_tiet_du_an, ds_du_an (tên khách) — cũng không trả hồ sơ của công ty nhận cho người đổi ("CA2b"); quản trị HST cố ý đổi vai người đổi
 --   khác Theo dõi (vd. Tham gia) thì người đó đọc như thành viên chéo khác (bước 5b). Dữ liệu giả. Trước 604 (--max 603): đỏ ở "CA1";
 --   ở PR-2 cũ trên 2c144fa: đỏ ở "CA2b". Codex vòng 1: qua thẻ con Sản xuất / Lắp đặt lập trước lần đổi (thong_tin_lap, xem_sdt_lenh_lap) — bước 7;
---   trên 2bc580a: đỏ ở "CA7". ROLLBACK.
+--   trên 2bc580a: đỏ ở "CA7". PR-4 (CHẶN Codex vòng 2): quản lý A lập lệnh lắp MỚI qua RPC tao_the_ldvc từ thẻ Sản xuất cũ sau lần đổi —
+--   bước 8; trên bản chép 601 → 604 chưa sửa: đỏ ở "CA8". GHI CHÚ kiem-duyet vòng 2 (ẩn thừa khi deal về lại công ty của thẻ con) — bước 9,
+--   trên bản chép chưa sửa: đỏ ở "CA9". ROLLBACK.
 begin;
 
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
@@ -271,5 +273,142 @@ do $$ begin
   begin perform public.xem_sdt_lenh_lap(pg_temp.v('ld3')); assert false, 'chéo công ty: NV C gọi xem_sdt_lenh_lap của A phải bị chặn';
   exception when insufficient_privilege then null; end;
 end $$;
+
+-- ── 8. PR-4 — CHẶN Codex vòng 2 PR-2 cũ: deal d4 của A (khách A) có thẻ Sản xuất sx4 (SALE lập bằng RPC thật) TRƯỚC lần đổi. SALE đổi d4 sang B,
+--        QL B gộp bản chép vào hồ sơ riêng của B. SAU đó QL A (quản trị A, không đọc được hồ sơ B) lập lệnh lắp MỚI ld4 qua RPC tao_the_ldvc từ
+--        sx4 (vẫn ở A): ld4 không phải bàn giao của B → QL A không nhận địa chỉ / SĐT hồ sơ B qua ld4; mô tả ld4 không chép tên / địa chỉ hồ sơ B.
+--        Khi dùng thật, lập thẻ và đổi công ty ở các giao dịch khác nhau; test chạy trong một giao dịch (now() như nhau) nên lùi tao_luc sx4 và
+--        luc lần đổi để mô phỏng. Đối chứng: QL B đọc địa chỉ hồ sơ B qua deal; quản trị HST vẫn nhận qua ld4; B bàn giao thật (QL B lập thẻ Sản
+--        xuất sx5 cho xưởng A từ deal d5 sau lần đổi) → lệnh lắp QL A lập từ sx5 vẫn nhận địa chỉ / SĐT và mô tả có địa chỉ; NV C (công ty C)
+--        không gọi được trên ld4 / ld5 ──
+reset role;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000601008', 'u60108@t.local');
+insert into public.nhan_vien (id, he_sinh_thai_id, auth_user_id, ho_ten, ngay_vao)
+values ('20000000-0000-0000-0000-000000601008', pg_temp.v('hst'), '00000000-0000-0000-0000-000000601008', 'NV 601-08', '2024-01-01');
+insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay) values ('20000000-0000-0000-0000-000000601008', pg_temp.v('a'), 'quan_tri', '2024-01-01');
+insert into t values ('qla', '20000000-0000-0000-0000-000000601008');
+insert into public.ban_ghi (id, he_sinh_thai_id, cong_ty_id, module_id, buoc_id, so, tieu_de, phu_trach_id, nguoi_tao, doi_tac_id) values
+  ('50000000-0000-0000-0000-000000601b0a', pg_temp.v('hst'), pg_temp.v('a'), pg_temp.v('crm'), pg_temp.v('d_mo'), 48, 'Deal 601 lệnh lắp sau đổi', pg_temp.v('sale'), pg_temp.v('sale'), pg_temp.v('ka')),
+  ('50000000-0000-0000-0000-000000601b0b', pg_temp.v('hst'), pg_temp.v('a'), pg_temp.v('crm'), pg_temp.v('d_mo'), 49, 'Deal 601 B bàn giao', pg_temp.v('sale'), pg_temp.v('sale'), pg_temp.v('ka'));
+insert into t values ('d4', '50000000-0000-0000-0000-000000601b0a'), ('d5', '50000000-0000-0000-0000-000000601b0b');
+select pg_temp.la('00000000-0000-0000-0000-000000601001');
+do $$ begin insert into t values ('sx4', public.tao_the_san_xuat(pg_temp.v('d4'), null,
+  jsonb_build_object('truong', jsonb_build_object(pg_temp.v('pl_truong'), 'Tủ bếp')))); end $$;
+reset role;
+update public.ban_ghi set tao_luc = now() - interval '2 day' where id = pg_temp.v('sx4');
+select pg_temp.la('00000000-0000-0000-0000-000000601001');
+do $$ begin
+  perform public.doi_cong_ty_crm(pg_temp.v('d4'), pg_temp.v('b'), null, 'Tạo nhầm công ty');
+  perform public.doi_cong_ty_crm(pg_temp.v('d5'), pg_temp.v('b'), null, 'Tạo nhầm công ty');
+end $$;
+reset role;
+update public.ban_ghi_chuyen_ct set luc = now() - interval '1 day' where ban_ghi_id in (pg_temp.v('d4'), pg_temp.v('d5'));
+insert into t select 'chep4', doi_tac_id from public.ban_ghi where id = pg_temp.v('d4');
+insert into t select 'chep5', doi_tac_id from public.ban_ghi where id = pg_temp.v('d5');
+select pg_temp.la('00000000-0000-0000-0000-000000601003');
+do $$ begin
+  perform public.gop_doi_tac(pg_temp.v('kb'), array[pg_temp.v('chep4'), pg_temp.v('chep5')]);
+  assert public.thong_tin_lap(pg_temp.v('d4')) ->> 'dia_chi_khach' = 'Địa chỉ riêng của B 601', 'đối chứng: QL B đọc địa chỉ hồ sơ B qua deal d4';
+  -- B bàn giao thật: QL B lập thẻ Sản xuất cho xưởng A từ d5 (sau lần đổi)
+  insert into t values ('sx5', public.tao_the_san_xuat(pg_temp.v('d5'), pg_temp.v('a'),
+    jsonb_build_object('truong', jsonb_build_object(pg_temp.v('pl_truong'), 'Tủ bếp'))));
+end $$;
+select pg_temp.la('00000000-0000-0000-0000-000000601008');
+do $$ begin
+  assert public.co_quyen_ban_ghi(pg_temp.v('sx4'), 'sua') and not public.xem_duoc_doi_tac(pg_temp.v('kb')),
+    'fixture: QL A sửa được thẻ Sản xuất cũ sx4, không đọc hồ sơ B';
+  insert into t values ('ld4', public.tao_the_ldvc(pg_temp.v('sx4'), null, jsonb_build_object('ngay_giao', current_date::text)));
+  insert into t values ('ld5', public.tao_the_ldvc(pg_temp.v('sx5'), null, jsonb_build_object('ngay_giao', current_date::text)));
+end $$;
+reset role;
+do $$ begin
+  assert (select doi_tac_id from public.ban_ghi where id = pg_temp.v('d4')) = pg_temp.v('kb')
+     and (select doi_tac_id from public.ban_ghi where id = pg_temp.v('d5')) = pg_temp.v('kb')
+     and (select cong_ty_id from public.ban_ghi where id = pg_temp.v('ld4')) = pg_temp.v('a')
+     and (select nguoi_tao from public.ban_ghi where id = pg_temp.v('ld4')) = pg_temp.v('qla')
+     and (select cong_ty_id from public.ban_ghi where id = pg_temp.v('sx5')) = pg_temp.v('a')
+     and (select nguoi_tao from public.ban_ghi where id = pg_temp.v('sx5')) = pg_temp.v('qlb')
+     and public.the_deal_goc(pg_temp.v('ld4')) = pg_temp.v('d4') and public.the_deal_goc(pg_temp.v('ld5')) = pg_temp.v('d5'),
+    'fixture: d4 / d5 gắn hồ sơ B; ld4 do QL A lập ở A; sx5 do QL B lập cho xưởng A; chuỗi deal → Sản xuất → Lắp đặt';
+  assert (select tao_luc from public.ban_ghi where id = pg_temp.v('ld4')) > (select max(luc) from public.ban_ghi_chuyen_ct where ban_ghi_id = pg_temp.v('d4')),
+    'fixture: ld4 lập SAU lần đổi';
+  assert position('riêng của B' in coalesce((select mo_ta from public.ban_ghi where id = pg_temp.v('ld4')), '')) = 0
+     and position(public.ten_viet_tat('Khách sẵn có của B') in coalesce((select mo_ta from public.ban_ghi where id = pg_temp.v('ld4')), '')) = 0,
+    'CA8: mô tả lệnh lắp QL A lập từ thẻ Sản xuất cũ không chép tên / địa chỉ hồ sơ B';
+  assert (select mo_ta from public.ban_ghi where id = pg_temp.v('ld5')) like '%Địa chỉ lắp: Địa chỉ riêng của B 601%',
+    'đối chứng: lệnh lắp lập từ thẻ Sản xuất B bàn giao vẫn chép địa chỉ lắp vào mô tả';
+end $$;
+select pg_temp.la('00000000-0000-0000-0000-000000601008');
+do $$ begin
+  assert public.co_quyen_ban_ghi(pg_temp.v('ld4'), 'xem') and not public.xem_duoc_doi_tac(pg_temp.v('kb')), 'fixture: QL A xem ld4, không đọc hồ sơ B';
+  assert coalesce(public.thong_tin_lap(pg_temp.v('ld4')) ->> 'dia_chi_lap', '') not like '%riêng của B%',
+    'CA8: QL A không nhận địa chỉ riêng của B qua lệnh lắp mình lập từ thẻ Sản xuất cũ sau lần đổi';
+  assert public.xem_sdt_lenh_lap(pg_temp.v('ld4')) is null, 'CA8: QL A không nhận SĐT hồ sơ B qua lệnh lắp mình lập sau lần đổi';
+  assert coalesce((select mo_ta from public.ban_ghi where id = pg_temp.v('ld4')), '') not like '%riêng của B%', 'CA8: QL A đọc mô tả ld4 không thấy địa chỉ của B';
+  assert coalesce(public.thong_tin_lap(pg_temp.v('sx4')) ->> 'dia_chi_lap', '') not like '%riêng của B%', 'CA7 (giữ): thẻ Sản xuất cũ sx4 vẫn che với QL A';
+  -- đối chứng: B bàn giao (sx5) → lệnh lắp QL A lập từ đó nhận địa chỉ / SĐT như cũ
+  assert public.thong_tin_lap(pg_temp.v('ld5')) ->> 'dia_chi_lap' = 'Địa chỉ riêng của B 601', 'đối chứng: lệnh lắp từ thẻ Sản xuất B bàn giao trả địa chỉ';
+  assert public.xem_sdt_lenh_lap(pg_temp.v('ld5')) = '0900000601', 'đối chứng: lệnh lắp từ thẻ Sản xuất B bàn giao trả SĐT';
+  assert public.thong_tin_lap(pg_temp.v('sx5')) ->> 'dia_chi_lap' = 'Địa chỉ riêng của B 601', 'đối chứng: thẻ Sản xuất B bàn giao trả địa chỉ cho xưởng A';
+end $$;
+-- người đổi (SALE, chỉ làm ở A) xem được thẻ nào ở A thì cũng không nhận hồ sơ B qua ld4
+select pg_temp.la('00000000-0000-0000-0000-000000601001');
+do $$ begin
+  if public.co_quyen_ban_ghi(pg_temp.v('ld4'), 'xem') then
+    assert coalesce(public.thong_tin_lap(pg_temp.v('ld4')) ->> 'dia_chi_lap', '') not like '%riêng của B%', 'CA8: SALE không nhận địa chỉ của B qua ld4';
+    assert public.xem_sdt_lenh_lap(pg_temp.v('ld4')) is null, 'CA8: SALE không nhận SĐT của B qua ld4';
+  end if;
+end $$;
+select pg_temp.la('00000000-0000-0000-0000-000000601005');
+do $$ begin
+  assert public.thong_tin_lap(pg_temp.v('ld4')) ->> 'dia_chi_lap' = 'Địa chỉ riêng của B 601', 'đối chứng: quản trị HST (đọc được hồ sơ B) nhận địa chỉ qua ld4';
+  assert public.xem_sdt_lenh_lap(pg_temp.v('ld4')) = '0900000601', 'đối chứng: quản trị HST nhận SĐT qua ld4';
+end $$;
+select pg_temp.la('00000000-0000-0000-0000-000000601004');
+do $$ begin
+  begin perform public.thong_tin_lap(pg_temp.v('ld4')); assert false, 'chéo công ty: NV C gọi thong_tin_lap lệnh lắp của A phải bị chặn';
+  exception when insufficient_privilege then null; end;
+  begin perform public.xem_sdt_lenh_lap(pg_temp.v('ld5')); assert false, 'chéo công ty: NV C gọi xem_sdt_lenh_lap lệnh lắp của A phải bị chặn';
+  exception when insufficient_privilege then null; end;
+  begin perform public.tao_the_ldvc(pg_temp.v('sx4'), null, jsonb_build_object('ngay_giao', current_date::text));
+    assert false, 'chéo công ty: NV C lập lệnh lắp từ thẻ Sản xuất của A phải bị chặn';
+  exception when insufficient_privilege then null; end;
+end $$;
+
+-- ── 9. GHI CHÚ kiem-duyet vòng 2 PR-2 cũ (ẩn thừa): quản trị HST đổi d3 từ B về lại A (lần đổi thứ hai, đến A, chưa khôi phục; khách được chép ở A).
+--        Lệnh lắp ld3 thuộc chính A (công ty đang giữ deal), LAP làm ở A, không xem deal: nhận SĐT / địa chỉ hồ sơ khách — hồ sơ của chính A.
+--        Chéo công ty: NV C vẫn không gọi được; người đã rời B vẫn không đọc hồ sơ B ──
+select pg_temp.la('00000000-0000-0000-0000-000000601005');
+do $$ begin perform public.doi_cong_ty_crm(pg_temp.v('d3'), pg_temp.v('a'), null, 'Đổi về lại A'); end $$;
+reset role;
+insert into t select 've3', doi_tac_id from public.ban_ghi where id = pg_temp.v('d3');
+-- SĐT / địa chỉ hồ sơ khách của d3 sau khi về A (đọc bằng quyền chủ CSDL, để so khi đăng nhập LAP — RLS doi_tac ẩn với LAP)
+create temp table t2 (k text primary key, v text);
+grant all on t2 to authenticated;
+insert into t2 select 'sdt', sdt from public.doi_tac where id = pg_temp.v('ve3');
+insert into t2 select 'dc', dia_chi from public.doi_tac where id = pg_temp.v('ve3');
+do $$ begin
+  assert (select cong_ty_id from public.ban_ghi where id = pg_temp.v('d3')) = pg_temp.v('a')
+     and (select cong_ty_id from public.doi_tac where id = pg_temp.v('ve3')) = pg_temp.v('a')
+     and exists (select 1 from public.ban_ghi_chuyen_ct where ban_ghi_id = pg_temp.v('d3') and den_cong_ty_id = pg_temp.v('a') and khoi_phuc_luc is null)
+     and (select v from t2 where k = 'sdt') is not null,
+    'fixture: d3 về A, khách của d3 là hồ sơ ở A, lần đổi về A chưa khôi phục';
+end $$;
+select pg_temp.la('00000000-0000-0000-0000-000000601007');
+do $$ begin
+  assert public.co_quyen_ban_ghi(pg_temp.v('ld3'), 'xem') and not public.co_quyen_ban_ghi(pg_temp.v('d3'), 'xem')
+     and not public.xem_duoc_doi_tac(pg_temp.v('ve3')), 'fixture: LAP xem ld3, không xem deal, không đọc hồ sơ khách qua thẻ';
+  assert public.xem_sdt_lenh_lap(pg_temp.v('ld3')) = (select v from t2 where k = 'sdt'),
+    'CA9: deal về lại A — LAP (làm ở A) nhận SĐT hồ sơ khách của A qua lệnh lắp của A lập trước lần đổi';
+  assert public.thong_tin_lap(pg_temp.v('ld3')) ->> 'dia_chi_lap' is not distinct from (select v from t2 where k = 'dc'),
+    'CA9: LAP nhận địa chỉ hồ sơ khách của A qua lệnh lắp của A';
+end $$;
+select pg_temp.la('00000000-0000-0000-0000-000000601004');
+do $$ begin
+  begin perform public.xem_sdt_lenh_lap(pg_temp.v('ld3')); assert false, 'chéo công ty: NV C gọi xem_sdt_lenh_lap ld3 phải bị chặn';
+  exception when insufficient_privilege then null; end;
+end $$;
+select pg_temp.la('00000000-0000-0000-0000-000000601006');
+do $$ begin assert not pg_temp.doc('kb'), 'chéo công ty: người đã rời B vẫn không đọc hồ sơ B'; end $$;
 
 rollback;

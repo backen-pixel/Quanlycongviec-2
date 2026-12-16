@@ -5,7 +5,7 @@
 // (file đội AI mới sau Móng chỉ cần dòng này, không phải sửa test). File không nhận diện là đội AI = của pkmax-bit.
 // Hàm đội AI được GỘP THÂN với bản pkmax-bit (anh 15/12): gui_thong_bao (529), dat_nguoi_ban_ghi (545); T-454 PR-1: tao_chung_tu (598) và 12 hàm
 // chứng từ (599); T-454 PR-2a: doi_cong_ty_crm_gan_nhat, khoi_phuc_doi_cong_ty_crm (603); T-454 PR-4: thong_tin_lap, lich_su_kien, chi_tiet_du_an,
-// ds_du_an, xem_sdt_lenh_lap (604) — xem GOP_THAN, có kiểm toàn bộ thân với bản pkmax-bit.
+// ds_du_an, xem_sdt_lenh_lap, tao_the_ldvc (604) — xem GOP_THAN, có kiểm toàn bộ thân với bản pkmax-bit.
 // Dải 001–045: CHẾ ĐỘ BÁO CÁO (in danh sách, không làm đỏ) — hàm đó do bản của đội AI làm chủ từ nay (PM chốt).
 const test = require('node:test');
 const assert = require('node:assert');
@@ -228,6 +228,13 @@ const GOP_THAN = {
       { sau: 'left join public.doi_tac dt on dt.id = d.doi_tac_id', chen: 'and not public.an_khach_nguoi_doi_ct(d.id)' },
     ],
     ly_do: 'T-454 hậu kiểm #29 (604, nguyên 601 PR-2 cũ): danh sách dự án không trả tên khách của deal người gọi chỉ còn xem nhờ lần mình đổi công ty (an_khach_nguoi_doi_ct)',
+  },
+  '604_xem_khach_nguoi_doi_cong_ty:tao_the_ldvc': {
+    chu: '573_ban_giao_ld_chon_nguoi',
+    them: [
+      { sau: 'select * into dl from public.ban_ghi where id = v_deal;', chen: 'if dl.id is not null and public.lenh_lap_moi_an_khach(p_sx, coalesce(public.toi(), s.nguoi_tao)) then dl.doi_tac_id := null; end if;' },
+    ],
+    ly_do: 'T-454 PR-4 (604, sửa CHẶN Codex vòng 2 PR-2 cũ): lệnh lắp công ty cũ lập từ thẻ Sản xuất cũ sau lần đổi deal (không phải bàn giao của công ty nhận — lenh_lap_moi_an_khach) không chép tên / địa chỉ hồ sơ khách của công ty nhận vào mô tả',
   },
 };
 
