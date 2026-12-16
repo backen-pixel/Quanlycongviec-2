@@ -4,7 +4,7 @@ Móng là khung chung mà mọi phần của QLCV-2 dùng: đăng nhập, công 
 Phòng (đối tượng và luồng theo phần mềm cũ) đặt trên Móng. Nội quy (luật của main2) treo lên Phòng.
 Vì sao làm theo thứ tự này: xem `docs/adr/0001-nen-xay-qlcv2.md` và `docs/adr/0002-xuong-main1-tu-tuong-main2.md` (Móng → Phòng → Nội quy).
 
-Cập nhật: 26/11/2026. QLCV-2 **chưa chạy thật**.
+Cập nhật: 16/12/2026 (trạng thái sau PR #26, #30–#33 và đo lại T-451). QLCV-2 **chưa chạy thật**.
 Nguồn: `docs/adr/0002-xuong-main1-tu-tuong-main2.md` mục 5.1 (sổ đội gọi là ADR-QLCV2-02); `docs/adr/0003-san-xuat.md` mục 12
 cho K15, K17, K18 (sổ đội gọi là ADR-QLCV2-03).
 
@@ -12,31 +12,33 @@ cho K15, K17, K18 (sổ đội gọi là ADR-QLCV2-03).
 - Hướng Móng → Phòng → Nội quy: **đã duyệt** (anh Hùng 20/11).
 - Danh sách K1–K14: đội AI đề xuất. Anh cho đội AI viết (20/11). **Đang làm.**
 - K15, K17, K18: **đề xuất, chưa duyệt.** Không xây trước khi anh duyệt đặc tả Sản xuất (anh 23/11). K16: **đã bỏ**.
-- Tên bảng, hàm, cột dưới đây lấy từ nhánh đội AI **chưa gộp**. Có thể đổi khi gộp.
+- Tên bảng, hàm, cột dưới đây khớp backend Móng K1–K12 **đã gộp** vào `main` (migration 579–604).
 
 ## 1. Các phần của Móng
 
 | K | Tên | Mục đích | Migration | Tình trạng |
 |---|---|---|---|---|
-| K1 | Vá đã viết | Gộp các bản vá bảo mật, dữ liệu cá nhân, lương viết trước Móng | 050, 350 (sửa 050); 579–586 | 050, 350 đã gộp; 579–586 chưa gộp (579–581 là PR #26) |
-| K2 | Kiểm tự động (CI) | Mỗi PR chạy test SQL (PGlite) và test backend | — | Việc của pkmax-bit; chưa có. Lối thoát ở mục 3 |
-| K3 | Quyền | Lỗi đọc quyền trả 503; kiểm quyền `/cau-hinh`; bỏ vai gõ cứng | 588 | Chưa gộp |
-| K4 | Ma trận có phiên bản | Đổi ma trận quyền thì tạo phiên bản mới, giữ dòng cũ, kèm lý do | 594 | Chưa gộp |
-| K5 | Nhật ký không xoá | Chặn sửa, xoá, làm rỗng nhật ký; bỏ việc xoá nhật ký sau 30 ngày | 587 | Chưa gộp |
-| K6 | Chặn theo công ty | Người công ty A không đọc, không ghi được dữ liệu công ty B | 589 | Chưa gộp |
-| K7 | Cửa ghi chuẩn | Chống ghi trùng (`request_id`), chống ghi đè (`version`); áp cho 4 hàm lương | 595 | Chưa gộp |
-| K7b | Cửa ghi chuẩn (ma trận) | Như K7, cho 4 hàm ma trận quyền và quyền riêng | 595 | Chưa gộp |
-| K8 | Bảng luật có phiên bản | Luật có phiên bản và ngày hiệu lực; thiếu luật thì chặn; cột ghi một lần; cột tứ hợp | 596 | Chưa gộp |
-| K9 | Chỗ cắm gốc Dự án | `nguon_id`, `goc_id` trên `ban_ghi`; một deal có tối đa một gốc | 593 | Chưa gộp |
-| K10 | Chặn dữ liệu cá nhân | Danh mục cột cá nhân; chặn SĐT, email, CCCD ở ô gõ tự do | 592 | Chưa gộp |
-| K11 | Danh sách có trần | Trần 5.000 dòng và cờ "đã cắt"; không cắt âm thầm | 590 | Chưa gộp |
-| K12 | Khoá tài khoản hai người | Một người đề nghị khoá, người khác duyệt | 591 | Chưa gộp |
-| K13 | Giao diện | Giao diện lát 1–3 khớp các thay đổi của Móng | — | Viết xong trên máy, chưa gộp |
+| K1 | Vá đã viết | Gộp các bản vá bảo mật, dữ liệu cá nhân, lương viết trước Móng | 050, 350 (sửa 050); 579–586 | **Đã gộp:** 050, 350 (PR #27); 579–597 qua PR #26 |
+| K2 | Kiểm tự động (CI) | Mỗi PR chạy test SQL (PGlite) và test backend | — | Chưa có CI (việc của pkmax-bit); dùng lối thoát ghi số pass/fail + SHA ở mục 3 |
+| K3 | Quyền | Lỗi đọc quyền trả 503; kiểm quyền `/cau-hinh`; bỏ vai gõ cứng | 588 | **Đã gộp** (PR #26) |
+| K4 | Ma trận có phiên bản | Đổi ma trận quyền thì tạo phiên bản mới, giữ dòng cũ, kèm lý do | 594 | **Đã gộp** (PR #26) |
+| K5 | Nhật ký không xoá | Chặn sửa, xoá, làm rỗng nhật ký; bỏ việc xoá nhật ký sau 30 ngày | 587 | **Đã gộp** (PR #26) |
+| K6 | Chặn theo công ty | Người công ty A không đọc, không ghi được dữ liệu công ty B | 589 | **Đã gộp** (PR #26) |
+| K7 | Cửa ghi chuẩn | Chống ghi trùng (`request_id`), chống ghi đè (`version`); áp cho 4 hàm lương | 595 | **Đã gộp** (PR #26) |
+| K7b | Cửa ghi chuẩn (ma trận) | Như K7, cho 4 hàm ma trận quyền và quyền riêng | 595 | **Đã gộp** (PR #26) |
+| K8 | Bảng luật có phiên bản | Luật có phiên bản và ngày hiệu lực; thiếu luật thì chặn; cột ghi một lần; cột tứ hợp | 596 | **Đã gộp** (PR #26) |
+| K9 | Chỗ cắm gốc Dự án | `nguon_id`, `goc_id` trên `ban_ghi`; một deal có tối đa một gốc | 593 | **Đã gộp** (PR #26) |
+| K10 | Chặn dữ liệu cá nhân | Danh mục cột cá nhân; chặn SĐT, email, CCCD ở ô gõ tự do | 592 | **Đã gộp** (PR #26) |
+| K11 | Danh sách có trần | Trần 5.000 dòng và cờ "đã cắt"; không cắt âm thầm | 590 | **Đã gộp** (PR #26) |
+| K12 | Khoá tài khoản hai người | Một người đề nghị khoá, người khác duyệt | 591 | **Đã gộp** (PR #26) |
+| K13 | Giao diện | Giao diện lát 1–3 khớp các thay đổi của Móng | — | Lát 1 trong PR này; lát 2 (K6 hộp thư, K11 `da_cat`/CSV, K12 màn đề nghị/duyệt khoá) sau |
 | K14 | Đợt A | Trường tự thêm, tệp, checklist, nhãn (`docs/10-khung-module-dot-a.md`) | — | Việc của pkmax-bit; không thuộc "xong khi" |
 | K15 | Lịch làm việc | Lịch theo công ty: ngày làm, buổi, thứ Bảy, lễ, ngày hoán đổi; hàm cộng/trừ buổi làm việc | — | Đề xuất chưa duyệt; làm đầu miền Sản xuất |
 | K16 | (bỏ) | "Mẫu có phiên bản" dùng chung | — | Đã bỏ: chép công đoạn vào việc + nhật ký K5 là đủ |
 | K17 hẹp | Bản ghi hai công ty | Một bản ghi có công ty mua và công ty bán; chặn theo công ty cho cả hai bên | — | Đề xuất chưa duyệt; cần pkmax-bit nhận |
 | K18 hẹp | Tổ và tăng ca | Tổ + thành viên có ngày vào/ra; sổ tăng ca; trần luật trong K8; chặn vượt trần | — | Đề xuất chưa duyệt; cần pkmax-bit nhận |
+
+Sửa CHẶN sau soát K1, K3–K12 (đã gộp): PR #30 (598, 599), #31 (602), #32 (603), #33 (604).
 
 ## 2. Luật của từng phần
 
@@ -79,11 +81,37 @@ cho K15, K17, K18 (sổ đội gọi là ADR-QLCV2-03).
 ## 3. Móng "xong khi"
 
 1. K1–K13 đã gộp vào `main`. Mỗi mục có test đỏ trước, xanh sau, ghi trong thân PR.
+   **Tiến độ (16/12):** K1, K3–K12 đã gộp; K2 chưa có CI; **thiếu K13 lát 2** (K6 hộp thư, K11 `da_cat`/CSV, K12 màn đề nghị/duyệt khoá); K13 lát 1 nằm trong PR này.
 2. Các lỗ đã đo về vai gõ cứng, ma trận ghi đè, nhật ký xoá được, chặn công ty chuyển thành "đã vá".
+   **Tiến độ (16/12), đo lại T-451 trên `014c1f19`:**
+   - **T3-02 (vai gõ cứng, lỗi đọc quyền): ĐÃ VÁ.** `loiSupabase.js:41-48` (lỗi kết nối → 503), `:65-70` `traLoiQuyen` (42501 → 403, lỗi khác → 503);
+     `ketNoi.js:81-86` `/cau-hinh` đòi `cong_ty_id` + `quan_ly_ket_noi`; `auth.js:164-166`, `nhanVien.js:144` đọc quyền lỗi → 503;
+     `588_quyen_503_cau_hinh.sql:8-31` bỏ so chuỗi `'quan_tri'`. Test `quyen503CauHinh.test.js` 5/5 (env giả, db mock); `588_quyen_toan_quyen_theo_cot.test.sql` đạt.
+     Còn lẻ: `nhatKy.js:95-96` dùng `traLoi` nên lỗi lạ (vd XX000) khi đọc quyền `nhat_ky.xem` ra 500 thay vì 503 (vẫn đóng cửa, không lộ dữ liệu);
+     giao diện `main` (`lib/auth.jsx:33-39`) không đăng xuất khi 503 nhưng chưa báo "thử lại" (K13 lát 1). Đề xuất: đổi `nhatKy.js:96` sang `traLoiQuyen` khi đụng file.
+   - **T3-03 (ma trận ghi đè): ĐÃ VÁ.** `594_ma_tran_co_phien_ban.sql:15-24` bảng `ma_tran_phien_ban` (phiên bản theo HST, `ly_do` ≥ 5 ký tự, ảnh chụp vai trò + quyền + quyền riêng);
+     `:26-35` trigger chặn sửa/xoá/truncate; `:58-70` thiếu lý do → 22023, hoàn tác; `:501-507` chụp phiên bản 1. `595_cua_ghi_chuan.sql:447-450` bỏ chữ ký cũ, 4 hàm mới vẫn ghi phiên bản.
+     Client chỉ có policy SELECT trên `vai_tro`/`vai_tro_quyen`/`quyen_rieng`. Backend bắt `ly_do`: `phanQuyen.js:42,98-99,110-111,121`; `nhanVien.js:186-192`.
+     Test 594 + 595 đạt trên PGlite (288 migration, 0 lỗi). Ghi chú: hiệu lực ngay, chưa có hàm khôi phục; SQL thẳng bằng khoá service không tạo phiên bản (594:8);
+     `dat_phan_he_vai_tro` (276:31-40) chỉ đổi nhóm hiển thị. Giao diện `main` chưa gửi `ly_do` (`PhanQuyen.jsx:102`) nên lưu ma trận báo 400: việc K13 lát 1. T3-04 (lý do tứ hợp + bước phát hành) để phiếu riêng.
+   - **T4-01 (nhật ký xoá được): ĐÃ VÁ.** `587_nhat_ky_khong_xoa.sql:39-51` bảng dấu giao dịch + `chan_sua_nhat_ky`; `:69-80` trigger BEFORE UPDATE/DELETE/TRUNCATE trên 6 bảng
+     (`nhat_ky`, `luong_nhat_ky`, `tu_dong_nhat_ky`, `nhat_ky_tien`, `nhat_ky_ca_nhan`, `nhat_ky_ban_ghi_noi_dung`), chặn cả `service_role` và chủ bảng;
+     `:305-311` `ghi_nk_tu_dong` bỏ xoá 30 ngày (thăm dò: 0 hàm còn `'30 days'` + nhật ký). Xoá dòng cha có khoá ngoại tới nhật ký sẽ lỗi (test `587_dau_giao_dich.test.sql:28-31`).
+     Test 587 (4 file), 041, 042, 587_chuoi_lui đạt.
+     **Mới phát hiện, ngoài phạm vi T-451:** sổ `du_an_nhat_ky` (`422_nhat_ky_du_an.sql:11-21`, vùng pkmax-bit) không có trigger chặn; `service_role` có DELETE/UPDATE/TRUNCATE và FK `ON DELETE CASCADE` từ `ban_ghi`;
+     khoá service xoá được sổ này không để dấu vết (người dùng thường không làm được). Đề xuất: phiếu nhỏ thêm `chan_sua_nhat_ky` cho `du_an_nhat_ky` (báo chủ vùng).
+     Chưa kiểm được 587 đã áp và lịch xoá 30 ngày đã tắt trên CSDL thật/trang thử (cấm chạm): anh / pkmax-bit kiểm ngoài mã trước deploy (mục 5.2).
+   - **T4-10 (chặn công ty): NGOẠI LỆ CÓ LÝ DO.** Thăm dò PGlite (134 bảng `public`): 0 bảng FORCE, 0 bảng chưa bật RLS, `nhat_ky.cong_ty_id` vẫn nullable.
+     Lý do không FORCE: `589_chan_cong_ty_force_rls.sql:3-9`, mục 2 K6 ở trên, `.team/phat-trien/T-454-K6.md:25-44` (FORCE làm hàm DEFINER thấy 0 dòng mà không báo lỗi, thử PGlite 2→0; có `BYPASSRLS` thì FORCE vô tác dụng).
+     PM T-334 duyệt phương án B. Bù bằng: test quét `589_chan_cong_ty.test.sql:103-125` (RLS, `security_invoker`, cấm policy `true`/`anon`, `anon` không quyền bảng) + quét chéo A/B;
+     khoá ngoại ghép `589:29-86`; hộp thư theo công ty `589:91-130`. Không NOT NULL `nhat_ky.cong_ty_id`: mục 2 K5, thay bằng trigger `bat_cong_ty` `587:54-65,82`. Test 589 đạt.
+     Còn treo: chạy câu kiểm chỉ đọc `rolbypassrls` của `postgres` trên Supabase thật trước deploy đầu (mục 5.2); nợ test hàm DEFINER khi gọi với công ty B (`T-454-K6.md:94`); nợ #22/T-475; sửa Phụ lục B ADR bỏ chữ "FORCE RLS".
 3. CI chạy mỗi PR và xanh trên `main`. **Lối thoát** khi chưa có CI: chạy test SQL và test backend trên đúng commit cuối,
    ghi số pass/fail và SHA vào thân PR.
+   **Tiến độ (16/12): đạt bằng lối thoát** (chưa có CI).
 4. Anh tự thấy trên bản thử dữ liệu giả: xoá nhật ký bị từ chối; nhân viên thường sửa phân quyền hoặc mở kỳ lương đã chốt
    bị chặn, có thông báo rõ; bấm Lưu hai lần chỉ ra một bản ghi; người công ty A không thấy gì của công ty B.
+   **Tiến độ (16/12): chưa làm 4 phép thử** (cần giao diện K13 và bản thử dữ liệu giả).
 
 Không thuộc "xong khi": việc anh làm trên CSDL thật (mục 5), K14, K15, K17, K18. Người ký: PM đội AI cùng pkmax-bit.
 
@@ -124,13 +152,15 @@ không dùng CSDL production để thử hay test.
 - **050, 350:** sau khi áp, bấm Tính lại các kỳ lương chưa chốt.
 - **597:** chỉ áp khi migration của PR #22 đã áp trước.
 
-## 6. Tình trạng hiện tại (26/11/2026)
+## 6. Tình trạng hiện tại (16/12/2026)
 
-- `main` có migration 001–045, 048–050 và 350. Dải Móng của đội AI **579–597 chưa gộp**.
+- `main` (`014c1f19`) có migration 001–045, 048–050, 350 và dải Móng **579–597 (PR #26, đã gộp)**; sửa CHẶN **598, 599 (#30), 602 (#31), 603 (#32), 604 (#33)** đã gộp.
 - Số migration: **Anh bỏ chia dải số (15/12/2026):** PR vào sau lấy số lớn hơn số lớn nhất trên `main`. Chuỗi Móng đã đổi từ 351–369 thành 579–597 (cộng 228, giữ thứ tự; T-454 sau #29); số tiếp theo là 598 trở lên (hoặc lớn hơn số cao nhất trên `main` lúc mở PR). (Trước đó: pkmax-bit ≤ 299, đội AI 300–399, anh giữ 26/11.)
 - **Bản sửa lương 350** (6 lỗi chặn về tiền, quyền trong nhóm lương) **đã gộp** (PR #27, 26/11), trước #26. Nó đi nhánh riêng
   `viec/backen-pixel-luong`: ngoại lệ của `docs/06-quy-tac-nhanh-git.md` (một nhánh mỗi tài khoản), anh cho 26/11, chỉ cho bản sửa lương. Nhánh đã xoá 04/12; từ 04/12 không còn ngoại lệ một nhánh mỗi tài khoản.
-- **PR #26** (579–581) đã mở. **Chờ pkmax-bit xác nhận và chạy thử chung với PR #22**, vì đụng hàm trùng với #22.
+- **PR #26** (579–597) **đã gộp**. Phần đụng hàm trùng với #22 vẫn cần pkmax-bit chạy thử chung với #22 trước deploy.
+- **Hệ quả đang có trên `main`:** backend Móng đòi `request_id` / `version` / `ly_do` mà giao diện `main` chưa gửi, nên tính lương, sửa phiếu, chốt/mở chốt kỳ, lưu ma trận, lưu vai, quyền riêng, khoá tài khoản báo 400; hộp thư mất realtime.
+  K13 lát 1 (PR này) sửa các nút ghi; lát 2 sửa hộp thư, `da_cat`/CSV, màn đề nghị/duyệt khoá.
 - **5 hàm hai bên cùng viết lại** (`ds_ban_ghi`, `chuyen_lead_noi_bo`, `chuyen_buoc`, `luong_den`, `tao_the_khach`) và bản nối 597:
   luật gộp (anh 26/11), PR nào đụng, chủ thân hàm (đề xuất) ở `docs/15-chia-vung.md` mục 3.1.
 - **Cổng soát:** PR Móng đụng tiền, quyền hoặc dữ liệu khách cần thêm Codex 0 CHẶN trên đúng commit cuối (anh 26/11).
@@ -143,6 +173,6 @@ pkmax-bit hoặc anh đổi được.
 **Nợ còn mở:** cửa đọc nhật ký theo khuôn; cửa gộp luật cho mọi công ty; test 589 chưa phủ hàm DEFINER;
 mỗi lần mở hồ sơ nhân viên sinh một dòng nhật ký XEM; gộp khách (`gop_doi_tac`) chưa giữ ánh xạ nguồn của khách bị gộp,
 nên lần nhận tin sau có thể tạo khách trùng. Lỗ của #22 tìm thấy khi chạy chung (pkmax-bit sửa) ghi trong danh sách nợ của test 589;
-trên CSDL dựng mới, migration 130 của #22 lỗi vì 111 đã tạo hàm trùng, và 195 đè 183.
+trên CSDL dựng mới, lỗi migration 130 của #22 (111 đã tạo hàm trùng) **đã sửa ở PR #29**; điều "195 đè 183" là ghi nhận cũ, chưa kiểm lại.
 Nợ lương phải xong trước khi chạy thật (PM quyết 26/11): mốc giờ dùng `now()` là giờ bắt đầu giao dịch; test hai phiên cho khoá kỳ lương
 (cần Postgres thật).
