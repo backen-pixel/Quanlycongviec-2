@@ -67,6 +67,7 @@ insert into k6_no_pr22 values
   ('don_mua', 'iso4', '264: thiếu khoá ghép ISO-4'),
   ('yeu_cau_vat_tu', 'iso4', '264: thiếu khoá ghép ISO-4'),
   ('kho_phat_sinh', 'iso4', '264: thiếu khoá ghép ISO-4'),
+  ('phieu_nhan', 'iso4', '562: bảng của pkmax-bit thiếu khoá ghép (cong_ty_id, he_sinh_thai_id); hiện chỉ ghi qua nhan_hang_don_mua lấy từ don_mua nên chưa có đường lệch công ty (biên bản hậu kiểm 15/12)'),
   ('module_pipeline', 'doc_hst', '110: policy doc cấp HST — công ty A đọc pipeline của công ty B cùng HST (cấu hình, không dữ liệu khách; backend lọc, RLS không)'),
   ('module_viec_bo', 'doc_hst', 'policy đọc cấp HST — công ty A đọc bộ việc mẫu của công ty B cùng HST (cấu hình, không dữ liệu khách)'),
   ('nhac_da_gui', 'khong_cot_cong_ty', '185: không cột công ty (đã thu hết quyền, chỉ hàm DEFINER); nhan_vien_id không khoá ngoại');
@@ -204,7 +205,7 @@ begin
   if p_typ = 'bytea'::regtype then return format('%L::bytea', '\x00'); end if;
   return case t.typcategory
     when 'S' then format('%L::%s', 'k6-' || p_n, v_ten)
-    when 'N' then format('%s::%s', 1 + p_n % 30000, v_ten)
+    when 'N' then format('%s::%s', 1 + p_n % 900, v_ten)   -- ≤ 900 vừa numeric(5,2) (086 chiết khấu / thuế); % 30000 tràn khi số bảng tăng (dựng test)
     when 'B' then 'false'
     when 'D' then format('(now() - interval %L)::%s', p_n || ' minutes', v_ten)
     when 'T' then format('%L::%s', '1 day', v_ten)
@@ -454,6 +455,17 @@ insert into k6_khong_doc_minh values
   ('nha_cung_cap', 'không grant SELECT (264): nhà cung cấp'),
   ('su_kien_phan_hoi', 'không grant SELECT (257): phản hồi sự kiện, đọc qua hàm'),
   ('yeu_cau_vat_tu', 'không grant SELECT (264): yêu cầu vật tư'),
+  -- bảng của pkmax-bit (#22 trở đi) cũng không cấp SELECT cho client, đọc / ghi qua hàm DEFINER (hậu kiểm 15/12 xếp cùng nhóm với 264)
+  ('ban_ghi_chuyen_ct', 'không grant SELECT: chuyển chứng từ, đọc qua hàm'),
+  ('de_nghi_doi_han', 'không grant SELECT: đề nghị đổi hạn, đọc qua hàm'),
+  ('du_an_cau_hinh', 'không grant SELECT: cấu hình dự án, đọc qua hàm'),
+  ('du_an_nhat_ky', 'không grant SELECT: nhật ký dự án, đọc qua hàm'),
+  ('giao_khong_thanh', 'không grant SELECT: giao không thành, đọc qua hàm'),
+  ('han_chot_khach', 'không grant SELECT: hạn chốt khách, đọc qua hàm'),
+  ('phat_sinh_cau_hinh', 'không grant SELECT: cấu hình phát sinh, đọc qua hàm'),
+  ('phieu_nhan', 'không grant SELECT (562): phiếu nhận hàng, đọc qua hàm'),
+  ('phieu_nhan_dong', 'không grant SELECT (562): dòng phiếu nhận, đọc qua hàm'),
+  ('tam_dung_lenh', 'không grant SELECT (505): tạm dừng lệnh, đọc qua hàm'),
   ('sdt_chan', '072: chỉ quản trị HST đọc (policy hst_toi_quan_tri), QA công ty không đọc'),
   ('luat_uy_quyen', 'không grant SELECT: ủy quyền phát hành khoá nhạy, chỉ hàm luat_* kiểm (596)'),
   ('luong_viec', 'không grant SELECT: hàng đợi thợ chạy nền'),

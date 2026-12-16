@@ -85,6 +85,8 @@ end $$;
 
 -- ── 2. Dự án của tôi theo id (421): QT đổi tên trùng Sale vẫn không thấy dự án của Sale ──
 reset role;
+-- 579 (ISO-2): chan_tu_sua_nhan_vien đọc auth.uid() từ claims — sau reset role phải xoá claims thì mới là "dựng dữ liệu bằng chủ DB" (dựng test)
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
 update public.nhan_vien set ho_ten = 'NV 420-02' where id = pg_temp.v('qt');
 select pg_temp.la('00000000-0000-0000-0000-000000420002');
 do $$ declare d jsonb := public.ds_du_an_cua_toi(pg_temp.v('ban')); begin
