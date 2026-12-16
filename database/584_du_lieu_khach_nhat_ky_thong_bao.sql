@@ -76,7 +76,12 @@ begin
                      where c.id = b.cong_ty_id and q.nhan_vien_id = new.nhan_vien_id and nv.trang_thai <> 'nghi_viec')) then
     -- PM duyệt 16/12 (bản che): người NGOÀI công ty của thẻ nhưng còn đi làm và còn vai trên chính thẻ (phụ trách / ban_ghi_nguoi) hoặc trên deal gốc
     -- (ban_ghi_lien_ket: thẻ này là đích của deal) → nhận ĐÚNG một dòng chỉ mã thẻ (không tiêu đề, tên khách, SĐT). Đã nghỉ việc / ẩn danh / không còn vai → bỏ tin.
+    -- Soát vòng 1 (Codex): còn đi làm = hồ sơ chưa nghỉ VÀ còn ít nhất một vị trí hiệu lực trong hệ sinh thái của thẻ (cùng định nghĩa hiệu lực với vai_thanh_vien_cheo, 282:35-36);
+    -- hết hạn mọi vị trí mà hồ sơ chưa chuyển nghi_viec vẫn bị bỏ tin.
     if exists (select 1 from public.nhan_vien nv where nv.id = new.nhan_vien_id and nv.trang_thai <> 'nghi_viec' and nv.da_an_danh_luc is null)
+       and exists (select 1 from public.thanh_vien t join public.cong_ty c on c.id = t.cong_ty_id
+                   where t.nhan_vien_id = new.nhan_vien_id and c.he_sinh_thai_id = b.he_sinh_thai_id
+                     and t.tu_ngay <= current_date and (t.den_ngay is null or t.den_ngay >= current_date))
        and (b.phu_trach_id = new.nhan_vien_id
             or exists (select 1 from public.ban_ghi_nguoi x where x.ban_ghi_id = b.id and x.nhan_vien_id = new.nhan_vien_id)
             or exists (select 1 from public.ban_ghi_lien_ket k join public.ban_ghi g on g.id = k.nguon_id

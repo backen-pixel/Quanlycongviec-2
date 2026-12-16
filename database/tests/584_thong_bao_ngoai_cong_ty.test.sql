@@ -7,7 +7,7 @@ begin;
 
 -- 01 S Sale công ty Bán, phụ trách DEAL gốc (vai trên deal) · 02 P công ty Bán, người tham gia THẺ SX (vai trên thẻ) · 03 N đã nghỉ việc, còn ghi tên tham gia thẻ
 -- 04 X công ty Bán, không vai nào · 05 Q quản đốc Xưởng (cùng công ty của thẻ SX), phụ trách thẻ SX
-insert into auth.users (id, email) select ('00000000-0000-0000-0000-00000056c0' || lpad(n::text, 2, '0'))::uuid, 'u56c' || n || '@t.local' from generate_series(1, 5) n;
+insert into auth.users (id, email) select ('00000000-0000-0000-0000-00000056c0' || lpad(n::text, 2, '0'))::uuid, 'u56c' || n || '@t.local' from generate_series(1, 6) n;
 insert into public.he_sinh_thai (id, ma, ten) values ('30000000-0000-0000-0000-00000056c001', 'h-56c', 'H56c');
 insert into public.cong_ty (id, he_sinh_thai_id, ma, ten) values
   ('10000000-0000-0000-0000-00000056c001', '30000000-0000-0000-0000-00000056c001', 'Ban56c', 'Ban56c'),
@@ -15,13 +15,15 @@ insert into public.cong_ty (id, he_sinh_thai_id, ma, ten) values
 insert into public.nhan_vien (id, he_sinh_thai_id, auth_user_id, ho_ten, ngay_vao, trang_thai, ngay_nghi)
 select ('20000000-0000-0000-0000-00000056c0' || lpad(n::text, 2, '0'))::uuid, '30000000-0000-0000-0000-00000056c001',
        ('00000000-0000-0000-0000-00000056c0' || lpad(n::text, 2, '0'))::uuid, '56c-' || n, '2024-01-01',
-       case when n = 3 then 'nghi_viec' else 'thu_viec' end, case when n = 3 then date '2025-06-30' end from generate_series(1, 5) n;
+       case when n = 3 then 'nghi_viec' else 'thu_viec' end, case when n = 3 then date '2025-06-30' end from generate_series(1, 6) n;
 insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay, den_ngay) values
   ('20000000-0000-0000-0000-00000056c001', '10000000-0000-0000-0000-00000056c001', 'nhan_vien', '2024-01-01', null),
   ('20000000-0000-0000-0000-00000056c002', '10000000-0000-0000-0000-00000056c001', 'nhan_vien', '2024-01-01', null),
   ('20000000-0000-0000-0000-00000056c003', '10000000-0000-0000-0000-00000056c001', 'nhan_vien', '2024-01-01', null),
   ('20000000-0000-0000-0000-00000056c004', '10000000-0000-0000-0000-00000056c001', 'nhan_vien', '2024-01-01', null),
-  ('20000000-0000-0000-0000-00000056c005', '10000000-0000-0000-0000-00000056c002', 'quan_tri', '2024-01-01', null);
+  ('20000000-0000-0000-0000-00000056c005', '10000000-0000-0000-0000-00000056c002', 'quan_tri', '2024-01-01', null),
+  -- 06 Z: hồ sơ vẫn đang làm (thu_viec) nhưng HẾT HẠN mọi vị trí, còn tên tham gia thẻ SX (soát vòng 1)
+  ('20000000-0000-0000-0000-00000056c006', '10000000-0000-0000-0000-00000056c001', 'nhan_vien', '2024-01-01', current_date - 1);
 
 create temp table t (k text primary key, v uuid);
 create function pg_temp.v(k text) returns uuid language sql as $$ select v from t where t.k = $1 $$;
@@ -41,7 +43,8 @@ insert into public.ban_ghi_lien_ket (nguon_id, dich_id, canh_id, luong_phien_ban
   ('90000000-0000-0000-0000-00000056c001', '90000000-0000-0000-0000-00000056c002', 'tay:san_xuat', null, 'tom_tat');
 insert into public.ban_ghi_nguoi (ban_ghi_id, nhan_vien_id, vai) values
   ('90000000-0000-0000-0000-00000056c002', '20000000-0000-0000-0000-00000056c002', 'tham_gia'),
-  ('90000000-0000-0000-0000-00000056c002', '20000000-0000-0000-0000-00000056c003', 'tham_gia');
+  ('90000000-0000-0000-0000-00000056c002', '20000000-0000-0000-0000-00000056c003', 'tham_gia'),
+  ('90000000-0000-0000-0000-00000056c002', '20000000-0000-0000-0000-00000056c006', 'tham_gia');
 delete from public.thong_bao;
 delete from realtime.messages;
 
@@ -50,7 +53,7 @@ declare v_h constant uuid := '30000000-0000-0000-0000-00000056c001'; v_the const
         v_nd constant text := 'Tin nhắn mới: Chị Mận hỏi giá'; v_che constant text := 'Có cập nhật mới ở [Sản xuất #1]'; v_s uuid; v_n int;
 begin
   -- một tin cho mỗi người
-  for v_s in select ('20000000-0000-0000-0000-00000056c0' || lpad(n::text, 2, '0'))::uuid from generate_series(1, 5) n loop
+  for v_s in select ('20000000-0000-0000-0000-00000056c0' || lpad(n::text, 2, '0'))::uuid from generate_series(1, 6) n loop
     perform public.gui_thong_bao(v_h, v_s, v_nd, v_the);
   end loop;
 
@@ -65,8 +68,8 @@ begin
     assert not exists (select 1 from realtime.messages where topic = 'nv:' || v_s and (payload::text like '%Chị Mận%' or payload::text like '%0987654321%')), 'gói realtime lộ tên / SĐT khách';
   end loop;
 
-  -- N (đã nghỉ việc, còn tên trên thẻ) và X (không vai nào): không dòng, không gói
-  foreach v_s in array array['20000000-0000-0000-0000-00000056c003', '20000000-0000-0000-0000-00000056c004']::uuid[] loop
+  -- N (đã nghỉ việc, còn tên trên thẻ), X (không vai nào), Z (hồ sơ còn đi làm nhưng hết hạn mọi vị trí, còn tên trên thẻ): không dòng, không gói
+  foreach v_s in array array['20000000-0000-0000-0000-00000056c003', '20000000-0000-0000-0000-00000056c004', '20000000-0000-0000-0000-00000056c006']::uuid[] loop
     assert not exists (select 1 from public.thong_bao where nhan_vien_id = v_s), 'đã nghỉ / không vai: không được có dòng ' || v_s;
     assert not exists (select 1 from realtime.messages where topic = 'nv:' || v_s), 'đã nghỉ / không vai: không được có gói realtime ' || v_s;
   end loop;

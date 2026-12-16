@@ -108,11 +108,24 @@ do $$ begin perform public.ghi_tin_khach('facebook', '565601', 'psid-a', 'Anh D�
 reset role;
 do $$ begin
   -- PM duyệt 16/12 (bản che): S rời công ty nhưng còn là phụ trách thẻ → nhận ĐÚNG một dòng chỉ mã thẻ (không nội dung khách); người không còn vai nào thì không nhận gì (test 584_thong_bao_ngoai_cong_ty)
-  assert (select count(*) from public.thong_bao where nhan_vien_id = '20000000-0000-0000-0000-000000056b02') = 3, 'PII-4: S đã rời còn là phụ trách: đúng một dòng bản che';
+  -- Soát vòng 1 (Codex): S hết hạn MỌI vị trí (hồ sơ vẫn thu_viec), còn là phụ trách → KHÔNG dòng mới, KHÔNG gói (kỳ vọng cũ: một dòng bản che, tổng 3)
+  assert (select count(*) from public.thong_bao where nhan_vien_id = '20000000-0000-0000-0000-000000056b02') = 2, 'PII-4: S hết mọi vị trí: không dòng mới';
   assert (select count(*) from public.thong_bao where nhan_vien_id = '20000000-0000-0000-0000-000000056b02' and ban_ghi_id = pg_temp.v('the_k')
-            and noi_dung = 'Có cập nhật mới ở [CRM — Kinh doanh #2]') = 2, 'PII-4: S đã rời: dòng mới chỉ mã thẻ';
+            and noi_dung = 'Có cập nhật mới ở [CRM — Kinh doanh #2]') = 1, 'PII-4: S hết mọi vị trí: không thêm dòng chỉ mã';
   assert not exists (select 1 from public.thong_bao where nhan_vien_id = '20000000-0000-0000-0000-000000056b02' and noi_dung like '%0912345678%'), 'PII-4: S đã rời nhận SĐT khách';
 end $$;
+-- Soát vòng 1: S kiêm nhiệm, còn MỘT vị trí hiệu lực ở công ty khác cùng hệ sinh thái (Marketing chung), vẫn đứng tên phụ trách thẻ → bản che
+insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay, den_ngay) values ('20000000-0000-0000-0000-000000056b02', pg_temp.v('mkt_ct'), 'nhan_vien', '2024-01-01', null);
+select pg_temp.may();
+do $$ begin perform public.ghi_tin_khach('facebook', '565601', 'psid-a', 'Anh Dũng', 'vao', 'm.5', 'Alo 0912345678', '[]', now()); end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from public.thong_bao where nhan_vien_id = '20000000-0000-0000-0000-000000056b02') = 3
+     and (select count(*) from public.thong_bao where nhan_vien_id = '20000000-0000-0000-0000-000000056b02' and ban_ghi_id = pg_temp.v('the_k')
+            and noi_dung = 'Có cập nhật mới ở [CRM — Kinh doanh #2]') = 2, 'PII-4: S kiêm nhiệm còn vị trí ở công ty khác: đúng một dòng bản che mới';
+  assert not exists (select 1 from public.thong_bao where nhan_vien_id = '20000000-0000-0000-0000-000000056b02' and noi_dung like '%0912345678%'), 'PII-4: S kiêm nhiệm nhận SĐT khách';
+end $$;
+delete from public.thanh_vien where nhan_vien_id = '20000000-0000-0000-0000-000000056b02' and cong_ty_id = (select v from t where k = 'mkt_ct');
 update public.thanh_vien set vai_tro = 'nhan_vien', den_ngay = null where nhan_vien_id = '20000000-0000-0000-0000-000000056b02';
 delete from public.thong_bao;
 
