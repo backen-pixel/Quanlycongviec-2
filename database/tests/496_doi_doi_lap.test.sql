@@ -97,7 +97,7 @@ do $$ begin
   assert (pg_temp.bg('ld')).phu_trach_id = pg_temp.v('doi2'), 'đội mới phụ trách';
   assert not exists (select 1 from public.ban_ghi_nguoi where ban_ghi_id = pg_temp.v('ld') and vai = 'tham_gia'), 'gỡ người tham gia của đội cũ';
   assert exists (select 1 from public.ban_ghi_nguoi where ban_ghi_id = pg_temp.v('ld') and nhan_vien_id = pg_temp.v('theo') and vai = 'theo_doi'), 'giữ người theo dõi';
-  assert pg_temp.so_tin('doi', 'Bạn không còn đi % — đã chuyển cho NV 496-08 (lấy hàng %, lắp %)') = 1, 'báo đội cũ';
+  assert pg_temp.so_tin('doi', 'Có cập nhật mới ở [Lắp đặt – Vận chuyển #1]') = 1 and pg_temp.so_tin('doi', 'Bạn không còn đi %') = 0, 'báo đội cũ: không xem được thẻ → chỉ mã thẻ (PII-4; kỳ vọng cũ: "Bạn không còn đi … đã chuyển cho NV 496-08")';
   assert pg_temp.so_tin('dp', 'Bạn không còn đi %') = 0, 'không báo chính người đổi';
   assert pg_temp.so_tin('doi2', 'Bạn được giao đội lắp % — lấy hàng %, lắp % (thay NV 496-04)') = 1, 'báo đội mới kèm lịch';
   assert pg_temp.so_tin('doi2', 'Bạn được giao%') = 1, 'không gửi đôi với tin chung 187';

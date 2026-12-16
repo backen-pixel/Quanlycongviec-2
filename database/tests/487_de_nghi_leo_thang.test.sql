@@ -62,7 +62,7 @@ do $$ declare n int; begin
   n := public.nhac_de_nghi_cho();
   assert n = 1, 'một đề nghị được báo, có ' || n;
   assert (select count(*) from public.thong_bao where nhan_vien_id = pg_temp.v('ql') and ban_ghi_id = pg_temp.v('deal1')
-          and noi_dung like 'Báo quản lý: đề nghị dời ngày lắp % (17/01/2027 → 19/01/2027) chờ NV 487-02 duyệt quá 24 giờ. Nhắc người duyệt hoặc đổi phụ trách thẻ.') = 1,
+          and noi_dung = 'Có cập nhật mới ở [CRM — Kinh doanh #1]') = 1,   -- PII-4: quản lý không xem được thẻ → chỉ mã (kỳ vọng cũ: "Báo quản lý: đề nghị dời ngày lắp … chờ NV 487-02 duyệt quá 24 giờ…")
     'quản lý của Sale đã nghỉ nhận tin: ' || coalesce((select string_agg(noi_dung, ' | ') from public.thong_bao where nhan_vien_id = pg_temp.v('ql')), '');
   assert not exists (select 1 from public.thong_bao where nhan_vien_id = pg_temp.v('ql2')), 'quản lý ở công ty khác không nhận';
   assert (select leo_thang_luc is not null from public.de_nghi_doi_han where id = '60000000-0000-0000-0000-000000487e01'), 'đánh dấu đã báo';

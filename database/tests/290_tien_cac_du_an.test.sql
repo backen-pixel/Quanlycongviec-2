@@ -56,7 +56,7 @@ insert into public.ban_ghi (id, he_sinh_thai_id, cong_ty_id, module_id, buoc_id,
   (pg_temp.v('d1'), '30000000-0000-0000-0000-000000290a01', pg_temp.v('ban'),   pg_temp.v('crm'),      pg_temp.v('buoc'),    1, 'Tủ bếp 290',   pg_temp.v('sale'), pg_temp.v('sale'), null),
   (pg_temp.v('d2'), '30000000-0000-0000-0000-000000290a01', pg_temp.v('ban'),   pg_temp.v('crm'),      pg_temp.v('buoc'),    2, 'Tủ áo 290',    pg_temp.v('gd'),   pg_temp.v('gd'),   null),
   (pg_temp.v('d3'), '30000000-0000-0000-0000-000000290a01', pg_temp.v('ban'),   pg_temp.v('crm'),      pg_temp.v('buoc'),    3, 'Chưa bàn giao', pg_temp.v('gd'),  pg_temp.v('gd'),   null),
-  (pg_temp.v('d4'), '30000000-0000-0000-0000-000000290a01', pg_temp.v('ban'),   pg_temp.v('crm'),      pg_temp.v('huy'),     4, 'Đã huỷ',       pg_temp.v('gd'),   pg_temp.v('gd'),   now()),
+  (pg_temp.v('d4'), '30000000-0000-0000-0000-000000290a01', pg_temp.v('ban'),   pg_temp.v('crm'),      pg_temp.v('huy'),     4, 'Đã huỷ',       pg_temp.v('gd'),   pg_temp.v('gd'),   null),   -- B7-R khoá dòng hàng thẻ kết thúc: D4 chỉ kết thúc SAU khi dựng dòng hàng (bên dưới)
   (pg_temp.v('d5'), '30000000-0000-0000-0000-000000290a01', pg_temp.v('ban'),   pg_temp.v('crm'),      pg_temp.v('buoc'),    5, 'Chưa hoá đơn', pg_temp.v('gd'),   pg_temp.v('gd'),   null),
   (pg_temp.v('s1'), '30000000-0000-0000-0000-000000290a01', pg_temp.v('xuong'), pg_temp.v('san_xuat'), pg_temp.v('sx_xong'), 1, 'SX 1',         pg_temp.v('qd'),   pg_temp.v('qd'),   now() - interval '9 days'),
   (pg_temp.v('l1'), '30000000-0000-0000-0000-000000290a01', pg_temp.v('xuong'), pg_temp.v('ldvc'),     pg_temp.v('ld_xong'), 1, 'LĐ 1',         pg_temp.v('qd'),   pg_temp.v('qd'),   now() - interval '5 days'),
@@ -85,6 +85,9 @@ do $$ declare v_hd uuid; begin
   perform public.luu_dong_ban_ghi(pg_temp.v('d4'), '[{"ten": "Bàn", "so_luong": 1, "don_gia": 7700000}]');
   perform public.chuyen_chung_tu(public.chuyen_chung_tu(public.tao_bao_gia(pg_temp.v('d4'))));
 end $$;
+reset role;
+update public.ban_ghi set ket_thuc_luc = now() where id = pg_temp.v('d4');   -- huỷ sau khi đã có dòng hàng + hoá đơn
+select pg_temp.la('00000000-0000-0000-0000-000000290001');
 
 -- ── GĐ: D1 + D2 + D5 ──
 do $$ declare v jsonb; begin

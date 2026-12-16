@@ -75,7 +75,10 @@ select pg_temp.deal('coc');    -- cọc quá hạn chưa thu
 select pg_temp.deal('tl');     -- đợt hạn tương lai
 
 -- ══ 490 #8: hạng mục = hoá đơn chính (không phải đơn hàng cũ, không phải hoá đơn phát sinh) ══
+-- B7-R khoá dòng hàng thẻ kết thúc: mở thẻ deal, dựng dòng hàng, rồi kết thúc lại (dựng test; giữ ý kiểm hạng mục theo hoá đơn chính)
+update public.ban_ghi set ket_thuc_luc = null where id = pg_temp.v('hm');
 insert into public.ban_ghi_dong (ban_ghi_id, thu_tu, ten, so_luong, don_gia) values (pg_temp.v('hm'), 1, 'Tủ áo (dòng deal)', 1, 40000000);
+update public.ban_ghi set ket_thuc_luc = now() where id = pg_temp.v('hm');
 insert into public.chung_tu (he_sinh_thai_id, cong_ty_id, ban_ghi_id, loai, so, trang_thai, tao_luc) values
   (pg_temp.v('hst'), pg_temp.v('ban'), pg_temp.v('hm'), 'don_hang', 1, 'moi', now() - interval '2 hour'),
   (pg_temp.v('hst'), pg_temp.v('ban'), pg_temp.v('hm'), 'hoa_don', 1, 'chua_thu', now() - interval '1 hour'),
@@ -188,7 +191,8 @@ select pg_temp.la('00000000-0000-0000-0000-000000490001');
 do $$ begin perform pg_temp.don('dm1'); end $$;
 reset role;
 do $$ begin
-  assert pg_temp.tb('qd', '%đã đặt mua — đơn DM-%', 'sx1') = 1 and pg_temp.tb('sale', '%đã đặt mua — đơn DM-%', 'sx1') = 1, 'tin đặt mua: phụ trách thẻ + người tạo';
+  assert pg_temp.tb('qd', '%đã đặt mua — đơn DM-%', 'sx1') = 1 and pg_temp.tb('sale', '%đã đặt mua — đơn DM-%', 'sx1') = 0
+     and pg_temp.tb('sale', 'Có cập nhật mới ở [Sản xuất #1]', 'sx1') = 1, 'tin đặt mua: phụ trách thẻ nhận đủ; người tạo (Sale, ngoài công ty của thẻ, còn vai trên deal gốc) nhận bản che chỉ mã (PII-4; kỳ vọng cũ: Sale nhận đủ = 1)';
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000490003');
 do $$ declare e jsonb := (select e from jsonb_array_elements(public.ds_yeu_cau_vat_tu(pg_temp.v('sx1'))) e where e ->> 'id' = pg_temp.v('yc')::text); begin
@@ -221,7 +225,9 @@ do $$ begin
   assert (select ngay_hen_giao from public.don_mua where id = pg_temp.v('dm1')) = pg_temp.ngay(9), 'đã đổi ngày hẹn';
   assert pg_temp.tb('qd', 'Đơn mua DM-%đổi ngày hẹn giao%NCC hẹn giao lại', 'sx1') = 1, 'xưởng nhận tin đổi ngày hẹn';
   assert (select trang_thai from public.yeu_cau_vat_tu where id = pg_temp.v('yc')) = 'tam_dung', 'huỷ đơn → tạm dừng (không về chờ mua)';
-  assert pg_temp.tb('qd', 'Đơn mua DM-% đã huỷ: NCC giao sai màu%Tạm dừng%', 'sx1') = 1 and pg_temp.tb('sale', 'Đơn mua DM-% đã huỷ%') = 1, 'báo phụ trách + người tạo';
+  assert pg_temp.tb('qd', 'Đơn mua DM-% đã huỷ: NCC giao sai màu%Tạm dừng%', 'sx1') = 1 and pg_temp.tb('sale', 'Đơn mua DM-% đã huỷ%') = 0
+     and (select count(*) from public.thong_bao where nhan_vien_id = pg_temp.v('sale') and ban_ghi_id = pg_temp.v('sx1') and noi_dung = 'Có cập nhật mới ở [Sản xuất #1]') = 3,
+    'báo phụ trách đủ; người tạo (Sale, ngoài công ty của thẻ) nhận bản che chỉ mã (3 lần: đặt mua, đổi ngày hẹn, huỷ) (PII-4; kỳ vọng cũ: Sale nhận "Đơn mua … đã huỷ" = 1)';
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000490006');
 do $$ begin assert pg_temp.loi(format('select public.tiep_tuc_yeu_cau_vat_tu(%L)', pg_temp.v('yc'))) like 'Không có quyền%', 'người ngoài không mua tiếp'; end $$;
@@ -247,7 +253,9 @@ do $$ begin
 end $$;
 reset role;
 do $$ begin
-  assert pg_temp.tb('qd', 'Vật tư "Ván MDF" đã về%', 'sx1') = 1 and pg_temp.tb('sale', 'Vật tư "Ván MDF" đã về%') = 1, 'tin đã về: phụ trách + người tạo';
+  assert pg_temp.tb('qd', 'Vật tư "Ván MDF" đã về%', 'sx1') = 1 and pg_temp.tb('sale', 'Vật tư "Ván MDF" đã về%') = 0
+     and (select count(*) from public.thong_bao where nhan_vien_id = pg_temp.v('sale') and ban_ghi_id = pg_temp.v('sx1') and noi_dung = 'Có cập nhật mới ở [Sản xuất #1]') = 5,
+    'tin đã về: phụ trách đủ; người tạo (Sale, ngoài công ty của thẻ) thêm một bản che chỉ mã (PII-4; kỳ vọng cũ: Sale nhận "Vật tư … đã về" = 1)';
 end $$;
 -- đổi ngày lắp thẻ Sản xuất chưa phụ trách → quản đốc
 update public.ban_ghi set ngay_lap = pg_temp.ngay(22) where id = pg_temp.v('sx_coc');

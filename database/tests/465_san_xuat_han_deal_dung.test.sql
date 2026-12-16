@@ -179,7 +179,7 @@ do $$ begin
   assert public.the_khoa_do_deal(pg_temp.v('sx2')) is null, 'deal khác không ảnh hưởng';
   assert pg_temp.yc('sx1') = 'tam_dung,tam_dung', 'yêu cầu chưa mua → tạm dừng: ' || pg_temp.yc('sx1');
   assert pg_temp.yc('sx3') = 'cho_mua', 'CHÉO: yêu cầu ở xưởng B giữ nguyên';
-  assert pg_temp.so_tb('mua', '%Bếp chị Một%Thua / huỷ — tạm dừng 2 yêu cầu vật tư chưa mua%') = 1, 'báo người mua';
+  assert pg_temp.so_tb('mua', 'Có cập nhật mới ở [Sản xuất #1]') = 1 and pg_temp.so_tb('mua', '%Bếp chị Một%') = 0, 'báo người mua: không xem được thẻ → chỉ mã thẻ, không tên khách (PII-4; kỳ vọng cũ: câu đầy đủ "Thua / huỷ — tạm dừng 2 yêu cầu vật tư chưa mua")';
   assert pg_temp.so_tb('qda', '%Bếp chị Một%chưa có người phụ trách, đang khoá%') = 1, 'báo quản đốc khi thẻ chưa có phụ trách';
   assert pg_temp.so_tb('qdb', '%đang khoá%') = 0, 'CHÉO: không báo khoá thẻ ở B';
   assert pg_temp.loi(format('update public.ban_ghi set buoc_id = %L where id = %L', pg_temp.v('sx_sau'), pg_temp.v('sx1'))) like 'Deal gốc đã Thua / huỷ — thẻ đang khoá%',
@@ -199,7 +199,7 @@ do $$ begin
   update public.ban_ghi set buoc_id = pg_temp.v('d1') where id = pg_temp.v('deal1');
   assert public.the_khoa_do_deal(pg_temp.v('sx1')) is null, 'deal mở lại → hết khoá';
   assert pg_temp.yc('sx1') = 'huy,cho_mua', 'tạm dừng → chờ mua';
-  assert pg_temp.so_tb('mua', '%Bếp chị Một%đã mở lại — 1 yêu cầu vật tư%chờ mua lại%') = 1, 'báo người mua mua lại';
+  assert pg_temp.so_tb('mua', 'Có cập nhật mới ở [Sản xuất #1]') = 2 and pg_temp.so_tb('mua', '%Bếp chị Một%') = 0, 'báo người mua mua lại: thêm một bản che chỉ mã (PII-4; kỳ vọng cũ: câu "đã mở lại — 1 yêu cầu vật tư … chờ mua lại" đầy đủ)';
   -- thẻ khoá vẫn sang được cột Huỷ
   update public.ban_ghi set buoc_id = pg_temp.v('crm_huy') where id = pg_temp.v('deal1');
   update public.ban_ghi set buoc_id = pg_temp.v('sx_huy') where id = pg_temp.v('sx1');

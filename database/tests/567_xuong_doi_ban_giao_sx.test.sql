@@ -122,7 +122,8 @@ reset role;
 do $$ begin
   assert public.phan_loai_the(pg_temp.v('sx1')) = 'Cửa' and (pg_temp.bg('sx1')).cong_ty_id = pg_temp.v('xb'), 'loại mới, giữ xưởng';
   assert (pg_temp.bg('sx1')).tiep_nhan_luc is not null and (pg_temp.bg('sx1')).buoc_id = pg_temp.v('cot_sx1'), 'giữ tiếp nhận và cột';
-  assert pg_temp.tbx('sale', 'sx1') = 1, 'Sale được báo "Xưởng đổi…"';
+  assert (select count(*) from public.thong_bao where nhan_vien_id = pg_temp.v('sale') and ban_ghi_id = pg_temp.v('sx1') and noi_dung = 'Có cập nhật mới ở [Sản xuất #1]') = 1
+     and pg_temp.tbx('sale', 'sx1') = 0, 'Sale (ngoài công ty của thẻ, còn vai trên deal gốc) nhận bản che chỉ mã (PII-4; kỳ vọng cũ: "Xưởng đổi…" đầy đủ = 1)';
   assert exists (select 1 from public.ban_ghi_viec where ban_ghi_id = pg_temp.v('sx1') and tieu_de = 'Đo 567 (đã xong)')
      and not exists (select 1 from public.ban_ghi_viec where ban_ghi_id = pg_temp.v('sx1') and tieu_de = 'Cắt 567 (chưa xong)'), 'việc xong giữ, việc chưa xong bỏ';
 end $$;
@@ -137,7 +138,8 @@ do $$ begin
   assert (select loai from public.module_buoc where id = (pg_temp.bg('sx1')).buoc_id) = 'bat_dau', 'về cột bắt đầu';
   assert (select bool_and(cong_ty_id = pg_temp.v('xc')) from public.yeu_cau_vat_tu where ban_ghi_id = pg_temp.v('sx1')), 'yêu cầu vật tư đi theo';
   assert exists (select 1 from public.ban_ghi_viec where ban_ghi_id = pg_temp.v('sx1') and tieu_de = 'Đo 567 (đã xong)'), 'việc xong vẫn giữ';
-  assert pg_temp.tbx('sale', 'sx1') = 2 and pg_temp.tbx('qdc', 'sx1') = 1, 'Sale và quản lý Xưởng C được báo';
+  assert (select count(*) from public.thong_bao where nhan_vien_id = pg_temp.v('sale') and ban_ghi_id = pg_temp.v('sx1') and noi_dung = 'Có cập nhật mới ở [Sản xuất #1]') = 2
+     and pg_temp.tbx('sale', 'sx1') = 0 and pg_temp.tbx('qdc', 'sx1') = 1, 'Sale nhận bản che chỉ mã (2 lần); quản lý Xưởng C (cùng công ty của thẻ) nhận tin đầy đủ (PII-4; kỳ vọng cũ: tbx sale = 2)';
   assert exists (select 1 from public.thong_bao where nhan_vien_id = pg_temp.v('qdc') and ban_ghi_id = pg_temp.v('sx1') and noi_dung like '%xưởng mới cần tiếp nhận lại%'), 'tin nói cần tiếp nhận lại';
   assert (pg_temp.bg('sx1')).doi_tac_id is null, 'xưởng khác công ty bán: không gắn khách';
 end $$;
@@ -151,7 +153,7 @@ select pg_temp.la('00000000-0000-0000-0000-000000522001');
 do $$ begin perform public.doi_ban_giao_sx(pg_temp.v('d2'), pg_temp.v('xc'), null, 'Nhầm xưởng'); end $$;
 reset role;
 do $$ begin
-  assert (pg_temp.bg('sx2')).cong_ty_id = pg_temp.v('xc') and pg_temp.tb('qdb', 'sx2') = 1, 'Sale đổi trước tiếp nhận: tin "Sale đổi…"';
+  assert (pg_temp.bg('sx2')).cong_ty_id = pg_temp.v('xc') and pg_temp.tb('qdb', 'sx2') = 0, 'Sale đổi trước tiếp nhận: quản đốc B không còn vai trên thẻ ở công ty khác → không báo (PII-4 bỏ tin; kỳ vọng cũ = 1)';
   assert coalesce(current_setting('app.doi_ban_giao_sx', true), '') = '', 'cờ trigger đã tắt sau khi đổi';
 end $$;
 

@@ -107,8 +107,9 @@ do $$ begin
   assert (pg_temp.bg('ld')).ngay_giao = pg_temp.ngay(16) and (pg_temp.bg('ld')).gio_giao = '09:30', 'giữ ngày giờ lấy hàng';
   assert not exists (select 1 from public.ban_ghi_nguoi where ban_ghi_id = pg_temp.v('ld') and nhan_vien_id = pg_temp.v('dp')), 'người Lắp A ra';
   assert public.the_ldvc_cua(pg_temp.v('sx')) = pg_temp.v('ld'), 'vẫn nối thẻ SX';
-  assert (select count(*) from public.thong_bao where ban_ghi_id = pg_temp.v('ld') and nhan_vien_id = pg_temp.v('dp') and noi_dung like 'Sale đổi đơn vị lắp%') = 1
-     and (select count(*) from public.thong_bao where ban_ghi_id = pg_temp.v('ld') and nhan_vien_id = pg_temp.v('dp2') and noi_dung like 'Sale đổi đơn vị lắp%') = 1, 'báo hai bên';
+  assert (select count(*) from public.thong_bao where ban_ghi_id = pg_temp.v('ld') and nhan_vien_id = pg_temp.v('dp') and noi_dung like 'Sale đổi đơn vị lắp%') = 0
+     and (select count(*) from public.thong_bao where ban_ghi_id = pg_temp.v('ld') and nhan_vien_id = pg_temp.v('dp2') and noi_dung like 'Sale đổi đơn vị lắp%') = 1,
+    'báo đơn vị mới đủ; người Lắp A cũ đã ra (không còn vai trên thẻ ở công ty khác) → không báo (PII-4 bỏ tin; kỳ vọng cũ: báo hai bên, dp = 1)';
   assert exists (select 1 from public.nhat_ky where ban_ghi_id = pg_temp.v('ld')::text and ly_do = 'Đổi đơn vị lắp: Lắp A kín lịch'), 'nhật ký có lý do';
 end $$;
 

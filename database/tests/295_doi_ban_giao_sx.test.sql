@@ -116,7 +116,7 @@ do $$ begin
   assert not exists (select 1 from public.ban_ghi_nguoi where ban_ghi_id = pg_temp.v('sx1') and nhan_vien_id = pg_temp.v('qda')), 'người xưởng cũ ra';
   assert public.the_sx_cua_deal(pg_temp.v('d1')) = pg_temp.v('sx1'), 'deal vẫn trỏ thẻ';
   assert (pg_temp.bg('sx1')).ngay_lap = pg_temp.ngay(20)::date, 'giữ ngày lắp';
-  assert (select count(*) from public.thong_bao where ban_ghi_id = pg_temp.v('sx1') and nhan_vien_id = pg_temp.v('qda') and noi_dung like 'Sale đổi bàn giao%') = 1, 'báo xưởng cũ';
+  assert (select count(*) from public.thong_bao where ban_ghi_id = pg_temp.v('sx1') and nhan_vien_id = pg_temp.v('qda') and noi_dung like 'Sale đổi bàn giao%') = 0, 'xưởng cũ: thẻ đã sang xưởng khác công ty và không còn vai trên thẻ → không báo (PII-4 bỏ tin; kỳ vọng cũ = 1)';
   assert (select count(*) from public.thong_bao where ban_ghi_id = pg_temp.v('sx1') and nhan_vien_id = pg_temp.v('qdb') and noi_dung like 'Sale đổi bàn giao%') = 1, 'báo xưởng mới (một lần)';
 end $$;
 
