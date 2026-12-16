@@ -457,6 +457,7 @@ insert into k6_khong_doc_minh values
   ('yeu_cau_vat_tu', 'không grant SELECT (264): yêu cầu vật tư'),
   -- bảng của pkmax-bit (#22 trở đi) cũng không cấp SELECT cho client, đọc / ghi qua hàm DEFINER (hậu kiểm 15/12 xếp cùng nhóm với 264)
   ('ban_ghi_chuyen_ct', 'không grant SELECT: chuyển chứng từ, đọc qua hàm'),
+  ('ban_ghi_chuyen_ct_da_lam', 'không grant SELECT (603, T-454 PR-2): dấu nội bộ "công ty nhận đã làm sau lần đổi", chỉ trigger ghi, chỉ hàm cổng khôi phục đọc'),
   ('de_nghi_doi_han', 'không grant SELECT: đề nghị đổi hạn, đọc qua hàm'),
   ('du_an_cau_hinh', 'không grant SELECT: cấu hình dự án, đọc qua hàm'),
   ('du_an_nhat_ky', 'không grant SELECT: nhật ký dự án, đọc qua hàm'),
