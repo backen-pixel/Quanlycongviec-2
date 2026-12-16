@@ -6,7 +6,7 @@
 --          DỮ LIỆU CŨ: cuối file, chuyen_nhat_ky_ban_ghi_cu() chép tieu_de / mo_ta của mọi dòng nhat_ky bang = 'ban_ghi' sang bảng mới rồi
 --          gỡ khỏi nhat_ky (giá trị được chuyển, không mất; chạy lại được, trả 0).
 --          >>> ĐỔI DỮ LIỆU NHẬT KÝ CŨ: chạy trên production phải trình anh. <<<
---   PII-4  Thông báo in-app / realtime (trigger thong_bao_pii4 trên thong_bao; gui_thong_bao KHÔNG viết lại): nếu gắn với một thẻ thì (a) người nhận phải còn là thành viên đang làm của công ty
+--   PII-4  Thông báo in-app / realtime (trigger thong_bao_pii4 trên thong_bao; gui_thong_bao: thân gộp 529 + kiểm v_id null): nếu gắn với một thẻ thì (a) người nhận phải còn là thành viên đang làm của công ty
 --          của thẻ (hoặc quản trị HST còn đi làm) — không thì BỎ QUA; (b) không còn quyền xem thẻ (co_quyen_ban_ghi_cua, biến thể nhận
 --          nhân viên làm tham số) thì nội dung bị thay bằng mã "[Module #số]", không mang tiêu đề / tin khách. Thông báo gửi theo VAI TRÒ
 --          (luong_den: duyệt, nút Thông báo gửi vai trò, giao việc theo vai trò; chuyen_lead_noi_bo / tao_the_khach: báo quản lý khi
@@ -59,8 +59,8 @@ language sql stable security definer set search_path = '' as $$
     where b.id = p_id), false)
 $$;
 
--- ═════════════ 3. PII-4: trigger BEFORE INSERT trên thong_bao (KHÔNG viết lại gui_thong_bao — T-454 ghép PR #29) ═════════════
--- gui_thong_bao là hàm của pkmax-bit (529 sửa thân để gói realtime mang nội dung đã qua trigger). PII-4 làm bằng trigger của đội AI:
+-- ═════════════ 3. PII-4: trigger BEFORE INSERT trên thong_bao + thân gộp gui_thong_bao (529 + kiểm v_id null) ═════════════
+-- gui_thong_bao là hàm của pkmax-bit (529 sửa thân để gói realtime mang nội dung đã qua trigger); thân gộp ở cuối mục này. PII-4 làm bằng trigger của đội AI:
 -- tên 'thong_bao_pii4' xếp SAU dat_gap / dat_gap_tien (440 / 481) để cờ gấp đọc nội dung gốc, rồi mới thay bằng mã thẻ.
 -- Chỉ chạm tin có ban_ghi_id: (a) người nhận đã nghỉ / không còn ở công ty của thẻ → bỏ qua (return null); (b) còn đi làm nhưng
 -- không xem được thẻ → nội dung chỉ còn mã thẻ. Thẻ không tồn tại → để nguyên.
@@ -85,7 +85,9 @@ create trigger thong_bao_pii4 before insert on public.thong_bao for each row whe
 
 -- gui_thong_bao (thân 023, dải 001–045 — đội AI viết lại được): gói realtime chỉ phát nội dung ĐÃ LƯU (sau mọi trigger BEFORE INSERT:
 -- che SĐT 527, che mã thẻ thong_bao_pii4) và KHÔNG phát khi trigger bỏ dòng (returning không ra dòng → v_id null).
--- Trên cây ghép, 529 (pkmax-bit, 400+) chạy sau và thay hàm này bằng bản cùng ý (chưa kiểm v_id null — đã ghi trong danh sách hỏi pkmax-bit).
+-- THÂN GỘP (anh 15/12: bỏ chia dải số; file này chạy SAU 529 nên là bản cuối) = thân bản 529 của pkmax-bit (gói realtime chở nội dung đã lưu)
+-- + `if v_id is null then return; end if;` (đóng lỗi gói rỗng kèm mã thẻ / ban_ghi_id cho người đã nghỉ). Giữ chữ ký, SECURITY DEFINER, search_path rỗng;
+-- create or replace giữ quyền cũ (đã thu của public / anon / authenticated ở 023). Test luatChuHamPkmax kiểm dấu bản 529 trong thân.
 -- Che hai lần không hỏng nội dung: trigger đặt cả câu 'Có cập nhật mới ở <mã>' từ đầu, không ghép thêm vào noi_dung cũ.
 create or replace function public.gui_thong_bao(p_hst uuid, p_nv uuid, p_noi_dung text, p_ban_ghi uuid) returns void
 language plpgsql security definer set search_path = '' as $$

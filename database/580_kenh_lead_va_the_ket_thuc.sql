@@ -7,7 +7,7 @@
 --                   trung_voi_doi_tac_id để nhân viên có quyền trên khách cũ tự gộp. Chỉ ghép khi khách nguồn do nhân viên nhập
 --                   (nguon = 'nhap_tay') hoặc chuyển tay bởi người xem được khách đích. sdt_ban_chep chỉ lấy số của bản chép
 --                   từ đúng khách nguồn (nguon_doi_tac_id), không đi theo doi_tac_id hiện tại của thẻ đích.
---   B7-R            dat_nguoi_ban_ghi (gan_doi_tac: chờ pkmax-bit, xem dưới) từ chối thẻ đã thắng / huỷ (kiem_the_mo, khoá hàng). Bình luận vẫn cho.
+--   B7-R            dat_nguoi_ban_ghi (thân gộp với bản 545, xem dưới; gan_doi_tac: chờ pkmax-bit, xem dưới) từ chối thẻ đã thắng / huỷ (kiem_the_mo, khoá hàng). Bình luận vẫn cho.
 begin;
 
 -- ═════════════ 1. Cột mới trên khách ═════════════
@@ -190,13 +190,23 @@ end $$;
 
 -- gan_doi_tac: KHÔNG viết lại ở đây (T-454 ghép PR #29): hàm của pkmax-bit (282 thêm chặn thành viên chéo công ty). Phần B7-R cho gan_doi_tac chờ pkmax-bit (282) thêm perform public.kiem_the_mo(p_ban_ghi) — xem test 580_gan_doi_tac_the_ket_thuc (XFAIL).
 
+-- dat_nguoi_ban_ghi: THÂN GỘP (anh 15/12: bỏ chia dải số; file này chạy SAU 545 nên là bản cuối) = thân bản 545 của pkmax-bit
+-- (282: thành viên chéo không đổi danh sách; 545: chỉ người quản lý thẻ mới thêm / bỏ thành viên) + khoá thẻ kết thúc B7-R (kiem_the_mo,
+-- như bản 352 cũ) đặt SAU khi đã kiểm quyền (không lộ trạng thái cho người không có quyền). Giữ chữ ký, SECURITY DEFINER, search_path rỗng;
+-- create or replace giữ quyền EXECUTE cũ. Test luatChuHamPkmax kiểm dấu bản 545 trong thân.
 create or replace function public.dat_nguoi_ban_ghi(p_id uuid, p_nguoi uuid[]) returns void
 language plpgsql security definer set search_path = '' as $$
 declare b public.ban_ghi;
 begin
   select * into b from public.ban_ghi where id = p_id;
-  if not found or not public.co_quyen_ban_ghi(p_id, 'sua') then raise exception 'Không có quyền sửa bản ghi này' using errcode = '42501'; end if;
-  perform public.kiem_the_mo(p_id);
+  if not found or not public.co_quyen_ban_ghi(p_id, 'sua') or public.vai_thanh_vien_cheo(p_id, public.toi()) is not null then   -- 282: thành viên chéo không đổi danh sách người
+    raise exception 'Không có quyền sửa bản ghi này' using errcode = '42501';
+  end if;
+  -- 545: có quyền sửa thẻ chưa đủ — người chỉ Tham gia / Giám sát / Xem không quản lý thành viên
+  if not public.quan_ly_thanh_vien_the(p_id) then
+    raise exception 'Chỉ người phụ trách, người Chịu trách nhiệm hoặc quản lý của thẻ mới thêm, bỏ hay đổi vai thành viên' using errcode = '42501';
+  end if;
+  perform public.kiem_the_mo(p_id);   -- 580 (B7-R): thẻ đã thắng / huỷ không đổi thành viên
   if exists (select 1 from unnest(coalesce(p_nguoi, '{}')) x where not exists (
       select 1 from public.thanh_vien where nhan_vien_id = x and cong_ty_id = b.cong_ty_id
         and tu_ngay <= current_date and (den_ngay is null or den_ngay >= current_date))) then

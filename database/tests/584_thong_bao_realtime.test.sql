@@ -1,4 +1,4 @@
--- Kiểm 584 (PII-4) phần realtime: gói "thong_bao" trên kênh nv:<người nhận> chỉ chở nội dung ĐÃ che (người không xem được thẻ → chỉ mã thẻ, không tên / SĐT khách); người đã nghỉ / rời công ty không có gói mang nội dung. ROLLBACK.
+-- Kiểm 584 (PII-4) phần realtime: gói "thong_bao" trên kênh nv:<người nhận> chỉ chở nội dung ĐÃ che (người không xem được thẻ → chỉ mã thẻ, không tên / SĐT khách); người đã nghỉ / rời công ty KHÔNG nhận gói realtime NÀO (kể cả gói rỗng kèm id / mã thẻ — thân gộp gui_thong_bao có kiểm v_id null; nợ T-482). ROLLBACK.
 begin;
 
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
@@ -57,8 +57,10 @@ do $$ declare v_h constant uuid := '30000000-0000-0000-0000-000000056b01'; v_b c
     'PII-4: người không xem được thẻ: gói realtime chỉ mã thẻ';
   assert not exists (select 1 from realtime.messages where topic = 'nv:20000000-0000-0000-0000-000000056b03' and (payload::text like '%Chị Mận%' or payload::text like '%0987654321%')),
     'PII-4: gói realtime của người không xem được thẻ lộ tên / SĐT khách';
-  -- người đã nghỉ / đã rời: không có gói mang nội dung (bản 529 của pkmax-bit trên cây ghép có thể phát gói id / nội dung null — không tính)
-  assert not exists (select 1 from realtime.messages where topic in ('nv:20000000-0000-0000-0000-000000056b04', 'nv:20000000-0000-0000-0000-000000056b05')
-                       and payload ->> 'noi_dung' is not null), 'PII-4: người đã nghỉ / rời vẫn nhận gói realtime có nội dung';
+  -- người đã nghỉ / đã rời: KHÔNG nhận gói realtime nào (thân gộp gui_thong_bao: trigger thong_bao_pii4 bỏ dòng → v_id null → không realtime.send; nợ T-482)
+  assert not exists (select 1 from realtime.messages where topic in ('nv:20000000-0000-0000-0000-000000056b04', 'nv:20000000-0000-0000-0000-000000056b05')),
+    'PII-4: người đã nghỉ / rời vẫn nhận gói realtime (kể cả gói rỗng kèm mã thẻ / ban_ghi_id)';
+  -- người không xem được thẻ chỉ nhận mã (đã kiểm ở trên); người xem được thẻ nhận đúng một gói
+  assert (select count(*) from realtime.messages where topic = 'nv:20000000-0000-0000-0000-000000056b03') = 1, 'người không xem được thẻ: đúng một gói (chỉ mã)';
 end $$;
 rollback;
