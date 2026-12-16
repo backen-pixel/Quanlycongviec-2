@@ -4,7 +4,7 @@
 // NHẬN DIỆN file đội AI (hết dải 300–399): (1) danh sách tường minh DOI_AI_TUONG_MINH (350 + chuỗi Móng 579–597), hoặc (2) dòng đầu file là `-- DOI-AI`
 // (file đội AI mới sau Móng chỉ cần dòng này, không phải sửa test). File không nhận diện là đội AI = của pkmax-bit.
 // Hàm đội AI được GỘP THÂN với bản pkmax-bit (anh 15/12): gui_thong_bao (529), dat_nguoi_ban_ghi (545); T-454 PR-1: tao_chung_tu (598) và 12 hàm
-// chứng từ (599) — xem GOP_THAN, có kiểm toàn bộ thân với bản pkmax-bit.
+// chứng từ (599); T-454 PR-2a: doi_cong_ty_crm_gan_nhat, khoi_phuc_doi_cong_ty_crm (603) — xem GOP_THAN, có kiểm toàn bộ thân với bản pkmax-bit.
 // Dải 001–045: CHẾ ĐỘ BÁO CÁO (in danh sách, không làm đỏ) — hàm đó do bản của đội AI làm chủ từ nay (PM chốt).
 const test = require('node:test');
 const assert = require('node:assert');
@@ -172,6 +172,24 @@ const GOP_THAN = {
       { sau: 'select sum(p.so_tien) from public.ban_ghi_phat_sinh p left join public.chung_tu c on c.id = p.hoa_don_id', chen: 'and c.cong_ty_id = b.cong_ty_id' },
     ],
     ly_do: 'T-454 hậu kiểm #29 (599): phát sinh gắn hoá đơn công ty cũ: không hiện số tiền / hoá đơn (cờ hoa_don_cong_ty_cu), không cộng vào tổng có phí',
+  },
+  // T-454 PR-2a (hậu kiểm #29, A.3): 603 gộp thân bản pkmax-bit mới nhất (572 / 578) + chỉ CHÈN khối (cổng chan_khoi_phuc_doi_ct_crm).
+  '603_khoi_phuc_doi_ct_gioi_han:doi_cong_ty_crm_gan_nhat': {
+    chu: '572_doi_cong_ty_crm',
+    them: [
+      { sau: "'khoi_phuc_duoc',", chen: 'public.chan_khoi_phuc_doi_ct_crm(p_the) is null and (' },
+      { sau: 'or public.duoc_doi_cong_ty_crm(p_the)', chen: ')' },
+    ],
+    ly_do: 'T-454 hậu kiểm #29 (603): cờ khoi_phuc_duoc (nút Khôi phục trên dải) tính cùng một hàm với cổng thật của khoi_phuc_doi_cong_ty_crm',
+  },
+  '603_khoi_phuc_doi_ct_gioi_han:khoi_phuc_doi_cong_ty_crm': {
+    chu: '578_doi_cong_ty_crm_sua_soat',
+    them: [
+      { sau: "v_tra jsonb := '[]';", chen: 'v_chan text;' },
+      { sau: "mới khôi phục' using errcode = '42501'; end if;", chen: "v_chan := public.chan_khoi_phuc_doi_ct_crm(p_the); if v_chan = 'khong_quyen' then raise exception 'Chỉ người đã đổi, người quản lý thẻ hoặc quản trị mới khôi phục' using errcode = '42501'; end if;" },
+      { sau: 'select * into moi from public.cong_ty where id = h.den_cong_ty_id;', chen: 'if v_chan = \'qua_han\' then raise exception \'Đã quá 7 ngày từ lúc đổi — nhờ người quản lý thẻ ở công ty "%" khôi phục\', moi.ten using errcode = \'42501\'; elsif v_chan = \'da_lam\' then raise exception \'Công ty "%" đã làm trên thẻ (bình luận, tệp, việc cần làm, chăm sóc, dòng hàng, đợt thanh toán, phát sinh, chứng từ, sửa thẻ) — nhờ người quản lý thẻ ở đó khôi phục\', moi.ten using errcode = \'42501\'; end if;' },
+    ],
+    ly_do: 'T-454 hậu kiểm #29 (603): người đã đổi chỉ tự khôi phục khi còn xem thẻ, còn làm ở công ty cũ, trong 7 ngày, công ty nhận chưa làm gì (chan_khoi_phuc_doi_ct_crm); người quản lý thẻ / quản trị HST như cũ',
   },
 };
 
