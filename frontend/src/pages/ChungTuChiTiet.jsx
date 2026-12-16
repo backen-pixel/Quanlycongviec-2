@@ -14,12 +14,12 @@ import { BaoLoi, HopThoai } from '../components/HuyHieu';
 import ONgay from '../components/ONgay';
 import { useHoiLyDo } from '../components/module/HopLyDo';
 import { DongHang, HINH_THUC, HopChungTu, khoiNhom, LaiGop, tinhDong, tinhVon, TT, TT_THEO_LOAI, TrangThai } from '../components/module/khoi/KhoiChungTu';
+import { dongSuaChungTu } from '../lib/dongChungTu';
 import { tienBangChu } from '../lib/tienChu';
 import { trungKhoanThu } from '../lib/tienDeal';
 
 const TEN_IN = { bao_gia: 'BÁO GIÁ', don_hang: 'ĐƠN HÀNG', hoa_don: 'HOÁ ĐƠN BÁN HÀNG' };
 const soVN = (v) => Number(v).toLocaleString('vi-VN');
-const soHoac = (v) => (v === '' || v == null ? null : Number(v));
 
 /** 254: sửa đơn hàng / hoá đơn — ngày, hạn, chiết khấu tổng, điều khoản, ghi chú, dòng hàng (đơn đã có hoá đơn: chỉ đầu phiếu). */
 function HopSuaChungTu({ c, dong, xong }) {
@@ -41,10 +41,8 @@ function HopSuaChungTu({ c, dong, xong }) {
       const body = { ngay: f.ngay, han: f.han || null, ghi_chu: f.ghi_chu.trim() || null, dieu_khoan: f.dieu_khoan.trim() || null };
       if (!khoaDong) {
         Object.assign(body, { chiet_khau_kieu: f.chiet_khau_kieu, chiet_khau: Number(f.chiet_khau) || 0,
-          dong: ds.map((d) => ({ hang_hoa_id: d.hang_hoa_id || null, ten: d.ten?.trim() || null, mo_ta: d.mo_ta?.trim() || null,
-            don_vi: d.don_vi?.trim() || null, so_luong: soHoac(d.so_luong), don_gia: soHoac(d.don_gia), chiet_khau: soHoac(d.chiet_khau) || 0,
-            thue: soHoac(d.thue) || 0, nhom: d.nhom?.trim() || null, quy_cach: d.quy_cach?.trim() || null, he_so: soHoac(d.he_so) || 1,
-            tang: !!d.tang, thanh_tien_khoa: soHoac(d.thanh_tien_khoa), gia_von: soHoac(d.gia_von) })) });
+          // 602: dòng thêm từ danh mục khi không có quyền xem giá vốn không có khoá gia_von → không gửi, máy chủ lấy giá vốn hàng hoá
+          dong: ds.map(dongSuaChungTu) });
       }
       await api.put(`/chung-tu/${c.id}`, { ...body, ...(lyDo && { ly_do: lyDo }) });
       xong();

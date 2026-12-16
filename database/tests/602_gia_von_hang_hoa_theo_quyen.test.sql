@@ -131,4 +131,39 @@ do $$ declare v_the uuid; d jsonb; begin
 end $$;
 reset role;
 
+-- 10. Soát vòng 1 PR-3 (hợp đồng máy chủ mà màn sửa chứng từ dựa vào): sửa đơn hàng, thêm dòng từ hàng hoá
+--   KHÔNG có khoá gia_von (người không có quyền xem giá vốn danh mục — giao diện dongSuaChungTu không gửi khoá) → lấy giá vốn hàng hoá 1200000;
+--   có khoá gia_von = null (cố ý xoá) → null; dòng cũ gửi lại khoá gia_von của chính nó → giữ nguyên.
+--   Chéo công ty: thêm hàng riêng B vào đơn của A (không khoá gia_von) → chặn, không chép được giá vốn hàng của B.
+select pg_temp.la('00000000-0000-0000-0000-000000602006');
+do $$ declare v_the uuid; v_bg uuid; v_dh uuid; c jsonb; v_cu jsonb; v_loi text; begin
+  v_the := public.tao_ban_ghi('10000000-0000-0000-0000-000000602c01',
+    (select id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-000000602a01' and ma = 'crm'), '{"tieu_de": "Thẻ 602 sửa đơn"}');
+  perform public.luu_dong_ban_ghi(v_the, '[{"ten": "Lắp đặt", "so_luong": 1, "don_gia": 500000, "gia_von": 200000}]');
+  v_bg := public.tao_bao_gia(v_the, null, null, null, 0, 'tien');
+  v_dh := public.chuyen_chung_tu(v_bg, null, null, null);
+  v_cu := public.chi_tiet_chung_tu(v_dh) -> 'dong' -> 0;   -- dòng cũ như màn sửa nhận được (có khoá gia_von)
+  assert (v_cu ->> 'gia_von')::numeric = 200000, '10 tiền đề: dòng cũ có giá vốn 200000';
+  -- (a) dòng mới không có khoá gia_von → giá vốn hàng hoá
+  perform public.sua_chung_tu(v_dh, jsonb_build_object('dong', jsonb_build_array(
+    jsonb_build_object('ten', v_cu ->> 'ten', 'so_luong', 1, 'don_gia', 500000, 'gia_von', v_cu -> 'gia_von'),
+    jsonb_build_object('hang_hoa_id', '70000000-0000-0000-0000-000000602e01', 'ten', 'Hàng riêng A', 'so_luong', 1, 'don_gia', 2000000))));
+  c := public.chi_tiet_chung_tu(v_dh);
+  assert (c -> 'dong' -> 0 ->> 'gia_von')::numeric = 200000, '10a dòng cũ giữ giá vốn: ' || coalesce(c -> 'dong' -> 0 ->> 'gia_von', 'null');
+  assert (c -> 'dong' -> 1 ->> 'gia_von')::numeric = 1200000, '10a dòng mới không khoá gia_von lấy giá vốn hàng hoá: ' || coalesce(c -> 'dong' -> 1 ->> 'gia_von', 'null');
+  -- (b) dòng mới có khoá gia_von = null (cố ý) → null
+  perform public.sua_chung_tu(v_dh, jsonb_build_object('dong', jsonb_build_array(
+    jsonb_build_object('hang_hoa_id', '70000000-0000-0000-0000-000000602e01', 'ten', 'Hàng riêng A', 'so_luong', 1, 'don_gia', 2000000, 'gia_von', null))));
+  c := public.chi_tiet_chung_tu(v_dh);
+  assert c -> 'dong' -> 0 -> 'gia_von' = 'null'::jsonb, '10b gửi gia_von null cố ý → null: ' || coalesce(c -> 'dong' -> 0 ->> 'gia_von', 'null');
+  -- (c) chéo công ty: hàng riêng B vào đơn của A → chặn
+  begin
+    perform public.sua_chung_tu(v_dh, jsonb_build_object('dong', jsonb_build_array(
+      jsonb_build_object('hang_hoa_id', '70000000-0000-0000-0000-000000602e03', 'so_luong', 1))));
+    v_loi := null;
+  exception when others then v_loi := sqlerrm; end;
+  assert v_loi like 'Dòng 1: hàng không có trong danh mục%', '10c chéo công ty: hàng riêng B vào đơn A phải bị chặn: ' || coalesce(v_loi, 'không lỗi');
+end $$;
+reset role;
+
 rollback;
