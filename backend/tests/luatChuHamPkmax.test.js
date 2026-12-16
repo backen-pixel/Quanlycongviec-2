@@ -1,7 +1,10 @@
-// Luật chủ hàm (PM, 28/11): không file migration 300–399 (dải đội AI) được `create [or replace] function` một hàm mà bản của pkmax-bit (046–299) đã định nghĩa,
-// trừ NGOẠI LỆ ghi theo cặp (file, hàm) kèm lý do — pkmax-bit phải xác nhận. Lý do: dải 3xx chạy SAU dải ≤299 nên mọi lần pkmax-bit sửa hàm ở 27x… sẽ bị 3xx đè lại khi dựng
-// CSDL mới (lỗi 048 từng xảy ra). Phần việc của đội AI làm bằng trigger / hàm riêng.
-// Dải 001–045: CHẾ ĐỘ BÁO CÁO (in danh sách, không làm đỏ) — hàm đó do bản 3xx của đội AI làm chủ từ nay (PM chốt).
+// Luật chủ hàm (PM, 28/11; sửa 15/12 khi anh Hùng bỏ chia dải số): file migration của ĐỘI AI không được `create [or replace] function` một hàm mà bản của pkmax-bit
+// đã định nghĩa, trừ NGOẠI LỆ ghi theo cặp (file, hàm) kèm lý do — pkmax-bit phải xác nhận. Lý do: file chạy sau đè thân hàm của file chạy trước, nên mọi lần
+// pkmax-bit sửa hàm sẽ bị file đội AI đè lại khi dựng CSDL mới (lỗi 048 từng xảy ra). Phần việc của đội AI làm bằng trigger / hàm riêng.
+// NHẬN DIỆN file đội AI (hết dải 300–399): (1) danh sách tường minh DOI_AI_TUONG_MINH (350 + chuỗi Móng 579–597), hoặc (2) dòng đầu file là `-- DOI-AI`
+// (file đội AI mới sau Móng chỉ cần dòng này, không phải sửa test). File không nhận diện là đội AI = của pkmax-bit.
+// Hai hàm đội AI được GỘP THÂN với bản pkmax-bit (anh 15/12): gui_thong_bao (529) và dat_nguoi_ban_ghi (545) — xem GOP_THAN, có kiểm dấu bản pkmax-bit.
+// Dải 001–045: CHẾ ĐỘ BÁO CÁO (in danh sách, không làm đỏ) — hàm đó do bản của đội AI làm chủ từ nay (PM chốt).
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -11,6 +14,17 @@ const DB = path.join(__dirname, '..', '..', 'database');
 
 // File 046–299 do ĐỘI AI viết (PR #23–25) — không thuộc luật này.
 const FILE_DOI_AI = [/^048_chuyen_cong_ty_va_khoa_the/, /^049_/, /^050_(bh_|chot_ky|tach_nhiem|tinh_lai)/];
+
+// File migration của ĐỘI AI từ 350 trở đi (tên file không kèm .sql). 350 = sửa lương (PR #27); 579–597 = chuỗi Móng (đã đổi từ 351–369, T-454 sau #29).
+const DOI_AI_TUONG_MINH = new Set([
+  '350_sua_luong_codex',
+  '579_ho_so_kiem_nhiem_va_ca_nhan', '580_kenh_lead_va_the_ket_thuc', '581_chuyen_han_cong_ty', '582_tai_khoan_email_gioi_han', '583_ai_ghi_so_va_cong_tac',
+  '584_du_lieu_khach_nhat_ky_thong_bao', '585_don_nghi_va_quy_trinh_the', '586_route_cho_giao_dien', '587_nhat_ky_khong_xoa', '588_quyen_503_cau_hinh',
+  '589_chan_cong_ty_force_rls', '590_danh_sach_co_tran', '591_khoa_tai_khoan_hai_nguoi', '592_chan_du_lieu_ca_nhan', '593_cho_cam_goc_du_an',
+  '594_ma_tran_co_phien_ban', '595_cua_ghi_chuan', '596_luat_co_phien_ban', '597_noi_pr22_nam_ham',
+]);
+const DAU_DOI_AI = /^\s*--\s*DOI-AI\b/;
+const laDoiAi = (f, nd) => DOI_AI_TUONG_MINH.has(f.replace(/\.sql$/, '')) || DAU_DOI_AI.test(String(nd).split(/\r?\n/, 1)[0]);
 
 // Ngoại lệ nhóm C theo cặp 'file:hàm' (file không kèm .sql) → lý do
 const NGOAI_LE = {
@@ -27,13 +41,24 @@ const NGOAI_LE = {
   '597_noi_pr22_nam_ham:nhac_viec_phat_sinh': 'chống lặp theo thong_bao.viec_id vì 584 thay nội dung thông báo bằng mã thẻ',
 };
 
-// Ngoại lệ TẠM (file:hàm → lý do): chỉ được chấp nhận khi
-//  (a) cây KHÔNG có định nghĩa của pkmax-bit (046–299 hoặc 400+) cho hàm đó — nhánh riêng chưa có PR #29; hoặc
-//  (b) bản CUỐI CÙNG theo thứ tự tên file là của pkmax-bit ở 400+ (bản 3xx bị đè, không còn hiệu lực).
-// Ngoài hai trường hợp đó (vd cây có 282 làm chủ mà không có 4xx đè) vẫn báo vi phạm. Xoá khi pkmax-bit làm xong việc nêu ở lý do.
-const NGOAI_LE_TAM = {
-  '580_kenh_lead_va_the_ket_thuc:dat_nguoi_ban_ghi': 'giữ khoá thẻ kết thúc (B7-R, kiem_the_mo) trên nhánh chưa có PR #29; khi #29 vào, bản 545 thắng — chờ pkmax-bit N2 (thêm kiem_the_mo vào 545) rồi XOÁ ngoại lệ và đoạn trong 580',
-  '584_du_lieu_khach_nhat_ky_thong_bao:gui_thong_bao': 'nhánh chưa có PR #29: realtime chỉ phát nội dung đã che, không phát khi trigger bỏ dòng; khi #29 vào, 529 thắng — chờ pkmax-bit thêm kiểm id null rồi XOÁ ngoại lệ và hàm trong 584',
+// THÂN GỘP (anh 15/12: bỏ chia dải số; thay cho ngoại lệ tạm cũ): hàm của pkmax-bit mà file đội AI CHẠY SAU viết lại bằng đúng thân pkmax-bit + phần đội AI.
+// 'file:hàm' → { chu: file pkmax-bit làm chủ (không .sql), chung: dấu có MẶT Ở CẢ HAI (bản pkmax-bit và thân gộp — mất ở bản pkmax-bit = họ đổi hàm, phải gộp lại),
+//   rieng: dấu của riêng phần đội AI (phải có trong thân gộp), ly_do }.
+// Điều kiện: (1) file gộp xếp SAU file chủ và là bản CUỐI của hàm (không file nào sau đó viết lại); (2) dấu `chung` có trong file chủ và trong thân hàm ở file gộp;
+// (3) dấu `rieng` có trong thân hàm ở file gộp. Dấu viết là mã (không nằm trong chú thích / chuỗi), so khớp sau khi gộp khoảng trắng.
+const GOP_THAN = {
+  '584_du_lieu_khach_nhat_ky_thong_bao:gui_thong_bao': {
+    chu: '529_che_sdt_realtime',
+    chung: ['returning id, noi_dung into v_id, v_nd', 'perform realtime.send(jsonb_build_object('],
+    rieng: ['if v_id is null then return; end if;'],
+    ly_do: 'thân 529 (gói realtime chở nội dung ĐÃ LƯU) + không phát khi trigger thong_bao_pii4 bỏ dòng (người đã nghỉ / rời công ty)',
+  },
+  '580_kenh_lead_va_the_ket_thuc:dat_nguoi_ban_ghi': {
+    chu: '545_quan_ly_thanh_vien_the',
+    chung: ['public.vai_thanh_vien_cheo(p_id, public.toi()) is not null', 'public.quan_ly_thanh_vien_the(p_id)'],
+    rieng: ['perform public.kiem_the_mo(p_id)'],
+    ly_do: 'thân 545 (thành viên chéo + quản lý thành viên thẻ) + khoá thẻ kết thúc B7-R (kiem_the_mo)',
+  },
 };
 
 // HAI bộ quét, vi phạm = HỢP kết quả của cả hai (bộ nào thấy cũng đỏ; chấp nhận báo dư hơn bỏ sót):
@@ -94,27 +119,56 @@ function tenHam(nd) {
 const soDau = (f) => Number(f.slice(0, 3));
 const laSql = (f) => f.endsWith('.sql') && !f.endsWith('_rollback.sql') && /^\d{3}_/.test(f);
 const khoaFile = (f) => f.replace(/\.sql$/, '');
+const gonKhoangTrang = (s) => s.replace(/\s+/g, ' ');
+
+/** Phần văn bản (đã bỏ chú thích / chuỗi thường) của định nghĩa hàm `t` trong `nd`: từ `create … function t(` tới câu `create` kế tiếp hoặc hết file. */
+function thanHam(nd, t) {
+  const sach = lamSachSql(nd);
+  const re = new RegExp('create\\s+(?:or\\s+replace\\s+)?function\\s+(?:"?public"?\\s*\\.\\s*)?"?' + t + '"?\\s*\\(', 'i');
+  const m = re.exec(sach);
+  if (!m) return '';
+  const sau = sach.slice(m.index + m[0].length);
+  const k = sau.search(/\bcreate\s+(?:or\s+replace\s+)?(?:function|trigger|table|index|policy|view|schema|type)\b/i);
+  return gonKhoangTrang(k < 0 ? sau : sau.slice(0, k));
+}
+
+/** Kiểm một thân gộp: trả danh sách lý do sai (rỗng = đạt). `ds` là danh sách file đã sắp theo tên. */
+function kiemGopThan(files, ds, f, t, cuoi) {
+  const k = khoaFile(f) + ':' + t; const g = GOP_THAN[k]; const sai = [];
+  const fChu = ds.find((x) => khoaFile(x) === g.chu);
+  if (!fChu) return [`${k}: không thấy file chủ ${g.chu}`];
+  if (!(fChu < f)) sai.push(`${f} phải xếp SAU ${fChu} thì mới là bản cuối`);
+  if (cuoi.get(t) !== f) sai.push(`${t}() bị ${cuoi.get(t)} viết lại SAU thân gộp ở ${f} — gộp thân lại`);
+  const chuSach = gonKhoangTrang(lamSachSql(files[fChu])); const than = thanHam(files[f], t);
+  for (const d of g.chung) {
+    if (!chuSach.includes(d)) sai.push(`bản của pkmax-bit (${fChu}) không còn dấu "${d}" — họ đã đổi hàm, phải gộp lại thân trong ${f}`);
+    if (!than.includes(d)) sai.push(`thân gộp ${t}() trong ${f} thiếu dấu bản pkmax-bit "${d}"`);
+  }
+  for (const d of g.rieng) if (!than.includes(d)) sai.push(`thân gộp ${t}() trong ${f} thiếu phần đội AI "${d}"`);
+  return sai;
+}
 
 /** files: { tênFile: nộiDung }. Trả về { viPham, baoCao, chu } theo luật. */
 function quet(files) {
   const ds = Object.keys(files).filter(laSql).sort();
-  const chu = new Map();      // hàm của pkmax-bit (046–299 và 400+) → file đầu tiên
+  const chu = new Map();      // hàm của pkmax-bit (file KHÔNG phải đội AI, từ 046) → file đầu tiên
   const cu = new Map();       // hàm 001–045
   for (const f of ds) {
     const n = soDau(f);
     const ten = tenHam(files[f]);
-    if (((n >= 46 && n <= 299) || n >= 400) && !FILE_DOI_AI.some((r) => r.test(f))) ten.forEach((t) => { if (!chu.has(t)) chu.set(t, f); });
+    const doiAi = laDoiAi(f, files[f]) || FILE_DOI_AI.some((r) => r.test(f));
+    if (n >= 46 && !doiAi) ten.forEach((t) => { if (!chu.has(t)) chu.set(t, f); });
     else if (n <= 45) ten.forEach((t) => { if (!cu.has(t)) cu.set(t, f); });
   }
   const cuoi = new Map();     // hàm → file CUỐI CÙNG (theo tên) định nghĩa nó
   for (const f of ds) tenHam(files[f]).forEach((t) => cuoi.set(t, f));
   const viPham = []; const baoCao = [];
   for (const f of ds) {
-    if (soDau(f) < 300 || soDau(f) > 399) continue;   // chỉ file đội AI (300–399) bị luật; 400+ là của pkmax-bit
+    if (!laDoiAi(f, files[f])) continue;   // chỉ file đội AI (danh sách tường minh hoặc dấu `-- DOI-AI`) bị luật
     for (const t of tenHam(files[f])) {
       const k = khoaFile(f) + ':' + t;
-      const tamOk = NGOAI_LE_TAM[k] && (!chu.has(t) || (soDau(cuoi.get(t)) >= 400 && !FILE_DOI_AI.some((r) => r.test(cuoi.get(t)))));
-      if (chu.has(t) && !NGOAI_LE[k] && !tamOk) viPham.push(`${f} định nghĩa lại ${t}() (chủ: ${chu.get(t)})`);
+      if (chu.has(t) && GOP_THAN[k]) { kiemGopThan(files, ds, f, t, cuoi).forEach((s) => viPham.push(s)); continue; }
+      if (chu.has(t) && !NGOAI_LE[k]) viPham.push(`${f} định nghĩa lại ${t}() (chủ: ${chu.get(t)})`);
       else if (!chu.has(t) && cu.has(t)) baoCao.push(`${f}: ${t}() (bản 001–045: ${cu.get(t)})`);
     }
   }
@@ -122,42 +176,55 @@ function quet(files) {
 }
 const docDb = () => Object.fromEntries(fs.readdirSync(DB).filter(laSql).map((f) => [f, fs.readFileSync(path.join(DB, f), 'utf8')]));
 
-test('file ≥300 không viết lại hàm của pkmax-bit (046–299), trừ ngoại lệ (file, hàm) ghi rõ lý do', () => {
+test('file đội AI không viết lại hàm của pkmax-bit, trừ ngoại lệ nhóm C (file, hàm) ghi lý do và hai thân gộp (gui_thong_bao, dat_nguoi_ban_ghi)', () => {
   const { viPham } = quet(docDb());
-  assert.deepStrictEqual(viPham, [], 'Hàm của pkmax-bit bị file ≥300 viết lại — chuyển sang trigger / hàm riêng, hoặc thêm ngoại lệ (file:hàm) có lý do:\n' + viPham.join('\n'));
+  assert.deepStrictEqual(viPham, [], 'Hàm của pkmax-bit bị file đội AI viết lại — chuyển sang trigger / hàm riêng, hoặc thêm ngoại lệ (file:hàm) có lý do:\n' + viPham.join('\n'));
 });
 
-test('mọi ngoại lệ còn đúng thực tế (cặp file:hàm có thật và hàm vẫn thuộc dải ≤299)', () => {
+test('mọi file trong danh sách đội AI có thật; ngoại lệ nhóm C và thân gộp còn đúng thực tế (cặp file:hàm có thật và hàm đang thuộc pkmax-bit)', () => {
   const files = docDb();
-  const { chu, cu } = quet(files);
+  const { chu } = quet(files);
+  const ten = new Set(Object.keys(files).map(khoaFile));
+  const mat = [...DOI_AI_TUONG_MINH].filter((k) => !ten.has(k));
+  assert.deepStrictEqual(mat, [], 'Danh sách DOI_AI_TUONG_MINH có file không còn: ' + mat.join(', '));
+  const co = (f) => Object.keys(files).find((x) => khoaFile(x) === f);
   const thua = Object.keys(NGOAI_LE).filter((k) => {
     const [f, h] = k.split(':');
-    const co = Object.keys(files).find((x) => khoaFile(x) === f);
-    // ngoại lệ chờ #29: trên nhánh chưa có #29 hàm còn nằm ở 001–045 (chủ 282 chưa vào) — vẫn coi là đúng thực tế
-    return !co || !tenHam(files[co]).has(h) || !chu.has(h);
+    return !co(f) || !tenHam(files[co(f)]).has(h) || !chu.has(h);
   });
   assert.deepStrictEqual(thua, [], 'Ngoại lệ không còn cần / sai tên: ' + thua.join(', '));
-  const thuaTam = Object.keys(NGOAI_LE_TAM).filter((k) => { const [f, h] = k.split(':'); const co = Object.keys(files).find((x) => khoaFile(x) === f); return !co || !tenHam(files[co]).has(h); });
-  assert.deepStrictEqual(thuaTam, [], 'Ngoại lệ tạm không còn cần / sai tên: ' + thuaTam.join(', '));
+  const thuaGop = Object.keys(GOP_THAN).filter((k) => { const [f, h] = k.split(':'); return !co(f) || !tenHam(files[co(f)]).has(h) || !co(GOP_THAN[k].chu) || !chu.has(h); });
+  assert.deepStrictEqual(thuaGop, [], 'Thân gộp không còn cần / sai tên: ' + thuaGop.join(', '));
 });
 
-test('dải 001–045 (chế độ BÁO CÁO): in hàm cũ bị file ≥300 viết lại, không làm đỏ', (t) => {
+test('thân gộp gui_thong_bao / dat_nguoi_ban_ghi là bản CUỐI trên CSDL dựng mới và mang dấu bản pkmax-bit + phần đội AI', () => {
+  const files = docDb(); const ds = Object.keys(files).filter(laSql).sort();
+  const cuoi = new Map(); for (const f of ds) tenHam(files[f]).forEach((t) => cuoi.set(t, f));
+  for (const k of Object.keys(GOP_THAN)) {
+    const [f, h] = k.split(':');
+    assert.strictEqual(cuoi.get(h), f + '.sql', `${h}() phải kết thúc ở thân gộp ${f}`);
+    assert.deepStrictEqual(kiemGopThan(files, ds, f + '.sql', h, cuoi), [], `thân gộp ${k}`);
+  }
+});
+
+test('dải 001–045 (chế độ BÁO CÁO): in hàm cũ bị file đội AI viết lại, không làm đỏ', (t) => {
   const { baoCao } = quet(docDb());
-  t.diagnostic(`hàm 001–045 bị file ≥300 viết lại: ${baoCao.length}`);
+  t.diagnostic(`hàm 001–045 bị file đội AI viết lại: ${baoCao.length}`);
   if (process.env.IN_BAO_CAO) console.log(baoCao.join('\n'));
   assert.ok(Array.isArray(baoCao));
 });
 
 // ── Tự kiểm bộ quét: các ca giả lập Codex nêu PHẢI bị bắt ──
-test('bộ quét bắt tên hàm trong ngoặc kép / không schema / chú thích chen giữa / biên 399 / file 350', () => {
+test('bộ quét bắt tên hàm trong ngoặc kép / không schema / chú thích chen giữa; nhận diện file đội AI bằng danh sách tường minh hoặc dấu DOI-AI', () => {
   const sql = (ten, so) => 'create or replace function ' + ten + '(a int) returns int as $$ select ' + so + ' $$ language sql;';
   const goc = { '150_pkmax.sql': sql('public.duyet_luong', 1) };
-  const them = (file, nd) => ({ ...goc, [file]: nd });
+  const AI = '-- DOI-AI\n';   // dòng đầu đánh dấu file đội AI (số bất kỳ, kể cả sau 597)
+  const them = (file, nd) => ({ ...goc, [file]: AI + nd });
   const ca = [
     ['ngoặc kép + schema + chữ hoa', them('588_ai.sql', sql('"public"."Duyet_Luong"', 2))],
     ['không có schema', them('588_ai.sql', sql('duyet_luong', 2))],
-    ['file 350', them('350_ai.sql', sql('public.duyet_luong ', 2).toUpperCase())],
-    ['file 399 (biên trên dải đội AI)', them('399_ai.sql', sql('public.duyet_luong', 2))],
+    ['file trong danh sách tường minh (350, không cần dấu)', { ...goc, '350_sua_luong_codex.sql': sql('public.duyet_luong ', 2).toUpperCase() }],
+    ['file đội AI số lớn hơn mọi file pkmax-bit (dấu DOI-AI)', them('900_ai.sql', sql('public.duyet_luong', 2))],
     ['chú thích chen giữa schema và tên', them('589_ai.sql', sql('public./*x*/duyet_luong', 2))],
     ['chú thích dòng chen giữa', them('589_ai.sql', 'create or replace function public. -- x\n duyet_luong(a int) returns int as $$ select 2 $$ language sql;')],
     ['định nghĩa giữa dòng "-- /*" và dòng "-- */"', them('589_ai.sql', '-- /*\n' + sql('public.duyet_luong', 2) + '\n-- */')],
@@ -180,36 +247,62 @@ test('5 ca Codex (E-string, $ trong định danh, tag Unicode, tag dài, DO $$ �
   ];
   for (const [ten, nd] of ca) {
     assert.ok(tenHamMoi(nd).has('duyet_luong'), 'bộ quét MỚI phải bắt ca "' + ten + '"');
-    assert.strictEqual(quet({ '150_pkmax.sql': dinhNghia, '589_ai.sql': nd }).viPham.length, 1, 'hợp hai bộ phải bắt ca "' + ten + '"');
+    assert.strictEqual(quet({ '150_pkmax.sql': dinhNghia, '589_ai.sql': '-- DOI-AI\n' + nd }).viPham.length, 1, 'hợp hai bộ phải bắt ca "' + ten + '"');
   }
 });
 
 test('chú thích khối lồng nhau không báo nhầm; hàm chỉ nằm trong chú thích / chuỗi không bị tính; ngoại lệ theo đúng cặp; 001–045 chỉ báo cáo', () => {
   const sql = (ten, so) => 'create or replace function ' + ten + '(a int) returns int as $$ select ' + so + ' $$ language sql;';
   const goc = { '150_pkmax.sql': sql('public.duyet_luong', 1) };
+  const AI = '-- DOI-AI\n';
   // chú thích khối lồng nhau, không định nghĩa: không báo; định nghĩa nằm trong lồng nhau: bộ MỚI không tính (bộ cũ có thể báo dư — chấp nhận)
-  assert.strictEqual(quet({ ...goc, '589_ai.sql': '/* a /* b */ c */ select 1;' }).viPham.length, 0, 'chú thích lồng nhau không có định nghĩa');
+  assert.strictEqual(quet({ ...goc, '589_ai.sql': AI + '/* a /* b */ c */ select 1;' }).viPham.length, 0, 'chú thích lồng nhau không có định nghĩa');
   assert.ok(!tenHamMoi('/* a /* b */ ' + sql('public.duyet_luong', 2) + ' */').has('duyet_luong'), 'bộ mới: định nghĩa trong chú thích khối lồng nhau không bị tính');
   // hàm chỉ nằm trong chú thích dòng / chuỗi
-  assert.strictEqual(quet({ ...goc, '589_ai.sql': '-- ' + sql('public.duyet_luong', 2) + '\n' }).viPham.length, 0, 'tên hàm trong chú thích dòng không phải định nghĩa');
+  assert.strictEqual(quet({ ...goc, '589_ai.sql': AI + '-- ' + sql('public.duyet_luong', 2) + '\n' }).viPham.length, 0, 'tên hàm trong chú thích dòng không phải định nghĩa');
   assert.ok(!tenHamMoi("select 'x ' || ' create function public.duyet_luong(a int)';").has('duyet_luong'), 'bộ mới: tên hàm trong chuỗi thường không bị tính');
-  // ngoại lệ chỉ áp theo ĐÚNG cặp (file, hàm)
-  const khac = { '150_pkmax.sql': sql('public.ds_ban_ghi', 1), '399_khac.sql': sql('public.ds_ban_ghi', 2) };
+  // file KHÔNG nhận diện là đội AI = của pkmax-bit: viết lại hàm không phải vi phạm (chủ trương của luật: chỉ file đội AI bị chặn)
+  assert.strictEqual(quet({ ...goc, '500_pkmax.sql': sql('public.duyet_luong', 2) }).viPham.length, 0, 'file pkmax-bit (không dấu, không trong danh sách) không bị luật');
+  assert.strictEqual(quet({ ...goc, '500_pkmax.sql': '-- Doi-AI giả\n' + sql('public.duyet_luong', 2) }).viPham.length, 0, 'dấu phải đúng "-- DOI-AI" ở DÒNG ĐẦU');
+  assert.strictEqual(quet({ ...goc, '500_pkmax.sql': 'select 1;\n' + AI + sql('public.duyet_luong', 2) }).viPham.length, 0, 'dấu ở dòng thứ hai không có hiệu lực');
+  // ngoại lệ nhóm C chỉ áp theo ĐÚNG cặp (file, hàm)
+  const khac = { '150_pkmax.sql': sql('public.ds_ban_ghi', 1), '591_khac.sql': AI + sql('public.ds_ban_ghi', 2) };
   assert.strictEqual(quet(khac).viPham.length, 1, 'ngoại lệ theo cặp: ds_ban_ghi ở file không nằm trong danh sách phải bị bắt');
-  // file 400+ là của pkmax-bit: viết lại hàm cũ của chính họ không phải vi phạm
-  // file 400+ là của pkmax-bit: hàm CHỈ có ở 400+ — chính họ định nghĩa thì không bị luật; file 3xx viết lại hàm đó thì bị bắt
-  const chiO4xx = { '412_pkmax.sql': sql('public.ham_chi_o_4xx', 1) };
-  assert.strictEqual(quet(chiO4xx).viPham.length, 0, 'file 400+ của pkmax-bit không bị luật');
-  assert.strictEqual(quet({ ...chiO4xx, '588_ai.sql': sql('public.ham_chi_o_4xx', 2) }).viPham.length, 1, 'file 3xx viết lại hàm do 400+ làm chủ cũng bị bắt');
-  // ngoại lệ TẠM: chỉ hợp lệ trên nhánh riêng (không có chủ pkmax-bit) hoặc khi bản cuối là 400+ của pkmax-bit
-  const ai352 = { '580_kenh_lead_va_the_ket_thuc.sql': sql('public.dat_nguoi_ban_ghi', 3) };
-  assert.strictEqual(quet(ai352).viPham.length, 0, 'ngoại lệ tạm: nhánh riêng (không có định nghĩa pkmax-bit) hợp lệ');
-  assert.strictEqual(quet({ '282_pkmax.sql': sql('public.dat_nguoi_ban_ghi', 2), ...ai352 }).viPham.length, 1, 'ngoại lệ tạm: cây có 282 làm chủ, 580 đè, KHÔNG có 4xx → phải đỏ');
-  assert.strictEqual(quet({ '282_pkmax.sql': sql('public.dat_nguoi_ban_ghi', 2), ...ai352, '545_pkmax.sql': sql('public.dat_nguoi_ban_ghi', 4) }).viPham.length, 0, 'ngoại lệ tạm: bản cuối là 545 (400+) của pkmax-bit → hợp lệ');
-  assert.strictEqual(quet({ '282_pkmax.sql': sql('public.dat_nguoi_ban_ghi', 2), '580_kenh_lead_va_the_ket_thuc.sql': sql('public.dat_nguoi_ban_ghi', 3), '545_pkmax.sql': sql('public.dat_nguoi_ban_ghi', 4), '590_ai.sql': sql('public.dat_nguoi_ban_ghi', 5) }).viPham.length, 1, 'ngoại lệ tạm chỉ che đúng cặp (580, dat_nguoi_ban_ghi): file 3xx khác (590) đè cùng hàm vẫn bị bắt');
+  const chiPkmax = { '412_pkmax.sql': sql('public.ham_chi_o_4xx', 1) };
+  assert.strictEqual(quet(chiPkmax).viPham.length, 0, 'hàm chỉ ở file pkmax-bit: chính họ định nghĩa thì không bị luật');
+  assert.strictEqual(quet({ ...chiPkmax, '588_ai.sql': AI + sql('public.ham_chi_o_4xx', 2) }).viPham.length, 1, 'file đội AI viết lại hàm do pkmax-bit làm chủ bị bắt');
   // hàm 001–045 chỉ báo cáo
-  const cu = { '020_cu.sql': sql('public.ham_cu', 1), '588_ai.sql': sql('public.ham_cu', 2) };
+  const cu = { '020_cu.sql': sql('public.ham_cu', 1), '588_ai.sql': AI + sql('public.ham_cu', 2) };
   const r = quet(cu);
   assert.strictEqual(r.viPham.length, 0, 'hàm 001–045 không làm đỏ');
   assert.strictEqual(r.baoCao.length, 1, 'hàm 001–045 được báo cáo');
+});
+
+test('THÂN GỘP: đỏ khi thiếu dấu bản pkmax-bit, thiếu phần đội AI, bản pkmax-bit đổi, hoặc bị file khác đè sau; xanh khi đủ', () => {
+  const ham = (ten, than) => 'create or replace function public.' + ten + '(p_id uuid, p_nguoi uuid[]) returns void language plpgsql as $$\nbegin\n' + than + '\nend $$;';
+  const dauPk = 'if not public.quan_ly_thanh_vien_the(p_id) or public.vai_thanh_vien_cheo(p_id, public.toi()) is not null then raise exception \'x\'; end if;';
+  const bangPk = '545_quan_ly_thanh_vien_the.sql';   // tên file chủ khớp GOP_THAN
+  const gop = '580_kenh_lead_va_the_ket_thuc.sql';
+  const k = (f, h) => quet(f).viPham.filter((s) => s.includes(h));
+  const day = {
+    '282_pkmax.sql': ham('dat_nguoi_ban_ghi', 'null;'),
+    [bangPk]: ham('dat_nguoi_ban_ghi', dauPk),
+    [gop]: ham('dat_nguoi_ban_ghi', dauPk + '\nperform public.kiem_the_mo(p_id);'),
+  };
+  assert.deepStrictEqual(quet(day).viPham, [], 'thân gộp đủ dấu pkmax-bit + phần đội AI, là bản cuối → hợp lệ');
+  // 1. thân gộp chỉ có phần đội AI (kiểu bản 352 cũ — mất quản lý thành viên của 545)
+  assert.ok(k({ ...day, [gop]: ham('dat_nguoi_ban_ghi', 'perform public.kiem_the_mo(p_id);') }, 'thiếu dấu bản pkmax-bit').length >= 1, 'mất dấu bản pkmax-bit phải đỏ');
+  // 2. thân gộp chỉ chép bản pkmax-bit, thiếu phần đội AI
+  assert.ok(k({ ...day, [gop]: ham('dat_nguoi_ban_ghi', dauPk) }, 'thiếu phần đội AI').length === 1, 'mất phần đội AI phải đỏ');
+  // 3. pkmax-bit sửa hàm (bản của họ không còn dấu) → phải gộp lại
+  assert.ok(k({ ...day, [bangPk]: ham('dat_nguoi_ban_ghi', 'perform 1;') }, 'đã đổi hàm').length >= 1, 'pkmax-bit đổi hàm phải đỏ');
+  // 4. file đứng sau viết lại hàm → thân gộp không còn là bản cuối
+  assert.ok(k({ ...day, '599_sau.sql': ham('dat_nguoi_ban_ghi', dauPk) }, 'viết lại SAU thân gộp').length === 1, 'file sau đè thân gộp phải đỏ');
+  // 5. gui_thong_bao: dấu `if v_id is null` là phần đội AI, dấu realtime.send / returning là của bản 529
+  const tbPk = 'declare v_id uuid; begin insert into public.thong_bao values (1) returning id, noi_dung into v_id, v_nd; perform realtime.send(jsonb_build_object(\'id\', v_id), \'thong_bao\', \'nv\', true);';
+  const gTb = '584_du_lieu_khach_nhat_ky_thong_bao.sql';
+  const dayTb = { '023_cu.sql': ham('gui_thong_bao', 'null;'), '529_che_sdt_realtime.sql': ham('gui_thong_bao', tbPk), [gTb]: ham('gui_thong_bao', tbPk + ' if v_id is null then return; end if;') };
+  assert.deepStrictEqual(quet(dayTb).viPham.filter((s) => s.includes('gui_thong_bao')), [], 'gui_thong_bao gộp đủ → hợp lệ');
+  assert.ok(quet({ ...dayTb, [gTb]: ham('gui_thong_bao', tbPk) }).viPham.some((s) => s.includes('thiếu phần đội AI')), 'gui_thong_bao thiếu kiểm v_id null phải đỏ');
+  assert.ok(quet({ ...dayTb, '529_che_sdt_realtime.sql': ham('gui_thong_bao', 'null;') }).viPham.some((s) => s.includes('đã đổi hàm')), '529 đổi thân (mất dấu) phải đỏ');
 });

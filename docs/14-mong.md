@@ -127,7 +127,7 @@ không dùng CSDL production để thử hay test.
 ## 6. Tình trạng hiện tại (26/11/2026)
 
 - `main` có migration 001–045, 048–050 và 350. Dải Móng của đội AI **579–597 chưa gộp**.
-- Dải số: pkmax-bit dùng tới 299, đội AI dùng 300–399 (anh giữ phương án này 26/11; đã báo pkmax-bit trên PR #22).
+- Số migration: **Anh bỏ chia dải số (15/12/2026):** PR vào sau lấy số lớn hơn số lớn nhất trên `main`. Chuỗi Móng đã đổi từ 351–369 thành 579–597 (cộng 228, giữ thứ tự; T-454 sau #29); số tiếp theo là 598 trở lên (hoặc lớn hơn số cao nhất trên `main` lúc mở PR). (Trước đó: pkmax-bit ≤ 299, đội AI 300–399, anh giữ 26/11.)
 - **Bản sửa lương 350** (6 lỗi chặn về tiền, quyền trong nhóm lương) **đã gộp** (PR #27, 26/11), trước #26. Nó đi nhánh riêng
   `viec/backen-pixel-luong`: ngoại lệ của `docs/06-quy-tac-nhanh-git.md` (một nhánh mỗi tài khoản), anh cho 26/11, chỉ cho bản sửa lương. Nhánh đã xoá 04/12; từ 04/12 không còn ngoại lệ một nhánh mỗi tài khoản.
 - **PR #26** (579–581) đã mở. **Chờ pkmax-bit xác nhận và chạy thử chung với PR #22**, vì đụng hàm trùng với #22.

@@ -38,7 +38,7 @@ Luật không ghi ngày lấy từ mục 9 sổ tay đội AI, anh duyệt áp n
   [pkmax-bit 04/12, phụ trách giai đoạn phát triển; bỏ các ngoại lệ luong / tailieu / noi369 duyệt 26/11]. Việc song song làm ở nhánh trong máy.
   Đã dọn 04/12: GitHub chỉ còn `main`, `viec/pkmax-bit`, `viec/backen-pixel` (đã gộp `-noi369-v2` và `-noi369`; xoá `-luong`, `-noi369`, `-noi369-v2`).
 - Trước mỗi lần đẩy: lấy `main` mới, kiểm số migration không trùng, chạy lại test trên đúng commit sẽ đẩy [duyệt].
-- Dải số: **pkmax-bit ≤ 299, đội AI 300–399** [duyệt 26/11]. Số đã giữ và số trống tiếp: `docs/15-chia-vung.md` mục 2.
+- Số migration: **hết chia dải** (anh 15/12/2026): PR vào sau lấy số lớn hơn số lớn nhất trên `main`. Móng đội AI = 579–597. Chi tiết: `docs/15-chia-vung.md` mục 2.
 - Migration đã chạy thì không sửa, thêm file số mới. Trùng số với file đã gộp: bên gộp sau đổi sang số trống.
 - **Trùng hàm nguy hiểm hơn trùng số.** Migration áp theo thứ tự tên file. `create or replace` ở file số lớn hơn thay cả thân hàm,
   thân của bên kia mất mà không báo lỗi. Hai bên cùng sửa một hàm thì phải gộp thân.

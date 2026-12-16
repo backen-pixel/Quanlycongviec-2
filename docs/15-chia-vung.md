@@ -28,13 +28,13 @@ Còn trống (26/11): vai MinDuc, người duyệt giao diện, chia màn với 
 | Luật | Trạng thái | Nguồn |
 |---|---|---|
 | `main` đã gộp 001–045, 048–050 và 350. Số 046, 047 thuộc PR #22, chưa gộp | Hiện trạng 26/11 | `database/` |
-| pkmax-bit dùng số ≤ 299. Đội AI dùng 300–399 | Đã duyệt; đã báo pkmax-bit trên PR #22 | anh 26/11: "Giữ P1 về dải số" |
+| ~~pkmax-bit dùng số ≤ 299. Đội AI dùng 300–399~~ — **HẾT HIỆU LỰC 15/12/2026**: bỏ chia dải; PR vào sau lấy số lớn hơn số lớn nhất trên `main`; Móng đổi thành 579–597 | Anh quyết | anh 26/11: "Giữ P1 về dải số"; anh 15/12: bỏ chia dải |
 | Trùng số với file đã gộp: bên gộp sau đổi sang số trống. Ví dụ: PR #22 phải đổi `050_ds_ban_ghi_nguon_trang` vì PR #25 (050) gộp trước | PM quyết; anh cho báo pkmax-bit. Tới 26/11 #22 chưa đổi | anh 26/11: "Bình luận đi" (cho báo pkmax-bit trên #22) |
 | Trước mỗi lần đẩy: lấy `main` mới, kiểm số không trùng, chạy lại test trên đúng commit. Migration đã chạy thì không sửa, thêm số mới (`README.md`) | Đã duyệt | sổ tay đội mục 9 |
 
 - **Vì sao đổi số không đủ:** thứ tự chạy theo tên file (`scripts/test-sql-pglite.mjs` sắp theo tên). Hai bên cùng
   `create or replace` một hàm thì file số lớn hơn thắng. Thân của bên kia mất mà **không báo lỗi**. Trùng hàm phải gộp thân (mục 3).
-- **Đội AI đã giữ** (PM quyết 26/11): 350 = sửa lương (PR #27, đã gộp); 579–596 = chuỗi Móng (579–581 là PR #26); 597 = nối 5 hàm với #22. Số trống tiếp: 370.
+- **Đội AI đã giữ** (PM quyết 26/11): 350 = sửa lương (PR #27, đã gộp); 579–596 = chuỗi Móng (579–581 là PR #26); 597 = nối 5 hàm với #22. Số trống tiếp: 598 (từ 15/12 hết chia dải: lấy số lớn hơn số lớn nhất trên `main`).
 - **pkmax-bit hết dải ≤ 299** (01/12: 291–299 trên nhánh `viec/pkmax-bit`, chưa gộp). Dùng tiếp **400 trở đi** [đề xuất 01/12, pkmax-bit chọn;
   chờ anh xác nhận]. Đã dùng: 400 = mô tả quyền theo 291–299 (chỉ dữ liệu). Lưu ý: 400+ chạy SAU mọi file 3xx của đội AI —
   migration 400+ mà `create or replace` hàm đội AI cũng sửa thì thắng thân bên kia (mục 3): phải gộp thân trước.
