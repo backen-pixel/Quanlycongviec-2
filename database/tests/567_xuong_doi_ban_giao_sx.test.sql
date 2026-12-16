@@ -149,11 +149,17 @@ do $$ begin
 end $$;
 
 -- ── 4. Sale trước tiếp nhận vẫn đổi như 522 (cờ cho trigger đúng) ──
+-- mốc trước thao tác (soát vòng 1: "không báo" = KHÔNG phát sinh dòng / gói nào cho quản đốc B, mọi nội dung)
+reset role;
+create temp table moc (k text primary key, tb bigint not null, rt bigint not null);
+insert into moc select 'qdb', (select count(*) from public.thong_bao where nhan_vien_id = pg_temp.v('qdb')), (select count(*) from realtime.messages where topic = 'nv:' || pg_temp.v('qdb'));
 select pg_temp.la('00000000-0000-0000-0000-000000522001');
 do $$ begin perform public.doi_ban_giao_sx(pg_temp.v('d2'), pg_temp.v('xc'), null, 'Nhầm xưởng'); end $$;
 reset role;
 do $$ begin
-  assert (pg_temp.bg('sx2')).cong_ty_id = pg_temp.v('xc') and pg_temp.tb('qdb', 'sx2') = 0, 'Sale đổi trước tiếp nhận: quản đốc B không còn vai trên thẻ ở công ty khác → không báo (PII-4 bỏ tin; kỳ vọng cũ = 1)';
+  assert (pg_temp.bg('sx2')).cong_ty_id = pg_temp.v('xc') and (select count(*) from public.thong_bao where nhan_vien_id = pg_temp.v('qdb')) = (select tb from moc where k = 'qdb')
+     and (select count(*) from realtime.messages where topic = 'nv:' || pg_temp.v('qdb')) = (select rt from moc where k = 'qdb'),
+    'Sale đổi trước tiếp nhận: quản đốc B không còn vai trên thẻ ở công ty khác → KHÔNG phát sinh dòng / gói nào trong thao tác, mọi nội dung (PII-4 bỏ tin; kỳ vọng cũ = 1)';
   assert coalesce(current_setting('app.doi_ban_giao_sx', true), '') = '', 'cờ trigger đã tắt sau khi đổi';
 end $$;
 

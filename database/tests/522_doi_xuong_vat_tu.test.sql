@@ -89,6 +89,10 @@ $$;
 grant execute on function pg_temp.don(text, text, text) to authenticated;
 
 -- ── 1. Deal 1: đổi Xưởng B → Xưởng C (C chưa cài người mặc định) ──
+-- mốc trước thao tác (soát vòng 1: "không báo" = KHÔNG phát sinh dòng / gói nào cho phụ trách cũ, mọi nội dung)
+reset role;
+create temp table moc (k text primary key, tb bigint not null, rt bigint not null);
+insert into moc select 'qdb', (select count(*) from public.thong_bao where nhan_vien_id = pg_temp.v('qdb')), (select count(*) from realtime.messages where topic = 'nv:' || pg_temp.v('qdb'));
 select pg_temp.la('00000000-0000-0000-0000-000000522001');
 do $$ begin perform public.doi_ban_giao_sx(pg_temp.v('d1'), pg_temp.v('xc'), null, 'Nhầm xưởng'); end $$;
 reset role;
@@ -99,7 +103,9 @@ do $$ begin
   assert (pg_temp.yc('yc_bl')).hang_hoa_id = (select id from public.hang_hoa where ma = 'BL-CHUNG'), 'hàng hoá chung giữ';
   assert (pg_temp.bg('sx1')).cong_ty_id = pg_temp.v('xc') and (pg_temp.bg('sx1')).phu_trach_id is null, 'thẻ sang C, chưa phụ trách';
   assert pg_temp.tb('qdc', 'sx1') = 1, 'quản lý Sản xuất Xưởng C được báo (thẻ không phụ trách)';
-  assert pg_temp.tb('qdb', 'sx1') = 0, 'phụ trách cũ ở Xưởng B: thẻ sang xưởng khác công ty và không còn vai → không báo (PII-4 bỏ tin; kỳ vọng cũ = 1)';
+  assert (select count(*) from public.thong_bao where nhan_vien_id = pg_temp.v('qdb')) = (select tb from moc where k = 'qdb')
+     and (select count(*) from realtime.messages where topic = 'nv:' || pg_temp.v('qdb')) = (select rt from moc where k = 'qdb'),
+    'phụ trách cũ ở Xưởng B: thẻ sang xưởng khác công ty và không còn vai → KHÔNG phát sinh dòng / gói nào trong thao tác, mọi nội dung (PII-4 bỏ tin; kỳ vọng cũ = 1)';
   assert exists (select 1 from public.thong_bao where nhan_vien_id = pg_temp.v('qdc') and ban_ghi_id = pg_temp.v('sx1') and noi_dung like '%2 yêu cầu vật tư chuyển theo thẻ%'),
     'tin ghi số yêu cầu chuyển';
 end $$;

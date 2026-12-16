@@ -94,6 +94,10 @@ do $$ begin
 end $$;
 
 -- ── 2. Đổi đơn vị lắp A → B ──
+-- mốc trước thao tác (soát vòng 1: "không báo" = KHÔNG phát sinh dòng / gói nào cho người Lắp A cũ, mọi nội dung)
+reset role;
+create temp table moc (k text primary key, tb bigint not null, rt bigint not null);
+insert into moc select 'dp', (select count(*) from public.thong_bao where nhan_vien_id = pg_temp.v('dp')), (select count(*) from realtime.messages where topic = 'nv:' || pg_temp.v('dp'));
 select pg_temp.la('00000000-0000-0000-0000-000000402002');
 do $$ begin
   assert pg_temp.loi(format('select public.doi_don_vi_lap(%L, %L, %L)', pg_temp.v('deal'), pg_temp.v('lapb'), ' ')) = 'Ghi lý do đổi', 'bắt lý do';
@@ -107,7 +111,8 @@ do $$ begin
   assert (pg_temp.bg('ld')).ngay_giao = pg_temp.ngay(16) and (pg_temp.bg('ld')).gio_giao = '09:30', 'giữ ngày giờ lấy hàng';
   assert not exists (select 1 from public.ban_ghi_nguoi where ban_ghi_id = pg_temp.v('ld') and nhan_vien_id = pg_temp.v('dp')), 'người Lắp A ra';
   assert public.the_ldvc_cua(pg_temp.v('sx')) = pg_temp.v('ld'), 'vẫn nối thẻ SX';
-  assert (select count(*) from public.thong_bao where ban_ghi_id = pg_temp.v('ld') and nhan_vien_id = pg_temp.v('dp') and noi_dung like 'Sale đổi đơn vị lắp%') = 0
+  assert (select count(*) from public.thong_bao where nhan_vien_id = pg_temp.v('dp')) = (select tb from moc where k = 'dp')
+     and (select count(*) from realtime.messages where topic = 'nv:' || pg_temp.v('dp')) = (select rt from moc where k = 'dp')
      and (select count(*) from public.thong_bao where ban_ghi_id = pg_temp.v('ld') and nhan_vien_id = pg_temp.v('dp2') and noi_dung like 'Sale đổi đơn vị lắp%') = 1,
     'báo đơn vị mới đủ; người Lắp A cũ đã ra (không còn vai trên thẻ ở công ty khác) → không báo (PII-4 bỏ tin; kỳ vọng cũ: báo hai bên, dp = 1)';
   assert exists (select 1 from public.nhat_ky where ban_ghi_id = pg_temp.v('ld')::text and ly_do = 'Đổi đơn vị lắp: Lắp A kín lịch'), 'nhật ký có lý do';
