@@ -80,10 +80,15 @@ insert into t values ('ps', '90000000-0000-0000-0000-000000599a01');
 
 -- Sale A đổi deal sang B
 select pg_temp.la('00000000-0000-0000-0000-000000599001');
+do $$ begin   -- vòng 1 (NÊN SỬA test): đối chứng trước khi đổi — Sale A (phụ trách, không toàn công ty) thấy hoá đơn A
+  perform pg_temp.ck('S0 Sale A trước khi đổi: ds_chung_tu(A) có HD A', coalesce(pg_temp.ds(format('select public.ds_chung_tu(%L, %L)', pg_temp.v('a'), 'hoa_don')) @> jsonb_build_array(jsonb_build_object('id', pg_temp.v('hd'))), false));
+end $$;
 do $$ begin perform public.doi_cong_ty_crm(pg_temp.v('d1'), pg_temp.v('b'), null, 'Tạo nhầm công ty'); end $$;
 reset role;
 insert into t select 'kh_b', doi_tac_id from public.ban_ghi where id = pg_temp.v('d1');
 update public.doi_tac set ten = 'Khách B 599' where id = pg_temp.v('kh_b');   -- B đặt lại tên hồ sơ khách của mình (dữ liệu riêng của B)
+-- vòng 1 (CHẶN tiêu đề): B sửa tiêu đề thẻ sau khi nhận (thao tác thường; tiêu đề lead mặc định chứa tên + SĐT khách) — dữ liệu giả
+update public.ban_ghi set tieu_de = 'Khach B 599 — 0911111111 (bi mat B)' where id = pg_temp.v('d1');
 
 -- ── QUẢN TRỊ B (crm.xem_nhay_cam / sua / chot ở B): không thấy, không sửa chứng từ A ──
 select pg_temp.la('00000000-0000-0000-0000-000000599003');
@@ -133,8 +138,28 @@ do $$ declare x jsonb; begin
               from jsonb_array_elements(case when jsonb_typeof(x) = 'array' then x else '[]' end) e where e ->> 'id' = pg_temp.v('hd')::text), false));
   perform pg_temp.ck('A1e ds_chung_tu(A): tìm theo tên khách B không ra chứng từ A',
     coalesce(jsonb_array_length(pg_temp.ds(format('select public.ds_chung_tu(%L, %L, %L)', pg_temp.v('a'), 'hoa_don', '{"tim": "khách b 599"}'))), -1) = 0);
+  -- vòng 1 (CHẶN tiêu đề): chứng từ công ty cũ không trả / không tìm theo tiêu đề do công ty đang giữ thẻ đặt
+  x := pg_temp.ds(format('select public.ds_chung_tu(%L, %L)', pg_temp.v('a'), 'hoa_don'));
+  perform pg_temp.ck('A1f ds_chung_tu(A): không lộ tiêu đề B đặt (tieu_de null, không chuỗi bí mật B)',
+    coalesce((select e -> 'tieu_de' = 'null'::jsonb from jsonb_array_elements(case when jsonb_typeof(x) = 'array' then x else '[]' end) e where e ->> 'id' = pg_temp.v('hd')::text), false)
+    and x::text not like '%0911111111%' and x::text not like '%bi mat B%');
+  perform pg_temp.ck('A1g ds_chung_tu(A): tìm theo chữ trong tiêu đề B không ra chứng từ A',
+    coalesce(jsonb_array_length(pg_temp.ds(format('select public.ds_chung_tu(%L, %L, %L)', pg_temp.v('a'), 'hoa_don', '{"tim": "bi mat b"}'))), -1) = 0
+    and coalesce(jsonb_array_length(pg_temp.ds(format('select public.ds_chung_tu(%L, %L, %L)', pg_temp.v('a'), 'bao_gia', '{"tim": "0911111111"}'))), -1) = 0);
+  perform pg_temp.ck('A1h ds_chung_tu(A): tìm theo tên khách A (đang hiển thị) ra chứng từ A',
+    coalesce(pg_temp.ds(format('select public.ds_chung_tu(%L, %L, %L)', pg_temp.v('a'), 'hoa_don', '{"tim": "khách a 599"}')) @> jsonb_build_array(jsonb_build_object('id', pg_temp.v('hd'))), false));
+  x := pg_temp.ds(format('select public.chi_tiet_chung_tu(%L)', pg_temp.v('hd')));
+  perform pg_temp.ck('A2e chi tiết HD A: không lộ tiêu đề B đặt (the.tieu_de null)',
+    coalesce(x -> 'the' ? 'tieu_de' and x -> 'the' -> 'tieu_de' = 'null'::jsonb and x::text not like '%0911111111%' and x::text not like '%bi mat B%', false));
   perform pg_temp.ck('A3 kế toán A không đổi trạng thái chứng từ A trên thẻ đã sang B (chỉ xem)', pg_temp.loi(format('select public.doi_trang_thai_chung_tu(%L, %L)', pg_temp.v('bg'), 'da_gui')) like '%công ty cũ%');
   perform pg_temp.ck('A4 kế toán A không đọc báo giá B', pg_temp.loi(format('select public.chi_tiet_chung_tu(%L)', pg_temp.v('bg_b'))) is not null);
+end $$;
+
+-- ── SALE A (phụ trách, không toàn công ty) sau khi thẻ sang B: không còn thấy chứng từ A cũ (hành vi đã chọn; vòng 1 NÊN SỬA test) ──
+select pg_temp.la('00000000-0000-0000-0000-000000599001');
+do $$ begin
+  perform pg_temp.ck('S1 Sale A sau khi đổi: ds_chung_tu(A) không có HD A', not coalesce(pg_temp.ds(format('select public.ds_chung_tu(%L, %L)', pg_temp.v('a'), 'hoa_don')) @> jsonb_build_array(jsonb_build_object('id', pg_temp.v('hd'))), true));
+  perform pg_temp.ck('S2 Sale A sau khi đổi: chi tiết HD A bị chặn', pg_temp.loi(format('select public.chi_tiet_chung_tu(%L)', pg_temp.v('hd'))) is not null);
 end $$;
 
 -- ── ĐÃ RỜI A, NV C: không thấy ──
@@ -214,8 +239,19 @@ do $$ declare x jsonb; begin
   perform pg_temp.ck('K1 khối thẻ ở A: đủ 3 chứng từ A, không có báo giá B',
     coalesce(jsonb_array_length(x -> 'chung_tu') = 3 and not (x -> 'chung_tu') @> jsonb_build_array(jsonb_build_object('id', pg_temp.v('bg_b'))), false));
 end $$;
+reset role;
+update public.ban_ghi set tieu_de = 'Khach A 599 — 0922222222 (bi mat A)' where id = pg_temp.v('d1');   -- A sửa tiêu đề sau khi thẻ về (dữ liệu giả)
 select pg_temp.la('00000000-0000-0000-0000-000000599003');
 do $$ declare x jsonb; begin
+  x := pg_temp.ds(format('select public.ds_chung_tu(%L, %L)', pg_temp.v('b'), 'bao_gia'));
+  perform pg_temp.ck('K5 quản trị B: ds_chung_tu(B) không lộ tiêu đề A đặt sau khi thẻ về A',
+    coalesce((select e -> 'tieu_de' = 'null'::jsonb from jsonb_array_elements(case when jsonb_typeof(x) = 'array' then x else '[]' end) e where e ->> 'id' = pg_temp.v('bg_b')::text), false)
+    and x::text not like '%0922222222%' and x::text not like '%bi mat A%');
+  perform pg_temp.ck('K6 quản trị B: tìm theo chữ trong tiêu đề A không ra báo giá B',
+    coalesce(jsonb_array_length(pg_temp.ds(format('select public.ds_chung_tu(%L, %L, %L)', pg_temp.v('b'), 'bao_gia', '{"tim": "bi mat a"}'))), -1) = 0);
+  x := pg_temp.ds(format('select public.chi_tiet_chung_tu(%L)', pg_temp.v('bg_b')));
+  perform pg_temp.ck('K7 quản trị B: chi tiết báo giá B không lộ tiêu đề A đặt',
+    coalesce(x -> 'the' ? 'tieu_de' and x -> 'the' -> 'tieu_de' = 'null'::jsonb and x::text not like '%0922222222%', false));
   perform pg_temp.ck('K2 quản trị B vẫn thấy báo giá B ở danh sách B',
     coalesce(pg_temp.ds(format('select public.ds_chung_tu(%L, %L)', pg_temp.v('b'), 'bao_gia')) @> jsonb_build_array(jsonb_build_object('id', pg_temp.v('bg_b'))), false));
   x := pg_temp.ds(format('select public.chi_tiet_chung_tu(%L)', pg_temp.v('bg_b')));

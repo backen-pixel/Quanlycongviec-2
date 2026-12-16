@@ -244,7 +244,7 @@ export default function ChungTuChiTiet() {
           {c.khach?.ten_cong_ty && <div><span className="text-slate-500">Đơn vị: </span>{c.khach.ten_cong_ty}</div>}
           {c.khach?.ma_so_thue && <div><span className="text-slate-500">Mã số thuế: </span>{c.khach.ma_so_thue}</div>}
           <div className="sm:col-span-2"><span className="text-slate-500">Địa chỉ: </span>{c.khach?.dia_chi || '—'}</div>
-          <div className="sm:col-span-2"><span className="text-slate-500">Nội dung: </span>{c.the.tieu_de}{c.the.phu_trach && <span className="text-slate-500"> · Phụ trách: {c.the.phu_trach}</span>}</div>
+          <div className="sm:col-span-2"><span className="text-slate-500">Nội dung: </span>{c.the.tieu_de || '—'}{c.the.phu_trach && <span className="text-slate-500"> · Phụ trách: {c.the.phu_trach}</span>}</div>
         </section>
         {c.loai === 'bao_gia' && mi.loi_chao && <p className="mb-3 whitespace-pre-wrap">{mi.loi_chao}</p>}
         <div className="overflow-x-auto">

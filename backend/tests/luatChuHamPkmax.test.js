@@ -80,7 +80,7 @@ const GOP_THAN = {
     chu: '560_dao_khoan_thu',
     them: [
       { sau: 'declare c public.chung_tu; b public.ban_ghi;', chen: 'v_cu boolean := false; v_truoc jsonb;' },
-      { sau: "if not found then raise exception 'Không có chứng từ này'; end if;", chen: "v_cu := exists (select 1 from public.ban_ghi x where x.id = c.ban_ghi_id and x.cong_ty_id <> c.cong_ty_id); if v_cu then b := public.kiem_quyen_chung_tu(c, null); select h.truoc into v_truoc from public.ban_ghi_chuyen_ct h where h.ban_ghi_id = b.id and h.tu_cong_ty_id = c.cong_ty_id order by h.luc desc limit 1; b.so := (v_truoc ->> 'so')::int; b.phu_trach_id := (v_truoc ->> 'phu_trach_id')::uuid; b.doi_tac_id := public.khach_cua_chung_tu(c.id); else" },
+      { sau: "if not found then raise exception 'Không có chứng từ này'; end if;", chen: "v_cu := exists (select 1 from public.ban_ghi x where x.id = c.ban_ghi_id and x.cong_ty_id <> c.cong_ty_id); if v_cu then b := public.kiem_quyen_chung_tu(c, null); select h.truoc into v_truoc from public.ban_ghi_chuyen_ct h where h.ban_ghi_id = b.id and h.tu_cong_ty_id = c.cong_ty_id order by h.luc desc limit 1; b.so := (v_truoc ->> 'so')::int; b.phu_trach_id := (v_truoc ->> 'phu_trach_id')::uuid; b.doi_tac_id := public.khach_cua_chung_tu(c.id); b.tieu_de := null; else" },
       { sau: 'b := public.kiem_quyen_tien(c.ban_ghi_id, null);', chen: 'end if;' },
       { sau: "'xoa_duoc',", chen: 'not v_cu and' },
       { sau: 'from public.chung_tu g where g.id = c.goc_id', chen: 'and g.cong_ty_id = c.cong_ty_id' },
@@ -89,7 +89,7 @@ const GOP_THAN = {
       { sau: "'quyen', jsonb_build_object('sua',", chen: 'not v_cu and' },
       { sau: "co_quyen_ban_ghi(b.id, 'sua'), 'chot',", chen: 'not v_cu and' },
     ],
-    ly_do: 'T-454 hậu kiểm #29 (599): chứng từ công ty cũ: đọc qua kiem_quyen_chung_tu (chỉ đọc), thẻ/khách theo ảnh chụp, quyen/xoa_duoc = false; gốc / tiếp cùng công ty',
+    ly_do: 'T-454 hậu kiểm #29 (599): chứng từ công ty cũ: đọc qua kiem_quyen_chung_tu (chỉ đọc), thẻ/khách theo ảnh chụp, tiêu đề thẻ = null (vòng 1: không lộ tiêu đề do công ty đang giữ thẻ đặt), quyen/xoa_duoc = false; gốc / tiếp cùng công ty',
   },
   '599_chung_tu_theo_phap_nhan:doi_trang_thai_chung_tu': {
     chu: '560_dao_khoan_thu',
@@ -115,13 +115,16 @@ const GOP_THAN = {
   '599_chung_tu_theo_phap_nhan:ds_chung_tu': {
     chu: '566_dot_con_thieu_chung',
     them: [
-      { sau: "'dot_qua_han', case when c.loai = 'hoa_don' then dt.qua end)", chen: "|| case when c.cong_ty_id <> b.cong_ty_id then jsonb_build_object('the_so', (cu.truoc ->> 'so')::int, 'khach', dcu.ten, 'phu_trach', nvcu.ho_ten, 'cong_ty_khac', true, 'dot_han', null, 'dot_qua_han', null) else jsonb_build_object('cong_ty_khac', false) end" },
+      { sau: "'dot_qua_han', case when c.loai = 'hoa_don' then dt.qua end)", chen: "|| case when c.cong_ty_id <> b.cong_ty_id then jsonb_build_object('the_so', (cu.truoc ->> 'so')::int, 'tieu_de', null, 'khach', dcu.ten, 'phu_trach', nvcu.ho_ten, 'cong_ty_khac', true, 'dot_han', null, 'dot_qua_han', null) else jsonb_build_object('cong_ty_khac', false) end" },
       { sau: 'left join public.doi_tac d on d.id = b.doi_tac_id', chen: 'and c.cong_ty_id = b.cong_ty_id' },
       { sau: 'left join public.nhan_vien nv on nv.id = b.phu_trach_id', chen: "and c.cong_ty_id = b.cong_ty_id left join lateral (select h.truoc from public.ban_ghi_chuyen_ct h where c.cong_ty_id <> b.cong_ty_id and h.ban_ghi_id = b.id and h.tu_cong_ty_id = c.cong_ty_id order by h.luc desc limit 1) cu on true left join public.doi_tac dcu on dcu.id = (cu.truoc ->> 'doi_tac_id')::uuid left join public.nhan_vien nvcu on nvcu.id = (cu.truoc ->> 'phu_trach_id')::uuid" },
       { sau: "or lower(coalesce(d.ten, '')) like '%' || v_tim || '%')", chen: "and (c.cong_ty_id <> b.cong_ty_id and public.co_quyen_toan_cong_ty(c.cong_ty_id, m.ma || '.xem_nhay_cam') or c.cong_ty_id = b.cong_ty_id" },
       { sau: "public.pham_vi_ban_ghi(b.cong_ty_id, m.ma || '.xem_nhay_cam', b.id, b.phu_trach_id, b.phong_ban_id, b.khu_vuc_id)", chen: ')' },
+      // vòng 1 (soát PR-1): chứng từ công ty cũ không tìm theo tiêu đề (của công ty đang giữ thẻ); tìm theo tên khách ảnh chụp (dcu) như khi hiển thị
+      { sau: "or lower(b.tieu_de) like '%' || v_tim || '%'", chen: 'and c.cong_ty_id = b.cong_ty_id' },
+      { sau: 'or lower(coalesce(d.ten,', chen: 'dcu.ten,' },
     ],
-    ly_do: 'T-454 hậu kiểm #29 (599): quyền theo công ty của chứng từ; công ty cũ chỉ người xem tiền toàn công ty; khách/phụ trách/số thẻ theo ảnh chụp, không lộ khách / người của công ty đang giữ thẻ',
+    ly_do: 'T-454 hậu kiểm #29 (599): quyền theo công ty của chứng từ; công ty cũ chỉ người xem tiền toàn công ty; khách/phụ trách/số thẻ theo ảnh chụp, tiêu đề thẻ null và không tìm theo tiêu đề, tìm theo khách ảnh chụp — không lộ khách / người của công ty đang giữ thẻ',
   },
   '599_chung_tu_theo_phap_nhan:chuyen_chung_tu': {
     chu: '515_bao_gia_het_han_chap_nhan',

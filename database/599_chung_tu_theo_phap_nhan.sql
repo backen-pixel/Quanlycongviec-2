@@ -8,7 +8,10 @@
 --   12 hàm của pkmax-bit gộp thân từ bản mới nhất trên main (560 ×5, 566, 515, 481, 461, 191, 192, 483) và CHỈ CHÈN khối (đánh dấu /* 599 */ hoặc
 --   "-- 599"; đăng ký GOP_THAN: luật so toàn bộ thân với bản pkmax-bit + khối đã duyệt). Không đổi chữ ký; revoke/grant tường minh như bản gốc.
 --   Các hàm tổng hợp (ke_toan_*, tien_du_an, dot_con_thieu…) không sửa: chỉ cộng chứng từ chưa huỷ, và chứng từ công ty cũ luôn ở Từ chối / Huỷ
---   (578:75-82) — bất biến này nay được giữ vì mọi cửa ghi lên chứng từ công ty cũ đều bị chặn.
+--   (578:75-82) — bất biến này nay được giữ vì mọi cửa ghi chứng từ, khoản thu lên chứng từ công ty cũ đều bị chặn. CÒN NỢ (T-486): luu_dot_tt (481)
+--   vẫn kiểm quyền theo công ty đang giữ thẻ, nên công ty nhận thẻ sửa / xoá được đợt thanh toán mà khoản thu của công ty cũ đang gắn dot_id.
+--   Vòng 1 (soát PR-1): chứng từ công ty cũ không trả / không tìm theo tiêu đề thẻ (tiêu đề hiện tại do công ty đang giữ thẻ đặt, ảnh chụp 578 không có
+--   tiêu đề) — ds_chung_tu trả tieu_de null, chi_tiet_chung_tu trả the.tieu_de null; tìm theo tên khách dùng khách ảnh chụp (dcu) như khi hiển thị.
 --   Cần 598 (B lập báo giá trên thẻ vừa nhận). Lui: 599_chung_tu_theo_phap_nhan_rollback.sql. Test: database/tests/599_chung_tu_theo_phap_nhan.test.sql.
 begin;
 
@@ -96,6 +99,7 @@ begin
     b := public.kiem_quyen_chung_tu(c, null);
     select h.truoc into v_truoc from public.ban_ghi_chuyen_ct h where h.ban_ghi_id = b.id and h.tu_cong_ty_id = c.cong_ty_id order by h.luc desc limit 1;
     b.so := (v_truoc ->> 'so')::int; b.phu_trach_id := (v_truoc ->> 'phu_trach_id')::uuid; b.doi_tac_id := public.khach_cua_chung_tu(c.id);
+    b.tieu_de := null;   -- 599 vòng 1: ảnh chụp không có tiêu đề; tiêu đề hiện tại là của công ty đang giữ thẻ (có thể chứa tên / SĐT khách của họ)
   else
   b := public.kiem_quyen_tien(c.ban_ghi_id, null);
   end if;   -- 599
@@ -237,7 +241,8 @@ begin
                     when exists (select 1 from public.ban_ghi_phat_sinh p join public.ban_ghi_phat_sinh g on g.dao_id = p.id where p.hoa_don_id = c.id) then 'bi_dao' end,
         'dot_han', case when c.loai = 'hoa_don' then dt.han end, 'dot_qua_han', case when c.loai = 'hoa_don' then dt.qua end)
         -- 599: chứng từ của công ty cũ của thẻ: số thẻ / khách / phụ trách theo ảnh chụp lúc rời công ty đó; không lấy đợt của công ty đang giữ thẻ
-        || case when c.cong_ty_id <> b.cong_ty_id then jsonb_build_object('the_so', (cu.truoc ->> 'so')::int, 'khach', dcu.ten, 'phu_trach', nvcu.ho_ten,
+        --      (vòng 1: tiêu đề = null — ảnh chụp không có tiêu đề, tiêu đề hiện tại do công ty đang giữ thẻ đặt)
+        || case when c.cong_ty_id <> b.cong_ty_id then jsonb_build_object('the_so', (cu.truoc ->> 'so')::int, 'tieu_de', null, 'khach', dcu.ten, 'phu_trach', nvcu.ho_ten,
                   'cong_ty_khac', true, 'dot_han', null, 'dot_qua_han', null) else jsonb_build_object('cong_ty_khac', false) end x
     from public.chung_tu c
     join public.ban_ghi b on b.id = c.ban_ghi_id
@@ -262,7 +267,8 @@ begin
       and (coalesce((p_loc ->> 'het_han')::boolean, false) = false or public.bao_gia_het_han(c.loai, c.trang_thai, c.han))
       and (coalesce((p_loc ->> 'con_no')::boolean, false) = false or (c.trang_thai <> 'huy' and c.tong_tien <> t.thu))
       and (v_tim is null or lower(public.ma_chung_tu(c.loai, c.so, c.phien_ban)) like '%' || v_tim || '%'
-           or lower(b.tieu_de) like '%' || v_tim || '%' or lower(coalesce(d.ten, '')) like '%' || v_tim || '%')
+           or lower(b.tieu_de) like '%' || v_tim || '%' /* 599 */ and c.cong_ty_id = b.cong_ty_id  or lower(coalesce(d.ten, /* 599 */ dcu.ten,  '')) like '%' || v_tim || '%')
+      -- 599 vòng 1: chứng từ công ty cũ không tìm theo tiêu đề (của công ty đang giữ thẻ); tìm theo tên khách dùng đúng khách đang hiển thị (ảnh chụp dcu)
       -- 599: chứng từ công ty cũ của thẻ chỉ người xem tiền TOÀN công ty của chứng từ (hoặc quản trị HST) thấy; cùng công ty: như cũ
       and (c.cong_ty_id <> b.cong_ty_id and public.co_quyen_toan_cong_ty(c.cong_ty_id, m.ma || '.xem_nhay_cam') or c.cong_ty_id = b.cong_ty_id
       and public.pham_vi_ban_ghi(b.cong_ty_id, m.ma || '.xem_nhay_cam', b.id, b.phu_trach_id, b.phong_ban_id, b.khu_vuc_id)
