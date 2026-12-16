@@ -49,6 +49,7 @@ test('vật tư + tiền gộp: lỗi quyền của SQL → 403, thân chỉ có
   const { gui } = chay(t, { error: { code: '42501', message: 'Chưa đăng nhập' } });
   for (const [duong] of DUONG) {
     const r = await gui(`/g${duong}?cong_ty_id=${CT}`);
-    assert.deepStrictEqual([r.status, Object.keys(await r.json())], [403, ['loi']]);
+    const than = await r.json();   // định dạng lỗi {loi, ma}: thân chỉ có loi (+ ma), không có số tiền nào
+    assert.deepStrictEqual([r.status, Object.keys(than).filter((k) => k !== 'ma'), typeof than.loi], [403, ['loi'], 'string']);
   }
 });
