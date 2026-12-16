@@ -38,7 +38,10 @@ test('sửa chứng từ: các trường khác của dòng giữ như cũ (254)'
 
 test('màn sửa chứng từ dựng dòng bằng dongSuaChungTu; khối dòng hàng của thẻ chỉ đặt / gửi gia_von khi có khoá', () => {
   const ct = fs.readFileSync(path.join(WEB, 'pages/ChungTuChiTiet.jsx'), 'utf8');
-  assert.ok(/dong: ds\.map\(dongSuaChungTu\)/.test(ct), 'HopSuaChungTu.luu phải dựng dòng bằng dongSuaChungTu');
+  assert.ok(/dongMoi = ds\.map\(dongSuaChungTu\)/.test(ct) && /body\.dong = dongMoi/.test(ct), 'HopSuaChungTu.luu phải dựng dòng bằng dongSuaChungTu');
+  // T-500 (605): hoá đơn chỉ gửi dòng / chiết khấu khi người dùng đổi (máy chủ từ chối mọi payload có dong với hoá đơn sinh từ phát sinh); hoá đơn giảm chỉ sửa đầu phiếu
+  assert.ok(/doiDong = c\.loai !== 'hoa_don' \|\| JSON\.stringify\(dongMoi\) !== JSON\.stringify\(c\.dong\.map\(dongSuaChungTu\)\)/.test(ct), 'hoá đơn: chỉ gửi dòng khi dòng đổi');
+  assert.ok(/khoaTien = c\.loai === 'hoa_don' && Number\(c\.tong_tien\) < 0/.test(ct), 'hoá đơn giảm khoá phần tiền');
   assert.ok(!/gia_von:\s*soHoac\(/.test(ct), 'ChungTuChiTiet.jsx không còn gửi gia_von: soHoac(...) (undefined → null)');
   const kh = fs.readFileSync(path.join(WEB, 'components/module/khoi/KhoiChungTu.jsx'), 'utf8');
   assert.ok(/\.\.\.\('gia_von' in d && \{ gia_von: so\(d\.gia_von\) \}\)/.test(kh), 'DongHang.luu chỉ gửi gia_von khi dòng có khoá');

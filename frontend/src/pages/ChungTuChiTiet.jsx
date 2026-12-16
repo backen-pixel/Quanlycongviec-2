@@ -24,6 +24,9 @@ const soVN = (v) => Number(v).toLocaleString('vi-VN');
 /** 254: sửa đơn hàng / hoá đơn — ngày, hạn, chiết khấu tổng, điều khoản, ghi chú, dòng hàng (đơn đã có hoá đơn: chỉ đầu phiếu). */
 function HopSuaChungTu({ c, dong, xong }) {
   const khoaDong = c.loai === 'don_hang' && !!c.tiep?.find((x) => x.trang_thai !== 'huy');
+  // 605: hoá đơn giảm (tổng âm) không sửa tiền / dòng — chỉ ngày, hạn, điều khoản, ghi chú (đổi số tiền: phiếu phát sinh)
+  const khoaTien = c.loai === 'hoa_don' && Number(c.tong_tien) < 0;
+  const chiSuaDau = khoaDong || khoaTien;
   const [f, setF] = useState({ ngay: c.ngay || homNay(), han: c.han || '', ghi_chu: c.ghi_chu || '', dieu_khoan: c.dieu_khoan || '',
     chiet_khau_kieu: c.chiet_khau_kieu || 'tien', chiet_khau: Number(c.chiet_khau) || 0 });
   const [ds, setDs] = useState(() => c.dong.map((d) => ({ ...d })));
@@ -39,10 +42,15 @@ function HopSuaChungTu({ c, dong, xong }) {
     setLoi(''); setDang(true);
     try {
       const body = { ngay: f.ngay, han: f.han || null, ghi_chu: f.ghi_chu.trim() || null, dieu_khoan: f.dieu_khoan.trim() || null };
-      if (!khoaDong) {
-        Object.assign(body, { chiet_khau_kieu: f.chiet_khau_kieu, chiet_khau: Number(f.chiet_khau) || 0,
-          // 602: dòng thêm từ danh mục khi không có quyền xem giá vốn không có khoá gia_von → không gửi, máy chủ lấy giá vốn hàng hoá
-          dong: ds.map(dongSuaChungTu) });
+      // 605: hoá đơn sinh từ phát sinh bị máy chủ từ chối MỌI payload có `dong` / đổi chiết khấu → với hoá đơn chỉ gửi phần tiền khi người dùng thật sự đổi nó,
+      // để sửa riêng ghi chú / hạn / ngày vẫn lưu được (đơn hàng giữ cách cũ: luôn gửi)
+      const dongMoi = ds.map(dongSuaChungTu);
+      const doiDong = c.loai !== 'hoa_don' || JSON.stringify(dongMoi) !== JSON.stringify(c.dong.map(dongSuaChungTu));
+      const doiCk = c.loai !== 'hoa_don' || f.chiet_khau_kieu !== (c.chiet_khau_kieu || 'tien') || (Number(f.chiet_khau) || 0) !== (Number(c.chiet_khau) || 0);
+      if (!chiSuaDau) {
+        if (doiCk) Object.assign(body, { chiet_khau_kieu: f.chiet_khau_kieu, chiet_khau: Number(f.chiet_khau) || 0 });
+        // 602: dòng thêm từ danh mục khi không có quyền xem giá vốn không có khoá gia_von → không gửi, máy chủ lấy giá vốn hàng hoá
+        if (doiDong) body.dong = dongMoi;
       }
       await api.put(`/chung-tu/${c.id}`, { ...body, ...(lyDo && { ly_do: lyDo }) });
       xong();
@@ -56,9 +64,9 @@ function HopSuaChungTu({ c, dong, xong }) {
   }
   return (
     <HopThoai tieuDe={`Sửa ${c.loai === 'don_hang' ? 'đơn hàng' : 'hoá đơn'} ${c.ma}`} rong="max-w-6xl" dong={dong}
-      moTa={khoaDong ? 'Đơn đã lập hoá đơn — chỉ sửa ngày, hạn, điều khoản, ghi chú. Sửa dòng hàng ở hoá đơn.' : 'Sửa xong bấm Lưu — tổng tiền tính lại; hoá đơn tính lại trạng thái thu.'}
+      moTa={khoaTien ? 'Hoá đơn giảm — chỉ sửa ngày, hạn, điều khoản, ghi chú. Muốn đổi số tiền: ghi phiếu phát sinh.' : khoaDong ? 'Đơn đã lập hoá đơn — chỉ sửa ngày, hạn, điều khoản, ghi chú. Sửa dòng hàng ở hoá đơn.' : 'Sửa xong bấm Lưu — tổng tiền tính lại; hoá đơn tính lại trạng thái thu.'}
       chan={<><button type="button" onClick={dong} className="nut nut-phu">Huỷ</button>
-        <button type="button" onClick={() => luu()} disabled={dang || (!khoaDong && !ds.length)} className="nut nut-chinh">
+        <button type="button" onClick={() => luu()} disabled={dang || (!chiSuaDau && !ds.length)} className="nut nut-chinh">
           {dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu thay đổi</button></>}>
       <div className="space-y-4">
         <BaoLoi>{loi}</BaoLoi>
@@ -66,7 +74,7 @@ function HopSuaChungTu({ c, dong, xong }) {
         <div className="grid gap-3 sm:grid-cols-4">
           <label className="block"><span className="nhan-truong">Ngày chứng từ</span><ONgay value={f.ngay} onChange={dat('ngay')} className="o-nhap" /></label>
           <label className="block"><span className="nhan-truong">{c.loai === 'hoa_don' ? 'Hạn thanh toán' : 'Hạn giao / thanh toán'}</span><ONgay value={f.han} onChange={dat('han')} className="o-nhap" /></label>
-          {!khoaDong && <>
+          {!chiSuaDau && <>
             <label className="block"><span className="nhan-truong">Chiết khấu tổng</span>
               <select value={f.chiet_khau_kieu} onChange={dat('chiet_khau_kieu')} className="o-nhap"><option value="tien">Số tiền (đ)</option><option value="phan_tram">Phần trăm (%)</option></select></label>
             <label className="block"><span className="nhan-truong">{f.chiet_khau_kieu === 'tien' ? 'Số tiền chiết khấu' : '% chiết khấu'}</span>
@@ -79,7 +87,7 @@ function HopSuaChungTu({ c, dong, xong }) {
           <label className="block"><span className="nhan-truong">Ghi chú</span>
             <textarea value={f.ghi_chu} onChange={dat('ghi_chu')} maxLength={2000} rows={2} className="o-nhap !h-auto py-2 text-[13px]" /></label>
         </div>
-        <DongHang the={{ id: c.id, he_sinh_thai_id: c.he_sinh_thai_id, cong_ty_id: c.cong_ty_id }} xong={() => {}} ngoai={{ ds, setDs, sua: !khoaDong }} />
+        <DongHang the={{ id: c.id, he_sinh_thai_id: c.he_sinh_thai_id, cong_ty_id: c.cong_ty_id }} xong={() => {}} ngoai={{ ds, setDs, sua: !chiSuaDau }} />
         <dl className="ml-auto grid max-w-sm grid-cols-2 gap-x-4 gap-y-1 rounded-xl bg-slate-50 px-4 py-3 text-[13px]">
           <dt className="text-slate-500">Cộng tiền hàng</dt><dd className="so text-right">{tienVN(hang)}</dd>
           {ck > 0 && <><dt className="text-slate-500">Chiết khấu</dt><dd className="so text-right">−{tienVN(ck)}</dd></>}
