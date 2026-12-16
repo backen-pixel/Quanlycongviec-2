@@ -4,6 +4,7 @@
 --     mà khoản thu của A đang gắn dot_id (khoá ngoại đặt dot_id về null) hoặc đổi tên / số tiền / hạn đợt đó (nhãn trong sổ thu của A đổi theo). Tiền vẫn đúng, nhưng vết của A bị công ty khác sửa.
 --   Sửa: hàm nội bộ mới kiem_dot_tt_cong_ty_cu (quy tắc 599 kiem_quyen_chung_tu: chứng từ công ty cũ chỉ đọc): đợt có khoản thu (kể cả dòng đảo) của chứng từ thuộc công ty khác công ty đang giữ thẻ
 --     thì xoá / đổi tên / số tiền / hạn → 42501 (kể cả quản trị HST); luu_dot_tt gọi hàm này ngay sau cổng quyền cũ. Đợt khác, thêm đợt mới, đổi thứ tự: như cũ.
+--   Soát vòng 1: hàm cũng từ chối payload có id đợt trùng (so theo uuid): luu_dot_tt UPDATE mọi mục có id nên gửi cùng id hai lần (mục đầu giữ nguyên, mục sau đổi nhãn) qua được cổng. Đây là chặn mới, kể cả thẻ chưa đổi công ty (payload như vậy luôn là dữ liệu sai).
 --   luu_dot_tt: thân 481 của pkmax-bit + CHỈ CHÈN một câu perform đánh dấu /* 609 */ (đăng ký GOP_THAN). Không đổi chữ ký / quyền.
 --   SIẾT: công ty nhận thẻ không còn xoá / đổi nhãn đợt gắn khoản thu của công ty cũ. Test chéo công ty ở 609 (quản trị B, kế toán A, quản trị C, quản trị HST, thẻ chưa đổi công ty).
 --   Lui: 609_dot_tt_khoan_thu_cong_ty_cu_rollback.sql. Test: database/tests/609_dot_tt_khoan_thu_cong_ty_cu.test.sql.
@@ -14,13 +15,26 @@ begin;
 -- p_ds là danh sách đợt người dùng gửi (cùng định dạng luu_dot_tt). Dữ liệu sai kiểu: để luu_dot_tt báo lỗi riêng. Hàm nội bộ.
 create function public.kiem_dot_tt_cong_ty_cu(p_ban_ghi uuid, p_ds jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
-declare t public.ban_ghi_dot_tt; v_ct uuid; v_moi jsonb; v_doi boolean;
+declare t public.ban_ghi_dot_tt; v_ct uuid; v_moi jsonb; v_doi boolean; v_x jsonb; v_u uuid; v_thay uuid[] := '{}';
 begin
   if p_ds is null or jsonb_typeof(p_ds) <> 'array' then return; end if;
+  -- soát vòng 1: luu_dot_tt chạy UPDATE cho MỌI mục có id, nên cùng một id gửi hai lần (mục đầu giữ nguyên, mục sau đổi nhãn) vượt được cổng bên dưới.
+  -- Từ chối id trùng, so theo kiểu uuid (id viết hoa / có ngoặc vẫn là cùng id). Id sai kiểu: bỏ qua, luu_dot_tt tự báo lỗi cả lần gọi.
+  for v_x in select x from jsonb_array_elements(p_ds) x loop
+    begin
+      v_u := nullif(v_x ->> 'id', '')::uuid;
+    exception when invalid_text_representation then return;
+    end;
+    if v_u is not null then
+      if v_u = any (v_thay) then raise exception 'Danh sách đợt có đợt bị gửi trùng (cùng một id hai lần) — mỗi đợt chỉ một mục'; end if;
+      v_thay := v_thay || v_u;
+    end if;
+  end loop;
   select cong_ty_id into v_ct from public.ban_ghi where id = p_ban_ghi;
   for t in select d.* from public.ban_ghi_dot_tt d where d.ban_ghi_id = p_ban_ghi
            and exists (select 1 from public.khoan_thu k join public.chung_tu c on c.id = k.chung_tu_id where k.dot_id = d.id and c.cong_ty_id <> v_ct) loop
-    select x into v_moi from jsonb_array_elements(p_ds) x where x ->> 'id' = t.id::text limit 1;
+    v_moi := null;
+    select x into v_moi from jsonb_array_elements(p_ds) x where t.id = any (v_thay) and nullif(x ->> 'id', '')::uuid = t.id limit 1;
     v_doi := v_moi is null;
     if not v_doi then
       begin

@@ -104,7 +104,14 @@ do $$ declare e text; begin
   assert e like '42501%công ty cũ%', 'B3: B đổi số tiền đợt Cọc phải bị chặn: ' || e;
   e := pg_temp.luu('d1', pg_temp.dot('d1', '{"Cọc": {"han": "2031-01-01"}}'));
   assert e like '42501%công ty cũ%', 'B4: B đổi hạn đợt Cọc phải bị chặn: ' || e;
-  assert pg_temp.so_dot('d1') = 3 and pg_temp.ten_dot('d1', 1) = 'Cọc' and pg_temp.dot_cua_thu('hd1') = 2, 'B: bị chặn thì đợt và vết thu của A giữ nguyên';
+  -- soát vòng 1: id đợt trùng trong payload — mục đầu giữ nguyên (qua cổng), mục sau cùng id đổi nhãn (vòng ghi chạy UPDATE cho cả hai) → phải bị từ chối
+  e := pg_temp.luu('d1', pg_temp.dot('d1') || '[{"id": "a0000000-0000-0000-0000-000000609f01", "ten": "B đổi tên lén", "so_tien": 3000000}]'::jsonb);
+  assert e <> 'OK' and e like '%trùng%', 'B8: id đợt Cọc gửi hai lần (lần sau đổi tên) phải bị từ chối: ' || e;
+  e := pg_temp.luu('d1', pg_temp.dot('d1') || '[{"id": "A0000000-0000-0000-0000-000000609F01", "ten": "B đổi tên hoa", "so_tien": 9000000}]'::jsonb);
+  assert e <> 'OK' and e like '%trùng%', 'B9: id viết HOA (cùng uuid) cũng là id trùng: ' || e;
+  e := pg_temp.luu('d1', pg_temp.dot('d1') || '[{"id": "a0000000-0000-0000-0000-000000609f02", "ten": "Giữa 2", "so_tien": 4000000}]'::jsonb);
+  assert e <> 'OK' and e like '%trùng%', 'B10: id đợt không dính thu A mà trùng cũng bị từ chối (một đợt một mục): ' || e;
+  assert pg_temp.so_dot('d1') = 3 and pg_temp.ten_dot('d1', 1) = 'Cọc' and pg_temp.ten_dot('d1', 2) = 'Giữa' and pg_temp.dot_cua_thu('hd1') = 2, 'B: bị chặn thì đợt và vết thu của A giữ nguyên';
   -- đối chứng: đợt không dính khoản thu của A đổi / xoá được; thêm đợt mới; đổi thứ tự
   e := pg_temp.luu('d1', pg_temp.dot('d1', '{"Giữa": {"ten": "Giữa (B)"}}'));
   assert e = 'OK', 'B5: đổi tên đợt Giữa (không dính thu A) được: ' || e;

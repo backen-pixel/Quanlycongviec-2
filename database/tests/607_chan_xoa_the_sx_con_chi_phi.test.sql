@@ -98,7 +98,7 @@ do $$ declare v text; begin
   assert v like 'Không xoá được thẻ Sản xuất còn 1 đơn mua chưa huỷ.%', 'chặn thẻ Sản xuất còn đơn mua đã gửi: ' || v;
   assert v !~ '[0-9]{1,3}([.,]?[0-9]{3})+', 'câu lỗi không có số tiền: ' || v;
   v := pg_temp.xoa('sx2');
-  assert v like 'Không xoá được thẻ Sản xuất còn 1 thẻ con đang mở có chi phí.%', 'chặn thẻ Sản xuất còn lệnh lắp mở có chi phí: ' || v;
+  assert v like 'Không xoá được thẻ Sản xuất còn 1 thẻ con có chi phí.%', 'chặn thẻ Sản xuất còn lệnh lắp có chi phí: ' || v;
   v := pg_temp.xoa('sx3');
   assert v like 'Không xoá được thẻ Sản xuất còn 1 đơn mua chưa huỷ.%', 'đơn nháp cũng tính (như chặn đổi xưởng 522): ' || v;
   assert not pg_temp.da_xoa('sx1') and not pg_temp.da_xoa('sx2') and not pg_temp.da_xoa('sx3'), 'bị chặn thì không đánh dấu xoá';
@@ -107,18 +107,88 @@ do $$ declare v text; begin
   assert pg_temp.xoa('deal') = 'OK' and pg_temp.da_xoa('deal'), 'thẻ CRM trống xoá như cũ (480)';
   assert pg_temp.xoa('sx5') = 'OK' and pg_temp.da_xoa('sx5'), 'thẻ Sản xuất chỉ có kế hoạch lắp chưa chi phí xoá được (luồng 294)';
 end $$;
--- huỷ đơn mua → xoá được; đơn nháp huỷ → xoá được; lệnh lắp kết thúc → xoá được
+-- huỷ đơn mua → xoá được; đơn nháp huỷ → xoá được
 do $$ begin
   perform public.doi_trang_thai_don_mua(pg_temp.v('dm1'), 'huy', 'Khách bỏ, huỷ đơn');
   perform public.doi_trang_thai_don_mua(pg_temp.v('dm3'), 'huy', 'Khách bỏ, huỷ đơn');
   assert pg_temp.xoa('sx1') = 'OK' and pg_temp.da_xoa('sx1'), 'đơn mua đã huỷ → xoá được';
   assert pg_temp.xoa('sx3') = 'OK' and pg_temp.da_xoa('sx3'), 'đơn nháp đã huỷ → xoá được';
 end $$;
+-- soát vòng 1: lệnh lắp ĐÃ KẾT THÚC vẫn có giá trị trong tien_du_an (nguồn phi_vc_ld không xét ket_thuc_luc) → vẫn chặn; chỉ khi thẻ con đã xoá mới xoá được
 reset role;
 update public.ban_ghi set ket_thuc_luc = now() where id = pg_temp.v('ld');
 select pg_temp.la('00000000-0000-0000-0000-000000607001');
+do $$ declare v text; begin
+  v := pg_temp.xoa('sx2');
+  assert v like 'Không xoá được thẻ Sản xuất còn 1 thẻ con có chi phí.%' and not pg_temp.da_xoa('sx2'), 'lệnh lắp đã kết thúc vẫn có chi phí → vẫn chặn: ' || v;
+end $$;
+reset role;
+update public.ban_ghi set da_xoa_luc = now() where id = pg_temp.v('ld');
+select pg_temp.la('00000000-0000-0000-0000-000000607001');
 do $$ begin
-  assert pg_temp.xoa('sx2') = 'OK' and pg_temp.da_xoa('sx2'), 'lệnh lắp đã kết thúc → xoá được';
+  assert pg_temp.xoa('sx2') = 'OK' and pg_temp.da_xoa('sx2'), 'thẻ con đã xoá (không còn trong tien_du_an) → xoá được thẻ cha';
+end $$;
+
+-- ═══ Soát vòng 1 (T-500): ba đường chi phí rơi khỏi tien_du_an. Mỗi ca: tong_chi_phi trước > 0 → xoá bị chặn → tong_chi_phi không đổi ═══
+--   S1 phát sinh có phí trên CHÍNH thẻ Sản xuất · S2 lệnh lắp đã kết thúc (cả khi đứng dưới thẻ cha) · S3 thẻ Sản xuất con có đơn mua (không có giá trị lắp / phát sinh)
+reset role;
+insert into t select 'b_crm', id from public.module_buoc where module_id = pg_temp.v('m_crm') and loai = 'bat_dau' and dang_hoat_dong order by thu_tu limit 1;
+insert into public.ban_ghi (he_sinh_thai_id, cong_ty_id, module_id, buoc_id, so, tieu_de, phu_trach_id, nguoi_tao)
+select pg_temp.v('hst'), pg_temp.v('ct'), m.id, b.id, s.so, s.ten, pg_temp.v('ad'), pg_temp.v('ad')
+from (values (71, 'crm', 'Deal S1'), (72, 'crm', 'Deal S2'), (73, 'crm', 'Deal S3')) s(so, ma, ten)
+join public.module m on m.id = pg_temp.v('m_crm') join public.module_buoc b on b.id = pg_temp.v('b_crm');
+insert into public.ban_ghi (he_sinh_thai_id, cong_ty_id, module_id, buoc_id, so, tieu_de, phu_trach_id, nguoi_tao)
+select pg_temp.v('hst'), pg_temp.v('ct'), pg_temp.v('m_san_xuat'), pg_temp.v('b_sx'), s.so, s.ten, pg_temp.v('ad'), pg_temp.v('ad')
+from (values (81, 'SX S1'), (82, 'SX S2'), (83, 'SX S3 cha'), (84, 'SX S3 con')) s(so, ten);
+insert into public.ban_ghi (he_sinh_thai_id, cong_ty_id, module_id, buoc_id, so, tieu_de, phu_trach_id, nguoi_tao)
+values (pg_temp.v('hst'), pg_temp.v('ct'), pg_temp.v('m_ldvc'), pg_temp.v('b_ld'), 3, 'Lệnh lắp S2', pg_temp.v('ad'), pg_temp.v('ad'));
+insert into t select 'ds1', id from public.ban_ghi where tieu_de = 'Deal S1';
+insert into t select 'ds2', id from public.ban_ghi where tieu_de = 'Deal S2';
+insert into t select 'ds3', id from public.ban_ghi where tieu_de = 'Deal S3';
+insert into t select 'sxa', id from public.ban_ghi where tieu_de = 'SX S1';
+insert into t select 'sxb', id from public.ban_ghi where tieu_de = 'SX S2';
+insert into t select 'sxp', id from public.ban_ghi where tieu_de = 'SX S3 cha';
+insert into t select 'sxc', id from public.ban_ghi where tieu_de = 'SX S3 con';
+insert into t select 'ldb', id from public.ban_ghi where tieu_de = 'Lệnh lắp S2';
+insert into public.ban_ghi_lien_ket (nguon_id, dich_id, canh_id, luong_phien_ban_id, nguon_duoc_xem) values
+  (pg_temp.v('ds1'), pg_temp.v('sxa'), 'tay:san_xuat', null, 'tom_tat'),
+  (pg_temp.v('ds2'), pg_temp.v('sxb'), 'tay:san_xuat', null, 'tom_tat'), (pg_temp.v('sxb'), pg_temp.v('ldb'), 'tay:ldvc', null, 'tom_tat'),
+  (pg_temp.v('ds3'), pg_temp.v('sxp'), 'tay:san_xuat', null, 'tom_tat'), (pg_temp.v('sxp'), pg_temp.v('sxc'), 'tay:san_xuat', null, 'tom_tat');
+insert into public.ban_ghi_phat_sinh (ban_ghi_id, loai_ten, co_phi, so_tien, ghi_chu) values (pg_temp.v('sxa'), 'Phát sinh S1', true, 500000, 'chi phí trên chính thẻ SX');
+insert into public.ban_ghi_nhay_cam (ban_ghi_id, gia_tri) values (pg_temp.v('ldb'), 2000000);
+update public.ban_ghi set ket_thuc_luc = now() where id = pg_temp.v('ldb');
+insert into public.yeu_cau_vat_tu (he_sinh_thai_id, cong_ty_id, ban_ghi_id, hang_hoa_id, ten, don_vi, so_luong, nguoi_tao)
+values (pg_temp.v('hst'), pg_temp.v('ct'), pg_temp.v('sxc'), null, 'Đá S3', 'tấm', 4, pg_temp.v('ad'));
+insert into t select 'yc_s3', id from public.yeu_cau_vat_tu where ten = 'Đá S3';
+create function pg_temp.chi_phi(k text) returns numeric language sql security definer as $$
+  select (public.tien_du_an(pg_temp.v(k)) ->> 'tong_chi_phi')::numeric $$;
+grant execute on function pg_temp.chi_phi(text) to authenticated;
+select pg_temp.la('00000000-0000-0000-0000-000000607001');
+do $$ begin
+  insert into t values ('dm_s3', public.luu_don_mua(pg_temp.v('ct'), null, jsonb_build_object('ncc_id', pg_temp.v('ncc'),
+    'dong', jsonb_build_array(jsonb_build_object('ten', 'Đá', 'so_luong', 4, 'don_gia', 1000000, 'yeu_cau_id', pg_temp.v('yc_s3'))))));
+  perform public.doi_trang_thai_don_mua(pg_temp.v('dm_s3'), 'da_gui');
+end $$;
+-- tien_du_an cần người xem được tiền của thẻ: quyền gốc đọc số, người dùng AD gọi thao tác xoá
+reset role;
+do $$ begin
+  assert pg_temp.chi_phi('ds1') = 500000, 'tiền đề S1: ' || coalesce(pg_temp.chi_phi('ds1')::text, 'null');
+  assert pg_temp.chi_phi('ds2') = 2000000, 'tiền đề S2: ' || coalesce(pg_temp.chi_phi('ds2')::text, 'null');
+  assert pg_temp.chi_phi('ds3') = 4000000, 'tiền đề S3: ' || coalesce(pg_temp.chi_phi('ds3')::text, 'null');
+end $$;
+select pg_temp.la('00000000-0000-0000-0000-000000607001');
+do $$ declare v text; begin
+  v := pg_temp.xoa('sxa');
+  assert v like 'Không xoá được thẻ Sản xuất còn 1 khoản phát sinh có phí.%' and not pg_temp.da_xoa('sxa'), 'S1 chặn phát sinh có phí trên chính thẻ: ' || v;
+  v := pg_temp.xoa('sxb');
+  assert v like 'Không xoá được thẻ Sản xuất còn 1 thẻ con có chi phí.%' and not pg_temp.da_xoa('sxb'), 'S2 chặn lệnh lắp đã kết thúc còn giá trị: ' || v;
+  v := pg_temp.xoa('sxp');
+  assert v like 'Không xoá được thẻ Sản xuất còn 1 đơn mua chưa huỷ.%' and not pg_temp.da_xoa('sxp'), 'S3 chặn thẻ cha khi thẻ SX con còn đơn mua: ' || v;
+  assert v !~ '[0-9]{1,3}([.,]?[0-9]{3})+', 'câu lỗi không có số tiền: ' || v;
+end $$;
+reset role;
+do $$ begin
+  assert pg_temp.chi_phi('ds1') = 500000 and pg_temp.chi_phi('ds2') = 2000000 and pg_temp.chi_phi('ds3') = 4000000, 'bị chặn thì tien_du_an không đổi';
 end $$;
 
 reset role;
