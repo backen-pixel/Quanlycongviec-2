@@ -172,6 +172,7 @@ function SuaHang({ hang, hst, congTy, ghiChung, dsNhom, ds, dong, xong }) {
   const [f, setF] = useState({ ma: hang.ma || '', ten: hang.ten || '', nhom: hang.nhom?.ten || '', don_vi: hang.don_vi || 'cái',
     gia_ban: hang.gia_ban ?? '', mo_ta: hang.mo_ta || '', dang_dung: hang.dang_dung ?? true, thue: hang.thue ?? 0, quy_cach: hang.quy_cach || '', gia_von: hang.gia_von ?? '' });
   const [phamVi, setPhamVi] = useState(moi ? 'rieng' : hang.cong_ty_id ? 'rieng' : 'chung');
+  const coVon = moi || 'gia_von' in hang;   // 602: máy chủ chỉ trả khoá gia_von cho người có quyền xem giá vốn
   const [loi, setLoi] = useState('');
   const [dangGui, setDangGui] = useState(false);
   const dat = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
@@ -189,7 +190,10 @@ function SuaHang({ hang, hst, congTy, ghiChung, dsNhom, ds, dong, xong }) {
     if (moi && ds?.some((h) => h.cong_ty_id === ctId && h.ma.toLowerCase() === f.ma.trim().toLowerCase())) return setLoi(`Mã ${f.ma.trim()} đã có trong phạm vi này. Sửa hàng đó thay vì thêm mới.`);
     setDangGui(true); setLoi('');
     const qc = !mau ? {} : theoMau ? { quy_cach: ghepQuyCach(mau, lamSachGt(mau, gt)), quy_cach_ct: lamSachGt(mau, gt) } : { quy_cach_ct: {} };
-    const dongHang = { ...f, ...qc, gia_ban: f.gia_ban === '' ? 0 : Number(f.gia_ban), thue: Number(f.thue) || 0, gia_von: f.gia_von === '' ? null : Number(f.gia_von), ...(moi ? {} : { id: hang.id }) };
+    // 602: chỉ gửi giá vốn khi máy chủ đã trả khoá gia_von (có quyền xem) hoặc là hàng mới — không gửi thì luu_hang_hoa giữ nguyên giá vốn (258)
+    const { gia_von: gv, ...f2 } = f;
+    const dongHang = { ...f2, ...qc, gia_ban: f.gia_ban === '' ? 0 : Number(f.gia_ban), thue: Number(f.thue) || 0,
+      ...(coVon && { gia_von: gv === '' ? null : Number(gv) }), ...(moi ? {} : { id: hang.id }) };
     try {
       await api.put('/hang-hoa', { he_sinh_thai_id: hst, cong_ty_id: ctId, ds: [dongHang] });
       xong();
@@ -219,9 +223,9 @@ function SuaHang({ hang, hst, congTy, ghiChung, dsNhom, ds, dong, xong }) {
         <div className="grid gap-4 sm:grid-cols-[8rem_10rem_1fr]">
           <label className="block"><span className="nhan-truong">VAT mặc định (%)</span>
             <input type="number" min="0" max="100" step="any" value={f.thue} onChange={dat('thue')} className="o-nhap so text-right" /></label>
-          <label className="block"><span className="nhan-truong">Giá vốn (đ)</span>
+          {coVon && <label className="block"><span className="nhan-truong">Giá vốn (đ)</span>
             <input type="number" min="0" step="1" value={f.gia_von} onChange={dat('gia_von')} placeholder="Không bắt buộc" className="o-nhap so text-right"
-              title="Giá vốn / đơn vị — tính lãi gộp trên dòng hàng, không in lên báo giá" /></label>
+              title="Giá vốn / đơn vị — tính lãi gộp trên dòng hàng, không in lên báo giá" /></label>}
           {!theoMau && <label className="block"><span className="nhan-truong">Quy cách / kích thước</span>
             <input value={f.quy_cach} onChange={dat('quy_cach')} maxLength={200} placeholder="Ngang 1000 × Cao 810 × Sâu 560" className="o-nhap" /></label>}
         </div>

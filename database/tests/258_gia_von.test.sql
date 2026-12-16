@@ -25,15 +25,17 @@ create function pg_temp.v(k text) returns uuid language sql as $$ select v from 
 grant execute on function pg_temp.v(text) to authenticated;
 insert into t select 'crm', id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-000000258a01' and ma = 'crm';
 
+-- 602 (T-454 PR-3): cột hang_hoa.gia_von không còn select thẳng được bằng vai authenticated, nên đọc giá vốn qua cửa gia_von_hang_hoa
+--   (người chạy là quản trị công ty + quản trị HST, có quyền). Ý nghĩa test giữ nguyên: lưu giá vốn, không gửi thì giữ.
 select pg_temp.la('00000000-0000-0000-0000-000000258001');
 do $$ declare d jsonb; c jsonb; v_bg uuid; v_dh uuid; v_loi text; v_hh uuid; begin
   perform public.luu_hang_hoa('30000000-0000-0000-0000-000000258a01', '10000000-0000-0000-0000-000000258c01',
     '[{"ma": "TB01", "ten": "Tủ bếp dưới", "don_vi": "m", "gia_ban": 2500000, "gia_von": 1600000}]');
   select id into v_hh from public.hang_hoa where ma = 'TB01' and cong_ty_id = '10000000-0000-0000-0000-000000258c01';
-  assert (select gia_von from public.hang_hoa where id = v_hh) = 1600000, 'hàng hoá lưu giá vốn';
+  assert (public.gia_von_hang_hoa('30000000-0000-0000-0000-000000258a01', '10000000-0000-0000-0000-000000258c01') ->> v_hh::text)::numeric = 1600000, 'hàng hoá lưu giá vốn';
   perform public.luu_hang_hoa('30000000-0000-0000-0000-000000258a01', '10000000-0000-0000-0000-000000258c01',
     '[{"ma": "TB01", "ten": "Tủ bếp dưới", "don_vi": "m", "gia_ban": 2600000}]');
-  assert (select gia_von from public.hang_hoa where id = v_hh) = 1600000, 'không gửi giá vốn → giữ';
+  assert (public.gia_von_hang_hoa('30000000-0000-0000-0000-000000258a01', '10000000-0000-0000-0000-000000258c01') ->> v_hh::text)::numeric = 1600000, 'không gửi giá vốn → giữ';
 
   insert into t values ('c1', public.tao_ban_ghi('10000000-0000-0000-0000-000000258c01', pg_temp.v('crm'), '{"tieu_de": "Thẻ 258"}'));
   perform public.luu_dong_ban_ghi(pg_temp.v('c1'), jsonb_build_array(
