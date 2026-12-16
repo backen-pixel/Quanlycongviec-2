@@ -23,6 +23,19 @@ const khongCoPhanHoi = (e) => !e?.response && !!e?.request;
 /** Lỗi tạm thời: máy chủ bận / không tới được máy chủ. KHÔNG phải lỗi xác thực nên không được bỏ phiên (K3). */
 export const laLoiTamThoi = (e) => e?.response?.status >= 500 || khongCoPhanHoi(e);
 
+/** Câu báo khi máy chủ tạm không đọc được quyền (503 — K3) hoặc mất mạng lúc mở app: KHÔNG đăng xuất, cho thử lại. */
+export const LOI_KIEM_QUYEN = 'Hệ thống tạm không kiểm được quyền, thử lại';
+
+/**
+ * Lần tải /auth/toi (mở app) lỗi thì làm gì: 401 / 403 = phiên không dùng được → 'bo_phien';
+ * lỗi khác (503 đọc quyền, 502 / 504 máy chủ khởi động, mất mạng) → 'thu_lai' tới `toiDa` lần, rồi 'bao_loi' (giữ phiên, hiện nút Thử lại).
+ */
+export function xuLyLoiTaiToi(e, lan, toiDa = 3) {
+  const st = e?.response?.status;
+  if (st === 401 || st === 403) return 'bo_phien';
+  return lan >= toiDa ? 'bao_loi' : 'thu_lai';
+}
+
 /** 'lech' = 409 LECH_PHIEN_BAN; 'tam' = bận / mất mạng, thử lại được; 'khac' = lỗi dữ liệu hay quyền (hiện câu của máy chủ). */
 export function loaiLoiGhi(e) {
   if (maCua(e) === 'LECH_PHIEN_BAN') return 'lech';

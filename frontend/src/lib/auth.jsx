@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import api, { coPhien, luuPhien, xoaPhien } from './api';
+import { LOI_KIEM_QUYEN, xuLyLoiTaiToi } from './cuaGhi';
 import { VAI_TRO } from './dinhDang';
 
 const AuthCtx = createContext(null);
@@ -24,23 +25,25 @@ export function AuthProvider({ children }) {
     return data;
   }, []);
 
-  useEffect(() => {
+  // Chỉ bỏ phiên khi máy chủ nói rõ không dùng được (401 phiên hết hạn, 403 chưa có hồ sơ / bị khoá / nghỉ việc).
+  // Máy chủ chậm, 503 đọc quyền (K3), mất mạng: thử lại 3 lần; vẫn hỏng thì GIỮ phiên và báo "thử lại" (loiTai) — không đá ra đăng nhập.
+  const [loiTai, setLoiTai] = useState('');
+  const luotNap = useRef(0);   // mỗi lần nạp một số; đổi số (nạp lại / rời trang) thì lượt cũ dừng, không đặt trạng thái nữa
+  const napToi = useCallback(async () => {
+    const so = ++luotNap.current; const huy = () => luotNap.current !== so;
     if (!coPhien()) { setDangTai(false); return; }
-    let huy = false;
-    // Chỉ bỏ phiên khi máy chủ nói rõ không dùng được (401 phiên hết hạn, 403 chưa có hồ sơ / bị khoá / nghỉ việc).
-    // Máy chủ chậm, hết giờ chạy lệnh, mất mạng: thử lại 3 lần, vẫn hỏng thì giữ phiên (tải lại trang là vào lại được).
-    const thu = async (lan) => {
-      try { await taiToi(); } catch (e) {
-        const st = e.response?.status;
-        if (st === 401 || st === 403) { xoaPhien(); return; }
-        if (lan >= 3 || huy) return;
+    setDangTai(true); setLoiTai('');
+    for (let lan = 0; !huy(); lan++) {
+      try { await taiToi(); break; } catch (e) {
+        const lam = xuLyLoiTaiToi(e, lan);
+        if (lam === 'bo_phien') { xoaPhien(); break; }
+        if (lam === 'bao_loi') { if (!huy()) setLoiTai(LOI_KIEM_QUYEN); break; }
         await new Promise((r) => setTimeout(r, 1500 * (lan + 1)));
-        if (!huy) await thu(lan + 1);
       }
-    };
-    thu(0).finally(() => { if (!huy) setDangTai(false); });
-    return () => { huy = true; };
+    }
+    if (!huy()) setDangTai(false);
   }, [taiToi]);
+  useEffect(() => { napToi(); return () => { luotNap.current += 1; }; }, [napToi]);
 
   useEffect(() => { if (congTyId) localStorage.setItem('cong_ty_id', congTyId); }, [congTyId]);
 
@@ -67,6 +70,7 @@ export function AuthProvider({ children }) {
   const dangNhap = useCallback(async (email, password, ghiNho = true) => {
     const { data } = await api.post('/auth/dang-nhap', { email, password });
     luuPhien(data, ghiNho);
+    setLoiTai('');
     try {
       return await taiToi();
     } catch (e) {
@@ -80,17 +84,18 @@ export function AuthProvider({ children }) {
     xoaPhien();
     localStorage.removeItem('cong_ty_id');
     setToi(null);
+    setLoiTai('');
   }, []);
 
   const gt = useMemo(() => ({
-    toi, dangTai, dangNhap, dangXuat, taiToi,
+    toi, dangTai, dangNhap, dangXuat, taiToi, loiTai, napToi,
     congTy, congTyChon, congTyChung, chonCongTy, dsVaiTro, taiVaiTro,
     /** Quyền ở công ty đang làm việc (hoặc công ty chỉ định). Chỉ để ẩn/hiện — backend + DB vẫn chặn lại. */
     coQuyen: (quyen, id = ctId) => !!toi?.quyen?.[id]?.includes(quyen),
     laQuanTriHst: (id = hstId) => !!toi?.quan_tri_he_sinh_thai?.includes(id),
     tenQuyen: (ma) => dsQuyen.find((q) => q.ma === ma)?.ten || ma,
     tenVaiTro: (ma) => dsVaiTro.find((v) => v.ma === ma)?.ten || VAI_TRO[ma]?.nhan || ma,
-  }), [toi, dangTai, dangNhap, dangXuat, taiToi, congTy, congTyChon, congTyChung, chonCongTy, ctId, dsVaiTro, dsQuyen, taiVaiTro, hstId]);
+  }), [toi, dangTai, dangNhap, dangXuat, taiToi, loiTai, napToi, congTy, congTyChon, congTyChung, chonCongTy, ctId, dsVaiTro, dsQuyen, taiVaiTro, hstId]);
 
   return <AuthCtx.Provider value={gt}>{children}</AuthCtx.Provider>;
 }

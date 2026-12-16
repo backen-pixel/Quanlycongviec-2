@@ -1,7 +1,7 @@
 // Chạy: node --test frontend/src/lib/cuaGhi.test.js   (T-448/T-454 K13 lát 1: cửa ghi chuẩn phía giao diện)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CAU_BAN, CAU_LECH, cauLoiGhi, laLoiTamThoi, loaiLoiGhi, maCua, taoBoGhi, taoRequestId } from './cuaGhi.js';
+import { CAU_BAN, CAU_LECH, LOI_KIEM_QUYEN, cauLoiGhi, laLoiTamThoi, loaiLoiGhi, maCua, taoBoGhi, taoRequestId, xuLyLoiTaiToi } from './cuaGhi.js';
 import { napTuanTu } from './quyenRieng.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -78,4 +78,14 @@ test('K7b: đọc ma trận (version) XONG rồi mới đọc quyền riêng; ma
   let docHoSo = false;
   await assert.rejects(napTuanTu(async () => { throw loi(503); }, async () => { docHoSo = true; return {}; }));
   assert.equal(docHoSo, false);
+});
+
+test('K3: mở app mà /auth/toi lỗi — 401 / 403 bỏ phiên; 503 / mất mạng / lỗi khác thử lại 3 lần rồi BÁO "thử lại" (giữ phiên, không đăng xuất)', () => {
+  assert.equal(xuLyLoiTaiToi(loi(401), 0), 'bo_phien');
+  assert.equal(xuLyLoiTaiToi(loi(403), 2), 'bo_phien');
+  for (const e of [loi(503, 'THU_LAI_SAU'), loi(0), loi(502), loi(500)]) {
+    assert.equal(xuLyLoiTaiToi(e, 0), 'thu_lai'); assert.equal(xuLyLoiTaiToi(e, 2), 'thu_lai');
+    assert.equal(xuLyLoiTaiToi(e, 3), 'bao_loi');
+  }
+  assert.match(LOI_KIEM_QUYEN, /thử lại/);
 });
