@@ -24,10 +24,11 @@
 --   (xem_duoc_doi_tac) → ẩn. Thẻ con công ty nhận lập SAU lần đổi (bàn giao của công ty nhận, 497 / 567) giữ như cũ. Không che: địa chỉ lắp riêng
 --   của deal (trường thẻ) và dòng "Địa chỉ lắp" đã bàn giao trong mô tả thẻ Lắp đặt (262 / 298 / 497). Quét lại có thẻ Sản xuất / Lắp đặt lập
 --   trước lần đổi: chỉ 2 hàm này trả hồ sơ của công ty nhận qua thẻ con. Hệ quả (SIẾT): đội lắp / xưởng ở công ty cũ không lấy SĐT / địa chỉ hồ
---   sơ khách của công ty nhận qua lệnh lập trước lần đổi — công ty nhận bàn giao lại nếu cần.
+--   sơ khách của công ty nhận qua lệnh lập trước lần đổi (cách mở lại: xem "Đường mở lại" cuối phần này).
 --   Không đổi chữ ký. SIẾT, không NỚI (so với main). Lui: 604_xem_khach_nguoi_doi_cong_ty_rollback.sql.
 --   Test: database/tests/604_xem_khach_nguoi_doi_cong_ty.test.sql (đỏ trước 604 ở "CA1"; ở PR-2 cũ: trên bản trước soát vòng 1 đỏ ở "CA2b",
---   trên 2bc580a đỏ ở "CA7" — qua thẻ Sản xuất / Lắp đặt; trên bản chép 601 → 604 chưa sửa đỏ ở "CA8" — lệnh lắp A lập sau lần đổi).
+--   trên 2bc580a đỏ ở "CA7" — qua thẻ Sản xuất / Lắp đặt; trên bản chép 601 → 604 chưa sửa đỏ ở "CA8" — lệnh lắp A lập sau lần đổi;
+--   soát vòng 1 PR-4: trên ea8e593 đỏ ở "CA11" — khách đổi địa chỉ / địa chỉ lắp riêng, và "CA10" — đặt xưởng khác / đổi xưởng sang công ty thứ ba).
 --   PR-4 (sửa CHẶN Codex vòng 2 của PR-2 cũ, 636d8a5 dòng 57): điều kiện "thẻ con lập SAU lần đổi = bàn giao của công ty nhận" sai — quản lý
 --   công ty cũ vẫn gọi tao_the_ldvc từ thẻ Sản xuất cũ còn ở công ty cũ; lệnh mới lập sau lần đổi nên không bị che: thong_tin_lap / xem_sdt_lenh_lap
 --   trả địa chỉ / SĐT hồ sơ riêng của công ty nhận, và tao_the_ldvc chép "Khách: … — Địa chỉ lắp: …" của hồ sơ đó vào mô tả lệnh. Sửa:
@@ -37,12 +38,26 @@
 --     · tao_the_ldvc (thân 573 + 604 chỉ chèn một khối): lệnh lắp mới không phải bàn giao của công ty nhận (người gọi không là thành viên công ty
 --       nhận / quản trị HST và thẻ Sản xuất không thuộc chuỗi bàn giao của công ty nhận — lenh_lap_moi_an_khach) thì KHÔNG chép tên viết tắt /
 --       địa chỉ hồ sơ khách vào mô tả. Lệnh vẫn lập được (không chặn việc xưởng bàn giao lắp); đội lắp lấy địa chỉ lắp riêng của deal (trường thẻ)
---       qua thong_tin_lap như cũ, địa chỉ / SĐT hồ sơ khách thì công ty nhận bàn giao lại;
+--       qua thong_tin_lap như cũ, địa chỉ / SĐT hồ sơ khách: xem "Đường mở lại";
 --     · GHI CHÚ kiem-duyet vòng 2 (ẩn thừa): thẻ con thuộc CHÍNH công ty đang giữ deal, người xem đang làm ở công ty đó → không che (hồ sơ của
 --       chính công ty mình, vd. deal đổi A → B rồi về A; hoặc xưởng / đội lắp nằm ở công ty nhận).
+--   Soát vòng 1 PR-4 (kiem-duyet + Codex, cùng họ CHẶN trên — chữ đã CHÉP vào thẻ / tin, an_khach_goc_doi_ct không che được):
+--     · tao_sx_con (thân 520 + chèn một khối): đặt xưởng khác ở công ty thứ ba từ thẻ Sản xuất không phải bàn giao của công ty đang giữ deal, người
+--       bấm không phải người công ty đó (lenh_lap_moi_an_khach) → không chép "Khách: … — Địa chỉ lắp: …" của hồ sơ khách công ty nhận vào mô tả;
+--     · doi_ban_giao_sx (thân 568 + chèn một khối): đổi xưởng sang công ty thứ ba, cùng điều kiện → không chép tên / địa chỉ hồ sơ khách và mô tả
+--       deal của công ty nhận vào mô tả thẻ (thẻ sang xưởng mới không có mô tả);
+--     · doi_dia_chi_the_lap (thân 497 + chèn khối; gọi từ trigger dia_chi_khach_doi và dat_thong_tin_lap): lệnh lắp đang mở không phải bàn giao
+--       của công ty đang giữ deal (the_con_an_khach_goc — xét theo lệnh, không theo người sửa) → khách đổi địa chỉ: bỏ qua lệnh đó (không sửa mô
+--       tả, không báo); đổi địa chỉ lắp riêng của deal: chỉ chép trường của deal (trống = "chưa có"), tin không mang địa chỉ hồ sơ khách.
+--     Rà lại mọi chỗ chép 'Khách: ' / 'Địa chỉ lắp: ' trên bản mới nhất: tao_the_san_xuat (490) chỉ gọi được với quyền Bàn giao của deal (người
+--     công ty đang giữ deal); doi_don_vi_lap (528) / doi_doi_lap (496) không chép hồ sơ khách; còn lại là bản cũ đã bị thay.
 --   SIẾT còn lại (ghi trong thân PR): thẻ con lập trước lần đổi ở công ty THỨ BA (xưởng / đội lắp không thuộc công ty đang giữ deal) vẫn che với
---   người không đọc được hồ sơ khách — công ty nhận bàn giao lại nếu cần; lệnh lắp mới do công ty cũ lập từ thẻ Sản xuất cũ không có tên / địa
+--   người không đọc được hồ sơ khách; lệnh lắp mới / đơn đặt xưởng khác / thẻ đổi xưởng do công ty cũ làm từ thẻ Sản xuất cũ không có tên / địa
 --   chỉ hồ sơ khách trong mô tả.
+--   Đường mở lại (soát vòng 1 PR-4, NÊN SỬA kiem-duyet — sửa lời cũ "công ty nhận bàn giao lại"): doi_don_vi_lap (402 / 528) và doi_ban_giao_sx
+--   chỉ đổi công ty của thẻ, KHÔNG đổi người lập nên không tính là bàn giao; tao_the_ldvc từ thẻ Sản xuất đã có lệnh lắp bị chặn. Cách mở lại:
+--   (1) công ty đang giữ deal đặt địa chỉ lắp riêng của deal (dat_thong_tin_lap) — thong_tin_lap trả và doi_dia_chi_the_lap chép vào mô tả lệnh;
+--   (2) khôi phục deal về công ty cũ (603). SĐT hồ sơ khách qua lệnh lập trước lần đổi: không có đường mở lại — đội lắp hỏi công ty đang giữ deal.
 begin;
 
 -- Người gọi chỉ còn xem thẻ nhờ dòng Theo dõi chéo do CHÍNH MÌNH đổi công ty thẻ → ẩn hồ sơ khách của công ty nhận. Hàm nội bộ (gọi từ các hàm
@@ -110,6 +125,8 @@ revoke all on function public.an_khach_goc_doi_ct(uuid) from public, anon, authe
 -- PR-4: lệnh lắp p_nguoi sắp lập từ thẻ Sản xuất p_sx có được chép hồ sơ khách (tên viết tắt, địa chỉ) của deal gốc vào mô tả không. Mô tả ai xem
 --   lệnh cũng đọc, nên không xét người đọc: deal có lần đổi chưa khôi phục đến công ty đang giữ deal, người lập không phải người của công ty đó
 --   (ban_giao_boi_cong_ty) và thẻ Sản xuất không thuộc chuỗi bàn giao của công ty đó (the_con_ban_giao_cua) → true = KHÔNG chép.
+--   Soát vòng 1 PR-4: dùng chung cho đơn đặt xưởng khác (tao_sx_con) và thẻ đổi sang xưởng công ty thứ ba (doi_ban_giao_sx) — cùng câu hỏi "người
+--   bấm / thẻ Sản xuất có phải bàn giao của công ty đang giữ deal không".
 create function public.lenh_lap_moi_an_khach(p_sx uuid, p_nguoi uuid) returns boolean
 language plpgsql stable security definer set search_path = '' as $$
 declare d public.ban_ghi; v_luc timestamptz;
@@ -123,6 +140,24 @@ begin
               or public.the_con_ban_giao_cua(p_sx, d.cong_ty_id, v_luc));
 end $$;
 revoke all on function public.lenh_lap_moi_an_khach(uuid, uuid) from public, anon, authenticated;
+
+-- Soát vòng 1 PR-4: thẻ con p_the ĐÃ LẬP (Sản xuất / Lắp đặt) có phải bỏ hồ sơ khách của deal gốc khỏi nội dung CHÉP vào thẻ (mô tả, tin báo theo
+--   thẻ) không — ai xem thẻ cũng đọc mô tả, nên không xét người đọc: deal gốc có lần đổi chưa khôi phục đến công ty đang giữ deal, thẻ không thuộc
+--   công ty đó và không là bàn giao của công ty đó (the_con_ban_giao_cua) → true. Dùng ở doi_dia_chi_the_lap (khách đổi địa chỉ / đổi địa chỉ lắp).
+create function public.the_con_an_khach_goc(p_the uuid) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare c public.ban_ghi; d public.ban_ghi; v_luc timestamptz;
+begin
+  select * into c from public.ban_ghi where id = p_the;
+  if not found then return false; end if;
+  select * into d from public.ban_ghi where id = public.the_deal_goc(p_the);
+  if not found or d.id = c.id or d.doi_tac_id is null then return false; end if;
+  select max(h.luc) into v_luc from public.ban_ghi_chuyen_ct h
+  where h.ban_ghi_id = d.id and h.khoi_phuc_luc is null and h.den_cong_ty_id = d.cong_ty_id;
+  if v_luc is null or c.cong_ty_id = d.cong_ty_id then return false; end if;
+  return not public.the_con_ban_giao_cua(c.id, d.cong_ty_id, v_luc);
+end $$;
+revoke all on function public.the_con_an_khach_goc(uuid) from public, anon, authenticated;
 
 -- xem_duoc_doi_tac (thân 029 + 604 chỉ chèn khối, đánh dấu /* 604 */ hoặc "-- 604"): nhánh "qua thẻ" bỏ thẻ mà người gọi chỉ còn xem nhờ dòng Theo dõi chéo do chính mình đổi công ty (an_khach_nguoi_doi_ct)
 create or replace function public.xem_duoc_doi_tac(p_id uuid) returns boolean
@@ -523,6 +558,312 @@ begin
 end $function$;
 revoke execute on function public.tao_the_ldvc(uuid, uuid, jsonb) from public, anon;
 grant execute on function public.tao_the_ldvc(uuid, uuid, jsonb) to authenticated;
+
+-- tao_sx_con (thân 520 + 604 chỉ chèn khối, đánh dấu "-- 604"): soát vòng 1 PR-4 — đặt xưởng khác ở công ty thứ ba từ thẻ Sản xuất không phải bàn
+--   giao của công ty đang giữ deal (deal đã đổi công ty) không chép tên / địa chỉ hồ sơ khách của công ty nhận vào mô tả
+CREATE OR REPLACE FUNCTION public.tao_sx_con(p_sx uuid, p_kieu text, p_du_lieu jsonb DEFAULT '{}'::jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare s public.ban_ghi; dl public.ban_ghi; v_sx uuid; v_ct uuid; v_buoc uuid; v_pt uuid; tv public.thanh_vien; v_id uuid; v_ten text; v_ghi text;
+        v_dong uuid[]; v_nguoi uuid[]; n uuid; v_so_ngay int; d jsonb := coalesce(p_du_lieu, '{}'); v_lap date;
+        v_lap_rieng date; v_han date; v jsonb; v_i int := 0; v_tt int;
+begin
+  select * into s from public.ban_ghi where id = p_sx;
+  -- 296: từ deal — quyền bàn giao của deal, chỉ đơn phát sinh, trên thẻ Sản xuất của deal
+  if found and (select ma from public.module where id = s.module_id) = 'crm' then
+    if not public.co_quyen_ban_ghi(p_sx, 'ban_giao') then raise exception 'Cần quyền "Bàn giao Sản xuất / Lắp đặt" của deal' using errcode = '42501'; end if;
+    if p_kieu is distinct from 'phat_sinh' then raise exception 'Từ deal chỉ tạo được đơn phát sinh — đặt xưởng khác do xưởng làm'; end if;
+    p_sx := public.the_sx_cua_deal(p_sx);
+    if p_sx is null then raise exception 'Deal chưa bàn giao Sản xuất'; end if;
+    select * into s from public.ban_ghi where id = p_sx for update;
+  else
+    perform 1 from public.ban_ghi where id = p_sx for update;
+    if not found or not public.co_quyen_ban_ghi(p_sx, 'dat_xuong') then raise exception 'Cần quyền "Đơn phát sinh / Đặt xưởng khác" của thẻ Sản xuất' using errcode = '42501'; end if;
+  end if;
+  if (select ma from public.module where id = s.module_id) <> 'san_xuat' then raise exception 'Chỉ tạo đơn phát sinh / đặt xưởng khác từ thẻ Sản xuất'; end if;
+  if exists (select 1 from public.module_buoc where id = s.buoc_id and loai = 'huy') then raise exception 'Thẻ Sản xuất đã huỷ'; end if;
+  if p_kieu is null or p_kieu not in ('phat_sinh', 'xuong_khac') then raise exception 'Kiểu không hợp lệ'; end if;
+  if jsonb_typeof(d) <> 'object' then raise exception 'Dữ liệu không hợp lệ'; end if;
+  v_ten := nullif(trim(coalesce(d ->> 'tieu_de', '')), '');
+  v_ghi := nullif(left(trim(coalesce(d ->> 'ghi_chu', '')), 1000), '');
+  if p_kieu = 'phat_sinh' then
+    v_ct := s.cong_ty_id; v_ten := coalesce(v_ten, 'Phát sinh — ' || s.tieu_de);
+  else
+    v_ct := nullif(d ->> 'cong_ty_id', '')::uuid; v_ten := coalesce(v_ten, s.tieu_de);
+    if v_ct is null or v_ct = s.cong_ty_id then raise exception 'Chọn xưởng khác với xưởng đang làm'; end if;
+  end if;
+  -- 491: cả đơn phát sinh / làm lại chọn hạng mục của thẻ gốc (dong_ids) và thêm dòng mới (dong); ngày lắp + hạn riêng
+  if jsonb_typeof(coalesce(d -> 'dong_ids', '[]')) <> 'array' or jsonb_typeof(coalesce(d -> 'dong', '[]')) <> 'array' then raise exception 'Hạng mục không hợp lệ'; end if;
+  if jsonb_array_length(coalesce(d -> 'dong', '[]')) > 50 then raise exception 'Tối đa 50 dòng hạng mục mới'; end if;
+  begin
+    select array_agg(x::uuid) into v_dong from jsonb_array_elements_text(coalesce(d -> 'dong_ids', '[]')) x;
+    v_lap_rieng := nullif(d ->> 'ngay_lap', '')::date;
+    v_han := nullif(d ->> 'han_chot', '')::date;
+  exception when invalid_text_representation or invalid_datetime_format or datetime_field_overflow then
+    raise exception 'Hạng mục, ngày lắp hoặc hạn không hợp lệ';
+  end;
+  if exists (select 1 from unnest(v_dong) x where not exists (select 1 from public.ban_ghi_dong g where g.id = x and g.ban_ghi_id = p_sx)) then
+    raise exception 'Hạng mục không thuộc thẻ Sản xuất này';
+  end if;
+  if v_lap_rieng < (now() at time zone 'Asia/Ho_Chi_Minh')::date or v_han < (now() at time zone 'Asia/Ho_Chi_Minh')::date then
+    raise exception 'Ngày lắp / hạn đã qua — chọn từ hôm nay';
+  end if;
+  if length(v_ten) > 300 then raise exception 'Tên tối đa 300 ký tự'; end if;
+  select m.id into v_sx from public.module m join public.cong_ty_module cm on cm.module_id = m.id and cm.cong_ty_id = v_ct
+  join public.cong_ty c on c.id = v_ct and c.he_sinh_thai_id = s.he_sinh_thai_id
+  where m.he_sinh_thai_id = s.he_sinh_thai_id and m.ma = 'san_xuat' and m.dang_hoat_dong;
+  if v_sx is null then raise exception 'Công ty này chưa dùng module Sản xuất'; end if;
+  select * into dl from public.ban_ghi where id = public.the_deal_goc(p_sx);
+  -- 604 (soát vòng 1 PR-4): đặt xưởng khác ở công ty thứ ba, deal gốc đã đổi công ty và đơn này không phải bàn giao của công ty nhận
+  --      (lenh_lap_moi_an_khach) → không chép tên / địa chỉ hồ sơ khách của công ty nhận vào mô tả (dl.doi_tac_id chỉ dùng cho mô tả ở nhánh này)
+  if p_kieu = 'xuong_khac' and dl.id is not null and v_ct is distinct from dl.cong_ty_id and public.lenh_lap_moi_an_khach(p_sx, coalesce(public.toi(), s.nguoi_tao)) then dl.doi_tac_id := null; end if;
+  -- 296: ngày lắp theo deal; 491: đơn làm lại có ngày lắp lần 2 riêng; 520: đơn con của thẻ có ngày riêng lấy ngày của thẻ đó
+  v_lap := coalesce(v_lap_rieng, case when s.lap_rieng then s.ngay_lap end, dl.ngay_lap, s.ngay_lap);
+  if v_han > v_lap then raise exception 'Hạn xưởng xong phải trước hoặc bằng ngày lắp'; end if;
+
+  v_buoc := public.buoc_bat_dau(v_sx, v_ct, null);
+  if v_buoc is null then raise exception 'Module Sản xuất chưa có giai đoạn bắt đầu'; end if;
+  select array_agg(x.nhan_vien_id order by x.thu_tu) into v_nguoi from public.module_buoc_nguoi x
+  where x.buoc_id = v_buoc and x.cong_ty_id = v_ct and exists (select 1 from public.thanh_vien t where t.nhan_vien_id = x.nhan_vien_id
+    and t.cong_ty_id = v_ct and t.tu_ngay <= current_date and (t.den_ngay is null or t.den_ngay >= current_date));
+  v_pt := case when p_kieu = 'phat_sinh' then coalesce(s.phu_trach_id, v_nguoi[1]) else v_nguoi[1] end;
+  if v_pt is not null then
+    select * into tv from public.thanh_vien where nhan_vien_id = v_pt and cong_ty_id = v_ct
+      and tu_ngay <= current_date and (den_ngay is null or den_ngay >= current_date) order by tu_ngay desc limit 1;
+  end if;
+  select so_ngay_truoc_lap into v_so_ngay from public.module_buoc where id = v_buoc;
+  perform pg_advisory_xact_lock(hashtext(v_ct::text || v_sx::text));
+  insert into public.ban_ghi (he_sinh_thai_id, cong_ty_id, module_id, buoc_id, so, tieu_de, mo_ta, phu_trach_id, phong_ban_id, khu_vuc_id,
+                              han_chot, uu_tien, nguoi_tao, doi_tac_id, ngay_lap, truong, lap_rieng)
+  values (s.he_sinh_thai_id, v_ct, v_sx, v_buoc,
+          coalesce((select max(so) from public.ban_ghi where cong_ty_id = v_ct and module_id = v_sx), 0) + 1,
+          v_ten,
+          nullif(concat_ws(E'\n\n',
+            case when p_kieu = 'phat_sinh' or dl.id is null then s.mo_ta
+                 when v_ct = dl.cong_ty_id then dl.mo_ta
+                 else (select nullif(concat_ws(' — ', 'Khách: ' || dt.ten, 'Địa chỉ lắp: ' || nullif(dt.dia_chi, '')), '') from public.doi_tac dt where dt.id = dl.doi_tac_id) end,
+            'Ghi chú: ' || v_ghi), ''),
+          -- 491: hạn = hạn nhập, hoặc theo cột đầu, hoặc ngày hoàn thiện (lắp − 2, lùi ngày nghỉ — như 466); trước: không hạn
+          v_pt, tv.phong_ban_id, tv.khu_vuc_id, coalesce(v_han, v_lap - v_so_ngay, public.lui_ve_ngay_lam(v_ct, v_lap - 2)), s.uu_tien, coalesce(public.toi(), s.nguoi_tao),
+          case when p_kieu = 'phat_sinh' then s.doi_tac_id when dl.id is not null and v_ct = dl.cong_ty_id then dl.doi_tac_id end,
+          v_lap, s.truong, case when v_lap_rieng is not null or s.lap_rieng then true end)   -- 520
+  returning id into v_id;
+  insert into public.ban_ghi_nguoi (ban_ghi_id, nhan_vien_id, vai) select v_id, x, 'tham_gia' from unnest(v_nguoi) x where x is distinct from v_pt
+  on conflict do nothing;
+  -- khoá chính liên kết là (nguồn, canh_id): mỗi đơn con một canh riêng để một đơn có nhiều phát sinh / nhiều xưởng khác
+  insert into public.ban_ghi_lien_ket (nguon_id, dich_id, canh_id, luong_phien_ban_id, nguon_duoc_xem) values (p_sx, v_id, 'tay:' || p_kieu || ':' || v_id, null, 'tom_tat');
+  update public.ban_ghi set ngay_xong_kh = coalesce(v_han, public.lui_ve_ngay_lam(v_ct, v_lap - 2)) where id = v_id and v_lap is not null;   -- 491
+  -- hạng mục (giá 0): đặt xưởng khác không chọn = cả thẻ gốc (như trước); đơn phát sinh / làm lại: dòng đã chọn (491)
+  insert into public.ban_ghi_dong (ban_ghi_id, thu_tu, hang_hoa_id, ten, don_vi, so_luong, don_gia, chiet_khau, thue, mo_ta, nhom, quy_cach, he_so, tang, mau_vat_lieu)
+  select v_id, x.thu_tu, x.hang_hoa_id, x.ten, x.don_vi, x.so_luong, 0, 0, 0, x.mo_ta, x.nhom, x.quy_cach, x.he_so, x.tang, x.mau_vat_lieu
+  from public.ban_ghi_dong x where x.ban_ghi_id = p_sx
+    and case when p_kieu = 'xuong_khac' then v_dong is null or x.id = any (v_dong) else x.id = any (coalesce(v_dong, '{}')) end;
+  select coalesce(max(thu_tu), 0) into v_tt from public.ban_ghi_dong where ban_ghi_id = v_id;
+  for v in select * from jsonb_array_elements(coalesce(d -> 'dong', '[]')) loop
+    v_i := v_i + 1;
+    begin
+      insert into public.ban_ghi_dong (ban_ghi_id, thu_tu, ten, don_vi, so_luong, don_gia, quy_cach, mau_vat_lieu)
+      values (v_id, v_tt + v_i, trim(v ->> 'ten'), coalesce(nullif(trim(v ->> 'don_vi'), ''), 'cái'), coalesce((v ->> 'so_luong')::numeric, 1), 0,
+              nullif(trim(v ->> 'quy_cach'), ''), nullif(trim(v ->> 'mau_vat_lieu'), ''));
+    exception when check_violation or not_null_violation or invalid_text_representation or numeric_value_out_of_range then
+      raise exception 'Dòng mới %: cần tên (≤ 255 ký tự), số lượng > 0, đơn vị ≤ 30, quy cách ≤ 200, màu / mã vật liệu ≤ 100 ký tự', v_i;
+    end;
+  end loop;
+  foreach n in array (coalesce(v_nguoi, '{}') || case when v_pt is not null and not v_pt = any (coalesce(v_nguoi, '{}')) then array[v_pt] else '{}'::uuid[] end) loop
+    continue when n = public.toi();
+    perform public.gui_thong_bao(s.he_sinh_thai_id, n, 'Lệnh sản xuất mới ' || public.nhan_ban_ghi((select x from public.ban_ghi x where x.id = v_id))
+      || case when p_kieu = 'phat_sinh' then ' — đơn phát sinh của ' else ' — đặt từ xưởng ' || (select ten from public.cong_ty where id = s.cong_ty_id) || ', đơn ' end
+      || public.nhan_ban_ghi(s) || '. Bấm "Tiếp nhận" khi nhận lệnh.', v_id);
+  end loop;
+  -- 491 (#6): thẻ mới chưa có phụ trách → báo quản lý Sản xuất của xưởng (466) để giao người
+  if v_pt is null then
+    foreach n in array array(select public.nguoi_quan_ly_module(v_ct, 'san_xuat')) loop
+      continue when n is not distinct from public.toi();
+      perform public.gui_thong_bao(s.he_sinh_thai_id, n, 'Lệnh sản xuất mới ' || public.nhan_ban_ghi((select x from public.ban_ghi x where x.id = v_id))
+        || case when p_kieu = 'phat_sinh' then ' — đơn phát sinh của ' else ' — đặt từ xưởng ' || (select ten from public.cong_ty where id = s.cong_ty_id) || ', đơn ' end
+        || public.nhan_ban_ghi(s) || ' chưa có người phụ trách. Giao người phụ trách để xưởng nhận lệnh.', v_id);
+    end loop;
+  end if;
+  return v_id;
+end $function$;
+revoke execute on function public.tao_sx_con(uuid, text, jsonb) from public, anon;
+grant execute on function public.tao_sx_con(uuid, text, jsonb) to authenticated;
+
+-- doi_ban_giao_sx (thân 568 + 604 chỉ chèn khối, đánh dấu "-- 604"): soát vòng 1 PR-4 — đổi xưởng sang công ty thứ ba do người không phải của công ty
+--   đang giữ deal, thẻ không phải bàn giao của công ty đó (deal đã đổi công ty) → không chép tên / địa chỉ hồ sơ khách, mô tả deal của công ty nhận
+CREATE OR REPLACE FUNCTION public.doi_ban_giao_sx(p_deal uuid, p_cong_ty uuid, p_phan_loai text, p_ly_do text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare d public.ban_ghi; s public.ban_ghi; v_sx uuid; v_ly text := trim(coalesce(p_ly_do, '')); v_pl text := nullif(trim(p_phan_loai), '');
+  v_ct uuid; v_f uuid; v_truong jsonb; v_buoc uuid; v_so_ngay int; v_pt uuid; v_pb uuid; v_nguoi uuid[]; v_cu uuid[]; v_ld uuid; v_fld uuid;
+  v_hom date := (now() at time zone 'Asia/Ho_Chi_Minh')::date; v_tin text; n uuid; v_yc int := 0;
+  v_sale boolean; v_xuong boolean; v_giu_cot boolean;
+begin
+  select * into d from public.ban_ghi where id = p_deal for update;
+  -- 567: Sale (quyền Bàn giao của deal) hoặc người quản lý thẻ Sản xuất của deal
+  v_sx := case when d.id is not null then public.the_sx_cua_deal(p_deal) end;
+  v_sale := d.id is not null and public.co_quyen_ban_ghi(p_deal, 'ban_giao');
+  v_xuong := v_sx is not null and public.quan_ly_thanh_vien_the(v_sx);
+  if not (v_sale or v_xuong) then
+    raise exception 'Cần quyền "Bàn giao Sản xuất / Lắp đặt" của deal, hoặc là phụ trách / quản lý thẻ Sản xuất' using errcode = '42501';
+  end if;
+  if v_sx is null then raise exception 'Deal chưa bàn giao Sản xuất'; end if;
+  select * into s from public.ban_ghi where id = v_sx for update;
+  if s.tiep_nhan_luc is not null and not v_xuong then
+    raise exception 'Xưởng đã tiếp nhận lệnh — nhờ phụ trách / quản lý xưởng bấm "Đổi xưởng / loại" trên thẻ Sản xuất';
+  end if;
+  if s.ket_thuc_luc is not null then raise exception 'Thẻ Sản xuất đã kết thúc'; end if;
+  -- 568: không chặn vì việc đã xong — việc xong luôn giữ lại (567), chỉ việc chưa xong bị bỏ
+  if length(v_ly) < 3 then raise exception 'Ghi lý do đổi'; end if;
+  v_ct := coalesce(p_cong_ty, s.cong_ty_id);
+  if not exists (select 1 from public.cong_ty c join public.cong_ty_module cm on cm.cong_ty_id = c.id and cm.module_id = s.module_id
+                 where c.id = v_ct and c.he_sinh_thai_id = s.he_sinh_thai_id) then
+    raise exception 'Công ty này chưa dùng module Sản xuất';
+  end if;
+  select id into v_f from public.module_truong where module_id = s.module_id and ten = 'Phân loại' order by thu_tu limit 1;
+  if v_pl is not null and not exists (select 1 from public.module_truong where id = v_f and lua_chon ? v_pl) then
+    raise exception 'Phân loại không có trong trường "Phân loại"';
+  end if;
+  v_truong := coalesce(s.truong, '{}') || case when v_pl is not null then jsonb_build_object(v_f::text, v_pl) else '{}' end;
+  if v_ct = s.cong_ty_id and v_truong = coalesce(s.truong, '{}') then raise exception 'Chưa đổi xưởng hay phân loại'; end if;
+  -- 522: xưởng cũ đã đặt / nhận / đưa vào đơn mua vật tư của thẻ → không tự chuyển (hàng, kho, đơn mua thuộc xưởng cũ)
+  if v_ct <> s.cong_ty_id and exists (select 1 from public.yeu_cau_vat_tu y where y.ban_ghi_id = v_sx
+       and (y.trang_thai in ('da_dat', 'da_ve') or exists (select 1 from public.don_mua_dong l join public.don_mua m on m.id = l.don_mua_id
+                                                           where l.yeu_cau_id = y.id and m.trang_thai <> 'huy'))) then
+    raise exception 'Xưởng cũ đã đặt mua / nhận vật tư cho thẻ này — nhờ xưởng cũ huỷ đơn mua (hoặc bỏ dòng khỏi đơn nháp) trước khi đổi xưởng';
+  end if;
+  -- 567: đã tiếp nhận, chỉ đổi loại → giữ cột (cùng mã ở pipeline loại mới) và hạn
+  v_giu_cot := s.tiep_nhan_luc is not null and v_ct = s.cong_ty_id;
+
+  -- cột bắt đầu ở chỗ mới (công ty + loại, 292) và người mặc định của cột đó
+  select id, so_ngay_truoc_lap into v_buoc, v_so_ngay from public.module_buoc
+  where pipeline_id = public.pipeline_cua_loai(s.module_id, v_ct, null, public.phan_loai_cua(s.module_id, v_truong))
+    and dang_hoat_dong and loai = 'bat_dau' order by thu_tu limit 1;
+  if v_buoc is null then raise exception 'Pipeline Sản xuất của công ty này chưa có giai đoạn bắt đầu'; end if;
+  select array_agg(x.nhan_vien_id order by x.thu_tu) into v_nguoi from public.module_buoc_nguoi x
+  where x.buoc_id = v_buoc and x.cong_ty_id = v_ct and exists (select 1 from public.thanh_vien t where t.nhan_vien_id = x.nhan_vien_id
+    and t.cong_ty_id = v_ct and t.tu_ngay <= v_hom and (t.den_ngay is null or t.den_ngay >= v_hom));
+  v_pt := case when v_ct = s.cong_ty_id then s.phu_trach_id else v_nguoi[1] end;
+  select phong_ban_id into v_pb from public.thanh_vien where nhan_vien_id = v_pt and cong_ty_id = v_ct
+    and tu_ngay <= v_hom and (den_ngay is null or den_ngay >= v_hom) order by tu_ngay desc limit 1;
+  v_cu := array(select distinct x from unnest(array[s.phu_trach_id] || array(select nhan_vien_id from public.ban_ghi_nguoi where ban_ghi_id = v_sx)) x
+                where x is not null);
+
+  perform set_config('app.ly_do', left('Đổi bàn giao Sản xuất: ' || v_ly, 200), true);
+  -- 567: cờ cho trigger chan_doi_cong_ty_the_sx — chỉ hàm này đổi công ty thẻ Sản xuất của deal
+  perform set_config('app.doi_ban_giao_sx', v_sx::text, true);
+  -- 604 (soát vòng 1 PR-4): đổi xưởng sang công ty thứ ba, deal đã đổi công ty và người đổi không phải người công ty nhận, thẻ không phải bàn
+  --      giao của công ty nhận (lenh_lap_moi_an_khach) → không chép tên / địa chỉ hồ sơ khách và mô tả deal của công ty nhận (d.doi_tac_id, d.mo_ta
+  --      chỉ dùng cho mô tả ở nhánh này)
+  if v_ct <> s.cong_ty_id and v_ct is distinct from d.cong_ty_id and public.lenh_lap_moi_an_khach(v_sx, coalesce(public.toi(), s.nguoi_tao))
+    then d.doi_tac_id := null; d.mo_ta := null; end if;
+  -- việc chưa xong + bộ đã gắn bỏ trước khi cập nhật; sau cập nhật sinh bộ tự động theo chỗ + loại mới (291). 567: việc đã xong giữ
+  delete from public.ban_ghi_viec where ban_ghi_id = v_sx and xong_luc is null;
+  delete from public.ban_ghi_viec_bo where ban_ghi_id = v_sx;
+  if v_ct <> s.cong_ty_id then
+    delete from public.ban_ghi_nguoi where ban_ghi_id = v_sx;
+    perform pg_advisory_xact_lock(hashtext(v_ct::text || s.module_id::text));
+  end if;
+  update public.ban_ghi set
+    cong_ty_id = v_ct,
+    so = case when v_ct = s.cong_ty_id then s.so
+              else coalesce((select max(so) from public.ban_ghi where cong_ty_id = v_ct and module_id = s.module_id), 0) + 1 end,
+    khu_vuc_id = case when v_ct = s.cong_ty_id then s.khu_vuc_id end,
+    phong_ban_id = case when v_ct = s.cong_ty_id then s.phong_ban_id else v_pb end,
+    phu_trach_id = v_pt,
+    -- như tao_the_san_xuat: khách thuộc công ty bán — xưởng khác công ty không gắn hồ sơ khách, chỉ ghi tên + địa chỉ lắp (không SĐT)
+    doi_tac_id = case when v_ct = d.cong_ty_id then d.doi_tac_id end,
+    mo_ta = case when v_ct = s.cong_ty_id then s.mo_ta when v_ct = d.cong_ty_id then d.mo_ta else nullif(concat_ws(E'\n\n',
+      (select nullif(concat_ws(' — ', 'Khách: ' || k.ten, 'Địa chỉ lắp: ' || nullif(k.dia_chi, '')), '') from public.doi_tac k where k.id = d.doi_tac_id),
+      d.mo_ta), '') end,
+    truong = v_truong,
+    buoc_id = case when v_giu_cot then s.buoc_id else v_buoc end,   -- 567
+    han_chot = case when v_giu_cot then s.han_chot else coalesce(s.ngay_lap - v_so_ngay, s.han_chot) end,
+    -- 567: sang xưởng khác thì xưởng mới phải tiếp nhận lại
+    tiep_nhan_luc = case when v_ct = s.cong_ty_id then s.tiep_nhan_luc end,
+    tiep_nhan_boi = case when v_ct = s.cong_ty_id then s.tiep_nhan_boi end,
+    cap_nhat_luc = now()
+  where id = v_sx;
+  perform set_config('app.doi_ban_giao_sx', '', true);
+  perform public.sinh_viec_tu_mau(v_sx);   -- cột không đổi (chỉ đổi loại) thì sinh_viec_mau không chạy; gọi lại không sinh trùng (on conflict)
+  if v_ct <> s.cong_ty_id then
+    insert into public.ban_ghi_nguoi (ban_ghi_id, nhan_vien_id, vai)
+    select v_sx, x, 'tham_gia' from unnest(coalesce(v_nguoi, '{}')) x where x is distinct from v_pt on conflict do nothing;
+    -- 522: yêu cầu vật tư thuộc công ty của thẻ (268 / 299) → đi theo thẻ; hàng hoá riêng của xưởng cũ bỏ liên kết (giữ tên)
+    update public.yeu_cau_vat_tu set cong_ty_id = v_ct, cap_nhat_luc = now(),
+      hang_hoa_id = case when hang_hoa_id is not null and public.hang_cua_ct(hang_hoa_id, v_ct) then hang_hoa_id end
+    where ban_ghi_id = v_sx;
+    get diagnostics v_yc = row_count;
+  end if;
+
+  -- thẻ Lắp đặt (nếu có) nhận phân loại mới — dung_pipeline (292) dời pipeline theo
+  v_ld := public.the_ldvc_cua(v_sx);
+  if v_ld is not null and v_pl is not null then
+    select t.id into v_fld from public.module_truong t join public.ban_ghi l on l.module_id = t.module_id
+    where l.id = v_ld and t.ten = 'Phân loại' and t.lua_chon ? v_pl order by t.thu_tu limit 1;
+    if v_fld is not null then
+      update public.ban_ghi set truong = coalesce(truong, '{}') || jsonb_build_object(v_fld::text, v_pl), cap_nhat_luc = now() where id = v_ld;
+    end if;
+  end if;
+
+  -- báo: người xưởng cũ (lệnh chuyển đi / đổi loại), người xưởng mới (nhận lệnh). 567: ai đổi (Sale / Xưởng), báo cả Sale của deal
+  select concat_ws(' — ', case when s.tiep_nhan_luc is null and v_sale then 'Sale' else 'Xưởng' end || ' đổi bàn giao Sản xuất',
+    (select ten from public.cong_ty where id = s.cong_ty_id) || ' → ' || (select ten from public.cong_ty where id = v_ct),
+    case when v_pl is not null then 'phân loại ' || v_pl end, 'lý do: ' || v_ly, public.nhan_ban_ghi(b),
+    case when v_yc > 0 then v_yc || ' yêu cầu vật tư chuyển theo thẻ' end,
+    case when v_ct <> s.cong_ty_id and s.tiep_nhan_luc is not null then 'xưởng mới cần tiếp nhận lại' end) into v_tin
+  from public.ban_ghi b where b.id = v_sx;
+  -- 522: thẻ không phụ trách → quản lý Sản xuất xưởng mới; xưởng cũ chưa ai trên thẻ → quản lý Sản xuất xưởng cũ (466)
+  foreach n in array array(select distinct x from unnest(v_cu || array[v_pt, d.phu_trach_id] || coalesce(v_nguoi, '{}')
+      || case when v_pt is null then array(select public.nguoi_quan_ly_module(v_ct, 'san_xuat')) else '{}'::uuid[] end
+      || case when v_ct <> s.cong_ty_id and cardinality(v_cu) = 0 then array(select public.nguoi_quan_ly_module(s.cong_ty_id, 'san_xuat')) else '{}'::uuid[] end) x
+      where x is not null) loop
+    continue when n is null or n = public.toi();
+    perform public.gui_thong_bao(s.he_sinh_thai_id, n, left(v_tin, 500), v_sx);
+  end loop;
+  return v_sx;
+end $$;
+
+-- doi_dia_chi_the_lap (thân 497 + 604 chỉ chèn khối, đánh dấu "-- 604"): soát vòng 1 PR-4 (Codex) — khách của công ty nhận đổi địa chỉ, hoặc công ty
+--   nhận đổi địa chỉ lắp riêng của deal: lệnh lắp không phải bàn giao của công ty đang giữ deal (the_con_an_khach_goc) không nhận địa chỉ hồ sơ khách
+--   vào mô tả, tin báo không mang địa chỉ cũ / mới của hồ sơ khách. Địa chỉ lắp riêng của deal (trường deal) vẫn chép như cũ.
+create or replace function public.doi_dia_chi_the_lap(p_deal uuid, p_cu text, p_moi text, p_ly_do text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare l public.ban_ghi; r record; v_tin text; v_ly_cu text := current_setting('app.ly_do', true);
+        v_dong text := 'Địa chỉ lắp: ' || coalesce(nullif(p_moi, ''), 'chưa có'); v_an boolean; v_dl text;   -- 604
+begin
+  for l in select x.* from public.ban_ghi x where x.id in (select public.ld_cua_deal(p_deal)) loop
+    -- 604 (soát vòng 1 PR-4): lệnh lắp không phải bàn giao của công ty đang giữ deal (deal đã đổi công ty — the_con_ban_giao_cua) không nhận
+    --      địa chỉ hồ sơ khách của công ty nhận: khách đổi địa chỉ (trigger) → bỏ qua lệnh này; đổi địa chỉ lắp riêng của deal → chỉ chép
+    --      trường của deal (trống = "chưa có")
+    v_an := public.the_con_an_khach_goc(l.id);
+    select nullif(dia_chi_lap, '') into v_dl from public.ban_ghi where id = p_deal;
+    continue when v_an and v_dl is null and pg_trigger_depth() > 0;
+    v_dong := 'Địa chỉ lắp: ' || coalesce(nullif(case when v_an then v_dl else p_moi end, ''), 'chưa có');
+    perform set_config('app.ly_do', left('Đổi địa chỉ lắp' || coalesce(': ' || p_ly_do, ''), 500), true);
+    update public.ban_ghi set cap_nhat_luc = now(),
+      mo_ta = case when mo_ta like '%Địa chỉ lắp: %' then regexp_replace(mo_ta, 'Địa chỉ lắp: [^\n]*', replace(v_dong, '\', '\\'))
+                   else concat_ws(E'\n\n', v_dong, mo_ta) end
+    where id = l.id;
+    v_tin := left('Địa chỉ lắp của ' || public.nhan_ban_ghi(l) || ' đổi: ' || coalesce(nullif(p_cu, ''), 'chưa có') || ' → '
+      || coalesce(nullif(p_moi, ''), 'chưa có') || coalesce('. Lý do: ' || p_ly_do, '') || '. Kiểm lại phí vận chuyển.', 500);
+    -- 604: tin cho lệnh đó không mang địa chỉ cũ / mới của hồ sơ khách
+    if v_an then v_tin := left('Địa chỉ lắp của ' || public.nhan_ban_ghi(l) || ' đổi thành: ' || coalesce(v_dl, 'chưa có') || coalesce('. Lý do: ' || p_ly_do, '') || '. Kiểm lại phí vận chuyển.', 500); end if;
+    for r in
+      select distinct x.nv from (
+        select l.phu_trach_id nv
+        union all select n.nhan_vien_id from public.ban_ghi_nguoi n where n.ban_ghi_id = l.id
+        union all select y from public.nguoi_theo_vai(l.cong_ty_id, 'dieu_phoi_vc') y
+      ) x where x.nv is not null and x.nv is distinct from public.toi()
+    loop
+      perform public.gui_thong_bao(l.he_sinh_thai_id, r.nv, v_tin, l.id);
+    end loop;
+  end loop;
+  perform set_config('app.ly_do', coalesce(v_ly_cu, ''), true);
+end $$;
+revoke execute on function public.doi_dia_chi_the_lap(uuid, text, text, text) from public, anon, authenticated;
 
 insert into public.schema_migrations (ten) values ('604_xem_khach_nguoi_doi_cong_ty');
 

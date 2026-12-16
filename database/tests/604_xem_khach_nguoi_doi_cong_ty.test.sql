@@ -8,7 +8,8 @@
 --   ở PR-2 cũ trên 2c144fa: đỏ ở "CA2b". Codex vòng 1: qua thẻ con Sản xuất / Lắp đặt lập trước lần đổi (thong_tin_lap, xem_sdt_lenh_lap) — bước 7;
 --   trên 2bc580a: đỏ ở "CA7". PR-4 (CHẶN Codex vòng 2): quản lý A lập lệnh lắp MỚI qua RPC tao_the_ldvc từ thẻ Sản xuất cũ sau lần đổi —
 --   bước 8; trên bản chép 601 → 604 chưa sửa: đỏ ở "CA8". GHI CHÚ kiem-duyet vòng 2 (ẩn thừa khi deal về lại công ty của thẻ con) — bước 9,
---   trên bản chép chưa sửa: đỏ ở "CA9". ROLLBACK.
+--   trên bản chép chưa sửa: đỏ ở "CA9". Soát vòng 1 PR-4 (chữ hồ sơ khách CHÉP vào thẻ / tin: doi_dia_chi_the_lap, tao_sx_con, doi_ban_giao_sx)
+--   — bước 8b; trên ea8e593 đỏ ở "CA11" (4 khối) và "CA10" (2 khối), mỗi khối đỏ riêng khi bỏ các khối trước. ROLLBACK.
 begin;
 
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
@@ -373,6 +374,108 @@ do $$ begin
   begin perform public.tao_the_ldvc(pg_temp.v('sx4'), null, jsonb_build_object('ngay_giao', current_date::text));
     assert false, 'chéo công ty: NV C lập lệnh lắp từ thẻ Sản xuất của A phải bị chặn';
   exception when insufficient_privilege then null; end;
+end $$;
+
+-- ── 8b. Soát vòng 1 PR-4 — các đường khác CHÉP hồ sơ khách của công ty nhận vào thẻ / tin (cùng họ CHẶN Codex vòng 2):
+--        CA11 (Codex, 497): QL B sửa địa chỉ hồ sơ khách kb (luu_doi_tac) → trigger dia_chi_khach_doi → doi_dia_chi_the_lap không chép địa chỉ mới
+--        vào mô tả ld3 / ld4 (lệnh lắp ở A, không phải bàn giao của B) và không báo địa chỉ cũ / mới; QL B đặt rồi bỏ địa chỉ lắp riêng của d3
+--        (dat_thong_tin_lap) → ld3 nhận đúng trường của deal / "chưa có", không nhận địa chỉ hồ sơ B. Đối chứng: ld5 (từ thẻ Sản xuất B bàn giao)
+--        nhận địa chỉ mới như cũ.
+--        CA10 (kiem-duyet + Codex, 520 / 568): QL A (quản trị A, thêm làm quản trị C; không đọc được hồ sơ B) đặt xưởng khác C từ sx4 (tao_sx_con) và
+--        đổi xưởng d4 sang C (doi_ban_giao_sx) → mô tả thẻ ở C không có tên / địa chỉ hồ sơ B. Đối chứng: QL A đặt xưởng khác C từ sx5 (B bàn giao)
+--        và QL B (Sale B) đổi xưởng d5 sang C → vẫn chép. Chéo công ty: NV C không xem đơn đặt xưởng khác ở C ──
+reset role;
+create temp table tb0 as select id from public.thong_bao;   -- tin có trước bước này
+select pg_temp.la('00000000-0000-0000-0000-000000601003');
+do $$ begin perform public.luu_doi_tac(pg_temp.v('b'), pg_temp.v('kb'), jsonb_build_object('dia_chi', 'Địa chỉ MỚI của B 999')); end $$;
+reset role;
+do $$ begin
+  assert (select mo_ta from public.ban_ghi where id = pg_temp.v('ld5')) like '%Địa chỉ lắp: Địa chỉ MỚI của B 999%',
+    'đối chứng: lệnh lắp từ thẻ Sản xuất B bàn giao (ld5) nhận địa chỉ mới của hồ sơ B';
+end $$;
+-- @CA11
+do $$ begin
+  assert coalesce((select mo_ta from public.ban_ghi where id = pg_temp.v('ld3')), '') not like '%MỚI của B%'
+     and coalesce((select mo_ta from public.ban_ghi where id = pg_temp.v('ld4')), '') not like '%MỚI của B%',
+    'CA11: B sửa địa chỉ hồ sơ khách — mô tả lệnh lắp ở A (ld3 lập trước lần đổi, ld4 lập từ thẻ Sản xuất cũ) không nhận địa chỉ của B';
+end $$;
+-- @CA11
+do $$ begin
+  assert not exists (select 1 from public.thong_bao n where n.id not in (select id from tb0) and n.ban_ghi_id in (pg_temp.v('ld3'), pg_temp.v('ld4'))
+                     and (n.noi_dung like '%MỚI của B%' or n.noi_dung like '%riêng của B%')),
+    'CA11: B sửa địa chỉ hồ sơ khách — không tin nào của ld3 / ld4 (LAP phụ trách ld3) mang địa chỉ cũ / mới của B';
+end $$;
+-- B đặt rồi bỏ địa chỉ lắp riêng của d3 (trường deal): ld3 (LAP phụ trách, ở A) nhận đúng trường deal / "chưa có" — tin có thật (không rỗng)
+select pg_temp.la('00000000-0000-0000-0000-000000601003');
+do $$ begin perform public.dat_thong_tin_lap(pg_temp.v('d3'), jsonb_build_object('dia_chi_lap', 'Địa chỉ lắp riêng d3 601'), 'Khách đổi chỗ lắp'); end $$;
+reset role;
+do $$ begin
+  assert (select mo_ta from public.ban_ghi where id = pg_temp.v('ld3')) like '%Địa chỉ lắp: Địa chỉ lắp riêng d3 601%',
+    'không siết quá: địa chỉ lắp riêng của deal (trường deal) vẫn vào mô tả ld3';
+  assert exists (select 1 from public.thong_bao n where n.id not in (select id from tb0) and n.ban_ghi_id = pg_temp.v('ld3')
+                 and n.nhan_vien_id = pg_temp.v('lap') and n.noi_dung like '%Địa chỉ lắp riêng d3 601%'),
+    'không siết quá: LAP (phụ trách ld3) nhận tin địa chỉ lắp riêng của deal';
+end $$;
+-- @CA11
+do $$ begin
+  assert not exists (select 1 from public.thong_bao n where n.id not in (select id from tb0) and n.ban_ghi_id = pg_temp.v('ld3')
+                     and (n.noi_dung like '%MỚI của B%' or n.noi_dung like '%riêng của B%')),
+    'CA11: đặt địa chỉ lắp riêng của d3 — tin cho ld3 không mang địa chỉ cũ của hồ sơ B';
+end $$;
+select pg_temp.la('00000000-0000-0000-0000-000000601003');
+do $$ begin perform public.dat_thong_tin_lap(pg_temp.v('d3'), jsonb_build_object('dia_chi_lap', ''), 'Bỏ địa chỉ lắp riêng'); end $$;
+reset role;
+-- @CA11
+do $$ begin
+  assert coalesce((select mo_ta from public.ban_ghi where id = pg_temp.v('ld3')), '') not like '%MỚI của B%'
+     and (select mo_ta from public.ban_ghi where id = pg_temp.v('ld3')) like '%Địa chỉ lắp: chưa có%'
+     and not exists (select 1 from public.thong_bao n where n.id not in (select id from tb0) and n.ban_ghi_id = pg_temp.v('ld3')
+                     and (n.noi_dung like '%MỚI của B%' or n.noi_dung like '%riêng của B%')),
+    'CA11: bỏ địa chỉ lắp riêng của d3 — ld3 ghi "chưa có", không nhận địa chỉ hồ sơ B (mô tả lẫn tin)';
+end $$;
+-- CA10: C dùng Sản xuất; QL A làm thêm quản trị C
+insert into public.cong_ty_module (cong_ty_id, module_id, he_sinh_thai_id)
+select pg_temp.v('c'), m.id, m.he_sinh_thai_id from public.module m where m.he_sinh_thai_id = pg_temp.v('hst') and m.ma = 'san_xuat' on conflict do nothing;
+insert into public.thanh_vien (nhan_vien_id, cong_ty_id, vai_tro, tu_ngay) values (pg_temp.v('qla'), pg_temp.v('c'), 'quan_tri', '2024-01-01');
+select pg_temp.la('00000000-0000-0000-0000-000000601008');
+do $$ begin
+  assert public.co_quyen_ban_ghi(pg_temp.v('sx4'), 'dat_xuong') and public.co_quyen_ban_ghi(pg_temp.v('sx5'), 'dat_xuong')
+     and not public.xem_duoc_doi_tac(pg_temp.v('kb')), 'fixture: QL A đặt xưởng khác được từ sx4 / sx5, không đọc hồ sơ B';
+  insert into t values ('sxc4', public.tao_sx_con(pg_temp.v('sx4'), 'xuong_khac', jsonb_build_object('cong_ty_id', pg_temp.v('c'))));
+  insert into t values ('sxc5', public.tao_sx_con(pg_temp.v('sx5'), 'xuong_khac', jsonb_build_object('cong_ty_id', pg_temp.v('c'))));
+end $$;
+reset role;
+do $$ begin
+  assert (select cong_ty_id from public.ban_ghi where id = pg_temp.v('sxc4')) = pg_temp.v('c')
+     and (select cong_ty_id from public.ban_ghi where id = pg_temp.v('sxc5')) = pg_temp.v('c'), 'fixture: hai đơn đặt xưởng khác ở C';
+  assert (select mo_ta from public.ban_ghi where id = pg_temp.v('sxc5')) like '%Khách: Khách sẵn có của B — Địa chỉ lắp: Địa chỉ MỚI của B 999%',
+    'đối chứng: đặt xưởng khác từ thẻ Sản xuất B bàn giao (sx5) vẫn chép khách vào mô tả';
+end $$;
+-- @CA10a
+do $$ begin
+  assert coalesce((select mo_ta from public.ban_ghi where id = pg_temp.v('sxc4')), '') not like '%của B%',
+    'CA10: QL A đặt xưởng khác C từ thẻ Sản xuất cũ sx4 — mô tả đơn ở C không có tên / địa chỉ hồ sơ B';
+end $$;
+select pg_temp.la('00000000-0000-0000-0000-000000601004');
+do $$ begin assert not public.co_quyen_ban_ghi(pg_temp.v('sxc4'), 'xem'), 'chéo công ty: NV C (không được giao) không xem đơn đặt xưởng khác ở C'; end $$;
+select pg_temp.la('00000000-0000-0000-0000-000000601008');
+do $$ begin
+  assert public.quan_ly_thanh_vien_the(pg_temp.v('sx4')), 'fixture: QL A quản lý thẻ Sản xuất sx4';
+  perform public.doi_ban_giao_sx(pg_temp.v('d4'), pg_temp.v('c'), null, 'Đổi xưởng sang C');
+end $$;
+select pg_temp.la('00000000-0000-0000-0000-000000601003');
+do $$ begin perform public.doi_ban_giao_sx(pg_temp.v('d5'), pg_temp.v('c'), null, 'Đổi xưởng sang C'); end $$;
+reset role;
+do $$ begin
+  assert (select cong_ty_id from public.ban_ghi where id = pg_temp.v('sx4')) = pg_temp.v('c')
+     and (select cong_ty_id from public.ban_ghi where id = pg_temp.v('sx5')) = pg_temp.v('c'), 'fixture: sx4 / sx5 sang C';
+  assert (select mo_ta from public.ban_ghi where id = pg_temp.v('sx5')) like '%Khách: Khách sẵn có của B — Địa chỉ lắp: Địa chỉ MỚI của B 999%',
+    'đối chứng: Sale B đổi xưởng d5 sang C — vẫn chép khách vào mô tả';
+end $$;
+-- @CA10b
+do $$ begin
+  assert coalesce((select mo_ta from public.ban_ghi where id = pg_temp.v('sx4')), '') not like '%của B%',
+    'CA10: QL A đổi xưởng d4 sang C — mô tả thẻ Sản xuất ở C không có tên / địa chỉ hồ sơ B';
 end $$;
 
 -- ── 9. GHI CHÚ kiem-duyet vòng 2 PR-2 cũ (ẩn thừa): quản trị HST đổi d3 từ B về lại A (lần đổi thứ hai, đến A, chưa khôi phục; khách được chép ở A).

@@ -5,7 +5,7 @@
 // (file đội AI mới sau Móng chỉ cần dòng này, không phải sửa test). File không nhận diện là đội AI = của pkmax-bit.
 // Hàm đội AI được GỘP THÂN với bản pkmax-bit (anh 15/12): gui_thong_bao (529), dat_nguoi_ban_ghi (545); T-454 PR-1: tao_chung_tu (598) và 12 hàm
 // chứng từ (599); T-454 PR-2a: doi_cong_ty_crm_gan_nhat, khoi_phuc_doi_cong_ty_crm (603); T-454 PR-4: thong_tin_lap, lich_su_kien, chi_tiet_du_an,
-// ds_du_an, xem_sdt_lenh_lap, tao_the_ldvc (604) — xem GOP_THAN, có kiểm toàn bộ thân với bản pkmax-bit.
+// ds_du_an, xem_sdt_lenh_lap, tao_the_ldvc; soát vòng 1 PR-4: tao_sx_con, doi_ban_giao_sx, doi_dia_chi_the_lap (604) — xem GOP_THAN, có kiểm toàn bộ thân với bản pkmax-bit.
 // Dải 001–045: CHẾ ĐỘ BÁO CÁO (in danh sách, không làm đỏ) — hàm đó do bản của đội AI làm chủ từ nay (PM chốt).
 const test = require('node:test');
 const assert = require('node:assert');
@@ -235,6 +235,29 @@ const GOP_THAN = {
       { sau: 'select * into dl from public.ban_ghi where id = v_deal;', chen: 'if dl.id is not null and public.lenh_lap_moi_an_khach(p_sx, coalesce(public.toi(), s.nguoi_tao)) then dl.doi_tac_id := null; end if;' },
     ],
     ly_do: 'T-454 PR-4 (604, sửa CHẶN Codex vòng 2 PR-2 cũ): lệnh lắp công ty cũ lập từ thẻ Sản xuất cũ sau lần đổi deal (không phải bàn giao của công ty nhận — lenh_lap_moi_an_khach) không chép tên / địa chỉ hồ sơ khách của công ty nhận vào mô tả',
+  },
+  '604_xem_khach_nguoi_doi_cong_ty:tao_sx_con': {
+    chu: '520_ngay_lap_rieng',
+    them: [
+      { sau: 'select * into dl from public.ban_ghi where id = public.the_deal_goc(p_sx);', chen: 'if p_kieu = \'xuong_khac\' and dl.id is not null and v_ct is distinct from dl.cong_ty_id and public.lenh_lap_moi_an_khach(p_sx, coalesce(public.toi(), s.nguoi_tao)) then dl.doi_tac_id := null; end if;' },
+    ],
+    ly_do: 'T-454 PR-4 (604, soát vòng 1): đặt xưởng khác ở công ty thứ ba từ thẻ Sản xuất không phải bàn giao của công ty đang giữ deal (deal đã đổi công ty — lenh_lap_moi_an_khach) không chép tên / địa chỉ hồ sơ khách của công ty nhận vào mô tả',
+  },
+  '604_xem_khach_nguoi_doi_cong_ty:doi_ban_giao_sx': {
+    chu: '568_doi_xuong_nguoc_khoa_phan_loai',
+    them: [
+      { sau: 'perform set_config(\'app.doi_ban_giao_sx\', v_sx::text, true);', chen: 'if v_ct <> s.cong_ty_id and v_ct is distinct from d.cong_ty_id and public.lenh_lap_moi_an_khach(v_sx, coalesce(public.toi(), s.nguoi_tao)) then d.doi_tac_id := null; d.mo_ta := null; end if;' },
+    ],
+    ly_do: 'T-454 PR-4 (604, soát vòng 1): đổi xưởng sang công ty thứ ba, người đổi / thẻ không phải bàn giao của công ty đang giữ deal (lenh_lap_moi_an_khach) → không chép tên / địa chỉ hồ sơ khách, mô tả deal của công ty nhận',
+  },
+  '604_xem_khach_nguoi_doi_cong_ty:doi_dia_chi_the_lap': {
+    chu: '497_dia_chi_lap',
+    them: [
+      { sau: 'v_dong text := \'Địa chỉ lắp: \' || coalesce(nullif(p_moi, \'\'), \'chưa có\');', chen: 'v_an boolean; v_dl text;' },
+      { sau: 'for l in select x.* from public.ban_ghi x where x.id in (select public.ld_cua_deal(p_deal)) loop', chen: 'v_an := public.the_con_an_khach_goc(l.id); select nullif(dia_chi_lap, \'\') into v_dl from public.ban_ghi where id = p_deal; continue when v_an and v_dl is null and pg_trigger_depth() > 0; v_dong := \'Địa chỉ lắp: \' || coalesce(nullif(case when v_an then v_dl else p_moi end, \'\'), \'chưa có\');' },
+      { sau: '\'. Kiểm lại phí vận chuyển.\', 500);', chen: 'if v_an then v_tin := left(\'Địa chỉ lắp của \' || public.nhan_ban_ghi(l) || \' đổi thành: \' || coalesce(v_dl, \'chưa có\') || coalesce(\'. Lý do: \' || p_ly_do, \'\') || \'. Kiểm lại phí vận chuyển.\', 500); end if;' },
+    ],
+    ly_do: 'T-454 PR-4 (604, soát vòng 1 — Codex): khách công ty nhận đổi địa chỉ / đổi địa chỉ lắp riêng của deal: lệnh lắp không phải bàn giao của công ty đang giữ deal (the_con_an_khach_goc) không nhận địa chỉ hồ sơ khách vào mô tả, tin không mang địa chỉ cũ / mới của hồ sơ',
   },
 };
 
