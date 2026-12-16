@@ -74,6 +74,18 @@ begin
           or exists (select 1 from public.cong_ty c join public.quan_tri_he_sinh_thai q on q.he_sinh_thai_id = c.he_sinh_thai_id
                      join public.nhan_vien nv on nv.id = q.nhan_vien_id
                      where c.id = b.cong_ty_id and q.nhan_vien_id = new.nhan_vien_id and nv.trang_thai <> 'nghi_viec')) then
+    -- PM duyệt 16/12 (bản che): người NGOÀI công ty của thẻ nhưng còn đi làm và còn vai trên chính thẻ (phụ trách / ban_ghi_nguoi) hoặc trên deal gốc
+    -- (ban_ghi_lien_ket: thẻ này là đích của deal) → nhận ĐÚNG một dòng chỉ mã thẻ (không tiêu đề, tên khách, SĐT). Đã nghỉ việc / ẩn danh / không còn vai → bỏ tin.
+    if exists (select 1 from public.nhan_vien nv where nv.id = new.nhan_vien_id and nv.trang_thai <> 'nghi_viec' and nv.da_an_danh_luc is null)
+       and (b.phu_trach_id = new.nhan_vien_id
+            or exists (select 1 from public.ban_ghi_nguoi x where x.ban_ghi_id = b.id and x.nhan_vien_id = new.nhan_vien_id)
+            or exists (select 1 from public.ban_ghi_lien_ket k join public.ban_ghi g on g.id = k.nguon_id
+                       where k.dich_id = b.id
+                         and (g.phu_trach_id = new.nhan_vien_id
+                              or exists (select 1 from public.ban_ghi_nguoi y where y.ban_ghi_id = g.id and y.nhan_vien_id = new.nhan_vien_id)))) then
+      new.noi_dung := 'Có cập nhật mới ở ' || public.ma_ban_ghi(b);
+      return new;
+    end if;
     return null;
   end if;
   if not public.co_quyen_ban_ghi_cua(new.nhan_vien_id, new.ban_ghi_id, 'xem') then

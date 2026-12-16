@@ -107,7 +107,11 @@ select pg_temp.may();
 do $$ begin perform public.ghi_tin_khach('facebook', '565601', 'psid-a', 'Anh Dũng', 'vao', 'm.4', 'Alo alo 0912345678', '[]', now()); end $$;
 reset role;
 do $$ begin
-  assert (select count(*) from public.thong_bao where nhan_vien_id = '20000000-0000-0000-0000-000000056b02') = 2, 'PII-4: S đã rời mà vẫn nhận thông báo';
+  -- PM duyệt 16/12 (bản che): S rời công ty nhưng còn là phụ trách thẻ → nhận ĐÚNG một dòng chỉ mã thẻ (không nội dung khách); người không còn vai nào thì không nhận gì (test 584_thong_bao_ngoai_cong_ty)
+  assert (select count(*) from public.thong_bao where nhan_vien_id = '20000000-0000-0000-0000-000000056b02') = 3, 'PII-4: S đã rời còn là phụ trách: đúng một dòng bản che';
+  assert (select count(*) from public.thong_bao where nhan_vien_id = '20000000-0000-0000-0000-000000056b02' and ban_ghi_id = pg_temp.v('the_k')
+            and noi_dung = 'Có cập nhật mới ở [CRM — Kinh doanh #2]') = 2, 'PII-4: S đã rời: dòng mới chỉ mã thẻ';
+  assert not exists (select 1 from public.thong_bao where nhan_vien_id = '20000000-0000-0000-0000-000000056b02' and noi_dung like '%0912345678%'), 'PII-4: S đã rời nhận SĐT khách';
 end $$;
 update public.thanh_vien set vai_tro = 'nhan_vien', den_ngay = null where nhan_vien_id = '20000000-0000-0000-0000-000000056b02';
 delete from public.thong_bao;
