@@ -7,13 +7,13 @@ import { BellRing, Loader2 } from 'lucide-react';
 import api, { loiCua } from '../../lib/api';
 import { BaoLoi, HopThoai } from '../HuyHieu';
 
-export function NutNhac({ id, ten, nho }) {
+export function NutNhac({ id, ten, nho, nhoGon, chu }) {   // chu: chữ trên nút thay "Nhắc" (vd. "Nhắc nhận lệnh")
   const [mo, setMo] = useState(false);
   const [xong, setXong] = useState(false);
   return <>
     <button type="button" onClick={() => setMo(true)} title={`Nhắc phụ trách ${ten}`}
-      className={nho ? 'flex items-center gap-1 text-xs font-semibold text-accent-700 hover:underline' : 'nut nut-phu !h-9 shrink-0 text-[13px]'}>
-      <BellRing className="size-3.5" aria-hidden />{xong ? 'Đã nhắc' : 'Nhắc'}</button>
+      className={nho ? 'flex items-center gap-1 text-xs font-semibold text-accent-700 hover:underline' : nhoGon ? 'nut nut-phu !h-8 shrink-0 !px-2.5 text-xs' : 'nut nut-phu !h-9 shrink-0 text-[13px]'}>
+      <BellRing className="size-3.5" aria-hidden />{xong ? 'Đã nhắc' : chu || 'Nhắc'}</button>
     {mo && <HopNhac id={id} ten={ten} dong={() => setMo(false)} daGui={() => { setXong(true); setMo(false); }} />}
   </>;
 }

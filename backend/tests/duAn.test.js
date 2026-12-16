@@ -71,6 +71,14 @@ test('điều kiện qua từng chặng (608): gọi dieu_kien_chang, id sai kh�
   assert.strictEqual(goi.length, 1);
 });
 
+test('kho của đơn (610): gọi kho_cua_du_an, id sai không chạm DB', async (t) => {
+  const { goi, gui } = chay(t);
+  assert.strictEqual((await gui(`/d/${ID}/kho`)).status, 200);
+  assert.deepStrictEqual(goi, [['kho_cua_du_an', { p_deal: ID }]]);
+  assert.strictEqual((await gui('/d/abc/kho')).status, 404);
+  assert.strictEqual(goi.length, 1);
+});
+
 test('cờ quyền + sổ quyết định / rủi ro (422): đọc, ghi gọi đúng hàm; dữ liệu sai không chạm DB', async (t) => {
   const { goi, gui } = chay(t);
   const ghi = (deal, body) => fetch(gui.goc + `/d/${deal}/so`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });

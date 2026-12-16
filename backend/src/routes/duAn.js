@@ -6,6 +6,7 @@
  * /:deal/quyen (422): { sua } — trang dự án chỉ hiện Giao việc / Gia hạn khi sửa được deal.
  * /:deal/dieu-khien (450): đề nghị đổi hạn đang chờ + phát sinh ảnh hưởng hạn cho bảng điều khiển — chỉ thẻ mình xem đủ / đề nghị mình gửi.
  * /:deal/dieu-kien (608): điều kiện qua từng chặng (docs/36 A2 đợt 1) — đạt / thiếu, chỉ nhắc; điều kiện tiền chỉ người xem được tiền.
+ * /:deal/kho (610): kho của đơn — nhận vào / xuất cho từng thẻ mình xem đủ, không giá.
  * /:deal/so (422): sổ quyết định / rủi ro / biên bản họp của dự án — chỉ người xem được deal đọc, ghi (hàm SQL kiểm). Chỉ thêm, không sửa / xoá.
  */
 const express = require('express');
@@ -27,7 +28,8 @@ router.get('/:deal', async (req, res) => {
 for (const [duong, ham] of [['/:deal/tien', 'tien_du_an'], ['/:deal/giai-doan', 'giai_doan_du_an'],
   ['/:deal/quyen', 'quyen_du_an'], ['/:deal/so', 'ds_nhat_ky_du_an'], ['/:deal/dieu-khien', 'dieu_khien_du_an'],
   ['/:deal/truc', 'luoi_truc_du_an'],   // 602: lưới trục chính × 4 luồng
-  ['/:deal/dieu-kien', 'dieu_kien_chang']]) {   // 608: còn thiếu gì để qua từng chặng (A2 đợt 1, chỉ nhắc)
+  ['/:deal/dieu-kien', 'dieu_kien_chang'],
+  ['/:deal/kho', 'kho_cua_du_an']]) {   // 610: kho của đơn (nhận / xuất theo thẻ, không giá)   // 608: còn thiếu gì để qua từng chặng (A2 đợt 1, chỉ nhắc)
   router.get(duong, async (req, res) => {
     if (!Uuid.safeParse(req.params.deal).success) return res.status(404).json({ loi: 'Không tìm thấy' });
     const { data, error } = await req.db.rpc(ham, { p_deal: req.params.deal });

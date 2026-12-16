@@ -2,9 +2,9 @@
  * Chi tiết dự án (285, docs/22 P2; làm gọn theo docs/29) — /projects/:deal: một dự án = deal gốc + chuỗi thẻ Sản xuất / Lắp đặt, gom về một trang.
  * Đầu trang: tên, khách; MỘT nút Thao tác (Giao việc, Gia hạn deal, Kế hoạch SX & VC/LĐ, Làm mới); góc phải để chuông thông báo theo dự án.
  * Dải Tình trạng trả lời ngay: đang ở đâu, việc tiếp theo, ai đang giữ, có trễ không (cùng luật dự báo với danh sách — lib/duAnChiTiet.js).
- * Bố cục theo bản vẽ Stitch design/stitch-erp/chi-tiet-du-an-trung-tam-dieu-khien.png: chip chặng + dự báo ở đầu trang; thanh nút điều khiển nhanh;
- * 4 thẻ Tình trạng; hai cột — trái: Thông tin dự án, Công nợ, chuỗi thẻ CRM → SX → LĐ (nút Điều khiển mở ngăn thẻ ngay tại trang, Nhắc 404);
- * phải: Trục chính × 4 luồng (602).
+ * Bố cục theo bản vẽ Stitch design/stitch-erp/chi-tiet-du-an-dieu-khien-theo-phan.png (16/12): chip chặng + dự báo ở đầu trang; 4 thẻ Tình trạng;
+ * Trung tâm điều khiển (tab theo phần); "Ai đang làm gì cho đơn này" trải ngang Bán hàng → Sản xuất → Lắp đặt (Nhắc 404, Mở để xử lý = ngăn thẻ tại trang);
+ * hai cột — trái: Thông tin dự án, Công nợ; phải: Trục chính × 4 luồng (602).
  * 6 tab (lưu trên ?tab=; mã tab cũ tự chuyển sang tab gộp): Tổng quan · Điều khiển (bảng điều khiển một dự án, 450) · Công việc (+ Phát sinh) ·
  * Tiến độ · Vật tư – Tiền · Hồ sơ (Sổ quyết định – rủi ro, Nhật ký, Thành viên, Tài liệu).
  * Quyền do hàm SQL quyết: thẻ mình không xem được chỉ có tóm tắt, không việc / tệp / nhật ký / vật tư. Tiền chỉ theo quyền xem tiền của deal.
@@ -12,10 +12,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { ArrowLeft, FolderOpen, Gauge, LayoutDashboard, ListChecks, Milestone, Package, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, FolderOpen, Gauge, LayoutDashboard, ListChecks, Milestone, Package } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { BaoLoi, DauTrang, Nhan } from '../components/HuyHieu';
-import { khoiCua } from '../components/duAn/chiTiet/chung';
 import TabTongQuan from '../components/duAn/chiTiet/TabTongQuan';
 import TabDieuKhien from '../components/duAn/chiTiet/TabDieuKhien';
 import TabTienDo from '../components/duAn/chiTiet/TabTienDo';
@@ -25,11 +24,11 @@ import ThanhDieuKhien from '../components/duAn/chiTiet/ThanhDieuKhien';
 import TinhTrang from '../components/duAn/chiTiet/TinhTrang';
 import ThongTinDuAn, { CongNoDuAn } from '../components/duAn/chiTiet/ThongTinDuAn';
 import LuoiTrucChinh from '../components/duAn/chiTiet/LuoiTrucChinh';
+import AiDangLam from '../components/duAn/chiTiet/AiDangLam';
 import NganThe from '../components/duAn/chiTiet/NganThe';
-import { NutNhac } from '../components/duAn/HopNhac';
 import ChuongDuAn from '../components/duAn/ChuongDuAn';
 import { NhanDuBao } from '../components/duAn/TheDuAn';
-import { homNay, ngayVN } from '../lib/dinhDang';
+import { homNay } from '../lib/dinhDang';
 import { CHANG7 } from '../lib/duAn';
 import { chang7ChiTiet, duBaoDuAn } from '../lib/duAnChiTiet';
 
@@ -89,29 +88,15 @@ export default function DuAnChiTiet() {
       {tb && <p role="status" className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800">{tb}</p>}
       {loi && <div className="mb-3"><BaoLoi>{loi}</BaoLoi></div>}
 
-      <ThanhDieuKhien d={d} sua={sua} setHop={setHop} moThe={setMoThe} mo={moTab} />
       <TinhTrang d={d} />
+      <ThanhDieuKhien d={d} sua={sua} setHop={setHop} moThe={setMoThe} mo={moTab} />
+      <AiDangLam d={d} moThe={setMoThe} mo={moTab} />
 
-      {/* bản vẽ Stitch: trái = thông tin, công nợ, chuỗi thẻ (mỗi thẻ nút Điều khiển mở ngăn thẻ tại trang); phải = trục chính × 4 luồng */}
+      {/* bản vẽ Stitch 16/12: trái = thông tin, công nợ; phải = trục chính × 4 luồng */}
       <div className="mb-5 grid items-start gap-4 xl:grid-cols-[22rem_minmax(0,1fr)]">
         <div className="space-y-4">
           <ThongTinDuAn d={d} />
           <CongNoDuAn d={d} mo={moTab} />
-          <section aria-label="Chuỗi thẻ" className="space-y-2">
-            {khoiCua(d).flatMap((k) => k.the.map((x) => (
-              <div key={x.id} className={clsx('the flex items-center gap-3 px-4 py-3', x.qua_han && 'ring-1 ring-rose-200')}>
-                <k.Icon className="size-4 shrink-0 text-slate-400" aria-hidden />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-semibold text-navy-900">{k.ten} #{x.so}</p>
-                  <p className="truncate text-xs text-slate-500">{[x.buoc, x.han_chot && `hạn ${ngayVN(x.han_chot)}`, x.phu_trach || 'Chưa giao'].filter(Boolean).join(' · ')}</p>
-                </div>
-                {k.ma !== 'crm' && !x.ket_thuc_luc && x.phu_trach && <NutNhac nho id={x.id} ten={`#${x.so} ${x.tieu_de}`} />}
-                {x.mo_duoc
-                  ? <button type="button" onClick={() => setMoThe(x)} className="nut nut-phu !h-8 shrink-0 !px-3 text-xs"><SlidersHorizontal className="size-3.5" aria-hidden />Điều khiển</button>
-                  : <span className="shrink-0 text-[11px] text-slate-400" title={`Cần quyền ở ${x.cong_ty || 'công ty của thẻ'}`}>Chỉ tóm tắt</span>}
-              </div>)))}
-            {d.the.length === 0 && <p className="the px-4 py-3 text-[13px] text-slate-500">Chưa bàn giao Sản xuất / Lắp đặt</p>}
-          </section>
         </div>
         {/* 602: trục chính 10 chặng × 4 luồng */}
         <LuoiTrucChinh d={d} moThe={setMoThe} mo={moTab} lamMoi={tai} />

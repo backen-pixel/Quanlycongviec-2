@@ -20,6 +20,15 @@ export const trangThaiChang = (c, hien) => (thu(c) < thu(hien) || hien === 'hoan
  * → { hien, o: { 'luong:chang': [mục] }, dem: { luong: [xong, tong] } }.
  * Việc không suy được chặng (cột chưa gắn cờ, phát sinh) xếp vào chặng đang làm — shortcut: chưa có chặng lúc tạo việc; cần đúng thì lưu chặng vào việc.
  */
+/** Vật tư trễ (609, docs/36 Q3.2) → 'qua_hen' (quá ngày hẹn về, chưa về) | 'muon' (hẹn về sau ngày cần) | 'chua_ve' (quá ngày cần, chưa có ngày về) | null. Đã về / tạm dừng → null. */
+export function vatTuTre(y, hom) {
+  if (y.trang_thai === 'da_ve' || y.trang_thai === 'tam_dung') return null;   // tam_dung: lệnh đang dừng (505)
+  if (y.ve_ngay && y.ve_ngay < hom) return 'qua_hen';
+  if (y.ve_ngay && y.can_ngay && y.ve_ngay > y.can_ngay) return 'muon';
+  if (!y.ve_ngay && y.can_ngay && y.can_ngay < hom) return 'chua_ve';
+  return null;
+}
+
 export function xepLuoi(d, truc, chang7, hom) {
   const hien = changHienTai(chang7, truc.chang_deal);
   const o = {}; const dem = Object.fromEntries(LUONG.map(([m]) => [m, [0, 0]]));
@@ -29,7 +38,8 @@ export function xepLuoi(d, truc, chang7, hom) {
     them(m.luong || 'hua', m.chang, { id: v.id, the: v.ban_ghi_id, ten: v.tieu_de, xong: v.xong, tre: quaHanViec(v, hom), tu_sinh: v.phat_sinh, nguoi: v.nguoi_lam, han: v.han });
   }
   for (const y of truc.vat_tu || []) {
-    them('mua', y.chang, { id: y.id, ten: `${y.ten} · ${Number(y.so_luong)}${y.don_vi ? ` ${y.don_vi}` : ''}`, xong: y.trang_thai === 'da_ve', vat_tu: y.trang_thai, the: y.the });   // the: 607
+    them('mua', y.chang, { id: y.id, ten: `${y.ten} · ${Number(y.so_luong)}${y.don_vi ? ` ${y.don_vi}` : ''}`, xong: y.trang_thai === 'da_ve', vat_tu: y.trang_thai, the: y.the,   // the: 607
+      ve: y.ve_ngay, can: y.can_ngay, can_theo: y.can_theo, tre: vatTuTre(y, hom) });   // 609
   }
   return { hien, o, dem };
 }

@@ -1,7 +1,18 @@
 // Chạy: node --test frontend/src/lib/trucChinh.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { changHienTai, trangThaiChang, xepLuoi } from './trucChinh.js';
+import { changHienTai, trangThaiChang, vatTuTre, xepLuoi } from './trucChinh.js';
+
+test('vật tư trễ (609): quá hẹn về, hẹn về sau ngày cần, quá ngày cần chưa có ngày về; đã về thì không trễ', () => {
+  const hom = '2026-12-16';
+  assert.equal(vatTuTre({ trang_thai: 'da_dat', ve_ngay: '2026-12-15', can_ngay: '2026-12-30' }, hom), 'qua_hen');
+  assert.equal(vatTuTre({ trang_thai: 'da_dat', ve_ngay: '2026-12-20', can_ngay: '2026-12-18' }, hom), 'muon');
+  assert.equal(vatTuTre({ trang_thai: 'cho_mua', ve_ngay: null, can_ngay: '2026-12-10' }, hom), 'chua_ve');
+  assert.equal(vatTuTre({ trang_thai: 'da_dat', ve_ngay: '2026-12-18', can_ngay: '2026-12-20' }, hom), null, 'về kịp');
+  assert.equal(vatTuTre({ trang_thai: 'cho_mua', ve_ngay: null, can_ngay: null }, hom), null, 'không có ngày nào → không đoán');
+  assert.equal(vatTuTre({ trang_thai: 'da_ve', ve_ngay: '2026-12-01', can_ngay: '2026-11-30' }, hom), null, 'đã về');
+  assert.equal(vatTuTre({ trang_thai: 'tam_dung', ve_ngay: null, can_ngay: '2026-12-01' }, hom), null, 'lệnh tạm dừng không báo trễ');
+});
 
 test('chặng đang làm: có thẻ SX / LĐ theo chặng 7, chưa bàn giao theo cột deal, không cờ → Cọc', () => {
   assert.equal(changHienTai('san_xuat', 'hop_dong'), 'san_xuat');

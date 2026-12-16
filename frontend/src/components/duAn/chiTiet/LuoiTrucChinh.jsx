@@ -14,13 +14,15 @@ import { Check, Circle, ExternalLink, Loader2, Package, Route, ShoppingCart } fr
 import api, { loiCua } from '../../../lib/api';
 import { homNay, ngayVN } from '../../../lib/dinhDang';
 import { chang7ChiTiet } from '../../../lib/duAnChiTiet';
-import { CHANG10, LUONG, trangThaiChang, xepLuoi } from '../../../lib/trucChinh';
+import { CHANG10, LUONG, trangThaiChang, vatTuTre, xepLuoi } from '../../../lib/trucChinh';
 import { BaoLoi } from '../../HuyHieu';
 import { TieuDeThe } from '../../hoSo/TheHoSo';
 import ConThieu from './ConThieu';
 
 const DOAN = { hua: 'border-blue-300 bg-blue-100 text-blue-900', lam: 'border-teal-300 bg-teal-100 text-teal-900', tien: 'border-violet-300 bg-violet-100 text-violet-900', mua: 'border-amber-300 bg-amber-100 text-amber-900' };
-const TEN_VT = { cho_mua: 'chờ mua', da_dat: 'đã đặt', da_ve: 'đã về' };
+const TEN_VT = { cho_mua: 'chờ mua', da_dat: 'đã đặt', da_ve: 'đã về', tam_dung: 'tạm dừng' };
+const CAN_THEO = { yeu_cau: '', xuong_xong: ' (xưởng xong)', ngay_lap: ' (ngày lắp)' };   // 609: ngày cần lấy từ đâu
+const TEN_TRE = { qua_hen: 'quá ngày hẹn về', muon: 'về muộn hơn ngày cần', chua_ve: 'quá ngày cần, chưa có ngày về' };
 const chip = (bat) => clsx('inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition',
   bat ? 'border-navy-900 bg-navy-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50');
 export default function LuoiTrucChinh({ d, moThe, mo, lamMoi }) {
@@ -52,9 +54,10 @@ export default function LuoiTrucChinh({ d, moThe, mo, lamMoi }) {
   if (!luoi) return <div className="mb-4 h-56 animate-pulse rounded-2xl bg-slate-100" />;
   const iHien = CHANG10.findIndex(([m]) => m === luoi.hien);
   const luong = LUONG.filter(([m]) => !an.includes(m));
+  const soTre = (truc.vat_tu || []).filter((y) => vatTuTre(y, hom)).length;   // 609
   const vt = (truc.vat_tu || []).reduce((t, y) => ({ ...t, [y.trang_thai]: (t[y.trang_thai] || 0) + 1 }), {});
   // dòng phụ dưới tên rãnh (nút điều khiển đã lên thanh điều khiển nhanh và chuỗi thẻ bên trái)
-  const tomTat = { mua: Object.keys(vt).length ? Object.entries(TEN_VT).filter(([k]) => vt[k]).map(([k, t]) => `${vt[k]} ${t}`).join(' · ') : null };
+  const tomTat = { mua: Object.keys(vt).length ? [...Object.entries(TEN_VT).filter(([k]) => vt[k]).map(([k, t]) => `${vt[k]} ${t}`), soTre && `${soTre} trễ`].filter(Boolean).join(' · ') : null };
 
   const daToi = (c) => CHANG10.findIndex(([m]) => m === c) <= iHien;   // chặng đã tới: rãnh mới có đoạn
   const dsChon = chon ? (luoi.o[chon] || []).filter((x) => hienXong || !x.xong) : [];
@@ -146,7 +149,9 @@ export default function LuoiTrucChinh({ d, moThe, mo, lamMoi }) {
                         : x.xong ? <Check className="size-4 text-emerald-600" aria-hidden /> : <Circle className="size-4 text-slate-400" aria-hidden />}</button>)
                     : x.xong && <Check className="mt-0.5 size-3.5 shrink-0 text-emerald-600" aria-label="Đã xong" />}
                   <span className="min-w-0 flex-1"><span className={clsx('line-clamp-2', x.xong && 'line-through')}>{x.ten}</span>
-                    <span className="block text-[11px] text-slate-500">{[x.nguoi, x.han && `hạn ${ngayVN(x.han)}`, x.vat_tu && TEN_VT[x.vat_tu]].filter(Boolean).join(' · ')}</span></span>
+                    <span className="block text-[11px] text-slate-500">{[x.nguoi, x.han && `hạn ${ngayVN(x.han)}`, x.vat_tu && TEN_VT[x.vat_tu], x.ve && `về ${ngayVN(x.ve)}`,
+                      x.vat_tu && x.vat_tu !== 'da_ve' && x.can && `cần ${ngayVN(x.can)}${CAN_THEO[x.can_theo] || ''}`].filter(Boolean).join(' · ')}</span>
+                    {x.vat_tu && x.tre && <span className="block text-[11px] font-semibold text-rose-600">{TEN_TRE[x.tre]}</span>}</span>
                   {x.vat_tu && (
                     <Link to={`/purchasing?tab=${x.vat_tu === 'cho_mua' ? 'yeu_cau' : 'don'}`} aria-label={`Mở Mua hàng cho ${x.ten}`} title={x.vat_tu === 'cho_mua' ? 'Mua hàng: yêu cầu chờ mua' : 'Mua hàng: đơn mua'}
                       className="-m-1 flex size-7 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"><ShoppingCart className="size-3.5" aria-hidden /></Link>)}

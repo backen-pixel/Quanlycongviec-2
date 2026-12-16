@@ -44,5 +44,5 @@ export default function NganThe({ x, dong, daDoi }) {
       </HopThoai>);
   }
   if (!module) return <div className="fixed inset-0 z-40 bg-navy-900/20" aria-busy="true" />;
-  return <ChiTietBanGhi key={`${x.id}:${x.viec || ''}:${x.bam || ''}`} id={x.id} module={module} nguoiDs={nguoiDs} khuVucDs={khuVucDs} dong={dong} daDoi={daDoi} tabDau={x.tab} viecDau={x.viec} />;
+  return <ChiTietBanGhi key={`${x.id}:${x.tab || ''}:${x.viec || ''}:${x.bam || ''}`} id={x.id} module={module} nguoiDs={nguoiDs} khuVucDs={khuVucDs} dong={dong} daDoi={daDoi} tabDau={x.tab} viecDau={x.viec} />;
 }

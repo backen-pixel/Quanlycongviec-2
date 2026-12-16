@@ -179,6 +179,15 @@ Mỗi câu ghi sẵn phương án đề xuất (in nghiêng), người có quy�
 - Q5.4 đổi xưởng sau khi xưởng đã tiếp nhận: **Sale tự đổi, bắt lý do**, hai xưởng được báo (khác đề xuất). Hiện 567 chỉ cho người quản lý thẻ Sản xuất đổi sau tiếp nhận, nên đây là **NỚI quyền chéo công ty**, ngược cách hiểu Q0.2 → ghi là ngoại lệ của Q0.2. PR làm việc này phải có test chéo công ty (thiếu là CHẶN) và Codex. Nếu coi là luật nghiệp vụ giữa các công ty thì trình anh Hùng trước khi gộp.
 - Q7.2 khoản thu: Sale ghi, kế toán xác nhận mới tính là đã thu đủ (khớp B2).
 
+**Đã làm (16/12) — thanh điều khiển nhanh theo từng phần** (`ThanhDieuKhien.jsx`, chỉ giao diện, dùng lại hành động đã có, không quyền mới):
+- Bán hàng: thêm "Chuyển cột, đổi người giữ" (mở thẻ deal), "Nhắn khách" (tab Hội thoại — Q1.3), "Ghi đã báo khách" (bật sẵn khung ghi — Q6.2), "Bình luận".
+- Lắp đặt (mới, thẻ Lắp đặt đang mở): Nhắc, Đề nghị đổi hạn, Nghiệm thu (tab Công việc), Báo sự cố (tab Phát sinh), Lịch lắp tuần (Q6.1 tạm bằng trang lịch).
+- Mua hàng – Kho (mới): Vật tư của đơn, trang Mua hàng, Kho chờ nhận (Q3, Q4 tạm bằng trang chung — chưa lọc theo đơn).
+- **Giao diện theo bản vẽ Stitch (16/12, pkmax-bit "Làm theo bản vẽ"):** `design/stitch-erp/chi-tiet-du-an-dieu-khien-theo-phan.png` (Stitch "QLCV2 · Dự án", màn "Chi tiết dự án #473 — Ai đang làm gì (3 cột ngang 1440px)"). Tình trạng 4 ô lên trên; thanh điều khiển thành **Trung tâm điều khiển** có tab theo phần (chấm đỏ khi lệnh chưa nhận / quá hạn); "Chuỗi thẻ" cột trái thành **"Ai đang làm gì cho đơn này"** trải ngang theo bước (Bán hàng → Sản xuất → Lắp đặt → phần khác của chuỗi), mỗi thẻ một câu: ai đang ở cột nào, bước i/n, hạn, nhãn Người giữ đơn / Chờ tiếp nhận / Trễ; nút có chữ Nhắc (chưa nhận: "Nhắc nhận lệnh") · Mở để xử lý; thẻ đã xong gom "Đã xong N phần việc · Xem lại". Chưa làm: ký hiệu đơn con, chấm đỏ cho tab Mua hàng – Kho.
+- **Ngày hàng về (Q3.2, 609, 16/12):** vật tư trên trục chính ghi "về dd/mm" (ngày hẹn giao của đơn mua) và "cần dd/mm" (ngày cần trên yêu cầu → ngày xưởng xong → ngày lắp); chữ đỏ khi quá ngày hẹn về, hẹn về muộn hơn ngày cần, hoặc quá ngày cần mà chưa có ngày về; rãnh Mua hàng đếm "N trễ".
+- **Kho của đơn này (Q4.1, 610, 16/12):** tab Vật tư – Tiền có bảng mỗi dòng (hàng, kho, thẻ): nhận vào kho (đơn mua theo yêu cầu của thẻ), xuất cho đơn, còn trong kho, ngày mới nhất. Chỉ thẻ mình xem đủ, không giá. Nới nhỏ (chỉ xem): người xem thẻ thấy nhận / xuất kho của chính thẻ đó dù không có quyền xem kho; có test chéo công ty.
+- Còn phải viết thêm phía máy chủ: nhắc người mua (Q3.3), nhắc thu (Q7.4), duyệt hai bước (Q0.4), Sale đổi xưởng sau tiếp nhận (Q5.4, nới quyền), % theo hạng mục (Q5.2), người trong đơn (Q8.4), sự cố sinh phát sinh nháp (Q5.5).
+
 **Phải anh Hùng chốt (không tự quyết):** Q1.5 (huỷ khi xưởng đã làm), Q6.4 (bảo hành), Q7.3 (ai xem lãi gộp).
 
 ## E. Trình bày bằng hình chụp
