@@ -208,7 +208,7 @@ export default function ChungTuChiTiet() {
             <button disabled={dang} onClick={() => window.confirm(`Xoá báo giá nháp ${c.ma}? Không khôi phục được.`)
               && api.delete(`/chung-tu/${c.id}`).then(() => dieuHuong(`/modules/${c.the.module}?record=${c.the.id}`)).catch((e) => setLoi(loiCua(e)))} className="nut nut-huy">
               <Trash2 className="size-4" aria-hidden />Xoá báo giá nháp</button>)}
-          {c.loai !== 'bao_gia' && c.quyen.chot && c.trang_thai !== 'huy' && !(c.loai === 'don_hang' && c.trang_thai === 'hoan_thanh') && (
+          {c.loai !== 'bao_gia' && c.quyen.chot && c.trang_thai !== 'huy' && !(c.loai === 'don_hang' && c.trang_thai === 'hoan_thanh') && !(c.loai === 'hoa_don' && Number(c.tong_tien) < 0) && (
             <button disabled={dang} onClick={() => setSua(true)} className="nut nut-phu"><Pencil className="size-4" aria-hidden />Sửa {c.loai === 'don_hang' ? 'đơn' : 'hoá đơn'}</button>)}
           <button onClick={() => window.print()} className="nut nut-phu"><Printer className="size-4" aria-hidden />In / Lưu PDF</button>
         </div>
