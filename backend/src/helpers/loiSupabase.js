@@ -42,7 +42,13 @@ const RANG_BUOC = {
 const LOI_KET_NOI = /^(08|53|57P0)|^PGRST00[0-3]$/;
 const CAU_KET_NOI = /fetch failed|ECONNREFUSED|ECONNRESET|ETIMEDOUT|network|AbortError|TimeoutError/i;  // K7: hết đồng hồ chặn
 
+// Tường lửa Cloudflare trước Supabase chặn chuỗi giống tấn công (vd. "' OR 1=1 --"): trả trang HTML 403, không có mã lỗi.
+const TUONG_LUA = /<title>Attention Required! \| Cloudflare/;
+
 function doiLoi(error) {
+  if (!error?.code && TUONG_LUA.test(error?.message || '')) {
+    return { status: 400, loi: 'Nội dung có chuỗi giống mã tấn công nên bị chặn — bỏ dấu nháy hoặc "--" rồi thử lại', ma: 'KHONG_HOP_LE' };
+  }
   if (!BANG_MA[error?.code] && (LOI_KET_NOI.test(error?.code || '') || (!error?.code && CAU_KET_NOI.test(error?.message || '')))) {
     return { status: 503, loi: 'Máy chủ dữ liệu tạm thời không phản hồi, thử lại sau', ma: 'THU_LAI_SAU' };
   }

@@ -16,6 +16,13 @@ Mẫu một mục:
 
 ---
 
+## 16/12/2026 — Thử chèn mã ở đăng nhập và tìm kiếm; sửa hai chỗ báo 500 (pkmax-bit, phiên Claude)
+- Việc: pkmax-bit nhờ kiểm SQL injection / XSS ở ô đăng nhập và ô tìm kiếm, thử cả trên Chrome (web dev 5174, CSDL dev).
+- Đã đổi: test `backend/tests/chenMa.test.js` (client supabase-js thật + fetch giả, đọc đúng chuỗi `or=` gửi PostgREST; khoảng 40 ca đăng nhập; máy chủ thật với JSON hỏng), `database/tests/zz_chen_ma_tim_kiem.test.sql` (tim_doi_tac / ds_doi_tac với chuỗi độc, không lộ khách ngoài quyền). Sửa `helpers/loiSupabase.js`: trang chặn Cloudflare ("Attention Required!") → 400 câu rõ thay vì 500. Sửa bộ bắt lỗi chung `server.js`: lỗi body-parser (JSON hỏng 400, quá lớn 413) không còn thành 500.
+- Vì sao / quyết định: không thấy lỗ chèn mã — đăng nhập qua Supabase Auth; 3 chỗ ghép từ khoá vào `.or()` (tìm nhân viên, tìm thẻ, trợ lý AI) đã bỏ `, ( ) * % \`; các ô khác gọi hàm SQL có tham số; giao diện không render HTML. Hai chỗ 500 là lỗi hiển thị, sửa theo yêu cầu pkmax-bit.
+- Biết thêm: tường lửa Cloudflare trước Supabase dev chặn chuỗi như `' OR 1=1 --`, `'; drop table … --`, `../../etc/passwd` trong URL và cả trong mật khẩu gửi Supabase Auth → người đặt mật khẩu như vậy luôn thấy "sai mật khẩu". Chưa sửa (đổi câu báo chạm luật không lộ sai email hay sai mật khẩu). Gõ `%` hoặc `_` vào ô tìm khách ra cả danh sách, nhưng chỉ trong phạm vi được xem. Thử đăng nhập sai trên Chrome có ghi vài dòng nhật ký đăng nhập sai trên CSDL dev.
+- Còn dở / tiếp theo: chưa thử ô tìm trong chat và cách ly hai công ty trên trình duyệt; chưa thử PostgREST thật ngoài dev.
+
 ## 16/12/2026 — Lô 1 docs/37 (hợp pháp, dữ liệu khách): AI xong, ba việc chờ chốt (pkmax-bit, phiên Claude)
 - Việc: `docs/37-keo-ve-dung-tu-tuong.md` lô 1.
 - Đã đổi: nhánh máy `lo1/hop-phap` (worktree `.claude/worktrees/lo1`, từ main `d22ec1b`), commit `13be954`: `backend/src/ai/congCu.js` — 6 công cụ đọc nhiều công ty (sản xuất, lịch lắp, kế hoạch xưởng, tồn kho, vật tư chờ, phát sinh) chỉ giữ dòng của công ty bật AI mà người hỏi đọc được công tắc; tên khách trả cho AI viết tắt ("N. T. Lan"); `che()` che thêm email. Test backend 294/294 trên commit đó. Chưa PR.

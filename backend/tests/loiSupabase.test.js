@@ -43,3 +43,11 @@ test('MatKhauManh: đủ hoa / thường / số / ký hiệu, 10–72 ký tự',
   const { matKhauTam } = require('../src/helpers/matKhau');
   for (let i = 0; i < 50; i++) assert.ok(MatKhauManh.safeParse(matKhauTam()).success, 'mật khẩu tạm luôn đạt luật');
 });
+
+test('tường lửa Cloudflare chặn chuỗi giống tấn công (HTML 403, không mã) → 400 câu rõ, không phải 500', () => {
+  const r = doiLoi({ message: '<!DOCTYPE html>\n<html><head><title>Attention Required! | Cloudflare</title></head></html>' });
+  assert.strictEqual(r.status, 400);
+  assert.strictEqual(r.ma, 'KHONG_HOP_LE');
+  assert.match(r.loi, /bị chặn/);
+  assert.strictEqual(doiLoi({ message: '<html>Bad gateway</html>' }).status, 500, 'HTML khác vẫn là lỗi máy chủ');
+});

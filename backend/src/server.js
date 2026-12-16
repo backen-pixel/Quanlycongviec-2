@@ -93,6 +93,8 @@ if (fs.existsSync(path.join(WEB, 'index.html'))) {
 }
 // Express 5 tự chuyển lỗi async vào đây
 app.use((err, req, res, _next) => {
+  // lỗi của người gửi do body-parser gắn sẵn mã 4xx (JSON hỏng 400, quá lớn 413) → không phải lỗi máy chủ
+  if (err.expose && err.status >= 400 && err.status < 500) return res.status(err.status).json({ loi: 'Dữ liệu gửi lên không hợp lệ hoặc quá lớn' });
   console.error('[loi]', err);
   res.status(500).json({ loi: require('./helpers/loiSupabase').LOI_CHUNG });
 });
