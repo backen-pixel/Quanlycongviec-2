@@ -8,17 +8,25 @@ const dem = new Map(); // token -> { user, het }
 // Lỗi tạm (mạng, Supabase Auth 5xx / quá tải): không phải "phiên hết hạn" — trả 503 để web không đăng xuất người dùng.
 const loiTam = (error) => !error.status || error.status >= 500 || error.name === 'AuthRetryableFetchError';
 
-/** Xác thực token → { user } | { user: null } (token hỏng / hết hạn) | { tamThoi: true } (Auth không trả lời được). */
-async function xacThuc(token) {
-  const now = Date.now();
-  const o = dem.get(token);
-  if (o && o.het > now) return { user: o.user };
+async function hoiAuth(token) {
   const { data, error } = await supabaseAnDanh.auth.getUser(token);
   if (error && loiTam(error)) return { tamThoi: true };
   if (error || !data?.user) return { user: null };
   if (dem.size > 5000) dem.clear(); // chặn phình bộ nhớ
-  dem.set(token, { user: data.user, het: now + DEM_MS });
+  dem.set(token, { user: data.user, het: Date.now() + DEM_MS });
   return { user: data.user };
+}
+
+// Một trang gọi hơn 20 API cùng lúc: khi bộ đệm trống, các request cùng token dùng chung MỘT lần hỏi Supabase Auth.
+const dangHoi = new Map(); // token -> Promise của lần hỏi đang chạy (xong thì gỡ; kết quả lỗi không được giữ lại)
+
+/** Xác thực token → { user } | { user: null } (token hỏng / hết hạn) | { tamThoi: true } (Auth không trả lời được). */
+async function xacThuc(token) {
+  const o = dem.get(token);
+  if (o && o.het > Date.now()) return { user: o.user };
+  let p = dangHoi.get(token);
+  if (!p) { p = hoiAuth(token).finally(() => dangHoi.delete(token)); dangHoi.set(token, p); }
+  return p;
 }
 const layUser = async (token) => (await xacThuc(token)).user || null;
 

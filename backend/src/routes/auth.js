@@ -143,17 +143,10 @@ router.post('/dang-ky', async (req, res) => {
 /** Ai đang đăng nhập + các công ty / hệ sinh thái thấy được + quyền theo công ty. */
 router.get('/toi', canDangNhap, async (req, res) => {
   const db = req.db;
-  // tình trạng đọc được cả khi toi() đang null (mật khẩu tạm / bị khoá) — để báo đúng lý do
-  const tt = await db.rpc('tinh_trang_tai_khoan');
-  if (tt.error) return traLoi(res, tt.error);
-  if (!tt.data.co_ho_so) return res.status(403).json({ loi: 'Tài khoản chưa được gắn hồ sơ nhân viên, liên hệ quản trị' });
-  if (tt.data.bi_khoa) return res.status(403).json({ loi: 'Tài khoản đã bị khoá, liên hệ quản trị' });
-  if (tt.data.nghi_viec) return res.status(403).json({ loi: 'Tài khoản đã ngừng (nhân viên đã nghỉ việc)' });
-  if (tt.data.phai_doi_mat_khau) {
-    return res.json({ phai_doi_mat_khau: true, nhan_vien: { ho_ten: tt.data.ho_ten, email: tt.data.email }, cong_ty: [], quyen: {}, vai_tro: {}, quan_tri_he_sinh_thai: [] });
-  }
-  // đợt 1 (song song): ai đang đăng nhập, công ty thấy được, quyền, HST đang quản trị
-  const [nv, ct, quyen, qtHst] = await Promise.all([
+  // đợt 1 (song song): tình trạng tài khoản, ai đang đăng nhập, công ty thấy được, quyền, HST đang quản trị.
+  // Tình trạng đọc CÙNG LÚC với phần còn lại (bớt một lượt đi về) nhưng vẫn XÉT TRƯỚC: tài khoản bị chặn thì bỏ các kết quả kia, không trả ra.
+  const [tt, nv, ct, quyen, qtHst] = await Promise.all([
+    db.rpc('tinh_trang_tai_khoan'), // đọc được cả khi toi() đang null (mật khẩu tạm / bị khoá) — để báo đúng lý do
     db.from('nhan_vien').select('id, ma_nv, ho_ten, email, trang_thai, he_sinh_thai_id')
       .eq('auth_user_id', req.user.id).neq('trang_thai', 'nghi_viec').eq('tai_khoan_bi_khoa', false).maybeSingle(),
     db.from('cong_ty').select('id, ma, ten, loai, he_sinh_thai_id, he_sinh_thai:he_sinh_thai_id(id, ma, ten, phan_he)')
@@ -161,6 +154,13 @@ router.get('/toi', canDangNhap, async (req, res) => {
     db.rpc('quyen_cua_toi'),
     db.rpc('hst_toi_quan_tri'),
   ]);
+  if (tt.error) return traLoi(res, tt.error);
+  if (!tt.data.co_ho_so) return res.status(403).json({ loi: 'Tài khoản chưa được gắn hồ sơ nhân viên, liên hệ quản trị' });
+  if (tt.data.bi_khoa) return res.status(403).json({ loi: 'Tài khoản đã bị khoá, liên hệ quản trị' });
+  if (tt.data.nghi_viec) return res.status(403).json({ loi: 'Tài khoản đã ngừng (nhân viên đã nghỉ việc)' });
+  if (tt.data.phai_doi_mat_khau) {
+    return res.json({ phai_doi_mat_khau: true, nhan_vien: { ho_ten: tt.data.ho_ten, email: tt.data.email }, cong_ty: [], quyen: {}, vai_tro: {}, quan_tri_he_sinh_thai: [] });
+  }
   // lỗi đọc quyền (quyen_cua_toi / hst_toi_quan_tri) → 503, không 500, không cho qua (K3, soát K3-1)
   const loiQuyen = quyen.error || qtHst.error;
   if (loiQuyen) return traLoiQuyen(res, loiQuyen);
