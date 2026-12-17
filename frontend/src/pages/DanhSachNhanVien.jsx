@@ -75,11 +75,13 @@ export default function DanhSachNhanVien() {
   const [moNhap, setMoNhap] = useState(false);
   const [lanTai, setLanTai] = useState(0);
   const danhMuc = useMemo(() => danhMucCua(cay, congTy?.id), [cay, congTy?.id]);
-  const lanDau = useRef(true);
+  const ctTruoc = useRef(congTy?.id);
 
-  // đổi công ty → bỏ bộ lọc cũ (phòng ban / khu vực của công ty khác)
+  // đổi công ty → bỏ bộ lọc cũ (phòng ban / khu vực của công ty khác). So id cũ thay cho cờ "lần đầu": StrictMode chạy effect
+  // hai lần lúc mở màn, cờ lần đầu làm lần hai xoá bộ lọc (mất ?q=) và kéo thêm một lần tải danh sách.
   useEffect(() => {
-    if (lanDau.current) { lanDau.current = false; return; }
+    if (ctTruoc.current === congTy?.id) return;
+    ctTruoc.current = congTy?.id;
     setLoc(LOC_TRONG); setTuKhoa(''); setTrang(1); setDangXem(null);
   }, [congTy?.id]);
   // ô tìm ở thanh trên dẫn tới ?q=…
@@ -90,15 +92,16 @@ export default function DanhSachNhanVien() {
   }, [tuKhoa]);
   useEffect(() => { setTrang(1); setChon(new Set()); }, [loc, soDong, sx]);
 
+  const ctId = congTy?.id;
   useEffect(() => {
-    if (!congTy) return undefined;
+    if (!ctId) return undefined;
     let huy = false;
     setLoi('');
-    const p = { cong_ty_id: congTy.id, trang, so_dong: soDong, hien_nghi: loc.hien_nghi ? '1' : '0', sap_xep: sx.k, chieu: sx.chieu };
+    const p = { cong_ty_id: ctId, trang, so_dong: soDong, hien_nghi: loc.hien_nghi ? '1' : '0', sap_xep: sx.k, chieu: sx.chieu };
     for (const k of ['q', 'phong_ban_id', 'khu_vuc_id', 'chuc_danh_id', 'trang_thai', 'tai_khoan']) if (loc[k]) p[k] = loc[k];
     api.get('/nhan-vien', { params: p }).then((r) => !huy && setKq(r.data)).catch((e) => !huy && setLoi(loiCua(e)));
     return () => { huy = true; };
-  }, [congTy, loc, trang, soDong, sx, lanTai]);
+  }, [ctId, loc, trang, soDong, sx, lanTai]); // theo id: /auth/toi nạp lại (đối tượng công ty mới, id cũ) không kéo tải lại danh sách
 
   if (!congTy) return <p className="p-8 text-slate-500">Tài khoản chưa thuộc công ty nào.</p>;
 
