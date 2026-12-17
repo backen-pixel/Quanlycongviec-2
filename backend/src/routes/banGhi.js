@@ -134,18 +134,22 @@ router.get('/khu-vuc', async (req, res) => {
   res.json(data);
 });
 
+// gon=1 (màn Kanban / Danh sách): bỏ khoá có giá trị rỗng (null, false, [], {}) — bên nhận coi thiếu khoá = rỗng. Giữ số 0 (giá trị 0 đ khác "chưa có giá").
+// Chỉ gọt sau khi ds_ban_ghi đã chạy: quyền và nhật ký xem tiền trong hàm không đổi. Đo dev 17/12 (574 thẻ CRM): 494 → 320 kB.
+const gonThe = (b) => Object.fromEntries(Object.entries(b).filter(([, v]) => !(v == null || v === false || (typeof v === 'object' && !Object.keys(v).length))));
 router.get('/', async (req, res) => {
-  const p = z.object({ cong_ty_id: Uuid, module_id: Uuid, chi_mo: z.literal('1').optional() }).safeParse(req.query);
+  const p = z.object({ cong_ty_id: Uuid, module_id: Uuid, chi_mo: z.literal('1').optional(), gon: z.literal('1').optional() }).safeParse(req.query);
   if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty hoặc module' });
   // 195: chi_mo=1 → { ds, so_an }: bỏ thẻ đã kết thúc trước tháng này (trừ pipeline Khách); không có → mảng mọi thẻ như cũ
   const { data, error } = await req.db.rpc('ds_ban_ghi', { p_cong_ty: p.data.cong_ty_id, p_module: p.data.module_id, ...(p.data.chi_mo && { p_chi_mo: true }) });
   if (error) return traLoi(res, error);
   // 597: ds_ban_ghi trả tối đa trần + 1 thẻ (590). Không chi_mo → mảng; có chi_mo → { ds, so_an }: cắt ds, báo qua header như mảng
-  if (Array.isArray(data)) return traMangCoTran(res, data, TRAN_DS_BAN_GHI);
+  const gon = (ds) => (p.data.gon ? ds.map(gonThe) : ds);
+  if (Array.isArray(data)) return traMangCoTran(res, gon(data), TRAN_DS_BAN_GHI);
   const { du_lieu, da_cat } = catCoTran(data.ds, TRAN_DS_BAN_GHI);
   res.set('X-Tran-Dong', String(TRAN_DS_BAN_GHI));
   if (da_cat) res.set('X-Da-Cat', '1');
-  res.json({ ...data, ds: du_lieu });
+  res.json({ ...data, ds: gon(du_lieu) });
 });
 
 // Tổng quan module (047, 052): số liệu, phễu theo giai đoạn, nguồn, người phụ trách, quá hạn — chỉ thẻ người xem thấy.

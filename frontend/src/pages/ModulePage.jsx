@@ -32,6 +32,7 @@ import { khopTim, tachTim } from '../lib/timThe';
 import { useBangRealtime } from '../lib/bangRealtime';
 import OTimGoiY from '../components/module/OTimGoiY';
 import DaiSoLieu, { CHU_TIM, oSoLieu, useSoLieu } from '../components/module/DaiSoLieuModule';
+import { boLanDau } from '../components/module/boLanDau';
 
 const KIEU = [['overview', 'Tổng quan', LayoutDashboard], ['kanban', 'Kanban', Columns3], ['list', 'Danh sách', List], ['activity', 'Hoạt động', CalendarClock], ['lich', 'Lịch', CalendarDays]];
 const LOC = [['tat_ca', 'Đang mở'], ['cua_toi', 'Của tôi'], ['qua_han', 'Quá hạn'], ['hom_nay', 'Đến hạn hôm nay'], ['khong_han', 'Chưa có hạn'],
@@ -172,7 +173,7 @@ export default function ModulePage() {
   const [loiTai, setLoiTai] = useState('');
   const tai = useCallback(() => {
     if (!module || !congTy) return;
-    api.get('/ban-ghi', { params: { cong_ty_id: congTy.id, module_id: module.id, ...(!xemDong && { chi_mo: '1' }) } })
+    api.get('/ban-ghi', { params: { cong_ty_id: congTy.id, module_id: module.id, gon: '1', ...(!xemDong && { chi_mo: '1' }) } })   // gon: máy chủ bỏ khoá rỗng
       .then((r) => { setDs(r.data.ds ?? r.data); setSoAn(r.data.so_an || 0); setCapNhat(gioCuaLuc(new Date())); setLoiTai(''); })
       .catch((e) => setLoiTai(loiCua(e)));
   }, [module, congTy, xemDong]);
@@ -180,7 +181,13 @@ export default function ModulePage() {
   useEffect(() => { setDs(null); setLoi(''); setLoiTai(''); tai(); }, [tai]);
   // 283: người khác đổi thẻ → tự tải lại; ai đang kéo / đang xem thẻ nào
   const [keoId, setKeoId] = useState(null);
-  const khac = useBangRealtime({ congTyId: congTy?.id, moduleId: module?.id, ten: toi.nhan_vien.ho_ten, xem: mo, keo: keoId, taiLai: tai });
+  // useBangRealtime gọi taiLai ngay sau khi vào kênh — lúc mở màn là lần tải thứ hai y hệt lần đầu (ds_ban_ghi chạy hai lần). Bỏ lần đó;
+  // kênh làm lại theo (công ty, module) nên bộ bỏ cũng làm lại theo đúng hai khoá đó.
+  const taiRef = useRef(tai);
+  taiRef.current = tai;
+  const taiRt = useRef(null);
+  useEffect(() => { taiRt.current = boLanDau(() => taiRef.current()); }, [congTy?.id, module?.id]);
+  const khac = useBangRealtime({ congTyId: congTy?.id, moduleId: module?.id, ten: toi.nhan_vien.ho_ten, xem: mo, keo: keoId, taiLai: () => taiRt.current?.() });
   useEffect(() => { if (congTy) api.get('/ban-ghi/nguoi', { params: { cong_ty_id: congTy.id } }).then((r) => setNguoiDs(r.data)).catch(() => {}); }, [congTy]);
   // khu vực của công ty: cho bộ lọc, và tên trên thẻ (công ty chỉ một khu vực thì thẻ không ghi — thừa)
   const [khuVucDs, setKhuVucDs] = useState([]);
