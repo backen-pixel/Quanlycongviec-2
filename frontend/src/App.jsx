@@ -56,6 +56,7 @@ const ThietKeLuong = trang(() => import('./pages/ThietKeLuong'));
 const KetNoiClaude = trang(() => import('./pages/KetNoiClaude'));
 const ChoPhepKetNoi = trang(() => import('./pages/KetNoiClaude'), 'ChoPhepKetNoi');
 const BaoCaoNgay = trang(() => import('./pages/BaoCaoNgay'));
+const KienThuc = trang(() => import('./pages/KienThuc'));
 
 function CanDangNhap({ children, choPhepDoiMk }) {
   const { toi, dangTai } = useAuth();
@@ -148,6 +149,7 @@ export default function App() {
             <Route path="/workflows/:id" element={<ThietKeLuong />} />
             <Route path="/integrations/claude" element={<KetNoiClaude />} />
             <Route path="/daily-reports" element={<BaoCaoNgay />} />
+            <Route path="/kien-thuc" element={<KienThuc />} />
           </Route>
           {/* ngoài lớp đăng nhập: link cũ trong email đặt lại mật khẩu mở khi chưa đăng nhập */}
           <Route path="*" element={<ChuyenDuongCu />} />

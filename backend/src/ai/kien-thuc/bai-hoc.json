@@ -1,0 +1,14 @@
+{
+  "_ghi_chu": "Bài học video của mục Kiến thức (/kien-thuc). video / phu_de: đường dẫn trong docs/video, cũng là đường trong kho Supabase 'kien_thuc' (612; phụ đề lên kho thành .vtt). Sau khi thêm bài: chạy backend/scripts/tai-video-kien-thuc.js để tải tệp lên kho. duong_dan: trang của phần mềm mà bài nói tới (nút Mở trang). Thêm bài: thêm một dòng ở đây, không cần sửa mã.",
+  "bai": [
+    { "ma": "du-an-chi-tiet", "phan": "Dự án", "ten": "Trang Chi tiết dự án: từng chức năng", "mo_ta": "Từng nút, từng khối, từng tab của trang một dự án, xếp theo 6 hệ (45 cảnh).", "dai": "8 phút 54 giây", "video": "du-an/chi-tiet-du-an/huong-dan-chi-tiet-du-an.mp4", "phu_de": "du-an/chi-tiet-du-an/huong-dan-chi-tiet-du-an.srt", "duong_dan": "/projects" },
+    { "ma": "du-an-tong-quan", "phan": "Dự án", "ten": "Trang Tổng quan dự án", "mo_ta": "Xem mọi dự án, lọc, đổi kiểu xem, việc cần xử lý hôm nay (29 cảnh).", "dai": "4 phút 28 giây", "video": "du-an/tong-quan-du-an/huong-dan-tong-quan-du-an.mp4", "phu_de": "du-an/tong-quan-du-an/huong-dan-tong-quan-du-an.srt", "duong_dan": "/projects" },
+    { "ma": "crm-trang", "phan": "CRM", "ten": "Trang CRM — Kinh doanh: bốn tab", "mo_ta": "Từng chức năng của trang CRM, xếp theo 6 hệ (31 cảnh).", "dai": "5 phút", "video": "crm/trang-crm/huong-dan-trang-crm.mp4", "phu_de": "crm/trang-crm/huong-dan-trang-crm.srt", "duong_dan": "/modules/crm" },
+    { "ma": "crm-the", "phan": "CRM", "ten": "Thẻ CRM: từng nút và từng tab", "mo_ta": "Mở một thẻ khách và đi qua từng nút, từng tab của thẻ.", "dai": "2 phút 57 giây", "video": "crm/the-crm-chi-tiet.mp4", "duong_dan": "/modules/crm" },
+    { "ma": "crm-nhap-mon", "phan": "CRM", "ten": "Làm quen với CRM", "mo_ta": "Giới thiệu ngắn về CRM cho người mới.", "dai": "1 phút 15 giây", "video": "crm/huong-dan-crm.mp4", "duong_dan": "/modules/crm" },
+    { "ma": "san-xuat-trang", "phan": "Sản xuất", "ten": "Trang Sản xuất: bốn tab", "mo_ta": "Từng chức năng của trang Sản xuất, xếp theo 6 hệ (30 cảnh).", "dai": "4 phút 40 giây", "video": "san-xuat/trang-san-xuat/huong-dan-trang-san-xuat.mp4", "phu_de": "san-xuat/trang-san-xuat/huong-dan-trang-san-xuat.srt", "duong_dan": "/modules/san_xuat" },
+    { "ma": "san-xuat-the", "phan": "Sản xuất", "ten": "Lệnh sản xuất chi tiết", "mo_ta": "Một lệnh sản xuất từ lúc tiếp nhận tới lúc hoàn thành.", "dai": "2 phút 41 giây", "video": "san-xuat/san-xuat-chi-tiet.mp4", "duong_dan": "/modules/san_xuat" },
+    { "ma": "hanh-trinh-don-hang", "phan": "Hành trình", "ten": "Hành trình một đơn hàng", "mo_ta": "Một đơn đi qua bán hàng, sản xuất, lắp đặt như thế nào.", "dai": "1 phút 40 giây", "video": "hanh-trinh/hanh-trinh-don-hang.mp4", "duong_dan": "/projects" },
+    { "ma": "hanh-trinh-khach", "phan": "Hành trình", "ten": "Hành trình khách", "mo_ta": "Một khách đi từ lead tới khách hàng.", "dai": "34 giây", "video": "hanh-trinh/hanh-trinh-khach.mp4", "duong_dan": "/modules/crm" }
+  ]
+}
