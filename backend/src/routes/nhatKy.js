@@ -92,9 +92,10 @@ router.get('/tong-quan', async (req, res) => {
   const dem = (bang, fn) => fn(db.from(bang).select('*', { count: 'exact', head: true }));
   // Vòng 6 G1: người không có nhat_ky.xem ở công ty này → RLS gọi hàm quyền trên MỌI dòng nhật ký, quá 8 giây (statement timeout) → 500.
   // Giao diện chỉ hiện các ô nhật ký khi coQuyen('nhat_ky.xem') của công ty, nên không hỏi CSDL những ô đó.
-  const q = await db.rpc('co_quyen', { p_cong_ty: c, p_quyen: 'nhat_ky.xem' });
-  if (q.error) return traLoi(res, q.error);
-  const nk0 = (fn) => (q.data ? fn() : Promise.resolve({ count: 0, data: [] }));
+  // Không chờ nối đuôi (mỗi chặng chờ là một vòng mạng tới Supabase): câu hỏi quyền chạy cùng lúc với các câu không phải nhật ký,
+  // chỉ các câu nhật ký chờ nó; tên người nối ngay sau 8 dòng mới nhất; đếm vai trò nối ngay sau câu công ty.
+  const quyen = Promise.resolve(db.rpc('co_quyen', { p_cong_ty: c, p_quyen: 'nhat_ky.xem' }));
+  const nk0 = (fn) => quyen.then((q) => (q.error ? q : q.data ? fn() : { count: 0, data: [] }));
   const r = await Promise.all([
     dem('v_nhan_vien', (q) => q.eq('cong_ty_id', c).neq('trang_thai', 'nghi_viec')),
     dem('v_nhan_vien', (q) => q.eq('cong_ty_id', c).eq('trang_thai', 'thu_viec')),
@@ -105,23 +106,24 @@ router.get('/tong-quan', async (req, res) => {
     dem('chuc_danh', (q) => q.eq('cong_ty_id', c).eq('dang_hoat_dong', true)),
     nk0(() => dem('nhat_ky', (x) => x.eq('hanh_dong', 'DANG_NHAP').gte('luc', homNay.toISOString()))),
     nk0(() => dem('nhat_ky', (x) => x.eq('hanh_dong', 'DANG_NHAP_SAI').gte('luc', homNay.toISOString()))),
-    nk0(() => db.from('nhat_ky').select('id, luc, nguoi, bang, hanh_dong, truoc, sau, ly_do, nhan_vien_id').order('luc', { ascending: false }).limit(8)),
-    db.from('cong_ty').select('he_sinh_thai_id').eq('id', c).maybeSingle(),
+    nk0(() => db.from('nhat_ky').select('id, luc, nguoi, bang, hanh_dong, truoc, sau, ly_do, nhan_vien_id').order('luc', { ascending: false }).limit(8))
+      .then(async (x) => (x.error ? x : { data: await ganTen(db, x.data) })),
+    Promise.resolve(db.from('cong_ty').select('he_sinh_thai_id').eq('id', c).maybeSingle())
+      .then((x) => (x.error ? x : x.data ? db.from('vai_tro').select('ma', { count: 'exact', head: true }).eq('he_sinh_thai_id', x.data.he_sinh_thai_id) : { count: 0 })),
     db.from('v_nhan_vien').select('phong_ban').eq('cong_ty_id', c).neq('trang_thai', 'nghi_viec'),
     // shortcut: đếm theo ngày ở Node (≤ vài nghìn dòng / 14 ngày với ~100 người); lớn hơn thì chuyển sang hàm SQL group by
     nk0(() => db.from('nhat_ky').select('luc').eq('hanh_dong', 'DANG_NHAP').gte('luc', new Date(homNay.getTime() - 13 * 864e5).toISOString()).limit(5000)),
   ]);
   const loi = r.find((x) => x.error)?.error;
   if (loi) return traLoi(res, loi);
-  const [dangLam, thuViec, nghi, coTk, pb, kv, cd, dangNhap, dangNhapSai, nk, ctRow, nvPb, dn14] = r;
-  const vt = ctRow.data ? await db.from('vai_tro').select('ma', { count: 'exact', head: true }).eq('he_sinh_thai_id', ctRow.data.he_sinh_thai_id) : { count: 0 };
+  const [dangLam, thuViec, nghi, coTk, pb, kv, cd, dangNhap, dangNhapSai, nk, vt, nvPb, dn14] = r;
   res.json({
     nhan_su: { dang_lam: dangLam.count, thu_viec: thuViec.count, nghi_viec: nghi.count, co_tai_khoan: coTk.count },
     to_chuc: { phong_ban: pb.count, khu_vuc: kv.count, chuc_danh: cd.count, vai_tro: vt.count },
     // RLS lọc theo quyền nhat_ky.xem: người không có quyền nhận 0 — giao diện tự ẩn ô này theo coQuyen
     dang_nhap_hom_nay: dangNhap.count,
     dang_nhap_sai_hom_nay: dangNhapSai.count,
-    hoat_dong: await ganTen(db, nk.data),
+    hoat_dong: nk.data,
     theo_phong_ban: demTheo(nvPb.data, (x) => x.phong_ban || 'Chưa xếp phòng').sort((a, b) => b.so - a.so),
     dang_nhap_14_ngay: dangNhap14(dn14.data, homNay),
   });
