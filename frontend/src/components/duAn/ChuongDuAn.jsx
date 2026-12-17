@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { Bell, ChevronDown } from 'lucide-react';
 import api from '../../lib/api';
 import { gioNgayVN } from '../../lib/dinhDang';
+import { useTaiDinhKy } from '../../lib/taiDinhKy';
 import { DeNghiHanCho, taiDeNghiCho } from '../module/DeNghiHan';
 
 const lamMoi = () => window.dispatchEvent(new Event('thong-bao-moi'));   // chuông chung + chuông dự án cùng tải lại
@@ -12,27 +13,34 @@ const lamMoi = () => window.dispatchEvent(new Event('thong-bao-moi'));   // chu�
  * Chuông dự án (440, docs/27): không có `deal` → thông báo của tôi gom theo dự án (nhóm chưa đọc, nhãn Gấp; bấm nhóm mở các tin, nút Đã đọc);
  * có `deal` → chỉ tin của dự án đó, danh sách phẳng, nút Đã đọc tất cả. Dữ liệu do thong_bao_du_an trả (chỉ tin của mình).
  * `the` (kèm `deal`): id các thẻ của dự án (deal + Sản xuất + Lắp đặt) → chuông dự án hiện đúng đề nghị đổi hạn của dự án đó để duyệt tại chỗ.
+ * 629: chuông đóng chỉ hỏi CON SỐ (/dem: vài chục byte); danh sách đầy đủ (trên 100 kB) chỉ tải khi mở chuông.
  */
 export default function ChuongDuAn({ deal, the }) {
   const [mo, setMo] = useState(false);
-  const [ds, setDs] = useState(null);
+  const [ds, setDs] = useState(null);   // danh sách: chỉ có sau lần mở chuông đầu tiên
+  const [dem, setDem] = useState({ chua_doc: 0, gap: 0 });
+  const moRef = useRef(false);
+  moRef.current = mo;
   const [nhomMo, setNhomMo] = useState(undefined);
   const [deNghi, setDeNghi] = useState([]);   // N14: đề nghị đổi hạn chờ tôi duyệt — duyệt ngay ở chuông dự án (trang tổng quan)
   const ref = useRef(null);
   const di = useNavigate();
   const khoaThe = (the || []).join(',');
 
-  const tai = useCallback(() => Promise.all([
-    api.get('/luong/thong-bao/du-an', { params: deal ? { deal } : {} }).then((r) => setDs(r.data)).catch(() => {}),
-    // có deal: chỉ giữ đề nghị trên thẻ của dự án này (đề nghị không mang mã deal → lọc theo id thẻ trang chi tiết đưa xuống)
-    (!deal || khoaThe) && taiDeNghiCho().then((r) => setDeNghi(deal ? r.filter((x) => khoaThe.split(',').includes(x.ban_ghi_id)) : r)).catch(() => {}),
-  ]), [deal, khoaThe]);
-  useEffect(() => {
-    tai();
-    window.addEventListener('thong-bao-moi', tai);
-    const t = setInterval(tai, 120000);
-    return () => { window.removeEventListener('thong-bao-moi', tai); clearInterval(t); };
-  }, [tai]);
+  const tai = useCallback((danhSach = moRef.current) => {
+    const params = deal ? { deal } : {};
+    const taiDs = () => api.get('/luong/thong-bao/du-an', { params }).then((r) => {
+      setDs(r.data);
+      setDem({ chua_doc: r.data.reduce((s, n) => s + n.chua_doc, 0), gap: r.data.reduce((s, n) => s + n.gap, 0) });
+    }).catch(() => {});
+    return Promise.all([
+      // shortcut: máy chủ chưa có /dem (CSDL chưa áp 629) thì lùi về danh sách; bỏ nhánh lùi khi 629 đã áp ở mọi nơi
+      danhSach ? taiDs() : api.get('/luong/thong-bao/du-an/dem', { params }).then((r) => setDem(r.data)).catch(taiDs),
+      // có deal: chỉ giữ đề nghị trên thẻ của dự án này (đề nghị không mang mã deal → lọc theo id thẻ trang chi tiết đưa xuống)
+      (!deal || khoaThe) && taiDeNghiCho().then((r) => setDeNghi(deal ? r.filter((x) => khoaThe.split(',').includes(x.ban_ghi_id)) : r)).catch(() => {}),
+    ]);
+  }, [deal, khoaThe]);
+  useTaiDinhKy(tai, 120000, 'thong-bao-moi');   // nhịp gọi tai() không tham số → theo chuông đang mở hay đóng
   useEffect(() => {
     if (!mo) return undefined;
     const f = (e) => { if (!ref.current?.contains(e.target)) setMo(false); };
@@ -42,8 +50,8 @@ export default function ChuongDuAn({ deal, the }) {
   }, [mo]);
 
   const nhom = (ds || []).filter((n) => deal || n.chua_doc > 0);
-  const so = nhom.reduce((s, n) => s + n.chua_doc, 0) + deNghi.length;
-  const gap = nhom.some((n) => n.gap > 0);
+  const so = dem.chua_doc + deNghi.length;
+  const gap = dem.gap > 0;
   const daDoc = (d) => api.post('/luong/thong-bao/du-an/da-doc', { deal: d }).then(lamMoi).catch(() => {});
   function moTin(x, d) {
     if (!x.da_doc_luc) api.post('/luong/thong-bao/da-doc', { id: x.id }).then(lamMoi).catch(() => {});
@@ -61,7 +69,7 @@ export default function ChuongDuAn({ deal, the }) {
 
   return (
     <div ref={ref} className="relative">
-      <button data-huong-dan="chuong-du-an" onClick={() => { setMo(!mo); if (!mo) tai(); }} aria-expanded={mo}
+      <button data-huong-dan="chuong-du-an" onClick={() => { setMo(!mo); if (!mo) tai(true); }} aria-expanded={mo}
         aria-label={so ? `Thông báo dự án — ${so} chưa đọc${gap ? ', có tin gấp' : ''}` : 'Thông báo dự án'} className="nut nut-phu relative !px-2.5">
         <Bell className="size-4" aria-hidden />
         {so > 0 && <span className="so text-[12px] font-bold">{so > 99 ? '99+' : so}</span>}

@@ -2,9 +2,9 @@
  * C-37 (thử vai xưởng lỗ 31, 36): chuông của quản đốc có tin về thẻ của xưởng mình, kể cả khi thẻ đang do người khác phụ trách
  * (tin của hệ thống đi về người phụ trách, nên quản đốc có thể không nhận được tin nào).
  * Chỉ người có quyền "Xếp kế hoạch sản xuất" ở công ty đang chọn. Đếm từ danh sách thẻ Sản xuất đang mở (lib/manXuong nhacXuong),
- * tải lại cùng nhịp chuông (thông báo realtime + 2 phút). Không đánh dấu đã đọc: dòng tự hết khi thẻ được tiếp nhận / dời hạn.
+ * tải lại cùng nhịp chuông (thông báo realtime + 2 phút khi tab đang hiện). Không đánh dấu đã đọc: dòng tự hết khi thẻ được tiếp nhận / dời hạn.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Factory } from 'lucide-react';
 import api from '../lib/api';
@@ -12,6 +12,7 @@ import { useAuth } from '../lib/auth';
 import { homNay, ngayVN } from '../lib/dinhDang';
 import { nhacXuong } from '../lib/manXuong';
 import { useModules } from '../lib/module';
+import { useTaiDinhKy } from '../lib/taiDinhKy';
 
 export function useNhacXuong() {
   const { congTy, coQuyen } = useAuth();
@@ -23,12 +24,7 @@ export function useNhacXuong() {
     api.get('/ban-ghi', { params: { cong_ty_id: congTy.id, module_id: sx.id, chi_mo: '1' } })
       .then((r) => setDs(nhacXuong(r.data.ds ?? r.data, homNay()))).catch(() => {});   // chi_mo=1 trả { ds, so_an }
   }, [bat, congTy?.id, sx?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    tai();
-    window.addEventListener('thong-bao-moi', tai);
-    const t = setInterval(tai, 120000);
-    return () => { window.removeEventListener('thong-bao-moi', tai); clearInterval(t); };
-  }, [tai]);
+  useTaiDinhKy(tai, 120000, 'thong-bao-moi');
   return { ds, tai };
 }
 
