@@ -145,6 +145,15 @@ router.get('/du-an/can-xu-ly', async (req, res) => {
   res.json(data);
 });
 
+// 628: màn Tổng quan dự án lấy { ds, can } trong MỘT lần gọi — máy chủ chỉ tính ds_du_an một lần (trước là /du-an + /du-an/can-xu-ly, tính hai lần)
+router.get('/du-an/tong-quan', async (req, res) => {
+  const p = z.object({ cong_ty_id: Uuid, cua_toi: z.enum(['1']).optional() }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty' });
+  const { data, error } = await req.db.rpc('du_an_tong_quan', { p_cong_ty: p.data.cong_ty_id, p_cua_toi: !!p.data.cua_toi });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
 // 255: trang Giao việc CRM — mọi việc trên các thẻ của module ở công ty (nhắc dùng chung POST /phat-sinh/:viec/nhac)
 router.get('/viec-nhom', async (req, res) => {
   const p = Cap.safeParse(req.query);
