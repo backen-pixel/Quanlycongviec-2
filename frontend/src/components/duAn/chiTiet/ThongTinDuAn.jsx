@@ -72,7 +72,7 @@ export function CongNoDuAn({ d, mo }) {
           {t.con_phai_thu > 0 && <> · còn <b className="so text-rose-700">{tienVN(t.con_phai_thu)}</b></>}</p>
         <div className="mt-2 h-1.5 rounded-full bg-slate-100" aria-hidden><div className="h-full rounded-full bg-accent-600" style={{ width: `${pt}%` }} /></div>
       </>)}
-      <button type="button" onClick={() => mo('vat_tu')} className="mt-2 text-xs font-semibold text-accent-700 hover:underline">Đợt thanh toán, khoản thu</button>
+      <button type="button" onClick={() => mo('tien')} className="mt-2 text-xs font-semibold text-accent-700 hover:underline">Đợt thanh toán, khoản thu</button>
     </section>
   );
 }

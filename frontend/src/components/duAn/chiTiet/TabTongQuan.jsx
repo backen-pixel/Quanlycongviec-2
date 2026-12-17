@@ -1,14 +1,13 @@
 /**
- * Tab Tổng quan của Chi tiết dự án (285; 403: dải 5 giai đoạn mỗi phần). % hoàn thành và các ô đếm việc / phát sinh chuyển lên dải Tình trạng
+ * Khối giai đoạn + lịch 7 ngày — từ 17/12 (D5) nằm trong tab Tiến độ; "Hồ sơ liên thông" bỏ vì trùng "Ai đang làm gì" ở đầu trang.
+ * Trước là tab Tổng quan của Chi tiết dự án (285; 403: dải 5 giai đoạn mỗi phần). % hoàn thành và các ô đếm việc / phát sinh chuyển lên dải Tình trạng
  * và tab Điều khiển (docs/29). Còn: ngày lắp, ngày hoàn thiện (lắp − 2) và dải quy định 7 ngày (280), hồ sơ liên thông = các thẻ của chuỗi (đơn vị, cột, tiếp nhận, ngày giao).
  */
 import clsx from 'clsx';
-import { CalendarClock, CheckCircle2, Inbox, Link2 } from 'lucide-react';
+import { CalendarClock, CheckCircle2 } from 'lucide-react';
 import { homNay, ngayVN } from '../../../lib/dinhDang';
 import { quyDinh7Ngay } from '../../../lib/keHoachSx';
-import { Nhan } from '../../HuyHieu';
 import { O, TieuDeThe } from '../../hoSo/TheHoSo';
-import { khoiCua, TenThe } from './chung';
 import DaiGiaiDoan from './DaiGiaiDoan';
 
 const dm = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '');
@@ -43,24 +42,6 @@ export default function TabTongQuan({ d }) {
             })}
           </ol>
         </>}
-      </section>
-
-      <section className="the p-5 sm:p-6">
-        <TieuDeThe icon={Link2} phu="Các thẻ nối với deal này qua bàn giao">Hồ sơ liên thông</TieuDeThe>
-        <ul className="divide-y divide-slate-100">
-          {khoiCua(d).flatMap((k) => k.the.map((x) => (
-            <li key={x.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-[13px]">
-              <span className="flex w-24 shrink-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><k.Icon className="size-3.5" aria-hidden />{k.ten}</span>
-              <span className="min-w-0 flex-1 basis-48 truncate"><TenThe x={x} /></span>
-              <span className="text-slate-600">{x.cong_ty}</span>
-              {x.buoc && <Nhan mau={x.buoc_loai === 'thang' ? 'xanh' : x.buoc_loai === 'huy' ? 'do' : 'lam'}>{x.buoc}</Nhan>}
-              {k.ma !== 'crm' && (x.tiep_nhan_luc
-                ? <span className="flex items-center gap-1 text-emerald-700"><CheckCircle2 className="size-3.5" aria-hidden />Đã tiếp nhận</span>
-                : <span className="flex items-center gap-1 text-amber-700"><Inbox className="size-3.5" aria-hidden />Chờ tiếp nhận</span>)}
-              {k.ma === 'ldvc' && <span className="text-slate-600">Lấy hàng: <span className="so">{x.ngay_giao ? `${ngayVN(x.ngay_giao)}${x.gio_giao ? ` · ${x.gio_giao.slice(0, 5)}` : ''}` : 'chưa đặt'}</span></span>}
-              {x.han_chot && !x.ket_thuc_luc && <span className={clsx(x.qua_han ? 'font-semibold text-rose-600' : 'text-slate-600')}>{x.qua_han ? 'Quá hạn cột' : 'Hạn cột'}: <span className="so">{ngayVN(x.han_chot)}</span></span>}
-            </li>)))}
-        </ul>
       </section>
     </div>
   );

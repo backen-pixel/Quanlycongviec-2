@@ -132,8 +132,8 @@ export default function LuoiTrucChinh({ d, moThe, mo, lamMoi }) {
             {moThe && theDoan.map((t) => (
               <button key={t.id} type="button" onClick={() => moThe({ ...t, tab: 'cong_viec' })} className="nut nut-phu !h-8 !px-3 text-xs">
                 <ExternalLink className="size-3.5" aria-hidden />Mở thẻ #{t.so}</button>))}
-            {mo && (lChon === 'tien' || lChon === 'mua') && (
-              <button type="button" onClick={() => mo('vat_tu')} className="nut nut-phu !h-8 !px-3 text-xs"><Package className="size-3.5" aria-hidden />{d.deal.xem ? 'Vật tư – Tiền' : 'Vật tư'}</button>)}
+            {mo && ((lChon === 'tien' && d.deal.xem) || lChon === 'mua') && (
+              <button type="button" onClick={() => mo(lChon === 'tien' ? 'tien' : 'vat_tu')} className="nut nut-phu !h-8 !px-3 text-xs"><Package className="size-3.5" aria-hidden />{lChon === 'tien' ? 'Tiền' : 'Vật tư'}</button>)}
           </div>
           <BaoLoi>{loiViec}</BaoLoi>
           {!dsChon.length ? <p className="text-[12.5px] text-slate-500">Không còn việc chưa xong.</p> : (

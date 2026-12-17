@@ -442,6 +442,7 @@ insert into k6_khong_doc_minh values
   ('chung_tu', 'không grant SELECT (086): chứng từ bán hàng, đọc qua hàm'),
   ('chung_tu_dong', 'không grant SELECT (086): dòng chứng từ, đọc qua hàm'),
   ('khoan_thu', 'không grant SELECT (086): khoản thu, đọc qua hàm'),
+  ('khoan_thu_xac_nhan', 'không grant SELECT (611): dấu kế toán xác nhận khoản thu, đọc qua hàm ds_xac_nhan_khoan_thu'),
   ('kpi_khoa_ky', 'không grant SELECT (201): khoá kỳ KPI, đọc / ghi qua hàm'),
   ('kpi_muc_tieu', 'không grant SELECT (100): mục tiêu KPI, đọc / ghi qua hàm'),
   ('kpi_so_diem', 'không grant SELECT (100): sổ điểm KPI, đọc qua hàm'),

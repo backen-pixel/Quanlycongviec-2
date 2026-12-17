@@ -67,7 +67,7 @@ export default function ThanhDieuKhien({ d, sua, setHop, moThe, mo }) {
     </>],
     dl.xem && ['tien', 'Tiền', null, <>
       {dl.mo_duoc && nut('tien', ReceiptText, 'Báo giá, hoá đơn, khoản thu', () => moThe(dl), { title: 'Mở thẻ CRM — khối Chứng từ ở cột Thông tin' })}
-      {nut('tien', Coins, 'Tiền, đợt thanh toán', () => mo('vat_tu'))}
+      {nut('tien', Coins, 'Tiền, đợt thanh toán', () => mo('tien'))}
     </>],
     ['khac', 'Khác', null, <>
       {/* TamDungLenh tự ẩn khi không được sửa và lệnh không dừng */}

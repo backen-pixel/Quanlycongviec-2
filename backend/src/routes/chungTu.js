@@ -159,4 +159,13 @@ router.post('/thu/:id/dao', (req, res) => {
   return goi(res, 'dao_khoan_thu', { p_id: req.params.id, p_ly_do: p.data.ly_do }, 201);
 });
 
+// 611: kế toán xác nhận khoản thu — CHỈ ĐÁNH DẤU (không đổi cách tính tiền). Quyền (xem tiền + chốt, không tự xác nhận khoản mình ghi) do SQL kiểm.
+router.get('/ban-ghi/:id/xac-nhan-thu', (req, res) => (sai(req) ? khong(res) : goi(res, 'ds_xac_nhan_khoan_thu', { p_ban_ghi: req.params.id })));
+router.post('/thu/:id/xac-nhan', (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = z.object({ bo: z.boolean().optional() }).strict().safeParse(req.body || {});
+  if (!p.success) return res.status(400).json({ loi: 'Dữ liệu không hợp lệ' });
+  return goi(res, 'xac_nhan_khoan_thu', { p_id: req.params.id, p_bo: p.data.bo === true });
+});
+
 module.exports = router;

@@ -78,6 +78,14 @@ test('báo giá / chuyển / trạng thái / thu / xoá thu gọi đúng hàm', 
   assert.strictEqual((await gui(`/thu/${ID}/dao`, 'POST', { ly_do: 'Ghi nhầm khoản thu' })).status, 201);
   assert.deepStrictEqual(goi.at(-1), ['dao_khoan_thu', { p_id: ID, p_ly_do: 'Ghi nhầm khoản thu' }]);
   assert.strictEqual((await gui(`/thu/${ID}`, 'DELETE', { ly_do: 'Ghi nhầm khoản thu' })).status, 404);   // không còn đường xoá
+  await gui(`/ban-ghi/${ID}/xac-nhan-thu`);   // 611: đánh dấu kế toán xác nhận
+  assert.deepStrictEqual(goi.at(-1), ['ds_xac_nhan_khoan_thu', { p_ban_ghi: ID }]);
+  await gui(`/thu/${ID}/xac-nhan`, 'POST');
+  assert.deepStrictEqual(goi.at(-1), ['xac_nhan_khoan_thu', { p_id: ID, p_bo: false }]);
+  await gui(`/thu/${ID}/xac-nhan`, 'POST', { bo: true });
+  assert.deepStrictEqual(goi.at(-1), ['xac_nhan_khoan_thu', { p_id: ID, p_bo: true }]);
+  assert.strictEqual((await gui(`/thu/${ID}/xac-nhan`, 'POST', { bo: 'co' })).status, 400);
+  assert.strictEqual((await gui('/thu/abc/xac-nhan', 'POST')).status, 404);
   const r = await gui(`/ban-ghi/${ID}/dot`, 'PUT', { ds: [{ ten: 'Cọc', so_tien: 100 }] });
   assert.deepStrictEqual([r.status, await r.json()], [200, { ok: true }]);
   assert.deepStrictEqual(goi.at(-1), ['luu_dot_tt', { p_ban_ghi: ID, p_ds: [{ ten: 'Cọc', so_tien: 100 }] }]);
