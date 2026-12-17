@@ -7,8 +7,10 @@ Lần này đối chiếu bằng tìm trong mã, chưa đọc kỹ từng hàm. 
 
 Cột "Hôm nay": **Xong** · **Một phần** · **Còn nguyên**. Thứ tự lô theo tứ hợp: pháp → tình → lý → lệ (`CLAUDE.md` 2.7).
 
-**Tóm tắt 18 chỗ ngược:** 4 xong (NG-02, NG-07, NG-11 trong mã, NG-16 phần luật) · 12 một phần · 2 còn nguyên (NG-03, NG-05).
-Thêm: nền bảng luật + `tu_hop` (TT5, TT6) đã có; sửa tài liệu lệch (3.6) chưa làm. Xem mục 1–3.
+**Tóm tắt 18 chỗ ngược (cập nhật 17/12):** 4 xong trên `main` (NG-02, NG-07, NG-11 trong mã, NG-16 phần luật) · 10 xong ở nhánh máy, chưa PR
+(NG-01, 04, 05, 06, 10, 12, 13, 14, 15, 17) · 2 đóng (NG-09, NG-18) · 1 ngoại lệ chờ anh (NG-08) · 1 chỉ có đề xuất chờ anh chọn (NG-03).
+Thêm: nền bảng luật + `tu_hop` (TT5, TT6) đã có; tài liệu lệch (3.6) đã sửa ở nhánh máy; ba đặc tả lô 4 đã viết [đề xuất]. Nhánh và số test: mục 8.
+**Chưa nhánh nào được soát, đẩy hay mở PR. Chưa migration nào trong các nhánh này được áp lên CSDL.**
 
 ## 0. Việc đã quyết
 
@@ -36,11 +38,11 @@ PR đụng dữ liệu khách: thêm Codex 0 CHẶN; nới hay đưa dữ liệu
 
 | # | Mã | Hôm nay | Đã có trên `main` | Còn sai (nguồn) | Làm gì tiếp | Trình anh? |
 |---|---|---|---|---|---|---|
-| 2.1 | NG-04 | Một phần | Gia hạn kèm lý do + bên gây trễ (415, 600, lịch sử 445); hàm chốt "ghi một lần" dùng chung (596) | Chưa có hạn gốc; người có quyền sửa thẻ vẫn ghi đè `han_chot` (`database/549_doi_phu_trach_can_quan_ly.sql:44`) | Thêm hạn gốc ghi một lần (dùng chốt của 596); `han_chot` chỉ đổi qua gia hạn; "giữ lời" đo bằng hạn gốc | Không |
-| 2.2 | NG-05 | Còn nguyên | — | Lead từ kênh vẫn đưa thẻ Marketing vào cột "thắng" (`database/597_noi_pr22_nam_ham.sql:168`) | Đổi thành "đã bàn giao", không tính thắng | Không |
-| 2.3 | NG-01 | Một phần | 580, 597: lead từ kênh không ghép khách theo SĐT, có cờ `trung_voi_doi_tac_id`; hộp thư hiện cờ (586) | Hai đường đổi công ty vẫn tự gắn khách trùng SĐT: `chuyen_cong_ty_the` (549), `doi_cong_ty_crm` (578) | Áp cách của 580 cho hai đường này | Không |
-| 2.4 | NG-10 | Một phần | 585: cấm tự duyệt đơn nghỉ; 591: cấm tự duyệt khoá tài khoản | `duyet_luong` (585) và `duyet_de_nghi_doi_han` (600) không kiểm người duyệt ≠ người gửi | Cấm tự duyệt; ngoại lệ ghi lý do tứ hợp. Test: tự duyệt → 403 | Không |
-| 2.5 | NG-03 | Còn nguyên | 595: mở chốt đi qua cửa ghi chuẩn (chống ghi trùng, ghi đè) | `mo_chot_ky_luong` (595) vẫn đưa kỳ về nháp rồi sửa tại chỗ | Phiếu điều chỉnh có bút đảo ở kỳ sau; hoặc hai người + lý do | Có (luật lương) |
+| 2.1 | NG-04 | **Xong (nhánh máy lô 2b, chưa PR)** | Gia hạn kèm lý do + bên gây trễ (415, lịch sử 445); hàm chốt "ghi một lần" (596). 626: cột `ban_ghi.han_goc` tự chụp lần đầu thẻ có hạn, ghi một lần; đã có hạn gốc thì `han_chot` chỉ đổi khi có lý do (trigger); hàm `giu_loi_the` đo theo hạn gốc. Áp cho thẻ CRM, Sản xuất, Lắp đặt | Giao diện chưa hiện hạn gốc. Hạn gốc thẻ Sản xuất là hạn cột đầu, chưa phải lời hứa với khách. Nút tự động "đặt hạn" của quy trình chạm thẻ đã có hạn sẽ báo lỗi. Trigger chỉ kiểm có lý do, không kiểm bên gây trễ | Chốt lúc chụp (TT4 ghi "khi mở dự án", xem 4.1); soát + PR | Áp lên CSDL thật: có (ghi `han_goc` cho mọi thẻ cũ) |
+| 2.2 | NG-05 | **Xong (nhánh máy lô 2a, chưa PR)** | 622: thẻ Marketing đã bàn giao ra khỏi số chốt, giá trị chốt, tỉ lệ chốt và điểm KPI chốt; ghi "Đã bàn giao cho <công ty>" vào lý do kết thúc. Không sửa 5 hàm chung | Chưa có số "đã bàn giao" riêng trên báo cáo. Điểm KPI đã ghi trước 622 còn nguyên | Soát + PR | Sửa dữ liệu cũ: có |
+| 2.3 | NG-01 | **Xong (nhánh máy lô 2a, chưa PR)** | 580, 597: lead từ kênh không ghép khách theo SĐT. 623: `chuyen_cong_ty_the` và `doi_cong_ty_crm` luôn chép khách riêng, trùng SĐT thì đặt cờ `trung_voi_doi_tac_id` | Giao diện chưa đọc cờ trùng ở đâu. Thẻ đi A → B → A sinh thêm bản chép có cờ | Soát + Codex (dữ liệu khách) + PR; hiện cờ trên giao diện | Không |
+| 2.4 | NG-10 | **Xong (nhánh máy lô 2b, chưa PR)** | 585, 591. 627: trigger chung trên `luong_cho_duyet` và `de_nghi_doi_han`, người gửi tự đồng ý → 42501 / 403; tự từ chối vẫn được | Công ty chỉ có một người giữ vai duyệt phải nhờ quản trị hệ sinh thái. Yêu cầu cũ (không có người gửi) không bị chặn | Soát + PR | Không |
+| 2.5 | NG-03 | **Có đề xuất, chưa có mã** | 595: mở chốt đi qua cửa ghi chuẩn | `mo_chot_ky_luong` (595) vẫn đưa kỳ về nháp rồi sửa tại chỗ | `docs/modules/dieu-chinh-ky-luong.md` (nhánh máy lô 4): phương án A phiếu điều chỉnh, B hai người + lý do, hoặc giữ như cũ; khuyến nghị A; 7 câu chờ chốt | **Có** (luật lương) |
 
 ## 3. Lô 3 — Hợp lý (khung luật, sổ)
 
@@ -48,10 +50,10 @@ PR đụng dữ liệu khách: thêm Codex 0 CHẶN; nới hay đưa dữ liệu
 |---|---|---|---|---|---|---|
 | 3.1 | TT5, TT6 | **Xong (nền)** | 596: bảng luật có phiên bản, ngày hiệu lực, thiếu luật thì chặn; cột `tu_hop` có kiểm dạng | Chưa miền nào đọc luật từ bảng này | Chuyển con số đầu tiên vào bảng luật (vd. chiết khấu 5%, `docs/13` TT5) | Phát hành luật nhạy: có |
 | 3.2 | NG-02 | **Xong** | 594, 595: ma trận quyền có phiên bản, lý do khi đổi, giữ bản cũ | — | — | Danh sách "chỉ chủ phát hành": có |
-| 3.3 | NG-15 | Một phần | 590: `ds_ban_ghi`, hộp thư có trần + cờ; 6 route báo "đã cắt" | Còn 20 chỗ `.limit()` trong `backend/src/routes` chưa báo cắt | Thêm cờ cho các route còn lại | Không |
-| 3.4 | NG-17 | Một phần | 560: sổ thu chỉ ghi thêm + bút đảo | Giá trị thẻ là số sửa được (`database/549_doi_phu_trach_can_quan_ly.sql:64`); `xoa_phat_sinh` xoá cứng | Nguồn tiền là sổ; phát sinh huỷ có lý do thay xoá | Không |
-| 3.5 | NG-12 | Một phần | 480: không còn đường xoá cứng thẻ; 589, 593: khoá ngoại mới ghép công ty, không cascade | ~25 khoá ngoại cũ vẫn `on delete cascade` (vd. `database/015_ban_ghi_module.sql:83`); `docs/10-khung-module-dot-a.md:41` ghi sai | Đổi sang chặn xoá; sửa docs/10 | Không |
-| 3.6 | Tài liệu | Còn nguyên | — | `docs/09-de-xuat-he-thong-erp.md:91` đo giữ hẹn bằng `han_chot`; `:104` đề xuất nhập hết 11.001 khách (NG-16); `docs/07-ke-hoach-ai.md` mục 3.6 AI tự chọn nhánh | Sửa ba chỗ cho khớp `docs/13` | Không |
+| 3.3 | NG-15 | **Xong (nhánh máy lô 3b, chưa PR)** | 590 + 6 route cũ. Commit `13bb2f0`: thêm 10 route xin trần + 1 dòng và báo "đã cắt" (header `X-Da-Cat` hoặc khoá `da_cat`); xuất CSV hàng hoá vượt trần trả 503 thay vì file thiếu | Chưa màn nào đọc cờ, người dùng chưa thấy dòng "danh sách đã cắt". Còn `banGhi.js:107` (tìm thẻ, 20 dòng) và `ketNoi.js:321` (tin cuối hội thoại, cần hàm SQL) | Giao diện đọc cờ; sửa hai chỗ còn lại | Không |
+| 3.4 | NG-17 | **Xong (nhánh máy lô 3a, chưa PR)** | 560. 631: mọi lần đổi giá trị thẻ ghi một dòng nhật ký (ai, lúc nào, từ → sang, lý do); sửa tay số đã có phải kèm lý do. 632: huỷ phát sinh phải có lý do, dòng huỷ chuyển sang sổ `ban_ghi_phat_sinh_huy` chỉ ghi thêm | **Giao diện chưa gửi lý do nên hai thao tác sẽ báo lỗi** nếu gộp riêng phần này: xoá phát sinh (`KhoiHanhTrinh.jsx:139`), sửa giá trị thẻ (`Kanban.jsx:119`, `ChiTietBanGhi.jsx:596`, `:654`). Nới nhỏ: người có `nhat_ky.xem` đọc được số cũ → mới của giá trị thẻ | Sửa 3 chỗ giao diện trước khi gộp; soát + Codex (tiền, quyền) | Chỗ nới `nhat_ky.xem`: có |
+| 3.5 | NG-12 | **Xong (nhánh máy lô 3a, chưa PR)** | 480, 589, 593. 633: CSDL có 91 khoá cascade (không phải ~25); đổi 39 khoá cuốn theo dữ liệu nghiệp vụ sang chặn xoá, giữ 52 khoá có lý do; test giữ danh mục, khoá cascade mới chưa xếp loại thì đỏ | Chưa đo thời gian khoá bảng khi áp 633 trên dữ liệu lớn | Soát + PR | Áp lên CSDL thật: có |
+| 3.6 | Tài liệu | **Xong (nhánh máy lô 4, chưa PR)** | Commit `627ae5e`: sửa 4 chỗ ở docs/09, 07, 10 cho khớp `docs/13`, mỗi chỗ ghi ngày và lý do | Mục "Tài liệu đang lệch" trong `docs/13` vẫn ghi "chưa sửa" | Sửa nốt mục đó trong `docs/13` | Không |
 
 ## 4. Lô 4 — Hợp lệ (phần mới, cần đặc tả trước)
 
@@ -60,6 +62,30 @@ PR đụng dữ liệu khách: thêm Codex 0 CHẶN; nới hay đưa dữ liệu
 | 4.1 | Gốc dự án (TT3) | Có chỗ cắm `goc_id`, `nguon_id`, một deal tối đa một gốc (593); chưa có hàm mở gốc | Nối với trục chính `docs/36`: nút "Xác nhận phiếu thu cọc" (604) là **điểm cọc** → một hàm mở gốc + chụp hạn gốc (2.1) cùng giao dịch | Test: mở gốc hai lần → lỗi; thẻ SX, lắp trỏ về gốc | **Có**: đặc tả 6 mục |
 | 4.2 | Đặc tả trục chính | `docs/36` là danh sách việc, đã có mã (598–606) nhưng chưa có đặc tả duyệt | Viết `docs/modules/du-an-truc-chinh.md` 6 mục, gồm điều kiện qua chặng (A2) | Anh Hùng duyệt | **Có** |
 | 4.3 | Hàng đợi đề xuất AI (TT7) | Chưa có | Bảng `ai_de_xuat` (`docs/07-ke-hoach-ai.md:71`); người chốt qua đúng hàm nghiệp vụ | Tắt AI việc vẫn chạy | Có: đặc tả |
+
+**17/12:** ba đặc tả 6 mục đã viết ở nhánh máy lô 4, trạng thái [đề xuất], chưa có mã: `docs/modules/goc-du-an.md` (9 câu chờ chốt),
+`docs/modules/du-an-truc-chinh.md` (11 câu, viết bù cho mã 598–611), `docs/modules/ai-de-xuat.md` (7 câu). Phát hiện khi viết:
+- `goc_id` (593) buộc thẻ và gốc cùng công ty, nhưng thẻ Sản xuất nằm ở công ty xưởng: thẻ xưởng không trỏ thẳng về gốc được. Đặc tả đề xuất bảng nối chỉ chứa mã.
+- Lúc cọc thường chưa có ngày lắp: đề xuất mở gốc trước, chụp hạn gốc ở lần đầu đặt ngày lắp.
+- Việc "Xác nhận phiếu thu cọc" (604) đánh dấu xong được mà không cần khoản thu thật trong sổ.
+
+## 8. Nhánh máy đang chờ soát (17/12)
+
+Tất cả cắt từ `origin/main` `d91a816`. Số test do phiên làm tự báo trên commit cuối, phiên điều phối chưa chạy lại. Chưa soát ở phiên mới, chưa Codex, chưa đẩy.
+
+| Lô | Nhánh máy | Commit cuối | Migration | Test SQL (đạt / lỗi / xfail sẵn có) | Test backend |
+|---|---|---|---|---|---|
+| 1 | `lo1/hop-phap` (cắt từ `d22ec1b`) | `5115eba` | 620, 621 | 294 / 0 / 1 | 295 / 295 |
+| 2a | `claude/lo2a-lead-khach-874118` | `29f8a26` | 622, 623 | 304 / 0 / 1 | 301 / 301 |
+| 2b | `claude/lo2b-han-duyet-36c350` | `2ab9320` | 626, 627 | 305 / 0 / 1 | 301 / 301 |
+| 3a | `claude/lo3a-so-xoa-48089c` | `845e647` | 631, 632, 633 | 305 / 0 / 1 | 301 / 301 |
+| 3b | `claude/lo3b-tran-3fa2dd` | `13bb2f0` | — | — | 317 / 317 |
+| 4 | `claude/lo4-dac-ta-49b7fe` | `627ae5e` | — (chỉ tài liệu) | — | — |
+
+Cần biết khi ghép:
+- Mỗi nhánh mới test riêng, **chưa chạy test khi ghép chung**. Lô 2b và 3a cùng sửa `database/tests/130_hanh_trinh_phat_sinh.test.sql`; lô 1 và 3a cùng sửa `database/tests/589_chan_cong_ty.test.sql`; lô 3a sửa `backend/src/routes/hanhTrinh.js`.
+- Lô 3a viết lại thân `sua_ban_ghi`; lô 2a viết lại `tong_quan_module`, `bao_cao_module`, `bqt_the`, `chuyen_cong_ty_the`, `doi_cong_ty_crm`. Ai sửa các hàm này ở số lớn hơn phải chép thân mới nhất.
+- `viec/pkmax-bit` đã commit migration 598–611 trong khi `main` dùng 598–609 cho T-500: phải đổi số trước khi mở PR (phiên trục chính lo). Số đã dùng ở các nhánh máy: 612, 620–623, 626, 627, 631–633.
 
 ## 5. Đã xong, không cần làm
 
