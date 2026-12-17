@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import ChuongThongBao from '../components/ChuongThongBao';
@@ -538,7 +538,7 @@ export default function AppLayout() {
         </header>
         <div ref={khungCuon} className="relative flex min-w-0 flex-1 flex-col overflow-y-auto">{/* relative: phần tử absolute (sr-only…) nằm trong khung cuộn, không kéo dài cả trang */}
           {/* pb-20: đệm đáy cho nút chat nổi không che dòng cuối / nút cuối trang */}
-          <main key={loc.pathname} className="vao-trang flex-1 pb-20"><Outlet /></main>
+          <main key={loc.pathname} className="vao-trang flex-1 pb-20"><Suspense fallback={<p role="status" className="p-6 text-[13px] text-slate-500">Đang tải…</p>}><Outlet /></Suspense></main>
           {/* G19: max-md:pb-14 + pr-16 — chân trang nằm dưới nút chat nổi, nội dung phía trên cuộn lên khỏi nút */}
           <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 px-4 py-3 text-xs text-slate-500 print:hidden max-md:pb-14 max-md:pr-16 md:px-8">
             <span>© {new Date().getFullYear()} QLCV2 · {congTy?.he_sinh_thai?.ten}</span>
