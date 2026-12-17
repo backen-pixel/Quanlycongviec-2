@@ -122,13 +122,16 @@ router.get('/thong-bao', async (req, res) => {
   res.json({ chua_doc: chuaDoc.count, du_lieu: ds.data.map(({ ban_ghi: bg, ...r }) => ({ ...r, module_ma: bg?.module?.ma || null })) });
 });
 // 440: thông báo của mình gom theo dự án (deal gốc); ?deal= chỉ một dự án. Đã đọc theo nhóm: deal null = nhóm "Khác".
-router.get('/thong-bao/du-an', async (req, res) => {
+// 629: /dem → chỉ { chua_doc, gap } cho nút chuông (hỏi định kỳ); danh sách đầy đủ chỉ tải khi mở chuông.
+const docThongBaoDuAn = (ham) => async (req, res) => {
   const deal = req.query.deal ? Uuid.safeParse(req.query.deal) : { success: true, data: null };
   if (!deal.success) return res.status(400).json({ loi: 'Dự án không hợp lệ' });
-  const { data, error } = await req.db.rpc('thong_bao_du_an', { p_deal: deal.data });
+  const { data, error } = await req.db.rpc(ham, { p_deal: deal.data });
   if (error) return traLoi(res, error);
   res.json(data);
-});
+};
+router.get('/thong-bao/du-an', docThongBaoDuAn('thong_bao_du_an'));
+router.get('/thong-bao/du-an/dem', docThongBaoDuAn('thong_bao_du_an_dem'));
 router.post('/thong-bao/du-an/da-doc', async (req, res) => {
   const deal = req.body?.deal ? Uuid.safeParse(req.body.deal) : { success: true, data: null };
   if (!deal.success) return res.status(400).json({ loi: 'Dự án không hợp lệ' });

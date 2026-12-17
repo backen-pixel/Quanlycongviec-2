@@ -34,3 +34,12 @@ test('thông báo dự án: đã đọc theo nhóm (deal null = Khác); deal sai
   assert.strictEqual((await doc({ deal: 'abc' })).status, 400);
   assert.deepStrictEqual(goi, [['danh_dau_thong_bao_du_an', { p_deal: ID }], ['danh_dau_thong_bao_du_an', { p_deal: null }]]);
 });
+
+test('thông báo dự án (629): /dem gọi hàm đếm, không gọi hàm danh sách; deal sai không chạm DB', async (t) => {
+  const { goi, goc } = chay(t);
+  const r = await fetch(`${goc}/dem`);
+  assert.deepStrictEqual([r.status, await r.json()], [200, 2]);
+  assert.strictEqual((await fetch(`${goc}/dem?deal=${ID}`)).status, 200);
+  assert.strictEqual((await fetch(`${goc}/dem?deal=abc`)).status, 400);
+  assert.deepStrictEqual(goi, [['thong_bao_du_an_dem', { p_deal: null }], ['thong_bao_du_an_dem', { p_deal: ID }]]);
+});

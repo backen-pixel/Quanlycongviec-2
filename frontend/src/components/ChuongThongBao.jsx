@@ -5,6 +5,7 @@ import { Bell, Check, ShieldCheck, X } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { gioNgayVN } from '../lib/dinhDang';
+import { useTaiDinhKy } from '../lib/taiDinhKy';
 import { DeNghiHanCho, taiDeNghiCho } from './module/DeNghiHan';
 import { useHoiLyDo } from './module/HopLyDo';
 import NhacXuong, { useNhacXuong } from './NhacXuong';
@@ -12,8 +13,8 @@ import NhacXuong, { useNhacXuong } from './NhacXuong';
 const luc = gioNgayVN;
 
 /**
- * Chuông: việc chờ tôi duyệt (quy trình) + thông báo của tôi. Tự tải lại khi có thông báo realtime ("thong-bao-moi")
- * và mỗi 2 phút (phòng mất kết nối realtime). Bấm thông báo → mở đúng bản ghi.
+ * Chuông: việc chờ tôi duyệt (quy trình) + thông báo của tôi. Tự tải lại khi có thông báo realtime ("thong-bao-moi", gom tin dồn dập)
+ * và mỗi 2 phút khi tab đang hiện (phòng mất kết nối realtime) — lib/taiDinhKy. Bấm thông báo → mở đúng bản ghi.
  */
 export default function ChuongThongBao() {
   const { coQuyen } = useAuth();
@@ -32,13 +33,7 @@ export default function ChuongThongBao() {
     api.get('/luong/cho-duyet').then((r) => setCho(r.data)),
     taiDeNghiCho().then(setDeNghi).catch(() => {}),   // DB chưa áp 415 thì bỏ qua
   ]).catch(() => {}), []);
-  useEffect(() => {
-    tai();
-    const f = () => tai();
-    window.addEventListener('thong-bao-moi', f);
-    const t = setInterval(tai, 120000);
-    return () => { window.removeEventListener('thong-bao-moi', f); clearInterval(t); };
-  }, [tai]);
+  useTaiDinhKy(tai, 120000, 'thong-bao-moi');
   useEffect(() => {
     if (!mo) return undefined;
     const f = (e) => { if (!ref.current?.contains(e.target)) setMo(false); };

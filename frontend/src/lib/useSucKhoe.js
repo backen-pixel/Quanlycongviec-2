@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { taoNhip } from './taiDinhKy';
 
-/** Trạng thái máy chủ THẬT: gọi /api/suc-khoe mỗi 30 giây, đo thời gian phản hồi. */
+/** Trạng thái máy chủ THẬT: gọi /api/suc-khoe mỗi 30 giây khi tab đang hiện (hiện lại thì đo ngay), đo thời gian phản hồi. */
 export function useSucKhoe() {
   const [tt, setTt] = useState({ online: null, ms: null });
   useEffect(() => {
@@ -14,9 +15,8 @@ export function useSucKhoe() {
         if (!huy) setTt({ online: false, ms: null });
       }
     }
-    do_();
-    const id = setInterval(do_, 30_000);
-    return () => { huy = true; clearInterval(id); };
+    const don = taoNhip(do_, { ms: 30_000 });
+    return () => { huy = true; don(); };
   }, []);
   return tt;
 }
