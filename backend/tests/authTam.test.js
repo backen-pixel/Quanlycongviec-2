@@ -31,6 +31,23 @@ test('token hỏng / hết hạn → 401 như cũ; token đúng → qua', async 
   assert.strictEqual((await goi('dung.1.x')).qua, true);
 });
 
+test('nhiều request cùng token lúc bộ đệm trống: hỏi Supabase Auth MỘT lần; lỗi tạm không bị giữ lại cho lần sau', async () => {
+  const cu = cauHinh.supabaseAnDanh.auth.getUser;
+  let soLan = 0; let kq = { data: { user: null }, error: Object.assign(new Error('upstream'), { status: 502 }) };
+  cauHinh.supabaseAnDanh.auth.getUser = async () => { soLan++; await new Promise((r) => setTimeout(r, 20)); return kq; };
+  try {
+    const loi = await Promise.all([1, 2, 3, 4, 5].map(() => goi('chung.1.x')));
+    assert.deepStrictEqual(loi.map((r) => r.ma), [503, 503, 503, 503, 503]);
+    assert.strictEqual(soLan, 1);
+    kq = { data: { user: { id: 'u2' } }, error: null };   // Auth trả lời lại: lần hỏi sau phải hỏi mới, không dùng kết quả lỗi cũ
+    const dung = await Promise.all([1, 2, 3, 4, 5].map(() => goi('chung.1.x')));
+    assert.ok(dung.every((r) => r.qua));
+    assert.strictEqual(soLan, 2);
+    assert.strictEqual((await goi('chung.2.x')).qua, true);   // token khác không dùng chung lần hỏi
+    assert.strictEqual(soLan, 3);
+  } finally { cauHinh.supabaseAnDanh.auth.getUser = cu; }
+});
+
 test('loiTam chỉ nhận lỗi mạng / 5xx', () => {
   assert.strictEqual(loiTam({ status: 0 }), true);
   assert.strictEqual(loiTam({ status: 503 }), true);
