@@ -47,23 +47,17 @@ router.get('/', async (req, res) => {
   const f = p.data;
   const trang = f.trang || 1;
   const soDong = f.so_dong || 20;
-  // thẻ thống kê: đếm trong cả công ty, không theo bộ lọc
-  const dem = (fn) => fn(req.db.from('v_nhan_vien').select('id', { count: 'exact', head: true }).eq('cong_ty_id', f.cong_ty_id));
-  const [kq, ...tk] = await Promise.all([
+  // thẻ thống kê: đếm trong cả công ty, không theo bộ lọc. Một lần gọi (626) thay 6 câu đếm: mỗi câu song song là một kết nối
+  // riêng tới Supabase, lúc kết nối nguội tốn hơn 1 giây. Hàm chạy bằng quyền người gọi nên RLS vẫn quyết đếm được ai.
+  const [kq, tk] = await Promise.all([
     truyVan(req.db, f, '*', { count: 'exact' }).range((trang - 1) * soDong, trang * soDong - 1),
-    dem((q) => q.eq('trang_thai', 'chinh_thuc')),
-    dem((q) => q.eq('trang_thai', 'thu_viec')),
-    dem((q) => q.eq('trang_thai', 'nghi_viec')),
-    dem((q) => q.neq('trang_thai', 'nghi_viec').eq('co_tai_khoan', false)),
-    dem((q) => q.neq('trang_thai', 'nghi_viec').eq('tai_khoan_bi_khoa', true)),
-    dem((q) => q.eq('trang_thai', 'nghi_viec').gte('ngay_nghi', `${new Date().getFullYear()}-01-01`)),
+    req.db.rpc('thong_ke_nhan_vien', { p_cong_ty: f.cong_ty_id, p_dau_nam: `${new Date().getFullYear()}-01-01` }),
   ]);
-  const loi = kq.error || tk.find((r) => r.error)?.error;
+  const loi = kq.error || tk.error;
   if (loi) return traLoi(res, loi);
-  const [chinh_thuc, thu_viec, nghi_viec, chua_tai_khoan, bi_khoa, nghi_nam_nay] = tk.map((r) => r.count);
   res.json({
     du_lieu: kq.data, tong: kq.count, trang, so_dong: soDong,
-    thong_ke: { chinh_thuc, thu_viec, nghi_viec, chua_tai_khoan, bi_khoa, nghi_nam_nay, dang_lam: chinh_thuc + thu_viec },
+    thong_ke: { ...tk.data, dang_lam: tk.data.chinh_thuc + tk.data.thu_viec },
   });
 });
 
