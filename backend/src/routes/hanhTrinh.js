@@ -110,7 +110,7 @@ router.get('/:id/lich-ke-hoach', async (req, res) => {
   if (error) return traLoi(res, error);
   res.json(data);
 });
-// 601: các đơn trong một ngày của lịch kế hoạch — tên chỉ với deal mình xem được, còn lại là số 'khac' (hàm SQL quyết)
+// 613: các đơn trong một ngày của lịch kế hoạch — tên chỉ với deal mình xem được, còn lại là số 'khac' (hàm SQL quyết)
 router.get('/:id/lich-ke-hoach/ngay', async (req, res) => {
   if (sai(req)) return khong(res);
   const p = z.object({ xuong: Uuid.optional(), ld: Uuid.optional(), ngay: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ') }).safeParse(req.query);

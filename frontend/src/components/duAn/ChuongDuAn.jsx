@@ -13,7 +13,7 @@ const lamMoi = () => window.dispatchEvent(new Event('thong-bao-moi'));   // chu�
  * Chuông dự án (440, docs/27): không có `deal` → thông báo của tôi gom theo dự án (nhóm chưa đọc, nhãn Gấp; bấm nhóm mở các tin, nút Đã đọc);
  * có `deal` → chỉ tin của dự án đó, danh sách phẳng, nút Đã đọc tất cả. Dữ liệu do thong_bao_du_an trả (chỉ tin của mình).
  * `the` (kèm `deal`): id các thẻ của dự án (deal + Sản xuất + Lắp đặt) → chuông dự án hiện đúng đề nghị đổi hạn của dự án đó để duyệt tại chỗ.
- * 629: chuông đóng chỉ hỏi CON SỐ (/dem: vài chục byte); danh sách đầy đủ (trên 100 kB) chỉ tải khi mở chuông.
+ * 641: chuông đóng chỉ hỏi CON SỐ (/dem: vài chục byte); danh sách đầy đủ (trên 100 kB) chỉ tải khi mở chuông.
  */
 export default function ChuongDuAn({ deal, the }) {
   const [mo, setMo] = useState(false);
@@ -34,7 +34,7 @@ export default function ChuongDuAn({ deal, the }) {
       setDem({ chua_doc: r.data.reduce((s, n) => s + n.chua_doc, 0), gap: r.data.reduce((s, n) => s + n.gap, 0) });
     }).catch(() => {});
     return Promise.all([
-      // shortcut: máy chủ chưa có /dem (CSDL chưa áp 629) thì lùi về danh sách; bỏ nhánh lùi khi 629 đã áp ở mọi nơi
+      // shortcut: máy chủ chưa có /dem (CSDL chưa áp 641) thì lùi về danh sách; bỏ nhánh lùi khi 641 đã áp ở mọi nơi
       danhSach ? taiDs() : api.get('/luong/thong-bao/du-an/dem', { params }).then((r) => setDem(r.data)).catch(taiDs),
       // có deal: chỉ giữ đề nghị trên thẻ của dự án này (đề nghị không mang mã deal → lọc theo id thẻ trang chi tiết đưa xuống)
       (!deal || khoaThe) && taiDeNghiCho().then((r) => setDeNghi(deal ? r.filter((x) => khoaThe.split(',').includes(x.ban_ghi_id)) : r)).catch(() => {}),

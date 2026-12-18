@@ -1,5 +1,5 @@
 /**
- * Tải video bài học (mục Kiến thức) từ docs/video lên kho Supabase 'kien_thuc' (612). Phụ đề .srt đổi sang .vtt rồi tải.
+ * Tải video bài học (mục Kiến thức) từ docs/video lên kho Supabase 'kien_thuc' (624). Phụ đề .srt đổi sang .vtt rồi tải.
  * Chạy ở thư mục backend:  node scripts/tai-video-kien-thuc.js <ref dự án Supabase>
  * Phải gõ đúng ref của SUPABASE_URL trong .env — để không tải nhầm sang dự án khác (production: chỉ khi anh Hùng duyệt).
  * Dùng khoá secret (bỏ qua RLS) — CHỈ script này. Ghi đè tệp trùng tên; không xoá tệp nào. Không in khoá.

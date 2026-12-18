@@ -29,7 +29,7 @@ export function duBaoDuAn(d, homNay) {
 
 /**
  * 5.6: chặng (7 chặng của ds_du_an 287) của MỘT dự án ở trang chi tiết — cùng luật với danh sách để % hoàn thành hai nơi khớp nhau.
- * Lắp xong: 'cho_thu_tien' khi deal.con_phai_thu (606 — cùng luật ds_du_an 287, chỉ người xem được tiền), không thì 'xong'.
+ * Lắp xong: 'cho_thu_tien' khi deal.con_phai_thu (618 — cùng luật ds_du_an 287, chỉ người xem được tiền), không thì 'xong'.
  */
 export function chang7ChiTiet(d) {
   const sx = d.the.filter((x) => x.module_ma === 'san_xuat'); const ld = d.the.filter((x) => x.module_ma === 'ldvc');

@@ -33,7 +33,7 @@ test('tong-quan: không quyền nhật ký → không đọc nhat_ky, ô nhật 
   assert.strictEqual(d.nhan_su.dang_lam, 2);
 });
 
-// 624: câu hỏi quyền không còn chặn các câu khác. Ở đây co_quyen CHỈ trả lời sau khi vai_tro đã được hỏi:
+// 636: câu hỏi quyền không còn chặn các câu khác. Ở đây co_quyen CHỈ trả lời sau khi vai_tro đã được hỏi:
 // nếu route chờ co_quyen (hoặc chờ đủ 13 câu) rồi mới hỏi vai_tro thì treo → test quá giờ.
 test('tong-quan: các câu không phải nhật ký và đếm vai trò không chờ câu hỏi quyền', { timeout: 5000 }, async (t) => {
   let tha; const cho = new Promise((ok) => { tha = ok; }); const bang = [];

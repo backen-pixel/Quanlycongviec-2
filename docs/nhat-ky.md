@@ -16,6 +16,20 @@ Mẫu một mục:
 
 ---
 
+## 18/12/2026 — Gộp main mới vào viec/pkmax-bit, đổi số migration của nhánh (+12) (pkmax-bit, phiên Claude)
+- Việc: pkmax-bit "Đổi số, gộp main". `viec/pkmax-bit` thiếu 26 commit của `main` (PR #30–#35 của đội AI) và trùng 10 số migration (598, 599, 602–609).
+- Đã đổi (nhánh máy `gop-main`, worktree `.claude/worktrees/gop-main`, chưa đưa về `viec/pkmax-bit`, chưa đẩy):
+  - Gộp `origin/main`, không xung đột chữ (`App.jsx` và test 589 tự gộp).
+  - 22 migration của nhánh đổi số **mới = cũ + 12**, giữ thứ tự: 598–612 → 610–624 (trục chính dự án, kho của đơn, xác nhận khoản thu, kho Kiến thức); 622–626 → 634–638; 628 → 640; 629 → 641. Kèm file lui và test. Số của `main` (598–609) giữ nguyên.
+  - Chú thích và tên file trong mã, test, `docs/36` đổi theo, chỉ ở những dòng nhánh tự thêm (main cũng có 598–609 với nội dung khác). Không đổi dữ liệu thử trong test (tên như "Deal 601", email `u610…`), không đổi lịch sử trong nhật ký này, không đổi `docs/37` (số ở đó là của lô 2–4).
+  - Gộp thân `sao_chep_pipeline`: `main` 608 (đội AI) chép thêm 5 cờ giai đoạn, nhánh 611 (số cũ 599) chép thêm `chang_truc`; 611 chạy sau nên trước đây sẽ xoá 5 cờ của 608. Nay 611 = thân 608 + `chang_truc`; luật chủ hàm (`luatChuHamPkmax.test.js`) ghi 608 `da_thay_boi` 611 và một mục GOP_THAN cho 611. File lui 611 trỏ về thân 608.
+- Vì sao / quyết định: `CLAUDE.md` mục 2.2 — PR vào sau lấy số lớn hơn số lớn nhất trên `main` (609); bên gộp sau đổi số. Chọn một luật cộng 12 cho dễ tra, thay vì xếp kín.
+- Biết thêm:
+  - **CSDL dev vẫn mang tên cũ**: các hàm đã có, sổ `schema_migrations` ghi `622_…`–`629_…` (nay là 634–641). Không áp lại. Migration của `main` 598–609 CHƯA áp dev (dev cũng chưa có Móng 579–597).
+  - Hai test đăng nhập trong `chenMa.test.js` đỏ khi chạy ở worktree không có `.env` (thiếu `SUPABASE_SECRET_KEY`, `SUPABASE_JWKS_URL`); đặt biến giả thì đạt. Có từ trước, không do lần gộp này.
+  - Lô 2–4 của `docs/37` (nhánh máy riêng) vẫn dùng 622, 623, 626, 627, 631–633: nay trùng với 622–624 của nhánh này; bên nào gộp sau đổi số.
+- Còn dở / tiếp theo: đưa `gop-main` về `viec/pkmax-bit` — thư mục chính đang có thay đổi dở của phiên khác ở `hangHoa.js`, `hangHoa.test.js`, `KhoiChungTu.jsx` (cùng file `main` vừa đổi) nên chưa tua nhanh được; chờ phiên đó commit. Sau đó tách PR, soát phiên mới + Codex (635, 637 đụng hàm quyền).
+
 ## 17/12/2026 — Lô 2, 3, 4 của bảng kéo về đúng tư tưởng: năm phiên song song (pkmax-bit, phiên Claude)
 - Việc: pkmax-bit 17/12 "tạo nhiều phiên và làm hết" các việc còn lại ở `docs/37-keo-ve-dung-tu-tuong.md`.
 - Đã đổi (đều ở nhánh máy, cắt từ `origin/main` `d91a816`, chưa đẩy, chưa PR, chưa áp CSDL nào): NG-05 và NG-01 (622, 623); NG-04 hạn gốc và NG-10 cấm tự duyệt (626, 627); NG-17 và NG-12 (631–633); NG-15 thêm 10 route báo "đã cắt"; bốn tài liệu [đề xuất] ở `docs/modules/` và sửa docs/07, 09, 10. Tên nhánh, commit, số test: `docs/37` mục 8.

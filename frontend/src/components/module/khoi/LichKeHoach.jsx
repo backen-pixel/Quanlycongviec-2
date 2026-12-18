@@ -2,7 +2,7 @@
  * Bảng lịch của hộp Kế hoạch SX & VC/LĐ (278, theo QLCV1 "Lịch sự kiện" bên phải form thiết lập kế hoạch).
  * Lịch tháng (tuần từ thứ Hai): mỗi ngày số đơn của xưởng đang chọn có ngày lắp, lượt lấy hàng + lượt lắp của đơn vị lắp — chỉ số đếm.
  * Chọn chế độ "Ngày lắp" / "Lấy hàng" rồi bấm ngày để điền vào ô tương ứng; ngày đã qua không chọn; ngày lễ / Chủ nhật tô riêng.
- * 601 (docs/36 P4): ngày vừa bấm có số đơn thì liệt kê dưới lịch — đơn của mình có tên, đơn khác chỉ là số (don_ngay_ke_hoach).
+ * 613 (docs/36 P4): ngày vừa bấm có số đơn thì liệt kê dưới lịch — đơn của mình có tên, đơn khác chỉ là số (don_ngay_ke_hoach).
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -34,7 +34,7 @@ export default function LichKeHoach({ theId, congTyId, xuong, ld, ngayLap, ngayX
       .then((r) => setDem(Object.fromEntries(r.data.map((x) => [x.ngay, x])))).catch(() => setDem({}));
   }, [theId, xuong, ld, o]);
   useEffect(() => { if (!coGiao) setChe('lap'); }, [coGiao]);
-  // 601: ngày vừa bấm → danh sách đơn của ngày đó (chỉ tải khi ngày có số đếm)
+  // 613: ngày vừa bấm → danh sách đơn của ngày đó (chỉ tải khi ngày có số đếm)
   const [xem, setXem] = useState(null);   // { ngay, don[], khac } | { ngay, loi }
   useEffect(() => { setXem(null); }, [xuong, ld]);
   const xemNgay = (ngay) => {

@@ -24,7 +24,7 @@ test('272 kế hoạch xưởng: đọc lịch, xếp ngày xong, sức làm', a
 
   await gui(`/b/${ID}/ngay-xong`, 'PUT', { ngay: '2027-07-15' });
   assert.deepStrictEqual(goi.at(-1), ['xep_ngay_xong', { p_id: ID, p_ngay: '2027-07-15', p_ly_do: null }]);
-  // 603: đổi / bỏ ngày đã xếp mang lý do (hàm SQL bắt lý do, báo Sale)
+  // 615: đổi / bỏ ngày đã xếp mang lý do (hàm SQL bắt lý do, báo Sale)
   await gui(`/b/${ID}/ngay-xong`, 'PUT', { ngay: null, ly_do: 'Chờ khách chốt màu' });
   assert.deepStrictEqual(goi.at(-1), ['xep_ngay_xong', { p_id: ID, p_ngay: null, p_ly_do: 'Chờ khách chốt màu' }]);
 

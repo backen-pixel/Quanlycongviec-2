@@ -184,7 +184,7 @@ router.put('/giai-doan-tt', async (req, res) => {
   res.json({ ok: true });
 });
 
-// 598: chặng trục chính (trước bàn giao xưởng) của từng cột CRM trong một pipeline; lưu chỉ quản trị HST (luu_chang_truc kiểm), chang null = bỏ cờ
+// 610: chặng trục chính (trước bàn giao xưởng) của từng cột CRM trong một pipeline; lưu chỉ quản trị HST (luu_chang_truc kiểm), chang null = bỏ cờ
 router.get('/chang-truc', async (req, res) => {
   const p = z.object({ module_id: Uuid, pipeline_id: Uuid }).safeParse(req.query);
   if (!p.success) return res.status(400).json({ loi: 'Thiếu module / pipeline' });

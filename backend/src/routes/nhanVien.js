@@ -47,7 +47,7 @@ router.get('/', async (req, res) => {
   const f = p.data;
   const trang = f.trang || 1;
   const soDong = f.so_dong || 20;
-  // thẻ thống kê: đếm trong cả công ty, không theo bộ lọc. Một lần gọi (626) thay 6 câu đếm: mỗi câu song song là một kết nối
+  // thẻ thống kê: đếm trong cả công ty, không theo bộ lọc. Một lần gọi (638) thay 6 câu đếm: mỗi câu song song là một kết nối
   // riêng tới Supabase, lúc kết nối nguội tốn hơn 1 giây. Hàm chạy bằng quyền người gọi nên RLS vẫn quyết đếm được ai.
   const [kq, tk] = await Promise.all([
     truyVan(req.db, f, '*', { count: 'exact' }).range((trang - 1) * soDong, trang * soDong - 1),

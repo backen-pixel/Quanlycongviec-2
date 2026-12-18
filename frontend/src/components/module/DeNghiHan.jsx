@@ -14,11 +14,11 @@ import { XemTruocNgayLap } from './XemTruocNgayLap';
 import { useHoiLyDo } from './HopLyDo';
 
 const BEN = { khach: 'khách', noi_bo: 'nội bộ', ben_thu_ba: 'bên thứ ba' };
-/** Tên một loại đề nghị (415: han_chot, ngay_lap · 600: ngay_xong = xếp lại ngày xưởng xong). */
+/** Tên một loại đề nghị (415: han_chot, ngay_lap · 612: ngay_xong = xếp lại ngày xưởng xong). */
 export const TEN_DE_NGHI = { ngay_lap: 'Dời ngày lắp', ngay_xong: 'Xếp lại ngày xong', han_chot: 'Đổi hạn' };
 export const tenDeNghi = (loai) => TEN_DE_NGHI[loai] || 'Đổi hạn';
 
-/** 600 (docs/36 D1): Sale (PM) đề nghị xưởng xếp lại ngày xong của lệnh Sản xuất — xưởng duyệt ở chuông thì ngày đổi, có lý do trong nhật ký. */
+/** 612 (docs/36 D1): Sale (PM) đề nghị xưởng xếp lại ngày xong của lệnh Sản xuất — xưởng duyệt ở chuông thì ngày đổi, có lý do trong nhật ký. */
 export function NutXepLenh({ id, ten, nho }) {
   const [mo, setMo] = useState(false);
   const [xong, setXong] = useState(false);

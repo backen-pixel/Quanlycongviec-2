@@ -1,7 +1,7 @@
 /**
  * Kiến thức — bài học video hướng dẫn dùng phần mềm (/kien-thuc). Danh sách: GET /api/huong-dan/bai-hoc (kho kien-thuc/bai-hoc.json, tệp ở docs/video).
  * Cột trái: bài theo phần, ô tìm. Bên phải: trình phát, mô tả, nút mở trang mà bài nói tới. Bài đang xem nhớ trên ?bai= để gửi link cho nhau.
- * Video nằm ở kho Supabase 'kien_thuc' (612, chỉ người đăng nhập đọc): trình duyệt ký link 1 giờ bằng phiên của mình rồi phát thẳng (tua được, không tải cả tệp).
+ * Video nằm ở kho Supabase 'kien_thuc' (624, chỉ người đăng nhập đọc): trình duyệt ký link 1 giờ bằng phiên của mình rồi phát thẳng (tua được, không tải cả tệp).
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';

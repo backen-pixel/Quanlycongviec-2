@@ -1,10 +1,10 @@
 /**
- * A1 — Dải hành trình của trang Tổng quan dự án, trình bày theo 10 chặng của TRỤC CHÍNH (598, docs/36):
+ * A1 — Dải hành trình của trang Tổng quan dự án, trình bày theo 10 chặng của TRỤC CHÍNH (610, docs/36):
  *   1 Cọc · 2 Thiết kế · 3 Đàm phán · 4 Hợp đồng · 5 Chốt bản vẽ · 6 Sản xuất · 7 Chờ giao · 8 Đang lắp · 9 Chờ thu tiền · 10 Hoàn thành.
  * Chặng 1–4 là deal CRM CHƯA vào danh sách dự án: số lấy từ `truoc` (dem_chang_truc), bấm thì mở bảng Deal của CRM.
  * Chặng 5–10 là bảy chặng của ds_du_an (287): bấm = lọc danh sách bên dưới (bấm lại để bỏ). Chặng 5 = "chờ bàn giao" + deal ở cột gắn cờ Chốt bản vẽ.
  * Chặng 6 giữ hai ô (chờ xưởng nhận, đang sản xuất) để không mất bộ lọc cũ. Chặng cuối chỉ đếm dự án xong trong tháng này.
- * `truoc` null (CSDL chưa áp 598, hoặc lỗi tải) → chặng 1–4 ghi "—", không bịa số 0. Điện thoại: cuộn ngang trong khung.
+ * `truoc` null (CSDL chưa áp 610, hoặc lỗi tải) → chặng 1–4 ghi "—", không bịa số 0. Điện thoại: cuộn ngang trong khung.
  */
 import { Fragment } from 'react';
 import { Link } from 'react-router-dom';

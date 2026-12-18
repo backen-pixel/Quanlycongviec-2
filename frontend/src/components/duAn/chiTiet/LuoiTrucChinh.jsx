@@ -1,11 +1,11 @@
 /**
- * Trục chính × 4 luồng của trang một dự án (602, docs/36 B1 · C1 · C4 — theo bản vẽ thử design/prototype-truc-chinh-du-an.html).
+ * Trục chính × 4 luồng của trang một dự án (614, docs/36 B1 · C1 · C4 — theo bản vẽ thử design/prototype-truc-chinh-du-an.html).
  * Trình bày như dòng thời gian dựng video: thước 10 chặng, vạch đỏ ở chặng đang làm; mỗi luồng một RÃNH — Hứa (CRM) · Thực hiện hứa (SX, LĐ) ·
  * Công nợ (thu tiền) · Mua hàng. Tới chặng nào rãnh mới có ĐOẠN ở chặng đó (chưa tới để trống); bấm đoạn → việc / vật tư hiện bên dưới
  * (lib/trucChinh.js xếp). Mở sẵn danh sách việc ở chặng đang làm. Khung đoạn có nút điều khiển (16/12): mỗi việc đánh dấu xong / mở lại
- * và mở thẻ ở tab Công việc; mỗi vật tư (607 trả thẻ) mở thẻ (deal: tab Thu mua) và trang Mua hàng; đầu khung mở từng thẻ của đoạn, luồng Công nợ / Mua hàng mở tab Vật tư – Tiền. Quyền do CSDL chặn (luu_viec_ban_ghi).
+ * và mở thẻ ở tab Công việc; mỗi vật tư (619 trả thẻ) mở thẻ (deal: tab Thu mua) và trang Mua hàng; đầu khung mở từng thẻ của đoạn, luồng Công nợ / Mua hàng mở tab Vật tư – Tiền. Quyền do CSDL chặn (luu_viec_ban_ghi).
  * Ẩn / hiện: bật tắt từng luồng, ẩn việc đã xong.
- * Trên thước: "Để qua chặng … còn thiếu" (608, A2 đợt 1 — chỉ nhắc, chưa chặn).
+ * Trên thước: "Để qua chặng … còn thiếu" (620, A2 đợt 1 — chỉ nhắc, chưa chặn).
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -21,7 +21,7 @@ import ConThieu from './ConThieu';
 
 const DOAN = { hua: 'border-blue-300 bg-blue-100 text-blue-900', lam: 'border-teal-300 bg-teal-100 text-teal-900', tien: 'border-violet-300 bg-violet-100 text-violet-900', mua: 'border-amber-300 bg-amber-100 text-amber-900' };
 const TEN_VT = { cho_mua: 'chờ mua', da_dat: 'đã đặt', da_ve: 'đã về', tam_dung: 'tạm dừng' };
-const CAN_THEO = { yeu_cau: '', xuong_xong: ' (xưởng xong)', ngay_lap: ' (ngày lắp)' };   // 609: ngày cần lấy từ đâu
+const CAN_THEO = { yeu_cau: '', xuong_xong: ' (xưởng xong)', ngay_lap: ' (ngày lắp)' };   // 621: ngày cần lấy từ đâu
 const TEN_TRE = { qua_hen: 'quá ngày hẹn về', muon: 'về muộn hơn ngày cần', chua_ve: 'quá ngày cần, chưa có ngày về' };
 const chip = (bat) => clsx('inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition',
   bat ? 'border-navy-900 bg-navy-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50');
@@ -33,7 +33,7 @@ export default function LuoiTrucChinh({ d, moThe, mo, lamMoi }) {
   const [hienXong, setHienXong] = useState(true);
   const [dang, setDang] = useState(null);     // id việc đang lưu
   const [loiViec, setLoiViec] = useState('');
-  const [dk, setDk] = useState(null);       // 608: còn thiếu gì để qua chặng; lỗi (CSDL chưa có 608) → không hiện
+  const [dk, setDk] = useState(null);       // 620: còn thiếu gì để qua chặng; lỗi (CSDL chưa có 620) → không hiện
   const deal = d.deal;
   useEffect(() => {
     let con = true; setTruc(null); setLoi('');
@@ -54,7 +54,7 @@ export default function LuoiTrucChinh({ d, moThe, mo, lamMoi }) {
   if (!luoi) return <div className="mb-4 h-56 animate-pulse rounded-2xl bg-slate-100" />;
   const iHien = CHANG10.findIndex(([m]) => m === luoi.hien);
   const luong = LUONG.filter(([m]) => !an.includes(m));
-  const soTre = (truc.vat_tu || []).filter((y) => vatTuTre(y, hom)).length;   // 609
+  const soTre = (truc.vat_tu || []).filter((y) => vatTuTre(y, hom)).length;   // 621
   const vt = (truc.vat_tu || []).reduce((t, y) => ({ ...t, [y.trang_thai]: (t[y.trang_thai] || 0) + 1 }), {});
   // dòng phụ dưới tên rãnh (nút điều khiển đã lên thanh điều khiển nhanh và chuỗi thẻ bên trái)
   const tomTat = { mua: Object.keys(vt).length ? [...Object.entries(TEN_VT).filter(([k]) => vt[k]).map(([k, t]) => `${vt[k]} ${t}`), soTre && `${soTre} trễ`].filter(Boolean).join(' · ') : null };

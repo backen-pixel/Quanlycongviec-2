@@ -51,7 +51,7 @@ export default function KeHoachXuong() {
   const [keo, setKeo] = useState(null);       // đơn đang kéo — làm mờ ngày sau hạn
   const [toi, setToi] = useState(null);       // ô đang rê vào khi kéo
   const [sl, setSl] = useState('');
-  const [hoiLy, hopLy] = useHoiLyDo(null);    // 603: đổi ngày đã xếp phải có lý do, Sale được báo
+  const [hoiLy, hopLy] = useHoiLyDo(null);    // 615: đổi ngày đã xếp phải có lý do, Sale được báo
   const tai = useCallback(() => {
     if (!congTy) return;
     api.get('/ban-ghi/ke-hoach-xuong', { params: { cong_ty_id: congTy.id, tu: dau, den: congNgay(dau, SO_NGAY - 1) } })

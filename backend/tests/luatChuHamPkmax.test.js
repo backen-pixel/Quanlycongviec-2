@@ -296,6 +296,20 @@ const GOP_THAN = {
       { sau: "s.mau, s.tao_san_xuat, s.so_ngay_truoc_lap", chen: ", s.tao_ldvc, s.cong_giao_hang, s.dong_het_viec, s.dong_bo_crm, s.giai_doan_tt" },
     ],
     ly_do: "T-500 soát bù #29 (608): chép thêm tao_ldvc, cong_giao_hang, dong_het_viec, dong_bo_crm, giai_doan_tt khi sao chép pipeline (cả cập nhật lẫn thêm giai đoạn)",
+    da_thay_boi: '611_sao_chep_pipeline_chang_truc',
+  },
+  // 18/12 gộp main vào viec/pkmax-bit: file pkmax-bit 611 (số cũ 599, chép cờ chang_truc) chạy SAU 608 → gộp chuỗi: thân 292 + ba khối 608 + chang_truc.
+  '611_sao_chep_pipeline_chang_truc:sao_chep_pipeline': {
+    chu: '292_pipeline_theo_phan_loai',
+    them: [
+      { sau: "so_ngay_truoc_lap = s.so_ngay_truoc_lap", chen: ", tao_ldvc = s.tao_ldvc, cong_giao_hang = s.cong_giao_hang, dong_het_viec = s.dong_het_viec, dong_bo_crm = s.dong_bo_crm, giai_doan_tt = s.giai_doan_tt" },
+      { sau: "mau, tao_san_xuat, so_ngay_truoc_lap", chen: ", tao_ldvc, cong_giao_hang, dong_het_viec, dong_bo_crm, giai_doan_tt" },
+      { sau: "s.mau, s.tao_san_xuat, s.so_ngay_truoc_lap", chen: ", s.tao_ldvc, s.cong_giao_hang, s.dong_het_viec, s.dong_bo_crm, s.giai_doan_tt" },
+      { sau: "giai_doan_tt = s.giai_doan_tt", chen: ", chang_truc = s.chang_truc" },
+      { sau: "tao_ldvc, cong_giao_hang, dong_het_viec, dong_bo_crm, giai_doan_tt", chen: ", chang_truc" },
+      { sau: "s.dong_bo_crm, s.giai_doan_tt", chen: ", s.chang_truc" },
+    ],
+    ly_do: "pkmax-bit 611 (trục chính dự án): Sao chép pipeline chép thêm cờ chặng trục chính; giữ nguyên 5 cờ của 608",
   },
   '609_dot_tt_khoan_thu_cong_ty_cu:luu_dot_tt': {
     chu: '481_sua_tien_bat_ly_do',

@@ -1,5 +1,5 @@
 /**
- * "Còn thiếu gì để qua chặng đang làm" trên trục chính (608, docs/36 A2 đợt 1). CHỈ NHẮC — chưa chặn kéo thẻ.
+ * "Còn thiếu gì để qua chặng đang làm" trên trục chính (620, docs/36 A2 đợt 1). CHỈ NHẮC — chưa chặn kéo thẻ.
  * ds = dieu_kien_chang(deal)[chặng]: [{ ma, ten, muc: 'chan' | 'nhac', dat }]. Điều kiện tiền chỉ có khi người xem được tiền (CSDL lọc).
  * Mức 'chan' ghi "sẽ chặn" (đợt 2, khi anh Hùng duyệt). Không có điều kiện nào cho chặng này → không hiện.
  */

@@ -80,7 +80,7 @@ async function docViec(ctx, id) {
 
 // 287: hành trình 7 chặng và dự báo của ds_du_an — cùng chữ với trang Dự án (frontend/src/lib/duAn.js)
 const CHANG7 = { cho_ban_giao: 'Chốt bản vẽ', cho_xuong_nhan: 'Chờ xưởng nhận', san_xuat: 'Đang sản xuất', cho_giao: 'Chờ giao',
-  giao_lap: 'Đang lắp', cho_thu_tien: 'Chờ thu tiền', xong: 'Hoàn thành' };   // 598: tên theo trục chính
+  giao_lap: 'Đang lắp', cho_thu_tien: 'Chờ thu tiền', xong: 'Hoàn thành' };   // 610: tên theo trục chính
 const DU_BAO = { dung: 'Đúng tiến độ', nguy_co: 'Nguy cơ trễ', tre: 'Trễ hạn', chua_han: 'Chưa có hạn' };
 const TEN_KHAU = { crm: 'CRM', san_xuat: 'Sản xuất', ldvc: 'Lắp đặt' };
 /** Lọc dự án theo #số (đúng mã deal) hoặc từ khoá không dấu: tên deal, khách, phụ trách, tên thẻ / công ty trong chuỗi. */

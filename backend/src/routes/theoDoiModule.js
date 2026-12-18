@@ -127,7 +127,7 @@ router.get('/du-an', async (req, res) => {
   res.json(data);
 });
 
-// 598: số deal đang ở các chặng trước bàn giao xưởng (Cọc … Chốt bản vẽ) cho dải hành trình — theo quyền xem từng deal, không có tiền
+// 610: số deal đang ở các chặng trước bàn giao xưởng (Cọc … Chốt bản vẽ) cho dải hành trình — theo quyền xem từng deal, không có tiền
 router.get('/du-an/chang-truc', async (req, res) => {
   const p = z.object({ cong_ty_id: Uuid }).safeParse(req.query);
   if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty' });
@@ -145,7 +145,7 @@ router.get('/du-an/can-xu-ly', async (req, res) => {
   res.json(data);
 });
 
-// 628: màn Tổng quan dự án lấy { ds, can } trong MỘT lần gọi — máy chủ chỉ tính ds_du_an một lần (trước là /du-an + /du-an/can-xu-ly, tính hai lần)
+// 640: màn Tổng quan dự án lấy { ds, can } trong MỘT lần gọi — máy chủ chỉ tính ds_du_an một lần (trước là /du-an + /du-an/can-xu-ly, tính hai lần)
 router.get('/du-an/tong-quan', async (req, res) => {
   const p = z.object({ cong_ty_id: Uuid, cua_toi: z.enum(['1']).optional() }).safeParse(req.query);
   if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty' });

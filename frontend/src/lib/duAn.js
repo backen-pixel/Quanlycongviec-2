@@ -3,7 +3,7 @@
 
 export const CHANG_DU_AN = [['crm', 'Chốt'], ['san_xuat', 'Sản xuất'], ['ldvc', 'Giao, lắp'], ['xong', 'Xong']];
 // 287: hành trình ERP 7 chặng (docs/23 A1)
-// 598: tên theo trục chính (docs/36) — cho_ban_giao là chặng 5 "Chốt bản vẽ", giao_lap là chặng 8 "Đang lắp"; mã chặng giữ nguyên
+// 610: tên theo trục chính (docs/36) — cho_ban_giao là chặng 5 "Chốt bản vẽ", giao_lap là chặng 8 "Đang lắp"; mã chặng giữ nguyên
 export const CHANG7 = [['cho_ban_giao', 'Chốt bản vẽ'], ['cho_xuong_nhan', 'Chờ xưởng nhận'], ['san_xuat', 'Đang sản xuất'], ['cho_giao', 'Chờ giao'],
   ['giao_lap', 'Đang lắp'], ['cho_thu_tien', 'Chờ thu tiền'], ['xong', 'Hoàn thành']];
 export const DU_BAO = { dung: ['Đúng tiến độ', 'xanh'], nguy_co: ['Nguy cơ trễ', 'vang'], tre: ['Trễ hạn', 'do'], chua_han: ['Chưa có hạn', 'xam'] };
@@ -20,7 +20,7 @@ export const dangChay = (p) => chang7Cua(p) !== 'xong';
 // Mỗi chặng thuộc một phần của ERP (docs/22 mục 1a) — để mỗi dự án ghi rõ đang ở PHẦN nào, GIAI ĐOẠN nào
 export const PHAN_CHANG = { cho_ban_giao: 'crm', cho_xuong_nhan: 'san_xuat', san_xuat: 'san_xuat', cho_giao: 'san_xuat', giao_lap: 'ldvc', cho_thu_tien: 'ke_toan', xong: 'xong' };
 export const TEN_PHAN = { crm: 'CRM', san_xuat: 'Sản xuất', ldvc: 'Lắp đặt', ke_toan: 'Công nợ (thu tiền)', xong: 'Xong' };
-// 598 (docs/36): năm chặng TRƯỚC bàn giao xưởng của trục chính — cột CRM gắn cờ module_buoc.chang_truc; số lấy từ dem_chang_truc
+// 610 (docs/36): năm chặng TRƯỚC bàn giao xưởng của trục chính — cột CRM gắn cờ module_buoc.chang_truc; số lấy từ dem_chang_truc
 export const CHANG_TRUOC = [['coc', 'Cọc'], ['thiet_ke', 'Thiết kế'], ['dam_phan', 'Đàm phán'], ['hop_dong', 'Hợp đồng'], ['chot_ban_ve', 'Chốt bản vẽ']];
 /**
  * Dự án đang ở đâu: phần (crm / san_xuat / ldvc / ke_toan / xong) + giai đoạn = cột đang đứng của thẻ thuộc phần đó

@@ -18,7 +18,7 @@ router.get('/trang', (req, res) => {
   res.json(huongDanTrang(p.data, ten.success ? ten.data : undefined));
 });
 
-// Kiến thức (/kien-thuc): bài học video. Danh sách từ kien-thuc/bai-hoc.json; tệp nằm ở kho Supabase 'kien_thuc' (612),
+// Kiến thức (/kien-thuc): bài học video. Danh sách từ kien-thuc/bai-hoc.json; tệp nằm ở kho Supabase 'kien_thuc' (624),
 // trình duyệt tự ký link xem bằng phiên của người dùng. Phụ đề trong kho là .vtt (script tai-video-kien-thuc.js đổi từ .srt).
 router.get('/bai-hoc', (_req, res) => res.json(BAI.map((b) => ({ ...b, phu_de: b.phu_de ? b.phu_de.replace(/\.srt$/, '.vtt') : null }))));
 

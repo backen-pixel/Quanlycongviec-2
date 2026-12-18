@@ -1,6 +1,6 @@
 /**
  * Ba tab gộp của trang dự án (docs/29 — 10 tab còn 6): mỗi tab gộp xếp các phần cũ theo chiều dọc, có tiêu đề, không đổi phần nào.
- *   Công việc = Công việc + Phát sinh · Vật tư = bảng chung + Kho của đơn (610); Tiền tách tab riêng (D5 17/12) (Tiền chỉ khi xem được deal; số theo quyền xem tiền như cũ)
+ *   Công việc = Công việc + Phát sinh · Vật tư = bảng chung + Kho của đơn (622); Tiền tách tab riêng (D5 17/12) (Tiền chỉ khi xem được deal; số theo quyền xem tiền như cũ)
  *   Hồ sơ = Sổ quyết định – rủi ro (chỉ người xem deal) + Nhật ký + Thành viên + Tài liệu.
  */
 import { TabCongViec, TabPhatSinh } from './TabCongViec';
@@ -20,7 +20,7 @@ export function TabViec({ d, moThe, lamMoi, giaoViec }) {
   return <div className="space-y-8"><Phan tieuDe="Công việc"><TabCongViec d={d} moThe={moThe} lamMoi={lamMoi} giaoViec={giaoViec} /></Phan><Phan tieuDe="Phát sinh"><TabPhatSinh d={d} /></Phan></div>;
 }
 
-// D5 (17/12): tách Vật tư và Tiền. Vật tư = bảng chung có về / cần / trễ (609) + kho của đơn (610) + chi tiết theo thẻ (mã đơn mua, ghi chú, đã huỷ).
+// D5 (17/12): tách Vật tư và Tiền. Vật tư = bảng chung có về / cần / trễ (621) + kho của đơn (622) + chi tiết theo thẻ (mã đơn mua, ghi chú, đã huỷ).
 export function TabVatTuDon({ d, moThe }) {
   return (
     <div className="space-y-8">

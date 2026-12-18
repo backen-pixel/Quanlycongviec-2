@@ -1,7 +1,7 @@
 /**
- * "Kho của đơn này" ở tab Vật tư – Tiền (610, docs/36 D4 Q4.1). Chỉ xem: mỗi dòng (thẻ, hàng, kho) — đã nhận vào kho (đơn mua theo yêu cầu
+ * "Kho của đơn này" ở tab Vật tư – Tiền (622, docs/36 D4 Q4.1). Chỉ xem: mỗi dòng (thẻ, hàng, kho) — đã nhận vào kho (đơn mua theo yêu cầu
  * của thẻ) và đã xuất cho thẻ. Còn = nhận − xuất khi có nhận (hàng xuất từ tồn chung thì không có số nhận → không tính còn).
- * Chỉ thẻ mình xem đủ (CSDL lọc); không giá. Lỗi (CSDL chưa có 610) → câu trung tính, không chặn tab.
+ * Chỉ thẻ mình xem đủ (CSDL lọc); không giá. Lỗi (CSDL chưa có 622) → câu trung tính, không chặn tab.
  */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';

@@ -78,7 +78,7 @@ test('báo giá / chuyển / trạng thái / thu / xoá thu gọi đúng hàm', 
   assert.strictEqual((await gui(`/thu/${ID}/dao`, 'POST', { ly_do: 'Ghi nhầm khoản thu' })).status, 201);
   assert.deepStrictEqual(goi.at(-1), ['dao_khoan_thu', { p_id: ID, p_ly_do: 'Ghi nhầm khoản thu' }]);
   assert.strictEqual((await gui(`/thu/${ID}`, 'DELETE', { ly_do: 'Ghi nhầm khoản thu' })).status, 404);   // không còn đường xoá
-  await gui(`/ban-ghi/${ID}/xac-nhan-thu`);   // 611: đánh dấu kế toán xác nhận
+  await gui(`/ban-ghi/${ID}/xac-nhan-thu`);   // 623: đánh dấu kế toán xác nhận
   assert.deepStrictEqual(goi.at(-1), ['ds_xac_nhan_khoan_thu', { p_ban_ghi: ID }]);
   await gui(`/thu/${ID}/xac-nhan`, 'POST');
   assert.deepStrictEqual(goi.at(-1), ['xac_nhan_khoan_thu', { p_id: ID, p_bo: false }]);

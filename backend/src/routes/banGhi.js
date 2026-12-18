@@ -497,7 +497,7 @@ router.put('/:id/lich-lap', async (req, res) => {
   if (error) return traLoi(res, error);
   res.json({ ok: true });
 });
-// 272: ngày xưởng dự kiến xong (trang Kế hoạch sản xuất); null = bỏ xếp. 603: đổi ngày đã xếp phải có lý do (hàm SQL bắt), Sale được báo
+// 272: ngày xưởng dự kiến xong (trang Kế hoạch sản xuất); null = bỏ xếp. 615: đổi ngày đã xếp phải có lý do (hàm SQL bắt), Sale được báo
 router.put('/:id/ngay-xong', async (req, res) => {
   if (id404(req, res)) return;
   const p = z.object({ ngay: NgayDb.nullable(), ly_do: z.string().max(500).optional() }).strict().safeParse(req.body);

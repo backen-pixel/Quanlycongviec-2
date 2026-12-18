@@ -142,7 +142,7 @@ router.post('/dang-ky', async (req, res) => {
 
 /** Ai đang đăng nhập + các công ty / hệ sinh thái thấy được + quyền theo công ty. */
 router.get('/toi', canDangNhap, async (req, res) => {
-  // MỘT lần gọi (625 toi_day_du, chạy bằng quyền người gọi nên RLS vẫn chặn): tình trạng tài khoản, hồ sơ, công ty thấy được, quyền, vai trò, HST quản trị.
+  // MỘT lần gọi (637 toi_day_du, chạy bằng quyền người gọi nên RLS vẫn chặn): tình trạng tài khoản, hồ sơ, công ty thấy được, quyền, vai trò, HST quản trị.
   // Tài khoản bị chặn thì hàm chỉ trả tình trạng. Hàm có đọc quyền nên lỗi nào cũng → 503 (42501 → 403), không cho qua (K3, soát K3-1).
   const { data: d, error } = await req.db.rpc('toi_day_du');
   if (error || !d?.tinh_trang) return traLoiQuyen(res, error);

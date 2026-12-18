@@ -80,7 +80,7 @@ function Trang({ congTy, coToi }) {
   const [tham] = useSearchParams();
   const [ds, setDs] = useState(null);
   const [can, setCan] = useState(null);     // hàng đợi "Cần xử lý hôm nay"
-  const [truoc, setTruoc] = useState(null); // 598: số deal ở các chặng trước bàn giao xưởng {chặng: {so, tre}}
+  const [truoc, setTruoc] = useState(null); // 610: số deal ở các chặng trước bàn giao xưởng {chặng: {so, tre}}
   const [loi, setLoi] = useState('');
   const [loiCan, setLoiCan] = useState('');
   const [tim, setTim] = useState('');
@@ -96,11 +96,11 @@ function Trang({ congTy, coToi }) {
   useEffect(() => { ghiNho({ loc, kieu, cua_toi: cuaToi, erp }); }, [loc, kieu, cuaToi, erp]);
   const tai = () => {
     const params = { cong_ty_id: congTy.id };
-    // 628: danh sách + "Cần xử lý" trong một lần gọi (máy chủ chỉ tính ds_du_an một lần). Lỗi: giữ ds như cũ, không giả làm danh sách rỗng (số 0, "Chưa có dự án"); hai khối cùng báo
+    // 640: danh sách + "Cần xử lý" trong một lần gọi (máy chủ chỉ tính ds_du_an một lần). Lỗi: giữ ds như cũ, không giả làm danh sách rỗng (số 0, "Chưa có dự án"); hai khối cùng báo
     api.get('/theo-doi-module/du-an/tong-quan', { params: { ...params, ...(cuaToi && { cua_toi: 1 }) } })
       .then((r) => { setDs(r.data.ds); setCan(r.data.can); setLoi(''); setLoiCan(''); })
       .catch((e) => { setLoi(loiCua(e)); setCan((x) => x || []); setLoiCan(loiCua(e)); });
-    api.get('/theo-doi-module/du-an/chang-truc', { params }).then((r) => setTruoc(r.data)).catch(() => setTruoc(null));   // 598: lỗi / CSDL chưa áp → dải ghi "—" ở chặng 1–4
+    api.get('/theo-doi-module/du-an/chang-truc', { params }).then((r) => setTruoc(r.data)).catch(() => setTruoc(null));   // 610: lỗi / CSDL chưa áp → dải ghi "—" ở chặng 1–4
   };
   useEffect(() => { tai(); }, [congTy.id, cuaToi]); // eslint-disable-line react-hooks/exhaustive-deps
 

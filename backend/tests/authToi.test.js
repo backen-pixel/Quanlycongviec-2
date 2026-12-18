@@ -1,5 +1,5 @@
-// GET /api/auth/toi: giữ nguyên hành vi khi gộp 6 câu thành MỘT lần gọi toi_day_du (625) — tài khoản bị chặn xét TRƯỚC (403 / phải đổi mật khẩu),
-// lỗi → 503 không cho qua (K3), dữ liệu trả về đúng hình; đếm số ĐỢT gọi nối tiếp tới CSDL. Phần SQL của hàm: database/tests/625_toi_day_du.test.sql.
+// GET /api/auth/toi: giữ nguyên hành vi khi gộp 6 câu thành MỘT lần gọi toi_day_du (637) — tài khoản bị chặn xét TRƯỚC (403 / phải đổi mật khẩu),
+// lỗi → 503 không cho qua (K3), dữ liệu trả về đúng hình; đếm số ĐỢT gọi nối tiếp tới CSDL. Phần SQL của hàm: database/tests/637_toi_day_du.test.sql.
 const test = require('node:test');
 const assert = require('node:assert');
 const authRouter = require('../src/routes/auth');

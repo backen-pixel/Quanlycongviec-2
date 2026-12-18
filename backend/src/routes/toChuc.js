@@ -11,7 +11,7 @@ const Uuid = z.string().uuid();
 const rong = (v) => (v === '' ? null : v);
 
 router.get('/cay', async (req, res) => {
-  // Một lần gọi (626) thay 7 câu song song: mỗi câu song song là một kết nối riêng tới Supabase, lúc kết nối nguội tốn hơn 1 giây.
+  // Một lần gọi (638) thay 7 câu song song: mỗi câu song song là một kết nối riêng tới Supabase, lúc kết nối nguội tốn hơn 1 giây.
   // Hàm chạy bằng quyền người gọi: RLS từng bảng vẫn quyết thấy gì (người: nhan_vien.xem; quản lý HST: chỉ quản trị HST và chính người đó).
   const { data, error } = await req.db.rpc('cay_to_chuc', { p_tran_nguoi: TRAN_NGUOI + 1 });
   if (error) return traLoi(res, error);

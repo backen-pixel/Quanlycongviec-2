@@ -46,7 +46,7 @@ export default function DaiGiaiDoan({ d }) {
                 {/* 404: nhắc phụ trách thẻ Sản xuất / Lắp đặt (Sale của deal nhắc được thẻ công ty khác) */}
                 {/* 415: Sale đề nghị chủ thẻ đổi hạn — chủ thẻ duyệt thì hạn đổi */}
                 {k.ma !== 'crm' && !g.ket_thuc && <span className="ml-auto flex gap-3" data-huong-dan="de-nghi-doi-han"><NutDeNghiHan id={g.id} ten={`${k.ten} #${x.so}`} cu={x.han_chot} nho />
-                  {k.ma === 'san_xuat' && <NutXepLenh id={g.id} ten={`${k.ten} #${x.so}`} nho />}{/* 600: PM đề nghị, xưởng duyệt */}
+                  {k.ma === 'san_xuat' && <NutXepLenh id={g.id} ten={`${k.ten} #${x.so}`} nho />}{/* 612: PM đề nghị, xưởng duyệt */}
                   <NutNhac id={g.id} ten={`${k.ten} #${x.so}`} nho /></span>}
               </div>
               <ol className="grid grid-cols-5 gap-1.5" aria-label={`${k.ten}: 5 giai đoạn`}>

@@ -4,7 +4,7 @@
  * Dải Tình trạng trả lời ngay: đang ở đâu, việc tiếp theo, ai đang giữ, có trễ không (cùng luật dự báo với danh sách — lib/duAnChiTiet.js).
  * Bố cục theo bản vẽ Stitch design/stitch-erp/chi-tiet-du-an-dieu-khien-theo-phan.png (16/12): chip chặng + dự báo ở đầu trang; 4 thẻ Tình trạng;
  * Trung tâm điều khiển (tab theo phần); "Ai đang làm gì cho đơn này" trải ngang Bán hàng → Sản xuất → Lắp đặt (Nhắc 404, Mở để xử lý = ngăn thẻ tại trang);
- * hai cột — trái: Thông tin dự án, Công nợ; phải: Trục chính × 4 luồng (602).
+ * hai cột — trái: Thông tin dự án, Công nợ; phải: Trục chính × 4 luồng (614).
  * 5 tab (lưu trên ?tab=; mã tab cũ tự chuyển — D5 17/12): Cần xử lý (mở đầu tiên; thay Tổng quan + Điều khiển) · Công việc (+ Phát sinh) ·
  * Tiến độ · Vật tư · Tiền (chỉ khi xem được deal) · Hồ sơ (Sổ quyết định – rủi ro, Nhật ký, Thành viên, Tài liệu).
  * Quyền do hàm SQL quyết: thẻ mình không xem được chỉ có tóm tắt, không việc / tệp / nhật ký / vật tư. Tiền chỉ theo quyền xem tiền của deal.
@@ -97,7 +97,7 @@ export default function DuAnChiTiet() {
           <ThongTinDuAn d={d} />
           <CongNoDuAn d={d} mo={moTab} />
         </div>
-        {/* 602: trục chính 10 chặng × 4 luồng */}
+        {/* 614: trục chính 10 chặng × 4 luồng */}
         <LuoiTrucChinh d={d} moThe={setMoThe} mo={moTab} lamMoi={tai} />
       </div>
       {moThe && <NganThe x={moThe} dong={() => { setMoThe(null); tai(); }} daDoi={tai} />}

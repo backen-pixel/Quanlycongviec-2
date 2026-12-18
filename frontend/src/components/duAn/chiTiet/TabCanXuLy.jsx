@@ -1,8 +1,8 @@
 /**
  * Tab "Cần xử lý" của trang dự án (docs/36 D5, pkmax-bit chốt 17/12) — thay tab Điều khiển; là tab mở đầu tiên.
  * Một danh sách việc phải làm ngay, mỗi dòng có nút làm luôn (lib/canXuLyDuAn.js gom, hàm thuần có test):
- *   lệnh chưa nhận → Nhắc nhận lệnh · việc quá hạn / đang chặn chuyển cột → mở thẻ đúng việc · vật tư trễ (609) → mở thẻ, sang Mua hàng ·
- *   còn thiếu để qua chặng (608, chỉ nhắc) · đợt thanh toán quá hạn (286, chỉ người xem tiền) → tab Vật tư – Tiền.
+ *   lệnh chưa nhận → Nhắc nhận lệnh · việc quá hạn / đang chặn chuyển cột → mở thẻ đúng việc · vật tư trễ (621) → mở thẻ, sang Mua hàng ·
+ *   còn thiếu để qua chặng (620, chỉ nhắc) · đợt thanh toán quá hạn (286, chỉ người xem tiền) → tab Vật tư – Tiền.
  * Dưới danh sách: đề nghị đổi hạn đang chờ (duyệt tại chỗ, 415 / 450) và phát sinh đang mở (538).
  * Chỉ API đã có quyền; lỗi tải dữ liệu phụ (trục, điều kiện, tiền) thì bỏ loại đó, không chặn tab.
  */

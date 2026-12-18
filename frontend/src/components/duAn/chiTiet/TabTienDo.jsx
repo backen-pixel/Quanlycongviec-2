@@ -28,7 +28,7 @@ export default function TabTienDo({ d, moThe }) {
     <div className="mb-4"><TabTongQuan d={d} /></div>
     <TheoThe d={d}
       phai={(x) => { const ten = `${x.module} #${x.so}`; return (<>
-        {/* D5: đổi hạn ngay tại thanh của thẻ — đề nghị, bên giữ thẻ duyệt (415, 600); máy chủ kiểm quyền */}
+        {/* D5: đổi hạn ngay tại thanh của thẻ — đề nghị, bên giữ thẻ duyệt (415, 612); máy chủ kiểm quyền */}
         {['san_xuat', 'ldvc'].includes(x.module_ma) && !x.ket_thuc_luc && <NutDeNghiHan id={x.id} ten={ten} cu={x.han_chot} />}
         {x.module_ma === 'san_xuat' && !x.ket_thuc_luc && <NutXepLenh id={x.id} ten={ten} />}
         {x.mo_duoc && (moThe

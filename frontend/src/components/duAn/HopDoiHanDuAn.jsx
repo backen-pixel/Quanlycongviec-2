@@ -1,7 +1,7 @@
 /**
  * Hộp đổi hạn đang chạy của MỘT dự án khi kéo thẻ sang cột khác ở kiểu xem Hạn (Tổng quan dự án, pkmax-bit 16/12):
- *   · Đang ở Sản xuất → ngày xưởng xong của lệnh Sản xuất đang mở: người có quyền xếp lệnh thì đổi thẳng (603, bắt lý do, báo Sale);
- *     không có quyền (Sale / PM) → tự gửi "Đề nghị xếp lại lệnh" cho xưởng duyệt (600) với cùng ngày và lý do.
+ *   · Đang ở Sản xuất → ngày xưởng xong của lệnh Sản xuất đang mở: người có quyền xếp lệnh thì đổi thẳng (615, bắt lý do, báo Sale);
+ *     không có quyền (Sale / PM) → tự gửi "Đề nghị xếp lại lệnh" cho xưởng duyệt (612) với cùng ngày và lý do.
  *   · Đang ở Lắp đặt → ngày lắp của deal: người giữ deal đổi thẳng (416, lý do + bên gây trễ khi dời muộn);
  *     không có quyền → tự gửi "Xin dời ngày lắp" (415) cho Sale duyệt.
  *   Quyền do hàm SQL quyết; hộp chỉ chọn đường theo lỗi 403. Không có thẻ đang mở phù hợp → báo, không làm gì.

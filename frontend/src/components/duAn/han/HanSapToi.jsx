@@ -1,7 +1,7 @@
 /** Tab "Sắp tới" của trang Hạn (445): bảng theo CỘT THỜI GIAN — Quá hạn · Hôm nay · từng ngày (kỳ 7 ngày) / từng tuần (kỳ 30 ngày).
  *  Lọc bằng locMoc (phần, của tôi, loại mốc, người phụ trách, ô tìm). Bấm tên mở thẻ.
  *  KÉO thẻ sang cột khác để đổi ngày (không thả vào Quá hạn; cột tuần = ngày đầu tuần, sửa được trong hộp):
- *    Hạn thẻ → hộp Gia hạn (lý do + bên gây trễ, PATCH thẻ như nút Gia hạn) · Ngày hoàn thiện → lý do, xep_ngay_xong (603).
+ *    Hạn thẻ → hộp Gia hạn (lý do + bên gây trễ, PATCH thẻ như nút Gia hạn) · Ngày hoàn thiện → lý do, xep_ngay_xong (615).
  *  Mốc khác (ngày lắp, lấy hàng, khách chốt, đợt thanh toán) có luồng riêng (báo khách, đề nghị…) nên đổi trong thẻ. Quyền do máy chủ quyết. */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';

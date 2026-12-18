@@ -1,6 +1,6 @@
 /**
  * Bảng "Vật tư của đơn" ở tab Vật tư (docs/36 D5, 17/12): MỘT bảng mọi yêu cầu vật tư của các thẻ mình xem đủ — cả mua sớm trên deal —
- * từ luoi_truc_du_an (609): trạng thái, ngày hẹn về, ngày cần, trễ (lib/trucChinh.js vatTuTre). Trễ xếp trước, đã về xếp cuối.
+ * từ luoi_truc_du_an (621): trạng thái, ngày hẹn về, ngày cần, trễ (lib/trucChinh.js vatTuTre). Trễ xếp trước, đã về xếp cuối.
  * Mỗi dòng: Mua hàng (yêu cầu chờ mua / đơn mua) · Mở để xử lý (ngăn thẻ; deal mở tab Thu mua). Đầu bảng: Yêu cầu vật tư (thẻ Sản xuất đang mở).
  * Yêu cầu đã huỷ, mã đơn mua, ghi chú: ở "Chi tiết theo thẻ" bên dưới (TabVatTu). Lỗi tải → câu trung tính.
  */

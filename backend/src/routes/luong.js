@@ -122,7 +122,7 @@ router.get('/thong-bao', async (req, res) => {
   res.json({ chua_doc: chuaDoc.count, du_lieu: ds.data.map(({ ban_ghi: bg, ...r }) => ({ ...r, module_ma: bg?.module?.ma || null })) });
 });
 // 440: thông báo của mình gom theo dự án (deal gốc); ?deal= chỉ một dự án. Đã đọc theo nhóm: deal null = nhóm "Khác".
-// 629: /dem → chỉ { chua_doc, gap } cho nút chuông (hỏi định kỳ); danh sách đầy đủ chỉ tải khi mở chuông.
+// 641: /dem → chỉ { chua_doc, gap } cho nút chuông (hỏi định kỳ); danh sách đầy đủ chỉ tải khi mở chuông.
 const docThongBaoDuAn = (ham) => async (req, res) => {
   const deal = req.query.deal ? Uuid.safeParse(req.query.deal) : { success: true, data: null };
   if (!deal.success) return res.status(400).json({ loi: 'Dự án không hợp lệ' });

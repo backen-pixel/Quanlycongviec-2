@@ -41,7 +41,7 @@ export default function ThongTinLenh({ the: d, module, duocSua, lan, xong }) {  
   const gocId = sx && tt && !tt.lap_dat && tt.goc?.kieu === 'phat_sinh' ? tt.goc.id : null;
   useEffect(() => { setLdGoc(undefined); if (gocId) api.get(`/ban-ghi/${gocId}/lenh`).then((r) => setLdGoc(r.data.lap_dat || null)).catch(() => setLdGoc(null)); }, [gocId]);
   useEffect(() => { tai(); }, [d.id, lan]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [hoiLy, hopLy] = useHoiLyDo(null);   // 603: đổi ngày đã xếp phải có lý do, Sale được báo
+  const [hoiLy, hopLy] = useHoiLyDo(null);   // 615: đổi ngày đã xếp phải có lý do, Sale được báo
   const datXong = async (ngay) => {
     setLoi('');
     const ly_do = tt.ngay_xong_kh ? await hoiLy('Lý do đổi ngày xưởng xong', true, { moTa: 'Ghi vào nhật ký của lệnh; Sale giữ đơn được báo kèm lý do này.', nut: 'Đổi ngày' }) : undefined;

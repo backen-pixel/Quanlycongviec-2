@@ -21,7 +21,7 @@ router.post('/de-nghi', (req, res) => {
     ben_tre: z.enum(['khach', 'noi_bo', 'ben_thu_ba'], { message: 'Bên gây trễ không hợp lệ' }).optional() }).strict(), req.body);
   if (p) chay(res, 'gui_de_nghi_doi_han', { p_the: p.ban_ghi_id, p_han_moi: p.han_moi, p_ly_do: p.ly_do, p_ben_tre: p.ben_tre || null }, 201);
 });
-// 600: Sale (PM) đề nghị xưởng xếp lại ngày xong của lệnh Sản xuất; xưởng duyệt / từ chối qua POST /de-nghi/:id như trên
+// 612: Sale (PM) đề nghị xưởng xếp lại ngày xong của lệnh Sản xuất; xưởng duyệt / từ chối qua POST /de-nghi/:id như trên
 router.post('/de-nghi-xep-lenh', (req, res) => {
   const p = kiem(res, z.object({ ban_ghi_id: Uuid, ngay: Ngay, ly_do: z.string().trim().min(3, 'Ghi lý do (từ 3 ký tự)').max(500, 'Lý do tối đa 500 ký tự') }).strict(), req.body);
   if (p) chay(res, 'gui_de_nghi_xep_lenh', { p_the: p.ban_ghi_id, p_ngay: p.ngay, p_ly_do: p.ly_do }, 201);

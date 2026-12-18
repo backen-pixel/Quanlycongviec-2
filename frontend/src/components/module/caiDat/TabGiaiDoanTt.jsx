@@ -37,7 +37,7 @@ function Bang({ module, sua, pl, plDs, chonPl }) {
       .then((r) => { if (!bo) { setTt(r.data); setTen(r.data.ten); setCo(Object.fromEntries(r.data.gd.map((g) => [g.buoc_id, g.co]))); } }).catch((e) => { if (!bo) setLoi(loiCua(e)); });
     return () => { bo = true; };
   }, [module.id, pl, lan]);
-  // 598: chặng trục chính của cột (chỉ CRM). null = CSDL chưa áp 598 hoặc lỗi tải → ẩn ô chọn, không chặn phần 5 giai đoạn
+  // 610: chặng trục chính của cột (chỉ CRM). null = CSDL chưa áp 610 hoặc lỗi tải → ẩn ô chọn, không chặn phần 5 giai đoạn
   const [truc, setTruc] = useState(null);   // buoc_id → mã chặng | null
   useEffect(() => {
     if (module.ma !== 'crm') return undefined;

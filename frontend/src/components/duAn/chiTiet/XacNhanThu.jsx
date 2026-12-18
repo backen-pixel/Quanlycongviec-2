@@ -1,7 +1,7 @@
 /**
- * Khối "Kế toán xác nhận khoản thu" ở tab Tiền (611, docs/36 Q7.2 — CHỈ ĐÁNH DẤU): mỗi khoản thu của deal ghi đã / chưa được người thứ hai
+ * Khối "Kế toán xác nhận khoản thu" ở tab Tiền (623, docs/36 Q7.2 — CHỈ ĐÁNH DẤU): mỗi khoản thu của deal ghi đã / chưa được người thứ hai
  * có quyền chốt xác nhận. Không đổi cách tính đã thu / còn phải thu. Chưa xác nhận xếp trước. Nút Xác nhận chỉ hiện với người có quyền chốt
- * và không phải người ghi khoản đó (SQL kiểm lại); Bỏ xác nhận giữ vết ở CSDL. Lỗi / không có quyền / CSDL chưa có 611 → ẩn khối.
+ * và không phải người ghi khoản đó (SQL kiểm lại); Bỏ xác nhận giữ vết ở CSDL. Lỗi / không có quyền / CSDL chưa có 623 → ẩn khối.
  */
 import { useState } from 'react';
 import { BadgeCheck, Loader2 } from 'lucide-react';
