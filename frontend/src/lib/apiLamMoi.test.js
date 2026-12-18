@@ -61,3 +61,37 @@ test('làm mới được thì gửi lại đúng một lần và thành công',
   const r = await api.get('/auth/toi');
   assert.equal(r.data.nhan_vien.id, 'n1'); assert.equal(goi.toi, 2); assert.equal(local.getItem('token'), 'moi');
 });
+
+// Làm mới TRƯỚC khi gửi: token JWT đã / sắp hết hạn thì không đợi 401 (mở app sau một đêm, cả loạt request của một màn).
+const jwt = (giayConLai) => 'h.' + Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + giayConLai })).toString('base64url') + '.k';
+function dungJwt(token, lamMoi) {
+  const goi = { toi: [], lamMoi: 0 };
+  api.defaults.adapter = async (config) => { goi.toi.push(config.headers.Authorization); return ok(config, { nhan_vien: { id: 'n1' } }); };
+  axios.defaults.adapter = async (config) => { goi.lamMoi++; return lamMoi(config); };
+  local.setItem('token', token); local.setItem('refresh_token', 'rf'); chuyenTrang.length = 0;
+  return goi;
+}
+
+test('token đã hết hạn: làm mới trước, gửi một lần với token mới, không có lượt 401; nhiều request cùng lúc chỉ làm mới một lần', async () => {
+  const moi = jwt(3600);
+  const goi = dungJwt(jwt(-60), (c) => ok(c, { token: moi, refresh_token: 'rf2' }));
+  await Promise.all([api.get('/auth/toi'), api.get('/auth/toi'), api.get('/auth/toi')]);
+  assert.equal(goi.lamMoi, 1);
+  assert.deepEqual(goi.toi, [`Bearer ${moi}`, `Bearer ${moi}`, `Bearer ${moi}`]);
+});
+
+test('token còn hạn dài, hoặc không đọc được hạn: không làm mới trước', async () => {
+  for (const token of [jwt(3600), 'khong-phai-jwt']) {
+    const goi = dungJwt(token, () => { throw new Error('không được làm mới'); });
+    await api.get('/auth/toi');
+    assert.equal(goi.lamMoi, 0); assert.deepEqual(goi.toi, [`Bearer ${token}`]);
+  }
+});
+
+test('token còn dưới 30 giây cũng làm mới trước; làm mới hỏng (503) thì vẫn gửi token cũ, không đăng xuất', async () => {
+  const cu = jwt(10);
+  const goi = dungJwt(cu, (c) => { throw loiHttp(c, 503, { loi: 'bận' }); });
+  await api.get('/auth/toi');
+  assert.equal(goi.lamMoi, 1); assert.deepEqual(goi.toi, [`Bearer ${cu}`]);
+  assert.equal(local.getItem('token'), cu); assert.deepEqual(chuyenTrang, []);
+});

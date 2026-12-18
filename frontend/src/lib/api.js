@@ -8,8 +8,17 @@ function doc(k) {
   try { return localStorage.getItem(k) ?? sessionStorage.getItem(k); } catch { return null; }
 }
 
-api.interceptors.request.use((config) => {
-  const token = doc('token');
+/** Số ms token (JWT) còn sống, đọc từ phần giữa; không đọc được thì null. */
+export const conHanMs = (token) => {
+  try { return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000 - Date.now(); } catch { return null; }
+};
+
+api.interceptors.request.use(async (config) => {
+  let token = doc('token');
+  // Token đã / sắp hết hạn (để máy qua đêm): làm mới TRƯỚC khi gửi — khỏi để cả loạt request của một màn cùng bị 401 rồi gửi lại.
+  // Làm mới hỏng thì vẫn gửi token cũ; đường 401 bên dưới lo tiếp như trước.
+  const con = token && doc('refresh_token') ? conHanMs(token) : null;
+  if (con !== null && con < 30_000) token = (await lamMoiPhien().catch(() => null))?.token || token;
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
