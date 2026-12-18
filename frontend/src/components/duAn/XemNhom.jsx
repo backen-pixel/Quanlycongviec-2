@@ -52,7 +52,11 @@ export function XemHan({ ds, onDoi }) {
           <div className="space-y-1.5">
             {cac.map((p) => (keoDuoc(p)
               ? <div key={p.id} draggable onDragStart={(e) => { e.dataTransfer.setData('text/plain', p.id); e.dataTransfer.effectAllowed = 'move'; }}
-                onDragEnd={() => setToi(null)} title="Kéo sang cột khác để đổi hạn" className="cursor-grab active:cursor-grabbing"><TheDuAn p={p} /></div>
+                onDragEnd={() => setToi(null)} title="Kéo sang cột khác để đổi hạn" className="cursor-grab active:cursor-grabbing"><TheDuAn p={p} />
+                {/* cảm ứng: kéo thả không chạy → nút mở cùng hộp đổi hạn (hộp có ô ngày) */}
+                <div className="mt-1 hidden pointer-coarse:block">
+                  <button type="button" onClick={() => setDoi({ p, moi: p.han_dang_chay || nay })} className="nut nut-phu w-full text-[13px]"
+                    aria-label={`Đổi hạn dự án #${p.so}`}>Đổi hạn…</button></div></div>
               : <TheDuAn key={p.id} p={p} />))}
             {!cac.length && <p className="px-1 py-2 text-[13px] text-slate-500">Không có dự án</p>}
           </div>

@@ -25,6 +25,19 @@ Mẫu một mục:
 - Biết thêm: 643 CHƯA áp dev. `ds_xac_nhan_khoan_thu` vẫn liệt kê khoản thu của chứng từ công ty cũ (bấm xác nhận sẽ nhận câu "chỉ xem") — chưa lọc. Ghi chú của soát chưa sửa: dòng `shortcut` cũ ở 610 (migration đã chạy, không sửa); hai cách tính chặng lệch nhau (`dem_chang_truc` và lưới / việc kế toán); người ghi khoản thu vẫn bỏ được xác nhận của người khác.
 - Còn dở / tiếp theo: đẩy cùng `78dda04`, `fd25206`; soát vòng 2 (chỉ phần đã sửa); Codex trên commit cuối; lời quyết mục 2.1.
 
+## 18/12/2026 — Điện thoại: thêm nút thay kéo thả ở 3 màn đổi ngày (pkmax-bit, phiên Claude)
+- Việc: pkmax-bit "sửa tiếp 3 màn chỉ kéo thả được". Kéo thả HTML (`draggable`) không chạy bằng ngón tay, nên trên điện thoại 3 màn này không đổi được ngày.
+- Đã đổi (chỉ giao diện, chưa soát phiên mới, chưa PR):
+  - Mỗi thẻ kéo được có thêm nút cao 40px, **chỉ hiện trên máy cảm ứng** (`pointer-coarse`, cùng cách nút "Chuyển sang…" của Kanban). Máy tính không thấy nút, vẫn kéo thả như cũ. Nút gọi đúng hộp hoặc hàm mà thao tác thả đang gọi, nên không thêm API, quyền hay luật nào.
+  - `HanSapToi.jsx` (Dự án → Hạn → Sắp tới): "Đổi ngày…". Hạn thẻ mở hộp Gia hạn (có ô ngày). Ngày hoàn thiện mở hộp chọn ngày (không chọn được ngày đã qua), rồi hỏi lý do như khi thả.
+  - `XemNhom.jsx` (Dự án, kiểu xem Hạn): "Đổi hạn…" mở `HopDoiHanDuAn`, hộp này vốn có ô ngày.
+  - `KeHoachXuong.jsx` (Sản xuất → Kế hoạch): "Xếp ngày…" hoặc "Đổi ngày…" mở hộp chọn ngày (không quá ngày lấy hàng hoặc ngày lắp), có nút "Bỏ xếp" thay cho thả về cột Chưa xếp, rồi gọi `xep()` như khi thả.
+  - Mới `components/HopChonNgay.jsx`: hộp chọn một ngày rồi "Tiếp", dùng chung cho 2 chỗ trên.
+- Kiểm: khung 375px giả lập cảm ứng, công ty Nhôm Kính Phúc Đạt. Số nút bằng số thẻ kéo được: Kế hoạch xưởng 32/32, Hạn 84/84, Dự án theo hạn 25/25. Bấm thử mỗi loại (chỉ mở rồi Huỷ, không lưu) đều mở đúng hộp. Ở 1280px không hiện nút nào, vẫn kéo được. Giao diện `node --test` 174/174, build đạt, trên `ec31b7b` + phần chưa commit.
+- Biết thêm: Kế hoạch xưởng thuộc phần Sản xuất đang chờ anh duyệt đặc tả v0.3. Việc này chỉ thêm đường bấm cho chức năng đã có, không xây thêm nghiệp vụ.
+- Còn dở / tiếp theo: chưa thử lưu thật qua nút mới (luồng lưu giữ nguyên như khi thả). Kéo thả bằng ngón tay và nút mới cần thử trên điện thoại thật.
+
+
 ## 18/12/2026 — Điện thoại: sửa 3 lỗi chạm nặng (menu Thao tác, nút chat, iPhone tự phóng to) (pkmax-bit, phiên Claude)
 - Việc: pkmax-bit nhờ chạy thử giao diện ở khổ điện thoại 375px rồi "sửa 3 lỗi nặng" trong danh sách phiên tìm ra.
 - Đã đổi (chỉ giao diện, chưa soát phiên mới, chưa PR):
@@ -35,7 +48,7 @@ Mẫu một mục:
 - Commit: mã nằm trong `383044e`. Commit đó mang tên "docs(soat): bản soát vòng 2 cho 642…" vì một phiên khác commit đúng lúc phiên này đang đưa file vào danh sách chờ (hai phiên dùng chung một thư mục). Soát hay lui lại phần điện thoại: xem 3 file `ChiTietBanGhi.jsx`, `BongBongChat.jsx`, `index.css` trong commit đó.
 - Biết thêm: trình duyệt giả lập vẫn gửi cú bấm dạng chuột; việc iPhone hết tự phóng to phải thử trên máy thật.
 - Còn dở / tiếp theo, các lỗi điện thoại chưa sửa:
-  - 3 màn chỉ kéo thả mới đổi được ngày, ngón tay không làm được: Kế hoạch xưởng, Dự án xem theo hạn, Hạn sắp tới.
+  - ~~3 màn chỉ kéo thả mới đổi được ngày~~: đã thêm nút, xem mục "thêm nút thay kéo thả" ở trên.
   - Thẻ chi tiết có 10 tab mà chỉ thấy 3.
   - Hộp "Tạo mới" không đóng bằng Esc.
   - Các nút chạm nhỏ hơn 40px ở 7 màn.

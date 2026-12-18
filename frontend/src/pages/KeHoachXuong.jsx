@@ -16,15 +16,17 @@ import { congNgay, dauTuan } from '../lib/lichLap';
 import { hanXuong, lichXuong } from '../lib/keHoachXuong';
 import { BaoLoi, DauTrang, Nhan } from '../components/HuyHieu';
 import { useHoiLyDo } from '../components/module/HopLyDo';
+import HopChonNgay from '../components/HopChonNgay';
 
 const THU = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 const SO_NGAY = 14;
 
-function TheDon({ b, keo }) {
+function TheDon({ b, keo, mo }) {
   const han = hanXuong(b);
+  const sua = b.sua && !b.ket_thuc;
   return (
-    <div draggable={b.sua && !b.ket_thuc} onDragStart={(e) => { e.dataTransfer.setData('text/plain', b.id); keo(b); }} onDragEnd={() => keo(null)}
-      className={clsx('rounded-lg border bg-white px-2.5 py-2 text-[12.5px]', b.sua && !b.ket_thuc ? 'cursor-grab active:cursor-grabbing' : '',
+    <div draggable={sua} onDragStart={(e) => { e.dataTransfer.setData('text/plain', b.id); keo(b); }} onDragEnd={() => keo(null)}
+      className={clsx('rounded-lg border bg-white px-2.5 py-2 text-[12.5px]', sua ? 'cursor-grab active:cursor-grabbing' : '',
         b.sauHan ? 'border-rose-300' : 'border-slate-200')}>
       {/* kéo từ tên cũng được: dragstart của link nổi lên khung, khung ghi id đè lên URL */}
       <Link to={`/modules/san_xuat?record=${b.id}`} className="block hover:underline">
@@ -37,6 +39,10 @@ function TheDon({ b, keo }) {
         {!b.ket_thuc && !b.da_tiep_nhan && <Nhan mau="vang">Chờ tiếp nhận</Nhan>}
         {b.tre && <Nhan mau="do">Trễ hạn cột</Nhan>}
       </p>
+      {/* cảm ứng: kéo thả không chạy → nút chọn ngày, gọi cùng hàm xếp như khi thả */}
+      {sua && <div className="mt-2 hidden pointer-coarse:block">
+        <button type="button" onClick={() => mo(b)} className="nut nut-phu w-full text-[13px]" aria-label={`Xếp ngày xong #${b.so}`}>
+          {b.ngay_xong_kh ? 'Đổi ngày…' : 'Xếp ngày…'}</button></div>}
     </div>
   );
 }
@@ -50,6 +56,7 @@ export default function KeHoachXuong() {
   const [loi, setLoi] = useState('');
   const [keo, setKeo] = useState(null);       // đơn đang kéo — làm mờ ngày sau hạn
   const [toi, setToi] = useState(null);       // ô đang rê vào khi kéo
+  const [chon, setChon] = useState(null);     // đơn chờ chọn ngày (nút trên máy cảm ứng)
   const [sl, setSl] = useState('');
   const [hoiLy, hopLy] = useHoiLyDo(null);    // 615: đổi ngày đã xếp phải có lý do, Sale được báo
   const tai = useCallback(() => {
@@ -110,7 +117,7 @@ export default function KeHoachXuong() {
             <h3 className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-slate-900"><Inbox className="size-4 text-slate-400" aria-hidden />Chưa xếp lịch
               <span className="so ml-auto rounded-full bg-slate-100 px-2 text-[11px] text-slate-600">{l.chuaXep.length}</span></h3>
             <div className="max-h-[70vh] space-y-1.5 overflow-y-auto">
-              {l.chuaXep.map((b) => <TheDon key={b.id} b={b} keo={setKeo} />)}
+              {l.chuaXep.map((b) => <TheDon key={b.id} b={b} keo={setKeo} mo={setChon} />)}
               {!l.chuaXep.length && <p className="py-4 text-center text-[12px] text-slate-400">Đơn nào cũng đã có ngày xong.</p>}
             </div>
             <p className="mt-2 text-[11.5px] text-slate-500">Kéo đơn sang ngày xưởng dự kiến làm xong. Thả lại đây để bỏ xếp.</p>
@@ -128,7 +135,7 @@ export default function KeHoachXuong() {
                     <span className="so font-normal text-slate-500">{ngayVN(n.ngay).slice(0, 5)}</span>
                     {(n.the.length > 0 || sucLam) && <span className={clsx('so ml-auto rounded-full px-1.5 text-[11px]', n.quaTai ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-600')}
                       title={n.quaTai ? 'Quá sức làm' : undefined}>{n.the.length}{sucLam ? `/${sucLam}` : ''}</span>}</h3>
-                  <div className="space-y-1.5">{n.the.map((b) => <TheDon key={b.id} b={b} keo={setKeo} />)}</div>
+                  <div className="space-y-1.5">{n.the.map((b) => <TheDon key={b.id} b={b} keo={setKeo} mo={setChon} />)}</div>
                 </section>);
             })}
           </div></div>
@@ -136,6 +143,10 @@ export default function KeHoachXuong() {
       <p className="mt-3 flex items-center gap-1.5 text-[12px] text-slate-500"><CalendarRange className="size-3.5" aria-hidden />
         Ngày xong là kế hoạch của xưởng; ngày lắp hẹn khách do Sale giữ — muốn dời, bấm "Xin dời ngày lắp" trên thẻ Sản xuất. Đổi ngày đã xếp phải ghi lý do, Sale được báo.</p>
       {hopLy}
+      {chon && <HopChonNgay tieuDe={`Ngày xưởng xong #${chon.so}`} ngay={chon.ngay_xong_kh} max={hanXuong(chon) || undefined}
+        moTa={chon.ngay_xong_kh ? `Đang xếp ${ngayVN(chon.ngay_xong_kh)}. Đổi ngày phải ghi lý do, Sale được báo.` : 'Chưa xếp lịch.'}
+        dong={() => setChon(null)} chon={(ngay) => { setChon(null); xep(chon.id, ngay); }}
+        phu={chon.ngay_xong_kh && <button type="button" onClick={() => { setChon(null); xep(chon.id, null); }} className="nut nut-phu mr-auto">Bỏ xếp</button>} />}
     </div>
   );
 }

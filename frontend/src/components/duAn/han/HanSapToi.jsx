@@ -13,6 +13,7 @@ import { homNay, ngayVN } from '../../../lib/dinhDang';
 import { LOAI_MOC, PHAN, cotThoiGian, locMoc, mocXuong, soNgay } from '../../../lib/hanDuAn';
 import { congNgay } from '../../../lib/lichLap';
 import { BaoLoi } from '../../HuyHieu';
+import HopChonNgay from '../../HopChonNgay';
 import HopGiaHan from '../../module/HopGiaHan';
 import { useHoiLyDo } from '../../module/HopLyDo';
 import ONgay from '../../ONgay';
@@ -30,6 +31,7 @@ export default function HanSapToi({ congTy, sap, loc, lan, datNguoi }) {
   const [lai, setLai] = useState(0);        // tải lại sau khi đổi ngày
   const [toi, setToi] = useState(null);     // cột đang rê vào
   const [doi, setDoi] = useState(null);     // { m, moi } — hạn thẻ chờ hộp Gia hạn
+  const [chon, setChon] = useState(null);   // mốc ngày xưởng xong chờ chọn ngày (nút "Đổi ngày…" trên máy cảm ứng)
   const [hoiLy, hopLy] = useHoiLyDo(null);
   useEffect(() => {
     let bo = false;
@@ -95,6 +97,10 @@ export default function HanSapToi({ congTy, sap, loc, lan, datNguoi }) {
                         <span className={clsx('so shrink-0 text-[11px]', qua ? 'font-semibold text-rose-700' : 'text-slate-600')}>
                           {qua ? `Quá ${soNgay(m.ngay, nay)} ngày` : c.den || hom ? `${ngayVN(m.ngay).slice(0, 5)}${m.gio ? ` ${m.gio}` : ''}` : m.gio || ''}</span>
                       </div>
+                      {/* cảm ứng: kéo thả không chạy → nút mở cùng hộp như khi thả sang cột khác */}
+                      {keo && <div className="mt-2 hidden pointer-coarse:block">
+                        <button type="button" onClick={() => (m.loai === 'han_the' ? setDoi({ m, moi: m.ngay }) : setChon(m))}
+                          className="nut nut-phu w-full text-[13px]" aria-label={`Đổi ngày ${LOAI_MOC[m.loai]} #${m.so}`}>Đổi ngày…</button></div>}
                     </li>);
                 })}
                 {!c.ds.length && <li className="px-1 py-3 text-center text-[12px] text-slate-400">Trống</li>}
@@ -104,6 +110,8 @@ export default function HanSapToi({ congTy, sap, loc, lan, datNguoi }) {
       </div>
     </div>
     {hopLy}
+    {chon && <HopChonNgay tieuDe={`Đổi ngày xưởng xong #${chon.so}`} moTa={`Đang là ${ngayVN(chon.ngay)}.`} ngay={chon.ngay} min={nay}
+      dong={() => setChon(null)} chon={(moi) => { const m = chon; setChon(null); tha(m, moi); }} />}
     {doi && (
       <HopGiaHan cu={doi.m.ngay} moi={doi.moi} tieuDe={`Đổi hạn thẻ #${doi.m.so}`} dong={() => setDoi(null)}
         luu={async (x) => { try { await api.patch(`/ban-ghi/${doi.m.ban_ghi_id}`, { han_chot: doi.moi, ...x }); setDoi(null); xong(''); return ''; } catch (e) { return loiCua(e); } }}>
