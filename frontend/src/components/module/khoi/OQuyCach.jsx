@@ -47,7 +47,7 @@ function HopDien({ d, dsNhom, nhomHang, dong, ap }) {
         <div className="rounded bg-slate-50 px-3 py-2 text-slate-600">
           <p>Chữ quy cách: <span className="font-medium text-slate-900">{chu || '—'}</span></p>
           {heSo != null && <p>Hệ số: <span className="so font-medium text-slate-900">{heSo.toLocaleString('vi-VN')}</span>
-            {heSo !== heSoCu && <span className="text-amber-700"> (đang là {heSoCu.toLocaleString('vi-VN')}, sẽ tính lại)</span>}</p>}
+            {heSo !== heSoCu && <span className="text-amber-700"> (đang là {heSoCu.toLocaleString('vi-VN')}, sẽ tính lại{d.thanh_tien_khoa != null && d.thanh_tien_khoa !== '' ? '; thành tiền đang khoá sẽ bỏ khoá' : ''})</span>}</p>}
           {thieu.length > 0 && <p className="text-amber-700">Còn thiếu: {thieu.join(', ')}. Vẫn lưu được; nên điền đủ trước khi chốt đơn.</p>}
         </div>
       </div>

@@ -175,6 +175,7 @@ Quyết định và luật (đọc trước):
 - `docs/13-bay-tu-tuong-cot-loi.md`: bảy tư tưởng TT1–TT7, câu hỏi soát PR, tài liệu cũ đang lệch.
 - `docs/14-mong.md`: Móng K1–K18: luật từng phần, "xong khi", cổng trước lần deploy đầu.
 - `docs/15-chia-vung.md`: ai viết vùng nào, dải số migration, ai sửa hàm nào, cổng soát và gộp.
+- `docs/modules/README.md`: mục lục đặc tả từng phần, việc cỡ nào thì cần đặc tả; khuôn ở `docs/modules/_mau.md` [pkmax-bit 18/12].
 - `docs/06-quy-tac-nhanh-git.md`: nhánh.
 - `docs/nhat-ky.md`: nhật ký dự án, ai đang làm gì, vì sao, còn dở gì. Đọc vài mục đầu khi bắt đầu phiên.
 

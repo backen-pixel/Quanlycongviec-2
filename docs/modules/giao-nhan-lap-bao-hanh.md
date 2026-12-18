@@ -250,7 +250,7 @@ Ca 22 (gia hạn qua ngày lắp) ngoài bộ ca được giao, chỉ dẫn.
 - C5. Xe đã rời xưởng (biên bản đã ký) → không đổi lịch lấy hàng; đi "Giao không thành" (495).
 - C6. Quản đốc từ chối C1 phải ghi "ngày sớm nhất làm được". Sale thấy ngày đó ngay trong hộp.
 - C7. Dời muộn (ngày lắp sau ngày xưởng xong) vẫn như nay: Sale đổi thẳng, xưởng được báo (416, 475).
-- C8. "Giờ làm việc" đếm theo giờ làm của công ty xưởng → [CHỜ ANH CHỐT] Q-GN3.
+- C8. "Giờ làm việc" đếm theo giờ làm của công ty xưởng → Q-GN3 đã chốt B [pkmax-bit 18/12, "Theo đề xuất cả 7"].
 
 ### C.3 Dữ liệu, hàm, quyền
 
@@ -589,7 +589,7 @@ Không bước nào sửa 5 hàm chung hay `chuyen_buoc`: chặn đều bằng t
 - **Đề xuất: B.** Pháp: không xoá chứng từ. Tình: đơn vị cũ đã chạy chuyến thì không mất khoản đòi; Sale không bị kẹt. Lý: khoản đó về sau đi sổ chi (C-16).
   Lệ: lệch chữ phiếu 1.4 B, nên cần anh chọn.
 
-**Q-GN3. "Giờ làm việc" để đếm hạn 4 giờ làm việc, 1 ngày làm việc?** (phần A, C)
+**Q-GN3. "Giờ làm việc" để đếm hạn 4 giờ làm việc, 1 ngày làm việc?** (phần A, C) — **Đã chốt B [pkmax-bit 18/12, "Theo đề xuất cả 7"]**; giờ cụ thể do từng công ty khai.
 - A. Một giờ chung: 8:00–17:00, Thứ Hai – Thứ Bảy, cho mọi công ty.
 - B. Mỗi công ty cài giờ làm (mặc định như A), có nhật ký khi đổi.
 - C. Đếm giờ đồng hồ (4 giờ liền, kể cả đêm).
@@ -612,7 +612,7 @@ Không bước nào sửa 5 hàm chung hay `chuyen_buoc`: chặn đều bằng t
 - B. Có, mỗi lần lắp kể cả làm lại có hạn gốc.
 - **Đề xuất: A.** Tình: lỗi của mình không được "làm mới" lời hứa. Lý: KPI đúng hẹn không bị làm đẹp bằng lần làm lại.
 
-**Q-GN7. Ký biên bản bằng gì?** (phần E, luật E3)
+**Q-GN7. Ký biên bản bằng gì?** (phần E, luật E3) — **Đã chốt A cho biên bản giữa các công ty trong hệ sinh thái [pkmax-bit 18/12, "Theo đề xuất cả 7"]**; đơn vị thuê ngoài cần giá trị pháp lý vẫn trình anh.
 - A. Bấm "Ký nhận" bằng tài khoản đăng nhập của đội, kèm ảnh kiện có tem.
 - B. Vẽ chữ ký trên điện thoại.
 - C. Ký giấy, chụp ảnh tờ biên bản.

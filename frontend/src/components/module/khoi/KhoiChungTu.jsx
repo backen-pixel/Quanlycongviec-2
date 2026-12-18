@@ -19,7 +19,7 @@ import { soHoaDonChinh } from '../../../lib/tienDeal';
 import { useHoiLyDo } from '../HopLyDo';
 import HopNhapExcel from './HopNhapExcel';
 import OQuyCach from './OQuyCach';
-import { tinhHeSo } from '../../../lib/quyCach';
+import { apQuyCach, tinhHeSo } from '../../../lib/quyCach';
 import { XemExcelThe } from './XemExcel';
 
 export const TEN_LOAI = { bao_gia: 'Báo giá', don_hang: 'Đơn hàng', hoa_don: 'Hoá đơn' };
@@ -213,7 +213,7 @@ export function DongHang({ the, xong, ngoai }) {
     api.get('/hang-hoa/nhom', { params: { he_sinh_thai_id: the.he_sinh_thai_id, cong_ty_id: the.cong_ty_id } })
       .then(({ data }) => setNhomQc(data.filter((n) => n.quy_cach_mau))).catch(() => setNhomQc([]));
   }, [ngoai, the.he_sinh_thai_id, the.cong_ty_id]);
-  const apQc = (i, x) => { setDs((ds_) => ds_.map((d, j) => (j !== i ? d : { ...d, ...x, ...('he_so' in x && { thanh_tien_khoa: null }) }))); setDoi(true); };
+  const apQc = (i, x) => { setDs((ds_) => ds_.map((d, j) => (j !== i ? d : apQuyCach(d, x)))); setDoi(true); };
 
   // sửa SL / hệ số / đơn giá / CK của dòng đang khoá thành tiền → bỏ khoá để số tính lại theo ô vừa sửa
   const dat = (i, k, v) => {

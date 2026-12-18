@@ -1,3 +1,4 @@
+-- Tiêu chí đặc tả (docs/modules/quy-cach-san-pham.md mục 7): QC-X1 … QC-X5.
 -- Kiểm 563: mẫu quy cách theo nhóm hàng — lưu đúng khuôn, chặn sai khuôn, chặn chéo công ty / nhóm chung,
 --   hàng hoá lưu giá trị mặc định (thiếu khoá thì giữ), dòng hàng lưu + đọc quy_cach_ct, báo giá vẫn chép chữ + hệ số. ROLLBACK.
 begin;
@@ -31,7 +32,7 @@ create function pg_temp.v(k text) returns uuid language sql as $$ select v from 
 grant execute on function pg_temp.v(text) to authenticated;
 insert into t select 'crm', id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-000000563a01' and ma = 'crm';
 
--- B (chỉ quản lý hàng ở công ty B): không sửa được mẫu nhóm riêng của A, không sửa được nhóm chung.
+-- [QC-X3] B (chỉ quản lý hàng ở công ty B): không sửa được mẫu nhóm riêng của A, không sửa được nhóm chung.
 select pg_temp.la('00000000-0000-0000-0000-000000563002');
 do $$ declare v_loi text; v_mau jsonb := '{"truong": [{"ma": "ngang", "nhan": "Ngang", "kieu": "so", "don_vi": "mm"}]}'; begin
   assert public.quan_ly_hang_hoa('30000000-0000-0000-0000-000000563a01', '10000000-0000-0000-0000-000000563c02'), 'B có quyền quản lý hàng ở công ty B';
@@ -51,11 +52,12 @@ do $$ declare v_loi text; d jsonb; v_bg uuid; c jsonb; v_mau jsonb := '{
       {"ma": "thung", "nhan": "Thùng", "kieu": "chon", "lua_chon": ["MDF chống ẩm", "Nhựa Picomat"], "cho_go_khac": true},
       {"ma": "mau", "nhan": "Màu", "kieu": "chu"}],
     "he_so": {"kieu": "m2", "a": "ngang", "b": "cao"}}'; begin
+  -- [QC-X1] lưu đúng khuôn, ghi nhật ký
   perform public.luu_mau_quy_cach('40000000-0000-0000-0000-000000563001', v_mau);
   assert (select quy_cach_mau -> 'he_so' ->> 'kieu' = 'm2' from public.hang_hoa_nhom where id = '40000000-0000-0000-0000-000000563001'), 'lưu mẫu';
   assert exists (select 1 from public.nhat_ky where bang = 'hang_hoa_nhom' and ban_ghi_id = '40000000-0000-0000-0000-000000563001' and hanh_dong = 'UPDATE'), 'sửa mẫu ghi nhật ký';
   perform public.luu_mau_quy_cach('40000000-0000-0000-0000-000000563002', '{"truong": [{"ma": "dai", "nhan": "Dài", "kieu": "so"}], "he_so": {"kieu": "m_dai", "a": "dai"}}');
-  -- sai khuôn
+  -- [QC-X2] sai khuôn
   begin perform public.luu_mau_quy_cach('40000000-0000-0000-0000-000000563001', '{"truong": [{"ma": "a", "nhan": "A", "kieu": "so"}, {"ma": "a", "nhan": "B", "kieu": "so"}]}'); v_loi := null; exception when others then v_loi := sqlerrm; end;
   assert v_loi like 'Mẫu quy cách không hợp lệ%', 'chặn mã trùng: ' || coalesce(v_loi, 'không lỗi');
   begin perform public.luu_mau_quy_cach('40000000-0000-0000-0000-000000563001', '{"truong": [{"ma": "a", "nhan": "A", "kieu": "chu"}], "he_so": {"kieu": "m_dai", "a": "a"}}'); v_loi := null; exception when others then v_loi := sqlerrm; end;
@@ -68,7 +70,7 @@ do $$ declare v_loi text; d jsonb; v_bg uuid; c jsonb; v_mau jsonb := '{
   begin perform public.luu_mau_quy_cach('40000000-0000-0000-0000-000000563001', '{"truong": [{"ma": "A B", "nhan": "A", "kieu": "chu"}]}'); v_loi := null; exception when others then v_loi := sqlerrm; end;
   assert v_loi like 'Mẫu quy cách không hợp lệ%', 'chặn mã sai ký tự: ' || coalesce(v_loi, 'không lỗi');
 
-  -- hàng hoá: giá trị mặc định; thiếu khoá thì giữ; {} thì xoá; giá trị quá dài bị chặn
+  -- [QC-X5] hàng hoá: giá trị mặc định; thiếu khoá thì giữ; {} thì xoá; giá trị quá dài bị chặn
   perform public.luu_hang_hoa('30000000-0000-0000-0000-000000563a01', '10000000-0000-0000-0000-000000563c01',
     '[{"ma": "TB-TREN", "ten": "Tủ bếp trên", "nhom": "Tủ bếp", "quy_cach": "Cao 810", "quy_cach_ct": {"cao": 810}}]');
   assert (select (quy_cach_ct ->> 'cao')::int = 810 and nhom_id = '40000000-0000-0000-0000-000000563001' from public.hang_hoa where ma = 'TB-TREN'), 'lưu giá trị mặc định + đúng nhóm';
@@ -80,7 +82,7 @@ do $$ declare v_loi text; d jsonb; v_bg uuid; c jsonb; v_mau jsonb := '{
     jsonb_build_array(jsonb_build_object('ma', 'TB-X', 'ten', 'X', 'quy_cach_ct', jsonb_build_object('mau', repeat('a', 101))))); v_loi := null; exception when others then v_loi := sqlerrm; end;
   assert v_loi like 'Dòng 1%', 'chặn giá trị > 100 ký tự: ' || coalesce(v_loi, 'không lỗi');
 
-  -- dòng hàng: lưu + đọc quy_cach_ct; báo giá chép chữ + hệ số
+  -- [QC-X4] dòng hàng: lưu + đọc quy_cach_ct; báo giá chép chữ + hệ số
   insert into t values ('c1', public.tao_ban_ghi('10000000-0000-0000-0000-000000563c01', pg_temp.v('crm'), '{"tieu_de": "Thẻ 563"}'));
   perform public.luu_dong_ban_ghi(pg_temp.v('c1'), '[{"ten": "Tủ bếp dưới", "so_luong": 1, "don_gia": 1000000, "he_so": 2.628,
     "quy_cach": "Ngang 3650 mm × Cao 720 mm · Thùng MDF chống ẩm",
@@ -97,7 +99,7 @@ do $$ declare v_loi text; d jsonb; v_bg uuid; c jsonb; v_mau jsonb := '{
   begin perform public.luu_dong_ban_ghi(pg_temp.v('c1'), '[{"ten": "X", "so_luong": 1, "don_gia": 1, "quy_cach_ct": {"gt": {"a": 1}}}]'); v_loi := null; exception when others then v_loi := sqlerrm; end;
   assert v_loi like 'Dòng 1%', 'chặn quy_cach_ct thiếu nhom_id: ' || coalesce(v_loi, 'không lỗi');
 
-  -- bỏ mẫu
+  -- [QC-X1] bỏ mẫu
   perform public.luu_mau_quy_cach('40000000-0000-0000-0000-000000563001', 'null');
   assert (select quy_cach_mau is null from public.hang_hoa_nhom where id = '40000000-0000-0000-0000-000000563001'), 'bỏ mẫu';
 end $$;

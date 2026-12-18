@@ -1,3 +1,4 @@
+-- Tiêu chí đặc tả (docs/modules/quy-cach-san-pham.md mục 7): QC-X10.
 -- Kiểm 564: anon / authenticated không gọi thẳng được 4 hàm kiểm khuôn; ghi qua hàm (CHECK vẫn chạy) vẫn được. ROLLBACK.
 begin;
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
