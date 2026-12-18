@@ -48,6 +48,13 @@ export function tinhHeSo(mau, gt) {
   return kq > 0 ? kq : null;
 }
 
+/** Gộp kết quả hộp "Theo mẫu" (x) vào dòng hàng d. Chỉ bỏ khoá thành tiền khi hệ số thật sự đổi:
+ *  hệ số như cũ mà bỏ khoá thì thành tiền đổi im lặng (đặc tả L5, soát C1). */
+export function apQuyCach(d, x) {
+  const doiHeSo = 'he_so' in x && Number(x.he_so) !== (Number(d.he_so) || 1);
+  return { ...d, ...x, ...(doiHeSo && { thanh_tien_khoa: null }) };
+}
+
 /** Nhãn các trường bắt buộc còn trống. */
 export function thieuBatBuoc(mau, gt) {
   return (mau?.truong || []).filter((t) => t.bat_buoc && !coGiaTri(gt?.[t.ma])).map((t) => t.nhan);

@@ -53,7 +53,8 @@ const MauQc = z.object({
     cho_go_khac: z.boolean().optional(),
     bat_buoc: z.boolean().optional(),
   }).strict()).min(1, 'Mẫu cần ít nhất 1 trường').max(20, 'Tối đa 20 trường'),
-  he_so: z.object({ kieu: z.enum(['cai', 'm_dai', 'm2']), a: MaTruong.nullish(), b: MaTruong.nullish() }).strict().optional(),
+  he_so: z.object({ kieu: z.enum(['cai', 'm_dai', 'm2']), a: MaTruong.nullish(), b: MaTruong.nullish() }).strict()
+    .refine((h) => h.kieu === 'cai' || (h.a && (h.kieu !== 'm2' || h.b)), 'Chọn trường số đo để tính hệ số (m dài: trường A; m²: trường A và B)').optional(),
 }).strict();
 
 // 563: nhóm hàng kèm mẫu quy cách (chung + của công ty đang xem)
