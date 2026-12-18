@@ -118,7 +118,7 @@ export default function ChungTuDs({ loai: kieu }) {
                       <td className="px-4 py-3"><Link to={`/modules/crm/docs/${x.id}`} onClick={(e) => e.stopPropagation()} className="so whitespace-nowrap font-semibold text-accent-700 hover:underline">{x.ma}</Link></td>
                       <td className="so whitespace-nowrap px-4 py-3">{ngayVN(x.ngay)}</td>
                       <td className="px-4 py-3">{x.khach && <span className="block font-semibold">{x.khach}</span>}
-                        <span className={`block max-w-[18rem] truncate ${x.khach ? 'text-xs text-accent-700' : 'font-semibold'}`}>#{x.the_so} {x.tieu_de}</span></td>
+                        <span className={`block max-w-[18rem] truncate ${x.khach ? 'text-xs text-accent-700' : 'font-semibold'}`}>#{x.the_so} {x.cong_ty_khac ? '(thẻ đã chuyển sang công ty khác)' : x.tieu_de}</span></td>
                       <td className="px-4 py-3">{x.phu_trach || '—'}</td>
                       <td className="whitespace-nowrap px-4 py-3"><TrangThai ma={x.trang_thai} hetHan={x.het_han} /><NhanDao dao={x.dao} /></td>
                       {loai === 'bao_gia' && <td className="px-4 py-3">{x.han ? <HanBaoGia x={x} /> : '—'}</td>}

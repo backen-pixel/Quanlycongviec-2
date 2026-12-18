@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { tienTrongCauVN } from './dinhDang';
+import { tienTrongCauVN } from './dinhDang.js';
 
 const api = axios.create({ baseURL: '/api' });
 
@@ -37,8 +37,9 @@ api.interceptors.response.use(undefined, async (error) => {
     await lamMoiPhien();
   } catch (e) {
     // chỉ bỏ phiên khi máy chủ nói rõ refresh token hỏng / hết hạn; mạng hỏng, máy chủ chậm (5xx) thì giữ phiên, báo lỗi
-    // 408 / 429 (proxy hết giờ, giới hạn tần suất) cũng là lỗi tạm
-    if (!e.response || e.response.status >= 500 || [408, 429].includes(e.response.status)) throw error;
+    // 408 / 429 (proxy hết giờ, giới hạn tần suất) cũng là lỗi tạm.
+    // Ném lỗi CỦA LẦN LÀM MỚI (5xx / mất mạng), không ném lại 401 gốc: nơi nhận (mở app, nút ghi) thấy 401 sẽ coi là hết phiên và đăng xuất.
+    if (!e.response || e.response.status >= 500 || [408, 429].includes(e.response.status)) throw e;
     xoaPhien();
     window.location.assign('/login');
     throw error;

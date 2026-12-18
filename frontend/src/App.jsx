@@ -4,6 +4,7 @@ import { TuCapNhat } from './lib/capNhat';
 import { AuthProvider, useAuth } from './lib/auth';
 import { doiDuongCu } from './lib/duong';
 import AppLayout from './layouts/AppLayout';
+import LoiTaiPhien from './components/LoiTaiPhien';
 import DangNhap from './pages/DangNhap';
 // Mỗi trang một mảnh mã, mở tới đâu tải tới đó (mảnh cũ mất sau deploy: lib/capNhat tự tải lại)
 const trang = (tai, ten = 'default') => lazy(() => tai().then((m) => ({ default: m[ten] })));
@@ -59,7 +60,7 @@ const BaoCaoNgay = trang(() => import('./pages/BaoCaoNgay'));
 const KienThuc = trang(() => import('./pages/KienThuc'));
 
 function CanDangNhap({ children, choPhepDoiMk }) {
-  const { toi, dangTai } = useAuth();
+  const { toi, dangTai, loiTai, napToi, dangXuat } = useAuth();
   const loc = useLocation();
   if (dangTai) return (
     <div role="status" className="flex h-full flex-col items-center justify-center gap-4">
@@ -67,6 +68,8 @@ function CanDangNhap({ children, choPhepDoiMk }) {
       <span className="text-[13px] font-medium text-slate-500">Đang mở QLCV2…</span>
     </div>
   );
+  // K3: máy chủ tạm không đọc được quyền (503) / mất mạng: phiên còn nguyên → báo và cho thử lại, KHÔNG đá ra đăng nhập
+  if (!toi && loiTai) return <LoiTaiPhien loi={loiTai} thuLai={napToi} dangXuat={dangXuat} />;
   // đăng nhập xong quay lại đúng trang đang mở (vd trang cho phép kết nối Claude)
   if (!toi) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
   // đang dùng mật khẩu tạm: DB đã chặn mọi dữ liệu → chỉ cho vào trang đổi mật khẩu

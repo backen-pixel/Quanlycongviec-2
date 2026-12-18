@@ -223,7 +223,7 @@ export function DongHang({ the, xong, ngoai }) {
   const doiNhom = (k, ten) => { setDs((x) => x.map((d, j) => (j >= k.dau && j <= k.cuoi ? { ...d, nhom: ten } : d))); setDoi(true); };
   const nhomCuoi = (x) => (x.length ? x[x.length - 1].nhom || null : null);
   const them = (h) => {
-    setDs((x) => [...x, h ? { hang_hoa_id: h.id, ma: h.ma, ten: h.ten, don_vi: h.don_vi, so_luong: 1, don_gia: h.gia_ban, chiet_khau: 0, thue: Number(h.thue) || 0, he_so: 1, quy_cach: h.quy_cach || null, gia_von: h.gia_von ?? null, nhom: nhomCuoi(x),
+    setDs((x) => [...x, h ? { hang_hoa_id: h.id, ma: h.ma, ten: h.ten, don_vi: h.don_vi, so_luong: 1, don_gia: h.gia_ban, chiet_khau: 0, thue: Number(h.thue) || 0, he_so: 1, quy_cach: h.quy_cach || null, ...('gia_von' in h && { gia_von: h.gia_von }), nhom: nhomCuoi(x),
         ...(h.nhom?.quy_cach_mau && h.quy_cach_ct && { quy_cach_ct: { nhom_id: h.nhom.id, gt: h.quy_cach_ct }, he_so: tinhHeSo(h.nhom.quy_cach_mau, h.quy_cach_ct) || 1 }) }
       : { ten: '', don_vi: 'cái', so_luong: 1, don_gia: 0, chiet_khau: 0, thue: 0, he_so: 1, nhom: nhomCuoi(x) }]);
     setDoi(true);
@@ -239,7 +239,9 @@ export function DongHang({ the, xong, ngoai }) {
       await api.put(`/chung-tu/ban-ghi/${the.id}/dong`, { ds: ds.map((d) => ({ hang_hoa_id: d.hang_hoa_id || null, ten: d.ten?.trim() || null, mo_ta: d.mo_ta?.trim() || null,
         don_vi: d.don_vi?.trim() || null, so_luong: so(d.so_luong), don_gia: so(d.don_gia), chiet_khau: so(d.chiet_khau) || 0, thue: so(d.thue) || 0,
         nhom: d.nhom?.trim() || null, quy_cach: d.quy_cach?.trim() || null, he_so: so(d.he_so) || 1, tang: !!d.tang,
-        thanh_tien_khoa: d.thanh_tien_khoa == null || d.thanh_tien_khoa === '' ? null : Number(d.thanh_tien_khoa), gia_von: so(d.gia_von),
+        thanh_tien_khoa: d.thanh_tien_khoa == null || d.thanh_tien_khoa === '' ? null : Number(d.thanh_tien_khoa),
+        // 602: danh mục không trả giá vốn (không có quyền) → dòng không có khoá gia_von → không gửi, máy chủ tự lấy giá vốn hàng hoá (563), không xoá về null
+        ...('gia_von' in d && { gia_von: so(d.gia_von) }),
         quy_cach_ct: d.quy_cach_ct || null })) });
       await tai(); xong();
     } catch (e) { setLoi(loiCua(e)); } finally { setDang(false); }
