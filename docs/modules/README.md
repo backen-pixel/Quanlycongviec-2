@@ -42,7 +42,7 @@ Cột "Mã đã có" chép theo lời đầu file, **chưa đối chiếu lại 
 | `hop-dong-bao-gia.md` | Hợp đồng, báo giá, giá | 04/12 | [đề xuất] | Chưa; viết tiếp từ 488–490 | mục 8 | mục 9 |
 | `lap-dat-van-chuyen.md` | Lắp đặt – Vận chuyển | 01/12 | [đề xuất] | Đợt 0 không chờ duyệt (vá theo luật đã có) | mục 8 | mục 9 |
 | `phat-sinh-lien-vai.md` | Phát sinh liên vai | 05/12 | [đề xuất]; Đợt 1 và phần Đợt 2 không tiền làm trước duyệt [pkmax-bit 05/12] | 538 (đã áp dev) | mục 9 | mục 10 |
-| `quy-cach-san-pham.md` | Quy cách sản phẩm | 09/12 | **[pkmax-bit 09/12] duyệt Đợt 1**, v1.2 | 563, 564; 634 chờ soát | mục 8 | mục 9 |
+| `quy-cach-san-pham.md` | Quy cách sản phẩm | 09/12 | **[pkmax-bit 09/12] duyệt Đợt 1**, v1.2 | 563, 564; 642 chờ soát | mục 8 | mục 9 |
 | `quyen-giua-cong-ty.md` | Quyền giữa công ty, người dự phòng | 04/12 | [đề xuất] | Chưa | mục 8 | mục 9 |
 | `tai-chinh-ke-toan.md` | Tài chính – Kế toán | 02/12 | [đề xuất] | 560 (Đợt 0), 561 (Lô 1, làm trước duyệt; `docs/35`) | mục 8.3 | mục 8.2, 10 |
 | `tai-chinh-ke-toan-v2.md` | Tài chính – Kế toán, Đợt 2–3 nhóm tiền | 04/12 | [đề xuất] | Chưa | mục 7 | mục 10 |
@@ -90,7 +90,7 @@ Theo mục 2. Nhánh và số test: `docs/37` mục 8 và `docs/nhat-ky.md` 17/1
 | `claude/lo3b-tran-3fa2dd` | Báo "đã cắt" ở 6 route | Kéo về luật | `docs/14` K11, `docs/37` NG-15 |
 | `viec/pkmax-bit`: 598–611 | Trục chính dự án | Cỡ 3, làm trước đặc tả | `du-an-truc-chinh.md` ¹ phải duyệt; nợ ở `cho-chot.md` mục 6 |
 | `viec/pkmax-bit`: 623 hàm quyền sang plpgsql, tối ưu 622, 624–629 | Không đổi kết quả | Cỡ 1 | Test bản mới = bản cũ; 623 trích `docs/14` K3 |
-| `viec/pkmax-bit`: 634, `apQuyCach` | Quy cách | Cỡ 2 | `quy-cach-san-pham.md` v1.2 |
+| `viec/pkmax-bit`: 642, `apQuyCach` | Quy cách | Cỡ 2 | `quy-cach-san-pham.md` v1.2 |
 
 ## 6. Còn dở của cách làm này
 

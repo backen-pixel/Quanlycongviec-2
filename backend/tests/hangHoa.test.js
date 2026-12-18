@@ -73,7 +73,7 @@ test('[QC-X7] PUT /nhom/:id/mau: gọi luu_mau_quy_cach; null = bỏ mẫu; khu�
   assert.strictEqual((await gui({ mau: { truong: [] } })).status, 400);
   assert.strictEqual((await gui({ mau: { truong: [{ ma: 'Có Dấu', nhan: 'X', kieu: 'so' }] } })).status, 400);
   assert.strictEqual((await gui({ mau: { truong: [{ ma: 'a', nhan: 'X', kieu: 'ngay' }] } })).status, 400);
-  // [QC-X2] hệ số m dài / m² thiếu trường A, B (634)
+  // [QC-X2] hệ số m dài / m² thiếu trường A, B (642)
   const t1 = [{ ma: 'ngang', nhan: 'Ngang', kieu: 'so' }, { ma: 'cao', nhan: 'Cao', kieu: 'so' }];
   assert.strictEqual((await gui({ mau: { truong: t1, he_so: { kieu: 'm_dai' } } })).status, 400);
   assert.strictEqual((await gui({ mau: { truong: t1, he_so: { kieu: 'm_dai', a: null } } })).status, 400);

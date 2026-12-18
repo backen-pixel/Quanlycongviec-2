@@ -1,10 +1,4 @@
--- 634: MẪU QUY CÁCH — CHẶN HỆ SỐ m dài / m² THIẾU TRƯỜNG A, B (đặc tả docs/modules/quy-cach-san-pham.md mục 7.1 LỆCH-3, tiêu chí QC-X2;
---   soát docs/soat/quy-cach-563.md N1). Ở 563, `(h ->> 'a') = any(v_so)` ra NULL khi thiếu a / b, mà CHECK coi NULL là đạt:
---   mẫu lưu được nhưng không bao giờ tính hệ số, không ai được báo.
---   quy_cach_mau_hop_le = thân 563 nguyên văn, chỉ bọc coalesce(…, false) cho hai nhánh m_dai và m2. Không hàm nào khác định nghĩa lại hàm này.
---   Quyền chạy giữ như 564 (create or replace không đổi quyền). Không nới, không siết quyền. Không đụng 5 hàm chung.
---   Mẫu sai đã lưu từ trước KHÔNG bị kiểm lại (CHECK chỉ chạy khi ghi): lần sửa mẫu tới sẽ bị đòi chọn đủ trường.
---   Hoàn tác: 634_quy_cach_he_so_thieu_truong_rollback.sql.
+-- Hoàn tác 642: trả thân quy_cach_mau_hop_le của 563.
 begin;
 
 create or replace function public.quy_cach_mau_hop_le(p jsonb) returns boolean
@@ -36,10 +30,10 @@ begin
   if jsonb_typeof(h) <> 'object' then return false; end if;
   return case coalesce(h ->> 'kieu', 'cai')
     when 'cai' then true
-    when 'm_dai' then coalesce((h ->> 'a') = any(v_so), false)
-    when 'm2' then coalesce((h ->> 'a') = any(v_so) and (h ->> 'b') = any(v_so) and (h ->> 'a') <> (h ->> 'b'), false)
+    when 'm_dai' then (h ->> 'a') = any(v_so)
+    when 'm2' then (h ->> 'a') = any(v_so) and (h ->> 'b') = any(v_so) and (h ->> 'a') <> (h ->> 'b')
     else false end;
 end $$;
 
-insert into public.schema_migrations (ten) values ('634_quy_cach_he_so_thieu_truong');
+delete from public.schema_migrations where ten = '642_quy_cach_he_so_thieu_truong';
 commit;

@@ -107,7 +107,7 @@ Không phải lỗi; ghi để biết anh chọn khác thì phải sửa gì.
 | Kế toán Lô 1: phải thu, lãi gộp | 561 (trên `origin/main` chưa kiểm) | `docs/35` "bản không nới"; phiếu 5.1 ghi trong lúc chờ chỉ Đợt 0 | 5.1, 2.3, 2.4 | Đổi ai xem lãi gộp (2.4) |
 | Cổng giao hàng xét tiền | 262, 565 | Chặn theo đợt chưa thu | 2.1 | Bỏ chặn tiền, chỉ cảnh báo |
 | Hạn gốc | 626 (nhánh máy lô 2b, chưa PR) | Chụp lần đầu thẻ có hạn | 6.1 | Đổi mốc chụp sang xác nhận cọc |
-| Quy cách sản phẩm Đợt 1 | 563, 564, 634 | Mặc định Q1–Q4 [pkmax-bit 09/12] | Q2 | Thêm luật m² tối thiểu có phiên bản |
+| Quy cách sản phẩm Đợt 1 | 563, 564, 642 | Mặc định Q1–Q4 [pkmax-bit 09/12] | Q2 | Thêm luật m² tối thiểu có phiên bản |
 | Sản xuất | Nhiều migration (bàn giao, kế hoạch xưởng, lệnh con, đổi xưởng…) | Báo cáo 16/12 ghi "Một phần, chờ anh duyệt v0.3"; `CLAUDE.md` 2.1 ghi chưa duyệt thì không xây thêm | 5.4 | Chưa biết: chưa có v0.3 |
 | Kiến thức | `KienThuc.jsx`, 612 | Coi là trang hướng dẫn, không phải phần nghiệp vụ (nhật ký 17/12) | Không có đặc tả | Thành phần nghiệp vụ thì phải viết đặc tả |
 | CSDL dev | CSDL trong `.env` | pkmax-bit xác nhận là CSDL dev 30/11; nhiều migration đã áp | 7.6 | Chuyển sang CSDL thử khác, áp lại |

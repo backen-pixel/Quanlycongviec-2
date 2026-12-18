@@ -1,6 +1,6 @@
 # Quy cách sản phẩm: đặc tả
 
-Lập 09/12/2026. **Trạng thái: [pkmax-bit 09/12]** duyệt Đợt 1 với mặc định mục 9 (giai đoạn phát triển). **Phiên bản: v1.2** (18/12). Đợt 1: migration 563, 564, 634. Mục 9: Q1, Q3, Q4 đã chốt 18/12; Q2 chờ anh Hùng.
+Lập 09/12/2026. **Trạng thái: [pkmax-bit 09/12]** duyệt Đợt 1 với mặc định mục 9 (giai đoạn phát triển). **Phiên bản: v1.2** (18/12). Đợt 1: migration 563, 564, 642. Mục 9: Q1, Q3, Q4 đã chốt 18/12; Q2 chờ anh Hùng.
 
 **Việc:** thay ô chữ quy cách tự do bằng **mẫu quy cách theo nhóm hàng**. Mỗi nhóm hàng khai danh sách trường
 (vd. Tủ bếp: Ngang, Cao, Sâu, Thùng, Cánh, Màu, Tay nắm). Dòng báo giá điền theo mẫu; phần mềm tự ghép thành chữ quy cách
@@ -152,7 +152,7 @@ Test mang mã này trong tên hoặc chú thích; tìm bằng `QC-X<số>`.
 | Mã | Xong khi | Luật / mục | Test | Hôm nay (18/12) |
 |---|---|---|---|---|
 | QC-X1 | Lưu mẫu đúng khuôn; sửa mẫu ghi nhật ký; `null` = bỏ mẫu | 3.1, 3.3, mục 5 | `database/tests/563_quy_cach_mau.test.sql` | Có test |
-| QC-X2 | Chặn mẫu sai khuôn: mã trùng, mã sai ký tự, > 20 trường, `he_so.a` không phải trường số, trường lựa chọn rỗng; hệ số m dài / m² thiếu trường A, B (v1.2) | 3.1, mục 5 | như trên; `database/tests/634_quy_cach_he_so_thieu_truong.test.sql`; `backend/tests/hangHoa.test.js` | Có test (563, 634; backend) |
+| QC-X2 | Chặn mẫu sai khuôn: mã trùng, mã sai ký tự, > 20 trường, `he_so.a` không phải trường số, trường lựa chọn rỗng; hệ số m dài / m² thiếu trường A, B (v1.2) | 3.1, mục 5 | như trên; `database/tests/642_quy_cach_he_so_thieu_truong.test.sql`; `backend/tests/hangHoa.test.js` | Có test (563, 642; backend) |
 | QC-X3 | **Chéo công ty**: người có `hang_hoa.quan_ly` ở công ty B không sửa được mẫu nhóm riêng của A, không sửa được nhóm chung, không đọc được nhóm riêng của A | 3.2 | như trên | Có test |
 | QC-X4 | `luu_dong_ban_ghi` lưu và `ds_dong_ban_ghi` trả `quy_cach_ct`; lập báo giá vẫn chép chữ quy cách + hệ số; dòng không gửi `quy_cach_ct` vẫn lưu | L1, 3.3 | như trên | Có test |
 | QC-X5 | `luu_hang_hoa`: thiếu khoá `quy_cach_ct` thì giữ; `{}` thì xoá; giá trị > 100 ký tự bị chặn | L3 (phần lưu), 3.3 | như trên | Có test |
@@ -167,19 +167,19 @@ Test mang mã này trong tên hoặc chú thích; tìm bằng `QC-X<số>`.
 
 ### 7.1 Chỗ mã lệch đặc tả (thấy 18/12 khi nối tiêu chí với test) và cách đã xử lý
 
-Cả ba đã sửa ở cây làm việc ngày 18/12, **chưa commit, chưa soát, 634 chưa áp CSDL nào**.
+Cả ba đã sửa ở cây làm việc ngày 18/12, **chưa commit, chưa soát, 642 chưa áp CSDL nào**.
 
 | # | Lệch | Đã sửa thế nào |
 |---|---|---|
 | LỆCH-1 | L2 ghi mỗi trường số kèm đơn vị; mã ghi đơn vị một lần cho loạt số cùng đơn vị | Sửa **chữ L2** theo mã (v1.2). Không đổi mã, không đổi test |
 | LỆCH-2 | L5 "không ghi đè im lặng"; mã bỏ khoá thành tiền cả khi hệ số không đổi (CHẶN C1 của `docs/soat/quy-cach-563.md`) | Hàm thuần `apQuyCach` (`frontend/src/lib/quyCach.js`), `KhoiChungTu.jsx` gọi nó; hộp Theo mẫu báo "thành tiền đang khoá sẽ bỏ khoá" khi hệ số đổi. Tiêu chí QC-X11 |
-| LỆCH-3 | Mục 5 "mẫu lỗi khuôn bị chặn ngay"; hệ số `m_dai` / `m2` thiếu trường A, B vẫn lưu được (N1 của lần soát) | Migration **634** (thân 563 + `coalesce(…, false)`), zod ở `backend/src/routes/hangHoa.js`. Mẫu sai đã lưu từ trước không bị kiểm lại cho tới lần sửa mẫu tới. Tiêu chí QC-X2 |
+| LỆCH-3 | Mục 5 "mẫu lỗi khuôn bị chặn ngay"; hệ số `m_dai` / `m2` thiếu trường A, B vẫn lưu được (N1 của lần soát) | Migration **642** (thân 563 + `coalesce(…, false)`), zod ở `backend/src/routes/hangHoa.js`. Mẫu sai đã lưu từ trước không bị kiểm lại cho tới lần sửa mẫu tới. Tiêu chí QC-X2 |
 
 ## 8. Chia đợt
 
 | Đợt | Gồm | Cần chốt trước | Hợp đồng đổi (route, hàm, chữ ký, ai gọi) | Migration | Trạng thái |
 |---|---|---|---|---|---|
-| 1 | Mục 3 + mục 4; L1–L8; QC-X1…X11 | Không: dùng mặc định mục 9 | **Mới:** `luu_mau_quy_cach(uuid, jsonb)`, `GET /hang-hoa/nhom`, `PUT /hang-hoa/nhom/:id/mau`. **Thêm khoá không bắt buộc** `quy_cach_ct` vào `luu_hang_hoa`, `luu_dong_ban_ghi`, `ds_dong_ban_ghi`; `GET /hang-hoa` trả thêm `quy_cach_mau`. Không đổi chữ ký hàm cũ: người gọi cũ (nhập Excel, màn cũ) không phải sửa | 563, 564, 634 | 563 trên `origin/main`; 634 và sửa LỆCH-2 ở cây làm việc, chờ soát (đụng tiền: thêm Codex); còn QC-X9 |
+| 1 | Mục 3 + mục 4; L1–L8; QC-X1…X11 | Không: dùng mặc định mục 9 | **Mới:** `luu_mau_quy_cach(uuid, jsonb)`, `GET /hang-hoa/nhom`, `PUT /hang-hoa/nhom/:id/mau`. **Thêm khoá không bắt buộc** `quy_cach_ct` vào `luu_hang_hoa`, `luu_dong_ban_ghi`, `ds_dong_ban_ghi`; `GET /hang-hoa` trả thêm `quy_cach_mau`. Không đổi chữ ký hàm cũ: người gọi cũ (nhập Excel, màn cũ) không phải sửa | 563, 564, 642 | 563 trên `origin/main`; 642 và sửa LỆCH-2 ở cây làm việc, chờ soát (đụng tiền: thêm Codex); còn QC-X9 |
 | 2 | Chặn ở bàn giao Sản xuất khi thiếu trường bắt buộc; nối trường "Màu" sang `mau_vat_lieu` (491); ô số chỉ số trên Tổng quan; nhập Excel báo giá tách quy cách theo mẫu; dòng phát sinh (`hanhTrinh.js`) điền theo mẫu | Q1 (và Q2 nếu có m² tối thiểu) | Chưa liệt kê: điền trước khi bắt đầu | — | Chờ chốt mục 9 |
 
 Lui Đợt 1: bỏ 3 cột, bỏ `luu_mau_quy_cach`, trả thân 258 cho 3 hàm (file `563_…_rollback.sql`, `564_…_rollback.sql`).
