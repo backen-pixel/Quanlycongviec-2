@@ -23,6 +23,8 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
+export const THU_LAI_MS = 700;   // lệnh đọc gặp máy chủ không trả lời: thử lại sau 0,7 rồi 1,4 giây (vừa đủ cho một lần khởi động lại)
+
 // Token Supabase sống 1 giờ: gặp 401 thì làm mới đúng một lần rồi gửi lại; vẫn hỏng thì về trang đăng nhập.
 let dangLamMoi = null;
 /** Làm mới token (dùng chung một lượt khi nhiều nơi cùng gọi). Kênh realtime gọi trước khi token hết hạn. */
@@ -38,6 +40,14 @@ export const layToken = () => doc('token');
 
 api.interceptors.response.use(undefined, async (error) => {
   const goc = error.config;
+  // Máy chủ đang khởi động lại (dev: node --watch mỗi lần file backend đổi; production: deploy, Render thức dậy) hoặc mạng chập chờn:
+  // không có trả lời, hoặc 5xx mà không có câu lỗi của máy chủ. Chỉ thử lại lệnh ĐỌC (GET) — lệnh ghi có thể đã chạy, gửi lại là ghi hai lần.
+  const tam = !error.response || ([500, 502, 503, 504].includes(error.response.status) && !error.response.data?.loi);
+  if (tam && !axios.isCancel(error) && goc?.method === 'get' && (goc._thuLai || 0) < 2) {
+    goc._thuLai = (goc._thuLai || 0) + 1;
+    await new Promise((r) => setTimeout(r, THU_LAI_MS * goc._thuLai));
+    return api(goc);
+  }
   const refresh = doc('refresh_token');
   // /auth/toi (tải lại trang sau > 1 giờ) cũng được làm mới token; các route /auth/ khác (đăng nhập, làm mới, đăng xuất) thì không
   if (error.response?.status !== 401 || goc._daThu || !refresh || (goc.url?.startsWith('/auth/') && goc.url !== '/auth/toi')) throw error;

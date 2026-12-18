@@ -16,6 +16,13 @@ Mẫu một mục:
 
 ---
 
+## 18/12/2026 — Lỗi "không kết nối máy chủ": tự thử lại lệnh đọc khi máy chủ khởi động lại (pkmax-bit, phiên Claude)
+- Việc: pkmax-bit "hệ thống hay bị lỗi không kết nối máy chủ".
+- Nguyên nhân (máy dev): backend chạy `node --watch` nên MỖI lần một file backend đổi (các phiên Claude sửa trong cùng thư mục, gộp / tua nhánh, kể cả `kien-thuc/*.json`) máy chủ tự khởi động lại vài giây. Lúc đó proxy của Vite trả 500 rỗng → giao diện báo "Không kết nối được máy chủ", huy hiệu báo "Mất kết nối máy chủ" tới lần đo sau 30 giây. Thêm: máy chủ dev do một phiên Claude bật (khung xem trước) bị ứng dụng tắt khi phiên đó dừng hoặc mở lại — log 05:05 ghi "stopped by the app".
+- Đã đổi: `frontend/src/lib/api.js` — lệnh ĐỌC (GET) gặp "không trả lời" hoặc 5xx không có câu lỗi của máy chủ thì thử lại sau 0,7 rồi 1,4 giây; lệnh ghi, lỗi có câu của máy chủ (500 thật, 503 đọc quyền K3) và lệnh đã huỷ thì không. `useSucKhoe.js`: đo hỏng thì đo lại sau 2 giây rồi mới báo mất kết nối. Test `apiThuLai.test.js` (5 ca; thử bỏ thử lại: 2 đỏ; thử lại cả lệnh ghi: 1 đỏ).
+- Biết thêm: production (Render gói free) ngủ sau 15 phút không ai vào, lần đầu thức dậy mất khoảng nửa phút — thử lại 2 lần không đủ che; muốn hết phải đổi gói (đổi cấu hình nơi chạy thật: trình anh Hùng). Log dev còn một lỗi 500 thật: `/api/ban-ghi/:id/khach` đọc cột `doi_tac.trung_voi_doi_tac_id` của Móng 580 mà CSDL dev chưa có (dev chưa áp Móng 579–597).
+- Còn dở / tiếp theo: muốn backend dev ít khởi động lại thì chạy `npm --prefix backend run start` (không `--watch`) khi không sửa backend, hoặc mỗi phiên dùng worktree riêng thay vì sửa chung thư mục chính.
+
 ## 18/12/2026 — Kế hoạch bộ khung trợ lý AI (harness) theo 6 hệ (pkmax-bit, phiên Claude)
 - Việc: pkmax-bit "tiếp tục lên kế hoạch build harness cho hệ thống với 6 hệ và các chức năng hỗ trợ người dùng việc cơ bản hằng ngày".
 - Đã đổi: thêm `docs/38-bo-khung-tro-ly-ai.md` [đề xuất], chỉ tài liệu; `docs/modules/README.md` mục 4 thêm một chỗ trỏ tới. Không mã, không migration.
