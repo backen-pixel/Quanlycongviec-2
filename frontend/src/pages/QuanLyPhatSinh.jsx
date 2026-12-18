@@ -8,7 +8,7 @@
  * 265 (docs/19): che="du_an" = phân hệ Dự án, không :ma — phát sinh của MỌI module trong chuỗi deal → Sản xuất → Lắp đặt, kể cả thẻ ở
  *   công ty xưởng mình xem được (ds_phat_sinh không module). Thẻ ghi thêm module, công ty, deal gốc; lọc Module; tạo: chọn module rồi thẻ.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import { AlarmClock, BellRing, CalendarClock, CalendarDays, Check, CheckCircle2, ChevronDown, Circle, Clock, Columns3, Layers,
@@ -25,6 +25,7 @@ import ONgay from '../components/ONgay';
 import LichThang from '../components/module/LichThang';
 import { HopPhanCong } from '../components/module/khoi/KhoiPhanCong';
 import HopGiaoViec from '../components/module/HopGiaoViec';
+import MuiTenCuon from '../components/MuiTenCuon';
 
 const TRANG = { cho: ['Chờ', 'xam', Circle], dang: ['Đang làm', 'lam', Clock], xong: ['Xong', 'xanh', Check] };
 const trangThai = (v) => (v.xong ? 'xong' : v.bat_dau_luc ? 'dang' : 'cho');
@@ -346,8 +347,10 @@ function Cot({ ten, so, mau, children, thaVao, nhan }) {
 }
 
 function XemHan({ ds, ht, tha }) {
+  const cuonRef = useRef(null);
   return (
-    <div className="-mx-4 overflow-x-auto px-4 pb-3 md:-mx-8 md:px-8">
+    <div className="relative -mx-4 md:-mx-8"><MuiTenCuon cuonRef={cuonRef} buoc={222} />
+    <div ref={cuonRef} className="overflow-x-auto px-4 pb-3 md:px-8">
       <div className="flex gap-3">
         {COT_HAN.map((c) => {
           const o = ds.filter((v) => cotHan(v) === c.k);
@@ -359,7 +362,7 @@ function XemHan({ ds, ht, tha }) {
             </Cot>);
         })}
       </div>
-    </div>
+    </div></div>
   );
 }
 

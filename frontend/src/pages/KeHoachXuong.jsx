@@ -4,7 +4,7 @@
  * Không xếp được sau ngày lấy hàng / ngày lắp (hàm SQL chặn; khi kéo, các ngày đó mờ đi). Quyền: xem như Kanban, xếp = sửa thẻ,
  * sức làm = "Chốt / thắng" Sản xuất cả công ty.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { CalendarRange, ChevronLeft, ChevronRight, Inbox } from 'lucide-react';
@@ -17,6 +17,7 @@ import { hanXuong, lichXuong } from '../lib/keHoachXuong';
 import { BaoLoi, DauTrang, Nhan } from '../components/HuyHieu';
 import { useHoiLyDo } from '../components/module/HopLyDo';
 import HopChonNgay from '../components/HopChonNgay';
+import MuiTenCuon from '../components/MuiTenCuon';
 
 const THU = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 const SO_NGAY = 14;
@@ -57,6 +58,7 @@ export default function KeHoachXuong() {
   const [keo, setKeo] = useState(null);       // đơn đang kéo — làm mờ ngày sau hạn
   const [toi, setToi] = useState(null);       // ô đang rê vào khi kéo
   const [chon, setChon] = useState(null);     // đơn chờ chọn ngày (nút trên máy cảm ứng)
+  const cuonRef = useRef(null);
   const [sl, setSl] = useState('');
   const [hoiLy, hopLy] = useHoiLyDo(null);    // 615: đổi ngày đã xếp phải có lý do, Sale được báo
   const tai = useCallback(() => {
@@ -123,7 +125,8 @@ export default function KeHoachXuong() {
             <p className="mt-2 text-[11.5px] text-slate-500">Kéo đơn sang ngày xưởng dự kiến làm xong. Thả lại đây để bỏ xếp.</p>
           </section>
           {/* luôn 7 cột cho thẳng thứ trong tuần; mỗi ngày ≥ 9.5rem cho đủ chữ — hẹp thì cuộn ngang */}
-          <div className="min-w-0 flex-1 overflow-x-auto pb-1">
+          <div className="relative min-w-0 flex-1"><MuiTenCuon cuonRef={cuonRef} buoc={160} />
+          <div ref={cuonRef} className="overflow-x-auto pb-1">
           <div className="grid min-w-[68rem] grid-cols-7 gap-2">
             {l.ngay.map((n, i) => {
               const quaHan = keo && hanXuong(keo) && n.ngay > hanXuong(keo);
@@ -138,7 +141,7 @@ export default function KeHoachXuong() {
                   <div className="space-y-1.5">{n.the.map((b) => <TheDon key={b.id} b={b} keo={setKeo} mo={setChon} />)}</div>
                 </section>);
             })}
-          </div></div>
+          </div></div></div>
         </div>)}
       <p className="mt-3 flex items-center gap-1.5 text-[12px] text-slate-500"><CalendarRange className="size-3.5" aria-hidden />
         Ngày xong là kế hoạch của xưởng; ngày lắp hẹn khách do Sale giữ — muốn dời, bấm "Xin dời ngày lắp" trên thẻ Sản xuất. Đổi ngày đã xếp phải ghi lý do, Sale được báo.</p>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { ArrowRight, CalendarClock, ChevronLeft, ChevronRight, CheckCircle2, Clock, Flag, Inbox, MapPin, Truck, MessageSquare, MessagesSquare, Pencil, Pin, Plus, UserPlus, X, XCircle } from 'lucide-react';
+import { ArrowRight, CalendarClock, CheckCircle2, Clock, Flag, Inbox, MapPin, Truck, MessageSquare, MessagesSquare, Pencil, Pin, Plus, UserPlus, X, XCircle } from 'lucide-react';
 import { mauGd } from '../../lib/mauGiaiDoan';
 import api from '../../lib/api';
 import { chuCaiDau, gioNgayVN, homNay, ngayCuaLuc, ngayVN } from '../../lib/dinhDang';
@@ -11,6 +11,7 @@ import { kenhCua } from '../mxh/kenh';
 import { sauNgayLap } from '../../lib/manXuong';
 import DangTuongTac from './DangTuongTac';
 import { NhanCanhBao, useCanhBao } from './NhanCanhBao';
+import MuiTenCuon from '../MuiTenCuon';
 
 // Lead tự tạo có tiêu đề "Tên — SĐT[ tin đầu]": tên khách làm tiêu đề, SĐT xuống dòng riêng, tin đầu không hiện trên thẻ (xem trong chi tiết).
 export const tachSdt = (t) => {
@@ -78,7 +79,7 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
   return (
     <div id={`the-${b.id}`} draggable={!!keo && !moRa} onDragStart={keo ? (e) => { e.dataTransfer.setData('text/plain', b.id); keo(b.id); } : undefined}
       onDragEnd={keo ? () => keo(null) : undefined}
-      className={clsx('group relative w-full rounded-xl border border-slate-200 bg-white p-4 text-left shadow-[0_1px_2px_rgba(15,23,42,.04)] transition hover:shadow-[0_6px_16px_-4px_rgba(15,23,42,.12)] has-[:focus-visible]:border-accent-600 has-[:focus-visible]:ring-1 has-[:focus-visible]:ring-accent-600',
+      className={clsx('group relative w-full rounded-xl border border-slate-200 bg-white p-4 text-left max-md:p-3 shadow-[0_1px_2px_rgba(15,23,42,.04)] transition hover:shadow-[0_6px_16px_-4px_rgba(15,23,42,.12)] has-[:focus-visible]:border-accent-600 has-[:focus-visible]:ring-1 has-[:focus-visible]:ring-accent-600',
         thaoTac ? 'hover:border-accent-600 hover:ring-1 hover:ring-accent-600' : 'hover:border-slate-300', cb?.tam_dung && 'border-rose-200 bg-rose-50/40', sang && '!border-amber-400 ring-2 ring-amber-300')}>
       {/* Stitch 2ab28f6f (docs/31): nhãn cảnh báo 505–506 lên ĐẦU thẻ, trước các nhãn khác */}
       <div className="mb-2.5 flex min-h-7 flex-wrap items-center gap-1.5">
@@ -90,10 +91,11 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
         {sx && sauNgayLap(b) && <span title={`Hạn thẻ ${ngayVN(b.han_chot)} sau ngày lắp ${ngayVN(b.ngay_lap)}`}><Nhan mau="do">Sau ngày lắp</Nhan></span>}
         {b.uu_tien === 'cao' && mo && <Flag className="size-3.5 shrink-0 text-rose-500" aria-label="Ưu tiên cao" />}
         <span className="so ml-auto text-[11px] text-slate-400" title={`Tạo ${gioNgayVN(b.tao_luc)}`}>#{b.so}</span>
-        {onGhim && <NutGhim ghim={b.ghim} onClick={() => onGhim(b.id, !b.ghim)} className={clsx('relative z-10 -mr-1', !b.ghim && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100')} />}
+        {onGhim && <NutGhim ghim={b.ghim} onClick={() => onGhim(b.id, !b.ghim)} className={clsx('relative z-10 -mr-1 max-md:hidden', !b.ghim && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100')} />}
       </div>
       {cb?.tam_dung && <p className="-mt-1 mb-2 text-[12px] text-rose-700">Không chuyển cột, không thêm vật tư — hỏi Sale mở lại lệnh</p>}
-      <DangTuongTac ds={khac} className="-mt-1 mb-2" />
+      {/* điện thoại (< 768px): thẻ gọn — giữ cảnh báo, tên, SĐT, ngày giao / lắp, tiến độ, giá trị, hạn, phụ trách, Chuyển sang…; phần còn lại (max-md:hidden) xem khi mở thẻ */}
+      <DangTuongTac ds={khac} className="-mt-1 mb-2 max-md:hidden" />
       {/* nút mở trải lớp ::after phủ cả thẻ; các nút khác nằm z-10 bên trên */}
       <button type="button" onClick={() => onMo(b.id)} title={b.tieu_de}
         className="line-clamp-2 w-full text-left text-[15px] font-semibold leading-5 text-slate-900 outline-none after:absolute after:inset-0 after:rounded-xl">{ten}</button>
@@ -101,11 +103,11 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
         {khach}{khach && sdt && ' · '}
         {sdt && <a href={`tel:${sdt.replace(/[ .]/g, '')}`} className="relative z-10 hover:text-accent-700 hover:underline" title="Gọi khách">{sdt}</a>}</p>}
       {b.trang?.length > 0
-        ? <p className="mt-1.5 truncate text-[11px] font-medium uppercase tracking-wide text-slate-400" title={`Lead từ ${b.trang.join(', ')}`}>{b.trang.join(', ')}</p>
-        : b.nguon && <p className="mt-1.5 truncate text-[11px] font-medium uppercase tracking-wide text-slate-400">{NGUON_TEN[b.nguon] || b.nguon}</p>}
-      {b.nhan?.length > 0 && <div className="mt-2 flex flex-wrap gap-1" aria-label="Nhãn">
+        ? <p className="mt-1.5 truncate text-[11px] font-medium uppercase tracking-wide text-slate-400 max-md:hidden" title={`Lead từ ${b.trang.join(', ')}`}>{b.trang.join(', ')}</p>
+        : b.nguon && <p className="mt-1.5 truncate text-[11px] font-medium uppercase tracking-wide text-slate-400 max-md:hidden">{NGUON_TEN[b.nguon] || b.nguon}</p>}
+      {b.nhan?.length > 0 && <div className="mt-2 flex flex-wrap gap-1 max-md:hidden" aria-label="Nhãn">
         {b.nhan.map((n) => <Nhan key={n.id} mau={n.mau}>{n.ten}</Nhan>)}</div>}
-      {diaChi && <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[12px] text-slate-500" title={diaChi}>
+      {diaChi && <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[12px] text-slate-500 max-md:hidden" title={diaChi}>
         <MapPin className="size-3.5 shrink-0 text-slate-400" aria-hidden /><span className="truncate">{diaChi}</span></p>}
       {(b.ngay_lap || b.ngay_giao) && <p className="so mt-1.5 flex items-center gap-1.5 text-[12px] text-slate-600"><Truck className="size-3.5 shrink-0 text-slate-400" aria-hidden />
         {[b.ngay_giao && `Giao ${ngayVN(b.ngay_giao)}`, b.ngay_lap && `Lắp ${ngayVN(b.ngay_lap)}`].filter(Boolean).join(' · ')}</p>}
@@ -120,7 +122,7 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
             <input autoFocus inputMode="numeric" value={nhap ? Number(nhap).toLocaleString('vi-VN') : ''} onChange={(e) => setNhap(e.target.value.replace(/\D/g, '').slice(0, 15))}
               onKeyDown={(e) => e.key === 'Escape' && dong()} onBlur={dong} placeholder="Giá trị (đ) — Enter lưu, Esc huỷ" className="o-nhap so !h-9 text-[13px]" aria-label="Giá trị thẻ" />
           </form>
-        : <div className="mt-3 flex items-center">
+        : <div className="mt-3 flex items-center max-md:mt-2">
             {b.gia_tri != null
               ? <span className="so text-[17px] font-bold text-slate-900">{Number(b.gia_tri).toLocaleString('vi-VN')} đ</span>
               : <span className="text-[13px] italic text-slate-400">Chưa định giá</span>}
@@ -128,11 +130,11 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
               className="relative z-10 ml-1 flex size-7 items-center justify-center rounded-md text-slate-400 opacity-0 transition hover:bg-slate-100 hover:text-accent-700 focus-visible:opacity-100 group-hover:opacity-100"
               aria-label="Sửa giá trị" title="Sửa giá trị"><Pencil className="size-3.5" aria-hidden /></button>}
           </div>)}
-      <div className="mt-3 flex items-center gap-2.5 border-t border-slate-100 pt-3 text-[12px] text-slate-500">
+      <div className="mt-3 flex items-center gap-2.5 border-t border-slate-100 pt-3 text-[12px] text-slate-500 max-md:mt-2 max-md:pt-2">
         {b.han_chot && <span className={clsx('so inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 font-medium', mauHan)} title="Hạn chót">
           <CalendarClock className="size-3.5" aria-hidden />{mo && han === 'hom_nay' ? `Hôm nay${b.han_gio ? ` ${b.han_gio}` : ''}` : chuHanThe(b.han_chot, b.han_gio, true)}</span>}
-        <span className="so inline-flex shrink-0 items-center gap-1" title="Bình luận"><MessageSquare className="size-3.5 text-slate-400" aria-hidden />{b.so_binh_luan || 0}</span>
-        <span className="so inline-flex min-w-0 items-center gap-1" title={b.tin_cuoi_khach ? `Khách nhắn lần cuối ${gioNgayVN(b.tin_cuoi_khach)}` : `Cập nhật ${ngayCuaLuc(b.cap_nhat_luc)}`}>
+        <span className="so inline-flex shrink-0 items-center gap-1 max-md:hidden" title="Bình luận"><MessageSquare className="size-3.5 text-slate-400" aria-hidden />{b.so_binh_luan || 0}</span>
+        <span className="so inline-flex min-w-0 items-center gap-1 max-md:hidden" title={b.tin_cuoi_khach ? `Khách nhắn lần cuối ${gioNgayVN(b.tin_cuoi_khach)}` : `Cập nhật ${ngayCuaLuc(b.cap_nhat_luc)}`}>
           {b.tin_cuoi_khach ? <MessagesSquare className="size-3.5 shrink-0 text-slate-400" aria-hidden /> : <Clock className="size-3.5 shrink-0 text-slate-400" aria-hidden />}
           <span className="truncate">{truoc(b.tin_cuoi_khach || b.cap_nhat_luc)}</span></span>
         {/* bản vẽ 01: phụ trách chỉ còn avatar ở góc phải chân thẻ; tên ở tooltip */}
@@ -144,10 +146,10 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
       </div>
       {/* rê chuột / tab tới: hai thao tác nhanh phủ lên chân thẻ. Màn cảm ứng (không rê chuột, không kéo thả được): luôn hiện, nằm dưới chân thẻ, nút cao 44 px */}
       {thaoTac && !moRa && (
-        <div className="pointer-events-none absolute inset-x-px bottom-px z-10 flex items-center justify-between gap-2 rounded-b-xl border-t border-slate-100 bg-white px-4 pb-3 pt-2.5 opacity-0 transition group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:relative pointer-coarse:inset-auto pointer-coarse:mt-3 pointer-coarse:px-0 pointer-coarse:pb-0 pointer-coarse:opacity-100">
+        <div className="pointer-events-none absolute inset-x-px bottom-px z-10 flex items-center justify-between gap-2 rounded-b-xl border-t border-slate-100 bg-white px-4 pb-3 pt-2.5 opacity-0 transition group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:relative pointer-coarse:inset-auto pointer-coarse:mt-3 pointer-coarse:px-0 pointer-coarse:pb-0 pointer-coarse:opacity-100 max-md:pt-2 max-md:pointer-coarse:mt-2">
           <button type="button" onClick={() => setMoRa('buoc')} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-accent-600 px-2.5 text-[12px] font-semibold text-white hover:bg-accent-700 pointer-coarse:h-11 pointer-coarse:flex-1 pointer-coarse:justify-center pointer-coarse:text-[13px]">
             <span className="pointer-coarse:hidden">Chuyển giai đoạn</span><span className="hidden pointer-coarse:inline">Chuyển sang…</span><ArrowRight className="size-3.5" aria-hidden /></button>
-          <button type="button" onClick={() => setMoRa('bl')} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 px-2.5 text-[12px] font-semibold text-slate-700 hover:bg-slate-50 pointer-coarse:h-11 pointer-coarse:text-[13px]">
+          <button type="button" onClick={() => setMoRa('bl')} className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 px-2.5 text-[12px] font-semibold text-slate-700 hover:bg-slate-50 pointer-coarse:h-11 pointer-coarse:text-[13px] max-md:hidden">
             <MessageSquare className="size-3.5" aria-hidden />Bình luận</button>
         </div>
       )}
@@ -193,51 +195,6 @@ function TaoNhanh({ onTao }) {
         placeholder="Tiêu đề, Enter để tạo" className="o-nhap !h-9 text-[13px]" aria-label="Tiêu đề bản ghi mới" />
     </form>
   );
-}
-
-/** Hai mũi tên mép bảng (như QLCV1): rê chuột vào mép thì cuộn ngang, càng giữ càng nhanh; bấm thì nhích một cột.
- *  Kéo thẻ qua mép cũng cuộn. Mũi tên dính giữa màn hình khi cột dài, ẩn khi đã tới đầu / cuối. */
-function MuiTenCuon({ cuonRef }) {
-  const [coThe, setCoThe] = useState({ trai: false, phai: false });
-  const chay = useRef({ huong: 0, luc: 0, raf: 0 });
-  useEffect(() => {
-    const el = cuonRef.current;
-    if (!el) return undefined;
-    const do_ = () => setCoThe({ trai: el.scrollLeft > 1, phai: el.scrollLeft < el.scrollWidth - el.clientWidth - 1 });
-    do_();
-    el.addEventListener('scroll', do_, { passive: true });
-    const ro = new ResizeObserver(do_); ro.observe(el);
-    if (el.firstElementChild) ro.observe(el.firstElementChild);
-    return () => { el.removeEventListener('scroll', do_); ro.disconnect(); cancelAnimationFrame(chay.current.raf); };
-  }, [cuonRef]);
-  const dung = () => { cancelAnimationFrame(chay.current.raf); chay.current.huong = 0; };
-  const bat = (huong) => {
-    const c = chay.current;
-    if (c.huong === huong) return;
-    dung(); c.huong = huong; c.luc = performance.now();
-    const giam = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const buoc = () => {
-      const el = cuonRef.current;
-      if (!el || !c.huong) return;
-      const r = giam ? 1 : Math.min(1, (performance.now() - c.luc) / 900) ** 2;   // tăng tốc dần trong 0,9 giây
-      const truoc = el.scrollLeft;
-      el.scrollLeft += c.huong * (3 + r * 9);
-      if (el.scrollLeft !== truoc) c.raf = requestAnimationFrame(buoc); else c.huong = 0;
-    };
-    c.raf = requestAnimationFrame(buoc);
-  };
-  const nut = (huong, hien, Icon, nhan) => hien && (
-    <button type="button" aria-label={nhan} title={nhan}
-      onClick={() => cuonRef.current?.scrollBy({ left: huong * 312, behavior: 'smooth' })}
-      onMouseEnter={() => bat(huong)} onMouseLeave={dung} onDragEnter={() => bat(huong)} onDragOver={(e) => { e.preventDefault(); bat(huong); }}
-      // kéo từ mép vào hình tròn mũi tên cũng phát dragleave — chỉ dừng khi ra hẳn khỏi vùng mép
-      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) dung(); }} onDrop={dung}
-      className={clsx('group absolute bottom-3 top-0 z-20 hidden w-16 flex-col items-center sm:flex', huong < 0 ? 'left-0' : 'right-0')}>
-      <span className={clsx('sticky top-1/2 -mt-7 flex size-14 items-center justify-center rounded-full bg-white/90 text-slate-500 opacity-60 shadow-md ring-1 ring-slate-200 transition',
-        'group-hover:scale-110 group-hover:bg-white group-hover:text-slate-800 group-hover:opacity-100 group-focus-visible:opacity-100')}>
-        <Icon className="size-9" strokeWidth={2.5} aria-hidden /></span>
-    </button>);
-  return <>{nut(-1, coThe.trai, ChevronLeft, 'Cuộn sang trái')}{nut(1, coThe.phai, ChevronRight, 'Cuộn sang phải')}</>;
 }
 
 /** canhBao (505–506): thẻ Sản xuất / Lắp đặt — tải nhãn "Tạm dừng" / "Chưa qua cổng". */

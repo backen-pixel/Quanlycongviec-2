@@ -16,6 +16,20 @@ Mẫu một mục:
 
 ---
 
+## 18/12/2026 — Mũi tên trái / phải cuộn bảng khi rê chuột hoặc kéo thẻ, cho cả 5 bảng kéo thả (pkmax-bit, phiên Claude)
+- Việc: pkmax-bit "cần thêm mũi tên trái phải để khi hover thì nó di chuyển qua trái phải khi kéo thẻ".
+- Đã đổi (chỉ giao diện, chưa soát phiên mới, chưa PR):
+  - CRM Kanban đã có sẵn mũi tên này (`MuiTenCuon`). Rê chuột hoặc kéo thẻ vào mép thì bảng cuộn, giữ lâu cuộn nhanh dần; bấm thì nhích một cột. Đã tách ra `components/MuiTenCuon.jsx` (giữ nguyên cách chạy, thêm `buoc` = số px nhích khi bấm).
+  - Gắn vào 5 bảng kéo thả cuộn ngang chưa có mũi tên: Hạn sắp tới (`HanSapToi`), Dự án kiểu xem Hạn (`XemNhom`), Kế hoạch sản xuất (`KeHoachXuong`), Quản lý phát sinh kiểu xem Hạn (`QuanLyPhatSinh`), Điều phối lắp (`DieuPhoiLap`, bảng máy tính).
+  - Mũi tên chỉ hiện khi bảng còn chỗ cuộn về phía đó, ẩn trên điện thoại (vuốt), như Kanban.
+- Kiểm: khung 1024px: cả 6 bảng có mũi tên. Rê chuột thật vào mũi tên phải ở Hạn thì bảng cuộn và mũi tên trái hiện ra. CRM Kanban vẫn có mũi tên sau khi tách mã. Giao diện `node --test` 176/176, build đạt, trên `8db47bb` + phần chưa commit.
+- Biết thêm: khung xem trước của Claude chạy `requestAnimationFrame` chậm nên chỉ thấy cuộn vài px. Tốc độ thật (nhanh dần trong 0,9 giây) cần xem trên trình duyệt thường.
+- Cùng đợt, thẻ Kanban gọn trên điện thoại [pkmax-bit "thẻ ở dạng web thì đầy đủ còn ở mobile mới đơn giản"]:
+  - `Kanban.jsx` (`TheBanGhi`), màn < 768px: ẩn dòng trang / nguồn, nhãn, địa chỉ, số bình luận, thời gian cập nhật, ai đang xem, nút ghim và nút "Bình luận". Đệm thẻ nhỏ lại.
+  - Giữ cảnh báo, kênh, MỚI, số thẻ, tên, SĐT (gọi), ngày giao / lắp, tiến độ, giá trị, hạn, phụ trách, "Chuyển sang…". Mở thẻ vẫn thấy đủ.
+  - Máy tính không đổi. Kiểm ở 375px (thẻ chỉ còn các phần trên) và 1280px (vẫn đủ). Test 176/176, build đạt.
+
+
 ## 18/12/2026 — Điện thoại: sửa các lỗi chạm còn lại (tab, Esc, nút nhỏ, bảng Khách hàng) (pkmax-bit, phiên Claude)
 - Việc: pkmax-bit "sửa tiếp các lỗi điện thoại còn lại" trong danh sách phiên đã tìm ở khổ 375px.
 - Đã đổi (chỉ giao diện, chưa soát phiên mới, chưa PR):

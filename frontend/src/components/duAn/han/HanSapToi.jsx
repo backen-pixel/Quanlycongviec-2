@@ -3,7 +3,7 @@
  *  KÉO thẻ sang cột khác để đổi ngày (không thả vào Quá hạn; cột tuần = ngày đầu tuần, sửa được trong hộp):
  *    Hạn thẻ → hộp Gia hạn (lý do + bên gây trễ, PATCH thẻ như nút Gia hạn) · Ngày hoàn thiện → lý do, xep_ngay_xong (615).
  *  Mốc khác (ngày lắp, lấy hàng, khách chốt, đợt thanh toán) có luồng riêng (báo khách, đề nghị…) nên đổi trong thẻ. Quyền do máy chủ quyết. */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { AlarmClock, Factory, Package, UserCheck, Wallet, Wrench } from 'lucide-react';
@@ -14,6 +14,7 @@ import { LOAI_MOC, PHAN, cotThoiGian, locMoc, mocXuong, soNgay } from '../../../
 import { congNgay } from '../../../lib/lichLap';
 import { BaoLoi } from '../../HuyHieu';
 import HopChonNgay from '../../HopChonNgay';
+import MuiTenCuon from '../../MuiTenCuon';
 import HopGiaHan from '../../module/HopGiaHan';
 import { useHoiLyDo } from '../../module/HopLyDo';
 import ONgay from '../../ONgay';
@@ -33,6 +34,7 @@ export default function HanSapToi({ congTy, sap, loc, lan, datNguoi }) {
   const [doi, setDoi] = useState(null);     // { m, moi } — hạn thẻ chờ hộp Gia hạn
   const [chon, setChon] = useState(null);   // mốc ngày xưởng xong chờ chọn ngày (nút "Đổi ngày…" trên máy cảm ứng)
   const [hoiLy, hopLy] = useHoiLyDo(null);
+  const cuonRef = useRef(null);
   useEffect(() => {
     let bo = false;
     setDs(null); setLoi(''); setXuong([]);
@@ -65,7 +67,8 @@ export default function HanSapToi({ congTy, sap, loc, lan, datNguoi }) {
     <BaoLoi>{loi}</BaoLoi>
     {!loi && !tat.length && <p className="the mb-3 py-6 text-center text-[13px] text-slate-500">Không có mốc nào quá hạn hoặc tới hạn trong {sap} ngày tới{loc.tim || loc.loai || loc.phu_trach || loc.phan || loc.cua_toi ? ' khớp bộ lọc' : ''}.</p>}
     {/* bảng theo cột thời gian (trái → phải), cuộn ngang; cột trống vẫn hiện để thấy ngày rảnh */}
-    <div className="overflow-x-auto pb-2" data-huong-dan="han-cot-thoi-gian">
+    <div className="relative"><MuiTenCuon cuonRef={cuonRef} buoc={268} />
+    <div ref={cuonRef} className="overflow-x-auto pb-2" data-huong-dan="han-cot-thoi-gian">
       <div className="flex min-w-max items-start gap-3">
         {cot.map((c) => {
           const qua = c.khoa === 'qua_han'; const hom = c.khoa === nay;
@@ -108,7 +111,7 @@ export default function HanSapToi({ congTy, sap, loc, lan, datNguoi }) {
             </section>);
         })}
       </div>
-    </div>
+    </div></div>
     {hopLy}
     {chon && <HopChonNgay tieuDe={`Đổi ngày xưởng xong #${chon.so}`} moTa={`Đang là ${ngayVN(chon.ngay)}.`} ngay={chon.ngay} min={nay}
       dong={() => setChon(null)} chon={(moi) => { const m = chon; setChon(null); tha(m, moi); }} />}

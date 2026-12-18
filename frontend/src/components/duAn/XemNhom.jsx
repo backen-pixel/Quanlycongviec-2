@@ -3,12 +3,13 @@
  *   KanbanChang: bảy cột theo hành trình (287): Chờ bàn giao → Chờ xưởng nhận → Đang sản xuất → Chờ giao → Giao, lắp → Chờ thu tiền → Xong; cuộn ngang khi chật.
  *   XemHan: CỘT theo hạn đang chạy (trái → phải) — Quá hạn / Hôm nay / Tuần này / Tuần sau / Sau đó / Chưa có hạn; chỉ dự án đang chạy.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import clsx from 'clsx';
 import { homNay } from '../../lib/dinhDang';
 import { CHANG7, NHOM_HAN, chang7Cua, dangChay, gomNhom, ngayDauNhom, nhomHan } from '../../lib/duAn';
 import { TheDuAn } from './TheDuAn';
 import HopDoiHanDuAn from './HopDoiHanDuAn';
+import MuiTenCuon from '../MuiTenCuon';
 
 const DAU = 'mb-2 flex items-center gap-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500';
 
@@ -32,12 +33,14 @@ export function XemHan({ ds, onDoi }) {
   const nay = homNay();
   const [toi, setToi] = useState(null);   // cột đang rê vào
   const [doi, setDoi] = useState(null);   // { p, moi }
+  const cuonRef = useRef(null);
   const chay = ds.filter(dangChay).sort((a, b) => (a.han_dang_chay || '').localeCompare(b.han_dang_chay || ''));
   if (!chay.length) return <p className="the p-10 text-center text-[13px] text-slate-500">Không có dự án đang chạy nào khớp bộ lọc.</p>;
   const keoDuoc = (p) => !!onDoi && ['san_xuat', 'ldvc'].includes(p.chang) && (p.the || []).some((x) => x.module_ma === p.chang && !x.ket_thuc_luc);
   // 16/12 (pkmax-bit): xếp theo CỘT thời gian trái → phải như Kanban; cột trống vẫn hiện để thấy tuần rảnh
   return (<>
-    <ol className="flex gap-3 overflow-x-auto pb-2" data-huong-dan="du-an-han-cot">
+    <div className="relative"><MuiTenCuon cuonRef={cuonRef} buoc={268} />
+    <ol ref={cuonRef} className="flex gap-3 overflow-x-auto pb-2" data-huong-dan="du-an-han-cot">
       {gomNhom(chay, NHOM_HAN, (p) => nhomHan(p.han_dang_chay, nay)).map(([ma, ten, cac]) => {
         const moi = onDoi ? ngayDauNhom(ma, nay) : null;
         return (
@@ -62,7 +65,7 @@ export function XemHan({ ds, onDoi }) {
           </div>
         </li>);
       })}
-    </ol>
+    </ol></div>
     {doi && <HopDoiHanDuAn p={doi.p} moi={doi.moi} dong={() => setDoi(null)} xong={(tb) => { setDoi(null); onDoi(tb); }} />}
   </>);
 }

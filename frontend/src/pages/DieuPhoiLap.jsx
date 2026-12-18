@@ -8,7 +8,7 @@
  * 496: kéo thẻ "Lắp" sang ngày khác mở thẳng hộp xin Sale dời ngày lắp (415); hộp Đổi có giờ lắp của đội (chia sáng / chiều);
  *   trùng lịch lắp xét buổi; đổi đội thì máy chủ gỡ đội cũ và báo cả hai.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
@@ -23,6 +23,7 @@ import { BaoLoi, DauTrang, HopThoai, Nhan } from '../components/HuyHieu';
 import ONgay from '../components/ONgay';
 import { HopDeNghiHan } from '../components/module/DeNghiHan';
 import { NhanCanhBao } from '../components/module/NhanCanhBao';
+import MuiTenCuon from '../components/MuiTenCuon';
 
 const THU = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
@@ -39,6 +40,7 @@ export default function DieuPhoiLap() {
   const [hop, setHop] = useState(null);   // { b, sua? } thẻ đang mở hộp Đổi (sua = giá trị điền sẵn khi kéo)
   const [dang, setDang] = useState(false);
   const [xinDoi, setXinDoi] = useState(null);   // { b, ngay } kéo thẻ Lắp sang ngày khác → xin Sale dời ngày lắp
+  const cuonRef = useRef(null);
   const sua = !!congTy && coQuyen('ldvc.sua');
   const tai = useCallback(() => {
     if (!module || !congTy) return;
@@ -100,7 +102,8 @@ export default function DieuPhoiLap() {
         <>{bang.doi.length <= 1 && <p role="status" className="mb-3 rounded-lg bg-slate-50 px-3 py-2 text-[13px] text-slate-700">
           Chưa có đội lắp nào. Đội lắp là người được giao phụ trách thẻ Lắp đặt (chọn ở nút bút chì "Đổi" trên thẻ hoặc ở chi tiết thẻ); hệ thống chưa có màn tạo đội riêng. Cần thêm người vào danh sách chọn thì nhờ quản trị thêm thành viên.</p>}
         <DanhSachNgay ds={ds} dau={dau} hom={hom} sua={sua} mo={(b) => setHop({ b })} />
-        <div className="the overflow-x-auto p-0 max-md:hidden">
+        <div className="relative max-md:hidden"><MuiTenCuon cuonRef={cuonRef} buoc={160} />
+        <div ref={cuonRef} className="the overflow-x-auto p-0">
           <table className={clsx('w-full min-w-[60rem] table-fixed border-collapse text-[13px]', dang && 'opacity-60')}>
             <caption className="sr-only">Đội lắp theo ngày, tuần {ngayVN(dau)}</caption>
             <thead><tr className="bg-slate-50 text-left text-[12px] text-slate-600">
@@ -134,7 +137,7 @@ export default function DieuPhoiLap() {
                 </tr>))}
             </tbody>
           </table>
-        </div></>)}
+        </div></div></>)}
       {xinDoi && <HopDeNghiHan id={xinDoi.b.id} ten={`Lắp đặt #${xinDoi.b.so}`} cu={xinDoi.b.ngay_lap} ngayLap moiDau={xinDoi.ngay}
         dong={() => setXinDoi(null)} xong={() => { setTb(`Đã gửi Sale đề nghị dời ngày lắp #${xinDoi.b.so}`); setXinDoi(null); }} />}
       {hop && <HopDoi b={hop.b} sua={hop.sua} nguoiDs={nguoiDs} dong={() => setHop(null)} luu={async (body) => { if (await ghi(hop.b, body)) setHop(null); }} dang={dang} />}
