@@ -282,7 +282,7 @@ Không sửa 5 hàm chung, `gop_doi_tac`, `gui_thong_bao`.
 | Q-PS1 | Hạn mặc định từng ô, giờ "chưa xem", ngày leo thang, kiểu hạn theo loại | Sale lấy ý khách 2 ngày làm việc; Kế toán theo hạn hoá đơn hoặc đợt, không có thì 7 ngày; Xưởng 1 ngày; Lịch lắp 2 ngày; chưa xem 24 giờ; leo thang sau 2 ngày quá hạn. Sự cố công trình: kiểu "chốt trước 12 giờ" (số mẫu, anh điền) | PS3, PS6, PS7, PS9, PS12 |
 | Q-PS2 | Kế toán là ai khi chưa có vai Kế toán? | Tạm dùng người chốt tiền (481: quản lý CRM của công ty bán) như hôm nay; khi có vai Kế toán thì chuyển | PS3. Liên quan phiếu trình mục D |
 | Q-PS3 | Người cùng công ty thấy tóm tắt ô trên thẻ khác của cùng dự án (không tiền) | Cho thấy (mục 3.2) | NỚI nhỏ → test chéo công ty, Codex |
-| Q-PS4 | Có cho người giữ ô đóng "Không cần làm" không, hay chỉ người ghi phát sinh? | Cho người giữ, bắt lý do, báo người ghi | PS5 |
+| Q-PS4 | Có cho người giữ ô đóng "Không cần làm" không, hay chỉ người ghi phát sinh? | Cho người giữ, bắt lý do, báo người ghi. **Đã chốt [pkmax-bit 18/12, "Theo đề xuất cả 7"]** | PS5 |
 | Q-PS5 | Phát sinh của xưởng / đội lắp ở công ty khác: chờ đặc tả quyền giữa công ty, hay làm trước bản chỉ báo "đã xem / xong" không nội dung? | Chờ (Đợt 3) | PS10 |
 
 Phần thuộc 5 loại phải trình anh: Q-PS1, Q-PS2 (tiền và người nhận tin tiền), Q-PS3 (người và quyền), Q-PS5 (dữ liệu giữa công ty).

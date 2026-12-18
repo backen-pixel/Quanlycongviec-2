@@ -1,6 +1,6 @@
 # Quy cách sản phẩm: đặc tả
 
-Lập 09/12/2026. **Trạng thái: [pkmax-bit 09/12]** duyệt Đợt 1 với mặc định mục 9 (giai đoạn phát triển). Đợt 1: migration 563. Mục 9 còn mở.
+Lập 09/12/2026. **Trạng thái: [pkmax-bit 09/12]** duyệt Đợt 1 với mặc định mục 9 (giai đoạn phát triển). **Phiên bản: v1.2** (18/12). Đợt 1: migration 563, 564, 634. Mục 9: Q1, Q3, Q4 đã chốt 18/12; Q2 chờ anh Hùng.
 
 **Việc:** thay ô chữ quy cách tự do bằng **mẫu quy cách theo nhóm hàng**. Mỗi nhóm hàng khai danh sách trường
 (vd. Tủ bếp: Ngang, Cao, Sâu, Thùng, Cánh, Màu, Tay nắm). Dòng báo giá điền theo mẫu; phần mềm tự ghép thành chữ quy cách
@@ -53,7 +53,7 @@ hệ số m² phải tính tay; xưởng phải hỏi lại. `KhoiChungTu.jsx` �
 | # | Luật | Tứ hợp |
 |---|---|---|
 | L1 | Nếu nhóm hàng **không có mẫu** thì ô quy cách là ô chữ như hôm nay (phương án giữ như cũ). | lệ: không phá luồng đang dùng |
-| L2 | Nếu nhóm có mẫu thì dòng hàng điền theo mẫu; chữ quy cách = các trường có giá trị, theo thứ tự mẫu, dạng `Nhãn giá_trị đơn_vị`, nối bằng ` × ` cho trường số và ` · ` cho trường còn lại. Vd. `Ngang 3650 × Cao 720 × Sâu 560 · Thùng MDF chống ẩm · Màu Trắng sứ`. | lý: một cách ghi, hai người ra cùng chữ |
+| L2 | Nếu nhóm có mẫu thì dòng hàng điền theo mẫu; chữ quy cách = các trường có giá trị, theo thứ tự mẫu, dạng `Nhãn giá_trị`. Trường số liền nhau nối bằng ` × `; cùng đơn vị thì ghi đơn vị **một lần ở cuối loạt**, khác đơn vị thì tách loạt. Các phần còn lại nối bằng ` · `. Cắt ở 200 ký tự. Vd. `Ngang 3650 × Cao 720 × Sâu 560 mm · Thùng MDF chống ẩm · Màu Trắng sứ`. (v1.2: sửa chữ cho khớp mã và test QC-X6.) | lý: một cách ghi, hai người ra cùng chữ |
 | L3 | Chọn hàng có giá trị mặc định (vd. Tủ bếp trên: Cao 810, Sâu 350) thì dòng nhận sẵn các giá trị đó; người dùng sửa được. | tình: Sale đỡ gõ |
 | L4 | Cách tính hệ số của mẫu: **cái** (không đổi hệ số) · **m dài** = trường A ÷ 1000 · **m²** = A × B ÷ 1 000 000. Đơn vị số đo là mm. Làm tròn 6 số lẻ (khớp `numeric(14,6)`). Thiếu A hoặc B thì không tính, giữ hệ số đang có. | lý: hết tính tay |
 | L5 | Người dùng sửa tay hệ số sau khi tự tính thì giữ số tay; điền lại số đo thì tính lại và báo "hệ số đã tính lại". | tình: không ghi đè im lặng |
@@ -146,27 +146,57 @@ Ghi mẫu: `PUT /hang-hoa/nhom/:id/mau` (mới, zod) → `luu_mau_quy_cach`.
 
 ## 7. Kiểm chứng (xong khi)
 
-- Test SQL (PGlite) `database/tests/<số>_quy_cach_mau.test.sql`:
-  lưu mẫu đúng khuôn; chặn mẫu sai khuôn (mã trùng, > 20 trường, `he_so.a` không phải trường số);
-  **chéo công ty**: người có `hang_hoa.quan_ly` ở công ty A không sửa được mẫu nhóm riêng của công ty B, không sửa được nhóm chung;
-  `luu_dong_ban_ghi` lưu và `ds_dong_ban_ghi` trả `quy_cach_ct`; lập báo giá sau đó vẫn chép chữ quy cách + hệ số, không lỗi;
-  `luu_hang_hoa` thiếu khoá `quy_cach_ct` thì giữ giá trị cũ.
-- Test JS `frontend/src/lib/quyCach.test.js`: ghép chữ, m², m dài, thiếu A/B, trường bắt buộc.
-- Test backend: route nhóm kiểm đầu vào (zod).
-- `npm --prefix frontend run build` đạt. Dòng `KẾT QUẢ` PGlite có 0 lỗi và 0 migration lỗi.
-- Thử vai Sale (chỉ bấm giao diện): tạo mẫu Tủ bếp, thêm dòng, điền theo mẫu, lập báo giá, mở thẻ Sản xuất thấy đủ chữ quy cách.
+Mã tiêu chí đánh ngày 18/12 (v1.1): tách từ các gạch đầu dòng của bản 09/12, không thêm bớt nội dung; riêng QC-X10 sinh từ lần soát 10/12.
+Test mang mã này trong tên hoặc chú thích; tìm bằng `QC-X<số>`.
 
-## 8. Đề xuất chia đợt
+| Mã | Xong khi | Luật / mục | Test | Hôm nay (18/12) |
+|---|---|---|---|---|
+| QC-X1 | Lưu mẫu đúng khuôn; sửa mẫu ghi nhật ký; `null` = bỏ mẫu | 3.1, 3.3, mục 5 | `database/tests/563_quy_cach_mau.test.sql` | Có test |
+| QC-X2 | Chặn mẫu sai khuôn: mã trùng, mã sai ký tự, > 20 trường, `he_so.a` không phải trường số, trường lựa chọn rỗng; hệ số m dài / m² thiếu trường A, B (v1.2) | 3.1, mục 5 | như trên; `database/tests/634_quy_cach_he_so_thieu_truong.test.sql`; `backend/tests/hangHoa.test.js` | Có test (563, 634; backend) |
+| QC-X3 | **Chéo công ty**: người có `hang_hoa.quan_ly` ở công ty B không sửa được mẫu nhóm riêng của A, không sửa được nhóm chung, không đọc được nhóm riêng của A | 3.2 | như trên | Có test |
+| QC-X4 | `luu_dong_ban_ghi` lưu và `ds_dong_ban_ghi` trả `quy_cach_ct`; lập báo giá vẫn chép chữ quy cách + hệ số; dòng không gửi `quy_cach_ct` vẫn lưu | L1, 3.3 | như trên | Có test |
+| QC-X5 | `luu_hang_hoa`: thiếu khoá `quy_cach_ct` thì giữ; `{}` thì xoá; giá trị > 100 ký tự bị chặn | L3 (phần lưu), 3.3 | như trên | Có test |
+| QC-X6 | Hàm thuần: ghép chữ, m², m dài, thiếu A/B, trường bắt buộc | L2, L4, L6 | `frontend/src/lib/quyCach.test.js` | Có test |
+| QC-X7 | Route nhóm và mẫu kiểm đầu vào (zod) | 3.3 | `backend/tests/hangHoa.test.js` | Có test |
+| QC-X8 | `npm --prefix frontend run build` đạt; dòng `KẾT QUẢ` PGlite có 0 lỗi và 0 migration lỗi | — | chạy lệnh ở mỗi PR | Số ghi trong thân PR |
+| QC-X9 | Thử vai Sale (chỉ bấm giao diện): tạo mẫu Tủ bếp, thêm dòng, điền theo mẫu, lập báo giá, mở thẻ Sản xuất thấy đủ chữ quy cách | mục 4 | bấm giao diện | Chưa thấy bằng chứng ghi lại |
+| QC-X10 | `anon` / `authenticated` không gọi thẳng được 4 hàm kiểm khuôn; ghi qua hàm lưu vẫn được | soát 10/12 | `database/tests/564_dong_quyen_ham_quy_cach.test.sql` | Có test |
+| QC-X11 | Bấm "Áp dụng" trong hộp Theo mẫu: hệ số không đổi thì **giữ** khoá thành tiền; hệ số đổi thì bỏ khoá và hộp báo trước (v1.2) | L5, soát C1 | `frontend/src/lib/quyCach.test.js` (`apQuyCach`) | Có test hàm thuần; chưa bấm thử trên trình duyệt |
 
-- **Đợt 1 (một PR):** mục 3 + mục 4. Rollback: bỏ 3 cột, bỏ `luu_mau_quy_cach`, trả thân 258 cho 3 hàm.
-- **Đợt 2 (sau khi chốt mục 9):** chặn ở bàn giao Sản xuất khi thiếu trường bắt buộc (Q1); nối trường "Màu" sang `mau_vat_lieu` (491);
-  ô số chỉ số trên Tổng quan; nhập Excel báo giá tách quy cách theo mẫu; dòng phát sinh (`hanhTrinh.js`) điền theo mẫu.
+**Luật chưa có test nào trỏ tới** (đọc 563, 564 và `quyCach.test.js`, 18/12): L3 phần "chọn hàng thì dòng nhận sẵn giá trị", L5 phần "sửa tay hệ số thì giữ số tay", L7 (sửa mẫu không đổi dòng cũ), L8.
+
+### 7.1 Chỗ mã lệch đặc tả (thấy 18/12 khi nối tiêu chí với test) và cách đã xử lý
+
+Cả ba đã sửa ở cây làm việc ngày 18/12, **chưa commit, chưa soát, 634 chưa áp CSDL nào**.
+
+| # | Lệch | Đã sửa thế nào |
+|---|---|---|
+| LỆCH-1 | L2 ghi mỗi trường số kèm đơn vị; mã ghi đơn vị một lần cho loạt số cùng đơn vị | Sửa **chữ L2** theo mã (v1.2). Không đổi mã, không đổi test |
+| LỆCH-2 | L5 "không ghi đè im lặng"; mã bỏ khoá thành tiền cả khi hệ số không đổi (CHẶN C1 của `docs/soat/quy-cach-563.md`) | Hàm thuần `apQuyCach` (`frontend/src/lib/quyCach.js`), `KhoiChungTu.jsx` gọi nó; hộp Theo mẫu báo "thành tiền đang khoá sẽ bỏ khoá" khi hệ số đổi. Tiêu chí QC-X11 |
+| LỆCH-3 | Mục 5 "mẫu lỗi khuôn bị chặn ngay"; hệ số `m_dai` / `m2` thiếu trường A, B vẫn lưu được (N1 của lần soát) | Migration **634** (thân 563 + `coalesce(…, false)`), zod ở `backend/src/routes/hangHoa.js`. Mẫu sai đã lưu từ trước không bị kiểm lại cho tới lần sửa mẫu tới. Tiêu chí QC-X2 |
+
+## 8. Chia đợt
+
+| Đợt | Gồm | Cần chốt trước | Hợp đồng đổi (route, hàm, chữ ký, ai gọi) | Migration | Trạng thái |
+|---|---|---|---|---|---|
+| 1 | Mục 3 + mục 4; L1–L8; QC-X1…X11 | Không: dùng mặc định mục 9 | **Mới:** `luu_mau_quy_cach(uuid, jsonb)`, `GET /hang-hoa/nhom`, `PUT /hang-hoa/nhom/:id/mau`. **Thêm khoá không bắt buộc** `quy_cach_ct` vào `luu_hang_hoa`, `luu_dong_ban_ghi`, `ds_dong_ban_ghi`; `GET /hang-hoa` trả thêm `quy_cach_mau`. Không đổi chữ ký hàm cũ: người gọi cũ (nhập Excel, màn cũ) không phải sửa | 563, 564, 634 | 563 trên `origin/main`; 634 và sửa LỆCH-2 ở cây làm việc, chờ soát (đụng tiền: thêm Codex); còn QC-X9 |
+| 2 | Chặn ở bàn giao Sản xuất khi thiếu trường bắt buộc; nối trường "Màu" sang `mau_vat_lieu` (491); ô số chỉ số trên Tổng quan; nhập Excel báo giá tách quy cách theo mẫu; dòng phát sinh (`hanhTrinh.js`) điền theo mẫu | Q1 (và Q2 nếu có m² tối thiểu) | Chưa liệt kê: điền trước khi bắt đầu | — | Chờ chốt mục 9 |
+
+Lui Đợt 1: bỏ 3 cột, bỏ `luu_mau_quy_cach`, trả thân 258 cho 3 hàm (file `563_…_rollback.sql`, `564_…_rollback.sql`).
 
 ## 9. Cần chốt
 
 | # | Câu hỏi | Mặc định trong lúc chờ |
 |---|---|---|
-| Q1 | Thiếu trường bắt buộc thì chặn ở đâu: không chặn / chặn chốt đơn / chặn bàn giao Sản xuất? | Không chặn, chỉ cảnh báo vàng (L6) |
+| Q1 | Thiếu trường bắt buộc thì chặn ở đâu: không chặn / chặn chốt đơn / chặn bàn giao Sản xuất? | Không chặn, chỉ cảnh báo vàng (L6) **Chốt theo mặc định [pkmax-bit 18/12, "Theo đề xuất cả 7"]** |
 | Q2 | Có cần m² tối thiểu hoặc làm tròn (vd. tối thiểu 1 m², làm tròn 0,1 m²) không? Nếu có thì là luật có phiên bản. | Không: tính đúng số đo |
-| Q3 | Công ty có cần mẫu riêng cho nhóm dùng chung (ghi đè mẫu của HST) không? | Không: nhóm chung một mẫu, quản trị HST sửa |
-| Q4 | Có cần mẫu ở mức hàng (một hàng khác mẫu nhóm) không? | Không: mẫu theo nhóm; hàng khác hẳn thì cho vào nhóm khác |
+| Q3 | Công ty có cần mẫu riêng cho nhóm dùng chung (ghi đè mẫu của HST) không? | Không: nhóm chung một mẫu, quản trị HST sửa **Chốt theo mặc định [pkmax-bit 18/12, "Theo đề xuất cả 7"]** |
+| Q4 | Có cần mẫu ở mức hàng (một hàng khác mẫu nhóm) không? | Không: mẫu theo nhóm; hàng khác hẳn thì cho vào nhóm khác **Chốt theo mặc định [pkmax-bit 18/12, "Theo đề xuất cả 7"]** |
+
+## Lịch sử phiên bản
+
+| Phiên bản | Ngày | Đổi gì | Ai duyệt (nguyên văn) |
+|---|---|---|---|
+| v1.0 | 09/12/2026 | Bản đầu, Đợt 1 | pkmax-bit 09/12 (theo dòng Trạng thái; lời nguyên văn không ghi lại) |
+| v1.1 | 18/12/2026 | Đánh mã tiêu chí QC-X1…X10, nối test, bảng chia đợt có cột hợp đồng đổi, ghi ba chỗ lệch (7.1). **Không đổi luật L1–L8** | pkmax-bit 18/12 "Làm Giai đoạn 1" |
+| v1.2 | 18/12/2026 | Chốt Q1, Q3, Q4 theo mặc định (không đổi luật). Sửa chữ L2 theo mã (đơn vị ghi một lần cho loạt số cùng đơn vị); thêm QC-X11; QC-X2 thêm hệ số thiếu trường; 7.1 ghi cách xử lý ba chỗ lệch | pkmax-bit 18/12 "Sửa ba chỗ lệch" |
