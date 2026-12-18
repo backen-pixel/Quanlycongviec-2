@@ -41,3 +41,26 @@ test('5.8 Gantt: trễ, chưa có ngày, không xem được nhật ký (bắt �
   assert.equal(g4.hang.find((x) => x.nhom === 'ldvc').trang_thai, 'xong');
   assert.ok(nhanTruc(g4).every(({ ngay }) => new Date(`${ngay}T00:00:00Z`).getUTCDay() === 1) || g4.so_ngay <= 21);
 });
+
+test('Gantt theo chặng: vùng ngày suy từ các thanh, việc nằm ở hàng chặng của nó, hạn ngoài vùng bị đánh dấu', async () => {
+  const { vungChang, hangChang } = await import('./ganttDuAn.js');
+  const { xepLuoi } = await import('./trucChinh.js');
+  const viec = [{ id: 'v1', ban_ghi_id: 's', tieu_de: 'Cắt ván', xong: false, han: '2027-03-04' }, { id: 'v2', ban_ghi_id: 's', tieu_de: 'Dán cạnh', xong: true, han: '2027-03-04' },
+    { id: 'v3', ban_ghi_id: 's', tieu_de: 'Đóng gói', xong: false, han: '2027-03-20' }, { id: 'v4', ban_ghi_id: 's', tieu_de: 'Chưa hạn', xong: false, han: null },
+    { id: 'v5', ban_ghi_id: 'd', tieu_de: 'Ký hợp đồng', xong: true, han: '2027-02-25' }];
+  const d = { deal, the: [sx, ld], lich_su: lichSu, viec };
+  const g = ganttDuAn(d, '2027-03-05');
+  assert.equal(g.den, '2027-03-21', 'trục kéo tới hạn việc xa nhất + 1');
+  assert.deepEqual(vungChang(g).map((v) => [v.ma, v.tu, v.den]), [['truoc', '2027-02-21', '2027-02-28'], ['san_xuat', '2027-03-01', '2027-03-08'], ['dang_lap', '2027-03-09', '2027-03-11']],
+    'ngày bàn giao 01/03 thuộc Sản xuất; hoàn thiện 08/03 liền lấy hàng 09/03 nên không có vùng Chờ giao');
+  const sxc = { chang: 'san_xuat', luong: 'lam' };
+  const hc = hangChang(g, xepLuoi(d, { chang_deal: 'chot_ban_ve', viec: { v1: sxc, v2: sxc, v3: sxc, v4: sxc, v5: { chang: 'hop_dong', luong: 'hua' } }, vat_tu: [{ id: 'y', ten: 'Ván', so_luong: 2, trang_thai: 'cho_mua', chang: 'san_xuat' }] }, 'san_xuat', '2027-03-05'));
+  assert.deepEqual(hc.map((c) => [c.ma, c.vung?.ma, c.so, c.chua_han]), [['hop_dong', 'truoc', 1, 0], ['san_xuat', 'san_xuat', 4, 1]], 'vật tư không tính là việc');
+  assert.deepEqual(hc[1].moc.map((m) => [m.han, m.ds.length, m.xong, m.tre, m.ngoai]), [['2027-03-04', 2, false, true, false], ['2027-03-20', 1, false, false, true]]);
+  // khoảng trống giữa hoàn thiện và lấy hàng → vùng Chờ giao
+  const g2 = ganttDuAn({ deal, the: [sx, { ...ld, ngay_giao: '2027-03-10', ngay_lap: '2027-03-12' }], lich_su: lichSu }, '2027-03-05');
+  assert.deepEqual(vungChang(g2).find((v) => v.ma === 'cho_giao'), { ma: 'cho_giao', ten: 'Chờ giao', tu: '2027-03-09', den: '2027-03-09' });
+  // xưởng còn một thẻ (phát sinh) xong sau ngày lấy hàng: vùng Sản xuất dừng trước vùng Đang lắp, không chồng
+  const g3 = ganttDuAn({ deal, the: [sx, { ...sx, id: 's2', ngay_lap: '2027-03-14' }, ld], lich_su: lichSu }, '2027-03-05');
+  assert.deepEqual(vungChang(g3).map((v) => [v.ma, v.tu, v.den]), [['truoc', '2027-02-21', '2027-02-28'], ['san_xuat', '2027-03-01', '2027-03-08'], ['dang_lap', '2027-03-09', '2027-03-11']]);
+});

@@ -2,6 +2,7 @@
 //   người xem đã có — không gọi thêm hàm nào. Ngày bắt đầu một thẻ = dòng "tạo" trong nhật ký (chỉ có khi xem được thẻ), không thì ngày tiếp nhận.
 import { congNgay } from './lichLap.js';
 import { quyDinh7Ngay } from './keHoachSx.js';
+import { CHANG10, LUONG } from './trucChinh.js';
 
 const ngayVn = (luc) => (luc ? new Date(Date.parse(luc) + 7 * 36e5).toISOString().slice(0, 10) : null);   // giờ VN (+7, không đổi giờ mùa)
 const soNgay = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
@@ -48,11 +49,50 @@ export function ganttDuAn(d, homNay) {
   const lap = d.deal.ngay_lap || som(ld.map(lapCua)) || som(sx.map(lapCua));
   const moc7 = lap ? quyDinh7Ngay(lap, som(sx.map((x) => ngayVn(x.tiep_nhan_luc)))).buoc.map((b) => ({ ten: b.ten, tu: b.tu || b.den, den: b.den })) : [];
 
-  const ngay = [homNay, ...hang.flatMap((h) => [h.tu, h.den]), ...moc7.flatMap((m) => [m.tu, m.den])];
+  // hạn của việc cũng nằm trên trục (hàng "Việc · chặng")
+  const ngay = [homNay, ...hang.flatMap((h) => [h.tu, h.den]), ...moc7.flatMap((m) => [m.tu, m.den]), ...(d.viec || []).map((v) => v.han)];
   const tu = congNgay(som(ngay), -1);
   const den = congNgay(muon(ngay), 1);
   for (const h of hang) if (h.tu_chua_ro) h.tu = tu;
   return { tu, den, so_ngay: soNgay(tu, den) + 1, hom_nay: homNay, hang, moc7 };
+}
+
+// chặng của trục chính → vùng ngày trên Gantt
+const VUNG_CUA = { coc: 'truoc', thiet_ke: 'truoc', dam_phan: 'truoc', hop_dong: 'truoc', chot_ban_ve: 'truoc', san_xuat: 'san_xuat', cho_giao: 'cho_giao', dang_lap: 'dang_lap' };
+
+/**
+ * Chia trục ngày theo chặng, suy từ chính các thanh: trước bàn giao = thanh CRM · Sản xuất = các thanh xưởng · Chờ giao = khoảng giữa
+ * hoàn thiện và lấy hàng · Đang lắp = các thanh đội lắp. Ngày giáp ranh thuộc chặng sau. → [{ ma, ten, tu, den }]
+ * shortcut: chặng 1–5 gộp một vùng vì chưa lưu ngày deal vào từng cột gắn chặng; chặng 9–10 chưa có ngày nên không có vùng — tách khi có ngày qua chặng.
+ */
+export function vungChang(g) {
+  const doan = (ma, ten, nhom) => {
+    const ds = g.hang.filter((h) => h.nhom === nhom && h.tu && h.den);
+    return ds.length ? { ma, ten, tu: som(ds.map((h) => h.tu)), den: muon(ds.map((h) => h.den)) } : null;
+  };
+  const sx = doan('san_xuat', 'Sản xuất', 'san_xuat');
+  const lap = doan('dang_lap', 'Đang lắp', 'ldvc');
+  const giao = sx && lap && congNgay(sx.den, 1) < lap.tu ? { ma: 'cho_giao', ten: 'Chờ giao', tu: congNgay(sx.den, 1), den: congNgay(lap.tu, -1) } : null;
+  // xưởng còn làm (thẻ phát sinh) sau ngày lấy hàng: vùng Sản xuất vẫn dừng trước vùng Đang lắp, các vùng không chồng nhau
+  const ds = [doan('truoc', 'Cọc → Chốt bản vẽ', 'crm'), sx, giao, lap].filter(Boolean);
+  ds.forEach((v, i) => { const sau = ds[i + 1]; if (sau && v.den >= sau.tu) v.den = congNgay(sau.tu, -1); });
+  return ds.filter((v) => v.tu <= v.den);
+}
+
+/**
+ * Việc xếp theo chặng (luoi = xepLuoi của lib/trucChinh.js; bỏ vật tư). Chỉ chặng có việc.
+ * → [{ ma, ten, vung, chua_han, moc: [{ han, ds, xong, tre, ngoai }] }] — moc gom việc cùng ngày hạn; ngoai = hạn nằm ngoài vùng của chặng.
+ */
+export function hangChang(g, luoi) {
+  const vung = vungChang(g);
+  return CHANG10.map(([ma, ten]) => {
+    const ds = LUONG.flatMap(([l]) => luoi.o[`${l}:${ma}`] || []).filter((x) => !x.vat_tu);
+    const v = vung.find((z) => z.ma === VUNG_CUA[ma]) || null;
+    const theoHan = {};
+    for (const x of ds) if (x.han) (theoHan[x.han] ||= []).push(x);
+    const moc = Object.keys(theoHan).sort().map((han) => ({ han, ds: theoHan[han], xong: theoHan[han].every((x) => x.xong), tre: theoHan[han].some((x) => x.tre), ngoai: !!v && (han < v.tu || han > v.den) }));
+    return { ma, ten, vung: v, chua_han: ds.filter((x) => !x.han).length, moc, so: ds.length };
+  }).filter((c) => c.so);
 }
 
 /** Vị trí % trên trục của đoạn [tu, den] (tính cả hai đầu). */

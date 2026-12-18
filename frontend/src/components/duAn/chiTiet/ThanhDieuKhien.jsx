@@ -3,7 +3,7 @@
  * Nhóm theo phần tham gia đơn (D4, pkmax-bit chốt 16/12) — mỗi phần một TAB, chỉ hiện nút của tab đang chọn (bản vẽ Stitch 16/12 "Trung tâm điều khiển");
  * tab Sản xuất / Lắp đặt có chấm đỏ khi lệnh chưa nhận hoặc quá hạn. Mỗi nút dùng lại hành động ĐÃ CÓ — không quyền mới, máy chủ vẫn tự kiểm;
  * nút mở ngăn thẻ thì đi thẳng tới chỗ cần (tab / bấm sẵn nút, NganThe.jsx):
- *   Bán hàng: Giao việc · Gia hạn deal · Kế hoạch SX & VC/LĐ (cả đổi ngày lắp, đổi xưởng trước tiếp nhận) · Chuyển cột, đổi người giữ (ngăn thẻ deal)
+ *   Thiết kế: Giao việc · Gia hạn deal · Kế hoạch SX & VC/LĐ (cả đổi ngày lắp, đổi xưởng trước tiếp nhận) · Chuyển cột, đổi người giữ (ngăn thẻ deal)
  *     · Nhắn khách (tab Hội thoại) · Ghi đã báo khách · Ghi phát sinh.
  *   Sản xuất (thẻ đang mở đầu tiên): Nhắc · Đề nghị đổi hạn · Đề nghị xếp lại lệnh · Yêu cầu vật tư (bật sẵn ô nhập — P11).
  *   Lắp đặt (thẻ đang mở đầu tiên): Nhắc · Đề nghị đổi hạn · Nghiệm thu (tab Công việc) · Báo sự cố (tab Phát sinh) · Lịch lắp tuần.
@@ -41,7 +41,7 @@ export default function ThanhDieuKhien({ d, sua, setHop, moThe, mo }) {
   const lien = (Icon, chu, to, title) => <Link to={to} title={title} className={clsx(NUT, MAU.don)}><Icon className="size-4" aria-hidden />{chu}</Link>;
   // [mã, tên tab, chấm đỏ, nút] — phần không có (chưa có thẻ, không xem tiền) thì không có tab
   const PHAN = [
-    ['ban_hang', 'Bán hàng', null, <>
+    ['ban_hang', 'Thiết kế', null, <>
       {sua && nut('don', ListPlus, 'Giao việc', () => setHop('viec'))}
       {sua && nut('don', CalendarClock, dl.han_chot ? 'Gia hạn deal' : 'Đặt hạn deal', () => setHop('han'), { title: dl.han_chot && `Hạn hiện tại ${ngayVN(dl.han_chot)}` })}
       {dl.ke_hoach && nut('don', Factory, 'Kế hoạch SX & VC/LĐ', () => setHop('ke_hoach'), { title: 'Bàn giao xưởng, đổi ngày lắp / lấy hàng, chọn đội lắp, đổi xưởng khi xưởng chưa tiếp nhận' })}

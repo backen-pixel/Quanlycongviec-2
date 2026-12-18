@@ -1,6 +1,6 @@
 /**
  * "Ai đang làm gì cho đơn này" (bản vẽ Stitch design/stitch-erp/chi-tiet-du-an-dieu-khien-theo-phan.png, 16/12) — thay "Chuỗi thẻ" ở cột trái.
- * Trải ngang theo bước: Bán hàng → Sản xuất → Lắp đặt (khoiCua: mỗi phần một cột, cột cao theo nội dung). Mỗi thẻ là một câu dễ đọc:
+ * Trải ngang theo bước: Thiết kế → Sản xuất → Lắp đặt (khoiCua: mỗi phần một cột, cột cao theo nội dung). Mỗi thẻ là một câu dễ đọc:
  * ai (người giữ / công ty) đang ở cột nào, bước mấy, hạn; chưa nhận lệnh thì nền đỏ nhạt + nút "Nhắc nhận lệnh". Nút có chữ: Nhắc · Mở để xử lý
  * (mở ngăn thẻ tại trang). Thẻ chỉ xem tóm tắt: không có Mở. Thẻ đã xong gom một dòng "Đã xong N phần việc · Xem lại" khi phần đó còn việc mở.
  * Chỉ dùng dữ liệu chi_tiet_du_an đã có (tom_tat_the) — không quyền mới.
@@ -14,7 +14,7 @@ import { NutNhac } from '../HopNhac';
 import { khoiCua } from './chung';
 
 const CO_TIEP_NHAN = ['san_xuat', 'ldvc'];
-const TEN_PHAN = { crm: 'Bán hàng', san_xuat: 'Sản xuất', ldvc: 'Lắp đặt' };
+const TEN_PHAN = { crm: 'Thiết kế', san_xuat: 'Sản xuất', ldvc: 'Lắp đặt' };
 const TT = { xong: ['Đã xong', 'text-emerald-700'], dang: ['Đang làm', 'text-accent-700'], chua: ['Chưa tới', 'text-slate-500'] };
 const chuCai = (s) => (s || '?').split(/\s+/).filter(Boolean).slice(-2).map((w) => w[0]).join('').toUpperCase();
 const conNgay = (han, hom) => Math.round((new Date(han) - new Date(hom)) / 864e5);
