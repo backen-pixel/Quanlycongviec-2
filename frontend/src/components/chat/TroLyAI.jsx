@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
 import { ArrowLeft, Loader2, MapPin, RotateCcw, Send, Sparkles } from 'lucide-react';
-import { lamMoiPhien, layToken } from '../../lib/api';
+import api, { lamMoiPhien, layToken } from '../../lib/api';
 import { chieuSang, useTinhTrangAi } from '../../lib/ai';
 import { useAuth } from '../../lib/auth';
 import { goiYAi } from '../../lib/goiYAi';
+import DanhGiaAi from './DanhGiaAi';
 import TheDeXuat from './TheDeXuat';
 
 const khoaLuu = (ct) => `tro-ly-ai.${ct}`;
@@ -55,12 +56,17 @@ async function hoi(body, onSuKien) {
 /** Thẻ "Dẫn tôi tới": chuyển trang rồi chiếu sáng nút cần bấm (điện thoại: đóng khung chat để thấy nút). */
 function TheDanDuong({ dan, dong }) {
   const di = useNavigate();
+  const { congTy } = useAuth();
   const [baoLoi, setBaoLoi] = useState('');
   async function diToi() {
     setBaoLoi('');
     di(dan.duong_dan);
     if (window.matchMedia('(max-width: 767px)').matches) dong?.();
-    if (dan.nut && !(await chieuSang(dan.nut))) setBaoLoi('Đã mở màn hình nhưng không thấy nút cần bấm — có thể bạn chưa có quyền, hoặc cần cuộn / chọn thêm.');
+    if (dan.nut && !(await chieuSang(dan.nut))) {
+      setBaoLoi('Đã mở màn hình nhưng không thấy nút cần bấm — có thể bạn chưa có quyền, hoặc cần cuộn / chọn thêm.');
+      // 644: ghi lại để vá kho hướng dẫn (nút đổi tên, việc trỏ sai màn); ghi hỏng thì bỏ qua, không làm phiền người dùng
+      api.post('/ai/phan-hoi', { cong_ty_id: congTy.id, loai: 'khong_thay_nut', cau_hoi: dan.viec, ly_do: `${dan.nut} @ ${dan.duong_dan}`.slice(0, 300) }).catch(() => {});
+    }
   }
   return (
     <div className="mt-1.5 rounded-xl border border-violet-200 bg-white p-2">
@@ -93,7 +99,7 @@ export default function TroLyAI({ quayLai, dong }) {
     const moi = [...ds, { vai: 'nguoi', noi_dung: q }];
     setDs(moi);
     setDang({ chu: '', cong_cu: null });
-    let chu = ''; let loi = null; let dan = null; const deXuat = [];
+    let chu = ''; let loi = null; let dan = null; const deXuat = []; const congCu = [];
     // ngữ cảnh: màn đang xem + việc đang mở — chỉ đường dẫn và mã, không gửi nội dung màn hình
     const nguCanh = { duong_dan: pathname, ...(theMo && { ban_ghi_id: theMo }) };
     // chỉ gửi các cặp hỏi–đáp trọn vẹn (bỏ câu trả lời lỗi) để hội thoại xen kẽ
@@ -104,11 +110,11 @@ export default function TroLyAI({ quayLai, dong }) {
         if (su === 'chu') { chu += d.t; setDang({ chu, cong_cu: null }); }
         if (su === 'dan_duong') dan = d;
         if (su === 'de_xuat') deXuat.push(d);   // AI đề xuất — người dùng bấm duyệt mới làm
-        if (su === 'cong_cu') setDang((x) => ({ ...x, cong_cu: d.nhan }));
+        if (su === 'cong_cu') { congCu.push(d.ten); setDang((x) => ({ ...x, cong_cu: d.nhan })); }
         if (su === 'loi') loi = d.loi;
       });
     } catch (e) { loi = e.message; }
-    setDs([...moi, chu.trim() ? { vai: 'ai', noi_dung: chu.trim(), ...(loi && { canh_bao: loi }), ...(dan && { dan }), ...(deXuat.length && { de_xuat: deXuat }) } : { vai: 'ai', noi_dung: loi || 'Không có câu trả lời', loi: true }]);
+    setDs([...moi, chu.trim() ? { vai: 'ai', noi_dung: chu.trim(), ...(loi && { canh_bao: loi }), ...(dan && { dan }), ...(deXuat.length && { de_xuat: deXuat }), ...(congCu.length && { cong_cu: congCu }) } : { vai: 'ai', noi_dung: loi || 'Không có câu trả lời', loi: true }]);
     setDang(null);
   }
 
@@ -142,6 +148,10 @@ export default function TroLyAI({ quayLai, dong }) {
               {m.canh_bao && <p className="text-[12px] text-amber-700">⚠ {m.canh_bao}</p>}
               {m.dan && <TheDanDuong dan={m.dan} dong={dong} />}
               {m.de_xuat?.map((dx, j) => <TheDeXuat key={j} dx={dx} />)}
+              {m.vai === 'ai' && !m.loi && ds[i - 1]?.vai === 'nguoi' && (
+                <DanhGiaAi congTyId={congTy.id} cauHoi={ds[i - 1].noi_dung} congCu={m.cong_cu} daGui={m.danh_gia}
+                  khiGui={(loai) => setDs((cu) => cu.map((x, k) => (k === i ? { ...x, danh_gia: loai } : x)))} />
+              )}
             </div>
           </div>
         ))}

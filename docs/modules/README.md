@@ -50,6 +50,7 @@ Cột "Mã đã có" chép theo lời đầu file, **chưa đối chiếu lại 
 | `du-an-truc-chinh.md` ¹ | Trục chính dự án | 17/12 | [đề xuất] | 598–611 làm trước đặc tả (`docs/36`) | — | — |
 | `goc-du-an.md` ¹ | Gốc dự án (TT3) | 17/12 | [đề xuất] | Chỗ cắm 593 | — | — |
 | `ai-de-xuat.md` ¹ | Hàng đợi đề xuất của AI (TT7) | 17/12 | [đề xuất] | Chưa | — | — |
+| `ai-phan-hoi.md` | Phản hồi về trợ lý AI (khen / chê, không thấy nút) | 18/12 | [pkmax-bit 18/12] phạm vi; chi tiết chưa duyệt riêng, v0.1 | 644 chờ soát, chưa áp CSDL nào | mục 8 | mục 9 |
 | `dieu-chinh-ky-luong.md` ¹ | Sửa kỳ lương đã chốt (NG-03) | 17/12 | Hai phương án trình anh; chưa phải đặc tả 6 mục | 595 (cách cũ) | — | — |
 
 ¹ Ở nhánh máy `claude/lo4-dac-ta-49b7fe` (`627ae5e`), chưa về nhánh này; cột "Chia đợt", "Cần chốt" chưa đọc.
@@ -72,7 +73,7 @@ phần ghi "Không có" thì viết đặc tả cho đúng chỗ đang đụng (
 | Nhân sự: hồ sơ, tổ chức, nghỉ, lịch, báo cáo ngày | `docs/01`–`03` | Không |
 | Lương – Thuế | `dieu-chinh-ky-luong.md` ¹ (chỉ phần sửa kỳ đã chốt) | Không: chưa thấy tài liệu thiết kế riêng |
 | Marketing, kênh Meta / Zalo | `docs/08`, 11, 12 | Không |
-| Trợ lý AI | `docs/07`; `ai-de-xuat.md` ¹; kế hoạch chia đợt `docs/38` [đề xuất] | Một phần |
+| Trợ lý AI | `docs/07`; `ai-de-xuat.md` ¹; `ai-phan-hoi.md`; kế hoạch chia đợt `docs/38` [đề xuất] | Một phần |
 | Kiến thức | `docs/nhat-ky.md` 17/12 | Không: coi là trang hướng dẫn |
 
 **Sản xuất**: chưa duyệt v0.3 thì không xây thêm (`CLAUDE.md` 2.1).

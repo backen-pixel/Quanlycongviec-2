@@ -16,6 +16,17 @@ Mẫu một mục:
 
 ---
 
+## 18/12/2026 — Trợ lý AI Đợt 2: khen / chê câu trả lời, quản trị xem lại (pkmax-bit, phiên Claude)
+- Việc: pkmax-bit "Làm Đợt 2" của `docs/38-bo-khung-tro-ly-ai.md` (hệ Báo cáo và Sửa chữa). Đặc tả viết cùng mã: `docs/modules/ai-phan-hoi.md` v0.1.
+- Đã đổi (chưa commit, chưa soát, **644 chưa áp CSDL nào**):
+  - Migration **644** `ai_phan_hoi` (bảng chỉ thêm) + hàm `ai_phan_hoi_ghi`; file lui; test SQL. Số 643 đã bị phiên sửa soát PR #36 lấy trong lúc làm nên dùng 644.
+  - `backend/src/routes/ai.js`: `POST /api/ai/phan-hoi` (che số điện thoại rồi ghi bằng token người dùng), `GET /api/ai/phan-hoi` (30 ngày: số khen / chê / không thấy nút, 30 câu cần xem, 20 lượt lỗi từ sổ `ai_su_dung`; không trả tên người).
+  - Giao diện: `components/chat/DanhGiaAi.jsx` (hai nút dưới mỗi câu trả lời; chê thì hỏi lý do và báo trước câu hỏi sẽ gửi cho quản trị), `TroLyAI.jsx` (ghi "không thấy nút" khi dẫn đường hỏng), `components/PhanHoiAi.jsx` trong thẻ Trợ lý AI của Cấu hình công ty.
+- Vì sao / quyết định: [pkmax-bit 18/12] cho phạm vi; chi tiết do phiên chọn, ghi [đề xuất] trong đặc tả. Không quyền mới: quyền đọc chép luật của sổ `ai_su_dung` (mình thấy của mình, người có Sửa cơ cấu tổ chức thấy cả công ty). Không đụng `ai_su_dung`, `ai_ghi_su_dung`, `ai_bat_dau` của đội AI. Không lưu câu trả lời của AI.
+- Chạy trên cây làm việc `ccbcc89` + phần chưa commit (cây đang có thay đổi dở của phiên khác: 643, năm file test SQL, Gantt…): SQL PGlite 325 đạt / 0 lỗi / 1 xfail (597, có sẵn) / 0 migration lỗi (318 migration); backend 341/341; giao diện 176/176; build đạt. Thử phá 644 ba chỗ (bỏ kiểm thuộc công ty, cho mọi người đọc cả công ty, bỏ trần 100): test đều đỏ đúng câu.
+- Biết thêm: **phải áp 644 trước khi chạy backend này** — chưa áp thì khối phản hồi ở Cấu hình công ty báo lỗi và nút khen / chê không gửi được; phần còn lại của trợ lý chạy như cũ. Đụng quyền đọc và chữ người dùng tự gõ nên PR cần Claude phiên mới + Codex.
+- Còn dở / tiếp theo: chưa bấm thử trên web (máy dev chưa có khoá API nên chưa có câu trả lời nào để khen / chê; CSDL dev chưa có 644); chưa có test cho hai thành phần giao diện; chưa ai nhận việc xem phản hồi hằng tuần (đặc tả mục 9 câu 1).
+
 ## 18/12/2026 — Sửa 4 lỗi NÊN SỬA của soát PR #36 vòng 1, migration 643 (pkmax-bit, phiên Claude)
 - Việc: phiên soát PR #36 (`16f65bc`) báo 0 CHẶN, 4 NÊN SỬA; pkmax-bit "Sửa cả 4".
 - Đã đổi:
