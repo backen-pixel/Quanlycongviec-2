@@ -3,6 +3,8 @@
   "configurations": [
     { "name": "backend", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "backend", "run", "dev"], "port": 4001, "env": { "PORT": "4001" } },
     { "name": "frontend", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "frontend", "run", "dev", "--", "--port", "5174", "--strictPort"], "port": 5174, "env": { "API_URL": "http://127.0.0.1:4001" } },
+    { "name": "claw3d-noi-claude", "runtimeExecutable": "node", "runtimeArgs": ["C:/Projects/claw3d/server/claude-code-adapter.js"], "port": 18789 },
+    { "name": "claw3d", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "C:/Projects/claw3d", "run", "dev"], "port": 3210, "env": { "PORT": "3210", "CLAW3D_GATEWAY_URL": "ws://localhost:18789", "CLAW3D_GATEWAY_ADAPTER_TYPE": "demo" } },
     { "name": "frontend-lan", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "frontend", "run", "dev", "--", "--host", "--port", "5174", "--strictPort"], "port": 5174, "env": { "API_URL": "http://127.0.0.1:4001" } }
   ]
 }
