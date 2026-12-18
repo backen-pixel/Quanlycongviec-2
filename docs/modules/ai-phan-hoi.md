@@ -8,7 +8,7 @@ Theo `CLAUDE.md` 2.1 và `docs/13-bay-tu-tuong-cot-loi.md` TT5. Viết cùng lú
 **Nền xây** (ADR-0001): sổ `ai_su_dung` và luật đọc của nó (024, 583); `che()` trong `backend/src/ai/congCu.js`; khung `TroLyAI.jsx`; thẻ Trợ lý AI ở `CauHinhCongTy.jsx`. Migration **644**.
 **Cổng:** đụng **quyền đọc** (chép luật của `ai_su_dung`, không quyền mới) và lưu **chữ người dùng tự gõ** (có thể có tên khách): Claude phiên mới + Codex 0 CHẶN; có test chéo công ty (PH-X3, PH-X4).
 **Ranh giới với đặc tả khác:** không đụng `ai_su_dung`, `ai_ghi_su_dung`, `ai_bat_dau` (đội AI, 583). `ai-de-xuat.md` có số đếm đề xuất riêng, không dùng bảng này.
-**Nguồn đã đọc:** 024, 583, `ghiSo.js`, `routes/ai.js`, test 589 (luật chung cho bảng mới), `docs/05` mục 6, 8, 13, 14. **Chưa bấm thử trên web** (máy dev chưa có khoá API, CSDL dev chưa có 644).
+**Nguồn đã đọc:** 024, 583, `ghiSo.js`, `routes/ai.js`, test 589 (luật chung cho bảng mới), `docs/05` mục 6, 8, 13, 14. **Chưa bấm thử trên web** (máy dev chưa có khoá API; 644 đã áp CSDL dev 18/12).
 
 ---
 
@@ -89,13 +89,13 @@ tìm nguyên nhân (thiếu việc trong `huong-dan.json`, mô tả công cụ m
 | PH-X5 | Quá 100 dòng trong 24 giờ thì bị chặn; dòng cũ hơn không tính; người khác không bị ảnh hưởng | test SQL | `database/tests/644_ai_phan_hoi.test.sql` |
 | PH-X6 | Cửa ghi che số điện thoại, không nhận người từ dữ liệu gửi lên, đầu vào sai không tới CSDL | test backend | `backend/tests/aiPhanHoi.test.js` |
 | PH-X7 | Cửa đọc lọc công ty đang chọn, đếm đúng, không trả tên người, quá trần thì báo đã cắt | test backend | `backend/tests/aiPhanHoi.test.js` |
-| PH-X8 | Bấm thử: chê một câu thì quản trị thấy ở Cấu hình công ty | bấm giao diện | **chưa làm** (chờ khoá API và 644 trên CSDL dev) |
+| PH-X8 | Bấm thử: chê một câu thì quản trị thấy ở Cấu hình công ty | bấm giao diện | **chưa làm** (chờ khoá API; 644 đã có trên CSDL dev) |
 
 ## 8. Chia đợt
 
 | Đợt | Gồm | Cần chốt trước | Hợp đồng đổi | Migration | Trạng thái |
 |---|---|---|---|---|---|
-| 1 | PH1–PH8, PH-X1…X7 | — | Thêm `POST` và `GET /api/ai/phan-hoi`; thêm hàm `ai_phan_hoi_ghi`. Không đổi route hay hàm nào đang có | 644 | Có mã 18/12, chưa soát, chưa áp CSDL nào |
+| 1 | PH1–PH8, PH-X1…X7 | — | Thêm `POST` và `GET /api/ai/phan-hoi`; thêm hàm `ai_phan_hoi_ghi`. Không đổi route hay hàm nào đang có | 644 | Có mã 18/12, chưa soát; đã áp CSDL dev 18/12 |
 | 2 | PH-X8; cảnh báo khi tỉ lệ chê cao | Câu 1, 2 | — | — | Chưa |
 
 **Phải áp 644 trước khi chạy backend này:** chưa áp thì khối phản hồi ở Cấu hình công ty báo lỗi và nút khen / chê không gửi được. Các phần khác của trợ lý chạy như cũ.

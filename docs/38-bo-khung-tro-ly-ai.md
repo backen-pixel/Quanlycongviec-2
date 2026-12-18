@@ -77,7 +77,7 @@ Mỗi đợt một PR, đợt nào xong cũng dùng được. Cỡ việc theo `
   (e) test "danh sách cấm" trong `aiCongCu.test.js`; test mới `aiGoiY.test.js` bắt mọi câu gợi ý phải có trong bộ kiểm.
 - **Chưa xong "Xong khi":** bộ kiểm chưa chạy với mô hình thật (máy dev chưa có khoá API), nên chưa biết AI trả lời các câu gợi ý đúng hay sai. Đợt 0 vẫn đứng.
 
-**Đợt 2 đã có mã (18/12, pkmax-bit "Làm Đợt 2"; chưa commit, chưa soát, 644 chưa áp CSDL nào).** Đặc tả: `docs/modules/ai-phan-hoi.md`.
+**Đợt 2 đã có mã (18/12, pkmax-bit "Làm Đợt 2"; commit `66da18a`, chưa soát; 644 đã áp CSDL dev 18/12, chưa áp CSDL nào khác).** Đặc tả: `docs/modules/ai-phan-hoi.md`.
 - Đã làm: bảng `ai_phan_hoi` + hàm `ai_phan_hoi_ghi` (644); `POST` / `GET /api/ai/phan-hoi`; nút hữu ích / chưa đúng dưới mỗi câu trả lời; web tự ghi "không thấy nút";
   khối "Phản hồi về trợ lý" ở Cấu hình công ty (số khen / chê, câu bị chê, lượt lỗi).
 - Chưa làm: bấm thử trên web (PH-X8); người giữ lịch xem hằng tuần chưa có (câu 1 của đặc tả). Cảnh báo tự động khi tỉ lệ chê cao: để sau.
