@@ -16,6 +16,19 @@ Mẫu một mục:
 
 ---
 
+## 18/12/2026 — Kế hoạch bộ khung trợ lý AI (harness) theo 6 hệ (pkmax-bit, phiên Claude)
+- Việc: pkmax-bit "tiếp tục lên kế hoạch build harness cho hệ thống với 6 hệ và các chức năng hỗ trợ người dùng việc cơ bản hằng ngày".
+- Đã đổi: thêm `docs/38-bo-khung-tro-ly-ai.md` [đề xuất], chỉ tài liệu; `docs/modules/README.md` mục 4 thêm một chỗ trỏ tới. Không mã, không migration.
+- Vì sao / quyết định: không tìm thấy bản kế hoạch "harness" nào trước đó trong repo hay phiên cũ, nên viết tiếp từ `docs/07`. Phiên hiểu "harness" là bộ khung của trợ lý AI trong phần mềm; **pkmax-bit chưa xác nhận** (câu 1 mục 6 của tài liệu).
+- Biết thêm: bộ khung đã có (vòng gọi công cụ, 19 công cụ đọc + 2 đề xuất, sổ, hạn mức). Việc hằng ngày của hầu hết các vai đã có công cụ, chỉ thiếu lối vào (câu gợi ý đang cố định 4 câu) — riêng Kế toán chưa có công cụ nào vì đụng tiền. Chỗ trống thật là hệ Báo cáo và Sửa chữa: không biết câu nào AI trả lời tệ.
+- Đợt 1 (cùng ngày, pkmax-bit "Đúng, làm Đợt 1"; chưa commit, chưa soát): câu gợi ý của Trợ lý AI đổi theo màn đang mở.
+  - Đã đổi: `frontend/src/lib/goiYAi.js` (mới; bảng đầu đường dẫn → câu, 7 nhóm màn + câu chung) và `TroLyAI.jsx` dùng nó thay 4 câu cố định; mọi màn có câu "Hôm nay tôi cần làm gì?", đang mở một thẻ thì có thêm "Thẻ này đang kẹt ở đâu?". `backend/src/routes/ai.js`: lời nhắc thêm một dòng dặn AI gọi công cụ nào cho câu "hôm nay" theo màn. `backend/scripts/ai-cau-hoi.json` 34 → 58 câu (mọi câu gợi ý + 2 câu bẫy mới); `ai-danh-gia.js` gửi được màn đang mở. Không quyền mới, không migration, không công cụ mới.
+  - Test gác mới: `backend/tests/aiGoiY.test.js` (câu gợi ý trên web phải có trong bộ kiểm; câu "ở đâu / thế nào" phải tra ra việc trong kho) và test "danh sách cấm" trong `aiCongCu.test.js` (công cụ AI chỉ gọi 15 hàm SQL đọc đã biết, không ghi bảng, tên không thuộc vùng cấm). Thử phá 3 chỗ (đổi một câu gợi ý, đổi một hàm thành `chuyen_buoc`, thêm `.update(`): đều đỏ đúng câu.
+  - Chạy trên cây làm việc `16f65bc` + phần chưa commit: backend 337/337; giao diện 168/168 (`node --test "frontend/src/**/*.test.js"`); build đạt. Không đụng SQL nên không chạy bộ PGlite.
+  - Biết thêm: thêm câu gợi ý ở `goiYAi.js` thì phải thêm đúng câu đó (và `duong_dan` của màn) vào `ai-cau-hoi.json`, không thì test đỏ. Thêm công cụ AI gọi hàm SQL mới thì phải thêm tên hàm vào `HAM_DOC` trong `aiCongCu.test.js` sau khi đọc thân hàm. Kho hướng dẫn đã có 122 việc và bộ kiểm đã có 34 câu từ trước — bản kế hoạch `docs/38` lúc đầu tưởng thiếu, đã ghi lại ở mục 4.
+  - **Chưa kiểm được:** câu gợi ý chỉ hiện khi AI sẵn sàng, mà máy dev chưa có `ANTHROPIC_API_KEY`, nên chưa nhìn thấy trên màn thật và chưa biết AI trả lời các câu này đúng hay sai. Web dev mở được tới trang đăng nhập, không lỗi console.
+- Còn dở / tiếp theo: Đợt 0 chờ khoá API ở máy dev để chạy bộ kiểm `ai-danh-gia.js` 58 câu (theo `docs/07` chưa từng chạy với mô hình thật; chưa kiểm lại). Soát phiên mới cho Đợt 1 trước khi mở PR (đổi lời nhắc AI và giao diện; không đụng tiền, quyền, dữ liệu khách). Đợt 3 chờ anh Hùng duyệt `ai-de-xuat.md` (còn ở nhánh máy lô 4).
+
 ## 18/12/2026 — Gộp main mới vào viec/pkmax-bit, đổi số migration của nhánh (+12) (pkmax-bit, phiên Claude)
 - Việc: pkmax-bit "Đổi số, gộp main". `viec/pkmax-bit` thiếu 26 commit của `main` (PR #30–#35 của đội AI) và trùng 10 số migration (598, 599, 602–609).
 - Đã đổi (nhánh máy `gop-main`, worktree `.claude/worktrees/gop-main`, chưa đưa về `viec/pkmax-bit`, chưa đẩy):
@@ -46,6 +59,14 @@ Mẫu một mục:
 - Luật kéo mã về luật đã duyệt: pkmax-bit 18/12 "Áp luật này", đã đổi nhãn ở `docs/modules/README.md` mục 2.
 - Giai đoạn 4 (cùng ngày, "Sang Giai đoạn 4"): test `backend/tests/dacTa.test.js` (4 test, chỉ đọc tệp) gác mục lục đặc tả: đặc tả phải có trong mục lục và có "Trạng thái"; mục lục không trỏ file không có (dòng ¹ còn ở nhánh khác thì bỏ qua); mã tiêu chí không trùng, đường file test trong bảng tiêu chí phải có thật; test ghi `[XX-Xn]` thì mã đó phải có trong một đặc tả. Thử phá bằng tệp tạm (đặc tả chưa vào mục lục, test ghi `[QC-X99]`): đều đỏ đúng câu. Backend 325/325. Thêm đặc tả mới: thêm dòng vào mục lục, không thì test đỏ.
 - Còn dở / tiếp theo: soát phiên mới + Codex cho 642 và `apQuyCach` (đụng tiền); pkmax-bit trả lời 7 câu ở `cho-chot.md` mục 4; gộp 4 cặp câu trùng rồi viết phiếu bổ sung cho anh; trình anh bảy câu mục 3; thêm dòng "đặc tả nào" vào thân PR, chưa ai quyết; sửa PS4 của `phat-sinh-lien-vai.md` trong PR lô 3a. Đặc tả lô 4 ở nhánh máy khác chưa vào mục lục.
+
+## 17/12/2026 — Văn phòng AI 3D: xem các phiên Claude như nhân viên (pkmax-bit, phiên Claude)
+- Việc: pkmax-bit 17/12 muốn một văn phòng 3D để thấy các phiên AI làm việc, tự thêm bớt theo phiên. Công cụ cho người làm dự án, không phải màn hình của phần mềm.
+- Đã đổi: trong repo này chỉ thêm hai cấu hình vào `.claude/launch.json`: `claw3d-noi-claude` (cổng 18789, chạy trước) và `claw3d` (cổng 3210). Mã nằm ngoài repo, ở `C:Projectsclaw3d`: bản tải về của **Claw3D** (`iamlukethedev/Claw3D`) cộng một file phiên Claude viết thêm, `server/claude-code-adapter.js`.
+- Vì sao / quyết định: [pkmax-bit 17/12]. Bản 3D tự viết bị chê xấu, Pixel Agents (pixel 2D) đã thử rồi bỏ; chọn Claw3D vì đẹp nhất. Claw3D làm cho OpenClaw nên cần bộ nối: nó đóng vai cổng của Claw3D, đọc đuôi file phiên ở `~/.claude/projects`, mỗi phiên trong 8 giờ qua là một nhân viên.
+- Biết thêm: bộ nối chỉ nghe `127.0.0.1`, chỉ đưa ra tên phiên + trạng thái, từ chối nhắn tin và sửa nhân viên. Phiên mới hiện sau tối đa khoảng 1 phút hoặc khi bấm lại vào cửa sổ. "Đang làm" là đoán từ dòng cuối file phiên: phiên chờ bấm cho phép vẫn hiện đang làm tới khi im 10 phút. Thư viện Claw3D cài bằng `--ignore-scripts`.
+- Quy định làm việc với nhân viên AI [pkmax-bit 17/12]: (1) xem được chat của từng nhân viên trong văn phòng; (2) nhân viên làm xong một lượt thì báo cáo 2–5 câu bằng giọng VieNeu, mỗi người một giọng. Bộ nối làm cả hai: chat lấy từ đuôi file phiên (chỉ xem); báo cáo lấy lời tóm tắt cuối lượt của phiên (không có thì mấy câu đầu của tin cuối), chỉ cho lượt có dùng công cụ, gọi VieNeu một lần rồi phát ra loa bằng `ffplay`. Giọng gán cố định theo phiên, lưu ở `server/claude-code-giong.json`; có 8 giọng nên quá 8 người thì trùng. Chặn 40 lần gọi mỗi ngày (tài khoản thử 50), khoá đọc từ `.env` của repo này. Lời báo cáo được gửi ra `api.vieneu.io`.
+- Đã sửa một chỗ trong mã Claw3D (`src/features/office/screens/OfficeScreen.tsx`, có ghi chú tiếng Việt): nạp lịch sử chat cho nhân viên đang nghỉ, vì bản gốc chỉ nạp sau khi một lượt chạy kết thúc. Bài học khi nối: `sessions.list` phải lọc theo nhân viên và tin nhắn phải kèm giờ thật, không thì Claw3D tự suy ra ai cũng đang chạy.
 
 ## 17/12/2026 — Lô 2, 3, 4 của bảng kéo về đúng tư tưởng: năm phiên song song (pkmax-bit, phiên Claude)
 - Việc: pkmax-bit 17/12 "tạo nhiều phiên và làm hết" các việc còn lại ở `docs/37-keo-ve-dung-tu-tuong.md`.

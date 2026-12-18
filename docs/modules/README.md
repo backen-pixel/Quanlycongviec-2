@@ -72,7 +72,7 @@ phần ghi "Không có" thì viết đặc tả cho đúng chỗ đang đụng (
 | Nhân sự: hồ sơ, tổ chức, nghỉ, lịch, báo cáo ngày | `docs/01`–`03` | Không |
 | Lương – Thuế | `dieu-chinh-ky-luong.md` ¹ (chỉ phần sửa kỳ đã chốt) | Không: chưa thấy tài liệu thiết kế riêng |
 | Marketing, kênh Meta / Zalo | `docs/08`, 11, 12 | Không |
-| Trợ lý AI | `docs/07`; `ai-de-xuat.md` ¹ | Một phần |
+| Trợ lý AI | `docs/07`; `ai-de-xuat.md` ¹; kế hoạch chia đợt `docs/38` [đề xuất] | Một phần |
 | Kiến thức | `docs/nhat-ky.md` 17/12 | Không: coi là trang hướng dẫn |
 
 **Sản xuất**: chưa duyệt v0.3 thì không xây thêm (`CLAUDE.md` 2.1).
