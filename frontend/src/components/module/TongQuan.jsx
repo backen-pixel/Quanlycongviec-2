@@ -134,7 +134,7 @@ export default function TongQuan({ congTyId, moduleId, laCrm, onMo, tu, den }) {
         ))}
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Khoi tieuDe="Phễu theo giai đoạn" phu={laCrm ? 'Thẻ đang mở theo giai đoạn' : 'Thẻ đang xử lý'}
           chan={<span>Tổng đang xử lý: <b className="so text-navy-900">{tongDangChay}</b> thẻ</span>}>
           <div className="space-y-4">
@@ -176,7 +176,7 @@ export default function TongQuan({ congTyId, moduleId, laCrm, onMo, tu, den }) {
         </Khoi>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <Khoi tieuDe="Theo người phụ trách" phu={`${(d.theo_nguoi || []).filter((x) => x.id).length} người`}
           chan={<span>Tổng cộng: <b className="so text-navy-900">{tongNguoi.mo}</b> đang xử lý · <b className="so text-navy-900">{tongNguoi.qua_han}</b> quá hạn</span>}>
           <div className="overflow-x-auto">
@@ -222,7 +222,7 @@ export default function TongQuan({ congTyId, moduleId, laCrm, onMo, tu, den }) {
       </div>
 
       {(d.so_khu_vuc >= 2 || d.hoat_dong_gan_day) && (
-        <div className="grid gap-6 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           {d.so_khu_vuc >= 2 && (
             <Khoi tieuDe="Theo khu vực" phu="Thẻ đang xử lý">
               {(d.theo_khu_vuc || []).length ? (

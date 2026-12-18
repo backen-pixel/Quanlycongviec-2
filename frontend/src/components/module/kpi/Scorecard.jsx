@@ -52,7 +52,7 @@ export default function Scorecard({ congTy, module, thang, lan, nv, chonNguoi })
             <TheSo nhan="Số chốt" so={d.so_chot} icon={CheckCircle2} tong="xanh" phu={d.muc_tieu_chot != null ? `mục tiêu ${d.muc_tieu_chot}` : null} phuMau="text-slate-500" />
             <div className="the flex flex-col justify-center gap-2 p-5"><span className="nhan-nho text-slate-500">Tiến độ</span><TienDo tiLe={tiLe} /></div>
           </div>
-          <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
             <Khoi tieuDe="Điểm theo ngày">
               {/* shortcut: ngày âm điểm vẽ cột 0 (biểu đồ chung chỉ vẽ số ≥ 0); số thật xem ở bảng bên */}
               <CotNgay ds={d.theo_ngay.map((x) => ({ ngay: x.ngay, so: Math.max(0, Number(x.diem)) }))} donVi="điểm" tieuDe="Điểm theo ngày" />

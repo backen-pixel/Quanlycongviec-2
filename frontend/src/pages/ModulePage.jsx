@@ -405,7 +405,8 @@ export default function ModulePage() {
               className={clsx('flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[13.5px] font-semibold transition', che === k ? 'bg-accent-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900')}>
               <Icon className="size-4 sm:hidden" aria-hidden /><span className="hidden sm:inline">{t}</span></button>))}
         </div>
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+        {/* ml-auto + shrink-0 (không flex-1 min-w-0): khối hẹp hơn nút thì nút tràn trái, đè "Hoạt động" — giờ không đủ chỗ thì cả khối xuống dòng */}
+        <div className="ml-auto flex shrink-0 items-center justify-end gap-2">
           {che !== 'overview' && <p className="hidden min-w-0 max-w-[18rem] truncate text-[12px] text-slate-400 lg:block" title={congTy.ten}>{congTy.ten}{capNhat && <> · cập nhật <span className="so">{capNhat}</span></>}</p>}
           {ma === 'marketing' && <Link to="/modules/marketing/social" className="nut nut-phu" aria-label="Mạng xã hội"><Share2 className="size-4" aria-hidden /><span className="max-sm:sr-only">Mạng xã hội</span></Link>}
           {coTao && <button onClick={() => setTao(true)} data-huong-dan="tao-ban-ghi" className="nut nut-chinh shrink-0"><Plus className="size-4" aria-hidden />Tạo thẻ</button>}

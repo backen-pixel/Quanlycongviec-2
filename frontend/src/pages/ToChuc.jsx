@@ -190,7 +190,7 @@ export default function ToChuc() {
                       <h4 className="nhan-nho mb-2 flex items-center gap-1.5"><UserCog className="size-3.5" aria-hidden /> Cơ cấu quản lý</h4>
                       <CoCauQuanLy nguoi={cay.nguoi.filter((n) => n.cong_ty_id === c.id)} phongBan={cua(cay.phong_ban)} khuVuc={cua(cay.khu_vuc)} />
                       <h4 className="nhan-nho mb-2 mt-6 border-t border-slate-100 pt-4">Danh mục</h4>
-                      <div className="grid gap-6 md:grid-cols-3">
+                      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
                         <Nhanh icon={Briefcase} tieuDe="Phòng ban" ds={cua(cay.phong_ban)} soNguoi={cay.so_nguoi} coSua={coSua} them={themVao('phong-ban', c.id)} />
                         <Nhanh icon={MapPin} tieuDe="Khu vực" ds={cua(cay.khu_vuc)} soNguoi={cay.so_nguoi} coSua={coSua} them={themVao('khu-vuc', c.id)} />
                         <Nhanh icon={Users} tieuDe="Chức danh" ds={cua(cay.chuc_danh)} coSua={coSua} them={themVao('chuc-danh', c.id)} />

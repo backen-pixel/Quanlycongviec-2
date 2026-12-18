@@ -61,8 +61,8 @@ export default function LichLamViec() {
         {tb && <p role="status" className="rounded border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-2 text-[13px] text-[#065f46]">{tb}</p>}</div>
       {!sua && <p className="mb-4 flex items-center gap-2 rounded bg-slate-50 px-3 py-2 text-[13px] text-slate-600"><Lock className="size-4" aria-hidden />Cần quyền "Sửa cơ cấu tổ chức" để thay đổi — đang xem.</p>}
 
-      <div className="grid gap-6 xl:grid-cols-2">
-        <section className="the p-6">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <section className="the min-w-0 p-4 sm:p-6">
           <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold"><Clock className="size-5 text-accent-600" aria-hidden />Thời gian làm việc
             {du.lich.mac_dinh && <span className="text-[12px] font-normal text-slate-500">(đang dùng mặc định)</span>}</h2>
           <fieldset disabled={!sua} className="space-y-5">
@@ -90,7 +90,7 @@ export default function LichLamViec() {
             <div key={t} className="rounded border border-slate-200 p-2 text-center"><div className="text-[11px] text-slate-500">Th {t + 1}</div><div className="so font-semibold">{c}</div></div>))}</div>
         </section>
 
-        <section className="the p-6">
+        <section className="the min-w-0 p-4 sm:p-6">
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <h2 className="flex flex-1 items-center gap-2 text-lg font-semibold"><CalendarDays className="size-5 text-accent-600" aria-hidden />Ngày lễ (hưởng nguyên lương)</h2>
             <select value={nam} onChange={(e) => setNam(Number(e.target.value))} className="o-nhap !h-9 !w-28" aria-label="Năm">

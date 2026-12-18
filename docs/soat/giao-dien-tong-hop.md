@@ -1,0 +1,72 @@
+# Soát giao diện — tổng hợp 5 nhóm màn (18/12/2026)
+
+Gộp từ 5 phiên kiểm song song (chỉ kiểm, không sửa mã, không ghi CSDL). Chi tiết từng lỗi, `file:dòng` và cách đo:
+
+| Nhóm | File | Lỗi | Nặng | Vừa | Nhẹ |
+|---|---|---|---|---|---|
+| Trang chủ + Nhân sự | `giao-dien-nhan-su.md` | 26 | 1 | 10 | 15 |
+| CRM | `giao-dien-crm.md` | 28 | 5 | 12 | 11 |
+| Dự án + Kế toán | `giao-dien-du-an.md` | 29 | 4 | 13 | 12 |
+| Sản xuất, Lắp đặt, Thu mua – Kho | `giao-dien-xuong.md` | 40 | 2 | 17 | 21 |
+| Hệ thống, Marketing, phần chung | `giao-dien-he-thong.md` | 31 | 1 | 9 | 21 |
+| **Cộng** | | **154** | **13** | **61** | **80** |
+
+Cách kiểm: Chrome của người dùng, công ty Nhôm Kính Phúc Đạt, đo ở 375 / 768 / 1280px bằng khung con cùng nguồn.
+**Chưa kiểm cảm ứng thật** (`pointer: coarse`): lớp `cham-rong`, nút "Đổi ngày… / Xếp ngày… / Chuyển sang…" chỉ kiểm bằng đọc mã.
+Chưa bấm bước lưu nào. Dưới đây gom theo NGUYÊN NHÂN: sửa một chỗ hết lỗi ở nhiều màn.
+
+## A. Lỗi dùng chung — sửa một chỗ, hết ở nhiều màn
+
+| # | Nguyên nhân | Màn bị | Mức | Chỗ sửa | Cách sửa |
+|---|---|---|---|---|---|
+| A1 | Lưới `grid` không khai cột ở khổ nhỏ: cột tự giãn theo chữ `truncate` dài nhất → cả trang cuộn ngang, cắt nội dung | CRM Tổng quan; Sản xuất / Lắp đặt Tổng quan (khối "Hoạt động gần đây" rộng ~1.180px, cả ở 1280); Hồ sơ khách; Chi tiết dự án (mọi khổ < 1280); Phát sinh "Theo thẻ" (mất nút Dời hạn, Nhắc); Lịch lắp tuần; Lịch làm việc; Sơ đồ tổ chức | **Nặng** | `components/module/TongQuan.jsx:137,179,225`; `pages/KhachHang.jsx:253`; `pages/DuAnChiTiet.jsx:95`; `pages/QuanLyPhatSinh.jsx:426`; `pages/LichLapTuan.jsx:73`; `pages/LichLamViec.jsx:64`; `pages/ToChuc.jsx:193` (nghi cùng mẫu: `kpi/Scorecard.jsx:55`, `HoSoNhanVien.jsx:198`, `CauHinhCongTy.jsx:162`) | Thêm `grid-cols-1` (cột `minmax(0,1fr)`) hoặc `min-w-0` cho ô con |
+| A2 | Hàng tiêu đề `ModulePage`: khối nút bên phải `flex-1 min-w-0 justify-end` hẹp hơn nút → nút tràn sang trái, đè nhóm kiểu xem | CRM 768–880 và 1030–1130px: "Tạo thẻ" che tab "Hoạt động"; Marketing 768px: "Mạng xã hội" che "Hoạt động" | **Nặng** | `pages/ModulePage.jsx:408` | Khối nút `ml-auto shrink-0` (bỏ `min-w-0`) để hàng tự xuống dòng |
+| A3 | Menu "Thao tác" của Dự án neo `right-0` mà nút nằm bên trái | Tổng quan dự án, Chi tiết dự án ở 375: mục bị đẩy ra ngoài mép trái | **Nặng** | `pages/DuAnTongQuan.jsx:68`; `components/duAn/chiTiet/ThaoTacDuAn.jsx:57` | `max-sm:left-0 max-sm:right-auto` |
+| A4 | Nút nổi "Hướng dẫn trang này" (góc trái dưới, z-45) + ô bình luận `pr-14` | Thẻ chi tiết: ở 375 nút "Thêm", "Đính kèm tệp" của Bình luận bị che, ô soạn chỉ rộng 110px; che dòng Giá trị, hàng tab | **Nặng** (Bình luận) · Vừa | `layouts/AppLayout.jsx:84`; `components/module/khoi/KhoiBinhLuan.jsx:739,785` | Ẩn nút nổi khi thẻ mở trên điện thoại (đưa vào đầu thẻ); bỏ `pr-14` trong thẻ |
+| A5 | `HopThoai` dùng chung không nghe Esc, không có nút X | ~260 chỗ dùng: mọi hộp Giao việc, Gia hạn, Đơn mua, Xuất kho, Tạo quy trình, Nhập Excel… (4/5 phiên cùng báo) | Vừa | `components/HuyHieu.jsx:122` | `useEffect` bắt Escape gọi `dong()`, nút X `aria-label="Đóng"` |
+| A6 | `HopLoc` (Bộ lọc) chỉ kẹp 120px đầu hộp trong màn | Mọi màn có Bộ lọc ở 375 (Nhân viên, CRM, Kế toán…): nút "Xong" rơi xuống dưới đáy màn / dưới thanh đáy | Vừa | `components/HopLoc.jsx:19-22,69` | Kẹp `y ≤ innerHeight − cao hộp − 72`; hoặc dưới 768px mở thành tấm trượt |
+| A7 | Lớp chồng: cửa sổ chat `z-50` cùng lớp hộp thoại; nút chat `z-30` ở gốc trang trên tấm thông báo (thanh đầu `z-20`) | Máy tính: hộp thoại mở sau nằm DƯỚI cửa sổ chat, Esc đóng nhầm chat. Điện thoại: nút chat đè danh sách thông báo | Vừa | `components/chat/BongBongChat.jsx:142,155`; `components/ChuongThongBao.jsx:69` | Cửa sổ chat `md:z-40`; ẩn nút chat khi tấm thông báo mở |
+| A8 | `useDong` của menu đầu trang không bắt Esc | Menu Trợ giúp, Tài khoản, Chuyển phân hệ | Vừa | `layouts/AppLayout.jsx:21-30` | Bắt Escape như `ChuongThongBao.jsx:40` |
+| A9 | Thanh đáy chèn "Thêm" ở vị trí cố định 2 | Phân hệ 1–2 mục chính (Kế toán, Lắp đặt, Marketing, Kế hoạch, Kiến thức): nút tròn lệch phải, chồng nút chat | Vừa | `layouts/AppLayout.jsx:489` | Chèn ở `Math.ceil(nut.length / 2)` |
+| A10 | **Mũi tên cuộn mới thêm** (`MuiTenCuon`): dải bấm 64px phủ suốt chiều cao vùng cuộn | Kế hoạch SX, Điều phối, Kanban ở 768 / 1280: che link thẻ và nút bút chì ở cột sát mép; rê qua là tự cuộn | Vừa | `components/MuiTenCuon.jsx:44` | `button` `pointer-events-none`, chỉ vòng tròn 56px nhận chuột / kéo |
+| A11 | Thẻ chi tiết (`ChiTietBanGhi`) | 375: tiêu đề bị ép còn 90–110px (nút Thao tác, ghim, X cùng hàng). 768 / 1280: 10 tab một hàng, tab cuối khuất. Esc trên quạt "Thao tác" (Safari / iPad) đóng luôn cả thẻ | Vừa | `components/module/ChiTietBanGhi.jsx:478,710,360` | Cụm nút xuống hàng riêng dưới `sm`; tab `flex-wrap` mọi khổ; Esc ở dòng 360 bỏ qua khi menu / hộp con đang mở |
+| A12 | Bảng rộng cuộn trong khung nhưng cột đầu không dính trái (docs/05 mục 11) | CRM Danh sách (1685px), Kế toán Phải thu / Lãi gộp, Lịch sử gia hạn, Gantt (cột tên), Mua hàng, Kho, Kế hoạch tuần, Thùng rác (nút Khôi phục ở cột cuối), Nhật ký, Thuế | Vừa | xem từng file chi tiết | `sticky left-0 bg-white` cột đầu; hoặc danh sách thẻ `md:hidden` như Khách hàng (đề xuất cho Báo giá / Đơn / Hoá đơn / Công nợ, Thùng rác, dòng hàng hộp Đơn mua) |
+| A13 | Nút nhỏ chưa có `cham-rong` / `!h-8` trên điện thoại | Kiểu xem ModulePage (28px), Pipeline / tab Bộ lọc (32px), nút trạng thái việc phát sinh (26px, **một chạm là ghi CSDL**), Dời hạn / Nhắc (28px), Duyệt / Từ chối ở chuông (28px, sát nhau), nút trong thẻ Sản xuất, hộp Đơn mua, Lịch nghỉ, chức danh, thanh đầu (36px)… | Vừa · Nhẹ | xem từng file chi tiết | `relative cham-rong` cho nút đứng riêng; `max-sm:!h-10` cho nút chữ / tab; nút trạng thái phát sinh nên mở danh sách chọn thay vì đổi vòng |
+| A14 | Thanh tab cuộn ngang lộ thanh cuộn, không dấu còn tab | Cài đặt CRM (11 tab thấy 3), Mua hàng, Kho, Mạng xã hội, Hạn, Việc theo vai, Kế toán (thêm cả thanh cuộn dọc do `-mb-px`) | Vừa · Nhẹ | `pages/ModuleCaiDat.jsx:50`, `MuaHang.jsx:74`, `Kho.jsx:156`, `KeToan.jsx:36`… | `max-md:flex-wrap` (như tab thẻ CRM đã làm); `overflow-y-hidden` |
+
+## B. Lỗi máy chủ (không phải giao diện)
+
+| # | Lỗi | Mức | Ghi chú |
+|---|---|---|---|
+| B1 | `GET /api/ban-ghi/:id/khach` trả 500 ở 11/12 thẻ thử: khối Khách hàng báo lỗi, rồi lại mời "Gắn khách" cho thẻ đã có khách | **Nặng** | `backend/src/routes/banGhi.js:714`. Nhật ký 18/12 đã ghi: route đọc cột `doi_tac.trung_voi_doi_tac_id` (Móng 580) mà CSDL dev chưa áp 579–597. Giao diện nên ẩn "Gắn khách" khi lỗi, hiện "Thử lại" (`KhoiKhach.jsx:32`) |
+| B2 | `GET /api/nhan-vien/:id` trả 500 với mọi hồ sơ; màn lỗi trơ trọi, không tiêu đề, không nút Tải lại | **Nặng** | Rất có thể cùng gốc B1: gọi `xem_ho_so_ca_nhan` (Móng 579). Áp 579–597 lên CSDL dev phải hỏi trước. Màn lỗi: giữ `DauTrang`, `BaoLoi thuLai` (`HoSoNhanVien.jsx:115`) |
+| B3 | Hai lần 503 (`/api/ban-ghi/tong-quan`, `/api/hop-thu`) khi 5 phiên cùng chạy, thử lại thì được | — | Theo dõi; có thể do tải |
+
+## C. Lỗi Nặng / Vừa riêng từng màn (không thuộc nhóm A)
+
+- **Nhân sự:** Thêm nhân viên — "Huỷ bỏ" xoá bản nháp không hỏi (`ThemNhanVien.jsx:135`); Bảng lương — nút vẫn ghi "Tính lương tháng này" khi đang chọn tháng khác (`BangLuong.jsx:114`, đụng tiền); Danh sách nhân viên — điện thoại mất "Thao tác hàng loạt", 768px bảng gãy chữ.
+- **CRM:** Sự kiện (`LichHen.jsx:175-183`) và Báo cáo (`ChonKy.jsx:52`, `HuyHieu.jsx:53`) cuộn ngang ở 375; Kanban — "Sửa giá trị" vô hình trên cảm ứng (`Kanban.jsx:130`); Lịch hẹn dùng emoji làm biểu tượng.
+- **Dự án:** Tổng quan dự án ở 375 dài 7.400–18.000px (Danh sách không chia trang); Lịch tổng 7 cột 39px vỡ chữ, ngày "dồn việc" chỉ báo bằng màu; "Cần xử lý" cắt tên dự án.
+- **Xưởng:** Kế hoạch SX — cột Chưa xếp lịch 70vh đẩy lịch khỏi màn đầu, cuộn lồng cuộn; hộp Đơn mua — ô thêm hàng làm thân hộp cuộn ngang, bảng dòng hàng 640px phải cuộn mới nhập được Số đạt / Số lỗi; Điều phối — ô giờ kiểu 12h (SA/CH), điện thoại không đánh dấu thẻ trùng lịch; hàng bấm mở hộp là `tr onClick` (bàn phím không tới); số "Xong tháng này" ra 17 và 15 ở hai chỗ.
+- **Hệ thống:** Kiến thức — video tự phát nằm ngoài màn ở 375; Thiết kế quy trình — khung quên trừ thanh đáy, bản đồ nhỏ che; Phân quyền — thanh "chưa lưu" `fixed bottom-0` đè thanh đáy (đọc mã).
+
+## Đã sửa
+
+- **A1–A4 (18/12, phiên điều phối):**
+  - A1: `grid-cols-1` ở 9 file. Thêm 2 file cùng mẫu là `HoSoNhanVien.jsx` và `Scorecard.jsx`; không đụng `CauHinhCongTy.jsx` vì phiên khác đang sửa. Lịch làm việc thêm `min-w-0 p-4 sm:p-6`.
+  - A2: khối nút `ml-auto shrink-0`.
+  - A3: `max-sm:left-0 max-sm:right-auto`.
+  - A4: nút nổi "Hướng dẫn" ẩn trên điện thoại, chỉ còn biểu tượng tròn trên máy tính; ô bình luận `md:pr-14`.
+- **Đã đo lại** ở 375 / 800 / 1100 / 1280px:
+  - 6 màn A1 không còn phần tử tràn. 53 thẻ Phát sinh "Theo thẻ" nằm gọn (317 / 341px). "Hoạt động gần đây" của Sản xuất ở 1280px rộng 465px.
+  - CRM và Marketing: 4/4 nút kiểu xem bấm được. "Tạo thẻ" xuống hàng ở 800 và 1100px, vẫn chung hàng ở 1280px.
+  - Menu Thao tác của Dự án nằm trong màn (16–240px, 77–333px).
+  - Bình luận ở 375px: ô soạn rộng 181px, nút Thêm và Đính kèm bấm được.
+
+## Đề xuất thứ tự sửa
+
+1. **Nhóm A1–A4** (11 trong 13 lỗi Nặng; 2 lỗi còn lại là B1–B2. Chỉ sửa lớp CSS / vị trí, rủi ro thấp).
+2. **A5–A10** (sửa ở thành phần dùng chung, hết ~60 lỗi Vừa ở mọi màn). A10 là lỗi của mũi tên cuộn vừa thêm.
+3. **B1–B2**: hỏi trước khi áp Móng 579–597 lên CSDL dev; trong lúc chờ, làm màn lỗi tử tế hơn.
+4. **A11–A14 và nhóm C** theo từng màn.
+5. Thử lại trên **máy cảm ứng thật** (iPhone / Android) sau khi sửa: `cham-rong`, các nút chỉ hiện trên cảm ứng, iPhone hết tự phóng to.

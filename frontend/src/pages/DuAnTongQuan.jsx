@@ -65,7 +65,7 @@ function MenuThaoTac({ onLamMoi }) {
     <details ref={ref} className="relative" onKeyDown={(e) => e.key === 'Escape' && dong()}>
       <summary className="nut nut-phu cursor-pointer list-none [&::-webkit-details-marker]:hidden" title="Thao tác" aria-label="Thao tác">
         <MoreHorizontal className="size-4" aria-hidden /><span className="max-sm:sr-only">Thao tác</span></summary>
-      <div className="absolute right-0 z-20 mt-1 w-56 rounded-xl border border-slate-200 bg-white p-1 shadow-lg" onClick={dong}>
+      <div className="absolute right-0 z-20 mt-1 w-56 rounded-xl max-sm:left-0 max-sm:right-auto border border-slate-200 bg-white p-1 shadow-lg" onClick={dong}>
         <button type="button" onClick={onLamMoi} className={MUC}><RefreshCw className="size-4" aria-hidden />Làm mới số liệu</button>
         <Link to="/projects/changes" className={MUC}><Wrench className="size-4" aria-hidden />Quản lý phát sinh</Link>
       </div>

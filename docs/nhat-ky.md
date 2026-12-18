@@ -16,6 +16,17 @@ Mẫu một mục:
 
 ---
 
+## 18/12/2026 — Soát giao diện kỹ từng màn, 5 phiên song song (pkmax-bit, phiên Claude)
+- Việc: pkmax-bit "kiểm tra kĩ hơn nữa cho từng giao diện, tách nhiều phiên". 5 phiên con, mỗi phiên một nhóm màn, chỉ kiểm và báo (không sửa mã, không ghi CSDL).
+- Đã đổi: chỉ tài liệu. 5 bảng lỗi `docs/soat/giao-dien-{nhan-su,crm,du-an,xuong,he-thong}.md` và bản gộp `docs/soat/giao-dien-tong-hop.md`: 154 lỗi (13 Nặng, 61 Vừa, 80 Nhẹ), gom theo nguyên nhân.
+- Biết thêm:
+  - Khung trình duyệt của mỗi phiên Claude tách riêng, phải đăng nhập từng khung. Cách gọn hơn: dùng Chrome thật của người dùng (Claude in Chrome), mỗi phiên một tab.
+  - Khi nhiều phiên dùng chung một Chrome: không đổi công ty (localStorage chung), không `resize_window` (đổi cỡ cả cửa sổ), không đăng xuất. Đo khổ màn bằng iframe cùng nguồn, nhưng cách này không giả lập cảm ứng.
+  - Lỗi lớn nhất lặp lại: lưới `grid` không khai cột làm trang cuộn ngang (A1); `HopThoai` không đóng bằng Esc (A5). Mũi tên cuộn mới thêm cũng có lỗi: dải 64px che thẻ ở cột mép (A10).
+- Đã sửa A1–A4 (11 lỗi Nặng) [pkmax-bit "Sửa A1–A4 (Nặng)"], 14 file giao diện, chi tiết ở mục "Đã sửa" của bản gộp. Đo lại ở 375 / 800 / 1100 / 1280px đều đạt. Giao diện `node --test` 176/176, build đạt, trên `65385f7` + phần chưa commit.
+- Còn dở / tiếp theo: A5–A14 và nhóm C theo thứ tự đề xuất ở cuối bản gộp. B1, B2 (500 ở khối Khách hàng và hồ sơ nhân viên) nhiều khả năng do CSDL dev chưa áp Móng 579–597; áp lên dev phải hỏi trước. Chưa thử trên máy cảm ứng thật.
+
+
 ## 18/12/2026 — Mũi tên trái / phải cuộn bảng khi rê chuột hoặc kéo thẻ, cho cả 5 bảng kéo thả (pkmax-bit, phiên Claude)
 - Việc: pkmax-bit "cần thêm mũi tên trái phải để khi hover thì nó di chuyển qua trái phải khi kéo thẻ".
 - Đã đổi (chỉ giao diện, chưa soát phiên mới, chưa PR):

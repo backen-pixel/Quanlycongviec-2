@@ -81,8 +81,10 @@ function TroGiup() {
       {huongDan && <HuongDanTrang soTay={huongDan === 'so_tay'} dong={() => setHuongDan(false)} />}
       {moThe && !huongDan && createPortal(
         <button type="button" onClick={() => setHuongDan('trang')} aria-label="Hướng dẫn trang này" title="Hướng dẫn trang này"
-          className="fixed bottom-4 left-4 z-[45] flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-[13px] font-semibold text-accent-700 shadow-lg ring-1 ring-slate-300 hover:bg-slate-50">
-          <CircleHelp className="size-4" aria-hidden />Hướng dẫn trang này</button>, document.body)}
+          // nút nổi đè nội dung thẻ (nút Thêm / Đính kèm của Bình luận, ô Giá trị): điện thoại ẩn (đóng thẻ rồi dùng nút ? ở đầu trang),
+          // máy tính chỉ còn biểu tượng tròn cho bớt che
+          className="fixed bottom-4 left-4 z-[45] flex size-10 items-center justify-center rounded-full bg-white text-accent-700 shadow-lg ring-1 ring-slate-300 hover:bg-slate-50 max-md:hidden">
+          <CircleHelp className="size-5" aria-hidden /></button>, document.body)}
       {mo && (
         <div className="absolute right-0 top-full z-30 mt-1 w-64 rounded-lg border border-slate-300 bg-white p-4 text-[13px] shadow-[0_4px_6px_-1px_rgba(15,23,42,.08)]">
           <button type="button" onClick={() => { setMo(false); setHuongDan('trang'); }} data-huong-dan="mo-huong-dan-trang"

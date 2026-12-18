@@ -92,7 +92,7 @@ export default function DuAnChiTiet() {
       <AiDangLam d={d} moThe={setMoThe} mo={moTab} />
 
       {/* bản vẽ Stitch 16/12: trái = thông tin, công nợ; phải = trục chính × 4 luồng */}
-      <div className="mb-5 grid items-start gap-4 xl:grid-cols-[22rem_minmax(0,1fr)]">
+      <div className="mb-5 grid grid-cols-1 items-start gap-4 xl:grid-cols-[22rem_minmax(0,1fr)]">
         <div className="space-y-4">
           <ThongTinDuAn d={d} />
           <CongNoDuAn d={d} mo={moTab} />

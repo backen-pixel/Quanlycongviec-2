@@ -250,7 +250,7 @@ export function ChiTietKhach() {
         <TheSo nhan="Khách trùng SĐT" so={d.trung.length} icon={Merge} tong={d.trung.length ? 'vang' : 'xanh'} />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
           <Khoi tieuDe="Các thẻ của khách" phai={<Nhan mau="lam">{d.the.length} thẻ</Nhan>}
             chan={d.an_the > 0 && <span className="text-xs">Còn {d.an_the} thẻ bạn không có quyền xem.</span>}>

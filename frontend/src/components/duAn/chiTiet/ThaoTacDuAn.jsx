@@ -54,7 +54,7 @@ export default function ThaoTacDuAn({ deal, sua, hop, setHop, lamMoi, xong }) {
       <button type="button" onClick={() => setMo(!mo)} aria-expanded={mo} aria-haspopup="menu" className="nut nut-chinh" data-huong-dan="thao-tac-du-an">
         Thao tác<ChevronDown className={`size-4 transition ${mo ? 'rotate-180' : ''}`} aria-hidden /></button>
       {mo && (
-        <ul role="menu" aria-label="Thao tác trên dự án" className="absolute right-0 z-30 mt-1.5 w-64 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
+        <ul role="menu" aria-label="Thao tác trên dự án" className="absolute right-0 z-30 mt-1.5 w-64 rounded-xl max-sm:left-0 max-sm:right-auto border border-slate-200 bg-white p-1 shadow-lg">
           {sua && <Muc k="viec" Icon={ListPlus} data-huong-dan="giao-viec-du-an">Giao việc trên deal</Muc>}
           {sua && <Muc k="han" Icon={CalendarClock} data-huong-dan="gia-han-du-an">{deal.han_chot ? `Gia hạn deal · ${ngayVN(deal.han_chot)}` : 'Đặt hạn deal'}</Muc>}
           {deal.ke_hoach && <Muc k="ke_hoach" Icon={Factory} data-huong-dan="ke-hoach-sx-du-an">Kế hoạch SX & VC/LĐ</Muc>}

@@ -423,7 +423,7 @@ function XemTheoThe({ ds, ht }) {
                 {dem(quaHan) > 0 && <span className="font-semibold text-rose-700">Quá hạn {dem(quaHan)}</span>}
                 {dem((v) => v.xong) === o.length && <span className="font-semibold text-emerald-700">Xong hết</span>}</span>
             </button>
-            {mo && <div className="grid gap-2 p-3 sm:grid-cols-2 xl:grid-cols-3">{o.map((v) => <TheViec key={v.id} v={v} ht={ht} />)}</div>}
+            {mo && <div className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 xl:grid-cols-3">{o.map((v) => <TheViec key={v.id} v={v} ht={ht} />)}</div>}
           </section>);
       })}
       <p className="text-[12px] text-slate-500">{ds.length} việc · {nhom.length} thẻ</p>
