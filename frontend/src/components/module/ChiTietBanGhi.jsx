@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlarmClock, ArrowLeft, ArrowRight, Briefcase, Building2, CalendarPlus, Check, Factory, FilePlus2, FileSpreadsheet, Flag, LayoutGrid, PanelLeftClose, PanelLeftOpen, Phone, ShoppingCart, Handshake, History, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Paperclip, Pencil, Plus, RotateCcw, ShieldCheck, Trash2, UserRoundCog, Users, Workflow, X, XCircle } from 'lucide-react';
 import { DongChay } from '../luong/LanChay';
@@ -146,11 +147,12 @@ function MenuTron({ nut: nutGoc, tat }) {
   const P = 14; const rad = Math.PI / 180;
   // bên nào của nút còn nhiều chỗ thì quạt mở về bên đó (đo lại khi mở / đổi cỡ cửa sổ)
   const goc = useRef(null);
+  const tam = useRef(null);   // danh sách trượt (điện thoại) — nằm ở body qua portal, ngoài goc
   const [veTrai, setVeTrai] = useState(true);
   // bấm ra ngoài thì đóng
   useEffect(() => {
     if (!mo) return undefined;
-    const f = (e) => { if (!goc.current?.contains(e.target)) setMo(false); };
+    const f = (e) => { if (!goc.current?.contains(e.target) && !tam.current?.contains(e.target)) setMo(false); };
     document.addEventListener('mousedown', f);
     return () => document.removeEventListener('mousedown', f);
   }, [mo]);
@@ -174,6 +176,7 @@ function MenuTron({ nut: nutGoc, tat }) {
   const xMin = Math.min(...xs, 0) - P; const xMax = Math.max(...xs, 0) + P; const cao = ngoai + P;
   const muiCua = (i) => { const v = vong.find((x) => i >= x.tu && i < x.tu + x.so); const buoc = (A0 - A1) / v.so; const a0 = A0 - (i - v.tu) * buoc; return { ...v, a0, a1: a0 - buoc, buoc }; };
   const bam = (x) => { setMo(false); x.bam(); };
+  const mauCua = (x) => MAU_QUAT[MAU_THEO_NUT[x.k] || (x.kieu === 'do' ? 'hong' : 'xanh')];
   return (
     <div ref={goc} className="relative z-30 shrink-0"
       onKeyDown={(e) => { if (e.key === 'Escape' && mo) { e.stopPropagation(); setMo(false); } }}>
@@ -185,7 +188,7 @@ function MenuTron({ nut: nutGoc, tat }) {
         Thao tác<span className="so rounded-full bg-white/20 px-1.5 text-[11px]">{n}</span>
       </button>
       <svg role="menu" aria-label="Thao tác thẻ" viewBox={`${xMin} ${-P} ${xMax - xMin} ${cao + P}`} width={xMax - xMin} height={cao + P}
-        className="absolute left-1/2 top-1/2 drop-shadow-[0_18px_30px_rgba(15,23,42,.28)] transition duration-300 ease-out"
+        className="absolute left-1/2 top-1/2 drop-shadow-[0_18px_30px_rgba(15,23,42,.28)] transition duration-300 ease-out max-md:hidden"
         style={{ transform: `translate(${xMin}px, ${-P}px) scale(${mo ? 1 : 0.55})`, transformOrigin: `${-xMin}px ${P}px`, opacity: mo ? 1 : 0,
           pointerEvents: mo ? 'auto' : 'none', visibility: mo ? 'visible' : 'hidden', transitionProperty: 'transform, opacity, visibility' }}>
         {/* khung ngoài: một vành trắng viền xám ôm cả quạt */}
@@ -193,7 +196,7 @@ function MenuTron({ nut: nutGoc, tat }) {
         {nut.map((x, i) => {
           const { r, R, a0, a1, buoc } = muiCua(i); const giua = (a0 + a1) / 2; const rg = (r + R) / 2;
           const [cx, cy] = [rg * Math.cos(giua * Math.PI / 180), rg * Math.sin(giua * Math.PI / 180)];
-          const [nen, chu] = MAU_QUAT[MAU_THEO_NUT[x.k] || (x.kieu === 'do' ? 'hong' : 'xanh')];
+          const [nen, chu] = mauCua(x);
           // khung chữ vuông nằm gọn trong múi: cạnh ≈ 0,74 × cung giữa múi (hai múi kề nhau không chồng), không quá dày vành
           const cung = (buoc * rad) * rg; const rong = Math.min(100, cung * 0.74); const cao = Math.min(R - r - 14, Math.max(54, cung * 0.74));
           return (
@@ -214,6 +217,23 @@ function MenuTron({ nut: nutGoc, tat }) {
           );
         })}
       </svg>
+      {/* điện thoại: quạt rộng ~400px không vừa màn 375px (mất nút) → danh sách trượt từ dưới lên.
+          Portal ra body: ngăn thẻ có transform (truot-phai) làm "fixed" bám theo ngăn thay vì màn hình */}
+      {mo && createPortal(
+        <div ref={tam} className="fixed inset-0 z-50 md:hidden">
+          <div className="hien-mo absolute inset-0 bg-navy-900/50" onClick={() => setMo(false)} />
+          <div role="menu" aria-label="Thao tác thẻ"
+            className="absolute inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto rounded-t-3xl bg-white px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl">
+            <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-slate-300" aria-hidden />
+            {nut.map((x) => (
+              <button key={x.k} type="button" role="menuitem" disabled={tat} onClick={() => bam(x)}
+                className={clsx('flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold hover:bg-slate-50 disabled:opacity-50',
+                  x.kieu === 'do' ? 'text-red-700' : 'text-slate-800')}>
+                <x.Icon className={clsx('size-5 shrink-0', mauCua(x)[1])} aria-hidden />{x.ten}</button>
+            ))}
+          </div>
+        </div>, document.body,
+      )}
     </div>
   );
 }
