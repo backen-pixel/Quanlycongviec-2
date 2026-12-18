@@ -706,7 +706,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                   {!gonTt && <button type="button" onClick={doiGonTt} aria-expanded aria-label="Thu gọn cột thông tin" title="Thu gọn cột thông tin — chỉ giữ thông tin cơ bản"
                     className="hidden size-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 lg:flex">
                     <PanelLeftClose className="size-5" aria-hidden /></button>}
-                  <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Phần của thẻ">
+                  {/* điện thoại: xuống dòng thay cuộn ngang — 10 tab mà chỉ thấy 3 thì người dùng không biết còn tab */}
+                  <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1 max-md:flex-wrap" role="tablist" aria-label="Phần của thẻ">
                     {dsTab.map(([k, t, Icon, lop]) => (
                       <button key={k} role="tab" aria-selected={tabHien === k} onClick={() => setTab(k)}
                         className={clsx('flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-semibold transition', lop, tabHien === k ? 'bg-navy-900 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900')}>

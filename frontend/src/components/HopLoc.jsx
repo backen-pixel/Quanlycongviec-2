@@ -72,12 +72,12 @@ export default function HopLoc({ khoa, tieuDe = 'Bộ lọc', chip = [], onXoa, 
             className="flex cursor-move touch-none select-none items-center gap-2 rounded-t-xl border-b border-slate-100 bg-slate-50 px-3 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-600">
             <GripHorizontal className="size-4 text-slate-400" aria-hidden />
             <span className="flex-1 text-[13.5px] font-semibold">{tieuDe}</span>
-            <button type="button" onClick={() => setMo(false)} className="rounded p-1 text-slate-500 hover:bg-slate-200" aria-label="Đóng bộ lọc"><X className="size-4" /></button>
+            <button type="button" onClick={() => setMo(false)} className="cham-rong relative rounded p-1 text-slate-500 hover:bg-slate-200" aria-label="Đóng bộ lọc"><X className="size-4" /></button>
           </div>
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">{children}</div>
           <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-3 py-2">
             {onXoa ? <button type="button" onClick={onXoa} disabled={!chip.length} className="flex items-center gap-1 text-[12.5px] font-semibold text-accent-600 hover:underline disabled:text-slate-300 disabled:no-underline"><RotateCcw className="size-3.5" aria-hidden />Xoá bộ lọc</button> : <span />}
-            <button type="button" onClick={() => setMo(false)} className="nut nut-chinh !h-8 !px-4">Xong</button>
+            <button type="button" onClick={() => setMo(false)} className="nut nut-chinh !h-8 !px-4 max-md:!h-10">Xong</button>
           </div>
         </div>
       )}

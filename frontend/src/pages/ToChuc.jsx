@@ -14,7 +14,7 @@ function ThemNhanh({ nhan, guiDi }) {
   const [loi, setLoi] = useState('');
   if (!mo) {
     return (
-      <button onClick={() => setMo(true)} className="flex items-center gap-1 text-[13px] font-semibold text-accent-600 hover:underline">
+      <button onClick={() => setMo(true)} className="cham-rong relative flex items-center gap-1 text-[13px] font-semibold text-accent-600 hover:underline">
         <Plus className="size-3.5" aria-hidden /> {nhan}
       </button>
     );

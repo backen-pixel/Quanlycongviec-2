@@ -16,6 +16,22 @@ Mẫu một mục:
 
 ---
 
+## 18/12/2026 — Điện thoại: sửa các lỗi chạm còn lại (tab, Esc, nút nhỏ, bảng Khách hàng) (pkmax-bit, phiên Claude)
+- Việc: pkmax-bit "sửa tiếp các lỗi điện thoại còn lại" trong danh sách phiên đã tìm ở khổ 375px.
+- Đã đổi (chỉ giao diện, chưa soát phiên mới, chưa PR):
+  - `index.css`: lớp mới `cham-rong`. Trên máy cảm ứng, nó nới vùng chạm của nút nhỏ ra ít nhất 40px bằng `::after`, không đổi bố cục. Đã gắn cho: "Vào phân hệ" (Trang chủ), "Thêm phòng ban / khu vực / chức danh" (Sơ đồ tổ chức), nút xoá vai trò và công tắc quyền (Phân quyền, `MaTranQuyen`, `TuDong`), nút xoá ngày lễ (Lịch làm việc), nút lịch của `ONgay` (mọi ô ngày), nút đóng Bộ lọc, nút "Thu gọn" của dải số liệu. Nút "Xong" của Bộ lọc cao 40px trên màn hẹp.
+  - Thẻ chi tiết (`ChiTietBanGhi`): 10 tab xuống dòng trên màn < 768px, thay vì cuộn ngang mà chỉ thấy 3 tab. Hàng Khu vực, Pipeline (CRM) và hàng tab của Bộ lọc (`ModulePage`) cũng xuống dòng.
+  - Dải số liệu (`DaiSoLieuModule`): bỏ đệm phải 56px ở mọi ô (để chừa chỗ nút Thu gọn), thay bằng chừa một hàng trên dưới khổ xl. Nhãn được xuống 2 dòng. Dải thu gọn xuống dòng thay vì cuộn.
+  - Hộp "Tạo mới" thẻ: đóng bằng Esc (docs/05 mục 13).
+  - `KhachHang.jsx`: trên điện thoại hiện danh sách thẻ (tên, SĐT, số thẻ, nguồn, nợ, ngày), cả thẻ bấm được. Bảng 640px chỉ còn ở màn ≥ 768px.
+- Kiểm: khung 375px cảm ứng: tab thẻ 10 tab, 0 tab tràn; Pipeline và tab Bộ lọc không tràn; Esc đóng hộp Tạo mới; Xong 40px; vùng chạm 40×40; nhãn số liệu không còn bị cắt; Khách hàng 50 thẻ, thấy SĐT, trang không cuộn ngang. Ở 1280px: vẫn là bảng, tab không xuống dòng, không nới vùng chạm. Giao diện `node --test` 176/176, build đạt, trên `66da18a` + phần chưa commit.
+- Biết thêm: `cham-rong` chỉ dùng cho nút đứng riêng. Hai nút sát nhau thì vùng nới chồng lên nhau, nút sau sẽ "ăn" cú chạm của nút trước.
+- Còn dở / tiếp theo:
+  - Liên kết "Cài đặt CRM → Pipeline" ở Tổng quan dự án nằm giữa câu chữ, nên không sửa (WCAG miễn cho liên kết trong câu).
+  - Các nút biểu tượng `p-1.5` khác (sửa / xoá dòng trong bảng cấu hình) chưa gắn `cham-rong` vì hay đứng sát nhau.
+  - `GET /api/nhan-vien/:id` trả 500 trên CSDL dev. Rất có thể vì route gọi `xem_ho_so_ca_nhan` (Móng 579) mà dev chưa áp 579–597. Chưa kiểm trên CSDL. Áp migration lên dev phải hỏi trước.
+
+
 ## 18/12/2026 — Trợ lý AI Đợt 2: khen / chê câu trả lời, quản trị xem lại (pkmax-bit, phiên Claude)
 - Việc: pkmax-bit "Làm Đợt 2" của `docs/38-bo-khung-tro-ly-ai.md` (hệ Báo cáo và Sửa chữa). Đặc tả viết cùng mã: `docs/modules/ai-phan-hoi.md` v0.1.
 - Đã đổi (chưa commit, chưa soát, **644 chưa áp CSDL nào**):

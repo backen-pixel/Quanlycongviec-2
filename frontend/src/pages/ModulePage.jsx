@@ -96,7 +96,8 @@ function TaoMoi({ module, congTyId, nguoiDs, toiId, coTien, khach, dong, xong, d
     } catch (err) { setLoi(loiCua(err)); setDang(false); }
   }
   return (
-    <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto p-4 pt-[8vh]" role="dialog" aria-modal="true" aria-label={`Tạo mới ${module.ten}`}>
+    <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto p-4 pt-[8vh]" role="dialog" aria-modal="true" aria-label={`Tạo mới ${module.ten}`}
+      onKeyDown={(e) => { if (e.key === 'Escape') dong(); }}>
       <div className="hien-mo absolute inset-0 bg-navy-900/40 backdrop-blur-[2px]" onClick={dong} />
       <form onSubmit={gui} className="the hop-vao relative w-full max-w-lg space-y-4 p-6">
         <div className="flex items-center"><h2 className="flex-1 text-lg font-bold">Tạo mới · {module.ten}{khach && <span className="block text-[13px] font-normal text-slate-500">Cho khách: {khach.ten}</span>}</h2>
@@ -413,14 +414,14 @@ export default function ModulePage() {
       {/* Hàng 2: một thẻ gom khu vực · pipeline (đổi cột, không phải lọc) | bộ lọc + chip | công ty · giờ tải */}
       {che !== 'overview' && <div className="the mb-4 flex flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3">
         {che === 'kanban' && plKv && (
-          <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Khu vực">
+          <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1 max-md:flex-wrap" role="tablist" aria-label="Khu vực">
             {plDs.map((p) => (
               <button key={p.id} role="tab" aria-selected={plKv.id === p.id} onClick={() => doiKv(p)} title={`Cột theo pipeline "${p.ten}"`}
                 className={clsx('shrink-0 rounded-lg px-3.5 py-1.5 text-[13px] font-semibold', plKv.id === p.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
                 {[p.khu_vuc_id ? (khuVucDs.find((k) => k.id === p.khu_vuc_id)?.ten || p.ten) : 'Chung', p.phan_loai].filter(Boolean).join(' · ')}</button>))}
           </div>)}
         {che === 'kanban' && pl && (
-          <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Pipeline">
+          <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1 max-md:flex-wrap" role="tablist" aria-label="Pipeline">
             {PIPELINE.map(([k, t]) => (
               <button key={k} role="tab" aria-selected={pl === k} onClick={() => doiPl(k)}
                 className={clsx('flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-1.5 text-[13.5px] font-semibold', pl === k ? 'bg-navy-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
@@ -430,7 +431,7 @@ export default function ModulePage() {
         <OTimGoiY tim={tim} setTim={setTim} ds={ds} tenBuoc={tenBuoc} onMo={moBg} maMod={ma} />
         <HopLoc khoa={`module.${ma}`} tieuDe="Bộ lọc" rong={380} onXoa={xoaLoc} chip={chips}>
           {/* tab dính trên cùng vùng cuộn của hộp */}
-          <div role="tablist" aria-label="Nhóm bộ lọc" className="an-thanh-cuon sticky -top-3 z-10 -mx-3 -mt-3 flex gap-1 overflow-x-auto border-b border-slate-100 bg-white px-3 pb-2 pt-3">
+          <div role="tablist" aria-label="Nhóm bộ lọc" className="an-thanh-cuon sticky -top-3 z-10 -mx-3 -mt-3 flex gap-1 overflow-x-auto max-md:flex-wrap border-b border-slate-100 bg-white px-3 pb-2 pt-3">
             {TAB_LOC.filter(([k]) => k !== 'nguon' || coKenh).map(([k, t, khoa]) => {
               const n = chips.filter((c) => khoa.includes(c.khoa)).length;
               return (

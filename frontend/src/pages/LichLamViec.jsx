@@ -103,7 +103,7 @@ export default function LichLamViec() {
                 <span className="so w-24 font-semibold">{ngayVN(l.ngay)}</span><span className="w-8 text-slate-500">{THU[new Date(`${l.ngay}T00:00`).getDay()]}</span>
                 <span className="flex-1">{l.ten}</span>
                 {sua && <button onClick={() => window.confirm(`Xoá ngày lễ ${ngayVN(l.ngay)}?`) && goi(() => api.delete('/lich/ngay-le', { params: { cong_ty_id: congTy.id, ngay: l.ngay } }))}
-                  className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Xoá ${l.ten}`}><Trash2 className="size-4" /></button>}
+                  className="cham-rong relative rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Xoá ${l.ten}`}><Trash2 className="size-4" /></button>}
               </li>
             ))}
           </ul>

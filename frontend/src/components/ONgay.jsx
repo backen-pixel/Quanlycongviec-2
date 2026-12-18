@@ -58,7 +58,7 @@ export default function ONgay({ value, onChange, thang = false, min, max, requir
         className={clsx(className, 'so pr-9', chu && !raIso(chu, thang) && '!border-amber-400')} />
       <button type="button" disabled={disabled} tabIndex={-1} aria-label="Mở lịch chọn ngày"
         onClick={() => { try { goc.current?.showPicker(); } catch { goc.current?.focus(); } }}
-        className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 disabled:opacity-40">
+        className="cham-rong absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 disabled:opacity-40">
         <CalendarDays className="size-4" aria-hidden /></button>
       {/* bộ chọn gốc chỉ để mở lịch, không hiện chữ; form="" tách khỏi form bao ngoài để trình duyệt không tự kiểm min / max (câu báo tiếng Anh) */}
       <input ref={goc} form="" type={thang ? 'month' : 'date'} value={value || ''} min={min} max={max} tabIndex={-1} aria-hidden

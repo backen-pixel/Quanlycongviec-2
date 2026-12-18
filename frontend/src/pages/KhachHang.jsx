@@ -131,8 +131,24 @@ export default function KhachHang() {
           <p className="py-10 text-center text-[13px] text-slate-500">
             {timTre || chip.length ? 'Không có khách khớp tìm kiếm / bộ lọc. Thử bỏ bớt bộ lọc.' : 'Chưa có khách nào bạn xem được. Khách từ Facebook / Zalo tự vào đây; bấm “Thêm khách” để nhập tay.'}</p>
         ) : (
-          // bản vẽ 07: bảng, cột tên rộng nhất có avatar; cả dòng bấm được, tên là liên kết cho bàn phím
-          <div className="overflow-x-auto">
+          // bản vẽ 07: bảng, cột tên rộng nhất có avatar; cả dòng bấm được, tên là liên kết cho bàn phím.
+          // Điện thoại: danh sách thẻ (docs/05 mục 11) — bảng 640px cuộn ngang thì chỉ thấy cột tên, che mất SĐT.
+          <>
+          <ul className="divide-y divide-slate-100 md:hidden">
+            {kq.ds.map((k) => (
+              <li key={k.id}><Link to={k.id} className="flex items-start gap-3 px-4 py-3 active:bg-slate-50">
+                <ChuCai chu={chuCaiDau(k.ten)} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2"><span className="truncate text-sm font-semibold">{k.ten}</span>
+                    {k.so_trung > 0 && <Nhan mau="vang">Trùng SĐT</Nhan>}</span>
+                  <span className="so mt-0.5 block text-[13px] text-slate-700">{k.sdt || '—'}</span>
+                  <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-slate-500">
+                    <Nhan mau={k.so_the ? 'lam' : 'xam'}>{k.so_the} thẻ</Nhan>{tenNguon(k.nguon)}
+                    {kq.xem_tien && k.con_no != null && <span className={`so ${Number(k.con_no) > 0 ? 'font-semibold text-rose-600' : ''}`}>Nợ {tienVN(k.con_no)}</span>}
+                    <span className="so ml-auto">{ngayCuaLuc(k.cap_nhat_luc)}</span></span>
+                </span></Link></li>))}
+          </ul>
+          <div className="overflow-x-auto max-md:hidden">
             <table className="w-full min-w-[640px] text-[13px]">
               <thead><tr className="border-b border-slate-200 text-left [&>th]:nhan-nho [&>th]:px-4 [&>th]:py-3.5">
                 <th>Khách</th><th>Số điện thoại</th><th>Nguồn</th><th>Số thẻ</th>{kq.xem_tien && <th className="text-right">Còn nợ</th>}<th className="text-right">Cập nhật</th></tr></thead>
@@ -153,6 +169,7 @@ export default function KhachHang() {
               </tbody>
             </table>
           </div>
+          </>
         )}
         {kq?.tong > 0 && <PhanTrang trang={trang} tong={kq.tong} soDong={kq.co} doiTrang={setTrang} nhan="khách" />}
       </div>

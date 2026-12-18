@@ -83,7 +83,7 @@ export default function TongQuan() {
               <div className="flex-1" />
               <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-xs">
                 <span className="so min-w-0 truncate text-slate-500">{to ? (d && so ? so(d) : 'Đang kích hoạt') : 'Chưa kích hoạt'}</span>
-                {to && <Link to={to} className="flex items-center gap-1 font-semibold text-accent-600">Vào phân hệ <ArrowRight className="size-3.5" aria-hidden /></Link>}
+                {to && <Link to={to} className="cham-rong relative flex items-center gap-1 font-semibold text-accent-600">Vào phân hệ <ArrowRight className="size-3.5" aria-hidden /></Link>}
               </div>
             </article>
           ))}
