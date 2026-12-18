@@ -37,7 +37,6 @@ Mẫu một mục:
 - Biết thêm: Kế hoạch xưởng thuộc phần Sản xuất đang chờ anh duyệt đặc tả v0.3. Việc này chỉ thêm đường bấm cho chức năng đã có, không xây thêm nghiệp vụ.
 - Còn dở / tiếp theo: chưa thử lưu thật qua nút mới (luồng lưu giữ nguyên như khi thả). Kéo thả bằng ngón tay và nút mới cần thử trên điện thoại thật.
 
-
 ## 18/12/2026 — Điện thoại: sửa 3 lỗi chạm nặng (menu Thao tác, nút chat, iPhone tự phóng to) (pkmax-bit, phiên Claude)
 - Việc: pkmax-bit nhờ chạy thử giao diện ở khổ điện thoại 375px rồi "sửa 3 lỗi nặng" trong danh sách phiên tìm ra.
 - Đã đổi (chỉ giao diện, chưa soát phiên mới, chưa PR):
@@ -61,6 +60,24 @@ Mẫu một mục:
 - Đã đổi: `frontend/src/lib/api.js` — lệnh ĐỌC (GET) gặp "không trả lời" hoặc 5xx không có câu lỗi của máy chủ thì thử lại sau 0,7 rồi 1,4 giây; lệnh ghi, lỗi có câu của máy chủ (500 thật, 503 đọc quyền K3) và lệnh đã huỷ thì không. `useSucKhoe.js`: đo hỏng thì đo lại sau 2 giây rồi mới báo mất kết nối. Test `apiThuLai.test.js` (5 ca; thử bỏ thử lại: 2 đỏ; thử lại cả lệnh ghi: 1 đỏ).
 - Biết thêm: production (Render gói free) ngủ sau 15 phút không ai vào, lần đầu thức dậy mất khoảng nửa phút — thử lại 2 lần không đủ che; muốn hết phải đổi gói (đổi cấu hình nơi chạy thật: trình anh Hùng). Log dev còn một lỗi 500 thật: `/api/ban-ghi/:id/khach` đọc cột `doi_tac.trung_voi_doi_tac_id` của Móng 580 mà CSDL dev chưa có (dev chưa áp Móng 579–597).
 - Còn dở / tiếp theo: muốn backend dev ít khởi động lại thì chạy `npm --prefix backend run start` (không `--watch`) khi không sửa backend, hoặc mỗi phiên dùng worktree riêng thay vì sửa chung thư mục chính.
+
+## 18/12/2026 — Gantt dự án chia theo chặng; soát lại bảng 17 việc "Đợt 1–3" (pkmax-bit, phiên Claude)
+- Việc: pkmax-bit dán bảng 17 việc chia Đợt 1–3 (hành trình dự án, 3 phần sau cọc, phát sinh, thông báo, tài liệu, luật, chuyển QLCV 1 sang 2), không kèm lời. Phiên hiểu là làm các việc Đợt 1 làm được ngay; **pkmax-bit chưa xác nhận cách hiểu này**.
+- Đã đổi (việc 4, chỉ giao diện, commit `d188f02` cùng việc 1, chưa soát): tab Tiến độ của Chi tiết dự án, khối Gantt.
+  - `frontend/src/lib/ganttDuAn.js`: `vungChang` (chia trục ngày theo chặng, suy từ chính các thanh), `hangChang` (việc xếp theo chặng, dùng lại `xepLuoi` của lưới Trục chính); trục ngày kéo dài tới hạn việc xa nhất.
+  - `GanttDuAn.jsx`: thêm hàng "Chặng" và mỗi chặng có việc một hàng "Việc · chặng": chấm ở ngày hạn (xanh đã xong, đỏ quá hạn, số = nhiều việc cùng ngày), nền xám là vùng ngày của chặng, viền vàng = hạn nằm ngoài vùng chặng. Gọi thêm `GET /du-an/:deal/truc` (route có sẵn, 614). Không migration, không quyền mới.
+  - `huong-dan.json`: mô tả tab Tiến độ thêm một câu.
+- Chạy trên `78dda04` + phần chưa commit: giao diện 169/169 (1 test mới trong `ganttDuAn.test.js`), backend 337/337, build đạt. Không đụng SQL nên không chạy bộ PGlite.
+- Đã nhìn trên màn thật (web dev, CSDL dev, pkmax-bit đăng nhập; dự án thử #305 của Nhôm Kính Phúc Đạt): hàng "Chặng" và 5 hàng "Việc · chặng" hiện đúng, chấm gom số khi nhiều việc cùng ngày, viền vàng ở việc lắp có hạn trước vùng Đang lắp; chữ "Thiết kế" hiện ở khối "Ai đang làm gì" và thanh điều khiển, không còn chữ "Bán hàng" trên trang.
+  - Lỗi lộ ra khi nhìn màn thật, đã sửa: xưởng còn thẻ phát sinh xong sau ngày lấy hàng thì vùng Sản xuất chồng lên vùng Đang lắp. Nay vùng Sản xuất dừng trước vùng Đang lắp; thêm ca test. Chạy lại: giao diện 174/174 (số tăng do phiên khác cùng thư mục thêm test), build đạt.
+  - Thấy thêm, không do lần sửa này và chưa tìm nguyên nhân: `GET /api/ban-ghi/:id/khach` trả 500 trên máy dev khi mở trang Chi tiết dự án.
+- Biết thêm:
+  - Chặng 1–5 (Cọc → Chốt bản vẽ) gộp **một** vùng vì chưa lưu ngày deal vào từng cột gắn chặng; chặng 9–10 chưa có ngày nên không có vùng. Muốn tách phải lưu ngày qua chặng (đụng CSDL, là việc khác).
+  - Ba việc còn lại của "Đợt 1" trong bảng **không nhỏ như bảng ghi**, chưa làm:
+    - Việc 1 (đổi "Bán hàng" thành "Thiết kế"): **đã làm, chỉ đổi chữ** [pkmax-bit 18/12, "ở dự án"]. Trục 10 chặng không có chặng nào tên "Bán hàng"; chữ này là tên phần CRM ở trang Chi tiết dự án: cột đầu của khối "Ai đang làm gì" (`AiDangLam.jsx`) và nhóm nút của thanh điều khiển (`ThanhDieuKhien.jsx`). Mã nhóm `ban_hang` giữ nguyên, vai và phòng không đổi. Nhóm menu "Bán hàng" của CRM (`phanHe.js`) không đụng. Giao diện 169/169, build đạt; chưa nhìn trên màn thật.
+    - Việc 12 (chuẩn hoá nội dung thông báo): tin là một ô chữ `gui_thong_bao(…, p_noi_dung, …)`, 116 file migration gọi; cờ Gấp (440, `docs/27`) so theo chữ trong tin. Đổi chữ ở nguồn = viết lại thân nhiều hàm (luật trùng hàm, `CLAUDE.md` 2.2–2.3) và dễ làm mất cờ Gấp. Cần đặc tả.
+    - Việc 15 (thư mục tài liệu tenant → công ty → khách → dự án): tệp đang gắn theo thẻ (`khoi_tep`, 060). Cây gom tệp qua nhiều công ty là màn mới đọc dữ liệu khách: cỡ 3 theo `docs/modules/README.md` mục 2, cần đặc tả và test chéo công ty.
+- Còn dở / tiếp theo: pkmax-bit xem Gantt trên màn thật; soát phiên mới trước PR (chỉ giao diện, không đụng tiền, quyền, dữ liệu khách). Phần Dự án chưa có đặc tả ở nhánh này (`du-an-truc-chinh.md` còn ở nhánh máy lô 4): PR phải kèm đặc tả cho đúng chỗ Gantt đang đụng. Việc 17 của bảng (chuyển QLCV 1 sang 2, hạn cuối năm) phải trình anh Hùng, chưa ai soạn phiếu.
 
 ## 18/12/2026 — Kế hoạch bộ khung trợ lý AI (harness) theo 6 hệ (pkmax-bit, phiên Claude)
 - Việc: pkmax-bit "tiếp tục lên kế hoạch build harness cho hệ thống với 6 hệ và các chức năng hỗ trợ người dùng việc cơ bản hằng ngày".
