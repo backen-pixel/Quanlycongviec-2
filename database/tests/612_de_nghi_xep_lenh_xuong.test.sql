@@ -96,7 +96,7 @@ end $$;
 -- ── 2. Người ngoài chuỗi: không gửi, không duyệt ──
 select pg_temp.la('00000000-0000-0000-0000-000000581006');   -- Sale khác, cùng công ty bán, không giữ deal
 do $$ begin
-  assert pg_temp.loi(format('select public.gui_de_nghi_xep_lenh(%L, %L, %L)', pg_temp.v('sx'), pg_temp.ngay(12), 'Thử xem')) is not null, 'Sale khác không gửi';
+  assert pg_temp.loi(format('select public.gui_de_nghi_xep_lenh(%L, %L, %L)', pg_temp.v('sx'), pg_temp.ngay(12), 'Thử xem')) = 'Chỉ người giữ deal gốc gửi được đề nghị này', 'Sale khác không gửi — chặn ở cổng giữ deal gốc';
   assert pg_temp.loi(format('select public.duyet_de_nghi_doi_han(%L, true, null)', pg_temp.v('dn1'))) like 'Không có quyền duyệt%', 'Sale khác không duyệt';
 end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000581005');   -- đội lắp công ty B

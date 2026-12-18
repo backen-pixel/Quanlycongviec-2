@@ -115,6 +115,22 @@ do $$ begin
   assert not exists (select 1 from public.thong_bao where noi_dung like 'Lập hoá đơn đợt cuối%' and noi_dung ~ '[0-9]{4,}'), 'tin không ghi số tiền';
 end $$;
 
+-- 643 (soát PR #36): deal thua kéo vào cột Huỷ — cột này kế thừa chặng "Cọc" của cột có cờ phía trước — KHÔNG sinh việc cọc
+reset role;
+insert into t select 'd_huy', id from public.module_buoc where pipeline_id = pg_temp.v('pl') and loai = 'huy' and dang_hoat_dong order by thu_tu desc limit 1;
+insert into public.ban_ghi (id, he_sinh_thai_id, cong_ty_id, module_id, buoc_id, so, tieu_de, phu_trach_id, nguoi_tao) values
+  ('50000000-0000-0000-0000-000000585b03', '30000000-0000-0000-0000-000000585a01', pg_temp.v('ban'), pg_temp.v('crm'), pg_temp.v('l1'), 3, 'Deal thua 643',
+   '20000000-0000-0000-0000-000000585002', '20000000-0000-0000-0000-000000585002');
+do $$ begin
+  assert public.chang_truc_cua_cot(pg_temp.v('d_huy')) = 'coc', 'dựng đúng: cột Huỷ kế thừa chặng Cọc';
+  update public.ban_ghi set buoc_id = pg_temp.v('d_huy') where id = '50000000-0000-0000-0000-000000585b03';
+  assert not exists (select 1 from public.ban_ghi_viec where ban_ghi_id = '50000000-0000-0000-0000-000000585b03' and viec_he_thong = 'kt_coc'),
+    'deal thua vào cột Huỷ: không sinh việc cọc';
+  update public.ban_ghi set buoc_id = pg_temp.v('d1') where id = '50000000-0000-0000-0000-000000585b03';
+  assert exists (select 1 from public.ban_ghi_viec where ban_ghi_id = '50000000-0000-0000-0000-000000585b03' and viec_he_thong = 'kt_coc'),
+    'vào đúng cột Cọc thì vẫn sinh việc';
+end $$;
+
 -- lưới trục chính (Sale của deal xem): hai việc kế toán vào luồng Công nợ đúng chặng
 select pg_temp.la('00000000-0000-0000-0000-000000585002');
 do $$ declare v jsonb; begin

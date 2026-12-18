@@ -79,6 +79,18 @@ insert into public.khoan_thu (chung_tu_id, so_tien, ngay) values ('60000000-0000
 
 select pg_temp.la('00000000-0000-0000-0000-000000587002');   -- Sale giữ deal: xem được tiền
 do $$ begin assert public.con_phai_thu_du_an(pg_temp.v('deal')), 'còn nợ 40 triệu (hoá đơn huỷ không tính)'; end $$;
+-- (soát PR #36) người xem được deal nhưng không xem được tiền: không được biết "còn phải thu" dù deal còn nợ
+reset role;
+insert into public.quyen_rieng (he_sinh_thai_id, nhan_vien_id, cong_ty_id, quyen, pham_vi) values
+  ('30000000-0000-0000-0000-000000587a01', '20000000-0000-0000-0000-000000587006', '10000000-0000-0000-0000-000000587c01', 'crm.xem', 'cong_ty'),
+  ('30000000-0000-0000-0000-000000587a01', '20000000-0000-0000-0000-000000587006', '10000000-0000-0000-0000-000000587c01', 'crm.xem_nhay_cam', null);
+select pg_temp.la('00000000-0000-0000-0000-000000587006');
+do $$ begin
+  assert public.co_quyen_ban_ghi(pg_temp.v('deal'), 'xem') and not public.co_quyen_ban_ghi(pg_temp.v('deal'), 'xem_nhay_cam'), 'dựng đúng: xem deal, không xem tiền';
+  assert not public.con_phai_thu_du_an(pg_temp.v('deal')), 'không xem được tiền → false dù còn nợ';
+end $$;
+reset role;
+delete from public.quyen_rieng where nhan_vien_id = '20000000-0000-0000-0000-000000587006';
 reset role;
 insert into public.khoan_thu (chung_tu_id, so_tien, ngay) values ('60000000-0000-0000-0000-000000587d01', 40000000, pg_temp.ngay(0));
 select pg_temp.la('00000000-0000-0000-0000-000000587002');

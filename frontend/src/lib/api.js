@@ -8,9 +8,15 @@ function doc(k) {
   try { return localStorage.getItem(k) ?? sessionStorage.getItem(k); } catch { return null; }
 }
 
-/** Số ms token (JWT) còn sống, đọc từ phần giữa; không đọc được thì null. */
+/** Số ms token (JWT) còn sống; không đọc được thì null.
+ *  Tính theo ĐỒNG HỒ MÁY NÀY: tuổi thọ token (exp − iat, đồng hồ máy chủ) trừ thời gian đã qua kể từ lúc nhận token (token_luc) —
+ *  đồng hồ máy lệch vài giờ cũng không làm mới liên tục. Thiếu token_luc / iat (phiên cũ) thì so exp với đồng hồ máy như trước. */
 export const conHanMs = (token) => {
-  try { return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000 - Date.now(); } catch { return null; }
+  try {
+    const { exp, iat } = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    const luc = Number(doc('token_luc'));
+    return iat && luc ? (exp - iat) * 1000 - (Date.now() - luc) : exp * 1000 - Date.now();
+  } catch { return null; }
 };
 
 api.interceptors.request.use(async (config) => {
@@ -71,11 +77,12 @@ export function luuPhien({ token, refresh_token }, ghiNho = true) {
   const kho = ghiNho ? localStorage : sessionStorage;
   kho.setItem('token', token);
   kho.setItem('refresh_token', refresh_token);
+  kho.setItem('token_luc', String(Date.now()));   // lúc nhận token, theo đồng hồ máy này (conHanMs)
   window.dispatchEvent(new Event('phien-moi'));   // kênh realtime cập nhật token
 }
 
 export function xoaPhien() {
-  for (const kho of [localStorage, sessionStorage]) { kho.removeItem('token'); kho.removeItem('refresh_token'); }
+  for (const kho of [localStorage, sessionStorage]) { kho.removeItem('token'); kho.removeItem('refresh_token'); kho.removeItem('token_luc'); }
 }
 
 export const coPhien = () => !!doc('token');

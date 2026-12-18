@@ -128,4 +128,33 @@ do $$ begin
   assert pg_temp.loi(format('select public.ds_xac_nhan_khoan_thu(%L)', pg_temp.v('deal'))) like 'Cần quyền "Xem giá trị tiền"%', 'người ngoài không đọc được';
 end $$;
 
+-- 643 (soát PR #36): khoản thu của hoá đơn đã huỷ không xác nhận được
+reset role;
+insert into public.khoan_thu (id, chung_tu_id, so_tien, ngay, nguoi_tao) values
+  ('61100000-0000-0000-0000-000000000003', '60000000-0000-0000-0000-000000611d02', 5000000, pg_temp.ngay(0), '20000000-0000-0000-0000-000000611002');
+select pg_temp.la('00000000-0000-0000-0000-000000611001');   -- QT: xem tiền + chốt, không phải người ghi
+do $$ begin
+  assert pg_temp.loi($q$select public.xac_nhan_khoan_thu('61100000-0000-0000-0000-000000000003')$q$) like 'Hoá đơn đã huỷ%', 'hoá đơn huỷ: không xác nhận';
+end $$;
+
+-- 643: thẻ đổi sang công ty khác → khoản thu của chứng từ công ty CŨ chỉ xem (luật 599), không đánh dấu được — kể cả quản trị HST
+reset role;
+insert into public.cong_ty (id, he_sinh_thai_id, ma, ten) values ('10000000-0000-0000-0000-000000611c05', '30000000-0000-0000-0000-000000611a01', 'ban611b', 'Bán B 611');
+insert into public.cong_ty_khoi (cong_ty_id, khoi_id, he_sinh_thai_id)
+select '10000000-0000-0000-0000-000000611c05', k.id, k.he_sinh_thai_id from public.khoi k
+where k.he_sinh_thai_id = '30000000-0000-0000-0000-000000611a01' and k.ma = 'kinh_doanh' on conflict do nothing;
+insert into public.ban_ghi (id, he_sinh_thai_id, cong_ty_id, module_id, buoc_id, so, tieu_de, phu_trach_id, nguoi_tao) values
+  ('50000000-0000-0000-0000-000000611b09', '30000000-0000-0000-0000-000000611a01', pg_temp.v('ban'), pg_temp.v('crm'), pg_temp.v('d_thang'), 9, 'Deal đổi công ty 643',
+   '20000000-0000-0000-0000-000000611002', '20000000-0000-0000-0000-000000611002');
+insert into public.chung_tu (id, he_sinh_thai_id, cong_ty_id, ban_ghi_id, loai, so, trang_thai, tong_tien) values
+  ('60000000-0000-0000-0000-000000611d09', '30000000-0000-0000-0000-000000611a01', pg_temp.v('ban'), '50000000-0000-0000-0000-000000611b09', 'hoa_don', 9, 'thu_mot_phan', 20000000);
+insert into public.khoan_thu (id, chung_tu_id, so_tien, ngay, nguoi_tao) values
+  ('61100000-0000-0000-0000-000000000009', '60000000-0000-0000-0000-000000611d09', 5000000, pg_temp.ngay(0), '20000000-0000-0000-0000-000000611002');
+update public.ban_ghi set cong_ty_id = '10000000-0000-0000-0000-000000611c05' where id = '50000000-0000-0000-0000-000000611b09';
+select pg_temp.la('00000000-0000-0000-0000-000000611001');   -- quản trị HST: có quyền chốt ở công ty mới của thẻ
+do $$ begin
+  assert pg_temp.loi($q$select public.xac_nhan_khoan_thu('61100000-0000-0000-0000-000000000009')$q$) like 'Chứng từ % thuộc công ty cũ của thẻ%',
+    'chứng từ công ty cũ: chỉ xem, không xác nhận — ra ' || coalesce(pg_temp.loi($q$select public.xac_nhan_khoan_thu('61100000-0000-0000-0000-000000000009')$q$), 'null');
+end $$;
+
 rollback;

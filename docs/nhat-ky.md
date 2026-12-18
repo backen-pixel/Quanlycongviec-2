@@ -16,6 +16,15 @@ Mẫu một mục:
 
 ---
 
+## 18/12/2026 — Sửa 4 lỗi NÊN SỬA của soát PR #36 vòng 1, migration 643 (pkmax-bit, phiên Claude)
+- Việc: phiên soát PR #36 (`16f65bc`) báo 0 CHẶN, 4 NÊN SỬA; pkmax-bit "Sửa cả 4".
+- Đã đổi:
+  - Test thiếu ở 612, 618, 620 (gỡ chỗ kiểm quyền mà test vẫn xanh): 612 nay đòi đúng câu "Chỉ người giữ deal gốc…" cho Sale khác; 618, 620 thêm người có quyền riêng `crm.xem` cả công ty nhưng không có `crm.xem_nhay_cam` — không được biết "còn phải thu", không thấy đạt / thiếu của điều kiện tiền. Gỡ từng chỗ kiểm quyền: cả ba test đỏ.
+  - Migration 643: `xac_nhan_khoan_thu` (thân 623) kiểm quyền qua `kiem_quyen_chung_tu(c, 'chot')` theo luật 599 của main — thẻ đổi công ty thì khoản thu của chứng từ công ty cũ chỉ xem; chặn hoá đơn đã huỷ. `viec_ke_toan_theo_chang` (thân 616) bỏ qua cột Huỷ — trước đây deal thua kéo vào Huỷ (kế thừa chặng "Cọc" của cột trước) sinh việc "Xác nhận phiếu thu cọc" và báo kế toán. Ca kiểm thêm vào test 616, 623; chạy trước 643 (`--max 642`) thì đỏ, thử bỏ riêng phần `kiem_quyen_chung_tu` cũng đỏ.
+  - `frontend/src/lib/api.js`: hạn token tính theo đồng hồ máy này (tuổi thọ `exp − iat` trừ thời gian từ lúc nhận token, lưu `token_luc`) — đồng hồ máy lệch vài giờ không còn làm mới token trước mỗi lần gọi. Phiên cũ chưa có `token_luc` thì so như trước. 2 test mới (thử bỏ phần sửa: 2 đỏ).
+- Biết thêm: 643 CHƯA áp dev. `ds_xac_nhan_khoan_thu` vẫn liệt kê khoản thu của chứng từ công ty cũ (bấm xác nhận sẽ nhận câu "chỉ xem") — chưa lọc. Ghi chú của soát chưa sửa: dòng `shortcut` cũ ở 610 (migration đã chạy, không sửa); hai cách tính chặng lệch nhau (`dem_chang_truc` và lưới / việc kế toán); người ghi khoản thu vẫn bỏ được xác nhận của người khác.
+- Còn dở / tiếp theo: đẩy cùng `78dda04`, `fd25206`; soát vòng 2 (chỉ phần đã sửa); Codex trên commit cuối; lời quyết mục 2.1.
+
 ## 18/12/2026 — Điện thoại: sửa 3 lỗi chạm nặng (menu Thao tác, nút chat, iPhone tự phóng to) (pkmax-bit, phiên Claude)
 - Việc: pkmax-bit nhờ chạy thử giao diện ở khổ điện thoại 375px rồi "sửa 3 lỗi nặng" trong danh sách phiên tìm ra.
 - Đã đổi (chỉ giao diện, chưa soát phiên mới, chưa PR):

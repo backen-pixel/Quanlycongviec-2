@@ -105,6 +105,19 @@ do $$ declare r jsonb := public.dieu_kien_chang(pg_temp.v('deal')); begin
   assert (select bool_and(e ->> 'muc' in ('chan', 'nhac')) from jsonb_each(r) c, jsonb_array_elements(c.value) e), 'muc chỉ chan / nhac';
   assert r::text !~ '[0-9]{7}', 'không trả số tiền';
 end $$;
+-- (soát PR #36) người xem được deal (quyền riêng crm.xem cả công ty) nhưng không có crm.xem_nhay_cam
+reset role;
+insert into public.quyen_rieng (he_sinh_thai_id, nhan_vien_id, cong_ty_id, quyen, pham_vi) values
+  ('30000000-0000-0000-0000-000000608a01', '20000000-0000-0000-0000-000000608006', '10000000-0000-0000-0000-000000608c01', 'crm.xem', 'cong_ty'),
+  ('30000000-0000-0000-0000-000000608a01', '20000000-0000-0000-0000-000000608006', '10000000-0000-0000-0000-000000608c01', 'crm.xem_nhay_cam', null);
+select pg_temp.la('00000000-0000-0000-0000-000000608006');
+do $$ declare r jsonb := public.dieu_kien_chang(pg_temp.v('deal')); begin
+  assert pg_temp.dat(r, 'coc', 'bao_gia') is not null, 'xem được deal → thấy điều kiện báo giá — ra ' || r::text;
+  assert pg_temp.dat(r, 'coc', 'phieu_coc') is null and pg_temp.dat(r, 'cho_thu_tien', 'thu_du') is null,
+    'không xem được tiền → không biết đạt / thiếu điều kiện tiền — ra ' || r::text;
+end $$;
+reset role;
+delete from public.quyen_rieng where nhan_vien_id = '20000000-0000-0000-0000-000000608006';
 
 reset role;
 insert into public.ban_ghi_dot_tt (ban_ghi_id, thu_tu, ten, so_tien) values (pg_temp.v('deal'), 1, 'Cọc', 30000000);

@@ -95,3 +95,24 @@ test('token còn dưới 30 giây cũng làm mới trước; làm mới hỏng (
   assert.equal(goi.lamMoi, 1); assert.deepEqual(goi.toi, [`Bearer ${cu}`]);
   assert.equal(local.getItem('token'), cu); assert.deepEqual(chuyenTrang, []);
 });
+
+// (soát PR #36) đồng hồ máy người dùng lệch: tính hạn theo tuổi thọ token (exp − iat) và lúc nhận token trên máy này (token_luc)
+const jwtMayChu = (lechGiay, tuoiGiay = 3600) => { const iat = Math.floor(Date.now() / 1000) - lechGiay;
+  return 'h.' + Buffer.from(JSON.stringify({ iat, exp: iat + tuoiGiay })).toString('base64url') + '.k'; };
+
+test('đồng hồ máy chạy NHANH 3 giờ: token vừa nhận vẫn còn hạn, không làm mới trước mỗi lần gọi', async () => {
+  const t = jwtMayChu(3 * 3600);   // máy chủ cấp lúc "3 giờ trước" theo đồng hồ máy này
+  const goi = dungJwt(t, () => { throw new Error('không được làm mới'); });
+  local.setItem('token_luc', String(Date.now()));
+  await api.get('/auth/toi'); await api.get('/auth/toi');
+  assert.equal(goi.lamMoi, 0); assert.deepEqual(goi.toi, [`Bearer ${t}`, `Bearer ${t}`]);
+});
+
+test('đồng hồ máy chạy CHẬM 3 giờ: nhận token đã hơn 1 giờ thì vẫn làm mới trước', async () => {
+  const moi = jwtMayChu(0);
+  const goi = dungJwt(jwtMayChu(-3 * 3600), (c) => ok(c, { token: moi, refresh_token: 'rf2' }));
+  local.setItem('token_luc', String(Date.now() - 3601 * 1000));
+  await api.get('/auth/toi');
+  assert.equal(goi.lamMoi, 1); assert.deepEqual(goi.toi, [`Bearer ${moi}`]);
+  assert.ok(Math.abs(Number(local.getItem('token_luc')) - Date.now()) < 5000, 'làm mới xong ghi lại lúc nhận token');
+});
