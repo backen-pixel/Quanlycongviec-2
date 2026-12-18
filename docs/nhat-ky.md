@@ -18,11 +18,12 @@ Mẫu một mục:
 
 ## 18/12/2026 — Điện thoại: sửa 3 lỗi chạm nặng (menu Thao tác, nút chat, iPhone tự phóng to) (pkmax-bit, phiên Claude)
 - Việc: pkmax-bit nhờ chạy thử giao diện ở khổ điện thoại 375px rồi "sửa 3 lỗi nặng" trong danh sách phiên tìm ra.
-- Đã đổi (chỉ giao diện, chưa commit, chưa soát):
+- Đã đổi (chỉ giao diện, chưa soát phiên mới, chưa PR):
   - `ChiTietBanGhi.jsx` (`MenuTron`): trên màn < 768px, nút "Thao tác" của thẻ mở **danh sách trượt từ dưới lên** thay cho quạt. Quạt rộng ~400px nên ở 375px tràn mép trái, mất hẳn "Báo giá Excel" và "Chuyển công ty". Danh sách gắn vào `body` qua portal, vì ngăn thẻ có hoạt hình `truot-phai` (transform) làm `fixed` bám theo ngăn. Máy tính giữ quạt như cũ.
   - `BongBongChat.jsx`: nút chat tròn trên điện thoại hạ từ lớp 40 xuống 30, để nằm dưới hộp thoại, Bộ lọc, ngăn thẻ (lớp 40). Trước đó nó che góc nút "Xong" và nằm sát nút "Tạo". Máy tính giữ lớp 40.
   - `index.css`: màn < 768px mọi ô nhập, chọn, ô chữ dài cỡ chữ 16px, vì iPhone (Safari) tự phóng to trang khi chạm ô có chữ < 16px. Luật viết ngoài `@layer` nên thắng các lớp `text-[13px]`.
 - Kiểm: khung xem trước 375px: đủ 8 nút Thao tác nằm trong màn và bấm được ("Lịch hẹn" chuyển đúng sang tab Phát sinh), bấm nền thì đóng; góc nút "Xong" không còn bị chat che; ô nhập 16px. Ở 1280px quạt, cỡ chữ 13px, lớp chat 40 giữ nguyên. Giao diện `node --test` 174/174, build đạt, trên `fd25206` + phần chưa commit (cùng thư mục có thay đổi Gantt của phiên khác).
+- Commit: mã nằm trong `383044e`. Commit đó mang tên "docs(soat): bản soát vòng 2 cho 642…" vì một phiên khác commit đúng lúc phiên này đang đưa file vào danh sách chờ (hai phiên dùng chung một thư mục). Soát hay lui lại phần điện thoại: xem 3 file `ChiTietBanGhi.jsx`, `BongBongChat.jsx`, `index.css` trong commit đó.
 - Biết thêm: trình duyệt giả lập vẫn gửi cú bấm dạng chuột; việc iPhone hết tự phóng to phải thử trên máy thật.
 - Còn dở / tiếp theo, các lỗi điện thoại chưa sửa:
   - 3 màn chỉ kéo thả mới đổi được ngày, ngón tay không làm được: Kế hoạch xưởng, Dự án xem theo hạn, Hạn sắp tới.
@@ -31,7 +32,6 @@ Mẫu một mục:
   - Các nút chạm nhỏ hơn 40px ở 7 màn.
   - Bảng Khách hàng che mất cột SĐT.
   - `GET /api/nhan-vien/:id` trả 500.
-
 
 ## 18/12/2026 — Lỗi "không kết nối máy chủ": tự thử lại lệnh đọc khi máy chủ khởi động lại (pkmax-bit, phiên Claude)
 - Việc: pkmax-bit "hệ thống hay bị lỗi không kết nối máy chủ".
