@@ -26,6 +26,7 @@ import { NutDeNghiHan } from '../DeNghiHan';
 import BaoKhachDoiLich from './BaoKhachDoiLich';
 import TamDungLenh from './TamDungLenh';
 import KhungCoc, { tuCoc, useCoc } from './KhungCoc';
+import NutLenhSanXuat from './NutLenhSanXuat';
 import { TT_DON } from '../../thuMua/HopDonMua';
 import HangMuc from './HangMucSx';
 import { DoiXuongTheSx } from './DoiXuongSx';
@@ -42,7 +43,7 @@ export function HopBanGiaoSX({ the, buoc, dong, xong }) {
   const [ngay, setNgay] = useState('');
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
-  const [coc, setCoc] = useCoc(the.id);   // 490
+  const [coc, setCoc, don] = useCoc(the.id);   // 490; 645: don = đơn đang chờ ở CRM của xưởng
   const [lyCoc, setLyCoc] = useState('');
   useEffect(() => {
     api.get(`/hanh-trinh/${the.id}/xuong`).then((r) => {
@@ -55,7 +56,8 @@ export function HopBanGiaoSX({ the, buoc, dong, xong }) {
     try {
       const r = await api.post(`/hanh-trinh/${the.id}/san-xuat`, { cong_ty_id: ct, ngay_lap: ngay, truong: tr, ...(buoc && { buoc_id: buoc.id }), ...(coc && { ly_do_coc: lyCoc.trim() }) });
       // quy trình có nút duyệt trên đường CRM → Sản xuất: thẻ sinh sau khi duyệt, deal chưa chuyển cột
-      xong(r.data?.id ? '' : 'Bàn giao đang chờ duyệt theo quy trình — deal chuyển cột sau khi được duyệt.');
+      // 645: xưởng nhận đơn qua CRM trước — thẻ sinh khi xưởng chốt đơn (máy chủ trả câu báo ở don)
+      xong(r.data?.id ? '' : r.data?.don || 'Bàn giao đang chờ duyệt theo quy trình — deal chuyển cột sau khi được duyệt.');
     } catch (e) { const m = loiCua(e); if (tuCoc(m)) setCoc(tuCoc(m)); else setLoi(m); setDang(false); }
   }
   return (
@@ -66,6 +68,7 @@ export function HopBanGiaoSX({ the, buoc, dong, xong }) {
           {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Factory className="size-4" aria-hidden />}Bàn giao</button></>}>
       {!d ? (loi ? <BaoLoi>{loi}</BaoLoi> : <div className="h-40 animate-pulse rounded-xl bg-slate-100" />) : (
         <div className="space-y-3">
+          {don && <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-[12.5px] text-amber-800">{don}</p>}
           {!d.cong_ty.length && <BaoLoi>Chưa có công ty nào trong hệ sinh thái dùng mục Sản xuất — bật ở trang Công ty / Khối trước.</BaoLoi>}
           <label className="block"><span className="nhan-truong">Xưởng sản xuất</span>
             <select value={ct} onChange={(e) => setCt(e.target.value)} className="o-nhap">
@@ -279,9 +282,11 @@ export default function KhoiSanXuat({ the: d, module, duocSua, banGiao, keHoach,
   const lam = async (goi) => { setLoi(''); setDang(true); try { await goi(); xong(); } catch (e) { setLoi(loiCua(e)); } finally { setDang(false); } };
   if (module.ma === 'crm') {
     // chỉ hiện khi pipeline có cột bàn giao Sản xuất hoặc deal đã có ngày lắp
-    if (!d.ngay_lap && !module.buoc?.some((b) => b.tao_san_xuat)) return null;
+    const lenh = <NutLenhSanXuat the={d} xong={xong} />;   // 645: thẻ đơn của công ty khác → nút "Lệnh sản xuất"; thẻ thường không hiện
+    if (!d.ngay_lap && !module.buoc?.some((b) => b.tao_san_xuat)) return lenh;
     return (
       <div>
+        {lenh}
         <h3 className={tieuDe}><Truck className="size-3.5" aria-hidden />Ngày lắp hẹn khách</h3>
         {duocSua && banGiao
           ? <div className="mt-2" data-huong-dan="ngay-lap"><ONgay value={d.ngay_lap || ''} disabled={dang} className="o-nhap" aria-label="Ngày lắp hẹn khách"

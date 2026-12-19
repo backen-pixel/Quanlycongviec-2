@@ -112,7 +112,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   const [hoiLap, setHoiLap] = useState(false);   // 416: đổi ngày lắp đã hẹn → hỏi lý do + xem trước trước khi lưu
-  const [coc, setCoc] = useCoc(the.id);   // 490: đợt đã tới hạn chưa thu đủ → khung đỏ + lý do (chỉ lúc bàn giao)
+  const [coc, setCoc, don] = useCoc(the.id);   // 490: đợt đã tới hạn chưa thu đủ → khung đỏ + lý do (chỉ lúc bàn giao); 645: don = đơn đang chờ / bị từ chối ở CRM xưởng
   const [lyCoc, setLyCoc] = useState('');
   const tai = useCallback(() => Promise.all([api.get(`/hanh-trinh/${the.id}`), api.get(`/hanh-trinh/${the.id}/xuong`)])
     .then(([a, b]) => {
@@ -163,7 +163,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
       if (!coSx) {
         const r = await api.post(`/hanh-trinh/${the.id}/san-xuat`, { cong_ty_id: ct, ngay_lap: ngay, truong: tr, gio_lap: gio || null, so_ngay_lap: soNgay, uu_tien: den || null,
           thanh_vien: (xuong?.thanh_vien || []).map((n) => n.id).filter((id) => !boTv.includes(id)), ...(coc && { ly_do_coc: lyCoc.trim() }) });
-        if (!r.data?.id) { xong('Bàn giao đang chờ duyệt theo quy trình — lập kế hoạch lắp đặt sau khi được duyệt.'); return; }
+        if (!r.data?.id) { xong(r.data?.don || 'Bàn giao đang chờ duyệt theo quy trình — lập kế hoạch lắp đặt sau khi được duyệt.'); return; }   // 645: don = đơn vào CRM của xưởng
         xongDs.push('đã bàn giao Sản xuất');
       } else if (doiNgay) {
         await api.put(`/ban-ghi/${the.id}/ngay-lap`, { ngay_lap: ngay || null, ...lap });
@@ -205,6 +205,7 @@ export default function HopKeHoachSx({ the, dong, xong }) {
             <h4 className={TIEU}><Factory className="size-3.5" aria-hidden />Sản xuất</h4>
             {coSx ? <><ul className="space-y-2">{sx.map((x) => <DongThe key={x.id} x={x} dong={dong} />)}</ul>
               <DoiXuongSx theId={the.id} sx={sx[0]} xg={xg} xong={tai} /></> : <>
+              {don && <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-[12.5px] text-amber-800">{don}</p>}
               {chuaChot && <BaoLoi>Deal chưa chốt — chuyển sang cột {xg.cot_ban_giao ? `"${xg.cot_ban_giao}"` : 'thắng'} trước.</BaoLoi>}
               {!xg.cong_ty.length && <BaoLoi>Chưa có xưởng sản xuất.</BaoLoi>}
               <div className="grid grid-cols-2 gap-2">

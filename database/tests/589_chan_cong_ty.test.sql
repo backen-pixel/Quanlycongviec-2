@@ -431,6 +431,7 @@ insert into k6_khong_doc_minh values
   ('bcn_dong', 'không grant SELECT: báo cáo ngày, đọc qua hàm'),
   ('bcn_mau', 'không grant SELECT: mẫu báo cáo ngày, đọc qua hàm'),
   ('bcn_muc', 'không grant SELECT: báo cáo ngày, đọc qua hàm'),
+  ('don_dat_xuong', 'không grant SELECT: dòng nối đơn giữa hai công ty (deal bên đặt ↔ thẻ đơn ở CRM xưởng), đọc qua don_cho_xuong (645)'),
   ('ket_noi_bi_mat', 'không grant SELECT: token kết nối kênh, chỉ backend khoá service'),
   ('ket_noi_tam', 'không grant SELECT: kết nối kênh đang dở, chỉ backend'),
   ('ky_luong', 'không grant SELECT: kỳ lương, đọc qua hàm lương'),

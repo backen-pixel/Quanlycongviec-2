@@ -8,12 +8,12 @@ const caiDat = require('../src/routes/caiDatModule');
 const ID = '10000000-0000-0000-0000-000000000001';
 const LOAI = '20000000-0000-0000-0000-000000000002';
 
-function chay(t, loi) {
+function chay(t, loi, tra = {}) {   // tra: { tên hàm: dữ liệu trả } đè mặc định
   const goi = [];
   const app = express();
   app.use(express.json());
   app.use((req, _r, next) => {
-    req.db = { rpc: async (ten, p) => (goi.push([ten, p]), loi ? { error: loi } : { data: ten === 'tao_the_san_xuat' ? ID : null }) };
+    req.db = { rpc: async (ten, p) => (goi.push([ten, p]), loi ? { error: loi } : { data: ten in tra ? tra[ten] : ten === 'tao_the_san_xuat' ? ID : null }) };
     next();
   });
   app.use('/h', hanhTrinh);
@@ -179,8 +179,8 @@ test('đổi bàn giao Sản xuất', async (t) => {
 test('490 / 493: trạng thái cọc, bàn giao kèm lý do cọc, đảo phát sinh, rút hạn', async (t) => {
   const { goi, gui } = chay(t);
   const r = await gui(`/h/${ID}/coc`);
-  assert.deepStrictEqual([r.status, await r.json()], [200, { coc: null }]);
-  assert.deepStrictEqual(goi.at(-1), ['coc_ban_giao', { p_deal: ID }]);
+  assert.deepStrictEqual([r.status, await r.json()], [200, { coc: null, don: null }]);
+  assert.deepStrictEqual(goi.slice(-2), [['coc_ban_giao', { p_deal: ID }], ['don_cho_xuong', { p_deal: ID }]]);   // 645
   await gui(`/h/${ID}/san-xuat`, 'POST', { cong_ty_id: ID, ngay_lap: '2027-01-20', ly_do_coc: ' Khách hẹn chuyển mai ' });
   assert.deepStrictEqual(goi.at(-1), ['tao_the_san_xuat', { p_deal: ID, p_cong_ty: ID, p_du_lieu: { ngay_lap: '2027-01-20', ly_do_coc: 'Khách hẹn chuyển mai' } }]);
   await gui(`/h/${ID}/phat-sinh`, 'POST', { loai_id: LOAI, co_phi: true, giam: true, so_tien: 12000000, ghi_chu: 'Khách bớt tủ trên', dao_id: LOAI });
@@ -216,4 +216,22 @@ test('538: ô phiếu phát sinh — đọc, thêm ô, đóng có lý do, đã x
   assert.strictEqual((await gui(`/h/${ID}/noi-phat-sinh`, 'POST', { phat_sinh_id: 'x' })).status, 400);
   assert.strictEqual((await gui('/h/phat-sinh/o/x/xem', 'POST')).status, 404);
   assert.strictEqual(goi.length, n);
+});
+
+test('645: đơn vào CRM của xưởng — bàn giao trả id null kèm câu báo; có thẻ thì không hỏi thêm', async (t) => {
+  const { goi, gui } = chay(t, null, { tao_the_san_xuat: null, don_cho_xuong: 'Đơn đã gửi sang CRM của Xưởng' });
+  const r = await gui(`/h/${ID}/san-xuat`, 'POST', { cong_ty_id: LOAI, ngay_lap: '2027-03-20' });
+  assert.deepStrictEqual([r.status, await r.json()], [201, { id: null, don: 'Đơn đã gửi sang CRM của Xưởng' }]);
+  assert.deepStrictEqual(goi.map((g) => g[0]), ['tao_the_san_xuat', 'don_cho_xuong']);
+  const c = await gui(`/h/${ID}/coc`);
+  assert.deepStrictEqual(await c.json(), { coc: null, don: 'Đơn đã gửi sang CRM của Xưởng' });
+  // thẻ đơn ở CRM xưởng: nút "Lệnh sản xuất" hỏi don_cua_the; thẻ thường trả null
+  const nut = chay(t, null, { don_cua_the: { cong_ty_dat: 'Bán', ngay_lap: '2027-03-20', co_lenh: false } });
+  assert.deepStrictEqual(await (await nut.gui(`/h/${ID}/don`)).json(), { cong_ty_dat: 'Bán', ngay_lap: '2027-03-20', co_lenh: false });
+  assert.deepStrictEqual(nut.goi.at(-1), ['don_cua_the', { p_the: ID }]);
+  assert.strictEqual(await (await chay(t).gui(`/h/${ID}/don`)).json(), null);
+  assert.strictEqual((await nut.gui('/h/abc/don')).status, 404);
+  const co = chay(t);   // mặc định: tao_the_san_xuat trả id
+  await co.gui(`/h/${ID}/san-xuat`, 'POST');
+  assert.deepStrictEqual(co.goi.map((g) => g[0]), ['tao_the_san_xuat']);
 });

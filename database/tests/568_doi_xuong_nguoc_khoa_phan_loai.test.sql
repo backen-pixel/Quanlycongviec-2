@@ -47,6 +47,9 @@ insert into t values ('hst', '30000000-0000-0000-0000-000000522a01'), ('ban', '1
   ('xb', '10000000-0000-0000-0000-000000522c02'), ('xc', '10000000-0000-0000-0000-000000522c03'),
   ('sale', '20000000-0000-0000-0000-000000522001'), ('qdb', '20000000-0000-0000-0000-000000522002'), ('qdc', '20000000-0000-0000-0000-000000522003'),
   ('qtb', '20000000-0000-0000-0000-000000522004'), ('qtc', '20000000-0000-0000-0000-000000522005');
+-- 645: test này dựng thẻ Sản xuất bằng bàn giao thẳng; từ 645 xưởng có CRM thì đơn vào CRM của xưởng trước → công ty xưởng ở đây bỏ mục CRM
+delete from public.cong_ty_module cm using public.module m where m.id = cm.module_id and m.ma = 'crm'
+  and cm.cong_ty_id in (select v from t where k in ('xb', 'xc'));
 insert into t select ma, id from public.module where he_sinh_thai_id = pg_temp.v('hst') and ma in ('crm', 'san_xuat');
 insert into t select 'pl', id from public.module_pipeline where module_id = pg_temp.v('crm') and cong_ty_id is null;
 insert into t select 'd_thang', id from public.module_buoc where pipeline_id = pg_temp.v('pl') and nhom = 'deal' and loai = 'thang' and dang_hoat_dong order by thu_tu limit 1;

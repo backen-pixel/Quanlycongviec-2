@@ -1,0 +1,172 @@
+1
+00:00:00,000 --> 00:00:06,387
+Video này cho xem cách chạy mới, khi xưởng là một công ty khác với công ty bán.
+
+2
+00:00:06,437 --> 00:00:11,194
+Trước đây, Sale bàn giao là thẻ Sản xuất sinh ngay ở xưởng.
+
+3
+00:00:11,244 --> 00:00:15,105
+Bây giờ, đơn vào CRM của công ty sản xuất trước.
+
+4
+00:00:15,155 --> 00:00:19,750
+Công ty sản xuất cho lệnh, thì dự án mới về mục Sản xuất.
+
+5
+00:00:19,800 --> 00:00:20,515
+Bước một.
+
+6
+00:00:20,565 --> 00:00:27,743
+Sale mở deal đã chốt, bấm Thao tác, rồi chọn Kế hoạch sản xuất và vận chuyển lắp đặt.
+
+7
+00:00:27,793 --> 00:00:30,550
+Thao tác này giống hệt trước đây.
+
+8
+00:00:30,600 --> 00:00:37,150
+Sale chọn xưởng là công ty sản xuất, chọn phân loại, và chọn ngày lắp hẹn khách.
+
+9
+00:00:37,200 --> 00:00:39,466
+Rồi bấm Bàn giao Sản xuất.
+
+10
+00:00:39,516 --> 00:00:42,050
+Sale không phải nhập gì thêm.
+
+11
+00:00:42,100 --> 00:00:43,532
+Điểm mới đầu tiên.
+
+12
+00:00:43,582 --> 00:00:45,673
+Thẻ Sản xuất chưa sinh ra.
+
+13
+00:00:45,723 --> 00:00:53,250
+Phần mềm báo đơn đã gửi sang CRM của công ty sản xuất, và đang chờ bên đó tạo lệnh sản xuất.
+
+14
+00:00:53,300 --> 00:00:53,976
+Bước hai.
+
+15
+00:00:54,026 --> 00:00:57,768
+Ở CRM của công ty sản xuất có thêm một thẻ đơn.
+
+16
+00:00:57,818 --> 00:01:00,672
+Tên thẻ là mã đơn chung của hai bên.
+
+17
+00:01:00,722 --> 00:01:03,415
+Khách của thẻ là công ty đặt hàng.
+
+18
+00:01:03,465 --> 00:01:07,450
+Thẻ không mang tên hay số điện thoại của khách lẻ.
+
+19
+00:01:07,500 --> 00:01:08,500
+Mở thẻ đơn.
+
+20
+00:01:08,550 --> 00:01:18,150
+Ở cột Thông tin có một khung ghi đơn của công ty nào, bên đặt hẹn lắp ngày nào, và nút Lệnh sản xuất.
+
+21
+00:01:18,200 --> 00:01:18,897
+Bước ba.
+
+22
+00:01:18,947 --> 00:01:25,533
+Người giữ CRM của công ty sản xuất ghi giá xong, thì bấm Lệnh sản xuất.
+
+23
+00:01:25,583 --> 00:01:28,150
+Một lần bấm là xác nhận đơn.
+
+24
+00:01:28,200 --> 00:01:30,168
+Bấm xong, nút biến mất.
+
+25
+00:01:30,218 --> 00:01:36,050
+Thẻ đơn ghi đã có lệnh sản xuất, nên không ai tạo lệnh lần thứ hai.
+
+26
+00:01:36,100 --> 00:01:40,314
+Lúc này dự án mới về mục Sản xuất của công ty đó.
+
+27
+00:01:40,364 --> 00:01:45,535
+Thẻ nằm ở cột Tiếp nhận lệnh, có ngày lắp và hạn hoàn thiện.
+
+28
+00:01:45,585 --> 00:01:47,450
+Xưởng làm tiếp như cũ.
+
+29
+00:01:47,500 --> 00:01:48,277
+Bước bốn.
+
+30
+00:01:48,327 --> 00:01:55,175
+Sale nhận được tin, công ty sản xuất đã xác nhận đơn, lệnh sản xuất đã tạo.
+
+31
+00:01:55,225 --> 00:01:57,750
+Bấm vào tin là mở đúng deal.
+
+32
+00:01:57,800 --> 00:02:04,592
+Mở lại hộp kế hoạch, Sale thấy lệnh đang ở công ty sản xuất, trạng thái chờ tiếp nhận.
+
+33
+00:02:04,642 --> 00:02:08,649
+Từ đây Sale theo dõi và điều khiển dự án như trước.
+
+34
+00:02:08,699 --> 00:02:10,561
+Có một luật mới đi kèm.
+
+35
+00:02:10,611 --> 00:02:16,045
+Lệnh sinh từ đơn đã qua CRM, thì không đổi xưởng tại chỗ được nữa.
+
+36
+00:02:16,095 --> 00:02:20,450
+Muốn đổi, phải nhờ xưởng huỷ đơn, rồi đặt xưởng khác.
+
+37
+00:02:20,500 --> 00:02:21,311
+Tóm lại.
+
+38
+00:02:21,361 --> 00:02:23,573
+Sale bàn giao như cũ.
+
+39
+00:02:23,623 --> 00:02:27,126
+Đơn vào CRM của công ty sản xuất.
+
+40
+00:02:27,176 --> 00:02:30,896
+Công ty sản xuất bấm Lệnh sản xuất.
+
+41
+00:02:30,946 --> 00:02:33,265
+Dự án về mục Sản xuất.
+
+42
+00:02:33,315 --> 00:02:38,111
+Xưởng cùng công ty với deal thì không đổi gì.
+
+43
+00:02:38,161 --> 00:02:40,049
+Cảm ơn bạn đã xem.
+

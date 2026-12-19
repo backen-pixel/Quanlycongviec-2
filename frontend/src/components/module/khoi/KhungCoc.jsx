@@ -13,11 +13,12 @@ export const tuCoc = (loi) => (loi?.startsWith(LOI_COC) ? loi.slice(LOI_COC.leng
 
 export function useCoc(id, bat = true) {
   const [coc, setCoc] = useState(null);
+  const [don, setDon] = useState(null);   // 645: đơn đang chờ ở CRM của xưởng (câu chữ)
   useEffect(() => {
     if (!bat) return;
-    api.get(`/hanh-trinh/${id}/coc`).then((r) => setCoc(r.data.coc)).catch(() => setCoc(null));
+    api.get(`/hanh-trinh/${id}/coc`).then((r) => { setCoc(r.data.coc); setDon(r.data.don || null); }).catch(() => setCoc(null));
   }, [id, bat]);
-  return [coc, setCoc];
+  return [coc, setCoc, don];
 }
 
 export default function KhungCoc({ coc, ly, doiLy }) {
