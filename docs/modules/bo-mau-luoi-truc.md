@@ -1,10 +1,10 @@
 # Bộ mẫu theo ô luồng × chặng của trục chính: đặc tả
 
-Lập 19/12/2026, nhánh `viec/pkmax-bit` trên commit `afeea24`. **Phiên bản: v0.2.**
-**Trạng thái: [pkmax-bit 19/12] "Duyệt đề xuất" — duyệt luật BM1–BM9 và đề xuất ở 4 câu mục 9 (giai đoạn phát triển; anh Hùng chưa duyệt).** Đợt 1 có mã: migration 649 (chưa áp dev).
+Lập 19/12/2026, nhánh `viec/pkmax-bit` trên commit `afeea24`. **Phiên bản: v0.3.**
+**Trạng thái: [pkmax-bit 19/12] "Duyệt đề xuất" — duyệt luật BM1–BM9 và đề xuất ở 4 câu mục 9 (giai đoạn phát triển; anh Hùng chưa duyệt).** Đợt 1 có mã: migration 649 (đã áp dev 19/12). v0.3: BM10–BM11 [pkmax-bit 19/12 "làm theo đề xuất, cho thêm việc ở chặng chưa tới, thêm ô ở các trục để thẻ dự án"], migration 650 (đã áp dev 19/12).
 
 **Phạm vi:** một bộ mẫu cho cả dự án, mỗi việc mẫu gắn một **ô** của lưới trục chính (luồng × chặng). Dự án tới chặng nào thì việc của các ô ở chặng đó tự có hạn, người làm.
-**Không làm:** tự gửi đơn / lệnh khi tới chặng; nút "+" trên ô lưới (hai hướng pkmax-bit không chọn); đổi trục 10 chặng; sửa bộ nhiệm vụ của thẻ Sản xuất, Lắp đặt.
+**Không làm:** tự gửi đơn / lệnh khi tới chặng; tạo thẻ mới từ ô lưới; đổi trục 10 chặng; sửa bộ nhiệm vụ của thẻ Sản xuất, Lắp đặt.
 **Nền xây:** bộ nhiệm vụ 140 / 235 / 236 (`module_viec_mau`, `module_viec_bo`, `ban_ghi_viec_bo`, việc chờ giai đoạn `cho_giai_doan`); trục chính 610 (`module_buoc.chang_truc`), lưới 619 / 621 (`luoi_truc_du_an`); phiếu phát sinh liên vai 538 (gửi việc sang vai / công ty khác).
 **Cổng:** việc của luồng "Thực hiện hứa" đi sang công ty sản xuất, lắp đặt → đụng quyền giữa hai công ty: Claude phiên mới + Codex 0 CHẶN, test chéo công ty (`CLAUDE.md` 2.5).
 **Ranh giới:** `don-qua-crm-xuong.md` (đơn sang CRM công ty sản xuất); `quyen-giua-cong-ty.md` (QC-8 PM giao việc trên thẻ công ty khác: chưa duyệt); phần Sản xuất chờ v0.3 (`CLAUDE.md` 2.1) — bản này không thêm nghiệp vụ trong xưởng.
@@ -41,6 +41,8 @@ Sale (PM) nhìn một lưới mà biết ở mỗi chặng **ai phải làm gì*
 | BM7 | Việc mẫu luồng **Mua hàng** | Không sinh việc; ô ghi "cần yêu cầu vật tư …" để Sale bấm tạo yêu cầu (chưa tự tạo yêu cầu vật tư) | Lý | [đề xuất] |
 | BM8 | Dự án đi lùi chặng, hoặc dừng / huỷ | Việc đã kích hoạt giữ nguyên; việc chờ của dự án huỷ đóng theo luật dừng hiện có | Lệ | [đề xuất] |
 | BM9 | Thẻ đã có bộ nhiệm vụ cũ (theo cột) | Giữ nguyên, chạy song song; một mẫu chỉ sinh một việc mỗi dự án | Lệ | [đề xuất], cần chốt câu 1 |
+| BM10 | Người có quyền sửa thẻ bấm một ô của lưới (cả chặng chưa tới) | Thêm việc vào ô đó: luồng phải hợp thẻ (deal ↔ Hứa / Công nợ; thẻ Sản xuất / Lắp đặt ↔ Thực hiện hứa); người làm trống = phụ trách thẻ. Chặng sau chặng hiện tại → việc chờ, dự án tới chặng thì tự mở (giữ hạn, người làm). Sửa tên / hạn, xoá ngay trên ô. Quyền = quyền sửa thẻ hiện có (`luu_viec_ban_ghi`, `xoa_viec_ban_ghi`) | Tình, Pháp (công ty khác không có quyền sửa thẻ thì không thêm được) | [pkmax-bit 19/12] |
+| BM11 | Dự án có deal, thẻ Sản xuất, Lắp đặt, đơn chờ ở CRM xưởng | Mỗi thẻ hiện thành chip ở ô của chặng nó đang đứng (deal ở Hứa; Sản xuất ở Thực hiện hứa × Sản xuất; Lắp đặt ở Chờ giao / Đang lắp; đơn chờ ở Thực hiện hứa × Sản xuất, nét đứt). Bấm chip mở thẻ nếu có quyền xem | Tình | [pkmax-bit 19/12] |
 
 ## 3. Số hoá
 
@@ -77,6 +79,7 @@ Sửa bộ mẫu không đổi việc đã sinh. Có nút "Bù việc mẫu" cho
 | BM-X3 | Đổi cột / có thẻ Sản xuất → mở tiếp việc các chặng đã tới, đúng vai (Sale, kế toán), người làm được báo; đi lùi không thu hồi | Test SQL | `database/tests/649_bo_mau_du_an.test.sql` mục 3 |
 | BM-X4 | Lưới xếp việc mẫu đúng ô, cờ `cho` chỉ khi đang chờ; việc chờ không tính vào xong / tổng | Test SQL; test giao diện | `database/tests/649_bo_mau_du_an.test.sql` mục 4 |
 | BM-X5 | Lead, công ty khác, mẫu đã xoá: không sinh / không đọc / việc đã sinh giữ nguyên | Test SQL | `database/tests/649_bo_mau_du_an.test.sql` mục 5 |
+| BM-X6 | Thêm việc vào ô: chặng chưa tới thành việc chờ, tới chặng thì mở; sai luồng / sai chặng / tên trống bị chặn; người công ty khác bị chặn; hàm mở việc là nội bộ; lưới xếp đúng ô kèm cờ `cho`. Chip thẻ đúng ô | Test SQL; test backend; test giao diện | `database/tests/649_bo_mau_du_an.test.sql` mục 6; `backend/tests/viecMau.test.js` (650); `frontend/src/lib/trucChinh.test.js` (`viTriThe`) |
 
 ## 8. Chia đợt
 
@@ -85,6 +88,7 @@ Sửa bộ mẫu không đổi việc đã sinh. Có nút "Bù việc mẫu" cho
 | 1 | BM1–BM4, BM8, BM9: mẫu ô **Hứa / Công nợ** (việc nằm trên deal). **BM5 dời sang đợt 2**: việc trên thẻ Sản xuất là thêm nghiệp vụ trong phần Sản xuất, đang dừng xây chờ v0.3 (`CLAUDE.md` 2.1). Vai "người cụ thể" chưa làm | Đã chốt | `luoi_truc_du_an` trả thêm cờ `cho` cho việc đang chờ (chỉ khi chờ); route `/cai-dat-module/du-an-viec-mau` (GET, POST, PUT, DELETE); tab "Bộ mẫu dự án" ở Cài đặt CRM | 649 | Mã xong, chưa soát, chưa áp dev |
 | 2 | BM5 (thẻ Sản xuất / Lắp đặt cùng công ty), BM6 (đề nghị việc sang công ty khác) | Sản xuất v0.3 được duyệt | Chưa định | — | Chưa làm |
 | 3 | BM7: mẫu vật tư | Câu 4 | Chưa định | — | Chưa làm |
+| 1b | BM10, BM11: thêm / sửa / xoá việc trên ô lưới; chip thẻ trong ô | Đã chốt | `ban_ghi_viec.luong` nhận thêm `lam`; hàm `them_viec_o`; route `POST /ban-ghi/:id/viec-o` | 650 | Mã xong, đã áp dev, chưa soát |
 
 ## 9. Cần chốt
 
@@ -105,6 +109,8 @@ Sửa bộ mẫu không đổi việc đã sinh. Có nút "Bù việc mẫu" cho
 - Chưa đọc 538 đủ để biết dùng lại được cho BM6 hay không.
 - Chặng 6–10 hiện suy từ thẻ, không gắn cờ cột được; BM3 dựa vào cách tính chặng của trang dự án (`changLuoi`), nên chặng "Sản xuất" chỉ tới khi có thẻ Sản xuất.
 - Phần Sản xuất chờ v0.3: mẫu việc trên thẻ Sản xuất cùng công ty (BM5) có thể phải chờ.
+- BM10 ở luồng Thực hiện hứa chỉ thêm việc tay lên thẻ Sản xuất / Lắp đặt mà người bấm đã có quyền sửa (như thêm việc ở thẻ hôm nay); không thêm nghiệp vụ xưởng. Thẻ công ty khác: ô không có nút thêm, chờ BM6.
+- Từ 649, việc "chờ giai đoạn" của bộ nhiệm vụ cũ (235) hiện mờ trên lưới và không tính vào số xong / tổng.
 
 ## Lịch sử phiên bản
 
@@ -112,3 +118,4 @@ Sửa bộ mẫu không đổi việc đã sinh. Có nút "Bù việc mẫu" cho
 |---|---|---|---|
 | v0.1 | 19/12/2026 | Bản đầu | pkmax-bit chọn hướng: "Mẫu theo ô luồng × chặng"; luật chi tiết chưa duyệt |
 | v0.2 | 19/12/2026 | Duyệt; chốt 4 câu mục 9; đợt 1 thu về Hứa + Công nợ (BM5 sang đợt 2); thêm mã tiêu chí BM-X1…X5; mã 649 | pkmax-bit: "Duyệt đề xuất" |
+| v0.3 | 19/12/2026 | Thêm BM10 (thêm / sửa / xoá việc trên ô, cả chặng chưa tới), BM11 (chip thẻ trong ô), BM-X6; bỏ "nút + trên ô" khỏi "Không làm"; mã 650 | pkmax-bit: "làm theo đề xuất, cho thêm việc ở chặng chưa tới, thêm ô ở các trục để thẻ dự án" |

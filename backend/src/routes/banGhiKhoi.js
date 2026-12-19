@@ -170,6 +170,25 @@ router.post('/:id/viec', async (req, res) => {
   res.status(201).json({ id: data });
 });
 
+// 650: thêm việc vào một ô của lưới trục chính (luồng + chặng). SQL them_viec_o gọi luu_viec_ban_ghi (cùng quyền sửa thẻ) rồi ghi ô;
+//      chặng chưa tới → việc chờ chặng. Luồng phải hợp với loại thẻ (SQL kiểm).
+const ViecO = z.object({
+  chang_truc: z.enum(['coc', 'thiet_ke', 'dam_phan', 'hop_dong', 'chot_ban_ve', 'san_xuat', 'cho_giao', 'dang_lap', 'cho_thu_tien', 'hoan_thanh'], { message: 'Chặng không hợp lệ' }),
+  luong: z.enum(['hua', 'tien', 'lam'], { message: 'Luồng không hợp lệ' }),
+  tieu_de: z.string().trim().min(1, 'Nhập tên việc').max(300),
+  han: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ').nullable().optional(),
+  mo_ta: z.string().trim().max(2000, 'Ghi chú tối đa 2000 ký tự').nullable().optional(),
+}).strict();
+router.post('/:id/viec-o', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = ViecO.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { chang_truc: c, luong: l, ...d } = p.data;
+  const { data, error } = await req.db.rpc('them_viec_o', { p_the: req.params.id, p_chang: c, p_luong: l, p_du_lieu: d });
+  if (error) return traLoi(res, error);
+  res.status(201).json({ id: data });
+});
+
 // 240: việc đang chặn lần chuyển sang giai đoạn buoc_id (hộp việc chặn) — cùng điều kiện chuyen_buoc
 router.get('/:id/viec-chan', async (req, res) => {
   if (sai(req)) return khong(res);

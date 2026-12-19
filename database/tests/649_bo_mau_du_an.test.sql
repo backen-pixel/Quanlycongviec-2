@@ -1,6 +1,6 @@
 -- Kiểm 649 (docs/modules/bo-mau-luoi-truc.md đợt 1): bộ mẫu dự án theo ô luồng × chặng, luồng Hứa và Công nợ. ROLLBACK.
 --   Tiêu chí: [BM-X1] chỉ quản trị HST soạn mẫu · [BM-X2] deal vào pipeline Deal → sinh mọi việc mẫu dạng chờ, kích hoạt chặng đã tới ·
---   [BM-X3] đổi cột / có thẻ Sản xuất → kích hoạt tiếp, đúng vai · [BM-X4] lưới xếp đúng ô, có cờ chờ · [BM-X5] công ty khác / lead / mẫu đã xoá.
+--   [BM-X3] đổi cột / có thẻ Sản xuất → kích hoạt tiếp, đúng vai · [BM-X4] lưới xếp đúng ô, có cờ chờ · [BM-X5] công ty khác / lead / mẫu đã xoá · [BM-X6] (650) thêm việc vào ô.
 begin;
 
 create function pg_temp.la(p_uid uuid) returns void language sql as $$
@@ -155,6 +155,46 @@ reset role;
 do $$ begin
   assert (select du_an_mau_id is null and cho_giai_doan from public.ban_ghi_viec where ban_ghi_id = pg_temp.v('a') and tieu_de = 'Thu đợt cuối'), 'xoá mẫu: việc đã sinh giữ nguyên';
   assert (select relrowsecurity from pg_class where oid = 'public.du_an_viec_mau'::regclass), 'RLS bật';
+end $$;
+
+-- ══ 6. [BM-X6] (650) Thêm việc vào ô: đúng luồng theo thẻ, chặng chưa tới thì chờ, dự án tới chặng thì mở; công ty khác không thêm được ══
+select pg_temp.the('b', 'd1');   -- deal mới ở chặng Cọc
+select pg_temp.la('00000000-0000-0000-0000-000000649002');
+do $$ declare v uuid; begin
+  insert into t values ('o_hd', public.them_viec_o(pg_temp.v('b'), 'hop_dong', 'hua', jsonb_build_object('tieu_de', 'Hẹn ký hợp đồng')));
+  insert into t values ('o_coc', public.them_viec_o(pg_temp.v('b'), 'coc', 'tien', jsonb_build_object('tieu_de', 'Gửi số tài khoản cọc', 'han', pg_temp.ngay(1))));
+  assert pg_temp.loi(format('select public.them_viec_o(%L, %L, %L, %L)', pg_temp.v('b'), 'san_xuat', 'lam', '{"tieu_de": "X"}')) like 'Luồng không hợp với thẻ%', 'deal không nhận luồng Thực hiện hứa';
+  assert pg_temp.loi(format('select public.them_viec_o(%L, %L, %L, %L)', pg_temp.v('b'), 'abc', 'hua', '{"tieu_de": "X"}')) = 'Chặng không hợp lệ', 'chặng phải thuộc 10 chặng';
+  assert pg_temp.loi(format('select public.them_viec_o(%L, %L, %L, %L)', pg_temp.v('b'), 'coc', 'hua', '{"tieu_de": ""}')) = 'Nhập tên việc', 'kiểm dữ liệu như luu_viec_ban_ghi';
+end $$;
+reset role;
+do $$ begin
+  assert pg_temp.viec('b', 'Hẹn ký hợp đồng') = 'hua:hop_dong:cho:NV 649-02', 'chặng chưa tới: chờ, người làm = phụ trách: ' || coalesce(pg_temp.viec('b', 'Hẹn ký hợp đồng'), 'null');
+  assert pg_temp.viec('b', 'Gửi số tài khoản cọc') = 'tien:coc:mo:NV 649-02:han', 'chặng đã tới: mở, giữ hạn đã nhập';
+end $$;
+update public.ban_ghi set buoc_id = pg_temp.v('d2') where id = pg_temp.v('b');   -- tới chặng Hợp đồng
+do $$ begin
+  assert pg_temp.viec('b', 'Hẹn ký hợp đồng') = 'hua:hop_dong:mo:NV 649-02', 'dự án tới chặng: việc thêm tay được mở';
+end $$;
+-- thẻ Sản xuất cùng công ty: quản trị công ty thêm việc Thực hiện hứa; người công ty khác không thêm được
+select pg_temp.la('00000000-0000-0000-0000-000000649003');
+do $$ begin
+  insert into t values ('o_sx', public.them_viec_o(pg_temp.v('sx_a'), 'cho_giao', 'lam', jsonb_build_object('tieu_de', 'Đóng gói giao hàng')));
+end $$;
+select pg_temp.la('00000000-0000-0000-0000-000000649004');
+do $$ begin
+  assert pg_temp.loi(format('select public.them_viec_o(%L, %L, %L, %L)', pg_temp.v('sx_a'), 'cho_giao', 'lam', '{"tieu_de": "X"}')) like 'Không có quyền%', 'công ty khác: không thêm việc vào thẻ của công ty bán';
+  assert pg_temp.loi(format('select public.kich_hoat_viec_o(%L)', pg_temp.v('a'))) like 'permission denied%', 'hàm mở việc là nội bộ';
+end $$;
+reset role;
+do $$ begin
+  assert (select ban_ghi_id = pg_temp.v('sx_a') and luong = 'lam' and chang_truc = 'cho_giao' and cho_giai_doan from public.ban_ghi_viec where id = pg_temp.v('o_sx')),
+    'việc nằm trên thẻ Sản xuất, luồng lam, chặng Chờ giao chưa tới → chờ';
+end $$;
+select pg_temp.la('00000000-0000-0000-0000-000000649002');
+do $$ declare l jsonb; begin
+  l := public.luoi_truc_du_an(pg_temp.v('a')) -> 'viec';
+  assert l -> pg_temp.v('o_sx')::text = jsonb_build_object('chang', 'cho_giao', 'luong', 'lam', 'cho', true), 'lưới xếp việc thêm tay đúng ô: ' || coalesce((l -> pg_temp.v('o_sx')::text)::text, 'null');
 end $$;
 
 rollback;

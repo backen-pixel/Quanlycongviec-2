@@ -10,14 +10,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
-import { Check, Circle, ExternalLink, Loader2, Package, Route, ShoppingCart } from 'lucide-react';
+import { Check, Circle, ExternalLink, Loader2, Package, Plus, Route, ShoppingCart } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { homNay, ngayVN } from '../../../lib/dinhDang';
 import { changLuoi } from '../../../lib/duAnChiTiet';
-import { CHANG10, LUONG, trangThaiChang, vatTuTre, xepLuoi } from '../../../lib/trucChinh';
+import { CHANG10, LUONG, trangThaiChang, vatTuTre, viTriThe, xepLuoi } from '../../../lib/trucChinh';
 import { BaoLoi } from '../../HuyHieu';
 import { TieuDeThe } from '../../hoSo/TheHoSo';
 import ConThieu from './ConThieu';
+import { SuaViecO, ThemViecO, TheTrenO } from './ViecTrenLuoi';
 
 const DOAN = { hua: 'border-blue-300 bg-blue-100 text-blue-900', lam: 'border-teal-300 bg-teal-100 text-teal-900', tien: 'border-violet-300 bg-violet-100 text-violet-900', mua: 'border-amber-300 bg-amber-100 text-amber-900' };
 const TEN_VT = { cho_mua: 'chờ mua', da_dat: 'đã đặt', da_ve: 'đã về', tam_dung: 'tạm dừng' };
@@ -60,11 +61,20 @@ export default function LuoiTrucChinh({ d, moThe, mo, lamMoi }) {
   const tomTat = { mua: Object.keys(vt).length ? [...Object.entries(TEN_VT).filter(([k]) => vt[k]).map(([k, t]) => `${vt[k]} ${t}`), soTre && `${soTre} trễ`].filter(Boolean).join(' · ') : null };
 
   const daToi = (c) => CHANG10.findIndex(([m]) => m === c) <= iHien;   // chặng đã tới: rãnh mới có đoạn
+  const theO = viTriThe(d, luoi.hien);   // 650: thẻ của dự án hiện ở ô chặng nó đang đứng
   const dsChon = chon ? (luoi.o[chon] || []).filter((x) => hienXong || !x.xong) : [];
   const [lChon, cChon] = chon ? chon.split(':') : [];
   const theCua = new Map([d.deal, ...d.the].map((x) => [x.id, x]));
   const moDuoc = (x) => x && x.mo_duoc !== false;
   const theDoan = [...new Set(dsChon.map((x) => x.the).filter(Boolean))].map((id) => theCua.get(id)).filter(moDuoc);
+  // 650: thẻ nhận việc mới của ô đang chọn — Hứa / Công nợ: deal; Thực hiện hứa: thẻ Sản xuất / Lắp đặt mở được (thẻ ở đúng ô trước,
+  // từ Chờ giao trở đi ưu tiên Lắp đặt, trước đó ưu tiên Sản xuất); Mua hàng: không (nút Vật tư). Thẻ công ty khác không mở được → không có nút, CSDL cũng chặn.
+  const iChon = CHANG10.findIndex(([m]) => m === cChon);
+  const theLam = (d.the || []).filter((x) => ['san_xuat', 'ldvc'].includes(x.module_ma) && !x.ket_thuc_luc && moDuoc(x));
+  const coDich = { hua: d.deal.xem && moDuoc(d.deal), tien: d.deal.xem && moDuoc(d.deal), lam: theLam.length > 0 };   // luồng có thẻ nhận việc thì ô trống mới có "+"
+  const uuTien = (x) => (x.module_ma === 'ldvc') === (iChon >= 6) ? 0 : 1;
+  const dichThem = !chon ? null : lChon === 'hua' || lChon === 'tien' ? (d.deal.xem && moDuoc(d.deal) ? { ...d.deal, la_deal: true } : null)
+    : lChon === 'lam' ? (theO[chon] || []).find((x) => theLam.includes(x)) || [...theLam].sort((a, b) => uuTien(a) - uuTien(b))[0] || null : null;
   const datXong = async (x) => {
     setDang(x.id); setLoiViec('');
     try { await api.patch(`/ban-ghi/${x.the}/viec/${x.id}`, { xong: !x.xong }); lamMoi?.(); }
@@ -112,6 +122,7 @@ export default function LuoiTrucChinh({ d, moThe, mo, lamMoi }) {
               return (
                 <div key={k} className={clsx('relative border-b border-slate-200 px-0.5 py-2', i > 0 && 'border-l border-l-slate-200/40')}>
                   {c === luoi.hien && <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-rose-500/80" aria-hidden />}
+                  {theO[k] && <div className="relative z-[1] mb-1 space-y-0.5">{theO[k].map((x, j) => <TheTrenO key={x.id || j} x={x} moThe={moThe} />)}</div>}
                   {(daToi(c) || choHet) && ds.length > 0 && (
                     <button type="button" onClick={() => setChon(chon === k ? null : k)} aria-pressed={chon === k} title={`${ten} · ${tenC}: ${xong}/${ds.length} xong`}
                       className={clsx('relative flex h-full min-h-14 w-full flex-col justify-start gap-0.5 overflow-hidden rounded-md border px-1.5 pb-2 pt-1 text-left shadow-sm transition hover:brightness-95',
@@ -120,6 +131,10 @@ export default function LuoiTrucChinh({ d, moThe, mo, lamMoi }) {
                       <span className="flex items-center gap-1 text-[10.5px]"><span className="so">{xong}/{ds.length}</span>{tre && <span className="size-1.5 rounded-full bg-rose-600" aria-label="Có việc quá hạn" />}</span>
                       <span className="absolute inset-x-0 bottom-0 h-1 bg-black/10" aria-hidden><span className="block h-full bg-black/30" style={{ width: `${(xong / ds.length) * 100}%` }} /></span>
                     </button>)}
+                  {!((daToi(c) || choHet) && ds.length > 0) && coDich[l] && (   /* 650: ô trống bấm được để thêm việc */
+                    <button type="button" onClick={() => setChon(chon === k ? null : k)} aria-pressed={chon === k} aria-label={`Chọn ô ${ten} · ${tenC} để thêm việc`}
+                      className={clsx('relative flex min-h-8 w-full items-center justify-center rounded-md text-slate-400 transition hover:bg-white focus:opacity-100',
+                        chon === k ? 'bg-white opacity-100 ring-2 ring-navy-900 ring-offset-1' : 'opacity-0 hover:opacity-100 pointer-coarse:opacity-50')}><Plus className="size-3.5" aria-hidden /></button>)}
                 </div>);
             }),
           ])}
@@ -136,11 +151,12 @@ export default function LuoiTrucChinh({ d, moThe, mo, lamMoi }) {
             {mo && ((lChon === 'tien' && d.deal.xem) || lChon === 'mua') && (
               <button type="button" onClick={() => mo(lChon === 'tien' ? 'tien' : 'vat_tu')} className="nut nut-phu !h-8 !px-3 text-xs"><Package className="size-3.5" aria-hidden />{lChon === 'tien' ? 'Tiền' : 'Vật tư'}</button>)}
           </div>
+          {dichThem && <ThemViecO key={chon} the={dichThem} chang={cChon} luong={lChon} chuaToi={!daToi(cChon)} xong={() => lamMoi?.()} />}
           <BaoLoi>{loiViec}</BaoLoi>
-          {!dsChon.length ? <p className="text-[12.5px] text-slate-500">Không còn việc chưa xong.</p> : (
+          {!dsChon.length ? <p className="text-[12.5px] text-slate-500">{(luoi.o[chon] || []).length ? 'Không còn việc chưa xong.' : 'Ô này chưa có việc.'}</p> : (
             <ul className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
               {dsChon.map((x) => (
-                <li key={x.id} className={clsx('flex items-start gap-1.5 rounded-md border bg-white px-1.5 py-1.5 text-[12.5px] leading-snug',
+                <li key={x.id} className={clsx('flex flex-wrap items-start gap-1.5 rounded-md border bg-white px-1.5 py-1.5 text-[12.5px] leading-snug',
                   x.tu_sinh || x.cho ? 'border-dashed border-slate-300' : 'border-slate-200', x.cho && 'text-slate-500', x.tre && 'border-rose-300 text-rose-800', x.xong && 'text-slate-400')}>
                   {/* việc: bấm vòng tròn = xong / mở lại; vật tư (không có thẻ) chỉ hiện dấu */}
                   {x.the && !x.vat_tu && moDuoc(theCua.get(x.the)) ? (
@@ -150,12 +166,13 @@ export default function LuoiTrucChinh({ d, moThe, mo, lamMoi }) {
                         : x.xong ? <Check className="size-4 text-emerald-600" aria-hidden /> : <Circle className="size-4 text-slate-400" aria-hidden />}</button>)
                     : x.xong && <Check className="mt-0.5 size-3.5 shrink-0 text-emerald-600" aria-label="Đã xong" />}
                   <span className="min-w-0 flex-1"><span className={clsx('line-clamp-2', x.xong && 'line-through')}>{x.ten}</span>
-                    <span className="block text-[11px] text-slate-500">{[x.cho && 'Mẫu — chờ dự án tới chặng này', x.nguoi, x.han && `hạn ${ngayVN(x.han)}`, x.vat_tu && TEN_VT[x.vat_tu], x.ve && `về ${ngayVN(x.ve)}`,
+                    <span className="block text-[11px] text-slate-500">{[x.cho && 'Chờ dự án tới chặng này', x.nguoi, x.han && `hạn ${ngayVN(x.han)}`, x.vat_tu && TEN_VT[x.vat_tu], x.ve && `về ${ngayVN(x.ve)}`,
                       x.vat_tu && x.vat_tu !== 'da_ve' && x.can && `cần ${ngayVN(x.can)}${CAN_THEO[x.can_theo] || ''}`].filter(Boolean).join(' · ')}</span>
                     {x.vat_tu && x.tre && <span className="block text-[11px] font-semibold text-rose-600">{TEN_TRE[x.tre]}</span>}</span>
                   {x.vat_tu && (
                     <Link to={`/purchasing?tab=${x.vat_tu === 'cho_mua' ? 'yeu_cau' : 'don'}`} aria-label={`Mở Mua hàng cho ${x.ten}`} title={x.vat_tu === 'cho_mua' ? 'Mua hàng: yêu cầu chờ mua' : 'Mua hàng: đơn mua'}
                       className="-m-1 flex size-7 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"><ShoppingCart className="size-3.5" aria-hidden /></Link>)}
+                  {!x.vat_tu && x.the && moDuoc(theCua.get(x.the)) && <SuaViecO x={x} xong={() => lamMoi?.()} onLoi={setLoiViec} />}
                   {x.the && moThe && moDuoc(theCua.get(x.the)) && (
                     <button type="button" onClick={() => moThe({ ...theCua.get(x.the), tab: x.vat_tu ? (x.the === d.deal.id ? 'thu_mua' : null) : 'cong_viec', viec: x.vat_tu ? null : x.id })} aria-label={`Mở thẻ của ${x.vat_tu ? 'vật tư' : 'việc'} ${x.ten}`} title={x.vat_tu ? 'Mở thẻ chứa vật tư' : 'Mở thẻ, đi thẳng tới việc này (giao người, đặt hạn, điền form)'}
                       className="-m-1 flex size-7 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"><ExternalLink className="size-3.5" aria-hidden /></button>)}
@@ -163,7 +180,7 @@ export default function LuoiTrucChinh({ d, moThe, mo, lamMoi }) {
             </ul>)}
         </>)}
       </div>
-      <p className="mt-2 text-[11px] text-slate-500">Vạch đỏ = chặng đang làm · chặng chưa tới chưa có đoạn · chấm đỏ = có việc quá hạn · viền đứt = việc phát sinh · đoạn mờ = việc mẫu chờ dự án tới chặng · việc ở cột chưa gắn chặng xếp vào chặng đang làm.</p>
+      <p className="mt-2 text-[11px] text-slate-500">Vạch đỏ = chặng đang làm · chặng chưa tới chưa có đoạn · chấm đỏ = có việc quá hạn · viền đứt = việc phát sinh · đoạn mờ = việc chờ dự án tới chặng · bấm ô trống (dấu +) để thêm việc · việc ở cột chưa gắn chặng xếp vào chặng đang làm.</p>
     </section>
   );
 }

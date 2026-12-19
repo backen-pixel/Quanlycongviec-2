@@ -44,3 +44,19 @@ export function xepLuoi(d, truc, chang7, hom) {
   }
   return { hien, o, dem };
 }
+
+/**
+ * 650: thẻ của dự án đặt lên ô nào của lưới (pkmax-bit 19/12 "thêm ô ở các trục để thể thẻ dự án") → { 'luong:chang': [thẻ] }.
+ * Deal: luồng Hứa, ở chặng đang làm nếu còn trong 5 chặng đầu, không thì ở Chốt bản vẽ. Thẻ Sản xuất: Thực hiện hứa × Sản xuất.
+ * Thẻ Lắp đặt: Thực hiện hứa × Đang lắp khi đã nhận và có ngày giao, không thì × Chờ giao. Đơn đang chờ ở CRM xưởng (don_cho, 648): Thực hiện hứa × Sản xuất.
+ */
+export function viTriThe(d, hien) {
+  const o = {}; const dat = (k, x) => (o[k] ||= []).push(x);
+  dat(`hua:${thu(hien) >= 0 && thu(hien) <= 4 ? hien : 'chot_ban_ve'}`, { ...d.deal, la_deal: true });
+  for (const x of d.the || []) {
+    if (x.module_ma === 'san_xuat') dat('lam:san_xuat', x);
+    else if (x.module_ma === 'ldvc') dat(`lam:${x.tiep_nhan_luc && x.ngay_giao ? 'dang_lap' : 'cho_giao'}`, x);
+  }
+  if (d.deal.don_cho) dat('lam:san_xuat', { don: true, cong_ty: d.deal.don_cho.cong_ty });
+  return o;
+}

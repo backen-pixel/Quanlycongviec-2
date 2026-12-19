@@ -56,3 +56,12 @@ test('649: việc mẫu chờ chặng vào đúng ô, có cờ cho, không tính
   assert.equal(o['hua:hop_dong'][0].cho, false);
   assert.deepEqual([dem.tien, dem.hua], [[0, 0], [0, 1]], 'việc chờ không vào số đếm');
 });
+
+test('650: thẻ dự án đặt đúng ô của lưới', async () => {
+  const { viTriThe } = await import('./trucChinh.js');
+  const d = { deal: { id: 'd', so: 1 }, the: [{ id: 's', module_ma: 'san_xuat' }, { id: 'l1', module_ma: 'ldvc' }, { id: 'l2', module_ma: 'ldvc', tiep_nhan_luc: '2026-12-01', ngay_giao: '2026-12-20' }] };
+  const o = viTriThe(d, 'san_xuat');
+  assert.deepEqual(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.map((x) => x.id)])),
+    { 'hua:chot_ban_ve': ['d'], 'lam:san_xuat': ['s'], 'lam:cho_giao': ['l1'], 'lam:dang_lap': ['l2'] });
+  assert.deepEqual(Object.keys(viTriThe({ deal: { id: 'd', don_cho: { cong_ty: 'X' } }, the: [] }, 'hop_dong')), ['hua:hop_dong', 'lam:san_xuat'], 'đơn đang chờ ở ô Sản xuất');
+});
