@@ -33,7 +33,7 @@ export default function KeToan() {
   return (
     <div className="p-4 md:p-8">
       <DauTrang duong={['Kế toán']} tieuDe="Kế toán" phu={<span className="text-[13px] text-slate-500">Việc tiền cần xử lý của {congTy?.ten}</span>} />
-      <div className="mb-6 flex gap-1 overflow-x-auto border-b border-slate-200" role="tablist" aria-label="Mục kế toán">
+      <div className="mb-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 max-md:flex-wrap" role="tablist" aria-label="Mục kế toán">
         {TAB.map(([k, t, Icon]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTham({ tab: k })} data-huong-dan={`ke-toan-${k}`}
             className={clsx('-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-3 text-sm font-semibold', tab === k ? 'border-accent-600 text-accent-600' : 'border-transparent text-slate-500 hover:text-navy-900')}>

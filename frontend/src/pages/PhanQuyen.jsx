@@ -43,7 +43,7 @@ const CHAM = ['bg-red-600', 'bg-accent-600', 'bg-emerald-600', 'bg-navy-900', 'b
 function CongTac({ bat, doi, khoa, nhan }) {
   return (
     <button type="button" role="switch" aria-checked={bat} aria-label={nhan} disabled={khoa} onClick={doi}
-      className={clsx('relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-60', bat ? 'bg-accent-600' : 'bg-slate-200')}>
+      className={clsx('cham-rong relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-60', bat ? 'bg-accent-600' : 'bg-slate-200')}>
       <span className={clsx('absolute top-0.5 size-4 rounded-full shadow transition-all', bat ? 'left-[18px] bg-white' : 'left-0.5 bg-slate-400')} />
     </button>
   );
@@ -219,7 +219,7 @@ export default function PhanQuyen() {
                     <span className="font-semibold uppercase text-slate-500">{v.ma === 'quan_tri' ? 'Toàn quyền' : v.he_thong ? 'Mặc định' : 'Tự tạo'}</span>
                   </div>
                 </div>
-                {sua && !v.he_thong && <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); xoa(v); }} onKeyDown={(e) => e.key === 'Enter' && xoa(v)} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label={`Xoá ${v.ten}`}><Trash2 className="size-4" /></span>}
+                {sua && !v.he_thong && <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); xoa(v); }} onKeyDown={(e) => e.key === 'Enter' && xoa(v)} className="cham-rong relative rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label={`Xoá ${v.ten}`}><Trash2 className="size-4" /></span>}
               </div>
             </button>
           ); })}
@@ -294,7 +294,7 @@ export default function PhanQuyen() {
       </div>
 
       {sua && soDoi > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-4px_6px_-1px_rgba(15,23,42,.06)] lg:left-[260px]">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white px-4 py-3 max-md:bottom-16 max-md:pr-16 shadow-[0_-4px_6px_-1px_rgba(15,23,42,.06)] lg:left-[260px]">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
             <span className="flex items-center gap-2 text-[13px]"><span className="size-2 rounded-full bg-accent-600" />Đã phát hiện <b>{soDoi} thay đổi chưa lưu</b> đối với nhóm "{vt.ten}".</span>
             <span className="flex gap-2"><button onClick={() => { setNhap({ ...goc }); setGop(null); }} className="nut nut-phu">Huỷ thay đổi</button><button onClick={luu} disabled={d.version == null} className="nut nut-nhan"><Pencil className="size-4" aria-hidden />Lưu thiết lập quyền hạn</button></span>

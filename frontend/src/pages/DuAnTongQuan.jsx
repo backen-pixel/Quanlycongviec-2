@@ -14,7 +14,7 @@ import { Activity, AlarmClockOff, AlertTriangle, CalendarClock, ChevronDown, Cir
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { homNay, ngayVN } from '../lib/dinhDang';
-import { CHANG7, DU_BAO, LOC_TRONG, demChang, demDuBao, khopDanhSach, khopNen, viecTiepTheo } from '../lib/duAn';
+import { CHANG7, DU_BAO, LOAI_CAN, LOC_TRONG, demChang, demDuBao, khopDanhSach, khopNen, viecTiepTheo } from '../lib/duAn';
 import { useModules } from '../lib/module';
 import { MODULE_DU_AN } from '../lib/phanHe';
 import { BaoLoi, DauTrang, Nhan, TheSo } from '../components/HuyHieu';
@@ -65,7 +65,7 @@ function MenuThaoTac({ onLamMoi }) {
     <details ref={ref} className="relative" onKeyDown={(e) => e.key === 'Escape' && dong()}>
       <summary className="nut nut-phu cursor-pointer list-none [&::-webkit-details-marker]:hidden" title="Thao tác" aria-label="Thao tác">
         <MoreHorizontal className="size-4" aria-hidden /><span className="max-sm:sr-only">Thao tác</span></summary>
-      <div className="absolute right-0 z-20 mt-1 w-56 rounded-xl border border-slate-200 bg-white p-1 shadow-lg" onClick={dong}>
+      <div className="absolute right-0 z-20 mt-1 w-56 rounded-xl max-sm:left-0 max-sm:right-auto border border-slate-200 bg-white p-1 shadow-lg" onClick={dong}>
         <button type="button" onClick={onLamMoi} className={MUC}><RefreshCw className="size-4" aria-hidden />Làm mới số liệu</button>
         <Link to="/projects/changes" className={MUC}><Wrench className="size-4" aria-hidden />Quản lý phát sinh</Link>
       </div>
@@ -80,9 +80,11 @@ function Trang({ congTy, coToi }) {
   const [tham] = useSearchParams();
   const [ds, setDs] = useState(null);
   const [can, setCan] = useState(null);     // hàng đợi "Cần xử lý hôm nay"
+  const [truoc, setTruoc] = useState(null); // 610: số deal ở các chặng trước bàn giao xưởng {chặng: {so, tre}}
   const [loi, setLoi] = useState('');
   const [loiCan, setLoiCan] = useState('');
   const [tim, setTim] = useState('');
+  const [tbHan, setTbHan] = useState('');   // tin sau khi kéo đổi hạn ở kiểu xem Hạn
   const [kieu, setKieu] = useState(() => (KIEU.some(([k]) => k === nho.kieu) ? nho.kieu : window.innerWidth < 768 ? 'han' : 'ds'));
   const [loc, setLoc] = useState(() => ({ ...LOC_TRONG, ...nho.loc }));
   // docs/26 M3: /projects?mine=1 mở thẳng "Dự án của tôi"; 421: máy chủ lọc phụ trách deal = mình theo id
@@ -94,8 +96,11 @@ function Trang({ congTy, coToi }) {
   useEffect(() => { ghiNho({ loc, kieu, cua_toi: cuaToi, erp }); }, [loc, kieu, cuaToi, erp]);
   const tai = () => {
     const params = { cong_ty_id: congTy.id };
-    api.get('/theo-doi-module/du-an', { params: { ...params, ...(cuaToi && { cua_toi: 1 }) } }).then((r) => { setDs(r.data); setLoi(''); }).catch((e) => setLoi(loiCua(e)));   // lỗi: giữ ds như cũ, không giả làm danh sách rỗng (số 0, "Chưa có dự án")
-    api.get('/theo-doi-module/du-an/can-xu-ly', { params }).then((r) => { setCan(r.data); setLoiCan(''); }).catch((e) => { setCan((x) => x || []); setLoiCan(loiCua(e)); });
+    // 640: danh sách + "Cần xử lý" trong một lần gọi (máy chủ chỉ tính ds_du_an một lần). Lỗi: giữ ds như cũ, không giả làm danh sách rỗng (số 0, "Chưa có dự án"); hai khối cùng báo
+    api.get('/theo-doi-module/du-an/tong-quan', { params: { ...params, ...(cuaToi && { cua_toi: 1 }) } })
+      .then((r) => { setDs(r.data.ds); setCan(r.data.can); setLoi(''); setLoiCan(''); })
+      .catch((e) => { setLoi(loiCua(e)); setCan((x) => x || []); setLoiCan(loiCua(e)); });
+    api.get('/theo-doi-module/du-an/chang-truc', { params }).then((r) => setTruoc(r.data)).catch(() => setTruoc(null));   // 610: lỗi / CSDL chưa áp → dải ghi "—" ở chặng 1–4
   };
   useEffect(() => { tai(); }, [congTy.id, cuaToi]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -105,19 +110,24 @@ function Trang({ congTy, coToi }) {
   const dsDoiLap = useMemo(() => rieng(tat, 'doi_lap'), [tat]);
   const dsPhuTrach = useMemo(() => rieng(tat, 'phu_trach'), [tat]);
   // lọc nền (xưởng, đội lắp, phụ trách, ngày lắp, ô tìm) áp cho mọi khối; chặng / dự báo / đã xong chỉ áp cho danh sách bên dưới
-  const nen = tat.filter((p) => khopNen(p, loc, tim) && (!ngayLich || ngayLich.ids.has(p.id)));
+  // lọc "Cần xử lý": deal có dòng loại đó trong hàng đợi (du_an_can_xu_ly)
+  const idCan = useMemo(() => (loc.can ? new Set((can || []).filter((r) => r.loai === loc.can).map((r) => r.deal_id)) : null), [can, loc.can]);
+  const nen = tat.filter((p) => khopNen(p, loc, tim, idCan) && (!ngayLich || ngayLich.ids.has(p.id)));
   const idNen = new Set(nen.map((p) => p.id));
   const dem = demDuBao(nen);
   const hien = nen.filter((p) => khopDanhSach(p, loc, nay, kieu === 'kanban'));
   // M3: việc tiếp theo của Sale = dòng "Cần xử lý" gấp nhất của dự án (hàng đợi đã xếp gấp trước), không có thì suy từ chặng
   const canDau = useMemo(() => { const m = new Map(); for (const r of can || []) if (!m.has(r.deal_id)) m.set(r.deal_id, r); return m; }, [can]);
   const chip = [
-    loc.chang && { khoa: 'chang', nhan: `Chặng: ${loc.chang === 'xong' ? 'Xong tháng này' : CHANG7.find(([m]) => m === loc.chang)?.[1]}`, bo: () => datLoc({ chang: '' }) },
+    loc.chang && { khoa: 'chang', nhan: `Chặng: ${loc.chang === 'xong' ? 'Hoàn thành tháng này' : CHANG7.find(([m]) => m === loc.chang)?.[1]}`, bo: () => datLoc({ chang: '' }) },
     loc.du_bao && { khoa: 'du_bao', nhan: `Dự báo: ${DU_BAO[loc.du_bao]?.[0]}`, bo: () => datLoc({ du_bao: '' }) },
     loc.xuong && { khoa: 'xuong', nhan: `Xưởng: ${loc.xuong}`, bo: () => datLoc({ xuong: '' }) },
     loc.doi_lap && { khoa: 'doi_lap', nhan: `Đội lắp: ${loc.doi_lap}`, bo: () => datLoc({ doi_lap: '' }) },
     loc.phu_trach && { khoa: 'phu_trach', nhan: `Phụ trách: ${loc.phu_trach}`, bo: () => datLoc({ phu_trach: '' }) },
     (loc.lap_tu || loc.lap_den) && { khoa: 'lap', nhan: `Lắp ${loc.lap_tu ? `từ ${ngayVN(loc.lap_tu)}` : ''} ${loc.lap_den ? `đến ${ngayVN(loc.lap_den)}` : ''}`.trim(), bo: () => datLoc({ lap_tu: '', lap_den: '' }) },
+    loc.can && { khoa: 'can', nhan: `Cần xử lý: ${LOAI_CAN.find(([k]) => k === loc.can)?.[1]}`, bo: () => datLoc({ can: '' }) },
+    loc.ps_mo && { khoa: 'ps_mo', nhan: 'Có phát sinh đang mở', bo: () => datLoc({ ps_mo: false }) },
+    (loc.han_tu || loc.han_den) && { khoa: 'han', nhan: `Hạn ${loc.han_tu ? `từ ${ngayVN(loc.han_tu)}` : ''} ${loc.han_den ? `đến ${ngayVN(loc.han_den)}` : ''}`.trim(), bo: () => datLoc({ han_tu: '', han_den: '' }) },
     loc.xong && { khoa: 'xong', nhan: 'Gồm dự án đã xong', bo: () => datLoc({ xong: false }) },
     ngayLich && { khoa: 'ngay_lich', nhan: `Ngày ${ngayVN(ngayLich.ngay)} trên lịch`, bo: () => setNgayLich(null) },
   ].filter(Boolean);
@@ -127,7 +137,9 @@ function Trang({ congTy, coToi }) {
         <option value="">Tất cả</option>{opts.map((v) => (Array.isArray(v) ? <option key={v[0]} value={v[0]}>{v[1]}</option> : <option key={v} value={v}>{v}</option>))}</select></label>);
 
   return (
-    <div className="p-4 md:p-8">
+    // điện thoại (flex-col + order): danh sách dự án lên ngay sau "Cần xử lý"; 4 ô số và dải chặng (cũng lọc được trong Bộ lọc) xuống dưới danh sách.
+    // Trước đó danh sách nằm sau ~1.800px số liệu, mở trang không thấy tên dự án nào (pkmax-bit 19/12).
+    <div className="flex flex-col p-4 md:block md:p-8">
       <DauTrang duong={['Dự án', cuaToi ? 'Của tôi' : 'Tổng quan']} tieuDe={cuaToi ? 'Dự án của tôi' : 'Tổng quan dự án'} phu={<Nhan mau="lam">{congTy.ten}</Nhan>}>
         <MenuThaoTac onLamMoi={() => { tai(); lamMoiTongQuanErp(); setLan((x) => x + 1); }} />
         {/* góc phải: chừa cho nút chuông thông báo theo dự án (phiên 440–444 chèn ngay dưới dòng này) */}
@@ -137,7 +149,7 @@ function Trang({ congTy, coToi }) {
       {/* lọc theo danh sách dự án: chưa có danh sách thì chờ (không ghi "Không có việc"); danh sách lỗi thì ẩn khối, dải lỗi bên dưới đã báo */}
       {!(ds === null && loi) && <CanXuLy ds={ds && can && can.filter((r) => idNen.has(r.deal_id))} loi={loiCan} />}
 
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 max-md:order-1 max-md:mt-4 lg:grid-cols-4">
         {THE_SO.map(([ma, nhan, k, Icon, tong]) => (
           <button key={k} type="button" aria-pressed={loc.du_bao === ma} onClick={() => datLoc({ du_bao: loc.du_bao === ma ? '' : ma })} title={ma ? `Chỉ xem dự án ${nhan.toLowerCase()}` : 'Xem mọi dự án đang chạy'}
             className={clsx('block w-full rounded-2xl text-left', loc.du_bao === ma && ma && 'ring-2 ring-accent-600')}>
@@ -145,7 +157,7 @@ function Trang({ congTy, coToi }) {
             <TheSo nhan={nhan} so={ds ? dem[k] : '—'} icon={Icon} tong={tong} phu={!ma && dem.chua_han > 0 ? `${dem.chua_han} chưa có hạn` : undefined} phuMau="text-slate-500" /></button>))}
       </div>
 
-      {ds && <DaiHanhTrinh dem={demChang(nen, nay)} chon={loc.chang} onChon={(ma) => datLoc({ chang: ma })} />}
+      {ds && <div className="max-md:order-1"><DaiHanhTrinh dem={demChang(nen, nay)} truoc={truoc} chon={loc.chang} onChon={(ma) => datLoc({ chang: ma })} /></div>}
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <label className="relative min-w-[220px] flex-1 sm:max-w-sm">
@@ -153,16 +165,22 @@ function Trang({ congTy, coToi }) {
           <input value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm deal, khách, #số, xưởng, thẻ…" aria-label="Tìm dự án" className="o-nhap !h-10 pl-9 text-[13px]" /></label>
         <HopLoc khoa="du-an.tong-quan" chip={chip} onXoa={() => { setLoc(LOC_TRONG); setNgayLich(null); }}>
           <div className="space-y-2.5">
-            {chon('Chặng', 'chang', CHANG7.map(([ma, ten]) => [ma, ma === 'xong' ? 'Xong tháng này' : ten]))}
+            {chon('Chặng', 'chang', CHANG7.map(([ma, ten]) => [ma, ma === 'xong' ? 'Hoàn thành tháng này' : ten]))}
             {chon('Dự báo', 'du_bao', Object.entries(DU_BAO).map(([ma, [ten]]) => [ma, ten]))}
             {chon('Xưởng', 'xuong', dsXuong)}
             {chon('Đội lắp', 'doi_lap', dsDoiLap)}
             {chon('Phụ trách deal', 'phu_trach', dsPhuTrach)}
+            {chon('Cần xử lý', 'can', LOAI_CAN)}
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block"><span className="nhan-truong">Hạn đang chạy từ</span><ONgay value={loc.han_tu} onChange={(e) => datLoc({ han_tu: e.target.value })} className="o-nhap !h-9 text-[13px]" /></label>
+              <label className="block"><span className="nhan-truong">Đến ngày</span><ONgay value={loc.han_den} onChange={(e) => datLoc({ han_den: e.target.value })} className="o-nhap !h-9 text-[13px]" /></label>
+            </div>
             <div className="grid grid-cols-2 gap-2">
               <label className="block"><span className="nhan-truong">Lắp từ ngày</span><ONgay value={loc.lap_tu} onChange={(e) => datLoc({ lap_tu: e.target.value })} className="o-nhap !h-9 text-[13px]" /></label>
               <label className="block"><span className="nhan-truong">Đến ngày</span><ONgay value={loc.lap_den} onChange={(e) => datLoc({ lap_den: e.target.value })} className="o-nhap !h-9 text-[13px]" /></label>
             </div>
             <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" className="size-4 accent-accent-600" checked={loc.xong} onChange={(e) => datLoc({ xong: e.target.checked })} />Gồm dự án đã xong</label>
+            <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" className="size-4 accent-accent-600" checked={loc.ps_mo} onChange={(e) => datLoc({ ps_mo: e.target.checked })} />Có phát sinh đang mở</label>
           </div>
         </HopLoc>
         {coToi && <button type="button" onClick={() => { setDs(null); setCuaToi(!cuaToi); }} aria-pressed={cuaToi}
@@ -180,6 +198,8 @@ function Trang({ congTy, coToi }) {
       </div>
 
       <BaoLoi thuLai={() => { setLoi(''); tai(); }}>{loi}</BaoLoi>
+      {tbHan && <p role="status" className="mb-3 flex items-start gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800">{tbHan}
+        <button type="button" onClick={() => setTbHan('')} className="ml-auto text-xs font-semibold hover:underline">Ẩn</button></p>}
       {ds === null ? !loi && <div className="h-72 animate-pulse rounded-2xl bg-slate-100" />
         : !tat.length && cuaToi ? <p className="the p-10 text-center text-[13px] text-slate-500">Bạn chưa phụ trách deal nào đã thành dự án. Bấm lại "Của tôi" để xem mọi dự án.</p>
         : !tat.length ? (
@@ -187,11 +207,11 @@ function Trang({ congTy, coToi }) {
             <Link to="/modules/crm/settings" className="text-accent-700 hover:underline">Cài đặt CRM → Pipeline</Link>, hoặc thắng) hay đã bàn giao Sản xuất.</p>)
         : !hien.length ? <p className="the p-10 text-center text-[13px] text-slate-500">Không có dự án nào khớp bộ lọc.</p>
           : kieu === 'kanban' ? <KanbanChang ds={hien} />
-            : kieu === 'han' ? <XemHan ds={hien} />
+            : kieu === 'han' ? <XemHan ds={hien} onDoi={(tb) => { setTbHan(tb); tai(); }} />
               : <div className="space-y-2"><DauBangDuAn />{hien.map((p) => <DongDuAn key={p.id} p={p} tiep={viecTiepTheo(p, canDau.get(p.id))} />)}</div>}
 
       {/* docs/23 nhóm B, thu gọn ở docs/30: chỉ tải khi mở; khối nào người xem không có quyền thì tự ẩn. Bộ lọc nền: `loc`, danh sách đã lọc: `nen`. */}
-      <section className="mt-6" aria-label="Số liệu các phần">
+      <section className="mt-6 max-md:order-2" aria-label="Số liệu các phần">
         <button type="button" onClick={() => { if (erp) setNgayLich(null); setErp(!erp); }} aria-expanded={erp}
           className="the flex min-h-12 w-full flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-3 text-left text-[15px] font-semibold hover:bg-slate-50">
           <LayoutGrid className="size-4 text-slate-500" aria-hidden />Số liệu các phần

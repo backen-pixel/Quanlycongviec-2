@@ -14,7 +14,7 @@ function ThemNhanh({ nhan, guiDi }) {
   const [loi, setLoi] = useState('');
   if (!mo) {
     return (
-      <button onClick={() => setMo(true)} className="flex items-center gap-1 text-[13px] font-semibold text-accent-600 hover:underline">
+      <button onClick={() => setMo(true)} className="cham-rong relative flex items-center gap-1 text-[13px] font-semibold text-accent-600 hover:underline">
         <Plus className="size-3.5" aria-hidden /> {nhan}
       </button>
     );
@@ -129,7 +129,7 @@ function QuanLyHst({ hst, ds, ungVien, taiLai }) {
         <span className="flex items-center gap-1.5 font-semibold text-amber-900"><Crown className="size-4" aria-hidden />Quản lý hệ sinh thái</span>
         {ds.map((d) => (
           <span key={d.nhan_vien_id} className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1 font-medium ring-1 ring-amber-200">{d.ho_ten}
-            {ds.length > 1 && <button onClick={() => bo(d)} className="rounded-full p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Bỏ ${d.ho_ten}`}><X className="size-3.5" /></button>}
+            {ds.length > 1 && <button onClick={() => bo(d)} className="cham-rong relative rounded-full p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Bỏ ${d.ho_ten}`}><X className="size-3.5" /></button>}
           </span>
         ))}
         <span className="ml-auto flex items-center gap-2">
@@ -190,7 +190,7 @@ export default function ToChuc() {
                       <h4 className="nhan-nho mb-2 flex items-center gap-1.5"><UserCog className="size-3.5" aria-hidden /> Cơ cấu quản lý</h4>
                       <CoCauQuanLy nguoi={cay.nguoi.filter((n) => n.cong_ty_id === c.id)} phongBan={cua(cay.phong_ban)} khuVuc={cua(cay.khu_vuc)} />
                       <h4 className="nhan-nho mb-2 mt-6 border-t border-slate-100 pt-4">Danh mục</h4>
-                      <div className="grid gap-6 md:grid-cols-3">
+                      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
                         <Nhanh icon={Briefcase} tieuDe="Phòng ban" ds={cua(cay.phong_ban)} soNguoi={cay.so_nguoi} coSua={coSua} them={themVao('phong-ban', c.id)} />
                         <Nhanh icon={MapPin} tieuDe="Khu vực" ds={cua(cay.khu_vuc)} soNguoi={cay.so_nguoi} coSua={coSua} them={themVao('khu-vuc', c.id)} />
                         <Nhanh icon={Users} tieuDe="Chức danh" ds={cua(cay.chuc_danh)} coSua={coSua} them={themVao('chuc-danh', c.id)} />

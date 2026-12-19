@@ -184,6 +184,25 @@ router.put('/giai-doan-tt', async (req, res) => {
   res.json({ ok: true });
 });
 
+// 610: chặng trục chính (trước bàn giao xưởng) của từng cột CRM trong một pipeline; lưu chỉ quản trị HST (luu_chang_truc kiểm), chang null = bỏ cờ
+router.get('/chang-truc', async (req, res) => {
+  const p = z.object({ module_id: Uuid, pipeline_id: Uuid }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu module / pipeline' });
+  const { data, error } = await req.db.from('module_buoc').select('id, chang_truc')
+    .eq('module_id', p.data.module_id).eq('pipeline_id', p.data.pipeline_id).eq('dang_hoat_dong', true);
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+const ChangTruc = z.object({ module_id: Uuid,
+  ds: z.array(z.object({ buoc_id: Uuid, chang: z.enum(['coc', 'thiet_ke', 'dam_phan', 'hop_dong', 'chot_ban_ve']).nullable() }).strict()).max(200) }).strict();
+router.put('/chang-truc', async (req, res) => {
+  const p = ChangTruc.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { error } = await req.db.rpc('luu_chang_truc', { p_module: p.data.module_id, p_ds: p.data.ds });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
 router.put('/han', async (req, res) => {
   const p = DsHan.safeParse(req.body);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
@@ -356,6 +375,42 @@ router.put('/viec-mau/:id', (req, res) => (Uuid.safeParse(req.params.id).success
 router.delete('/viec-mau/:id', async (req, res) => {
   if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });
   const { error } = await req.db.rpc('xoa_viec_mau', { p_id: req.params.id });
+  if (error) return traLoi(res, error);
+  res.json({ ok: true });
+});
+
+// ── Bộ mẫu dự án theo ô luồng × chặng (649, docs/modules/bo-mau-luoi-truc.md): RLS đọc mẫu công ty mình; lưu / xoá chỉ quản trị HST (SQL kiểm) ──
+router.get('/du-an-viec-mau', async (req, res) => {
+  const c = Uuid.safeParse(req.query.cong_ty_id);
+  if (!c.success) return res.status(400).json({ loi: 'Thiếu công ty' });
+  const { data, error } = await req.db.from('du_an_viec_mau').select('id, cong_ty_id, phan_loai, luong, chang, tieu_de, mo_ta, han_ngay, vai, thu_tu')
+    .eq('cong_ty_id', c.data).order('thu_tu').order('tao_luc');
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+const MauDuAn = z.object({
+  cong_ty_id: Uuid.optional(),   // bắt buộc khi thêm (SQL kiểm); sửa thì lấy theo mẫu
+  phan_loai: z.string().trim().max(100).nullable().optional(),
+  luong: z.enum(['hua', 'tien'], { message: 'Chọn luồng Hứa hoặc Công nợ' }),
+  chang: z.enum(['coc', 'thiet_ke', 'dam_phan', 'hop_dong', 'chot_ban_ve', 'san_xuat', 'cho_giao', 'dang_lap', 'cho_thu_tien', 'hoan_thanh'], { message: 'Chọn chặng' }),
+  tieu_de: z.string().trim().min(1, 'Nhập tên việc').max(300),
+  mo_ta: z.string().trim().max(2000).nullable().optional(),
+  han_ngay: z.number().int().min(0).max(365, 'Hạn tối đa 365 ngày').optional(),
+  vai: z.enum(['phu_trach', 'ke_toan'], { message: 'Vai làm không hợp lệ' }).optional(),
+  thu_tu: z.number().int().min(0).max(10000).optional(),
+}).strict();
+const luuMauDuAn = async (req, res, id) => {
+  const p = MauDuAn.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('luu_du_an_viec_mau', { p_id: id, p_du_lieu: p.data });
+  if (error) return traLoi(res, error);
+  res.status(id ? 200 : 201).json({ id: data });
+};
+router.post('/du-an-viec-mau', (req, res) => luuMauDuAn(req, res, null));
+router.put('/du-an-viec-mau/:id', (req, res) => (Uuid.safeParse(req.params.id).success ? luuMauDuAn(req, res, req.params.id) : res.status(404).json({ loi: 'Không tìm thấy' })));
+router.delete('/du-an-viec-mau/:id', async (req, res) => {
+  if (!Uuid.safeParse(req.params.id).success) return res.status(404).json({ loi: 'Không tìm thấy' });
+  const { error } = await req.db.rpc('xoa_du_an_viec_mau', { p_id: req.params.id });
   if (error) return traLoi(res, error);
   res.json({ ok: true });
 });

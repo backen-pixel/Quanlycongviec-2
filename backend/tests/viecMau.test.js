@@ -115,3 +115,36 @@ test('bộ: phân loại', async (t) => {
     assert.strictEqual((await gui('POST', '/c/viec-bo', { module_id: MD, ten: 'B', loai: 'chung', phan_loai })).status, 400, JSON.stringify(phan_loai));
   }
 });
+
+test('649: POST/PUT /du-an-viec-mau gọi luu_du_an_viec_mau; DELETE gọi xoa_du_an_viec_mau; luồng / chặng sai → 400', async (t) => {
+  const { goi, gui } = mo(t);
+  const mau = { cong_ty_id: MD, luong: 'tien', chang: 'cho_thu_tien', tieu_de: ' Thu đợt cuối ', han_ngay: 3, vai: 'ke_toan' };
+  let r = await gui('POST', '/c/du-an-viec-mau', mau);
+  assert.strictEqual(r.status, 201);
+  assert.deepStrictEqual(goi.at(-1), ['luu_du_an_viec_mau', { p_id: null, p_du_lieu: { ...mau, tieu_de: 'Thu đợt cuối' } }]);
+  r = await gui('PUT', `/c/du-an-viec-mau/${ID}`, { ...mau, cong_ty_id: undefined });
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(goi.at(-1)[1].p_id, ID);
+  const n = goi.length;
+  for (const sai of [{ ...mau, luong: 'lam' }, { ...mau, chang: 'abc' }, { ...mau, vai: 'nguoi' }, { ...mau, la: 1 }]) {
+    assert.strictEqual((await gui('POST', '/c/du-an-viec-mau', sai)).status, 400, JSON.stringify(sai));
+  }
+  assert.strictEqual(goi.length, n, 'dữ liệu sai không gọi DB');
+  assert.strictEqual((await gui('DELETE', `/c/du-an-viec-mau/${ID}`)).status, 200);
+  assert.deepStrictEqual(goi.at(-1), ['xoa_du_an_viec_mau', { p_id: ID }]);
+  assert.strictEqual((await gui('DELETE', '/c/du-an-viec-mau/abc')).status, 404);
+});
+
+test('650: POST /b/:id/viec-o gọi them_viec_o với chặng, luồng tách khỏi dữ liệu việc; sai dạng → 400', async (t) => {
+  const { goi, gui } = mo(t);
+  const r = await gui('POST', `/b/${ID}/viec-o`, { chang_truc: 'hop_dong', luong: 'hua', tieu_de: ' Hẹn ký hợp đồng ', han: '2026-12-30' });
+  assert.strictEqual(r.status, 201);
+  assert.deepStrictEqual(goi.at(-1), ['them_viec_o', { p_the: ID, p_chang: 'hop_dong', p_luong: 'hua', p_du_lieu: { tieu_de: 'Hẹn ký hợp đồng', han: '2026-12-30' } }]);
+  const n = goi.length;
+  for (const sai of [{ chang_truc: 'abc', luong: 'hua', tieu_de: 'X' }, { chang_truc: 'coc', luong: 'mua', tieu_de: 'X' }, { chang_truc: 'coc', luong: 'hua', tieu_de: '' },
+    { chang_truc: 'coc', luong: 'hua', tieu_de: 'X', nguoi_lam_id: ID }]) {
+    assert.strictEqual((await gui('POST', `/b/${ID}/viec-o`, sai)).status, 400, JSON.stringify(sai));
+  }
+  assert.strictEqual(goi.length, n, 'dữ liệu sai không gọi DB');
+  assert.strictEqual((await gui('POST', '/b/abc/viec-o', { chang_truc: 'coc', luong: 'hua', tieu_de: 'X' })).status, 404);
+});

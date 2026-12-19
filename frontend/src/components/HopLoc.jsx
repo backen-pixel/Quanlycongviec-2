@@ -15,10 +15,12 @@ export default function HopLoc({ khoa, tieuDe = 'Bộ lọc', chip = [], onXoa, 
   const [vt, setVt] = useState(null);           // { x, y } trên màn hình
   const nut = useRef(null); const hop = useRef(null); const keo = useRef(null); const moi = useRef(null);
 
-  // giữ hộp trong màn hình
+  // giữ CẢ hộp trong màn hình (trước chỉ giữ 120px đầu: nút Xong rơi dưới đáy màn điện thoại);
+  // điện thoại chừa thêm thanh nút đáy 64px. Hộp cao hơn chỗ trống thì dính trên cùng, cuộn trong hộp (max-h).
   const kep = (x, y) => {
     const w = hop.current?.offsetWidth || rong; const h = hop.current?.offsetHeight || 200;
-    return { x: Math.min(Math.max(8, x), window.innerWidth - w - 8), y: Math.min(Math.max(8, y), window.innerHeight - Math.min(h, 120)) };
+    const day = window.innerWidth < 768 ? 72 : 8;
+    return { x: Math.min(Math.max(8, x), window.innerWidth - w - 8), y: Math.max(8, Math.min(y, window.innerHeight - h - day)) };
   };
   // vị trí mở: lần kéo trước (nếu còn hợp lệ), không thì ngay dưới nút
   useLayoutEffect(() => {
@@ -32,8 +34,10 @@ export default function HopLoc({ khoa, tieuDe = 'Bộ lọc', chip = [], onXoa, 
     if (!mo) return undefined;
     const f = (e) => e.key === 'Escape' && setMo(false);
     const g = () => setVt((v) => (v ? kep(v.x, v.y) : v));
+    // đổi tab trong hộp làm hộp cao lên → kẹp lại cho khỏi tràn đáy
+    const ro = new ResizeObserver(g); if (hop.current) ro.observe(hop.current);
     window.addEventListener('keydown', f); window.addEventListener('resize', g);
-    return () => { window.removeEventListener('keydown', f); window.removeEventListener('resize', g); };
+    return () => { ro.disconnect(); window.removeEventListener('keydown', f); window.removeEventListener('resize', g); };
   }, [mo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const batDauKeo = (e) => {
@@ -66,18 +70,18 @@ export default function HopLoc({ khoa, tieuDe = 'Bộ lọc', chip = [], onXoa, 
 
       {mo && (
         <div ref={hop} role="dialog" aria-label={tieuDe} style={{ left: vt?.x ?? -9999, top: vt?.y ?? -9999, width: `min(${rong}px, calc(100vw - 16px))` }}
-          className="fixed z-40 flex max-h-[calc(100vh-16px)] flex-col rounded-xl border border-slate-200 bg-white shadow-[0_18px_40px_-12px_rgba(15,23,42,.35)]">
+          className="fixed z-40 flex max-h-[calc(100vh-16px)] flex-col rounded-xl max-md:max-h-[calc(100vh-80px)] border border-slate-200 bg-white shadow-[0_18px_40px_-12px_rgba(15,23,42,.35)]">
           <div onPointerDown={batDauKeo} onPointerMove={dangKeo} onPointerUp={thaKeo} onPointerCancel={thaKeo} onKeyDown={phim} tabIndex={0}
             aria-label={`${tieuDe} — kéo hoặc dùng phím mũi tên để di chuyển`}
             className="flex cursor-move touch-none select-none items-center gap-2 rounded-t-xl border-b border-slate-100 bg-slate-50 px-3 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-600">
             <GripHorizontal className="size-4 text-slate-400" aria-hidden />
             <span className="flex-1 text-[13.5px] font-semibold">{tieuDe}</span>
-            <button type="button" onClick={() => setMo(false)} className="rounded p-1 text-slate-500 hover:bg-slate-200" aria-label="Đóng bộ lọc"><X className="size-4" /></button>
+            <button type="button" onClick={() => setMo(false)} className="cham-rong relative rounded p-1 text-slate-500 hover:bg-slate-200" aria-label="Đóng bộ lọc"><X className="size-4" /></button>
           </div>
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">{children}</div>
           <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-3 py-2">
-            {onXoa ? <button type="button" onClick={onXoa} disabled={!chip.length} className="flex items-center gap-1 text-[12.5px] font-semibold text-accent-600 hover:underline disabled:text-slate-300 disabled:no-underline"><RotateCcw className="size-3.5" aria-hidden />Xoá bộ lọc</button> : <span />}
-            <button type="button" onClick={() => setMo(false)} className="nut nut-chinh !h-8 !px-4">Xong</button>
+            {onXoa ? <button type="button" onClick={onXoa} disabled={!chip.length} className="cham-rong relative flex items-center gap-1 text-[12.5px] font-semibold text-accent-600 hover:underline disabled:text-slate-300 disabled:no-underline"><RotateCcw className="size-3.5" aria-hidden />Xoá bộ lọc</button> : <span />}
+            <button type="button" onClick={() => setMo(false)} className="nut nut-chinh !h-8 !px-4 max-md:!h-10">Xong</button>
           </div>
         </div>
       )}

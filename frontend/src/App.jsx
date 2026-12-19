@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { TuCapNhat } from './lib/capNhat';
 import { AuthProvider, useAuth } from './lib/auth';
@@ -5,51 +6,58 @@ import { doiDuongCu } from './lib/duong';
 import AppLayout from './layouts/AppLayout';
 import LoiTaiPhien from './components/LoiTaiPhien';
 import DangNhap from './pages/DangNhap';
-import DangKyWorkspace from './pages/DangKyWorkspace';
-import { DatLaiMatKhau, DoiMatKhau, QuenMatKhau } from './pages/KhoiPhucMatKhau';
-import TongQuan from './pages/TongQuan';
-import DanhSachNhanVien from './pages/DanhSachNhanVien';
-import HoSoNhanVien from './pages/HoSoNhanVien';
-import ThemNhanVien from './pages/ThemNhanVien';
-import DanhMucChucDanh from './pages/DanhMucChucDanh';
-import ToChuc from './pages/ToChuc';
-import PhanQuyen from './pages/PhanQuyen';
-import NhatKy from './pages/NhatKy';
-import ThungRac from './pages/ThungRac';
-import DealKhongNguoiGiu from './pages/DealKhongNguoiGiu';
-import CauHinhCongTy from './pages/CauHinhCongTy';
-import QuyTrinh from './pages/QuyTrinh';
-import ThueVung from './pages/ThueVung';
-import NghiPhep from './pages/NghiPhep';
-import BangLuong from './pages/BangLuong';
-import LichLamViec from './pages/LichLamViec';
-import ModulePage from './pages/ModulePage';
-import ModuleTongQuan from './pages/ModuleTongQuan';
-import ModuleBaoCao from './pages/ModuleBaoCao';
-import ModuleCaiDat from './pages/ModuleCaiDat';
-import ModuleKpi from './pages/ModuleKpi';
-import HangHoa from './pages/HangHoa';
-import ChungTuDs from './pages/ChungTuDs';
-import ChungTuChiTiet from './pages/ChungTuChiTiet';
-import KhachHang, { ChiTietKhach } from './pages/KhachHang';
-import ModuleTheoDoi from './pages/ModuleTheoDoi';
-import QuanLyPhatSinh from './pages/QuanLyPhatSinh';
-import ViecTheoVai from './pages/ViecTheoVai';
-import DuAnHan from './pages/DuAnHan';
-import DuAnTongQuan from './pages/DuAnTongQuan';
-import DuAnChiTiet from './pages/DuAnChiTiet';
-import LichHen from './pages/LichHen';
-import LichLapTuan from './pages/LichLapTuan';
-import DieuPhoiLap from './pages/DieuPhoiLap';
-import KeHoachXuong from './pages/KeHoachXuong';
-import MuaHang from './pages/MuaHang';
-import Kho from './pages/Kho';
-import KeToan from './pages/KeToan';
-import KeHoachTuan from './pages/KeHoachTuan';
-import MangXaHoi from './pages/MangXaHoi';
-import ThietKeLuong from './pages/ThietKeLuong';
-import KetNoiClaude, { ChoPhepKetNoi } from './pages/KetNoiClaude';
-import BaoCaoNgay from './pages/BaoCaoNgay';
+// Mỗi trang một mảnh mã, mở tới đâu tải tới đó (mảnh cũ mất sau deploy: lib/capNhat tự tải lại)
+const trang = (tai, ten = 'default') => lazy(() => tai().then((m) => ({ default: m[ten] })));
+const DangKyWorkspace = trang(() => import('./pages/DangKyWorkspace'));
+const DatLaiMatKhau = trang(() => import('./pages/KhoiPhucMatKhau'), 'DatLaiMatKhau');
+const DoiMatKhau = trang(() => import('./pages/KhoiPhucMatKhau'), 'DoiMatKhau');
+const QuenMatKhau = trang(() => import('./pages/KhoiPhucMatKhau'), 'QuenMatKhau');
+const TongQuan = trang(() => import('./pages/TongQuan'));
+const DanhSachNhanVien = trang(() => import('./pages/DanhSachNhanVien'));
+const HoSoNhanVien = trang(() => import('./pages/HoSoNhanVien'));
+const ThemNhanVien = trang(() => import('./pages/ThemNhanVien'));
+const DanhMucChucDanh = trang(() => import('./pages/DanhMucChucDanh'));
+const ToChuc = trang(() => import('./pages/ToChuc'));
+const PhanQuyen = trang(() => import('./pages/PhanQuyen'));
+const NhatKy = trang(() => import('./pages/NhatKy'));
+const ThungRac = trang(() => import('./pages/ThungRac'));
+const DealKhongNguoiGiu = trang(() => import('./pages/DealKhongNguoiGiu'));
+const CauHinhCongTy = trang(() => import('./pages/CauHinhCongTy'));
+const QuyTrinh = trang(() => import('./pages/QuyTrinh'));
+const ThueVung = trang(() => import('./pages/ThueVung'));
+const NghiPhep = trang(() => import('./pages/NghiPhep'));
+const BangLuong = trang(() => import('./pages/BangLuong'));
+const LichLamViec = trang(() => import('./pages/LichLamViec'));
+const ModulePage = trang(() => import('./pages/ModulePage'));
+const ModuleTongQuan = trang(() => import('./pages/ModuleTongQuan'));
+const ModuleBaoCao = trang(() => import('./pages/ModuleBaoCao'));
+const ModuleCaiDat = trang(() => import('./pages/ModuleCaiDat'));
+const ModuleKpi = trang(() => import('./pages/ModuleKpi'));
+const HangHoa = trang(() => import('./pages/HangHoa'));
+const ChungTuDs = trang(() => import('./pages/ChungTuDs'));
+const ChungTuChiTiet = trang(() => import('./pages/ChungTuChiTiet'));
+const KhachHang = trang(() => import('./pages/KhachHang'));
+const ChiTietKhach = trang(() => import('./pages/KhachHang'), 'ChiTietKhach');
+const ModuleTheoDoi = trang(() => import('./pages/ModuleTheoDoi'));
+const QuanLyPhatSinh = trang(() => import('./pages/QuanLyPhatSinh'));
+const ViecTheoVai = trang(() => import('./pages/ViecTheoVai'));
+const DuAnHan = trang(() => import('./pages/DuAnHan'));
+const DuAnTongQuan = trang(() => import('./pages/DuAnTongQuan'));
+const DuAnChiTiet = trang(() => import('./pages/DuAnChiTiet'));
+const LichHen = trang(() => import('./pages/LichHen'));
+const LichLapTuan = trang(() => import('./pages/LichLapTuan'));
+const DieuPhoiLap = trang(() => import('./pages/DieuPhoiLap'));
+const KeHoachXuong = trang(() => import('./pages/KeHoachXuong'));
+const MuaHang = trang(() => import('./pages/MuaHang'));
+const Kho = trang(() => import('./pages/Kho'));
+const KeToan = trang(() => import('./pages/KeToan'));
+const KeHoachTuan = trang(() => import('./pages/KeHoachTuan'));
+const MangXaHoi = trang(() => import('./pages/MangXaHoi'));
+const ThietKeLuong = trang(() => import('./pages/ThietKeLuong'));
+const KetNoiClaude = trang(() => import('./pages/KetNoiClaude'));
+const ChoPhepKetNoi = trang(() => import('./pages/KetNoiClaude'), 'ChoPhepKetNoi');
+const BaoCaoNgay = trang(() => import('./pages/BaoCaoNgay'));
+const KienThuc = trang(() => import('./pages/KienThuc'));
 
 function CanDangNhap({ children, choPhepDoiMk }) {
   const { toi, dangTai, loiTai, napToi, dangXuat } = useAuth();
@@ -83,6 +91,7 @@ export default function App() {
     <BrowserRouter>
       <TuCapNhat />
       <AuthProvider>
+        <Suspense fallback={null}>
         <Routes>
           <Route path="/login" element={<DangNhap />} />
           <Route path="/signup" element={<DangKyWorkspace />} />
@@ -143,10 +152,12 @@ export default function App() {
             <Route path="/workflows/:id" element={<ThietKeLuong />} />
             <Route path="/integrations/claude" element={<KetNoiClaude />} />
             <Route path="/daily-reports" element={<BaoCaoNgay />} />
+            <Route path="/kien-thuc" element={<KienThuc />} />
           </Route>
           {/* ngoài lớp đăng nhập: link cũ trong email đặt lại mật khẩu mở khi chưa đăng nhập */}
           <Route path="*" element={<ChuyenDuongCu />} />
         </Routes>
+        </Suspense>
       </AuthProvider>
     </BrowserRouter>
   );

@@ -148,8 +148,8 @@ export default function TheThue({ nv, suaDuoc }) {
                     <td className="so px-3 py-2">{thangVN(n.giam_tru_tu)} → {n.giam_tru_den ? thangVN(n.giam_tru_den) : 'nay'}</td>
                     <td className="px-3 py-2">{n.da_dang_ky ? <Nhan mau="xanh">Đã nộp</Nhan> : <Nhan mau="vang">Chưa nộp</Nhan>}</td>
                     {suaDuoc && <td className="px-2 py-2 text-right">
-                      <button onClick={() => setHop({ npt: n })} className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-navy-900" aria-label={`Sửa ${n.ho_ten}`}><Pencil className="size-4" /></button>
-                      <button onClick={() => xoa(n)} className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Xoá ${n.ho_ten}`}><Trash2 className="size-4" /></button></td>}
+                      <button onClick={() => setHop({ npt: n })} className="rounded p-1.5 pointer-coarse:p-3 text-slate-400 hover:bg-slate-100 hover:text-navy-900" aria-label={`Sửa ${n.ho_ten}`}><Pencil className="size-4" /></button>
+                      <button onClick={() => xoa(n)} className="rounded p-1.5 pointer-coarse:p-3 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Xoá ${n.ho_ten}`}><Trash2 className="size-4" /></button></td>}
                   </tr>
                 ))}
               </tbody>

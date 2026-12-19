@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CHANG_DU_AN, LOC_TRONG, NHOM_HAN, chang7Cua, changCua, dangChay, demChang, demDuBao, duongMo, gomNhom, khopDanhSach, khopNen, nhanCanXuLy,
-  nhanDuBao, nhomHan, phanTram, phanTramHoanThanh, TRONG_SO_CHANG, CACH_TINH_HOAN_THANH, soNgayCho, dangO, viecTiepTheo, nguoiGiu } from './duAn.js';
+  nhanDuBao, ngayDauNhom, nhomHan, phanTram, phanTramHoanThanh, CACH_TINH_HOAN_THANH, soNgayCho, dangO, viecTiepTheo, nguoiGiu } from './duAn.js';
 
 // 287: bảy chặng. Mốc giờ ghi theo giờ máy (không có Z) để test không phụ thuộc múi giờ.
 const ds7 = [
@@ -18,7 +18,7 @@ test('7 chặng: đếm theo chặng + số trễ; chặng Xong chỉ đếm th�
   assert.deepEqual([d.cho_ban_giao, d.san_xuat, d.xong, d.cho_giao], [{ so: 1, tre: 0 }, { so: 2, tre: 1 }, { so: 1, tre: 0 }, { so: 0, tre: 0 }]);
   assert.equal(dangChay(ds7[0]), true);
   assert.equal(demDuBao(ds7).dang_chay, 3);
-  assert.equal(nhanDuBao(ds7[0])[0], 'Chờ bàn giao');
+  assert.equal(nhanDuBao(ds7[0])[0], 'Chốt bản vẽ');
   assert.equal(soNgayCho(ds7[0], '2026-11-30'), 3);
   assert.equal(soNgayCho(ds7[1], '2026-11-30'), null);
   assert.equal(chang7Cua({ chang: 'ldvc' }), 'giao_lap');   // chưa có chang7: suy từ chặng cũ
@@ -33,6 +33,19 @@ test('bộ lọc chung: nền (xưởng, đội lắp, phụ trách, ngày lắp
   assert.equal(nen({ lap_tu: '2026-12-01', lap_den: '2026-12-10' }), 'b');   // dự án chưa có ngày lắp không khớp khoảng ngày
   assert.equal(nen({}, ' lệnh 12 '), 'b');
   assert.equal(nen({}, 'xưởng b'), 'c');
+  // kéo thả kiểu xem Hạn: ngày đầu mỗi cột (16/12/2026 là thứ Tư) — khớp nhomHan
+  assert.deepEqual(['hom_nay', 'tuan_nay', 'tuan_sau', 'sau', 'qua', 'chua'].map((m) => ngayDauNhom(m, '2026-12-16')),
+    ['2026-12-16', '2026-12-17', '2026-12-21', '2026-12-28', null, null]);
+  assert.deepEqual(['hom_nay', 'tuan_nay', 'tuan_sau', 'sau'].map((m) => nhomHan(ngayDauNhom(m, '2026-12-16'), '2026-12-16')), ['hom_nay', 'tuan_nay', 'tuan_sau', 'sau']);
+  assert.equal(ngayDauNhom('tuan_nay', '2026-12-20'), null, 'Chủ nhật: tuần này không còn ngày sau');
+  // bộ lọc thêm 16/12: phát sinh mở, khoảng hạn đang chạy, loại "cần xử lý" (theo tập deal có dòng loại đó)
+  const ds2 = [{ id: 'x', phat_sinh_mo: 2, han_dang_chay: '2026-12-18' }, { id: 'y', phat_sinh_mo: 0, han_dang_chay: '2026-12-25' }, { id: 'z' }];
+  const nen2 = (loc, idCan) => ds2.filter((p) => khopNen(p, { ...LOC_TRONG, ...loc }, '', idCan)).map((p) => p.id).join('');
+  assert.equal(nen2({ ps_mo: true }), 'x');
+  assert.equal(nen2({ han_tu: '2026-12-20' }), 'y');
+  assert.equal(nen2({ han_den: '2026-12-20' }), 'x');   // chưa có hạn không khớp khoảng hạn
+  assert.equal(nen2({ can: 'tre' }, new Set(['y', 'z'])), 'yz');
+  assert.equal(nen2({ can: 'tre' }), '');
   const dsach = (loc, caXong) => ds7.filter((p) => khopDanhSach(p, { ...LOC_TRONG, ...loc }, '2026-11-30', caXong)).map((p) => p.id).join('');
   assert.equal(dsach({}), 'abc');
   assert.equal(dsach({ xong: true }), 'abcde');
@@ -101,28 +114,29 @@ test('dự án đang ở đâu: phần của ERP + giai đoạn (cột đang đ�
   const the = [{ module_ma: 'san_xuat', buoc: 'Đã xong', ket_thuc_luc: '2027-01-01' }, { module_ma: 'san_xuat', buoc: 'Gia công', ket_thuc_luc: null },
     { module_ma: 'ldvc', buoc: 'Đang vận chuyển', ket_thuc_luc: null }];
   const o = (chang7, them = {}) => { const { phan, tenPhan, giaiDoan, tenChang, viTri } = dangO({ chang7, buoc: 'Đã ký hợp đồng', the, ...them }); return [phan, tenPhan, giaiDoan, tenChang, viTri]; };
-  assert.deepEqual(o('cho_ban_giao'), ['crm', 'CRM', 'Đã ký hợp đồng', 'Chờ bàn giao', 0], 'CRM: cột của chính deal');
+  assert.deepEqual(o('cho_ban_giao'), ['crm', 'CRM', 'Đã ký hợp đồng', 'Chốt bản vẽ', 0], 'CRM: cột của chính deal');
   assert.deepEqual(o('cho_xuong_nhan'), ['san_xuat', 'Sản xuất', 'Gia công', 'Chờ xưởng nhận', 1], 'lấy thẻ SX còn mở, không lấy thẻ đã kết thúc');
-  assert.deepEqual(o('giao_lap'), ['ldvc', 'Lắp đặt', 'Đang vận chuyển', 'Giao, lắp', 4]);
-  assert.deepEqual(o('cho_thu_tien'), ['ke_toan', 'Kế toán', 'Chờ thu tiền', 'Chờ thu tiền', 5], 'Kế toán không có thẻ: ghi tên chặng');
+  assert.deepEqual(o('giao_lap'), ['ldvc', 'Lắp đặt', 'Đang vận chuyển', 'Đang lắp', 4]);
+  assert.deepEqual(o('cho_thu_tien'), ['ke_toan', 'Công nợ (thu tiền)', 'Chờ thu tiền', 'Chờ thu tiền', 5], 'Công nợ không có thẻ: ghi tên chặng');
   assert.deepEqual(o('san_xuat', { the: [] }), ['san_xuat', 'Sản xuất', 'Đang sản xuất', 'Đang sản xuất', 2], 'thẻ xưởng không xem được: ghi tên chặng');
   assert.equal(dangO({ chang: 'ldvc', dang_chay: true, the }).phan, 'ldvc', 'CSDL cũ chưa có chang7 vẫn suy được');
 });
-test('việc tiếp theo của Sale: dòng cần xử lý thắng; không có thì suy từ chặng', () => {
-  assert.deepEqual(viecTiepTheo({ chang7: 'san_xuat' }, { loai: 'tre', so_ngay: 3 }), { chu: 'Trễ 3 ngày', mau: 'do' });
+test('việc tiếp theo của Sale: tên việc theo chặng, dòng cần xử lý chỉ quyết màu; phát sinh quá hạn ghi tên việc', () => {
+  assert.deepEqual(viecTiepTheo({ chang7: 'san_xuat' }, { loai: 'tre', so_ngay: 3 }), { chu: 'Lập kế hoạch giao, lắp', mau: 'do' });
+  assert.deepEqual(viecTiepTheo({ chang7: 'san_xuat' }, { loai: 'phat_sinh_qua_han', so_ngay: 2, viec: 'Thay kính vỡ' }), { chu: 'Thay kính vỡ', mau: 'do' });
+  assert.deepEqual(viecTiepTheo({ chang7: 'giao_lap' }), { chu: 'Nghiệm thu lắp đặt', mau: 'xam' });
   assert.deepEqual(viecTiepTheo({ chang7: 'cho_ban_giao' }), { chu: 'Bàn giao xưởng', mau: 'vang' });
+  assert.deepEqual(viecTiepTheo({ chang7: 'cho_xuong_nhan', don_cho: true }), { chu: 'Chờ xưởng tạo lệnh sản xuất', mau: 'xam' }, '648');
   assert.deepEqual(viecTiepTheo({ chang7: 'cho_giao' }), { chu: 'Chọn đơn vị lắp', mau: 'vang' });
   assert.deepEqual(viecTiepTheo({ chang7: 'cho_giao', doi_lap: 'Đội 1' }), { chu: 'Xác nhận ngày lắp với khách', mau: 'xam' });
-  assert.equal(viecTiepTheo({ chang7: 'san_xuat', doi_lap: 'Đội 1' }), null);
+  assert.deepEqual(viecTiepTheo({ chang7: 'san_xuat', doi_lap: 'Đội 1' }), { chu: 'Theo dõi xưởng làm xong', mau: 'xam' });
   assert.equal(viecTiepTheo({ chang7: 'xong' }), null);
-  assert.equal(viecTiepTheo({ chang7: 'giao_lap' }), null);
 });
 
 test('5.6 % hoàn thành theo chặng: trọng số cộng 100, mỗi chặng = tổng các chặng trước', () => {
-  assert.equal(Object.values(TRONG_SO_CHANG).reduce((a, b) => a + b, 0), 100);
-  assert.deepEqual(['cho_ban_giao', 'cho_xuong_nhan', 'san_xuat', 'cho_giao', 'giao_lap', 'cho_thu_tien', 'xong'].map(phanTramHoanThanh), [0, 10, 15, 60, 65, 95, 100]);
+  assert.deepEqual(['cho_ban_giao', 'cho_xuong_nhan', 'san_xuat', 'cho_giao', 'giao_lap', 'cho_thu_tien', 'xong'].map(phanTramHoanThanh), [40, 50, 50, 60, 70, 80, 100]);   // C3 16/12: theo số chặng trục chính
   assert.equal(phanTramHoanThanh('khac'), null);
-  assert.match(CACH_TINH_HOAN_THANH, /Đang sản xuất 45%/);
+  assert.match(CACH_TINH_HOAN_THANH, /mỗi chặng 10%/);
 });
 
 test('người giữ: phụ trách thẻ còn mở của phần đang đứng; không có thì phụ trách deal', () => {

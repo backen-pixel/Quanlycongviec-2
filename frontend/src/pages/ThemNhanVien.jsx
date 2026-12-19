@@ -132,7 +132,7 @@ export default function ThemNhanVien() {
   return (
     <div id="dau-wizard" className="scroll-mt-4 p-4 md:p-8">
       <DauTrang duong={['Nhân sự', 'Quản trị nhân lực', 'Danh mục nhân sự', 'Thêm mới nhân sự']} tieuDe="Tiếp nhận & Tạo mới Hồ sơ Nhân sự">
-        <button onClick={() => { localStorage.removeItem(NHAP); dieuHuong('/employees'); }} className="nut !h-9 text-slate-600 hover:bg-slate-100"><X className="size-4" aria-hidden /> Huỷ bỏ</button>
+        <button onClick={() => dieuHuong('/employees')} title="Rời trang; bản nháp đã lưu vẫn giữ" className="nut !h-9 text-slate-600 hover:bg-slate-100"><X className="size-4" aria-hidden /> Huỷ bỏ</button>
         <button onClick={() => { localStorage.setItem(NHAP, JSON.stringify(f)); setLuuNhapLuc(new Date()); }} className="nut nut-phu"><Save className="size-4" aria-hidden /> Lưu bản nháp</button>
       </DauTrang>
 

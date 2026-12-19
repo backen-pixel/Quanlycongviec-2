@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
-import api, { lamMoiPhien, layToken } from './api';
+import api, { conHanMs, lamMoiPhien, layToken } from './api';
 import { useAuth } from './auth';
 
 // Một client Realtime cho cả app (chỉ dùng kênh; dữ liệu đi qua API của mình).
@@ -8,10 +8,11 @@ let clientHua = null;
 export function layClient() {
   // accessToken: realtime lấy token của mình ở MỖI lần vào kênh. Không truyền thì supabase-js tự thay bằng khoá công khai
   // từ kênh thứ hai trở đi → kênh riêng tư bị từ chối.
-  clientHua ||= api.get('/chat/cau-hinh').then(({ data }) => createClient(data.url, data.key, { accessToken: async () => layToken() }));
+  clientHua ||= api.get('/chat/cau-hinh').then(({ data }) => createClient(data.url, data.key, { accessToken: async () => layToken() }))
+    .catch((e) => { clientHua = null; throw e; });   // lỗi mạng lúc lấy cấu hình: lần gọi sau thử lại, không giữ lỗi tới khi tải lại trang
   return clientHua;
 }
-const hetHanSau = (token) => { try { return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000 - Date.now(); } catch { return 0; } };
+const hetHanSau = (token) => conHanMs(token) ?? 0;
 
 // Xem trước một tin (danh sách hội thoại, thông báo)
 export const xemTruoc = (t) => (t.thu_hoi_luc ? 'Tin nhắn đã được thu hồi' : t.noi_dung
@@ -90,6 +91,7 @@ export function ChatProvider({ children }) {
       sb = await layClient();
       if (huy) return;
       if (hetHanSau(layToken()) < 120000) await lamMoiPhien().catch(() => {});
+      if (huy) return;   // đã rời trong lúc làm mới phiên: không mở kênh (không còn ai đóng)
       kenh = sb.channel(`nv:${toiId}`, { config: { private: true } })
         .on('broadcast', { event: 'tin_moi' }, ({ payload }) => xuLyTinMoi(payload.tin))
         .on('broadcast', { event: 'da_doc' }, ({ payload }) => xuLyDaDoc(payload))

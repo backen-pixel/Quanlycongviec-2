@@ -215,7 +215,7 @@ function MucChecklist({ id, m, i, v, duocSua, nguoiDs, tenNguoi, datCl }) {
 }
 
 // mo / doiMo do KhoiViec giữ: việc đổi hạn / người làm / xong là nhảy sang nhóm khác (remount) — không được tự gập lại
-function Viec({ id, v, duocSua, quyenSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo, taiLai, dich, keo, moForm, doiThe, the, hanCot }) {
+function Viec({ id, v, duocSua, quyenSua, nguoiDs, toiId, phuTrachId, luu, xoa, mo, doiMo, taiLai, dich, keo, moForm, doiThe, the, hanCot, nhay }) {
   const [muc, setMuc] = useState('');
   const [bg, setBg] = useState(null);   // 253: 'excel' = hộp úp báo giá Excel · 'sua' = bảng dòng hàng & báo giá (việc đã xong)
   const [suaHan, setSuaHan] = useState(false);
@@ -251,7 +251,7 @@ function Viec({ id, v, duocSua, quyenSua, nguoiDs, toiId, phuTrachId, luu, xoa, 
       {nguoiDs.filter((n) => !bo.includes(n.id)).map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select>
   );
   return (
-    <li className={clsx('py-2', keo?.dangKeo && 'opacity-50')}>
+    <li data-viec={v.id} className={clsx('scroll-mt-32 py-2', keo?.dangKeo && 'opacity-50', nhay && '-mx-2 rounded-lg bg-amber-50 px-2 ring-2 ring-amber-400 transition')}>
       <div className={clsx('group/viec flex items-start gap-2 rounded-lg', thaTep && 'bg-accent-50 ring-2 ring-accent-600/40')} draggable={!!keo} onDragStart={keo?.batDau}
         onDragOver={(e) => { if (coTep(e)) { if (duocSua) { e.preventDefault(); setThaTep(true); } } else keo?.qua?.(e); }}
         onDragLeave={() => setThaTep(false)}
@@ -447,7 +447,7 @@ function Viec({ id, v, duocSua, quyenSua, nguoiDs, toiId, phuTrachId, luu, xoa, 
 }
 
 // the: thẻ (khi xem được chứng từ) — sửa báo giá từ việc. ngayLap: thẻ Sản xuất / Lắp đặt — nhóm giai đoạn hiện hạn cột (ngày lắp − số ngày trước lắp)
-export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = [], buocId, moduleId, congTyId, khuVucId, phuTrachId, lanTai, the, ngayLap, truong }) {   // truong: giá trị trường tự thêm của thẻ (291 — lấy phân loại)
+export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = [], buocId, moduleId, congTyId, khuVucId, phuTrachId, lanTai, the, ngayLap, truong, viecDau }) {   // truong: giá trị trường tự thêm của thẻ (291 — lấy phân loại)
   const { toi, laQuanTriHst } = useAuth();
   const toiId = toi?.nhan_vien?.id;
   const [lyDoXoa, setLyDoXoa] = useState('');
@@ -471,7 +471,17 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
     api.get(`/ban-ghi/${id}/viec-mau-thieu`).then((r) => setThieu(r.data.thieu)).catch(() => setThieu(0)),
     api.get(`/ban-ghi/${id}/viec-bo`).then((r) => setDaGan(r.data)).catch(() => setDaGan([])),
     moduleId && api.get('/cai-dat-module/viec-bo', { params: { module_id: moduleId } }).then((r) => setDsBo(r.data)).catch(() => setDsBo([]))]);
-  useEffect(() => { setDs(null); setLoi(''); setThieu(0); setMoNhom({}); setMoViec({}); tai(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setDs(null); setLoi(''); setThieu(0); setMoNhom({}); setMoViec(viecDau ? { [viecDau]: true } : {}); tai(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // trang dự án trỏ tới một việc: việc mở sẵn (nhóm chứa nó tự mở theo moViec), cuộn tới giữa và tô viền vài giây — một lần khi tải xong
+  const [nhay, setNhay] = useState(viecDau);
+  useEffect(() => {
+    if (!ds || !nhay) return undefined;
+    // ngăn thẻ còn nạp thêm khối phía trên (cảnh báo, thanh tiến độ) làm việc trôi xuống → cuộn lại vài lần tới khi bố cục đứng yên
+    const cuon = () => document.querySelector(`[data-viec="${nhay}"]`)?.scrollIntoView({ block: 'start' });   // việc mở sẵn chi tiết nên dài: đưa tên việc lên đầu, chừa thanh tab (scroll-mt)
+    const ts = [200, 800, 1600, 2600].map((ms) => setTimeout(cuon, ms));
+    ts.push(setTimeout(() => setNhay(null), 5000));
+    return () => ts.forEach(clearTimeout);
+  }, [ds, nhay]);
   // hộp việc chặn ở ngăn thẻ vừa tích xong việc → tải lại, giữ nhóm / việc đang mở
   useEffect(() => { if (lanTai) tai(); }, [lanTai]); // eslint-disable-line react-hooks/exhaustive-deps
   // 291: phân loại của thẻ (giá trị trường "Phân loại") — chỉ tải định nghĩa trường khi module có bộ theo loại
@@ -588,7 +598,7 @@ export default function KhoiViec({ id, duocSua, nguoiDs, doiNguoi, giaiDoan = []
                           xong: () => setKeo(null),
                         } : null;
                         return <Viec key={v.id} id={id} v={v} duocSua={duocSua && !dang} quyenSua={duocSua} nguoiDs={nguoiDs} toiId={toiId} phuTrachId={phuTrachId} luu={luu} xoa={setXoa}
-                          mo={!!moViec[v.id]} doiMo={() => setMoViec((x) => ({ ...x, [v.id]: !x[v.id] }))} taiLai={tai} dich={dich} keo={keoV} moForm={setForm} doiThe={doiNguoi} the={the} hanCot={hanCot} />;
+                          mo={!!moViec[v.id]} doiMo={() => setMoViec((x) => ({ ...x, [v.id]: !x[v.id] }))} taiLai={tai} dich={dich} keo={keoV} moForm={setForm} doiThe={doiNguoi} the={the} hanCot={hanCot} nhay={nhay === v.id} />;
                       })}
                     </ul>
                   )}

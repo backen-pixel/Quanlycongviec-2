@@ -142,44 +142,19 @@ router.post('/dang-ky', async (req, res) => {
 
 /** Ai đang đăng nhập + các công ty / hệ sinh thái thấy được + quyền theo công ty. */
 router.get('/toi', canDangNhap, async (req, res) => {
-  const db = req.db;
-  // tình trạng đọc được cả khi toi() đang null (mật khẩu tạm / bị khoá) — để báo đúng lý do
-  const tt = await db.rpc('tinh_trang_tai_khoan');
-  if (tt.error) return traLoi(res, tt.error);
-  if (!tt.data.co_ho_so) return res.status(403).json({ loi: 'Tài khoản chưa được gắn hồ sơ nhân viên, liên hệ quản trị' });
-  if (tt.data.bi_khoa) return res.status(403).json({ loi: 'Tài khoản đã bị khoá, liên hệ quản trị' });
-  if (tt.data.nghi_viec) return res.status(403).json({ loi: 'Tài khoản đã ngừng (nhân viên đã nghỉ việc)' });
-  if (tt.data.phai_doi_mat_khau) {
-    return res.json({ phai_doi_mat_khau: true, nhan_vien: { ho_ten: tt.data.ho_ten, email: tt.data.email }, cong_ty: [], quyen: {}, vai_tro: {}, quan_tri_he_sinh_thai: [] });
+  // MỘT lần gọi (637 toi_day_du, chạy bằng quyền người gọi nên RLS vẫn chặn): tình trạng tài khoản, hồ sơ, công ty thấy được, quyền, vai trò, HST quản trị.
+  // Tài khoản bị chặn thì hàm chỉ trả tình trạng. Hàm có đọc quyền nên lỗi nào cũng → 503 (42501 → 403), không cho qua (K3, soát K3-1).
+  const { data: d, error } = await req.db.rpc('toi_day_du');
+  if (error || !d?.tinh_trang) return traLoiQuyen(res, error);
+  const tt = d.tinh_trang; // đọc được cả khi toi() đang null (mật khẩu tạm / bị khoá) — để báo đúng lý do
+  if (!tt.co_ho_so) return res.status(403).json({ loi: 'Tài khoản chưa được gắn hồ sơ nhân viên, liên hệ quản trị' });
+  if (tt.bi_khoa) return res.status(403).json({ loi: 'Tài khoản đã bị khoá, liên hệ quản trị' });
+  if (tt.nghi_viec) return res.status(403).json({ loi: 'Tài khoản đã ngừng (nhân viên đã nghỉ việc)' });
+  if (tt.phai_doi_mat_khau) {
+    return res.json({ phai_doi_mat_khau: true, nhan_vien: { ho_ten: tt.ho_ten, email: tt.email }, cong_ty: [], quyen: {}, vai_tro: {}, quan_tri_he_sinh_thai: [] });
   }
-  // đợt 1 (song song): ai đang đăng nhập, công ty thấy được, quyền, HST đang quản trị
-  const [nv, ct, quyen, qtHst] = await Promise.all([
-    db.from('nhan_vien').select('id, ma_nv, ho_ten, email, trang_thai, he_sinh_thai_id')
-      .eq('auth_user_id', req.user.id).neq('trang_thai', 'nghi_viec').eq('tai_khoan_bi_khoa', false).maybeSingle(),
-    db.from('cong_ty').select('id, ma, ten, loai, he_sinh_thai_id, he_sinh_thai:he_sinh_thai_id(id, ma, ten, phan_he)')
-      .eq('dang_hoat_dong', true).order('ten'),
-    db.rpc('quyen_cua_toi'),
-    db.rpc('hst_toi_quan_tri'),
-  ]);
-  // lỗi đọc quyền (quyen_cua_toi / hst_toi_quan_tri) → 503, không 500, không cho qua (K3, soát K3-1)
-  const loiQuyen = quyen.error || qtHst.error;
-  if (loiQuyen) return traLoiQuyen(res, loiQuyen);
-  const loi = nv.error || ct.error;
-  if (loi) return traLoi(res, loi);
-  if (!nv.data) return res.status(403).json({ loi: 'Tài khoản chưa được cấp quyền hoặc đã bị khoá, liên hệ quản trị' });
-  // đợt 2 (nhẹ): vai trò hiện tại theo công ty — chỉ để hiển thị
-  const tv = await db.from('v_nhan_vien').select('cong_ty_id, vai_tro').eq('id', nv.data.id).eq('con_lam', true);
-  if (tv.error) return traLoi(res, tv.error);
-
-  const quyenTheoCongTy = {};
-  for (const { cong_ty_id, quyen: q } of quyen.data) (quyenTheoCongTy[cong_ty_id] ||= []).push(q);
-  res.json({
-    nhan_vien: nv.data,
-    cong_ty: ct.data,
-    quyen: quyenTheoCongTy,
-    vai_tro: Object.fromEntries(tv.data.map((r) => [r.cong_ty_id, r.vai_tro])),
-    quan_tri_he_sinh_thai: qtHst.data.map((r) => (typeof r === 'string' ? r : r.hst_toi_quan_tri)),
-  });
+  if (!d.nhan_vien) return res.status(403).json({ loi: 'Tài khoản chưa được cấp quyền hoặc đã bị khoá, liên hệ quản trị' });
+  res.json({ nhan_vien: d.nhan_vien, cong_ty: d.cong_ty, quyen: d.quyen, vai_tro: d.vai_tro, quan_tri_he_sinh_thai: d.quan_tri_he_sinh_thai });
 });
 
 // Tự đổi mật khẩu: kiểm mật khẩu hiện tại, đặt mới bằng token của chính người dùng, gỡ cờ "phải đổi".

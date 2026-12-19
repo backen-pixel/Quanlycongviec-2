@@ -51,6 +51,9 @@ grant execute on function pg_temp.ds_buoc(jsonb) to authenticated;
 insert into t values ('ban', '10000000-0000-0000-0000-000000260c01'), ('xuong', '10000000-0000-0000-0000-000000260c02'),
   ('qt', '20000000-0000-0000-0000-000000260001'), ('sale', '20000000-0000-0000-0000-000000260002'), ('qd', '20000000-0000-0000-0000-000000260003'),
   ('tho', '20000000-0000-0000-0000-000000260004'), ('ngoai', '20000000-0000-0000-0000-000000260005');
+-- 645: test này dựng thẻ Sản xuất bằng bàn giao thẳng; từ 645 xưởng có CRM thì đơn vào CRM của xưởng trước → công ty xưởng ở đây bỏ mục CRM
+delete from public.cong_ty_module cm using public.module m where m.id = cm.module_id and m.ma = 'crm'
+  and cm.cong_ty_id in (select v from t where k in ('xuong'));
 insert into t select 'crm', id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-000000260a01' and ma = 'crm';
 insert into t select 'sx', id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-000000260a01' and ma = 'san_xuat';
 insert into t select 'pl', id from public.module_pipeline where module_id = pg_temp.v('crm') and cong_ty_id is null;

@@ -127,11 +127,29 @@ router.get('/du-an', async (req, res) => {
   res.json(data);
 });
 
+// 610: số deal đang ở các chặng trước bàn giao xưởng (Cọc … Chốt bản vẽ) cho dải hành trình — theo quyền xem từng deal, không có tiền
+router.get('/du-an/chang-truc', async (req, res) => {
+  const p = z.object({ cong_ty_id: Uuid }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty' });
+  const { data, error } = await req.db.rpc('dem_chang_truc', { p_cong_ty: p.data.cong_ty_id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
 // 287: hàng đợi "Cần xử lý hôm nay" của Tổng quan dự án — từng dòng theo quyền xem thẻ gây ra nó (hàm SQL quyết), không có tiền
 router.get('/du-an/can-xu-ly', async (req, res) => {
   const p = z.object({ cong_ty_id: Uuid }).safeParse(req.query);
   if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty' });
   const { data, error } = await req.db.rpc('du_an_can_xu_ly', { p_cong_ty: p.data.cong_ty_id });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+
+// 640: màn Tổng quan dự án lấy { ds, can } trong MỘT lần gọi — máy chủ chỉ tính ds_du_an một lần (trước là /du-an + /du-an/can-xu-ly, tính hai lần)
+router.get('/du-an/tong-quan', async (req, res) => {
+  const p = z.object({ cong_ty_id: Uuid, cua_toi: z.enum(['1']).optional() }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: 'Thiếu công ty' });
+  const { data, error } = await req.db.rpc('du_an_tong_quan', { p_cong_ty: p.data.cong_ty_id, p_cua_toi: !!p.data.cua_toi });
   if (error) return traLoi(res, error);
   res.json(data);
 });

@@ -1,12 +1,11 @@
 /**
- * Mảnh dùng chung của trang Dự án (284 → 287): nhãn dự báo, thanh % tiến độ, hạn đang chạy, xưởng → đội lắp, thẻ dự án gọn (Kanban theo chặng, xem theo Hạn).
+ * Mảnh dùng chung của trang Dự án (284 → 287): nhãn dự báo, thanh % tiến độ, hạn đang chạy, chặng trục chính, xưởng → đội lắp, thẻ dự án gọn (Kanban theo chặng, xem theo Hạn).
  * Bấm thẻ mở trang chi tiết dự án /projects/<id deal>. Không có tiền.
  */
 import { Link } from 'react-router-dom';
 import { homNay, ngayVN } from '../../lib/dinhDang';
-import { CACH_TINH_HOAN_THANH, chang7Cua, changCua, nhanDuBao, phanTramHoanThanh, soNgayCho } from '../../lib/duAn';
+import { CACH_TINH_HOAN_THANH, CHANG7, SO_CHANG_TRUC, chang7Cua, changCua, nhanDuBao, phanTramHoanThanh, soNgayCho } from '../../lib/duAn';
 import { Nhan } from '../HuyHieu';
-import { DangO } from './DangO';
 
 export function NhanDuBao({ p }) {
   const [chu, mau] = nhanDuBao(p);
@@ -22,10 +21,14 @@ export function choChu(p) {
   return n ? `Chờ ${n} ngày` : '';
 }
 
-/** Xưởng → đội lắp của dự án (tên công ty của thẻ Sản xuất / Lắp đặt đầu chuỗi). */
-export const donViChu = (p) => [p.xuong, p.doi_lap].filter(Boolean).join(' → ');
 
-/** 5.6: % hoàn thành theo 7 chặng (trọng số công sức — lib/duAn.js); việc xong / tổng (chỉ việc mình xem được) ghi kèm. */
+/** Chặng trục chính của dự án chính (deal CRM). Thẻ ngoài chỉ hiện dự án chính; hành trình xưởng / lắp xem trong trang dự án (16/12). */
+export function ChangChinh({ p, className }) {
+  const c = chang7Cua(p);
+  return <span className={`block text-xs text-slate-700 ${className || ''}`}><span className="so text-slate-500">{SO_CHANG_TRUC[c]}/10</span> <b className="font-semibold">{CHANG7.find(([m]) => m === c)?.[1]}</b></span>;
+}
+
+/** 5.6: % hoàn thành theo số chặng trục chính, mỗi chặng 10% (lib/duAn.js, C3 16/12); việc xong / tổng (chỉ việc mình xem được) ghi kèm. */
 export function TienDo({ p, className }) {
   const pt = phanTramHoanThanh(chang7Cua(p));
   const viec = p.tien_do?.tong ? `${p.tien_do.xong}/${p.tien_do.tong} việc · ` : '';
@@ -43,11 +46,10 @@ export function TheDuAn({ p }) {
     <Link to={`/projects/${p.id}`} className="block rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] hover:border-accent-600/50 hover:bg-accent-50/40">
       <span className="block truncate font-semibold text-navy-900"><span className="so text-slate-500">#{p.so}</span> {p.tieu_de}</span>
       {p.khach && <span className="block truncate text-xs text-slate-500">{p.khach}</span>}
-      <span className="mt-1.5 block"><DangO p={p} gon /></span>
+      <ChangChinh p={p} className="mt-1.5" />
       <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1"><NhanDuBao p={p} />
         <span className="so text-xs text-slate-600">{hanChu(p) || choChu(p)}</span></span>
       <TienDo p={p} className="mt-1.5" />
-      {donViChu(p) && <span className="mt-1 block truncate text-xs text-slate-600">{donViChu(p)}</span>}
       <span className="mt-1 block truncate text-xs text-slate-500">{p.phu_trach || 'Chưa giao'}{p.phat_sinh_mo > 0 && ` · ${p.phat_sinh_mo} phát sinh mở`}</span>
     </Link>
   );

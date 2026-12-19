@@ -29,7 +29,7 @@ function DanhSach({ moHoiThoai, moTaoMoi, moTroLy }) {
         <button onClick={() => setMo(false)} className="rounded-full p-2 text-slate-500 hover:bg-slate-100 md:hidden" aria-label="Đóng tin nhắn"><X className="size-5" /></button>
         <h2 className="flex-1 text-[16px] font-bold">Tin nhắn</h2>
         {quyenTb === 'default' && <button onClick={() => Notification.requestPermission().then(setQuyenTb)} className="flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1.5 text-[11.5px] font-semibold text-amber-700 hover:bg-amber-100" title="Báo tin mới khi bạn ở tab khác"><Bell className="size-3.5" aria-hidden />Bật thông báo</button>}
-        <button onClick={moTaoMoi} className="rounded-full p-2 text-accent-700 hover:bg-accent-50" aria-label="Tin nhắn mới"><PenSquare className="size-5" /></button>
+        <button onClick={moTaoMoi} className="cham-rong relative rounded-full p-2 text-accent-700 hover:bg-accent-50" aria-label="Tin nhắn mới"><PenSquare className="size-5" /></button>
       </div>
       <label className="relative mx-4 my-2 block">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
@@ -140,7 +140,8 @@ export default function BongBongChat() {
     <div className="print:hidden">
       {mo && (
         <div role="dialog" aria-label="Tin nhắn"
-          className="noi-len fixed inset-0 z-50 flex flex-col bg-white md:inset-auto md:bottom-24 md:right-6 md:h-[min(620px,calc(100vh-8rem))] md:w-[380px] md:rounded-2xl md:border md:border-slate-200 md:shadow-2xl">
+          // máy tính md:z-40: hộp thoại (z-50) mở sau phải nằm TRÊN cửa sổ chat, không bị chat che
+          className="noi-len fixed inset-0 z-50 flex flex-col bg-white md:z-40 md:inset-auto md:bottom-24 md:right-6 md:h-[min(620px,calc(100vh-8rem))] md:w-[380px] md:rounded-2xl md:border md:border-slate-200 md:shadow-2xl">
           <div className="flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)] md:overflow-hidden md:rounded-2xl">
             {man === 'ds' && <DanhSach moHoiThoai={moHoiThoai} moTaoMoi={() => setMan('tao')} moTroLy={() => setMan('ai')} />}
             {man === 'ai' && <TroLyAI quayLai={() => setMan('ds')} dong={() => setMo(false)} />}
@@ -151,7 +152,8 @@ export default function BongBongChat() {
       )}
       <button onClick={() => setMo(!mo)} aria-expanded={mo} aria-label={tongChuaDoc ? `Tin nhắn, ${tongChuaDoc} cuộc trò chuyện chưa đọc` : 'Tin nhắn'}
         // G19: điện thoại — nút nhỏ hơn (44 px) sát mép phải, bớt che nút ở chân thẻ; trang có đệm đáy (AppLayout) để cuộn nội dung lên khỏi nút
-        className={clsx('fixed bottom-[4.5rem] right-2 z-40 flex size-11 items-center justify-center rounded-full bg-gradient-to-br from-accent-600 to-cham-500 text-white shadow-[0_10px_25px_-8px_rgba(79,70,229,.8)] transition hover:scale-105 md:bottom-6 md:right-6 md:size-14',
+        // điện thoại z-30: nằm dưới hộp thoại / bộ lọc / ngăn thẻ (z-40), không che nút Xong, Tạo
+        className={clsx('fixed bottom-[4.5rem] right-2 z-30 flex size-11 items-center justify-center rounded-full bg-gradient-to-br from-accent-600 to-cham-500 text-white shadow-[0_10px_25px_-8px_rgba(79,70,229,.8)] transition hover:scale-105 md:bottom-6 md:right-6 md:z-40 md:size-14',
           mo && 'max-md:hidden')}>
         {mo ? <X className="size-6" aria-hidden /> : <MessageCircle className="size-6" aria-hidden />}
         {!mo && tongChuaDoc > 0 && <span key={tongChuaDoc} className="nay so absolute -right-0.5 -top-0.5 min-w-5 rounded-full border-2 border-white bg-rose-500 px-1 text-center text-[11px] font-bold">{tongChuaDoc > 99 ? '99+' : tongChuaDoc}</span>}

@@ -79,8 +79,8 @@ async function docViec(ctx, id) {
 }
 
 // 287: hành trình 7 chặng và dự báo của ds_du_an — cùng chữ với trang Dự án (frontend/src/lib/duAn.js)
-const CHANG7 = { cho_ban_giao: 'Chờ bàn giao', cho_xuong_nhan: 'Chờ xưởng nhận', san_xuat: 'Đang sản xuất', cho_giao: 'Chờ giao',
-  giao_lap: 'Giao, lắp', cho_thu_tien: 'Chờ thu tiền', xong: 'Xong' };
+const CHANG7 = { cho_ban_giao: 'Chốt bản vẽ', cho_xuong_nhan: 'Chờ xưởng nhận', san_xuat: 'Đang sản xuất', cho_giao: 'Chờ giao',
+  giao_lap: 'Đang lắp', cho_thu_tien: 'Chờ thu tiền', xong: 'Hoàn thành' };   // 610: tên theo trục chính
 const DU_BAO = { dung: 'Đúng tiến độ', nguy_co: 'Nguy cơ trễ', tre: 'Trễ hạn', chua_han: 'Chưa có hạn' };
 const TEN_KHAU = { crm: 'CRM', san_xuat: 'Sản xuất', ldvc: 'Lắp đặt' };
 /** Lọc dự án theo #số (đúng mã deal) hoặc từ khoá không dấu: tên deal, khách, phụ trách, tên thẻ / công ty trong chuỗi. */
@@ -461,7 +461,7 @@ const CONG_CU = [
   {
     name: 'giai_doan_du_an',
     nhan: 'Đang xem giai đoạn dự án',
-    description: 'Một dự án (deal) đang ở đâu: chặng hành trình (Chờ bàn giao → Chờ xưởng nhận → Đang sản xuất → Chờ giao → Giao, lắp → Chờ thu tiền → Xong), '
+    description: 'Một dự án (deal) đang ở đâu: chặng hành trình (Chốt bản vẽ → Chờ xưởng nhận → Đang sản xuất → Chờ giao → Đang lắp → Chờ thu tiền → Hoàn thành), '
       + 'dự báo theo hạn đang chạy, và với từng khâu CRM / Sản xuất / Lắp đặt: đang ở giai đoạn mấy trong 5 giai đoạn tóm tắt (tên giai đoạn), cột thật đang đứng. '
       + 'Dùng cho "deal chị Lan đang ở giai đoạn nào", "đơn #12 tới đâu rồi". tu_khoa: tên khách / tên deal / #số deal (khớp nhiều dự án thì trả danh sách để hỏi lại). '
       + 'Thẻ ở công ty khác mà người hỏi không có quyền chỉ có giai đoạn, không có cột. Không tiền, không SĐT.',

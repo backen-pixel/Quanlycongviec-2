@@ -2,9 +2,22 @@
  * Phần dùng chung của trang Chi tiết dự án (285): gom thẻ theo khối CRM → Sản xuất → Lắp đặt, tên thẻ (bấm mở khi xem được),
  * khung "mỗi thẻ một khối" — thẻ chỉ có tóm tắt (mo_duoc = false) thì nói rõ cần quyền ở đơn vị nào, không để trống.
  */
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import api, { loiCua } from '../../../lib/api';
 import { Route } from 'lucide-react';
 import { CHANG } from '../../module/khoi/KhoiHanhTrinh';
+
+/** GET url (null = không gọi) → { data } | { loi, ma } | {} khi đang tải. lan đổi → tải lại. */
+export function useLay(url, lan) {
+  const [s, setS] = useState({});
+  useEffect(() => {
+    let con = true; setS({});
+    if (url) api.get(url).then((r) => con && setS({ data: r.data })).catch((e) => con && setS({ loi: loiCua(e), ma: e.response?.status }));
+    return () => { con = false; };
+  }, [url, lan]);
+  return s;
+}
 
 export const TRONG = 'the p-10 text-center text-[13px] text-slate-500';
 export const duongThe = (x) => `/modules/${x.module_ma}?record=${x.id}`;

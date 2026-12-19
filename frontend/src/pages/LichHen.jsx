@@ -172,15 +172,15 @@ function Trang({ congTy, module }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {dsKhoi.length > 1 && (
-            <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 shadow-sm" role="group" aria-label="Lọc theo khối">
-              {[['', '🌐 Tất cả'], ...dsKhoi.map(([k, t]) => [k, `${k === 'chung' ? '📌' : '💼'} ${t}`])].map(([k, t]) => (
+            <div className="flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 shadow-sm" role="group" aria-label="Lọc theo khối">
+              {[['', 'Tất cả'], ...dsKhoi].map(([k, t]) => (   /* docs/05 mục 14: không dùng emoji làm biểu tượng */
                 <button key={k || 'tat_ca'} type="button" onClick={() => setKhoi(k)} aria-pressed={khoi === k}
                   className={clsx('h-7 rounded-md border px-2.5 text-[12px] font-medium transition', khoi === k ? 'border-amber-300 bg-amber-100 text-amber-900' : 'border-transparent text-slate-600 hover:bg-slate-50')}>{t}</button>))}
             </div>)}
           <button type="button" onClick={() => datXem('ds')} className={clsx(nutDau, 'border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100')}>
             <Table2 className="size-4 text-emerald-700" aria-hidden />Bảng lắp / lấy hàng</button>
           <Link to="/leave" className={clsx(nutDau, 'border-purple-200 bg-purple-50 text-purple-800 hover:bg-purple-100')}><CalendarRange className="size-4 text-purple-600" aria-hidden />Lịch nghỉ</Link>
-          <div className="flex rounded-lg bg-slate-100 p-0.5" role="tablist" aria-label="Kiểu xem">
+          <div className="flex max-w-full flex-wrap rounded-lg bg-slate-100 p-0.5" role="tablist" aria-label="Kiểu xem">
             {[['lich', 'Lịch', Calendar], ['feed', 'Feed', List], ['ds', 'Danh sách', Table2], ['bao_cao', 'Báo cáo tháng', BarChart3], ['loai', 'Loại', Settings]].map(([k, t, Icon]) => (
               <button key={k} role="tab" aria-selected={xem === k} onClick={() => datXem(k)}
                 className={clsx('flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium transition', xem === k ? 'bg-white text-accent-700 shadow' : 'text-slate-500 hover:text-slate-700')}>
@@ -235,8 +235,8 @@ function Trang({ congTy, module }) {
                     <div className="flex items-center justify-between gap-3 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2">
                       <span className="flex items-center gap-2 text-[12px] text-blue-800"><Calendar className="size-3.5" aria-hidden />Lịch đang ẩn — feed có toàn bộ chỗ trống</span>
                       <div className="flex gap-1">
-                        <button type="button" onClick={() => datCheLich('compact')} className="h-7 rounded-md border border-blue-200 bg-white px-2.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-50">📅 Thu gọn</button>
-                        <button type="button" onClick={() => datCheLich('full')} className="h-7 rounded-md border border-blue-200 bg-white px-2.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-50">📆 Mở rộng</button></div>
+                        <button type="button" onClick={() => datCheLich('compact')} className="h-7 rounded-md border border-blue-200 bg-white px-2.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-50">Thu gọn</button>
+                        <button type="button" onClick={() => datCheLich('full')} className="h-7 rounded-md border border-blue-200 bg-white px-2.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-50">Mở rộng</button></div>
                     </div>
                   ) : <LichThangSK ds={hien} thang={thang} doiThang={setThang} che={cheLich} doiChe={datCheLich} ngayChon={ngayChon} chonNgay={setNgayChon}
                         tao={(n) => setHop({ ngay: n })} ht={ht} />)}
@@ -299,7 +299,7 @@ function LichThangSK({ ds, thang, doiThang, che, doiChe, ngayChon, chonNgay, tao
         <div className="flex items-center gap-2">
           <span className="hidden text-[11px] text-slate-500 md:inline">{soThang ? `${soThang} sự kiện` : 'Chưa có sự kiện'}</span>
           <div className="flex gap-0.5 rounded-lg bg-slate-100 p-0.5">
-            {[['hidden', '👁️‍🗨️ Ẩn', 'Ẩn lịch — dành chỗ cho feed'], ['compact', '📅 Thu gọn', 'Thu gọn — chỉ hiện chấm màu cho ngày có sự kiện'], ['full', '📆 Mở rộng', 'Mở rộng — hiện tên sự kiện trong từng ngày']].map(([k, t2, g]) => (
+            {[['hidden', 'Ẩn', 'Ẩn lịch — dành chỗ cho feed'], ['compact', 'Thu gọn', 'Thu gọn — chỉ hiện chấm màu cho ngày có sự kiện'], ['full', 'Mở rộng', 'Mở rộng — hiện tên sự kiện trong từng ngày']].map(([k, t2, g]) => (
               <button key={k} type="button" onClick={() => doiChe(k)} title={g} aria-pressed={che === k}
                 className={clsx('h-7 rounded-md px-2.5 text-[11px] font-semibold transition', che === k ? 'bg-white text-blue-700 shadow-sm ring-1 ring-blue-200' : 'text-slate-600 hover:bg-white')}>{t2}</button>))}
           </div>
@@ -349,7 +349,7 @@ function LichThangSK({ ds, thang, doiThang, che, doiChe, ngayChon, chonNgay, tao
         {ngayChon && (
           <div className="mt-4 border-t pt-4">
             <h3 className="mb-3 flex flex-wrap items-center gap-2 text-[13.5px] font-bold text-slate-800">
-              <span>📅 Ngày {ngayChon}/{t + 1}/{nam}</span>
+              <span>Ngày {ngayChon}/{t + 1}/{nam}</span>
               <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[12px] font-semibold text-blue-700">{ngayDs.length} sự kiện</span>
               <button type="button" onClick={() => tao(ymd(new Date(nam, t, ngayChon)))} className="nut nut-phu ml-auto !h-8 text-[12.5px]"><CalendarPlus className="size-4" aria-hidden />Tạo sự kiện</button></h3>
             {ngayDs.length ? <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">{ngayDs.map((x) => <TheSuKien key={x.id} x={x} ht={ht} />)}</div>
@@ -387,7 +387,7 @@ function TheSuKien({ x, ht }) {
           {x.duoc_sua && <button type="button" onClick={() => ht.xoa(x)} className={clsx(nho, 'hover:text-red-500')} title="Xóa sự kiện" aria-label={`Xoá: ${x.tieu_de}`}><Trash2 className="size-3.5" /></button>}
         </div>
       </div>
-      <div className="px-3.5 pb-1"><span className="rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10.5px] font-medium text-amber-900" title={`Khối: ${tenKhoi(x)}`}>{x.goc ? '💼' : '📌'} {tenKhoi(x)}</span></div>
+      <div className="px-3.5 pb-1"><span className="rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10.5px] font-medium text-amber-900" title={`Khối: ${tenKhoi(x)}`}>{tenKhoi(x)}</span></div>
       {x.buoc_loai === 'huy' && x.ly_do && <div className="mx-3.5 mb-1.5 rounded-lg border border-red-200 bg-red-50/70 px-2.5 py-1 text-[11px] text-red-700"><span className="font-semibold">Lý do hủy:</span> {x.ly_do}</div>}
       <div className="flex min-h-0 flex-1 gap-2.5 px-3.5 pb-3">
         <div className="w-12 shrink-0 text-center">

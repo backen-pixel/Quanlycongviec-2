@@ -41,6 +41,9 @@ create function pg_temp.hen(p text) returns public.ban_ghi language sql security
 grant execute on function pg_temp.hen(text) to authenticated;
 insert into t values ('ban', '10000000-0000-0000-0000-000000279c01'), ('xuong', '10000000-0000-0000-0000-000000279c02'), ('lap', '10000000-0000-0000-0000-000000279c03'),
   ('sale', '20000000-0000-0000-0000-000000279001'), ('qd', '20000000-0000-0000-0000-000000279002'), ('dp', '20000000-0000-0000-0000-000000279003');
+-- 645: test này dựng thẻ Sản xuất bằng bàn giao thẳng; từ 645 xưởng có CRM thì đơn vào CRM của xưởng trước → công ty xưởng ở đây bỏ mục CRM
+delete from public.cong_ty_module cm using public.module m where m.id = cm.module_id and m.ma = 'crm'
+  and cm.cong_ty_id in (select v from t where k in ('xuong'));
 insert into t select ma, id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-000000279a01' and ma in ('crm', 'san_xuat', 'ldvc');
 insert into t select 'pl', id from public.module_pipeline where module_id = pg_temp.v('crm') and cong_ty_id is null;
 insert into t select 'd1', id from public.module_buoc where pipeline_id = pg_temp.v('pl') and nhom = 'deal' and loai = 'thuong' and dang_hoat_dong order by thu_tu limit 1;

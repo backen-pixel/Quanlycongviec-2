@@ -37,6 +37,9 @@ grant execute on function pg_temp.hen(text) to authenticated;
 create function pg_temp.ngay(n int) returns date language sql as $$ select (now() at time zone 'Asia/Ho_Chi_Minh')::date + n $$;
 grant execute on function pg_temp.ngay(int) to authenticated;
 insert into t values ('ban', '10000000-0000-0000-0000-000000280c01'), ('xuong', '10000000-0000-0000-0000-000000280c02');
+-- 645: test này dựng thẻ Sản xuất bằng bàn giao thẳng; từ 645 xưởng có CRM thì đơn vào CRM của xưởng trước → công ty xưởng ở đây bỏ mục CRM
+delete from public.cong_ty_module cm using public.module m where m.id = cm.module_id and m.ma = 'crm'
+  and cm.cong_ty_id in (select v from t where k in ('xuong'));
 insert into t select ma, id from public.module where he_sinh_thai_id = '30000000-0000-0000-0000-000000280a01' and ma in ('crm', 'san_xuat');
 insert into t select 'd_thang', id from public.module_buoc where module_id = pg_temp.v('crm') and nhom = 'deal' and loai = 'thang' and dang_hoat_dong order by thu_tu limit 1;
 insert into t select 'pl_loai', id from public.module_truong where module_id = pg_temp.v('san_xuat') and ten = 'Phân loại';
@@ -71,7 +74,7 @@ end $$;
 -- xưởng tự xếp ngày xong → lịch hẹn theo; đổi ngày lắp tiếp thì giữ ngày xưởng xếp
 -- ngày xưởng tự xếp +5: không trùng "lắp cũ − 2" kể cả khi lùi ngày nghỉ (466) — +7 trùng khi chạy vào thứ Bảy
 select pg_temp.la('00000000-0000-0000-0000-000000280002');
-do $$ begin perform public.dat_ngay_xong_kh(pg_temp.v('sx'), pg_temp.ngay(5)); end $$;
+do $$ begin perform public.xep_ngay_xong(pg_temp.v('sx'), pg_temp.ngay(5), 'Đổi lịch thử'); end $$;
 reset role;
 do $$ begin assert pg_temp.hen('Hoàn thiện SX — ') = pg_temp.ngay(5), 'lịch hẹn theo ngày xưởng xếp'; end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000280001');

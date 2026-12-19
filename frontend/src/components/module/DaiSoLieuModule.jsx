@@ -51,15 +51,16 @@ export function oSoLieu({ ma, s, coKenh, coTien, setLoc, locKhachCho }) {
 /** Dải số liệu trên Kanban / Danh sách / Hoạt động: mỗi ô nhãn + số + ghi chú; ô có `bam` thì bấm để lọc nhanh. Thu gọn còn một dòng. */
 export default function DaiSoLieu({ o, gon, doiGon }) {
   if (gon) return (
-    <div className="the mb-4 flex items-center gap-x-4 gap-y-1 overflow-x-auto px-4 py-2.5 text-[13px] text-slate-500">
+    <div className="the mb-4 flex items-center gap-x-4 gap-y-1 overflow-x-auto px-4 py-2.5 text-[13px] text-slate-500 max-md:flex-wrap">
       {o.map((x) => <span key={x.nhan} className="shrink-0 whitespace-nowrap">{x.nhan} <b className={clsx('so text-slate-900', x.mau)}>{x.so}</b></span>)}
       <button type="button" onClick={doiGon} className="ml-auto flex shrink-0 items-center gap-1 text-[12px] font-semibold text-slate-500 hover:text-accent-700" aria-expanded={false}>
         Mở rộng<ChevronDown className="size-3.5" aria-hidden /></button>
     </div>
   );
   return (
-    <section className="the relative mb-4 px-2 py-3 xl:pr-24" aria-label="Số liệu các thẻ đang lọc">
-      <button type="button" onClick={doiGon} className="absolute right-3 top-2 flex items-center gap-1 text-[12px] font-semibold text-slate-400 hover:text-accent-700" aria-expanded>
+    // dưới xl: chừa hàng trên cho nút Thu gọn (pt-8) thay vì chừa pr-14 ở MỌI ô — ô hẹp trên điện thoại bị cắt nhãn ("THẺ ĐANG…")
+    <section className="the relative mb-4 px-2 pb-3 pt-8 xl:py-3 xl:pr-24" aria-label="Số liệu các thẻ đang lọc">
+      <button type="button" onClick={doiGon} className="cham-rong absolute right-3 top-2 flex items-center gap-1 text-[12px] font-semibold text-slate-400 hover:text-accent-700" aria-expanded>
         Thu gọn<ChevronUp className="size-3.5" aria-hidden /></button>
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:flex xl:divide-x xl:divide-slate-100">
         {o.map((x) => {
@@ -67,7 +68,7 @@ export default function DaiSoLieu({ o, gon, doiGon }) {
           return (
             <Vo key={x.nhan} {...(x.bam && { type: 'button', onClick: x.bam, title: `Lọc: ${x.nhan.toLowerCase()}` })}
               className={clsx('min-w-0 flex-1 rounded-lg px-4 py-2 text-left', x.bam && 'transition hover:bg-slate-50')}>
-              <p className="nhan-nho truncate pr-14 xl:pr-0">{x.nhan}</p>
+              <p className="nhan-nho line-clamp-2 xl:truncate" title={x.nhan}>{x.nhan}</p>
               <p className={clsx('so mt-1.5 truncate text-[22px] font-bold leading-7 text-slate-900', x.mau)} title={x.tieuDe}>{x.so}</p>
               <p className={clsx('mt-1 truncate text-[12px] text-slate-500', x.mauGhi)}>{x.ghiChu}</p>
             </Vo>

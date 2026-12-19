@@ -75,7 +75,7 @@ function KhungChat({ id, quayLai, daDoi, lienKet }) {
   return (
     <div className="flex h-full min-h-[480px] flex-col">
       <header className="flex items-center gap-2 border-b border-slate-200 px-4 py-3">
-        <button onClick={quayLai} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden" aria-label="Về danh sách"><ArrowLeft className="size-5" /></button>
+        <button onClick={quayLai} className="cham-rong relative rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden" aria-label="Về danh sách"><ArrowLeft className="size-5" /></button>
         {!d ? <div className="h-6 w-48 animate-pulse rounded bg-slate-100" /> : (
           <div className="min-w-0 flex-1">
             <div className="truncate font-semibold">{d.khach?.ten}{d.khach?.sdt && <span className="ml-2 text-[13px] font-normal text-slate-500">{d.khach.sdt}</span>}</div>
@@ -258,7 +258,7 @@ export default function HopThu({ congTyId, kenh, moBanDau }) {
                 {/* lead: đường dẫn mở thẻ (ngoài nút — không lồng link trong nút) */}
                 <div className="flex flex-wrap items-center gap-2 pb-3 pl-[60px] pr-3 text-xs">
                   {h.the?.id ? (
-                    <Link to={duongThe(h.the, h.cong_ty)} className="inline-flex min-w-0 items-center gap-1 font-semibold text-accent-700 hover:underline">
+                    <Link to={duongThe(h.the, h.cong_ty)} className="cham-rong relative inline-flex min-w-0 items-center gap-1 font-semibold text-accent-700 hover:underline">
                       <ExternalLink className="size-3 shrink-0" aria-hidden /><span className="truncate">Lead #{h.the.so}{h.cong_ty?.ten ? ` · ${h.cong_ty.ten}` : ''}</span></Link>
                   ) : <Nhan mau="xam">Chưa có lead</Nhan>}
                   {h.the?.ket_thuc && <Nhan mau="xam">Đã chia / kết thúc</Nhan>}

@@ -586,7 +586,7 @@ Không đụng 5 hàm chung; nếu `luong_den` chép mô tả deal thì phần �
 | N8 | Ai duyệt ngoại lệ bàn giao trước cọc? (phiếu 2.9 B: giám đốc; bốn vai: Sale sau hạn) | A giám đốc · B kế toán rồi giám đốc · C kế toán rồi Sale | B |
 | N9 | Sale xem tệp nào của thẻ xưởng / đội? | A không · B tệp đánh dấu chia sẻ · C mọi tệp | B |
 | N10 | Dòng "Cọc" cho xưởng trước khi có khoản thu "đã xác nhận" (C-03)? | A hiện "đã ghi thu / chưa" · B chờ C-03 | B |
-| N11 | Phụ thuộc việc giữa thẻ (ERP 1.5) | A để sau · B làm sau QC-2 | A |
+| N11 | Phụ thuộc việc giữa thẻ (ERP 1.5) | A để sau · B làm sau QC-2 | A. **Đã chốt [pkmax-bit 18/12, "Theo đề xuất cả 7"]** |
 | N12 | @nhắc người công ty khác (ERP 4.7) | A giữ + luồng chuỗi · B @ theo vai · C mở danh sách | A |
 
 ---

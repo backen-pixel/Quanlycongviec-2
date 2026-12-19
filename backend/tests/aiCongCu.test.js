@@ -14,6 +14,24 @@ test('mỗi công cụ có tên riêng, mô tả, schema và hàm chạy', () =>
   }
 });
 
+// docs/13 TT7, docs/38 hệ Tư tưởng: công cụ AI chỉ đọc. Thêm công cụ gọi một hàm SQL mới thì phải tự tay thêm tên hàm vào đây
+// sau khi đã đọc thân hàm và chắc nó không ghi nghiệp vụ.
+const HAM_DOC = ['chi_tiet_ban_ghi', 'co_quyen', 'ds_cho_duyet', 'ds_du_an', 'ds_phat_sinh', 'du_an_can_xu_ly', 'giai_doan_du_an', 'hst_toi_quan_tri',
+  'ke_hoach_xuong', 'lich_vang', 'so_du_phep', 'tra_lap_dat', 'tra_san_xuat', 'tra_ton_kho', 'tra_vat_tu_cho'];
+const TEN_CAM = /luong|quyen|tai_khoan|mat_khau|cccd|xoa|an_danh|cau_hinh|thu_tien|chi_tien|chiet_khau|gui_khach|nhan_khach|ngoai_le/;
+
+test('danh sách cấm: công cụ chỉ gọi hàm đọc đã biết, không ghi bảng, không có tên thuộc vùng cấm', () => {
+  const ma = require('node:fs').readFileSync(require.resolve('../src/ai/congCu'), 'utf8');
+  const ham = [...new Set([...ma.matchAll(/\.rpc\(\s*'([a-z_0-9]+)'/g)].map((m) => m[1]))];
+  assert.ok(ham.length >= 10, 'đọc được tên hàm');
+  assert.deepStrictEqual(ham.filter((h) => !HAM_DOC.includes(h)), [], 'hàm SQL mới trong congCu.js — kiểm là hàm chỉ đọc rồi thêm vào HAM_DOC');
+  assert.ok(!/\.rpc\(\s*[^'\s]/.test(ma), 'tên hàm SQL phải viết thẳng, không lấy từ biến');
+  assert.ok(!/\.(insert|update|upsert|delete)\(/.test(ma), 'công cụ AI không ghi bảng');
+  for (const d of DINH_NGHIA) assert.ok(!TEN_CAM.test(d.name), `${d.name}: tên thuộc vùng cấm (lương, quyền, tài khoản, xoá, tiền, gửi khách…)`);
+  const guiThe = DINH_NGHIA.filter((d) => /gui\?\.\(/.test(String(THEO_TEN[d.name].chay))).map((d) => d.name);
+  assert.ok(guiThe.every((t) => ['huong_dan', 'de_xuat_giao_viec', 'de_xuat_nhac'].includes(t)), `công cụ lạ gửi thẻ cho web: ${guiThe}`);
+});
+
 test('đầu vào do mô hình sinh ra được kiểm trước khi chạy', () => {
   assert.ok(!THEO_TEN.lich_vang.schema.safeParse({ tu: '1/11/2026', den: '2026-11-30' }).success);
   assert.ok(THEO_TEN.lich_vang.schema.safeParse({ tu: '2026-11-01', den: '2026-11-30' }).success);

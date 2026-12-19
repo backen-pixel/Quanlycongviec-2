@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
+import { X } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { TRANG_THAI, VAI_TRO, ngayVN } from '../lib/dinhDang';
 
@@ -65,7 +66,7 @@ export function DauTrang({ duong = [], tieuDe, phu, children }) {
         {tieuDe && <h1 className="flex flex-wrap items-center gap-3 text-[30px] leading-9 font-bold tracking-[-0.02em]">{tieuDe}{phu}</h1>}
         {tieuDe && <span className="mt-2 block h-1 w-14 rounded-full bg-gradient-to-r from-accent-600 to-cham-500" aria-hidden />}
       </div>
-      {children && <div className="flex flex-wrap gap-2">{children}</div>}
+      {children && <div className="flex min-w-0 max-w-full flex-wrap gap-2">{children}</div>}
     </div>
   );
 }
@@ -118,15 +119,35 @@ export function TheSo({ nhan, so, donVi, icon: Icon, tong = 'lam', phu, phuMau }
   );
 }
 
-/** Hộp thoại theo DESIGN.md §Modal: bo 8px, đầu/chân ngăn bằng viền, nền mờ 40% + blur. */
+// Hộp thoại đang mở, mở sau ở cuối: Esc chỉ đóng hộp TRÊN CÙNG (hộp mở từ trong ngăn thẻ không đóng luôn ngăn thẻ).
+const nganHop = [];
+
+/** Hộp thoại theo DESIGN.md §Modal: bo 8px, đầu/chân ngăn bằng viền, nền mờ 40% + blur. Đóng bằng Esc, nút X, bấm nền (docs/05 mục 13). */
 export function HopThoai({ tieuDe, moTa, dong, children, chan, rong = 'max-w-lg' }) {
+  const dongRef = useRef(dong);
+  dongRef.current = dong;
+  useEffect(() => {
+    const toi = {};
+    nganHop.push(toi);
+    // bắt ở pha capture của window: chạy trước Esc của ngăn thẻ / Bộ lọc (nghe ở window), rồi chặn không cho lan tiếp
+    const f = (e) => {
+      if (e.key !== 'Escape' || nganHop.at(-1) !== toi || !dongRef.current) return;
+      e.stopPropagation(); dongRef.current();
+    };
+    window.addEventListener('keydown', f, true);
+    return () => { window.removeEventListener('keydown', f, true); nganHop.splice(nganHop.indexOf(toi), 1); };
+  }, []);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={tieuDe}>
       <div className="hien-mo absolute inset-0 bg-navy-900/40 backdrop-blur-[4px]" onClick={dong} />
       <div className={clsx('hop-vao relative flex max-h-[90vh] w-full flex-col rounded-2xl bg-white shadow-[0_20px_25px_-5px_rgba(15,23,42,.1)]', rong)}>
-        <div className="border-b border-slate-200 px-6 py-4">
-          <h2 className="text-lg font-semibold">{tieuDe}</h2>
-          {moTa && <p className="mt-0.5 text-[13px] text-slate-500">{moTa}</p>}
+        <div className="flex items-start gap-3 border-b border-slate-200 px-6 py-4">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg font-semibold">{tieuDe}</h2>
+            {moTa && <p className="mt-0.5 text-[13px] text-slate-500">{moTa}</p>}
+          </div>
+          {dong && <button type="button" onClick={dong} aria-label="Đóng" title="Đóng (Esc)"
+            className="cham-rong relative -mr-2 shrink-0 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"><X className="size-5" aria-hidden /></button>}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
         {chan && <div className="flex justify-end gap-2 border-t border-slate-200 px-6 py-4">{chan}</div>}

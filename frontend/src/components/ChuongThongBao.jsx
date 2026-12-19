@@ -5,6 +5,7 @@ import { Bell, Check, ShieldCheck, X } from 'lucide-react';
 import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { gioNgayVN } from '../lib/dinhDang';
+import { useTaiDinhKy } from '../lib/taiDinhKy';
 import { DeNghiHanCho, taiDeNghiCho } from './module/DeNghiHan';
 import { useHoiLyDo } from './module/HopLyDo';
 import NhacXuong, { useNhacXuong } from './NhacXuong';
@@ -12,8 +13,8 @@ import NhacXuong, { useNhacXuong } from './NhacXuong';
 const luc = gioNgayVN;
 
 /**
- * Chuông: việc chờ tôi duyệt (quy trình) + thông báo của tôi. Tự tải lại khi có thông báo realtime ("thong-bao-moi")
- * và mỗi 2 phút (phòng mất kết nối realtime). Bấm thông báo → mở đúng bản ghi.
+ * Chuông: việc chờ tôi duyệt (quy trình) + thông báo của tôi. Tự tải lại khi có thông báo realtime ("thong-bao-moi", gom tin dồn dập)
+ * và mỗi 2 phút khi tab đang hiện (phòng mất kết nối realtime) — lib/taiDinhKy. Bấm thông báo → mở đúng bản ghi.
  */
 export default function ChuongThongBao() {
   const { coQuyen } = useAuth();
@@ -32,13 +33,7 @@ export default function ChuongThongBao() {
     api.get('/luong/cho-duyet').then((r) => setCho(r.data)),
     taiDeNghiCho().then(setDeNghi).catch(() => {}),   // DB chưa áp 415 thì bỏ qua
   ]).catch(() => {}), []);
-  useEffect(() => {
-    tai();
-    const f = () => tai();
-    window.addEventListener('thong-bao-moi', f);
-    const t = setInterval(tai, 120000);
-    return () => { window.removeEventListener('thong-bao-moi', f); clearInterval(t); };
-  }, [tai]);
+  useTaiDinhKy(tai, 120000, 'thong-bao-moi');
   useEffect(() => {
     if (!mo) return undefined;
     const f = (e) => { if (!ref.current?.contains(e.target)) setMo(false); };
@@ -65,7 +60,7 @@ export default function ChuongThongBao() {
   return (
     <div ref={ref} className="relative">
       <button data-huong-dan="chuong-thong-bao" onClick={() => { setMo(!mo); if (!mo) { tai(); xuong.tai(); } }} aria-expanded={mo}
-        aria-label={so ? `Thông báo — ${so} mục mới` : 'Thông báo'} className="relative rounded p-2 text-slate-600 hover:bg-slate-100">
+        aria-label={so ? `Thông báo — ${so} mục mới` : 'Thông báo'} className="cham-rong relative rounded p-2 text-slate-600 hover:bg-slate-100">
         <Bell className="size-5" />
         {so > 0 && <span className="so absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">{so > 99 ? '99+' : so}</span>}
       </button>
@@ -84,8 +79,8 @@ export default function ChuongThongBao() {
                       <span className="block text-xs text-slate-500">{r.cong_ty} · {r.phu_trach || 'chưa giao'} · {luc(r.tao_luc)}</span>
                     </Link>
                     <div className="mt-1.5 flex gap-2">
-                      <button onClick={() => duyet(r, true)} className="nut nut-chinh !h-7 !px-2.5 text-[12px]"><Check className="size-3.5" aria-hidden />Đồng ý</button>
-                      <button onClick={() => duyet(r, false)} className="nut nut-huy !h-7 !px-2.5 text-[12px]"><X className="size-3.5" aria-hidden />Từ chối</button>
+                      <button onClick={() => duyet(r, true)} className="nut nut-chinh !h-7 !px-2.5 text-[12px] max-sm:!h-10"><Check className="size-3.5" aria-hidden />Đồng ý</button>
+                      <button onClick={() => duyet(r, false)} className="nut nut-huy !h-7 !px-2.5 text-[12px] max-sm:!h-10"><X className="size-3.5" aria-hidden />Từ chối</button>
                     </div>
                   </li>
                 ))}
@@ -97,7 +92,7 @@ export default function ChuongThongBao() {
           {hopLyDo}
           <div className="flex items-center justify-between px-4 py-2.5">
             <span className="font-semibold">Thông báo</span>
-            {tb.chua_doc > 0 && <button onClick={() => api.post('/luong/thong-bao/da-doc', {}).then(tai)} className="text-[12px] font-semibold text-accent-600 hover:underline">Đánh dấu đã đọc</button>}
+            {tb.chua_doc > 0 && <button onClick={() => api.post('/luong/thong-bao/da-doc', {}).then(tai)} className="cham-rong relative text-[12px] font-semibold text-accent-600 hover:underline">Đánh dấu đã đọc</button>}
           </div>
           {loi && <p role="alert" className="px-4 pb-2 text-[12.5px] text-red-700">{loi}</p>}
           {!tb.du_lieu && <p className="px-4 pb-4 text-center text-[13px] text-slate-500">Đang tải…</p>}

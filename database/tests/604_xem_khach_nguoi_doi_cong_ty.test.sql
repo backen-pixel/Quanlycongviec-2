@@ -306,6 +306,9 @@ reset role;
 update public.ban_ghi_chuyen_ct set luc = now() - interval '1 day' where ban_ghi_id in (pg_temp.v('d4'), pg_temp.v('d5'));
 insert into t select 'chep4', doi_tac_id from public.ban_ghi where id = pg_temp.v('d4');
 insert into t select 'chep5', doi_tac_id from public.ban_ghi where id = pg_temp.v('d5');
+-- 645: lần bàn giao d5 → xưởng A dưới đây kiểm thẻ Sản xuất sinh ngay (người tạo = QL B). Từ 645 xưởng có CRM thì đơn vào CRM của xưởng trước,
+--      nên A tạm bỏ mục CRM cho đúng lần này rồi trả lại ngay sau.
+delete from public.cong_ty_module where cong_ty_id = pg_temp.v('a') and module_id = pg_temp.v('crm');
 select pg_temp.la('00000000-0000-0000-0000-000000601003');
 do $$ begin
   perform public.gop_doi_tac(pg_temp.v('kb'), array[pg_temp.v('chep4'), pg_temp.v('chep5')]);
@@ -314,6 +317,8 @@ do $$ begin
   insert into t values ('sx5', public.tao_the_san_xuat(pg_temp.v('d5'), pg_temp.v('a'),
     jsonb_build_object('truong', jsonb_build_object(pg_temp.v('pl_truong'), 'Tủ bếp'))));
 end $$;
+reset role;
+insert into public.cong_ty_module (cong_ty_id, module_id, he_sinh_thai_id) values (pg_temp.v('a'), pg_temp.v('crm'), pg_temp.v('hst'));   -- 645: trả mục CRM cho A
 select pg_temp.la('00000000-0000-0000-0000-000000601008');
 do $$ begin
   assert public.co_quyen_ban_ghi(pg_temp.v('sx4'), 'sua') and not public.xem_duoc_doi_tac(pg_temp.v('kb')),

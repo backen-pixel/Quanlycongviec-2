@@ -21,7 +21,7 @@ const MUC = [['inbox', 'Nhắn tin', MessagesSquare], ['contacts', 'Danh bạ', 
 
 function Tab({ ds, chon, doi, nhan }) {
   return (
-    <div className="inline-flex max-w-full overflow-x-auto rounded-lg border border-slate-200 bg-white p-0.5" role="tablist" aria-label={nhan}>
+    <div className="inline-flex max-w-full overflow-x-auto rounded-lg border border-slate-200 bg-white p-0.5 max-md:flex-wrap" role="tablist" aria-label={nhan}>
       {ds.map(([k, t, Icon]) => (
         <button key={k} role="tab" aria-selected={chon === k} onClick={() => doi(k)}
           className={clsx('flex shrink-0 items-center gap-1.5 rounded-md px-3 py-2 text-[13px] font-semibold', chon === k ? 'bg-accent-600 text-white' : 'text-slate-600 hover:bg-slate-50')}>

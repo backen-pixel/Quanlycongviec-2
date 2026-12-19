@@ -8,7 +8,7 @@
  * 265 (docs/19): che="du_an" = phân hệ Dự án, không :ma — phát sinh của MỌI module trong chuỗi deal → Sản xuất → Lắp đặt, kể cả thẻ ở
  *   công ty xưởng mình xem được (ds_phat_sinh không module). Thẻ ghi thêm module, công ty, deal gốc; lọc Module; tạo: chọn module rồi thẻ.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import { AlarmClock, BellRing, CalendarClock, CalendarDays, Check, CheckCircle2, ChevronDown, Circle, Clock, Columns3, Layers,
@@ -25,6 +25,7 @@ import ONgay from '../components/ONgay';
 import LichThang from '../components/module/LichThang';
 import { HopPhanCong } from '../components/module/khoi/KhoiPhanCong';
 import HopGiaoViec from '../components/module/HopGiaoViec';
+import MuiTenCuon from '../components/MuiTenCuon';
 
 const TRANG = { cho: ['Chờ', 'xam', Circle], dang: ['Đang làm', 'lam', Clock], xong: ['Xong', 'xanh', Check] };
 const trangThai = (v) => (v.xong ? 'xong' : v.bat_dau_luc ? 'dang' : 'cho');
@@ -222,7 +223,7 @@ function Trang({ ma, module, dsModule, congTy, cf }) {
               onChange={(e) => datLoc({ xong: e.target.checked })} />Hiện cả việc đã xong ở kiểu Hạn</label>
           </div>
         </HopLoc>
-        <div className="ml-auto inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Kiểu xem">
+        <div className="ml-auto inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1 max-md:flex-wrap" role="tablist" aria-label="Kiểu xem">
           {XEM.map(([k, t, Icon]) => (
             <button key={k} role="tab" aria-selected={xem === k} onClick={() => datXem(k)}
               className={clsx('flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold transition', xem === k ? 'bg-white text-accent-700 shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
@@ -276,7 +277,7 @@ function NutTrang({ v, ht }) {
   const k = trangThai(v);
   const [ten, mau, Icon] = TRANG[k];
   return (
-    <button type="button" onClick={() => ht.doiTrang(v)} disabled={!v.duoc_doi || !!ht.dang} className="shrink-0 rounded-lg enabled:hover:opacity-80 disabled:cursor-default"
+    <button type="button" onClick={() => ht.doiTrang(v)} disabled={!v.duoc_doi || !!ht.dang} className="cham-rong relative shrink-0 rounded-lg enabled:hover:opacity-80 disabled:cursor-default"
       title={v.duoc_doi ? `Bấm để chuyển sang "${TRANG[KE[k]][0]}"` : 'Chỉ người nhận việc hoặc người sửa được thẻ đổi trạng thái'}
       aria-label={`Trạng thái ${ten}${v.duoc_doi ? `, bấm để chuyển sang ${TRANG[KE[k]][0]}` : ''}: ${v.tieu_de}`}>
       <Nhan mau={mau}>{ht.dang === v.id ? <Loader2 className="size-3 animate-spin" aria-hidden /> : <Icon className="size-3" aria-hidden />}{ten}</Nhan>
@@ -287,7 +288,7 @@ function NutTrang({ v, ht }) {
 /** Một việc phát sinh: vạch màu theo hạn, trạng thái, tên, thẻ, loại / phí / khối / nguồn, hạn, người nhận, người tạo, nút dời hạn + nhắc. */
 function TheViec({ v, ht, keo }) {
   const nguoi = [v.nguoi_lam, ...v.nguoi_cung.map((n) => n.ho_ten)].filter(Boolean);
-  const nut = 'rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-40';
+  const nut = 'rounded-lg p-1.5 pointer-coarse:p-3 text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-40';
   const di = useNavigate();
   const duongThe = `/modules/${v.module_ma || ht.ma}?record=${v.ban_ghi_id}&card_tab=${v.ps_nguon ? 'phat_sinh' : ht.tab}`;
   return (
@@ -346,8 +347,10 @@ function Cot({ ten, so, mau, children, thaVao, nhan }) {
 }
 
 function XemHan({ ds, ht, tha }) {
+  const cuonRef = useRef(null);
   return (
-    <div className="-mx-4 overflow-x-auto px-4 pb-3 md:-mx-8 md:px-8">
+    <div className="relative -mx-4 md:-mx-8"><MuiTenCuon cuonRef={cuonRef} buoc={222} />
+    <div ref={cuonRef} className="overflow-x-auto px-4 pb-3 md:px-8">
       <div className="flex gap-3">
         {COT_HAN.map((c) => {
           const o = ds.filter((v) => cotHan(v) === c.k);
@@ -359,7 +362,7 @@ function XemHan({ ds, ht, tha }) {
             </Cot>);
         })}
       </div>
-    </div>
+    </div></div>
   );
 }
 
@@ -420,7 +423,7 @@ function XemTheoThe({ ds, ht }) {
                 {dem(quaHan) > 0 && <span className="font-semibold text-rose-700">Quá hạn {dem(quaHan)}</span>}
                 {dem((v) => v.xong) === o.length && <span className="font-semibold text-emerald-700">Xong hết</span>}</span>
             </button>
-            {mo && <div className="grid gap-2 p-3 sm:grid-cols-2 xl:grid-cols-3">{o.map((v) => <TheViec key={v.id} v={v} ht={ht} />)}</div>}
+            {mo && <div className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 xl:grid-cols-3">{o.map((v) => <TheViec key={v.id} v={v} ht={ht} />)}</div>}
           </section>);
       })}
       <p className="text-[12px] text-slate-500">{ds.length} việc · {nhom.length} thẻ</p>

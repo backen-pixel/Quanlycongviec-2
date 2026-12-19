@@ -1,7 +1,7 @@
 // Chạy: node --test frontend/src/lib/dieuKhienDuAn.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { doTre, lichSuGiaHan, mocHan, phatSinhSo, tinhTrang, vatTuSo, viecTheoThe, viecTiepTheo, ngayLapHienTai } from './dieuKhienDuAn.js';
+import { doTre, lichSuGiaHan, mocHan, phatSinhSo, tinhTrang, vatTuSo, viecTheoThe, viecTiepTheo, ngayLapHienTai, hanGoc, loaiNhatKy, nguoiTrongDon } from './dieuKhienDuAn.js';
 
 const NAY = '2026-12-02';
 const deal = { id: 'd', module_ma: 'crm', mo_duoc: true, xem: true, ngay_lap: '2026-12-10', ket_thuc_luc: '2026-11-20' };
@@ -76,4 +76,32 @@ test('ngày lắp hiện tại: muộn nhất còn mở, đếm lần lắp; th�
   assert.deepEqual(ngayLapHienTai({ deal, the }), { ngay: '2026-12-21', so_lan: 2 });
   assert.deepEqual(ngayLapHienTai({ deal, the: [] }), { ngay: '2026-12-14', so_lan: 1 });
   assert.equal(ngayLapHienTai({ deal: {}, the: [] }), null);
+});
+
+test('hạn gốc: hạn cũ của lần đổi sớm nhất; đặt lần đầu thì là hạn đó; không có nhật ký hạn → null', () => {
+  const ls = [
+    { ban_ghi_id: 'a', luc: '2026-12-10T02:00:00Z', han_cu: '2026-12-20', han_moi: '2026-12-22' },
+    { ban_ghi_id: 'a', luc: '2026-12-01T02:00:00Z', han_cu: null, han_moi: '2026-12-17' },
+    { ban_ghi_id: 'a', luc: '2026-12-05T02:00:00Z', han_cu: '2026-12-17', han_moi: '2026-12-20' },
+    { ban_ghi_id: 'b', luc: '2026-12-03T02:00:00Z', han_cu: '2026-12-09', han_moi: '2026-12-12' },
+    { ban_ghi_id: 'c', luc: '2026-12-03T02:00:00Z', han_cu: null, han_moi: null },
+  ];
+  assert.deepEqual(hanGoc(ls, 'a'), { goc: '2026-12-17', so_lan: 2 });
+  assert.deepEqual(hanGoc(ls, 'b'), { goc: '2026-12-09', so_lan: 1 });
+  assert.equal(hanGoc(ls, 'c'), null);
+});
+
+test('người trong đơn: gộp theo người qua các thẻ, đếm việc mở / quá hạn trong đơn, quá hạn lên đầu', () => {
+  const d = { thanh_vien: [
+    { id: 'n1', ho_ten: 'An', ban_ghi_id: 'dl', vai: 'phu_trach' }, { id: 'n1', ho_ten: 'An', ban_ghi_id: 'sx', vai: 'theo_doi' },
+    { id: 'n2', ho_ten: 'Bình', ban_ghi_id: 'sx', vai: 'phu_trach' }],
+    viec: [{ nguoi_lam: 'An', xong: false, han: '2027-01-01' }, { nguoi_lam: 'An', xong: true, han: '2026-01-01' },
+      { nguoi_lam: 'Bình', xong: false, han: '2026-12-01' }, { nguoi_lam: 'Bình', xong: false }] };
+  const ds = nguoiTrongDon(d, '2026-12-17');
+  assert.deepEqual(ds.map((p) => [p.ho_ten, p.vai.length, p.mo, p.qua_han]), [['Bình', 1, 2, 1], ['An', 2, 1, 0]]);
+});
+
+test('loại nhật ký để lọc', () => {
+  assert.deepEqual([{ loai: 'tao' }, { loai: 'buoc' }, { loai: 'nguoi' }, { loai: 'sua', phu_trach_moi: 'An' }, { loai: 'sua', han_cu: '2026-12-01', han_moi: '2026-12-02' }, { loai: 'sua' }].map(loaiNhatKy),
+    ['tao', 'buoc', 'nguoi', 'nguoi', 'han', 'khac']);
 });

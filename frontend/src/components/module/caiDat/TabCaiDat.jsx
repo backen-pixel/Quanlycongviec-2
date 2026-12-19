@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { TabViecMau } from './TabViecMau';
+import { TabMauDuAn } from './TabMauDuAn';
 import clsx from 'clsx';
-import { ArrowDown, ArrowRight, ArrowUp, Building2, Copy, Info, ListChecks, Loader2, Pencil, Plus, Route, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Building2, Copy, Info, LayoutGrid, ListChecks, Loader2, Pencil, Plus, Route, Trash2, X } from 'lucide-react';
 import api, { loiCua } from '../../../lib/api';
 import { BaoLoi, HopThoai, Nhan } from '../../HuyHieu';
 import SuaModule from '../../luong/SuaModule';
@@ -139,11 +140,14 @@ export function TabGiaiDoan({ module, hst, sua }) {
   // hai tab con, nhớ trên đường dẫn (?section=) để tải lại / gửi link vẫn đúng chỗ; module không bật "viec" thì chỉ có pipeline
   const [tham, setTham] = useSearchParams();
   const coBo = !!module.chuc_nang?.viec;
-  const phan = coBo && tham.get('section') === 'nhiem_vu' ? 'nhiem_vu' : 'pipeline';
-  const PHAN = [['pipeline', 'Pipeline & giai đoạn', Route], ['nhiem_vu', 'Bộ nhiệm vụ', ListChecks]];
+  const coDuAn = module.ma === 'crm';   // 649: bộ mẫu dự án theo ô trục chính — chỉ CRM (deal là gốc dự án)
+  const s = tham.get('section');
+  const phan = coBo && s === 'nhiem_vu' ? 'nhiem_vu' : coDuAn && s === 'du_an' ? 'du_an' : 'pipeline';
+  const PHAN = [['pipeline', 'Pipeline & giai đoạn', Route], ['nhiem_vu', 'Bộ nhiệm vụ', ListChecks], ...(coDuAn ? [['du_an', 'Bộ mẫu dự án', LayoutGrid]] : [])]
+    .filter(([k]) => k !== 'nhiem_vu' || coBo);
   return (
     <div className="space-y-6">
-      {coBo && (
+      {PHAN.length > 1 && (
         <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Phần cài đặt">
           {PHAN.map(([k, t, Icon]) => (
             <button key={k} role="tab" aria-selected={phan === k}
@@ -152,7 +156,7 @@ export function TabGiaiDoan({ module, hst, sua }) {
                 phan === k ? 'bg-white text-accent-700 shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
               <Icon className="size-4" aria-hidden />{t}</button>))}
         </div>)}
-      {phan === 'nhiem_vu' ? <TabViecMau module={module} sua={sua} /> : <PipelineGiaiDoan module={module} hst={hst} sua={sua} />}
+      {phan === 'nhiem_vu' ? <TabViecMau module={module} sua={sua} /> : phan === 'du_an' ? <TabMauDuAn module={module} sua={sua} /> : <PipelineGiaiDoan module={module} hst={hst} sua={sua} />}
     </div>
   );
 }

@@ -3,8 +3,9 @@
 
 export const CHANG_DU_AN = [['crm', 'Chốt'], ['san_xuat', 'Sản xuất'], ['ldvc', 'Giao, lắp'], ['xong', 'Xong']];
 // 287: hành trình ERP 7 chặng (docs/23 A1)
-export const CHANG7 = [['cho_ban_giao', 'Chờ bàn giao'], ['cho_xuong_nhan', 'Chờ xưởng nhận'], ['san_xuat', 'Đang sản xuất'], ['cho_giao', 'Chờ giao'],
-  ['giao_lap', 'Giao, lắp'], ['cho_thu_tien', 'Chờ thu tiền'], ['xong', 'Xong']];
+// 610: tên theo trục chính (docs/36) — cho_ban_giao là chặng 5 "Chốt bản vẽ", giao_lap là chặng 8 "Đang lắp"; mã chặng giữ nguyên
+export const CHANG7 = [['cho_ban_giao', 'Chốt bản vẽ'], ['cho_xuong_nhan', 'Chờ xưởng nhận'], ['san_xuat', 'Đang sản xuất'], ['cho_giao', 'Chờ giao'],
+  ['giao_lap', 'Đang lắp'], ['cho_thu_tien', 'Chờ thu tiền'], ['xong', 'Hoàn thành']];
 export const DU_BAO = { dung: ['Đúng tiến độ', 'xanh'], nguy_co: ['Nguy cơ trễ', 'vang'], tre: ['Trễ hạn', 'do'], chua_han: ['Chưa có hạn', 'xam'] };
 export const NHOM_HAN = [['qua', 'Quá hạn'], ['hom_nay', 'Hôm nay'], ['tuan_nay', 'Tuần này'], ['tuan_sau', 'Tuần sau'], ['sau', 'Sau đó'], ['chua', 'Chưa có hạn']];
 export const PHAN = { crm: 'CRM', san_xuat: 'Sản xuất', ldvc: 'Giao, lắp' };
@@ -18,7 +19,9 @@ export const dangChay = (p) => chang7Cua(p) !== 'xong';
 
 // Mỗi chặng thuộc một phần của ERP (docs/22 mục 1a) — để mỗi dự án ghi rõ đang ở PHẦN nào, GIAI ĐOẠN nào
 export const PHAN_CHANG = { cho_ban_giao: 'crm', cho_xuong_nhan: 'san_xuat', san_xuat: 'san_xuat', cho_giao: 'san_xuat', giao_lap: 'ldvc', cho_thu_tien: 'ke_toan', xong: 'xong' };
-export const TEN_PHAN = { crm: 'CRM', san_xuat: 'Sản xuất', ldvc: 'Lắp đặt', ke_toan: 'Kế toán', xong: 'Xong' };
+export const TEN_PHAN = { crm: 'CRM', san_xuat: 'Sản xuất', ldvc: 'Lắp đặt', ke_toan: 'Công nợ (thu tiền)', xong: 'Xong' };
+// 610 (docs/36): năm chặng TRƯỚC bàn giao xưởng của trục chính — cột CRM gắn cờ module_buoc.chang_truc; số lấy từ dem_chang_truc
+export const CHANG_TRUOC = [['coc', 'Cọc'], ['thiet_ke', 'Thiết kế'], ['dam_phan', 'Đàm phán'], ['hop_dong', 'Hợp đồng'], ['chot_ban_ve', 'Chốt bản vẽ']];
 /**
  * Dự án đang ở đâu: phần (crm / san_xuat / ldvc / ke_toan / xong) + giai đoạn = cột đang đứng của thẻ thuộc phần đó
  * (thẻ còn mở trước; phần Kế toán / Xong không có thẻ → tên chặng). `tenChang` để ghi thêm khi khác tên cột ("Chờ xưởng nhận").
@@ -31,16 +34,17 @@ export function dangO(p) {
 }
 
 /**
- * Báo cáo PM 5.6 — % HOÀN THÀNH dự án = phần hành trình 7 chặng đã đi qua, theo trọng số công sức (cộng 100).
- * Đang ở chặng nào thì cộng trọng số các chặng TRƯỚC nó: chờ bàn giao 0% · chờ xưởng nhận 10% · đang sản xuất 15% · chờ giao 60%
- * · giao, lắp 65% · chờ thu tiền 95% · xong 100%. Chỉ dựa vào chặng (tóm tắt thẻ ai cũng thấy) nên không phụ thuộc việc mình xem được.
+ * Báo cáo PM 5.6 — % HOÀN THÀNH dự án THEO SỐ CHẶNG của trục chính 10 chặng (docs/36 C3, chốt 16/12): mỗi chặng đã qua 10%.
+ * Chặng 7 của danh sách → số thứ tự trên trục: chốt bản vẽ 5 · chờ xưởng nhận / đang sản xuất 6 · chờ giao 7 · đang lắp 8 · chờ thu tiền 9 · hoàn thành 10.
+ * Đang ở chặng n thì đã qua n − 1 chặng: chốt bản vẽ 40% · sản xuất 50% · chờ giao 60% · đang lắp 70% · chờ thu tiền 80% · hoàn thành 100%.
+ * Chỉ dựa vào chặng (tóm tắt thẻ ai cũng thấy) nên không phụ thuộc việc mình xem được.
  */
-export const TRONG_SO_CHANG = { cho_ban_giao: 10, cho_xuong_nhan: 5, san_xuat: 45, cho_giao: 5, giao_lap: 30, cho_thu_tien: 5, xong: 0 };
+export const SO_CHANG_TRUC = { cho_ban_giao: 5, cho_xuong_nhan: 6, san_xuat: 6, cho_giao: 7, giao_lap: 8, cho_thu_tien: 9, xong: 10 };
 export const phanTramHoanThanh = (chang7) => {
-  const i = CHANG7.findIndex(([m]) => m === chang7);
-  return i < 0 ? null : CHANG7.slice(0, i).reduce((t, [m]) => t + TRONG_SO_CHANG[m], 0);
+  const n = SO_CHANG_TRUC[chang7];
+  return n == null ? null : n === 10 ? 100 : (n - 1) * 10;
 };
-export const CACH_TINH_HOAN_THANH = `Hoàn thành theo chặng đã qua: ${CHANG7.filter(([m]) => TRONG_SO_CHANG[m]).map(([m, t]) => `${t} ${TRONG_SO_CHANG[m]}%`).join(' · ')}`;
+export const CACH_TINH_HOAN_THANH = 'Hoàn thành theo số chặng đã qua trên trục chính 10 chặng (mỗi chặng 10%)';
 
 /** % việc đã xong của cả chuỗi (chỉ việc người xem được xem); chưa có việc nào → null, không bịa 0%. */
 export const phanTram = (p) => (p.tien_do?.tong ? Math.round((p.tien_do.xong / p.tien_do.tong) * 100) : null);
@@ -87,15 +91,29 @@ export function nhomHan(han, homNay) {
   return n < h ? 'qua' : n === h ? 'hom_nay' : n <= cuoiTuan ? 'tuan_nay' : n <= cuoiTuan + 7 ? 'tuan_sau' : 'sau';
 }
 
+/** Ngày mặc định khi thả dự án vào một cột Hạn (kéo thả ở kiểu xem Hạn): hôm nay · ngày mai (nếu còn trong tuần) · thứ Hai tuần sau ·
+ *  thứ Hai tuần sau nữa. Cột Quá hạn / Chưa có hạn không thả được → null. Người dùng vẫn sửa ngày trong hộp. */
+export function ngayDauNhom(ma, homNay) {
+  const h = soNgay(homNay); const thu = (new Date(`${homNay}T00:00:00Z`).getUTCDay() + 6) % 7; const cuoiTuan = h + 6 - thu;
+  const n = { hom_nay: h, tuan_nay: h < cuoiTuan ? h + 1 : null, tuan_sau: cuoiTuan + 1, sau: cuoiTuan + 8 }[ma];
+  return n == null ? null : new Date(n * 864e5).toISOString().slice(0, 10);
+}
+
 /** Gom dự án thành các nhóm [mã, tên, ds] theo `khoa(p)`, giữ đủ mọi nhóm kể cả nhóm trống. */
 export const gomNhom = (ds, nhom, khoa) => nhom.map(([ma, ten]) => [ma, ten, ds.filter((p) => khoa(p) === ma)]);
 
 // ── Bộ lọc chung (C1) ──
-export const LOC_TRONG = { chang: '', du_bao: '', xuong: '', doi_lap: '', phu_trach: '', lap_tu: '', lap_den: '', xong: false };
-/** Phần lọc "nền" — xưởng, đội lắp, phụ trách, khoảng ngày lắp, ô tìm: áp cho mọi khối của trang (số trên dải, thẻ số, hàng đợi). */
-export function khopNen(p, loc, tim) {
+export const LOC_TRONG = { chang: '', du_bao: '', xuong: '', doi_lap: '', phu_trach: '', lap_tu: '', lap_den: '', xong: false, can: '', ps_mo: false, han_tu: '', han_den: '' };
+// loại dòng của "Cần xử lý hôm nay" (du_an_can_xu_ly) dùng làm bộ lọc — cùng chữ với nhanCanXuLy
+export const LOAI_CAN = [['tre', 'Trễ hạn'], ['nguy_co', 'Sắp tới hạn'], ['phat_sinh_qua_han', 'Phát sinh quá hạn'], ['chot_chua_ban_giao', 'Chốt chưa bàn giao'],
+  ['xuong_chua_nhan', 'Xưởng chưa nhận'], ['sx_xong_chua_co_doi_lap', 'SX xong chưa có đội lắp']];
+/** Phần lọc "nền" — xưởng, đội lắp, phụ trách, khoảng ngày lắp, khoảng hạn đang chạy, có phát sinh mở, loại cần xử lý (idCan: deal có dòng loại đó), ô tìm:
+ *  áp cho mọi khối của trang (số trên dải, thẻ số, hàng đợi). */
+export function khopNen(p, loc, tim, idCan) {
   const q = tim?.trim().toLowerCase();
   return (!loc.xuong || p.xuong === loc.xuong) && (!loc.doi_lap || p.doi_lap === loc.doi_lap) && (!loc.phu_trach || p.phu_trach === loc.phu_trach)
+    && (!loc.ps_mo || p.phat_sinh_mo > 0) && (!loc.can || !!idCan?.has(p.id))
+    && (!loc.han_tu || (!!p.han_dang_chay && p.han_dang_chay >= loc.han_tu)) && (!loc.han_den || (!!p.han_dang_chay && p.han_dang_chay <= loc.han_den))
     && (!loc.lap_tu || (!!p.ngay_lap && p.ngay_lap >= loc.lap_tu)) && (!loc.lap_den || (!!p.ngay_lap && p.ngay_lap <= loc.lap_den))
     && (!q || [p.tieu_de, p.khach, `#${p.so}`, p.phu_trach, p.xuong, p.doi_lap, ...(p.the || []).map((x) => x.tieu_de)].some((s) => s?.toLowerCase().includes(q)));
 }
@@ -121,17 +139,23 @@ export function nhanCanXuLy(r) {
   }
 }
 /**
- * Việc tiếp theo của Sale cho một dự án (màn "Dự án của tôi", docs/26 M3): dòng "Cần xử lý" gấp nhất của dự án (r) nếu có,
- * không thì suy từ chặng. → { chu, mau } | null (không có việc gì Sale phải làm lúc này).
+ * Việc tiếp theo của Sale cho một dự án (docs/26 M3): TÊN VIỆC (16/12 — số ngày trễ đã ở cột Dự báo, không ghi lại).
+ * Phát sinh quá hạn → tên việc phát sinh; còn lại tên việc theo chặng. Dòng "Cần xử lý" gấp nhất (r) chỉ quyết màu.
+ * → { chu, mau } | null (không có việc gì Sale phải làm lúc này).
  */
 export function viecTiepTheo(p, r) {
-  if (r) { const [chu, mau] = nhanCanXuLy(r); return { chu, mau }; }
+  if (r?.loai === 'phat_sinh_qua_han' && r.viec) return { chu: r.viec, mau: 'do' };
+  const v = viecTheoChang(p);
+  return v && { chu: v[0], mau: r ? nhanCanXuLy(r)[1] : v[1] };
+}
+function viecTheoChang(p) {
   switch (chang7Cua(p)) {
-    case 'cho_ban_giao': return { chu: 'Bàn giao xưởng', mau: 'vang' };
-    case 'cho_xuong_nhan': return { chu: 'Nhắc xưởng tiếp nhận', mau: 'xam' };
-    case 'san_xuat': return p.doi_lap ? null : { chu: 'Lập kế hoạch giao, lắp', mau: 'xam' };
-    case 'cho_giao': return p.doi_lap ? { chu: 'Xác nhận ngày lắp với khách', mau: 'xam' } : { chu: 'Chọn đơn vị lắp', mau: 'vang' };
-    case 'cho_thu_tien': return { chu: 'Báo kế toán thu đợt còn lại', mau: 'vang' };
+    case 'cho_ban_giao': return ['Bàn giao xưởng', 'vang'];
+    case 'cho_xuong_nhan': return p.don_cho ? ['Chờ xưởng tạo lệnh sản xuất', 'xam'] : ['Nhắc xưởng tiếp nhận', 'xam'];   // 648: đơn đang chờ ở CRM xưởng
+    case 'san_xuat': return p.doi_lap ? ['Theo dõi xưởng làm xong', 'xam'] : ['Lập kế hoạch giao, lắp', 'xam'];
+    case 'cho_giao': return p.doi_lap ? ['Xác nhận ngày lắp với khách', 'xam'] : ['Chọn đơn vị lắp', 'vang'];
+    case 'giao_lap': return ['Nghiệm thu lắp đặt', 'xam'];
+    case 'cho_thu_tien': return ['Báo kế toán thu đợt còn lại', 'vang'];
     default: return null;
   }
 }

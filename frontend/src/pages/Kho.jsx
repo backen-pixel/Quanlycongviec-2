@@ -153,7 +153,7 @@ export default function Kho() {
         {tab === 'so' && <button onClick={inSo} disabled={!ds?.length} className="nut nut-phu"><Printer className="size-4" aria-hidden />In sổ</button>}
       </DauTrang>
       <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-slate-200">
-        <div className="flex gap-1 overflow-x-auto" role="tablist" aria-label="Mục kho">
+        <div className="flex gap-1 overflow-x-auto overflow-y-hidden max-md:flex-wrap" role="tablist" aria-label="Mục kho">
           {TAB.map(([k, t, Icon]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTham({ tab: k })}
               className={clsx('-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-3 text-sm font-semibold', tab === k ? 'border-accent-600 text-accent-600' : 'border-transparent text-slate-500 hover:text-navy-900')}>
@@ -167,7 +167,7 @@ export default function Kho() {
       {!ds ? <div className="h-48 animate-pulse rounded-xl bg-slate-100" /> : (
         <div className="the overflow-x-auto">
           {tab === 'ton' && (
-            <table className="w-full min-w-[640px] text-[13px]">
+            <table className="bang-dinh w-full min-w-[640px] text-[13px]">
               <thead className="bg-slate-50"><tr><th className={TH}>Mã</th><th className={TH}>Hàng</th><th className={TH}>Kho</th><th className={clsx(TH, 'text-right')}>Tồn</th>
                 {xemGia && <><th className={clsx(TH, 'text-right')}>Giá BQ</th><th className={clsx(TH, 'text-right')}>Giá trị</th></>}<th className={TH} /></tr></thead>
               <tbody className="divide-y divide-slate-100">
@@ -182,7 +182,7 @@ export default function Kho() {
               </tbody>
             </table>)}
           {tab === 'nhan' && (
-            <table className="w-full min-w-[600px] text-[13px]">
+            <table className="bang-dinh w-full min-w-[600px] text-[13px]">
               <thead className="bg-slate-50"><tr><th className={TH}>Đơn mua</th><th className={TH}>Nhà cung cấp</th><th className={TH}>Trạng thái</th><th className={TH}>Hẹn giao</th><th className={TH}>Kho</th></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {ds.map((d) => (
@@ -195,7 +195,7 @@ export default function Kho() {
               </tbody>
             </table>)}
           {tab === 'so' && (
-            <table className="w-full min-w-[760px] text-[13px]">
+            <table className="bang-dinh w-full min-w-[760px] text-[13px]">
               <thead className="bg-slate-50"><tr><th className={TH}>Thời điểm</th><th className={TH}>Loại</th><th className={TH}>Hàng</th><th className={clsx(TH, 'text-right')}>SL</th><th className={TH}>Cho thẻ / đơn mua</th><th className={TH}>Người ghi</th><th className={TH}>Ghi chú</th></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {ds.map((r) => (

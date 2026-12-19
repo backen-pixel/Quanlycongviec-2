@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router-dom';
 import {
-  AlarmClock, ArrowLeftRight, BarChart3, Boxes, Briefcase, CalendarCheck, CalendarDays, CalendarOff, CalendarRange, ClipboardList, Contact, Factory, FileText, Handshake, History,
+  AlarmClock, ArrowLeftRight, BarChart3, Boxes, Briefcase, CalendarCheck, CalendarDays, CalendarOff, CalendarRange, ClipboardList, Contact, Factory, FileText, GraduationCap, Handshake, History,
   Landmark, LayoutDashboard, ClipboardCheck, LogIn, Megaphone, Network, Package, Receipt, Settings, Share2, ShieldCheck, ShoppingCart, Store,
   Trophy, Truck, UserPlus, UserX, Users, Wallet, Workflow,
   Trash2,
@@ -48,6 +48,11 @@ const THU_MUA_KHO = {
 const KE_TOAN = {
   ma: 'ke_toan', ten: 'Kế toán', icon: Landmark, mau: 'xanh', vao: '/ke-toan', duong: ['/ke-toan'],
   nhom: [{ ten: 'Kế toán', muc: [{ to: '/ke-toan', nhan: 'Kế toán', icon: Landmark, quyen: 'crm.xem_nhay_cam', chinh: true }] }],
+};
+// Kiến thức: bài học video hướng dẫn dùng phần mềm — ai đăng nhập cũng xem được
+const KIEN_THUC = {
+  ma: 'kien_thuc', ten: 'Kiến thức', icon: GraduationCap, mau: 'xanh', vao: '/kien-thuc', duong: ['/kien-thuc'],
+  nhom: [{ ten: 'Kiến thức', muc: [{ to: '/kien-thuc', nhan: 'Bài học video', icon: GraduationCap, chinh: true, nhanNgan: 'Bài học' }] }],
 };
 const HE_THONG = {
   ma: 'he_thong', ten: 'Hệ thống', icon: ShieldCheck, mau: 'tim', vao: '/roles',
@@ -187,6 +192,7 @@ export function usePhanHe() {
         nhom: [{ ten: 'Công việc', muc: [{ to: vao, nhan: m.ten, icon: ICON_MODULE.crm, end: true, chinh: true }] }] };
     }),
     ...[loc(THU_MUA_KHO), loc(KE_TOAN)].filter((ph) => ph.nhom.length),
+    loc(KIEN_THUC),
     loc(HE_THONG),
   ];
   return { ds, hienTai: ds.find((ph) => thuoc(pathname, ph)) || null };

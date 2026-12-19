@@ -72,7 +72,7 @@ export default function ThueVung() {
           <section className="the p-6">
             <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold"><Landmark className="size-5 text-accent-600" aria-hidden />Lương tối thiểu vùng</h2>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[520px] text-[13px]">
+              <table className="bang-dinh w-full min-w-[520px] text-[13px]">
                 <thead className="text-left text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="py-2">Áp dụng từ</th>
                   {Object.values(VUNG).map((v) => <th key={v} className="py-2 text-right">{v}</th>)}</tr></thead>
                 <tbody className="divide-y divide-slate-100">
@@ -95,7 +95,7 @@ export default function ThueVung() {
           <section className="the p-6">
             <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold"><ShieldCheck className="size-5 text-accent-600" aria-hidden />Bảo hiểm bắt buộc & công đoàn</h2>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-[13px]">
+              <table className="bang-dinh w-full min-w-[640px] text-[13px]">
                 <thead className="text-left text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="py-2">Áp dụng từ</th><th className="py-2 text-right">Lương cơ sở</th>
                   <th className="py-2 text-right">Người lao động</th><th className="py-2 text-right">Doanh nghiệp</th></tr></thead>
                 <tbody className="divide-y divide-slate-100">

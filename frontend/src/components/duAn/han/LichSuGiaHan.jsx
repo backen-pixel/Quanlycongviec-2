@@ -51,7 +51,7 @@ export default function LichSuGiaHan({ congTy, ngay, loc, chonBen, lan }) {
     {!hien.length ? (<p className="the py-10 text-center text-[13px] text-slate-500">Không có lần đổi hạn nào{loc.ben && ` do ${TEN_BEN[loc.ben].toLowerCase()}`} trong khoảng này.</p>)
       : (
         <div className="the overflow-x-auto">
-          <table className="w-full min-w-[820px] text-[13px]">
+          <table className="bang-dinh w-full min-w-[820px] text-[13px]">
             <thead className="border-b border-slate-200 text-left text-[11px] font-bold uppercase tracking-wide text-slate-500">
               <tr><th className="px-4 py-2.5">Lúc</th><th className="px-3 py-2.5">Thẻ</th><th className="px-3 py-2.5">Loại</th><th className="px-3 py-2.5">Từ → sang</th>
                 <th className="px-3 py-2.5">Bên gây trễ</th><th className="px-3 py-2.5">Người đổi</th><th className="px-4 py-2.5">Lý do</th></tr>

@@ -23,6 +23,13 @@ test('dự án cần xử lý: gọi du_an_can_xu_ly theo công ty, chặn dữ 
   await fetch(`${url}/du-an?cong_ty_id=${CT}`);
   assert.deepStrictEqual(goi.at(-1), ['ds_du_an', { p_cong_ty: CT }], 'đường /du-an không bị đường mới che');
 
+  // 640: màn Tổng quan gọi một đường — một RPC du_an_tong_quan (không gọi ds_du_an / du_an_can_xu_ly riêng), cua_toi=1 → p_cua_toi true
+  const n = goi.length;
+  await fetch(`${url}/du-an/tong-quan?cong_ty_id=${CT}`);
+  await fetch(`${url}/du-an/tong-quan?cong_ty_id=${CT}&cua_toi=1`);
+  assert.deepStrictEqual(goi.slice(n), [['du_an_tong_quan', { p_cong_ty: CT, p_cua_toi: false }], ['du_an_tong_quan', { p_cong_ty: CT, p_cua_toi: true }]]);
+  assert.strictEqual((await fetch(`${url}/du-an/tong-quan`)).status, 400);
+
   const truoc = goi.length;
   assert.strictEqual((await fetch(`${url}/du-an/can-xu-ly`)).status, 400);
   assert.strictEqual((await fetch(`${url}/du-an/can-xu-ly?cong_ty_id=abc`)).status, 400);

@@ -28,9 +28,9 @@ export default function ChonKhoangNgay({ tu, den, onChange, le, congNgay, napNam
         <div><div className="text-[11px] text-slate-500">Đến ngày</div><div className="so font-semibold">{nhanNgay(den)}</div></div>
       </div>
       <div className="mb-1 flex items-center justify-between">
-        <button type="button" onClick={() => doi(-1)} className="rounded p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Tháng trước"><ChevronLeft className="size-4" /></button>
+        <button type="button" onClick={() => doi(-1)} className="rounded p-1.5 pointer-coarse:p-3 text-slate-500 hover:bg-slate-100" aria-label="Tháng trước"><ChevronLeft className="size-4" /></button>
         <span className="text-[13px] font-semibold">Tháng {thang.thang}, {thang.nam}</span>
-        <button type="button" onClick={() => doi(1)} className="rounded p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Tháng sau"><ChevronRight className="size-4" /></button>
+        <button type="button" onClick={() => doi(1)} className="rounded p-1.5 pointer-coarse:p-3 text-slate-500 hover:bg-slate-100" aria-label="Tháng sau"><ChevronRight className="size-4" /></button>
       </div>
       <div className="grid grid-cols-7 gap-0.5 text-center">
         {DAU_TUAN.map((t) => <div key={t} className="py-1 text-[10.5px] font-semibold text-slate-500">{t}</div>)}

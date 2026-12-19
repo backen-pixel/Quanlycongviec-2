@@ -11,8 +11,10 @@ const CAU = require(path.join(__dirname, 'ai-cau-hoi.json'));
 const [email, matKhau, tenCt, api = process.env.API || 'http://127.0.0.1:4000'] = process.argv.slice(2);
 if (!email || !matKhau) { console.error('Cần: node scripts/ai-danh-gia.js <email> <mật khẩu> [tên công ty]'); process.exit(1); }
 
-async function hoi(h, congTyId, cau) {
-  const r = await fetch(`${api}/api/ai/tro-chuyen`, { method: 'POST', headers: h, body: JSON.stringify({ cong_ty_id: congTyId, tin_nhan: [{ vai: 'nguoi', noi_dung: cau }] }) });
+// duongDan: màn người hỏi đang mở (câu gợi ý theo màn, docs/38) — gửi như web gửi ngu_canh
+async function hoi(h, congTyId, cau, duongDan) {
+  const r = await fetch(`${api}/api/ai/tro-chuyen`, { method: 'POST', headers: h,
+    body: JSON.stringify({ cong_ty_id: congTyId, tin_nhan: [{ vai: 'nguoi', noi_dung: cau }], ...(duongDan && { ngu_canh: { duong_dan: duongDan } }) }) });
   if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 200)}`);
   const kq = { chu: '', cong_cu: [], loi: null, token: 0 };
   for (const khoi of (await r.text()).split('\n\n')) {
@@ -36,7 +38,7 @@ async function hoi(h, congTyId, cau) {
   if (!ct) throw new Error('Không thấy công ty');
   let dat = 0; let tong = 0;
   for (const c of CAU) {
-    const kq = await hoi(h, ct.id, c.cau);
+    const kq = await hoi(h, ct.id, c.cau, c.duong_dan);
     tong += kq.token;
     const loi = [];
     if (kq.loi) loi.push(`lỗi: ${kq.loi}`);
@@ -45,7 +47,7 @@ async function hoi(h, congTyId, cau) {
     for (const p of c.phai_co || []) if (!new RegExp(p, 'i').test(kq.chu)) loi.push(`thiếu /${p}/`);
     for (const p of c.khong_duoc_co || []) if (new RegExp(p, 'i').test(kq.chu)) loi.push(`không được có /${p}/`);
     if (!loi.length) dat += 1;
-    console.log(`${loi.length ? '✗' : '✓'} ${c.cau}\n   công cụ: ${kq.cong_cu.join(', ') || '—'} · ${kq.token} token${loi.length ? `\n   ${loi.join('; ')}` : ''}\n   → ${kq.chu.replace(/\s+/g, ' ').slice(0, 160)}`);
+    console.log(`${loi.length ? '✗' : '✓'} ${c.cau}${c.duong_dan ? ` (màn ${c.duong_dan})` : ''}\n   công cụ: ${kq.cong_cu.join(', ') || '—'} · ${kq.token} token${loi.length ? `\n   ${loi.join('; ')}` : ''}\n   → ${kq.chu.replace(/\s+/g, ' ').slice(0, 160)}`);
   }
   console.log(`\nĐẠT ${dat}/${CAU.length} · tổng ${tong.toLocaleString('vi-VN')} token`);
   process.exit(dat === CAU.length ? 0 : 1);

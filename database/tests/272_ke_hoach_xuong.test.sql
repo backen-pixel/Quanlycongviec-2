@@ -53,15 +53,15 @@ do $$ declare v jsonb; begin
   assert v -> 'the' -> 0 ->> 'ngay_xong_kh' is null and (v -> 'the' -> 0 ->> 'sua')::boolean, 'chưa xếp đứng đầu, sửa được';
   perform public.dat_suc_lam(pg_temp.v('xuong'), 2);
   assert pg_temp.loi(format('select public.dat_suc_lam(%L, 0)', pg_temp.v('xuong'))) = 'Sức làm 1–999 đơn / ngày', 'sức làm sai';
-  perform public.dat_ngay_xong_kh(pg_temp.v('a'), '2027-07-15');
-  perform public.dat_ngay_xong_kh(pg_temp.v('b'), '2027-07-15');
+  perform public.xep_ngay_xong(pg_temp.v('a'), '2027-07-15', 'Đổi lịch thử');
+  perform public.xep_ngay_xong(pg_temp.v('b'), '2027-07-15', 'Đổi lịch thử');
   assert (pg_temp.bg('a')).ngay_xong_kh = '2027-07-15', 'xếp A';
-  assert pg_temp.loi(format('select public.dat_ngay_xong_kh(%L, %L)', pg_temp.v('a'), '2027-07-21')) like 'Ngày xong 21/07/2027 sau ngày lắp (20/07/2027)%', 'chặn sau ngày lắp';
+  assert pg_temp.loi(format('select public.xep_ngay_xong(%L, %L, %L)', pg_temp.v('a'), '2027-07-21', 'Đổi lịch thử')) like 'Ngày xong 21/07/2027 sau ngày lắp (20/07/2027)%', 'chặn sau ngày lắp';
   v := public.ke_hoach_xuong(pg_temp.v('xuong'), '2027-07-12', '2027-07-25');
   assert (v -> 'suc_lam' ->> pg_temp.v('xuong')::text)::int = 2, 'đọc sức làm';
   assert (select count(*) from jsonb_array_elements(v -> 'the') e where e ->> 'ngay_xong_kh' = '2027-07-15') = 2, 'hai đơn ngày 15';
   assert exists (select 1 from jsonb_array_elements(v -> 'the') e where e ->> 'id' = pg_temp.v('c')::text and e ->> 'ngay_xong_kh' = '2027-06-01'), 'C xếp trước khoảng vẫn hiện';
-  perform public.dat_ngay_xong_kh(pg_temp.v('b'), null);
+  perform public.xep_ngay_xong(pg_temp.v('b'), null, 'Đổi lịch thử');
   assert (pg_temp.bg('b')).ngay_xong_kh is null, 'bỏ xếp B';
   -- null công ty = mọi công ty xưởng của mình (AI)
   assert jsonb_array_length(public.ke_hoach_xuong(null, '2027-07-12', '2027-07-25') -> 'the') = 3, 'mọi công ty';
@@ -74,7 +74,7 @@ do $$ declare v jsonb; begin
   v := public.ke_hoach_xuong(pg_temp.v('xuong'), '2027-07-12', '2027-07-25');
   assert jsonb_array_length(v -> 'the') = 1 and v -> 'the' -> 0 ->> 'id' = pg_temp.v('a')::text and not (v ->> 'sua_suc_lam')::boolean, 'thợ: ' || v::text;
   assert pg_temp.loi(format('select public.dat_suc_lam(%L, 5)', pg_temp.v('xuong'))) like 'Cần quyền "Xếp kế hoạch sản xuất"%', 'thợ không đặt sức làm';
-  assert pg_temp.loi(format('select public.dat_ngay_xong_kh(%L, %L)', pg_temp.v('b'), '2027-07-16')) like 'Cần quyền "Xếp kế hoạch sản xuất"%', 'thợ không xếp thẻ không tham gia';
+  assert pg_temp.loi(format('select public.xep_ngay_xong(%L, %L, %L)', pg_temp.v('b'), '2027-07-16', 'Đổi lịch thử')) like 'Cần quyền "Xếp kế hoạch sản xuất"%', 'thợ không xếp thẻ không tham gia';
 end $$;
 
 -- ── NGOÀI: công ty khác ──

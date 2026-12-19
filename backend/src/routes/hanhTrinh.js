@@ -26,8 +26,19 @@ router.get('/:id/coc', async (req, res) => {
   if (sai(req)) return khong(res);
   const { data, error } = await req.db.rpc('coc_ban_giao', { p_deal: req.params.id });
   if (error) return traLoi(res, error);
-  res.json({ coc: data ?? null });
+  res.json({ coc: data ?? null, don: await donChoXuong(req) });
 });
+// 645: thẻ CRM này có phải đơn của công ty khác không → nút "Lệnh sản xuất"; null = thẻ thường / không có quyền bàn giao / CSDL chưa áp 645
+router.get('/:id/don', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const { data } = await req.db.rpc('don_cua_the', { p_the: req.params.id });
+  res.json(data ?? null);
+});
+// 645: đơn đã gửi sang CRM của xưởng đang ở đâu (câu chữ, không tiền). CSDL chưa áp 645 → null, hộp bàn giao chạy như cũ.
+async function donChoXuong(req) {
+  const { data } = await req.db.rpc('don_cho_xuong', { p_deal: req.params.id });
+  return data ?? null;
+}
 const BanGiao = z.object({
   cong_ty_id: Uuid.nullish(),
   ngay_lap: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày lắp không hợp lệ').nullish(),
@@ -47,7 +58,8 @@ router.post('/:id/san-xuat', async (req, res) => {
   const { data, error } = await req.db.rpc('tao_the_san_xuat', { p_deal: req.params.id, p_cong_ty: ct ?? null,
     p_du_lieu: Object.fromEntries(Object.entries(du).filter(([, v]) => v != null)) });
   if (error) return traLoi(res, error);
-  res.status(201).json({ id: data });
+  // 645: id null = chờ duyệt theo quy trình, hoặc đơn vừa vào CRM của xưởng (don có chữ)
+  res.status(201).json({ id: data, ...(data == null && { don: await donChoXuong(req) }) });
 });
 
 // 295: Sale đổi xưởng / phân loại khi xưởng chưa tiếp nhận (đổi tại chỗ thẻ Sản xuất của deal); null = giữ
@@ -107,6 +119,15 @@ router.get('/:id/lich-ke-hoach', async (req, res) => {
   const p = z.object({ xuong: Uuid.optional(), ld: Uuid.optional(), tu: Ngay, den: Ngay }).safeParse(req.query);
   if (!p.success) return res.status(400).json({ loi: loiDau(p) });
   const { data, error } = await req.db.rpc('lich_ke_hoach', { p_deal: req.params.id, p_xuong: p.data.xuong ?? null, p_ld: p.data.ld ?? null, p_tu: p.data.tu, p_den: p.data.den });
+  if (error) return traLoi(res, error);
+  res.json(data);
+});
+// 613: các đơn trong một ngày của lịch kế hoạch — tên chỉ với deal mình xem được, còn lại là số 'khac' (hàm SQL quyết)
+router.get('/:id/lich-ke-hoach/ngay', async (req, res) => {
+  if (sai(req)) return khong(res);
+  const p = z.object({ xuong: Uuid.optional(), ld: Uuid.optional(), ngay: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ') }).safeParse(req.query);
+  if (!p.success) return res.status(400).json({ loi: loiDau(p) });
+  const { data, error } = await req.db.rpc('don_ngay_ke_hoach', { p_deal: req.params.id, p_xuong: p.data.xuong ?? null, p_ld: p.data.ld ?? null, p_ngay: p.data.ngay });
   if (error) return traLoi(res, error);
   res.json(data);
 });

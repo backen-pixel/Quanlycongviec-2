@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import ChuongThongBao from '../components/ChuongThongBao';
@@ -18,13 +18,15 @@ import { ChatProvider } from '../lib/chat';
 import BongBongChat from '../components/chat/BongBongChat';
 import HuongDanTrang from '../components/HuongDanTrang';
 
+/** Menu thả của thanh đầu: bấm ra ngoài hoặc Esc thì đóng (docs/05 mục 13). */
 function useDong(mo, setMo) {
   const ref = useRef(null);
   useEffect(() => {
     if (!mo) return undefined;
     const f = (e) => { if (ref.current && !ref.current.contains(e.target)) setMo(false); };
-    document.addEventListener('mousedown', f);
-    return () => document.removeEventListener('mousedown', f);
+    const esc = (e) => { if (e.key === 'Escape') setMo(false); };
+    document.addEventListener('mousedown', f); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', f); document.removeEventListener('keydown', esc); };
   }, [mo, setMo]);
   return ref;
 }
@@ -77,12 +79,14 @@ function TroGiup() {
   const ref = useDong(mo, setMo);
   return (
     <div ref={ref} className="relative">
-      <button onClick={() => setMo(!mo)} aria-label="Trợ giúp" aria-expanded={mo} className="rounded p-2 text-slate-600 hover:bg-slate-100"><CircleHelp className="size-5" /></button>
+      <button onClick={() => setMo(!mo)} aria-label="Trợ giúp" aria-expanded={mo} className="cham-rong relative rounded p-2 text-slate-600 hover:bg-slate-100"><CircleHelp className="size-5" /></button>
       {huongDan && <HuongDanTrang soTay={huongDan === 'so_tay'} dong={() => setHuongDan(false)} />}
       {moThe && !huongDan && createPortal(
         <button type="button" onClick={() => setHuongDan('trang')} aria-label="Hướng dẫn trang này" title="Hướng dẫn trang này"
-          className="fixed bottom-4 left-4 z-[45] flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-[13px] font-semibold text-accent-700 shadow-lg ring-1 ring-slate-300 hover:bg-slate-50">
-          <CircleHelp className="size-4" aria-hidden />Hướng dẫn trang này</button>, document.body)}
+          // nút nổi đè nội dung thẻ (nút Thêm / Đính kèm của Bình luận, ô Giá trị): điện thoại ẩn (đóng thẻ rồi dùng nút ? ở đầu trang),
+          // máy tính chỉ còn biểu tượng tròn cho bớt che
+          className="fixed bottom-4 left-4 z-[45] flex size-10 items-center justify-center rounded-full bg-white text-accent-700 shadow-lg ring-1 ring-slate-300 hover:bg-slate-50 max-md:hidden">
+          <CircleHelp className="size-5" aria-hidden /></button>, document.body)}
       {mo && (
         <div className="absolute right-0 top-full z-30 mt-1 w-64 rounded-lg border border-slate-300 bg-white p-4 text-[13px] shadow-[0_4px_6px_-1px_rgba(15,23,42,.08)]">
           <button type="button" onClick={() => { setMo(false); setHuongDan('trang'); }} data-huong-dan="mo-huong-dan-trang"
@@ -387,7 +391,7 @@ function BangThem({ dong }) {
           <div className="flex items-center gap-3">
             {hienTai && <IconPhanHe ph={hienTai} />}
             <h2 className="flex-1 text-[17px] font-bold">{hienTai ? hienTai.ten : 'Tất cả phân hệ'}</h2>
-            <button onClick={dongMuot} className="rounded-full bg-slate-100 p-1.5 text-slate-600" aria-label="Đóng"><X className="size-4" /></button>
+            <button onClick={dongMuot} className="cham-rong relative rounded-full bg-slate-100 p-1.5 text-slate-600" aria-label="Đóng"><X className="size-4" /></button>
           </div>
           <label className="relative mt-3 block">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
@@ -486,7 +490,8 @@ function ThanhDay({ moMenu }) {
   );
   return (
     <nav aria-label="Menu nhanh" className="relative z-10 flex h-16 shrink-0 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-14px_rgba(15,23,42,.35)] backdrop-blur-md print:hidden md:hidden">
-      {[...nut.slice(0, 2), giua, ...nut.slice(2)]}
+      {/* nút tròn "Thêm" ở giữa (docs/05 mục 11) cả khi phân hệ chỉ có 1–2 mục chính */}
+      {[...nut.slice(0, Math.ceil(nut.length / 2)), giua, ...nut.slice(Math.ceil(nut.length / 2))]}
     </nav>
   );
 }
@@ -526,7 +531,8 @@ export default function AppLayout() {
       )}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* không backdrop-blur: blur biến thanh đầu thành khung chứa của phần tử fixed → hộp thoại mở từ chuông bị cắt trong khung chuông */}
-        <header className="z-20 flex h-16 shrink-0 items-center gap-3 border-b border-slate-200/70 bg-white px-4 print:hidden lg:px-8">
+        {/* z-[35]: tấm thông báo / menu thả từ thanh đầu nằm TRÊN nút chat nổi (z-30), dưới hộp thoại và ngăn thẻ (z-40+) */}
+        <header className="z-[35] flex h-16 shrink-0 items-center gap-3 border-b border-slate-200/70 bg-white px-4 print:hidden lg:px-8">
           <button onClick={() => setMoMenu(true)} className="hidden rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 md:block lg:hidden" aria-label="Mở menu"><Menu className="size-5" /></button>
           <span className="lg:hidden"><Logo /></span>
           {maModule ? <OTimThe ma={maModule} /> : <><OTim /><ChonCongTy /></>}
@@ -538,7 +544,7 @@ export default function AppLayout() {
         </header>
         <div ref={khungCuon} className="relative flex min-w-0 flex-1 flex-col overflow-y-auto">{/* relative: phần tử absolute (sr-only…) nằm trong khung cuộn, không kéo dài cả trang */}
           {/* pb-20: đệm đáy cho nút chat nổi không che dòng cuối / nút cuối trang */}
-          <main key={loc.pathname} className="vao-trang flex-1 pb-20"><Outlet /></main>
+          <main key={loc.pathname} className="vao-trang flex-1 pb-20"><Suspense fallback={<p role="status" className="p-6 text-[13px] text-slate-500">Đang tải…</p>}><Outlet /></Suspense></main>
           {/* G19: max-md:pb-14 + pr-16 — chân trang nằm dưới nút chat nổi, nội dung phía trên cuộn lên khỏi nút */}
           <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 px-4 py-3 text-xs text-slate-500 print:hidden max-md:pb-14 max-md:pr-16 md:px-8">
             <span>© {new Date().getFullYear()} QLCV2 · {congTy?.he_sinh_thai?.ten}</span>

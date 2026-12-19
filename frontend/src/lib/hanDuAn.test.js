@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import { benCua, demTheoBen, docLyDo, mocXuong, nhomHan, soNgay } from './hanDuAn.js';
+import { benCua, cotThoiGian, demTheoBen, docLyDo, locMoc, mocXuong, nhomHan, soNgay } from './hanDuAn.js';
 
 test('mốc xưởng: ngày hoàn thiện + ngày lắp của thẻ đang mở, trong kỳ', () => {
   const the = [{ id: 'a', so: 1, tieu_de: 'A', ngay_xong_kh: '2026-12-06', ngay_lap: '2026-12-08', phu_trach: 'X' },
@@ -45,4 +45,27 @@ test('đếm theo bên gây trễ: bỏ lần kéo sớm, cộng số ngày dờ
   assert.deepStrictEqual(d.khong_ghi, { lan: 1, ngay: 2 });
   assert.strictEqual(benCua(ds[5]), null);
   assert.strictEqual(benCua(ds[4]), 'khong_ghi');
+});
+
+test('cột thời gian: Quá hạn · Hôm nay · từng ngày (7 ngày) hoặc từng tuần (30 ngày); cột trống vẫn có', () => {
+  const ds = [{ ngay: '2026-12-10', so: 1 }, { ngay: '2026-12-16', so: 2 }, { ngay: '2026-12-17', so: 3 }, { ngay: '2026-12-23', so: 4 }, { ngay: '2027-02-01', so: 5 }];
+  const c7 = cotThoiGian(ds, '2026-12-16', 7);   // thứ Tư
+  assert.deepStrictEqual(c7.map((c) => c.ten), ['Quá hạn', 'Hôm nay', 'Ngày mai', 'T6', 'T7', 'CN', 'T2', 'T3', 'T4']);
+  assert.deepStrictEqual(c7.map((c) => c.ds.map((m) => m.so)), [[1], [2], [3], [], [], [], [], [], [4]]);
+  const c30 = cotThoiGian(ds, '2026-12-16', 30);
+  assert.strictEqual(c30[2].ten, 'Còn lại tuần này');
+  assert.strictEqual(c30[2].phu, '17/12 – 20/12');
+  assert.strictEqual(c30[3].phu, '21/12 – 27/12');
+  assert.deepStrictEqual(c30[3].ds.map((m) => m.so), [4]);
+  assert.strictEqual(c30.at(-1).den, '2027-01-15', 'tuần cuối cắt ở hết kỳ');
+  assert.ok(!c30.some((c) => c.ds.some((m) => m.so === 5)), 'ngoài kỳ không vào cột nào');
+});
+
+test('lọc mốc: loại, người phụ trách, ô tìm theo số / tên', () => {
+  const ds = [{ so: 305, ten: 'Tủ bếp chị Lan', loai: 'ngay_lap', phu_trach: 'Lan', phan: 'crm' }, { so: 23, ten: 'Lệnh SX', loai: 'han_the', phu_trach: 'Hùng', phan: 'san_xuat' }];
+  assert.deepStrictEqual(locMoc(ds, { loai: 'ngay_lap' }).map((m) => m.so), [305]);
+  assert.deepStrictEqual(locMoc(ds, { phu_trach: 'Hùng' }).map((m) => m.so), [23]);
+  assert.deepStrictEqual(locMoc(ds, { tim: '#305' }).map((m) => m.so), [305]);
+  assert.deepStrictEqual(locMoc(ds, { tim: 'tủ bếp' }).map((m) => m.so), [305]);
+  assert.strictEqual(locMoc(ds, {}).length, 2);
 });

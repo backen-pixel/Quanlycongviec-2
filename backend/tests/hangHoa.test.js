@@ -55,14 +55,14 @@ test('PUT: gọi luu_hang_hoa; mã sai / giá âm / rỗng → 400', async (t) =
 });
 
 // 563: mẫu quy cách theo nhóm hàng
-test('GET /nhom: lọc HST + nhóm chung hoặc của công ty; thiếu → 400', async (t) => {
+test('[QC-X7] GET /nhom: lọc HST + nhóm chung hoặc của công ty; thiếu → 400', async (t) => {
   const { goi, url } = chay(t);
   assert.strictEqual((await fetch(`${url}/nhom?he_sinh_thai_id=${HST}&cong_ty_id=${CT}`)).status, 200);
   assert.deepStrictEqual(goi.slice(0, 3), [['from', 'hang_hoa_nhom'], ['eq', 'he_sinh_thai_id', HST], ['or', `cong_ty_id.is.null,cong_ty_id.eq.${CT}`]]);
   assert.strictEqual((await fetch(`${url}/nhom?he_sinh_thai_id=${HST}`)).status, 400);
 });
 
-test('PUT /nhom/:id/mau: gọi luu_mau_quy_cach; null = bỏ mẫu; khuôn sai → 400', async (t) => {
+test('[QC-X7] PUT /nhom/:id/mau: gọi luu_mau_quy_cach; null = bỏ mẫu; khuôn sai → 400', async (t) => {
   const { goi, url } = chay(t);
   const N = '40000000-0000-0000-0000-000000000001';
   const gui = (b, id = N) => fetch(`${url}/nhom/${id}/mau`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
@@ -74,10 +74,17 @@ test('PUT /nhom/:id/mau: gọi luu_mau_quy_cach; null = bỏ mẫu; khuôn sai �
   assert.strictEqual((await gui({ mau: { truong: [] } })).status, 400);
   assert.strictEqual((await gui({ mau: { truong: [{ ma: 'Có Dấu', nhan: 'X', kieu: 'so' }] } })).status, 400);
   assert.strictEqual((await gui({ mau: { truong: [{ ma: 'a', nhan: 'X', kieu: 'ngay' }] } })).status, 400);
+  // [QC-X2] hệ số m dài / m² thiếu trường A, B (642)
+  const t1 = [{ ma: 'ngang', nhan: 'Ngang', kieu: 'so' }, { ma: 'cao', nhan: 'Cao', kieu: 'so' }];
+  assert.strictEqual((await gui({ mau: { truong: t1, he_so: { kieu: 'm_dai' } } })).status, 400);
+  assert.strictEqual((await gui({ mau: { truong: t1, he_so: { kieu: 'm_dai', a: null } } })).status, 400);
+  assert.strictEqual((await gui({ mau: { truong: t1, he_so: { kieu: 'm2', a: 'ngang' } } })).status, 400);
+  assert.strictEqual((await gui({ mau: { truong: t1, he_so: { kieu: 'm_dai', a: 'ngang' } } })).status, 200);
+  assert.strictEqual((await gui({ mau: { truong: t1, he_so: { kieu: 'cai' } } })).status, 200);
   assert.strictEqual((await gui({ mau }, 'x')).status, 404);
 });
 
-test('PUT: quy_cach_ct của hàng — giá trị quá dài / mã sai → 400', async (t) => {
+test('[QC-X7] PUT: quy_cach_ct của hàng — giá trị quá dài / mã sai → 400', async (t) => {
   const { url } = chay(t);
   const gui = (qc) => fetch(url, { method: 'PUT', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ he_sinh_thai_id: HST, cong_ty_id: CT, ds: [{ ma: 'A', ten: 'x', quy_cach_ct: qc }] }) });

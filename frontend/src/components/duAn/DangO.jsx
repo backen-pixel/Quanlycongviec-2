@@ -26,19 +26,20 @@ export function NhanPhan({ phan, ten }) {
   );
 }
 
-/** Nhãn phần + tên giai đoạn (+ tên chặng nếu khác, + đã đứng mấy ngày). `gon`: một dòng, cho thẻ Kanban. */
-export function DangO({ p, gon }) {
+/** Nhãn phần + tên giai đoạn (+ tên chặng nếu khác, + đã đứng mấy ngày).
+ *  Không cắt chữ: thẻ hẹp (Kanban, xem Hạn) thì tên giai đoạn xuống dòng cạnh nhãn, dòng phụ nằm dòng dưới — đọc đủ, không phải rê chuột.
+ *  `gon` giữ trong chữ ký cho chỗ gọi cũ; cách trình bày nay như nhau. */
+export function DangO({ p }) {
   const o = dangO(p);
   const n = soNgayCho(p, homNay());
   const phu = [o.tenChang !== o.giaiDoan && o.tenChang, n ? `${n} ngày` : null].filter(Boolean).join(' · ');
   return (
     <span className="block min-w-0">
-      <span className="flex min-w-0 items-center gap-1.5">
+      <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
         <NhanPhan phan={o.phan} ten={o.tenPhan} />
-        <span className="truncate text-[13.5px] font-semibold text-navy-900" title={o.giaiDoan}>{o.giaiDoan}</span>
-        {gon && phu && <span className="so shrink-0 text-xs text-slate-500">· {phu}</span>}
+        <span className="min-w-0 text-[13.5px] font-semibold leading-snug text-navy-900">{o.giaiDoan}</span>
       </span>
-      {!gon && phu && <span className="so mt-0.5 block truncate text-xs text-slate-500">{phu}</span>}
+      {phu && <span className="so mt-0.5 block text-xs text-slate-500">{phu}</span>}
     </span>
   );
 }

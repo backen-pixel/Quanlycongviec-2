@@ -32,6 +32,7 @@ import { khopTim, tachTim } from '../lib/timThe';
 import { useBangRealtime } from '../lib/bangRealtime';
 import OTimGoiY from '../components/module/OTimGoiY';
 import DaiSoLieu, { CHU_TIM, oSoLieu, useSoLieu } from '../components/module/DaiSoLieuModule';
+import { boLanDau } from '../components/module/boLanDau';
 
 const KIEU = [['overview', 'Tổng quan', LayoutDashboard], ['kanban', 'Kanban', Columns3], ['list', 'Danh sách', List], ['activity', 'Hoạt động', CalendarClock], ['lich', 'Lịch', CalendarDays]];
 const LOC = [['tat_ca', 'Đang mở'], ['cua_toi', 'Của tôi'], ['qua_han', 'Quá hạn'], ['hom_nay', 'Đến hạn hôm nay'], ['khong_han', 'Chưa có hạn'],
@@ -95,7 +96,8 @@ function TaoMoi({ module, congTyId, nguoiDs, toiId, coTien, khach, dong, xong, d
     } catch (err) { setLoi(loiCua(err)); setDang(false); }
   }
   return (
-    <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto p-4 pt-[8vh]" role="dialog" aria-modal="true" aria-label={`Tạo mới ${module.ten}`}>
+    <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto p-4 pt-[8vh]" role="dialog" aria-modal="true" aria-label={`Tạo mới ${module.ten}`}
+      onKeyDown={(e) => { if (e.key === 'Escape') dong(); }}>
       <div className="hien-mo absolute inset-0 bg-navy-900/40 backdrop-blur-[2px]" onClick={dong} />
       <form onSubmit={gui} className="the hop-vao relative w-full max-w-lg space-y-4 p-6">
         <div className="flex items-center"><h2 className="flex-1 text-lg font-bold">Tạo mới · {module.ten}{khach && <span className="block text-[13px] font-normal text-slate-500">Cho khách: {khach.ten}</span>}</h2>
@@ -172,7 +174,7 @@ export default function ModulePage() {
   const [loiTai, setLoiTai] = useState('');
   const tai = useCallback(() => {
     if (!module || !congTy) return;
-    api.get('/ban-ghi', { params: { cong_ty_id: congTy.id, module_id: module.id, ...(!xemDong && { chi_mo: '1' }) } })
+    api.get('/ban-ghi', { params: { cong_ty_id: congTy.id, module_id: module.id, gon: '1', ...(!xemDong && { chi_mo: '1' }) } })   // gon: máy chủ bỏ khoá rỗng
       .then((r) => { setDs(r.data.ds ?? r.data); setSoAn(r.data.so_an || 0); setCapNhat(gioCuaLuc(new Date())); setLoiTai(''); })
       .catch((e) => setLoiTai(loiCua(e)));
   }, [module, congTy, xemDong]);
@@ -180,7 +182,13 @@ export default function ModulePage() {
   useEffect(() => { setDs(null); setLoi(''); setLoiTai(''); tai(); }, [tai]);
   // 283: người khác đổi thẻ → tự tải lại; ai đang kéo / đang xem thẻ nào
   const [keoId, setKeoId] = useState(null);
-  const khac = useBangRealtime({ congTyId: congTy?.id, moduleId: module?.id, ten: toi.nhan_vien.ho_ten, xem: mo, keo: keoId, taiLai: tai });
+  // useBangRealtime gọi taiLai ngay sau khi vào kênh — lúc mở màn là lần tải thứ hai y hệt lần đầu (ds_ban_ghi chạy hai lần). Bỏ lần đó;
+  // kênh làm lại theo (công ty, module) nên bộ bỏ cũng làm lại theo đúng hai khoá đó.
+  const taiRef = useRef(tai);
+  taiRef.current = tai;
+  const taiRt = useRef(null);
+  useEffect(() => { taiRt.current = boLanDau(() => taiRef.current()); }, [congTy?.id, module?.id]);
+  const khac = useBangRealtime({ congTyId: congTy?.id, moduleId: module?.id, ten: toi.nhan_vien.ho_ten, xem: mo, keo: keoId, taiLai: () => taiRt.current?.() });
   useEffect(() => { if (congTy) api.get('/ban-ghi/nguoi', { params: { cong_ty_id: congTy.id } }).then((r) => setNguoiDs(r.data)).catch(() => {}); }, [congTy]);
   // khu vực của công ty: cho bộ lọc, và tên trên thẻ (công ty chỉ một khu vực thì thẻ không ghi — thừa)
   const [khuVucDs, setKhuVucDs] = useState([]);
@@ -394,10 +402,11 @@ export default function ModulePage() {
         <div className="inline-flex rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Kiểu xem">
           {KIEU.filter(([k]) => k !== 'lich' || module.chuc_nang?.lich).map(([k, t, Icon]) => (
             <button key={k} role="tab" aria-selected={che === k} aria-label={t} onClick={() => doiChe(k)}
-              className={clsx('flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[13.5px] font-semibold transition', che === k ? 'bg-accent-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900')}>
+              className={clsx('flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[13.5px] font-semibold transition max-md:py-2.5', che === k ? 'bg-accent-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900')}>
               <Icon className="size-4 sm:hidden" aria-hidden /><span className="hidden sm:inline">{t}</span></button>))}
         </div>
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+        {/* ml-auto + shrink-0 (không flex-1 min-w-0): khối hẹp hơn nút thì nút tràn trái, đè "Hoạt động" — giờ không đủ chỗ thì cả khối xuống dòng */}
+        <div className="ml-auto flex shrink-0 items-center justify-end gap-2">
           {che !== 'overview' && <p className="hidden min-w-0 max-w-[18rem] truncate text-[12px] text-slate-400 lg:block" title={congTy.ten}>{congTy.ten}{capNhat && <> · cập nhật <span className="so">{capNhat}</span></>}</p>}
           {ma === 'marketing' && <Link to="/modules/marketing/social" className="nut nut-phu" aria-label="Mạng xã hội"><Share2 className="size-4" aria-hidden /><span className="max-sm:sr-only">Mạng xã hội</span></Link>}
           {coTao && <button onClick={() => setTao(true)} data-huong-dan="tao-ban-ghi" className="nut nut-chinh shrink-0"><Plus className="size-4" aria-hidden />Tạo thẻ</button>}
@@ -406,24 +415,24 @@ export default function ModulePage() {
       {/* Hàng 2: một thẻ gom khu vực · pipeline (đổi cột, không phải lọc) | bộ lọc + chip | công ty · giờ tải */}
       {che !== 'overview' && <div className="the mb-4 flex flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3">
         {che === 'kanban' && plKv && (
-          <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Khu vực">
+          <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1 max-md:flex-wrap" role="tablist" aria-label="Khu vực">
             {plDs.map((p) => (
               <button key={p.id} role="tab" aria-selected={plKv.id === p.id} onClick={() => doiKv(p)} title={`Cột theo pipeline "${p.ten}"`}
                 className={clsx('shrink-0 rounded-lg px-3.5 py-1.5 text-[13px] font-semibold', plKv.id === p.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
                 {[p.khu_vuc_id ? (khuVucDs.find((k) => k.id === p.khu_vuc_id)?.ten || p.ten) : 'Chung', p.phan_loai].filter(Boolean).join(' · ')}</button>))}
           </div>)}
         {che === 'kanban' && pl && (
-          <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Pipeline">
+          <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1 max-md:flex-wrap" role="tablist" aria-label="Pipeline">
             {PIPELINE.map(([k, t]) => (
               <button key={k} role="tab" aria-selected={pl === k} onClick={() => doiPl(k)}
-                className={clsx('flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-1.5 text-[13.5px] font-semibold', pl === k ? 'bg-navy-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
+                className={clsx('flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-1.5 text-[13.5px] font-semibold max-md:py-2.5', pl === k ? 'bg-navy-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
                 {t}<span className={clsx('so rounded-full px-1.5 text-[11.5px]', pl === k ? 'bg-white/20' : 'bg-white text-slate-500')}>{trongPl(k).length}</span></button>))}
           </div>)}
         {che === 'kanban' && (plKv || pl) && <span className="hidden h-6 w-px bg-slate-200 sm:block" aria-hidden />}
         <OTimGoiY tim={tim} setTim={setTim} ds={ds} tenBuoc={tenBuoc} onMo={moBg} maMod={ma} />
         <HopLoc khoa={`module.${ma}`} tieuDe="Bộ lọc" rong={380} onXoa={xoaLoc} chip={chips}>
           {/* tab dính trên cùng vùng cuộn của hộp */}
-          <div role="tablist" aria-label="Nhóm bộ lọc" className="an-thanh-cuon sticky -top-3 z-10 -mx-3 -mt-3 flex gap-1 overflow-x-auto border-b border-slate-100 bg-white px-3 pb-2 pt-3">
+          <div role="tablist" aria-label="Nhóm bộ lọc" className="an-thanh-cuon sticky -top-3 z-10 -mx-3 -mt-3 flex gap-1 overflow-x-auto max-md:flex-wrap border-b border-slate-100 bg-white px-3 pb-2 pt-3">
             {TAB_LOC.filter(([k]) => k !== 'nguon' || coKenh).map(([k, t, khoa]) => {
               const n = chips.filter((c) => khoa.includes(c.khoa)).length;
               return (
@@ -569,7 +578,7 @@ export default function ModulePage() {
             </ul>
             <div className="the hidden overflow-x-auto md:block">
               {/* bản vẽ 03: cột Tên thẻ rộng nhất (#số · SĐT dòng dưới), các cột khác một dòng */}
-              <table className="w-full min-w-[1040px] text-[13px]">
+              <table className="bang-dinh-2 w-full min-w-[1040px] text-[13px]">
                 <thead className="text-left">
                   <tr><th className={clsx(TH, 'w-10 pl-4')}><input type="checkbox" aria-label="Chọn tất cả" className="size-4 accent-accent-600"
                     checked={loc_.length > 0 && chon.length === loc_.length} onChange={(e) => setChon(e.target.checked ? loc_.map((b) => b.id) : [])} /></th>

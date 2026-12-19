@@ -1,0 +1,1 @@
+-- Lui 617: áp lại thân tao_viec_ke_toan trong 616_viec_ke_toan_theo_chang.sql (người chốt tiền đầu tiên theo mã).

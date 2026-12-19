@@ -32,7 +32,7 @@ export function useBangRealtime({ congTyId, moduleId, ten, xem, keo, taiLai }) {
         if (dangKeo) (m[dangKeo] ||= []).push({ key, ten: p.ten, keo: true });
         if (p.xem && p.xem !== dangKeo) (m[p.xem] ||= []).push({ key, ten: p.ten, keo: false });
       });
-      setKhac(m);
+      setKhac((cu) => (JSON.stringify(cu) === JSON.stringify(m) ? cu : m));   // không ai đổi gì thì giữ nguyên, khỏi vẽ lại cả bảng mỗi nhịp
     };
     baoRef.current = () => { if (vao) kenh.track({ ...ttRef.current, luc: Date.now() }).catch(() => {}); };
     (async () => {
@@ -47,7 +47,8 @@ export function useBangRealtime({ congTyId, moduleId, ten, xem, keo, taiLai }) {
         });
     })();
     const nhip = setInterval(tinh, 15000);   // tắt "đang kéo" quá hạn
-    const duPhong = setInterval(() => { if (!vao) taiRef.current?.(); }, DU_PHONG);
+    // tab ẩn thì không tải dự phòng (cả bảng thẻ, vài trăm kB): hiện lại, vào lại kênh là tải; chưa vào được thì nhịp kế tiếp tải
+    const duPhong = setInterval(() => { if (!vao && !document.hidden) taiRef.current?.(); }, DU_PHONG);
     return () => {
       huy = true; clearTimeout(hen); clearInterval(nhip); clearInterval(duPhong); baoRef.current = () => {};
       if (sb && kenh) sb.removeChannel(kenh);

@@ -55,6 +55,17 @@ export function lichSuGiaHan(lichSu) {
   });
 }
 
+/**
+ * Hạn gốc của một thẻ (docs/13: hạn gốc không đổi; docs/36 D5) suy từ nhật ký đổi hạn: lần ghi sớm nhất có hạn → hạn cũ của lần đó
+ * (đặt hạn lần đầu thì là hạn mới). → { goc, so_lan (số lần ĐỔI hạn đã có) } | null khi thẻ chưa từng ghi hạn trong nhật ký mình xem được.
+ * shortcut: chi_tiet_du_an chỉ trả 200 dòng nhật ký mới nhất của cả dự án — dự án đổi rất nhiều thì hạn gốc có thể lệch; cần đúng thì lưu cột hạn gốc.
+ */
+export function hanGoc(lichSu, theId) {
+  const ds = lichSu.filter((k) => k.ban_ghi_id === theId && (k.han_cu != null || k.han_moi != null)).sort((a, b) => String(a.luc).localeCompare(String(b.luc)));
+  if (!ds.length) return null;
+  return { goc: ds[0].han_cu ?? ds[0].han_moi, so_lan: ds.filter((k) => k.han_cu != null).length };
+}
+
 /** Nhãn độ trễ của một mốc → [chữ, màu Nhan]. */
 export function doTre(ngay, xong, hom) {
   if (xong) return ['Đã xong', 'xanh'];
@@ -101,3 +112,25 @@ export function mocHan(d, hck) {
     { ma: 'lap', ten: 'Ngày lắp', ngay: somNhat((moLd.length ? moLd : ld).map(lap)) || d.deal.ngay_lap || null, xong: ld.length > 0 && !moLd.length },
   ];
 }
+
+/**
+ * "Người trong đơn" (docs/36 D5, Q8.4): gộp thành viên của mọi thẻ mình xem đủ theo người → [{ id, ho_ten, vai: [{ ban_ghi_id, vai }], mo, qua_han }]
+ * (mo / qua_han = việc đang mở / quá hạn của người đó TRONG đơn này). Người có việc quá hạn lên đầu, rồi nhiều việc mở.
+ * shortcut: việc chỉ có tên người làm nên đếm việc so theo họ tên — trùng tên thì cộng lẫn; cần đúng thì trả id người làm.
+ */
+export function nguoiTrongDon(d, hom) {
+  const m = new Map();
+  for (const n of d.thanh_vien) {
+    const p = m.get(n.id) || { id: n.id, ho_ten: n.ho_ten, vai: [], mo: 0, qua_han: 0 };
+    p.vai.push({ ban_ghi_id: n.ban_ghi_id, vai: n.vai }); m.set(n.id, p);
+  }
+  const ds = [...m.values()];
+  for (const p of ds) {
+    const viec = d.viec.filter((v) => !v.xong && v.nguoi_lam === p.ho_ten);
+    p.mo = viec.length; p.qua_han = viec.filter((v) => quaHanViec(v, hom)).length;
+  }
+  return ds.sort((a, b) => (b.qua_han - a.qua_han) || (b.mo - a.mo) || a.ho_ten.localeCompare(b.ho_ten, 'vi'));
+}
+
+/** Loại một dòng nhật ký để lọc: 'buoc' (chuyển cột) | 'han' (đổi hạn) | 'nguoi' (giao người, đổi thành viên) | 'tao' | 'khac'. */
+export const loaiNhatKy = (k) => (k.loai === 'tao' ? 'tao' : k.loai === 'buoc' ? 'buoc' : k.loai === 'nguoi' || k.phu_trach_moi ? 'nguoi' : k.han_moi || k.han_cu ? 'han' : 'khac');

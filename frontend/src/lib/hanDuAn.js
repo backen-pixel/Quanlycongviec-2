@@ -1,4 +1,5 @@
 /** Trang Hạn của phần Dự án (445, docs/28-trang-han.md): nhóm mốc theo ngày, đọc dòng nhật ký gia hạn, đếm theo bên gây trễ. */
+import { congNgay, dauTuan } from './lichLap.js';
 
 export const LOAI_MOC = { han_the: 'Hạn thẻ', hoan_thien: 'Ngày hoàn thiện', lay_hang: 'Lấy hàng', ngay_lap: 'Ngày lắp', han_khach: 'Khách chốt', dot_tt: 'Đợt thanh toán' };   // dot_tt (482): chỉ người xem được tiền
 export const PHAN = [['crm', 'CRM'], ['san_xuat', 'Sản xuất'], ['ldvc', 'Lắp đặt']];
@@ -28,6 +29,43 @@ export function nhomHan(ds, nay) {
   const n = { qua_han: [], hom_nay: [], sap_toi: [] };
   for (const m of ds) n[m.ngay < nay ? 'qua_han' : m.ngay === nay ? 'hom_nay' : 'sap_toi'].push(m);
   return n;
+}
+
+/** Bộ lọc tab Sắp tới: phần, của tôi, loại mốc, người phụ trách, ô tìm (#số, tên dự án / khách, nội dung mốc). */
+export function locMoc(ds, loc) {
+  const q = loc.tim?.trim().toLowerCase();
+  return ds.filter((m) => (!loc.phan || m.phan === loc.phan) && (!loc.cua_toi || m.cua_toi) && (!loc.loai || m.loai === loc.loai)
+    && (!loc.phu_trach || m.phu_trach === loc.phu_trach)
+    && (!q || [`#${m.so}`, m.ten, m.noi_dung, m.phu_trach].some((x) => x?.toLowerCase().includes(q))));
+}
+
+const THU = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const thuCua = (iso) => THU[new Date(`${iso}T00:00:00Z`).getUTCDay()];
+/**
+ * Cột thời gian của tab Sắp tới (bảng như Kanban, trái → phải): Quá hạn · Hôm nay · rồi từng ngày (kỳ ≤ 7 ngày)
+ * hoặc từng tuần thứ Hai–Chủ nhật (kỳ dài hơn). Cột luôn đủ dù trống, để thấy khoảng rảnh. → [{ khoa, ten, phu, ds[] }]
+ */
+export function cotThoiGian(ds, nay, sap) {
+  const cot = [{ khoa: 'qua_han', ten: 'Quá hạn', ds: [] }, { khoa: nay, ten: 'Hôm nay', phu: `${thuCua(nay)} ${nay.slice(8, 10)}/${nay.slice(5, 7)}`, ds: [] }];
+  const den = congNgay(nay, sap);
+  if (sap <= 7) {
+    for (let i = 1; i <= sap; i++) {
+      const d = congNgay(nay, i);
+      cot.push({ khoa: d, ten: i === 1 ? 'Ngày mai' : thuCua(d), phu: `${d.slice(8, 10)}/${d.slice(5, 7)}`, ds: [] });
+    }
+  } else {
+    for (let d = congNgay(nay, 1); d <= den; d = congNgay(dauTuan(d), 7)) {
+      const cuoi = [congNgay(dauTuan(d), 6), den].sort()[0];
+      cot.push({ khoa: d, ten: d === congNgay(nay, 1) && dauTuan(d) === dauTuan(nay) ? 'Còn lại tuần này' : `Tuần ${d.slice(8, 10)}/${d.slice(5, 7)}`,
+        phu: `${d.slice(8, 10)}/${d.slice(5, 7)} – ${cuoi.slice(8, 10)}/${cuoi.slice(5, 7)}`, den: cuoi, ds: [] });
+    }
+  }
+  for (const m of ds) {
+    if (m.ngay < nay) { cot[0].ds.push(m); continue; }
+    const c = cot.slice(1).find((x) => m.ngay === x.khoa || (x.den && m.ngay >= x.khoa && m.ngay <= x.den));
+    if (c) c.ds.push(m);
+  }
+  return cot;
 }
 
 /** "Gia hạn (khách): Khách đổi màu" → { loai: 'Gia hạn', ben: 'khach', noiDung: 'Khách đổi màu' } (dạng ghi ở 405 / 416). */

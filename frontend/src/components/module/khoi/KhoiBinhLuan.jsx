@@ -736,7 +736,7 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
                 </li>))}
             </ul>)}
           {(loai !== 'ghi_chu' || rieng) && (
-            <div className="flex flex-wrap items-center gap-1.5 pr-14">
+            <div className="flex flex-wrap items-center gap-1.5 md:pr-14">
               {loai !== 'ghi_chu' && <>
                 <span className={clsx('flex h-8 shrink-0 items-center gap-1 rounded-full pl-2.5 pr-0.5 text-[12px] font-semibold', MAU_HD[loai])}>
                   <IconLoai className="size-3.5" aria-hidden />{LOAI_HD[loai][0]}
@@ -782,7 +782,8 @@ export default function KhoiBinhLuan({ id, ds, nguoiDs, duocTep, goi, dang, kieu
               </div>
             </div>
           </>}
-          <div className="flex items-end gap-1 pr-14">
+          {/* md:pr-14 chừa chỗ nút chat nổi trên máy tính; điện thoại nút chat nằm dưới ngăn thẻ nên không chừa (ô soạn chỉ còn 110px) */}
+          <div className="flex items-end gap-1 md:pr-14">
             <button type="button" onClick={() => setMoThem(!moThem)} aria-expanded={moThem} title="Loại hoạt động, riêng tư, lệnh nhanh"
               aria-label="Thêm: loại hoạt động, riêng tư, lệnh nhanh"
               className={clsx('flex size-10 shrink-0 items-center justify-center rounded-full transition', moThem ? 'rotate-45 bg-accent-600 text-white' : 'text-accent-600 hover:bg-accent-50')}>

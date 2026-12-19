@@ -223,6 +223,7 @@ const GOP_THAN = {
       { sau: 'where dt.id = d.doi_tac_id', chen: 'and not public.an_khach_nguoi_doi_ct(d.id)' },
     ],
     ly_do: 'T-454 hậu kiểm #29 (604, nguyên 601 PR-2 cũ): tên khách của dự án không trả cho người đổi công ty chỉ còn xem deal nhờ lần mình đổi (an_khach_nguoi_doi_ct)',
+    da_thay_boi: '648_du_an_don_cho_xuong',
   },
   '604_xem_khach_nguoi_doi_cong_ty:ds_du_an': {
     chu: '287_tong_quan_du_an_moi',
@@ -230,6 +231,30 @@ const GOP_THAN = {
       { sau: 'left join public.doi_tac dt on dt.id = d.doi_tac_id', chen: 'and not public.an_khach_nguoi_doi_ct(d.id)' },
     ],
     ly_do: 'T-454 hậu kiểm #29 (604, nguyên 601 PR-2 cũ): danh sách dự án không trả tên khách của deal người gọi chỉ còn xem nhờ lần mình đổi công ty (an_khach_nguoi_doi_ct)',
+    da_thay_boi: '648_du_an_don_cho_xuong',
+  },
+  // 19/12 pkmax-bit (648, đơn đang chờ ở CRM công ty sản xuất — docs/modules/don-qua-crm-xuong.md DX11, DX12): file pkmax-bit 648 chạy SAU 604 → gộp chuỗi:
+  // thân 285 / 287 + khối 604 (an_khach_nguoi_doi_ct) + khối 648. 648 chỉ chèn, không sửa chữ cũ.
+  '648_du_an_don_cho_xuong:chi_tiet_du_an': {
+    chu: '285_chi_tiet_du_an',
+    them: [
+      { sau: 'where dt.id = d.doi_tac_id', chen: 'and not public.an_khach_nguoi_doi_ct(d.id)' },
+      { sau: "'ke_hoach', public.co_quyen_ban_ghi(p_deal, 'ban_giao')", chen: ", 'don_cho', (select jsonb_build_object('cong_ty', c.ten, 'luc', o.tao_luc) from public.don_dang_cho(p_deal) o join public.ban_ghi y on y.id = o.deal_ban_id join public.cong_ty c on c.id = y.cong_ty_id where o.id is not null)" },
+    ],
+    ly_do: '648: deal trả thêm don_cho (công ty, lúc gửi) khi đơn đang chờ ở CRM công ty sản xuất; giữ khối 604',
+  },
+  '648_du_an_don_cho_xuong:ds_du_an': {
+    chu: '287_tong_quan_du_an_moi',
+    them: [
+      { sau: 'left join public.doi_tac dt on dt.id = d.doi_tac_id', chen: 'and not public.an_khach_nguoi_doi_ct(d.id)' },
+      { sau: "coalesce(g.loai, '') <> 'huy'", chen: 'and not exists (select 1 from public.don_dat_xuong o where o.deal_ban_id = b.id)' },
+      { sau: "'cho_tu_luc', case c7.chang7", chen: "when 'cho_xuong_nhan' then coalesce(t.sx_tao, (public.don_dang_cho(d.id)).tao_luc)" },
+      { sau: "'chang7', c7.chang7,", chen: "'don_cho', c7.chang7 = 'cho_xuong_nhan' and not t.co_sx," },
+      { sau: "'xuong',", chen: 'coalesce(' },
+      { sau: 'coalesce( t.xuong', chen: ", case when c7.chang7 = 'cho_xuong_nhan' and not t.co_sx then (select c.ten from public.don_dang_cho(d.id) o join public.ban_ghi y on y.id = o.deal_ban_id join public.cong_ty c on c.id = y.cong_ty_id) end)" },
+      { sau: "when t.co_sx then 'cho_giao'", chen: "when (public.don_dang_cho(d.id)).id is not null then 'cho_xuong_nhan'" },
+    ],
+    ly_do: '648: đơn đang chờ → chặng cho_xuong_nhan, cờ don_cho, cột Xưởng = công ty nhận đơn; bỏ thẻ đơn khỏi dự án của công ty sản xuất; giữ khối 604',
   },
   '604_xem_khach_nguoi_doi_cong_ty:tao_the_ldvc': {
     chu: '573_ban_giao_ld_chon_nguoi',
@@ -296,6 +321,20 @@ const GOP_THAN = {
       { sau: "s.mau, s.tao_san_xuat, s.so_ngay_truoc_lap", chen: ", s.tao_ldvc, s.cong_giao_hang, s.dong_het_viec, s.dong_bo_crm, s.giai_doan_tt" },
     ],
     ly_do: "T-500 soát bù #29 (608): chép thêm tao_ldvc, cong_giao_hang, dong_het_viec, dong_bo_crm, giai_doan_tt khi sao chép pipeline (cả cập nhật lẫn thêm giai đoạn)",
+    da_thay_boi: '611_sao_chep_pipeline_chang_truc',
+  },
+  // 18/12 gộp main vào viec/pkmax-bit: file pkmax-bit 611 (số cũ 599, chép cờ chang_truc) chạy SAU 608 → gộp chuỗi: thân 292 + ba khối 608 + chang_truc.
+  '611_sao_chep_pipeline_chang_truc:sao_chep_pipeline': {
+    chu: '292_pipeline_theo_phan_loai',
+    them: [
+      { sau: "so_ngay_truoc_lap = s.so_ngay_truoc_lap", chen: ", tao_ldvc = s.tao_ldvc, cong_giao_hang = s.cong_giao_hang, dong_het_viec = s.dong_het_viec, dong_bo_crm = s.dong_bo_crm, giai_doan_tt = s.giai_doan_tt" },
+      { sau: "mau, tao_san_xuat, so_ngay_truoc_lap", chen: ", tao_ldvc, cong_giao_hang, dong_het_viec, dong_bo_crm, giai_doan_tt" },
+      { sau: "s.mau, s.tao_san_xuat, s.so_ngay_truoc_lap", chen: ", s.tao_ldvc, s.cong_giao_hang, s.dong_het_viec, s.dong_bo_crm, s.giai_doan_tt" },
+      { sau: "giai_doan_tt = s.giai_doan_tt", chen: ", chang_truc = s.chang_truc" },
+      { sau: "tao_ldvc, cong_giao_hang, dong_het_viec, dong_bo_crm, giai_doan_tt", chen: ", chang_truc" },
+      { sau: "s.dong_bo_crm, s.giai_doan_tt", chen: ", s.chang_truc" },
+    ],
+    ly_do: "pkmax-bit 611 (trục chính dự án): Sao chép pipeline chép thêm cờ chặng trục chính; giữ nguyên 5 cờ của 608",
   },
   '609_dot_tt_khoan_thu_cong_ty_cu:luu_dot_tt': {
     chu: '481_sua_tien_bat_ly_do',

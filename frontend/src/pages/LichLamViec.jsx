@@ -7,14 +7,7 @@ import { ngayVN } from '../lib/dinhDang';
 import { THU } from '../lib/thue';
 import { BaoLoi, DauTrang } from '../components/HuyHieu';
 import ONgay from '../components/ONgay';
-
-// Giờ 24h gõ HH:MM (ô <input type="time"> của trình duyệt hiện AM/PM theo máy); chỉ báo ra khi đủ giờ hợp lệ
-function OGio24({ value, onChange, ...rest }) {
-  const [chu, setChu] = useState((value || '').slice(0, 5));
-  useEffect(() => { setChu((value || '').slice(0, 5)); }, [value]);
-  return <input {...rest} type="text" inputMode="numeric" maxLength={5} placeholder="HH:MM" value={chu} pattern="([01]\d|2[0-3]):[0-5]\d" title="Giờ dạng 24h, ví dụ 17:00"
-    onChange={(e) => { const so = e.target.value.replace(/\D/g, '').slice(0, 4); const c = so.length > 2 ? `${so.slice(0, 2)}:${so.slice(2)}` : so; setChu(c); if (/^([01]\d|2[0-3]):[0-5]\d$/.test(c)) onChange(c); }} />;
-}
+import OGio24 from '../components/OGio24';
 
 const gioCua = (l) => { const [a, b] = [l.gio_vao, l.gio_ra].map((t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; }); return Math.max(0, (b - a - l.nghi_trua_phut) / 60); };
 
@@ -61,8 +54,8 @@ export default function LichLamViec() {
         {tb && <p role="status" className="rounded border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-2 text-[13px] text-[#065f46]">{tb}</p>}</div>
       {!sua && <p className="mb-4 flex items-center gap-2 rounded bg-slate-50 px-3 py-2 text-[13px] text-slate-600"><Lock className="size-4" aria-hidden />Cần quyền "Sửa cơ cấu tổ chức" để thay đổi — đang xem.</p>}
 
-      <div className="grid gap-6 xl:grid-cols-2">
-        <section className="the p-6">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <section className="the min-w-0 p-4 sm:p-6">
           <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold"><Clock className="size-5 text-accent-600" aria-hidden />Thời gian làm việc
             {du.lich.mac_dinh && <span className="text-[12px] font-normal text-slate-500">(đang dùng mặc định)</span>}</h2>
           <fieldset disabled={!sua} className="space-y-5">
@@ -90,7 +83,7 @@ export default function LichLamViec() {
             <div key={t} className="rounded border border-slate-200 p-2 text-center"><div className="text-[11px] text-slate-500">Th {t + 1}</div><div className="so font-semibold">{c}</div></div>))}</div>
         </section>
 
-        <section className="the p-6">
+        <section className="the min-w-0 p-4 sm:p-6">
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <h2 className="flex flex-1 items-center gap-2 text-lg font-semibold"><CalendarDays className="size-5 text-accent-600" aria-hidden />Ngày lễ (hưởng nguyên lương)</h2>
             <select value={nam} onChange={(e) => setNam(Number(e.target.value))} className="o-nhap !h-9 !w-28" aria-label="Năm">
@@ -103,7 +96,7 @@ export default function LichLamViec() {
                 <span className="so w-24 font-semibold">{ngayVN(l.ngay)}</span><span className="w-8 text-slate-500">{THU[new Date(`${l.ngay}T00:00`).getDay()]}</span>
                 <span className="flex-1">{l.ten}</span>
                 {sua && <button onClick={() => window.confirm(`Xoá ngày lễ ${ngayVN(l.ngay)}?`) && goi(() => api.delete('/lich/ngay-le', { params: { cong_ty_id: congTy.id, ngay: l.ngay } }))}
-                  className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Xoá ${l.ten}`}><Trash2 className="size-4" /></button>}
+                  className="cham-rong relative rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Xoá ${l.ten}`}><Trash2 className="size-4" /></button>}
               </li>
             ))}
           </ul>

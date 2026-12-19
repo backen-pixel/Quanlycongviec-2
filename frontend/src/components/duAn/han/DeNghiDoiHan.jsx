@@ -5,7 +5,7 @@ import api, { loiCua } from '../../../lib/api';
 import { ngayVN } from '../../../lib/dinhDang';
 import { BEN } from '../../../lib/hanDuAn';
 import { BaoLoi, Nhan } from '../../HuyHieu';
-import { DeNghiHanCho } from '../../module/DeNghiHan';
+import { DeNghiHanCho, tenDeNghi } from '../../module/DeNghiHan';
 
 const TRANG_THAI = { cho: ['vang', 'Chờ duyệt'], duyet: ['xanh', 'Đã duyệt'], tu_choi: ['do', 'Bị từ chối'] };
 const TEN_BEN = Object.fromEntries(BEN);
@@ -36,8 +36,8 @@ export default function DeNghiDoiHan({ lan }) {
                   <li key={r.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
                     <div className="min-w-0 flex-1 text-[13px]">
                       {r.the_gui ? <Link to={`/modules/${r.module_ma}?record=${r.the_gui}`} className="block truncate text-[14px] font-semibold text-navy-900 hover:text-accent-700 hover:underline">
-                        {r.loai === 'ngay_lap' ? 'Dời ngày lắp' : 'Đổi hạn'} · {r.ten_the}</Link>
-                        : <span className="block truncate text-[14px] font-semibold">{r.loai === 'ngay_lap' ? 'Dời ngày lắp' : 'Đổi hạn'} · {r.ten_the}</span>}
+                        {tenDeNghi(r.loai)} · {r.ten_the}</Link>
+                        : <span className="block truncate text-[14px] font-semibold">{tenDeNghi(r.loai)} · {r.ten_the}</span>}
                       <span className="so block text-xs text-slate-600">{r.han_cu ? ngayVN(r.han_cu) : 'chưa có'} → <b>{ngayVN(r.han_moi)}</b>{r.ben_tre && ` · ${TEN_BEN[r.ben_tre]}`} · {r.ly_do}</span>
                       {r.trang_thai !== 'cho' && <span className="block text-xs text-slate-500">{r.nguoi_duyet}{r.tra_loi && `: ${r.tra_loi}`}</span>}
                     </div>

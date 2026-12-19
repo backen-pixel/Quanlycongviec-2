@@ -14,17 +14,22 @@ import HopGiaHan from '../../module/HopGiaHan';
 import HopGiaoViec from '../../module/HopGiaoViec';
 import HopKeHoachSx from '../../module/khoi/HopKeHoachSx';
 
-export default function ThaoTacDuAn({ deal, lamMoi, xong }) {
+/** Quyền sửa deal (quyen_du_an 422) — dùng chung cho nút Thao tác và thanh nút điều khiển nhanh của trang. */
+export function useSuaDeal(deal) {
   const [sua, setSua] = useState(false);
-  const [mo, setMo] = useState(false);
-  const [hop, setHop] = useState(null);   // 'viec' | 'han' | 'ke_hoach' | { moi } (chờ lý do gia hạn)
-  const [nguoiDs, setNguoiDs] = useState([]);
-  const goc = useRef(null);
   useEffect(() => {
     let bo = false;
     if (deal.xem) api.get(`/du-an/${deal.id}/quyen`).then((r) => { if (!bo) setSua(!!r.data?.sua); }).catch(() => {});
     return () => { bo = true; };
   }, [deal.id, deal.xem]);
+  return sua;
+}
+
+/** hop / setHop do trang giữ: thanh nút điều khiển nhanh mở cùng các hộp thoại này ('viec' | 'han' | 'ke_hoach' | { moi }). */
+export default function ThaoTacDuAn({ deal, sua, hop, setHop, lamMoi, xong }) {
+  const [mo, setMo] = useState(false);
+  const [nguoiDs, setNguoiDs] = useState([]);
+  const goc = useRef(null);
   useEffect(() => {
     if (hop === 'viec' && !nguoiDs.length) api.get('/ban-ghi/nguoi', { params: { cong_ty_id: deal.cong_ty_id } }).then((r) => setNguoiDs(r.data)).catch(() => {});
   }, [hop, deal.cong_ty_id, nguoiDs.length]);
@@ -49,7 +54,7 @@ export default function ThaoTacDuAn({ deal, lamMoi, xong }) {
       <button type="button" onClick={() => setMo(!mo)} aria-expanded={mo} aria-haspopup="menu" className="nut nut-chinh" data-huong-dan="thao-tac-du-an">
         Thao tác<ChevronDown className={`size-4 transition ${mo ? 'rotate-180' : ''}`} aria-hidden /></button>
       {mo && (
-        <ul role="menu" aria-label="Thao tác trên dự án" className="absolute right-0 z-30 mt-1.5 w-64 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
+        <ul role="menu" aria-label="Thao tác trên dự án" className="absolute right-0 z-30 mt-1.5 w-64 rounded-xl max-sm:left-0 max-sm:right-auto border border-slate-200 bg-white p-1 shadow-lg">
           {sua && <Muc k="viec" Icon={ListPlus} data-huong-dan="giao-viec-du-an">Giao việc trên deal</Muc>}
           {sua && <Muc k="han" Icon={CalendarClock} data-huong-dan="gia-han-du-an">{deal.han_chot ? `Gia hạn deal · ${ngayVN(deal.han_chot)}` : 'Đặt hạn deal'}</Muc>}
           {deal.ke_hoach && <Muc k="ke_hoach" Icon={Factory} data-huong-dan="ke-hoach-sx-du-an">Kế hoạch SX & VC/LĐ</Muc>}

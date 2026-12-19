@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlarmClock, ArrowLeft, ArrowRight, Briefcase, Building2, CalendarPlus, Check, Factory, FilePlus2, FileSpreadsheet, Flag, LayoutGrid, PanelLeftClose, PanelLeftOpen, Phone, ShoppingCart, Handshake, History, Info, ListChecks, Loader2, MessageSquare, MessagesSquare, Paperclip, Pencil, Plus, RotateCcw, ShieldCheck, Trash2, UserRoundCog, Users, Workflow, X, XCircle } from 'lucide-react';
 import { DongChay } from '../luong/LanChay';
@@ -146,13 +147,16 @@ function MenuTron({ nut: nutGoc, tat }) {
   const P = 14; const rad = Math.PI / 180;
   // bên nào của nút còn nhiều chỗ thì quạt mở về bên đó (đo lại khi mở / đổi cỡ cửa sổ)
   const goc = useRef(null);
+  const tam = useRef(null);   // danh sách trượt (điện thoại) — nằm ở body qua portal, ngoài goc
   const [veTrai, setVeTrai] = useState(true);
   // bấm ra ngoài thì đóng
   useEffect(() => {
     if (!mo) return undefined;
-    const f = (e) => { if (!goc.current?.contains(e.target)) setMo(false); };
-    document.addEventListener('mousedown', f);
-    return () => document.removeEventListener('mousedown', f);
+    const f = (e) => { if (!goc.current?.contains(e.target) && !tam.current?.contains(e.target)) setMo(false); };
+    // Esc khi tiêu điểm không ở trong menu (Safari / iPad không đặt tiêu điểm vào nút khi bấm): chỉ đóng menu, chặn Esc của ngăn thẻ
+    const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); setMo(false); } };
+    document.addEventListener('mousedown', f); window.addEventListener('keydown', esc, true);
+    return () => { document.removeEventListener('mousedown', f); window.removeEventListener('keydown', esc, true); };
   }, [mo]);
   useLayoutEffect(() => {
     const do_ = () => {
@@ -174,8 +178,9 @@ function MenuTron({ nut: nutGoc, tat }) {
   const xMin = Math.min(...xs, 0) - P; const xMax = Math.max(...xs, 0) + P; const cao = ngoai + P;
   const muiCua = (i) => { const v = vong.find((x) => i >= x.tu && i < x.tu + x.so); const buoc = (A0 - A1) / v.so; const a0 = A0 - (i - v.tu) * buoc; return { ...v, a0, a1: a0 - buoc, buoc }; };
   const bam = (x) => { setMo(false); x.bam(); };
+  const mauCua = (x) => MAU_QUAT[MAU_THEO_NUT[x.k] || (x.kieu === 'do' ? 'hong' : 'xanh')];
   return (
-    <div ref={goc} className="relative z-30 shrink-0"
+    <div ref={goc} className="relative z-30 shrink-0 max-sm:ml-auto"
       onKeyDown={(e) => { if (e.key === 'Escape' && mo) { e.stopPropagation(); setMo(false); } }}>
       <button type="button" onClick={() => setMo(!mo)} aria-expanded={mo} aria-haspopup="menu" disabled={tat}
         className={clsx('relative z-20 flex h-10 items-center gap-2 rounded-full pl-2.5 pr-4 text-[13px] font-semibold shadow-sm transition',
@@ -185,7 +190,7 @@ function MenuTron({ nut: nutGoc, tat }) {
         Thao tác<span className="so rounded-full bg-white/20 px-1.5 text-[11px]">{n}</span>
       </button>
       <svg role="menu" aria-label="Thao tác thẻ" viewBox={`${xMin} ${-P} ${xMax - xMin} ${cao + P}`} width={xMax - xMin} height={cao + P}
-        className="absolute left-1/2 top-1/2 drop-shadow-[0_18px_30px_rgba(15,23,42,.28)] transition duration-300 ease-out"
+        className="absolute left-1/2 top-1/2 drop-shadow-[0_18px_30px_rgba(15,23,42,.28)] transition duration-300 ease-out max-md:hidden"
         style={{ transform: `translate(${xMin}px, ${-P}px) scale(${mo ? 1 : 0.55})`, transformOrigin: `${-xMin}px ${P}px`, opacity: mo ? 1 : 0,
           pointerEvents: mo ? 'auto' : 'none', visibility: mo ? 'visible' : 'hidden', transitionProperty: 'transform, opacity, visibility' }}>
         {/* khung ngoài: một vành trắng viền xám ôm cả quạt */}
@@ -193,7 +198,7 @@ function MenuTron({ nut: nutGoc, tat }) {
         {nut.map((x, i) => {
           const { r, R, a0, a1, buoc } = muiCua(i); const giua = (a0 + a1) / 2; const rg = (r + R) / 2;
           const [cx, cy] = [rg * Math.cos(giua * Math.PI / 180), rg * Math.sin(giua * Math.PI / 180)];
-          const [nen, chu] = MAU_QUAT[MAU_THEO_NUT[x.k] || (x.kieu === 'do' ? 'hong' : 'xanh')];
+          const [nen, chu] = mauCua(x);
           // khung chữ vuông nằm gọn trong múi: cạnh ≈ 0,74 × cung giữa múi (hai múi kề nhau không chồng), không quá dày vành
           const cung = (buoc * rad) * rg; const rong = Math.min(100, cung * 0.74); const cao = Math.min(R - r - 14, Math.max(54, cung * 0.74));
           return (
@@ -214,6 +219,23 @@ function MenuTron({ nut: nutGoc, tat }) {
           );
         })}
       </svg>
+      {/* điện thoại: quạt rộng ~400px không vừa màn 375px (mất nút) → danh sách trượt từ dưới lên.
+          Portal ra body: ngăn thẻ có transform (truot-phai) làm "fixed" bám theo ngăn thay vì màn hình */}
+      {mo && createPortal(
+        <div ref={tam} className="fixed inset-0 z-50 md:hidden">
+          <div className="hien-mo absolute inset-0 bg-navy-900/50" onClick={() => setMo(false)} />
+          <div role="menu" aria-label="Thao tác thẻ"
+            className="absolute inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto rounded-t-3xl bg-white px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl">
+            <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-slate-300" aria-hidden />
+            {nut.map((x) => (
+              <button key={x.k} type="button" role="menuitem" disabled={tat} onClick={() => bam(x)}
+                className={clsx('flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold hover:bg-slate-50 disabled:opacity-50',
+                  x.kieu === 'do' ? 'text-red-700' : 'text-slate-800')}>
+                <x.Icon className={clsx('size-5 shrink-0', mauCua(x)[1])} aria-hidden />{x.ten}</button>
+            ))}
+          </div>
+        </div>, document.body,
+      )}
     </div>
   );
 }
@@ -284,12 +306,12 @@ function NhatKyQuyTrinh({ id, lanTai }) {
 // 487: tên kèm chức danh · phòng ban (ca 3: danh sách "Đổi phụ trách" không biết ai là Sale)
 const tenKemVai = (n) => [n.ho_ten, [n.chuc_danh, n.phong_ban].filter(Boolean).join(' · ')].filter(Boolean).join(' — ');
 
-export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim, onGhim, dong, daDoi, khac }) {
+export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim, onGhim, dong, daDoi, khac, tabDau = null, viecDau = null }) {   // viecDau: id việc cần trỏ tới (trang dự án)
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
   const [suaTen, setSuaTen] = useState(false);
-  const [tab, setTab] = useState(null);       // null = tab làm việc đầu tiên của module
+  const [tab, setTab] = useState(tabDau);     // null = tab làm việc đầu tiên của module; trang dự án mở thẳng tab (vd. 'phat_sinh')
   const [suaTt, setSuaTt] = useState(false);  // mục Thông tin: false = xem dạng chữ
   const [hoiMoLai, setHoiMoLai] = useState(false);
   const [hoiLui, setHoiLui] = useState(null);  // giai đoạn lùi về đang chờ xác nhận
@@ -455,8 +477,9 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
       <div className="truot-phai relative flex h-full w-full max-w-6xl flex-col min-[1600px]:max-w-[1500px] bg-slate-50 shadow-2xl">
         {/* đầu ngăn (bản vẽ 02): đường dẫn · tiêu đề · chip trạng thái; nút chuyển pipeline + đóng bên phải */}
         <span className="h-1 shrink-0 bg-gradient-to-r from-accent-600 via-cham-500 to-dao-500" aria-hidden />
-        <header className="flex items-start gap-3 border-b border-slate-200 bg-white px-5 py-4 sm:px-6">
-          <div className="min-w-0 flex-1">
+        {/* điện thoại: cụm nút (Thao tác, ghim, X) lên hàng đầu, tiêu đề xuống hàng dưới đủ rộng — trước bị ép còn ~100px */}
+        <header className="flex items-start gap-3 border-b border-slate-200 bg-white px-5 py-4 max-sm:flex-wrap sm:px-6">
+          <div className="min-w-0 flex-1 max-sm:order-last max-sm:basis-full">
             <nav aria-label="Vị trí" className="flex flex-wrap items-center gap-1.5 text-[12.5px] text-slate-500">
               <span>{module.ten}</span>
               {ht?.nhom && <><span aria-hidden>›</span><span>{TEN_PIPELINE[ht.nhom]}</span></>}
@@ -469,7 +492,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                 <button className="nut nut-chinh !h-9">Lưu</button><button type="button" onClick={() => setSuaTen(false)} className="nut nut-phu !h-9">Huỷ</button></form>
             ) : (
               <h2 className="mt-1 flex items-start gap-2 text-xl font-bold leading-7 tracking-[-0.02em] sm:text-2xl sm:leading-8">{d.tieu_de}
-                {q.sua && <button onClick={() => setSuaTen(true)} className="mt-0.5 shrink-0 rounded p-1 text-slate-400 hover:bg-slate-100" aria-label="Sửa tiêu đề"><Pencil className="size-4" /></button>}</h2>
+                {q.sua && <button onClick={() => setSuaTen(true)} className="cham-rong relative mt-0.5 shrink-0 rounded p-1 text-slate-400 hover:bg-slate-100" aria-label="Sửa tiêu đề"><Pencil className="size-4" /></button>}</h2>
             )}
             {d && (
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -686,7 +709,8 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                   {!gonTt && <button type="button" onClick={doiGonTt} aria-expanded aria-label="Thu gọn cột thông tin" title="Thu gọn cột thông tin — chỉ giữ thông tin cơ bản"
                     className="hidden size-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 lg:flex">
                     <PanelLeftClose className="size-5" aria-hidden /></button>}
-                  <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Phần của thẻ">
+                  {/* điện thoại: xuống dòng thay cuộn ngang — 10 tab mà chỉ thấy 3 thì người dùng không biết còn tab */}
+                  <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1 flex-wrap" role="tablist" aria-label="Phần của thẻ">
                     {dsTab.map(([k, t, Icon, lop]) => (
                       <button key={k} role="tab" aria-selected={tabHien === k} onClick={() => setTab(k)}
                         className={clsx('flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-semibold transition', lop, tabHien === k ? 'bg-navy-900 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900')}>
@@ -697,7 +721,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                 {module.chuc_nang?.viec && <div {...an('cong_viec')}>
                   {d.ket_thuc_luc && <ViecConMo id={id} duocSua={!!q.sua} lanTai={lanViec} xong={() => { setLanViec((x) => x + 1); tai(); }} />}
                   <KhoiViec id={id} duocSua={q.sua} nguoiDs={nguoiDs} doiNguoi={tai} the={module.chuc_nang?.chung_tu && q.xem_tien ? d : null} giaiDoan={module.buoc} buocId={d.buoc_id} moduleId={module.id} congTyId={d.cong_ty_id} khuVucId={d.khu_vuc_id}
-                    phuTrachId={d.phu_trach_id} lanTai={lanViec} ngayLap={lenhSx ? d.ngay_lap : null} truong={d.truong} />
+                    phuTrachId={d.phu_trach_id} lanTai={lanViec} ngayLap={lenhSx ? d.ngay_lap : null} truong={d.truong} viecDau={viecDau} />
                 </div>}
                 {/* Phát sinh (QLCV1 "shared workspace"): hành trình CRM → SX → Lắp đặt, phát sinh, việc giao chéo, lịch hẹn */}
                 <div {...an('phat_sinh')}>

@@ -4,6 +4,7 @@ import api, { loiCua } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useCay } from '../lib/useCay';
 import { BaoLoi, DauTrang } from '../components/HuyHieu';
+import PhanHoiAi from '../components/PhanHoiAi';
 
 const so = (n) => Number(n || 0).toLocaleString('vi-VN');
 
@@ -128,6 +129,7 @@ function TheAI({ ct, sua, taiLai }) {
           )}
         </div>
       )}
+      <PhanHoiAi congTyId={ct.id} />
       {loi && <p role="alert" className="mt-2 text-[12.5px] text-red-700">{loi}</p>}
       {sua && doi && <div className="mt-4 flex justify-end"><button onClick={luu} disabled={dang} className="nut nut-chinh">{dang && <Loader2 className="size-4 animate-spin" aria-hidden />}Lưu</button></div>}
     </section>

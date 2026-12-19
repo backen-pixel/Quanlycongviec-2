@@ -38,6 +38,9 @@ create function pg_temp.so_tin(k text, mau text) returns bigint language sql as 
   select count(*) from public.thong_bao where nhan_vien_id = pg_temp.v(k) and noi_dung like mau $$;
 insert into t values ('hst', '30000000-0000-0000-0000-000000536a01'), ('ban', '10000000-0000-0000-0000-000000536c01'), ('xuong', '10000000-0000-0000-0000-000000536c02'),
   ('sale', '20000000-0000-0000-0000-000000536002'), ('qd', '20000000-0000-0000-0000-000000536003'), ('qd2', '20000000-0000-0000-0000-000000536004');
+-- 645: test này dựng thẻ Sản xuất bằng bàn giao thẳng; từ 645 xưởng có CRM thì đơn vào CRM của xưởng trước → công ty xưởng ở đây bỏ mục CRM
+delete from public.cong_ty_module cm using public.module m where m.id = cm.module_id and m.ma = 'crm'
+  and cm.cong_ty_id in (select v from t where k in ('xuong'));
 insert into t select ma, id from public.module where he_sinh_thai_id = pg_temp.v('hst') and ma in ('crm', 'san_xuat', 'ldvc');
 insert into t select 'pl', id from public.module_pipeline where module_id = pg_temp.v('crm') and cong_ty_id is null;
 insert into t select 'd_thang', id from public.module_buoc where pipeline_id = pg_temp.v('pl') and nhom = 'deal' and loai = 'thang' and dang_hoat_dong order by thu_tu limit 1;
