@@ -41,8 +41,9 @@ export default function MuiTenCuon({ cuonRef, buoc: buocCot = 312 }) {
       onMouseEnter={() => bat(huong)} onMouseLeave={dung} onDragEnter={() => bat(huong)} onDragOver={(e) => { e.preventDefault(); bat(huong); }}
       // kéo từ mép vào hình tròn mũi tên cũng phát dragleave — chỉ dừng khi ra hẳn khỏi vùng mép
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) dung(); }} onDrop={dung}
-      className={clsx('group absolute bottom-3 top-0 z-20 hidden w-16 flex-col items-center sm:flex', huong < 0 ? 'left-0' : 'right-0')}>
-      <span className={clsx('sticky top-1/2 -mt-7 flex size-14 items-center justify-center rounded-full bg-white/90 text-slate-500 opacity-60 shadow-md ring-1 ring-slate-200 transition',
+      // dải 64px chỉ để giữ chỗ: pointer-events-none để thẻ / nút bút chì ở cột sát mép vẫn bấm được; chỉ vòng tròn nhận chuột và kéo thả
+      className={clsx('group pointer-events-none absolute bottom-3 top-0 z-20 hidden w-16 flex-col items-center sm:flex', huong < 0 ? 'left-0' : 'right-0')}>
+      <span className={clsx('pointer-events-auto sticky top-1/2 -mt-7 flex size-14 items-center justify-center rounded-full bg-white/90 text-slate-500 opacity-60 shadow-md ring-1 ring-slate-200 transition',
         'group-hover:scale-110 group-hover:bg-white group-hover:text-slate-800 group-hover:opacity-100 group-focus-visible:opacity-100')}>
         <Icon className="size-9" strokeWidth={2.5} aria-hidden /></span>
     </button>);

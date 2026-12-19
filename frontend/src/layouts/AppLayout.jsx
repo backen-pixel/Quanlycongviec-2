@@ -18,13 +18,15 @@ import { ChatProvider } from '../lib/chat';
 import BongBongChat from '../components/chat/BongBongChat';
 import HuongDanTrang from '../components/HuongDanTrang';
 
+/** Menu thả của thanh đầu: bấm ra ngoài hoặc Esc thì đóng (docs/05 mục 13). */
 function useDong(mo, setMo) {
   const ref = useRef(null);
   useEffect(() => {
     if (!mo) return undefined;
     const f = (e) => { if (ref.current && !ref.current.contains(e.target)) setMo(false); };
-    document.addEventListener('mousedown', f);
-    return () => document.removeEventListener('mousedown', f);
+    const esc = (e) => { if (e.key === 'Escape') setMo(false); };
+    document.addEventListener('mousedown', f); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', f); document.removeEventListener('keydown', esc); };
   }, [mo, setMo]);
   return ref;
 }
@@ -488,7 +490,8 @@ function ThanhDay({ moMenu }) {
   );
   return (
     <nav aria-label="Menu nhanh" className="relative z-10 flex h-16 shrink-0 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-14px_rgba(15,23,42,.35)] backdrop-blur-md print:hidden md:hidden">
-      {[...nut.slice(0, 2), giua, ...nut.slice(2)]}
+      {/* nút tròn "Thêm" ở giữa (docs/05 mục 11) cả khi phân hệ chỉ có 1–2 mục chính */}
+      {[...nut.slice(0, Math.ceil(nut.length / 2)), giua, ...nut.slice(Math.ceil(nut.length / 2))]}
     </nav>
   );
 }
@@ -528,7 +531,8 @@ export default function AppLayout() {
       )}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* không backdrop-blur: blur biến thanh đầu thành khung chứa của phần tử fixed → hộp thoại mở từ chuông bị cắt trong khung chuông */}
-        <header className="z-20 flex h-16 shrink-0 items-center gap-3 border-b border-slate-200/70 bg-white px-4 print:hidden lg:px-8">
+        {/* z-[35]: tấm thông báo / menu thả từ thanh đầu nằm TRÊN nút chat nổi (z-30), dưới hộp thoại và ngăn thẻ (z-40+) */}
+        <header className="z-[35] flex h-16 shrink-0 items-center gap-3 border-b border-slate-200/70 bg-white px-4 print:hidden lg:px-8">
           <button onClick={() => setMoMenu(true)} className="hidden rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 md:block lg:hidden" aria-label="Mở menu"><Menu className="size-5" /></button>
           <span className="lg:hidden"><Logo /></span>
           {maModule ? <OTimThe ma={maModule} /> : <><OTim /><ChonCongTy /></>}

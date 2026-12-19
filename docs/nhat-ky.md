@@ -76,7 +76,16 @@ Mẫu một mục:
   - Khi nhiều phiên dùng chung một Chrome: không đổi công ty (localStorage chung), không `resize_window` (đổi cỡ cả cửa sổ), không đăng xuất. Đo khổ màn bằng iframe cùng nguồn, nhưng cách này không giả lập cảm ứng.
   - Lỗi lớn nhất lặp lại: lưới `grid` không khai cột làm trang cuộn ngang (A1); `HopThoai` không đóng bằng Esc (A5). Mũi tên cuộn mới thêm cũng có lỗi: dải 64px che thẻ ở cột mép (A10).
 - Đã sửa A1–A4 (11 lỗi Nặng) [pkmax-bit "Sửa A1–A4 (Nặng)"], 14 file giao diện, chi tiết ở mục "Đã sửa" của bản gộp. Đo lại ở 375 / 800 / 1100 / 1280px đều đạt. Giao diện `node --test` 176/176, build đạt, trên `65385f7` + phần chưa commit.
-- Còn dở / tiếp theo: A5–A14 và nhóm C theo thứ tự đề xuất ở cuối bản gộp. B1, B2 (500 ở khối Khách hàng và hồ sơ nhân viên) nhiều khả năng do CSDL dev chưa áp Móng 579–597; áp lên dev phải hỏi trước. Chưa thử trên máy cảm ứng thật.
+- Đã sửa A5–A10 ngày 19/12 [pkmax-bit "tiếp tục cho đề xuất"], 5 file dùng chung:
+  - `HopThoai` (`HuyHieu.jsx`): Esc chỉ đóng hộp trên cùng, có nút X.
+  - `HopLoc`: kẹp cả hộp vào màn, chừa thanh đáy.
+  - Cửa sổ chat `md:z-40`; thanh đầu `z-[35]`.
+  - Menu đầu trang (`useDong`) đóng bằng Esc.
+  - Nút "Thêm" ở giữa thanh đáy.
+  - Dải mũi tên cuộn không chặn chuột ngoài vòng tròn.
+  - Đo lại đạt, giao diện `node --test` 176/176, build đạt, trên `afeea24` + phần chưa commit.
+- Biết thêm (A7): `main` có hoạt hình `vao-trang` dùng `transform`; trong lúc chạy, mọi phần tử `fixed` bên trong `main` (kể cả `HopThoai z-50`) bị giam dưới các lớp ở gốc trang như cửa sổ chat. Trình duyệt thật chỉ mất 0,22 giây. Khung xem trước của Claude để hoạt hình đứng, nên phải `finish()` rồi mới đo.
+- Còn dở / tiếp theo: A11–A14 và nhóm C theo thứ tự đề xuất ở cuối bản gộp. B1, B2 (500 ở khối Khách hàng và hồ sơ nhân viên) nhiều khả năng do CSDL dev chưa áp Móng 579–597; áp lên dev phải hỏi trước. Chưa thử trên máy cảm ứng thật.
 
 ## 18/12/2026 — Mũi tên trái / phải cuộn bảng khi rê chuột hoặc kéo thẻ, cho cả 5 bảng kéo thả (pkmax-bit, phiên Claude)
 - Việc: pkmax-bit "cần thêm mũi tên trái phải để khi hover thì nó di chuyển qua trái phải khi kéo thẻ".

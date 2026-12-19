@@ -140,7 +140,8 @@ export default function BongBongChat() {
     <div className="print:hidden">
       {mo && (
         <div role="dialog" aria-label="Tin nhắn"
-          className="noi-len fixed inset-0 z-50 flex flex-col bg-white md:inset-auto md:bottom-24 md:right-6 md:h-[min(620px,calc(100vh-8rem))] md:w-[380px] md:rounded-2xl md:border md:border-slate-200 md:shadow-2xl">
+          // máy tính md:z-40: hộp thoại (z-50) mở sau phải nằm TRÊN cửa sổ chat, không bị chat che
+          className="noi-len fixed inset-0 z-50 flex flex-col bg-white md:z-40 md:inset-auto md:bottom-24 md:right-6 md:h-[min(620px,calc(100vh-8rem))] md:w-[380px] md:rounded-2xl md:border md:border-slate-200 md:shadow-2xl">
           <div className="flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)] md:overflow-hidden md:rounded-2xl">
             {man === 'ds' && <DanhSach moHoiThoai={moHoiThoai} moTaoMoi={() => setMan('tao')} moTroLy={() => setMan('ai')} />}
             {man === 'ai' && <TroLyAI quayLai={() => setMan('ds')} dong={() => setMo(false)} />}

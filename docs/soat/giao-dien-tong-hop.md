@@ -63,6 +63,19 @@ Chưa bấm bước lưu nào. Dưới đây gom theo NGUYÊN NHÂN: sửa một
   - Menu Thao tác của Dự án nằm trong màn (16–240px, 77–333px).
   - Bình luận ở 375px: ô soạn rộng 181px, nút Thêm và Đính kèm bấm được.
 
+- **A5–A10 (19/12, phiên điều phối)**, 5 file dùng chung:
+  - A5 `HopThoai`: Esc chỉ đóng hộp trên cùng. Có ngăn xếp hộp, bắt Esc ở pha capture của `window`, nên hộp mở từ trong ngăn thẻ không đóng luôn thẻ. Thêm nút X `aria-label="Đóng"`.
+  - A6 `HopLoc`: kẹp cả hộp vào màn; điện thoại chừa 72px cho thanh đáy; kẹp lại khi hộp đổi cỡ (`ResizeObserver`).
+  - A7: cửa sổ chat `md:z-40`; thanh đầu `z-[35]`.
+  - A8: `useDong` bắt Esc.
+  - A9: "Thêm" chèn ở `Math.ceil(n/2)`.
+  - A10: dải mũi tên `pointer-events-none`, chỉ vòng tròn nhận chuột.
+- **Đã đo lại A5–A10:**
+  - Hộp "Tạo quy trình": có X, Esc đóng. Hộp "Chuyển người phụ trách" mở trong thẻ: Esc đóng hộp, thẻ vẫn mở.
+  - 1280px: hộp thoại nằm trên cửa sổ chat, Esc đóng hộp mà chat vẫn mở; menu Trợ giúp đóng bằng Esc; vùng ngoài vòng mũi tên trúng thẻ.
+  - 375px: đáy Bộ lọc 740 / 740px; tấm thông báo trên nút chat; thanh đáy Kế toán "Trang chủ · Thêm · Kế toán".
+  - Lưu ý khi đo: khung xem trước để hoạt hình `vao-trang` của `main` đứng ở 0, mà `transform` làm hộp thoại bị giam dưới chat. Phải cho hoạt hình chạy xong (`finish()`) mới đo đúng; trình duyệt thật chỉ mất 0,22 giây.
+
 ## Đề xuất thứ tự sửa
 
 1. **Nhóm A1–A4** (11 trong 13 lỗi Nặng; 2 lỗi còn lại là B1–B2. Chỉ sửa lớp CSS / vị trí, rủi ro thấp).
