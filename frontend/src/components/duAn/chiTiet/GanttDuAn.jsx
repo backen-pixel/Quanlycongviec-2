@@ -6,7 +6,7 @@
 import clsx from 'clsx';
 import { GanttChart } from 'lucide-react';
 import { homNay, ngayVN } from '../../../lib/dinhDang';
-import { chang7ChiTiet } from '../../../lib/duAnChiTiet';
+import { changLuoi } from '../../../lib/duAnChiTiet';
 import { ganttDuAn, hangChang, nhanTruc, viTri, vungChang } from '../../../lib/ganttDuAn';
 import { xepLuoi } from '../../../lib/trucChinh';
 import { TieuDeThe } from '../../hoSo/TheHoSo';
@@ -23,7 +23,7 @@ export default function GanttDuAn({ d }) {
   // việc thuộc chặng nào: cùng nguồn với lưới Trục chính (614); chưa tải xong / lỗi thì chỉ thiếu các hàng "Việc · chặng"
   const truc = useLay(`/du-an/${d.deal.id}/truc`, d).data;
   const vung = vungChang(g);
-  const hangC = truc ? hangChang(g, xepLuoi(d, truc, chang7ChiTiet(d), g.hom_nay)) : [];
+  const hangC = truc ? hangChang(g, xepLuoi(d, truc, changLuoi(d), g.hom_nay)) : [];
   const hom = viTri(g, g.hom_nay, g.hom_nay);
   const vach = <span aria-hidden className="pointer-events-none absolute inset-y-0 w-0.5 bg-rose-500/70" style={{ left: `${hom.left + hom.width / 2}%` }} />;
   const hang = (key, nhan, than) => (

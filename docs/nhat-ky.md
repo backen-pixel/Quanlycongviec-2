@@ -16,6 +16,23 @@ Mẫu một mục:
 
 ---
 
+## 19/12/2026 — Bộ mẫu dự án theo ô luồng × chặng, đợt 1 (Hứa, Công nợ); sửa 648 cho đúng luật gộp thân (pkmax-bit, phiên Claude)
+- Việc: pkmax-bit "Duyệt đề xuất" cho `docs/modules/bo-mau-luoi-truc.md` (nay v0.2: luật BM1–BM9, 4 câu mục 9 chốt theo đề xuất).
+- Đã đổi (chưa commit, chưa soát, **chưa áp CSDL nào**):
+  - Migration **649** `649_bo_mau_du_an.sql` + file lui: bảng `du_an_viec_mau` (RLS: đọc mẫu công ty mình; lưu / xoá qua hàm, chỉ quản trị hệ sinh thái); `ban_ghi_viec` thêm `du_an_mau_id`, `chang_truc`, `luong`; `chang_du_an` (chặng 10 của dự án, tính như trang chi tiết); `chay_viec_mau_du_an` + trigger trên `ban_ghi` (đổi cột, tiếp nhận, ngày giao) và `ban_ghi_lien_ket`: deal vào pipeline Deal → sinh mọi việc mẫu dạng chờ, chặng đã tới thì mở (hạn, người, báo). Thay thân `luoi_truc_du_an` (621): việc mẫu xếp đúng ô, cờ `cho` chỉ khi đang chờ.
+  - Máy chủ: `caiDatModule.js` route `/du-an-viec-mau` (GET, POST, PUT, DELETE). Giao diện: tab "Bộ mẫu dự án" ở Cài đặt CRM (`TabMauDuAn.jsx`: chọn công ty, Phân loại; lưới 2 luồng × 10 chặng); lưới trục chính ở Chi tiết dự án hiện đoạn mờ cho ô chỉ có việc mẫu đang chờ, việc chờ không tính vào xong / tổng.
+  - Đợt 1 chỉ luồng Hứa, Công nợ (việc nằm trên deal). **BM5 (việc trên thẻ Sản xuất) dời sang đợt 2**: phần Sản xuất đang dừng xây chờ v0.3 (`CLAUDE.md` 2.1).
+- **Sửa 648 (đã ở commit `afeea24`)**: 648 làm đỏ hai test luật chủ hàm (`backend/tests/luatChuHamPkmax.test.js`) — `chi_tiet_du_an`, `ds_du_an` là thân gộp của đội AI ở 604; file sau thay phải khai chuỗi gộp và chỉ được chèn, không sửa chữ. Lượt trước em chỉ chạy test gác đặc tả nên không thấy. Đã dựng lại 648 thành chỉ chèn (chạy giống hệt), khai `da_thay_boi` ở hai mục 604 và hai mục `648_du_an_don_cho_xuong:…` trong GOP_THAN như tiền lệ 608 → 611. 648 chưa áp CSDL nào nên sửa file được.
+- Kiểm: test SQL 649 mới (5 mục; phá 4 chỗ đều đỏ); 614, 616, 617 so khối dữ liệu lưới nên cờ `cho` chỉ trả khi đang chờ. Cả bộ SQL: 327 đạt / 0 lỗi / 1 xfail (597, có sẵn) / 0 migration lỗi (323 migration, 328 test). Máy chủ 343/343. Giao diện 177/177, build đạt. Chuỗi lui 649 → áp lại → lui 649 → lui 648 → áp lại chạy sạch.
+- Biết thêm: `TabCaiDat.jsx` 478 dòng, vượt luật ≤ 400 dòng từ trước (474), lượt này thêm 4 dòng. Chưa xem tab mới trên web: dev chưa có 649.
+- Còn dở: áp 649 lên dev (hỏi trước; kiểm thân `luoi_truc_du_an` trên dev là 621 chưa); đợt 2 (BM5, BM6), đợt 3 (BM7); DX13 (tóm tắt đơn ở luồng) chưa có mã.
+
+## 19/12/2026 — Đặc tả bộ mẫu theo ô luồng × chặng, tóm tắt đơn ở luồng Thực hiện hứa (pkmax-bit, phiên Claude)
+- Việc: pkmax-bit hỏi trên lưới trục chính của Chi tiết dự án: thêm bộ mẫu "khi tới đó thì tạo" trong timeline, hoặc tạo ở các trục rồi gửi đi; CRM của công ty sản xuất ("kế hoạch sản xuất là CRM") hiện thế nào. Chọn: "Mẫu theo ô luồng × chặng" và "Hiện tóm tắt đơn ở luồng".
+- Đã đổi: chỉ tài liệu. Đặc tả mới `docs/modules/bo-mau-luoi-truc.md` v0.1 [đề xuất] (luật BM1–BM9, chia 3 đợt, 4 câu cần chốt). Thêm luật DX13 vào `don-qua-crm-xuong.md` (thẻ tóm tắt đơn ở ô Thực hiện hứa × Sản xuất). Mục lục thêm một dòng.
+- Vì sao: cả hai là chức năng mới đụng việc / dữ liệu giữa hai công ty (cỡ 3, `docs/modules/README.md` mục 2): đặc tả phải được duyệt trước migration đầu tiên.
+- Còn dở: chờ pkmax-bit duyệt luật và trả lời 4 câu ở mục 9 của bộ mẫu; DX13 chưa có mã.
+
 ## 18/12/2026 — Đơn của công ty khác vào CRM của công ty sản xuất trước, bấm "Lệnh sản xuất" mới sinh thẻ Sản xuất (pkmax-bit, phiên Claude)
 - Việc: pkmax-bit dán đoạn nguyên tắc "CRM hứa, ERP thực hiện" (đơn của showroom vào CRM nhà máy trước, không đi thẳng vào sản xuất), chọn "Sửa mã luôn"; nêu thêm: hộp "Kế hoạch SX & VC/LĐ" gửi sang CRM của công ty sản xuất, bên đó có một nút "Lệnh sản xuất" đưa dự án từ CRM xuống xưởng; rồi "Bỏ công tắc". Đặc tả viết cùng mã: `docs/modules/don-qua-crm-xuong.md` v0.3.
 - Đã đổi (chưa commit, chưa soát; **645 đã áp CSDL dev 18/12**, xem dòng "Áp dev" bên dưới):
@@ -64,6 +81,7 @@ Mẫu một mục:
   - Đã đổi: migration **648** `648_du_an_don_cho_xuong.sql` + file lui — thay thân `ds_du_an`, `chi_tiet_du_an` (thân 604): đơn đang chờ → chặng `cho_xuong_nhan`, cờ `don_cho`, cột Xưởng = công ty nhận đơn; bỏ thẻ đơn khỏi danh sách dự án của công ty sản xuất. Giao diện: `lib/duAn.js` (việc tiếp theo "Chờ xưởng tạo lệnh sản xuất"), `lib/duAnChiTiet.js` (chặng ở trang chi tiết), `TinhTrang.jsx` ("Đơn ở CRM …, chờ tạo lệnh").
   - Kiểm: test 645 thêm mục 3b và một ca ở mục 4; chạy khi chưa áp 648 (`--max 647`) thì đỏ. Cả bộ SQL: 326 đạt / 0 lỗi / 1 xfail (597, có sẵn) / 0 migration lỗi (322 migration). Giao diện 176/176 (thêm hai ca), build đạt.
   - **648 CHƯA áp dev**: dev chưa có 604 (không có hàm `an_khach_nguoi_doi_ct`; thân `ds_du_an`, `chi_tiet_du_an` trên dev là bản trước 604). Áp 648 nguyên văn thì hai trang Dự án trên dev báo lỗi khi mở. pkmax-bit 19/12 chọn "Chờ áp 604": áp 604 lên dev trước rồi mới áp 648 nguyên văn; không làm bản riêng cho dev. Chưa bấm thử trên web.
+  - Cùng ngày pkmax-bit "giữ lưới ở cột của deal khi đơn đang chờ": `lib/duAnChiTiet.js` thêm `changLuoi` — đơn đang chờ thì lưới trục chính, Gantt và điều kiện qua chặng (`canXuLyDuAn.js`) dùng cột của deal, không nhảy sang chặng Sản xuất; chỉ nhãn chặng và ô "Đang ở đâu" ghi "Chờ xưởng nhận". Giao diện 176/176 (thêm hai ca), build đạt. Chưa thấy trên web (648 chưa áp dev).
   - Chưa làm: nhắc khi đơn chờ lâu; trang chi tiết dự án của chính thẻ đơn vẫn rỗng.
 - Video (19/12, pkmax-bit "làm video cho tôi xem thử"): `docs/video/hanh-trinh/don-qua-crm-xuong/don-qua-crm-xuong.mp4`, 2 phút 40 giây, 14 cảnh dựng từ ảnh Chrome chụp lúc thử vai 18/12, giọng Ngọc Lan (một lần gọi VieNeu, lời đọc không nêu tên công ty). Bộ dựng tự dò mốc chuyển cảnh lệch một câu ở 9 / 13 chỗ (cắt sau câu "Bước hai." thay vì trước): đã đặt mốc tay theo các khoảng lặng ~1,2 giây.
 - Còn dở / tiếp theo: bấm thử lại trên web ca kéo deal vào cột có cờ; gỡ hay giữ Thử Kế Toán ở Hucabi (chờ pkmax-bit); Metalla chưa có người nào; kế hoạch lắp đặt nhập lúc gửi đơn chưa đi theo đơn; sau khi xưởng tạo lệnh, Sale phải kéo deal vào cột bàn giao thêm một lần; chưa có giá sỉ tự động, ngày giao xưởng hứa, cảnh báo trễ, bản vẽ sang thẻ đơn (đặc tả mục 10).
@@ -85,7 +103,18 @@ Mẫu một mục:
   - Dải mũi tên cuộn không chặn chuột ngoài vòng tròn.
   - Đo lại đạt, giao diện `node --test` 176/176, build đạt, trên `afeea24` + phần chưa commit.
 - Biết thêm (A7): `main` có hoạt hình `vao-trang` dùng `transform`; trong lúc chạy, mọi phần tử `fixed` bên trong `main` (kể cả `HopThoai z-50`) bị giam dưới các lớp ở gốc trang như cửa sổ chat. Trình duyệt thật chỉ mất 0,22 giây. Khung xem trước của Claude để hoạt hình đứng, nên phải `finish()` rồi mới đo.
-- Còn dở / tiếp theo: A11–A14 và nhóm C theo thứ tự đề xuất ở cuối bản gộp. B1, B2 (500 ở khối Khách hàng và hồ sơ nhân viên) nhiều khả năng do CSDL dev chưa áp Móng 579–597; áp lên dev phải hỏi trước. Chưa thử trên máy cảm ứng thật.
+- Đã sửa A11–A14 ngày 19/12 [pkmax-bit "Commit, làm tiếp"], 33 file giao diện, chi tiết ở mục "Đã sửa" của bản gộp:
+  - Đầu thẻ chi tiết trên điện thoại; tab thẻ xuống dòng; Esc của quạt Thao tác.
+  - Lớp `bang-dinh` / `bang-dinh-2` cho bảng rộng.
+  - Nới vùng chạm khoảng 40 nút.
+  - Thanh tab xuống dòng.
+  - Đo lại đạt, giao diện `node --test` 176/176, build đạt, trên `0758453` + phần chưa commit.
+- Biết thêm: `cham-rong` chỉ hợp với nút đứng riêng. Nút biểu tượng đứng sát nhau (Sửa + Xoá, tháng trước / sau) dùng `pointer-coarse:p-3` để nút to thật lên trên cảm ứng, tránh vùng nới chồng nhau.
+- Còn dở / tiếp theo:
+  - Phần A chưa sửa: ghi ở cuối mục "Đã sửa" của bản gộp.
+  - Nhóm C.
+  - B1, B2: chờ quyết áp Móng 579–597 lên dev.
+  - Thử trên máy cảm ứng thật. B1, B2 (500 ở khối Khách hàng và hồ sơ nhân viên) nhiều khả năng do CSDL dev chưa áp Móng 579–597; áp lên dev phải hỏi trước. Chưa thử trên máy cảm ứng thật.
 
 ## 18/12/2026 — Mũi tên trái / phải cuộn bảng khi rê chuột hoặc kéo thẻ, cho cả 5 bảng kéo thả (pkmax-bit, phiên Claude)
 - Việc: pkmax-bit "cần thêm mũi tên trái phải để khi hover thì nó di chuyển qua trái phải khi kéo thẻ".

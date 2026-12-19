@@ -5,11 +5,13 @@
 --   Sửa: ds_du_an — (1) đơn đang chờ (don_dang_cho, 645) thì chang7 = 'cho_xuong_nhan', tính chờ từ lúc gửi đơn, cột Xưởng ghi công ty nhận
 --   đơn, cờ don_cho; (2) bỏ thẻ đơn khỏi danh sách dự án của công ty sản xuất. chi_tiet_du_an — deal trả thêm don_cho { cong_ty, luc }.
 --   "Cần xử lý" của đơn đang chờ: không có dòng nào (dòng "xưởng chưa nhận" cần thẻ Sản xuất) — chưa có luật nhắc đơn chờ lâu.
---   Thay thân: chi_tiet_du_an, ds_du_an (thân 604; khối mới ghi "648"). Không đổi quyền, không mở thêm dữ liệu: tên công ty sản xuất chỉ
---   trả cho người xem được deal, như tên xưởng đã trả khi có lệnh. Hoàn tác: 648_du_an_don_cho_xuong_rollback.sql.
+--   GỘP THÂN (luật chủ hàm, backend/tests/luatChuHamPkmax.test.js): hai hàm này là thân gộp của đội AI ở 604 trên bản pkmax-bit 285 / 287.
+--   File này = thân 604 + CHỈ CHÈN khối mới (không sửa chữ cũ), khai ở GOP_THAN '648_du_an_don_cho_xuong:…' như tiền lệ 608 → 611.
+--   Không đổi quyền, không mở thêm dữ liệu: tên công ty sản xuất chỉ trả cho người xem được deal, như tên xưởng đã trả khi có lệnh.
+--   CHƯA áp CSDL dev: dev chưa có 604. Hoàn tác: 648_du_an_don_cho_xuong_rollback.sql.
 begin;
 
--- thân 604 + 648
+-- thân 604 (285 + khối 604) + khối 648
 create or replace function public.chi_tiet_du_an(p_deal uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare d public.ban_ghi; v_xem boolean := false; v_the uuid[]; v_duoc uuid[];
@@ -48,11 +50,8 @@ begin
       'deal', (select tt.j from tt where tt.tt = 1) || jsonb_build_object('xem', v_xem) || case when v_xem then jsonb_build_object(
           'khach', (select dt.ten from public.doi_tac dt where dt.id = d.doi_tac_id /* 604 */ and not public.an_khach_nguoi_doi_ct(d.id) ),
           'gio_lap', to_char(d.gio_lap, 'HH24:MI'), 'so_ngay_lap', d.so_ngay_lap,
-          'ke_hoach', public.co_quyen_ban_ghi(p_deal, 'ban_giao'),
-          -- 648: đơn đang chờ ở CRM công ty sản xuất (chưa có lệnh) → trang chi tiết ghi chặng "Chờ xưởng nhận", không ghi "Chốt bản vẽ"
-          'don_cho', (select jsonb_build_object('cong_ty', c.ten, 'luc', o.tao_luc)
-                      from public.don_dang_cho(p_deal) o join public.ban_ghi y on y.id = o.deal_ban_id join public.cong_ty c on c.id = y.cong_ty_id
-                      where o.id is not null)) else '{}'::jsonb end,
+          'ke_hoach', public.co_quyen_ban_ghi(p_deal, 'ban_giao') , 'don_cho', (select jsonb_build_object('cong_ty', c.ten, 'luc', o.tao_luc) from public.don_dang_cho(p_deal) o join public.ban_ghi y on y.id = o.deal_ban_id join public.cong_ty c on c.id = y.cong_ty_id where o.id is not null)   -- 648: đơn đang chờ ở CRM công ty sản xuất (chưa có lệnh) → trang chi tiết ghi "Chờ xưởng nhận"
+) else '{}'::jsonb end,
       'the', (select coalesce(jsonb_agg(tt.j order by tt.tt), '[]') from tt where tt.tt > 1),
       'viec', (select coalesce(jsonb_agg(jsonb_build_object('id', v.id, 'ban_ghi_id', v.ban_ghi_id, 'tieu_de', v.tieu_de, 'nguoi_lam', nv.ho_ten,
             'han', v.han, 'han_gio', to_char(v.han_gio, 'HH24:MI'), 'xong', v.xong_luc is not null, 'xong_luc', v.xong_luc, 'uu_tien', v.uu_tien,
@@ -108,7 +107,7 @@ end $$;
 revoke execute on function public.chi_tiet_du_an(uuid) from public, anon;
 grant execute on function public.chi_tiet_du_an(uuid) to authenticated;
 
--- thân 604 + 648
+-- thân 604 (287 + khối 604) + khối 648
 create or replace function public.ds_du_an(p_cong_ty uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare v_toi uuid := public.toi(); v_nay date := (now() at time zone 'Asia/Ho_Chi_Minh')::date;
@@ -124,20 +123,19 @@ begin
                        when k.han - v_nay <= v_nguy_co then 'nguy_co' else 'dung' end,
         'so_ngay', case when k.chang <> 'xong' then abs(k.han - v_nay) end,
         -- 287: hành trình 7 chặng
-        'chang7', c7.chang7, 'doi_lap', t.doi_lap,
-        -- 648: chưa có lệnh mà đơn đang chờ → cột Xưởng ghi công ty nhận đơn; don_cho cho giao diện đặt chữ "chờ xưởng tạo lệnh"
-        'xuong', coalesce(t.xuong, case when c7.chang7 = 'cho_xuong_nhan' and not t.co_sx then (select c.ten from public.don_dang_cho(d.id) o
-                   join public.ban_ghi y on y.id = o.deal_ban_id join public.cong_ty c on c.id = y.cong_ty_id) end),
-        'don_cho', c7.chang7 = 'cho_xuong_nhan' and not t.co_sx,
-        'cho_tu_luc', case c7.chang7 when 'cho_ban_giao' then coalesce(d.ket_thuc_luc, d.chuyen_khach_luc, d.cap_nhat_luc)   -- shortcut: chưa có sổ ghi lúc chốt, deal chưa đóng lấy lúc sửa gần nhất
-                        when 'cho_xuong_nhan' then coalesce(t.sx_tao, (public.don_dang_cho(d.id)).tao_luc) when 'san_xuat' then t.sx_nhan when 'cho_giao' then coalesce(t.sx_xong, t.ld_tao)
+        'chang7', c7.chang7, 'don_cho', c7.chang7 = 'cho_xuong_nhan' and not t.co_sx,   -- 648: cờ đơn đang chờ cho giao diện
+ 'xuong', coalesce(  t.xuong , case when c7.chang7 = 'cho_xuong_nhan' and not t.co_sx then (select c.ten from public.don_dang_cho(d.id) o join public.ban_ghi y on y.id = o.deal_ban_id join public.cong_ty c on c.id = y.cong_ty_id) end)   -- 648: chưa có lệnh mà đơn đang chờ → cột Xưởng ghi công ty nhận đơn
+, 'doi_lap', t.doi_lap,
+        'cho_tu_luc', case c7.chang7 when 'cho_xuong_nhan' then coalesce(t.sx_tao, (public.don_dang_cho(d.id)).tao_luc)   -- 648: đơn đang chờ: chờ tính từ lúc gửi đơn
+ when 'cho_ban_giao' then coalesce(d.ket_thuc_luc, d.chuyen_khach_luc, d.cap_nhat_luc)   -- shortcut: chưa có sổ ghi lúc chốt, deal chưa đóng lấy lúc sửa gần nhất
+                        when 'cho_xuong_nhan' then t.sx_tao when 'san_xuat' then t.sx_nhan when 'cho_giao' then coalesce(t.sx_xong, t.ld_tao)
                         when 'giao_lap' then greatest(t.ld_nhan, t.sx_xong) when 'cho_thu_tien' then t.ld_xong
                         else greatest(t.ld_xong, t.sx_xong, d.ket_thuc_luc) end) as j   -- xong: xong từ lúc nào (để đếm "xong tháng này")
     from (select b.*, b.ket_thuc_luc is null and b.han_chot < (now() at time zone 'Asia/Ho_Chi_Minh')::date as qua_han
           from public.ban_ghi b join public.module m on m.id = b.module_id and m.ma = 'crm'
           left join public.module_buoc g on g.id = b.buoc_id
-          where b.cong_ty_id = p_cong_ty and b.da_xoa_luc is null and coalesce(g.loai, '') <> 'huy'
-            and not exists (select 1 from public.don_dat_xuong o where o.deal_ban_id = b.id)   -- 648: thẻ đơn của công ty khác không là dự án ở đây
+          where b.cong_ty_id = p_cong_ty and b.da_xoa_luc is null and coalesce(g.loai, '') <> 'huy' and not exists (select 1 from public.don_dat_xuong o where o.deal_ban_id = b.id)   -- 648: thẻ đơn của công ty khác không là dự án của công ty sản xuất
+
             and (exists (select 1 from public.ban_ghi_lien_ket lk where lk.nguon_id = b.id) or public.da_chot_de_ban_giao(b.id))
             and public.co_quyen_ban_ghi(b.id, 'xem')
           order by b.cap_nhat_luc desc limit 300) d
@@ -191,8 +189,8 @@ begin
         when t.co_ld then case when public.co_quyen_ban_ghi(d.id, 'xem_nhay_cam') and coalesce((
             select sum(ct.tong_tien) - coalesce(sum((select sum(kt.so_tien) from public.khoan_thu kt where kt.chung_tu_id = ct.id)), 0)
             from public.chung_tu ct where ct.ban_ghi_id = d.id and ct.loai = 'hoa_don' and ct.trang_thai <> 'huy'), 0) > 0 then 'cho_thu_tien' else 'xong' end
-        when t.co_sx then 'cho_giao'
-        when (public.don_dang_cho(d.id)).id is not null then 'cho_xuong_nhan'   -- 648: đơn đang chờ ở CRM công ty sản xuất
+        when t.co_sx then 'cho_giao' when (public.don_dang_cho(d.id)).id is not null then 'cho_xuong_nhan'   -- 648: đơn đang chờ ở CRM công ty sản xuất
+
         when d.ket_thuc_luc is null or public.da_chot_de_ban_giao(d.id) then 'cho_ban_giao' else 'xong' end as chang7) c7) x);
 end $$;
 revoke execute on function public.ds_du_an(uuid) from public, anon;

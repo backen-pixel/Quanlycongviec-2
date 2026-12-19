@@ -16,7 +16,7 @@ const thu = (c) => CHANG10.findIndex(([m]) => m === c);
 export const trangThaiChang = (c, hien) => (thu(c) < thu(hien) || hien === 'hoan_thanh' ? 'xong' : c === hien ? 'dang' : 'chua');
 
 /**
- * d = chi_tiet_du_an (viec[]); truc = luoi_truc_du_an ({ chang_deal, viec{id: {chang, luong}}, vat_tu[] }); chang7 = chang7ChiTiet(d).
+ * d = chi_tiet_du_an (viec[]); truc = luoi_truc_du_an ({ chang_deal, viec{id: {chang, luong, cho}}, vat_tu[] }); chang7 = changLuoi(d).
  * → { hien, o: { 'luong:chang': [mục] }, dem: { luong: [xong, tong] } }.
  * Việc không suy được chặng (cột chưa gắn cờ, phát sinh) xếp vào chặng đang làm — shortcut: chưa có chặng lúc tạo việc; cần đúng thì lưu chặng vào việc.
  */
@@ -32,10 +32,11 @@ export function vatTuTre(y, hom) {
 export function xepLuoi(d, truc, chang7, hom) {
   const hien = changHienTai(chang7, truc.chang_deal);
   const o = {}; const dem = Object.fromEntries(LUONG.map(([m]) => [m, [0, 0]]));
-  const them = (l, c, x) => { (o[`${l}:${c || hien}`] ||= []).push(x); dem[l][1] += 1; if (x.xong) dem[l][0] += 1; };
+  // 649: việc mẫu còn chờ chặng (cho) có ô riêng nhưng không tính vào xong / tổng của luồng
+  const them = (l, c, x) => { (o[`${l}:${c || hien}`] ||= []).push(x); if (x.cho) return; dem[l][1] += 1; if (x.xong) dem[l][0] += 1; };
   for (const v of d.viec) {
     const m = truc.viec?.[v.id] || {};
-    them(m.luong || 'hua', m.chang, { id: v.id, the: v.ban_ghi_id, ten: v.tieu_de, xong: v.xong, tre: quaHanViec(v, hom), tu_sinh: v.phat_sinh, nguoi: v.nguoi_lam, han: v.han });
+    them(m.luong || 'hua', m.chang, { id: v.id, the: v.ban_ghi_id, ten: v.tieu_de, xong: v.xong, tre: quaHanViec(v, hom), tu_sinh: v.phat_sinh, nguoi: v.nguoi_lam, han: v.han, cho: !!m.cho });
   }
   for (const y of truc.vat_tu || []) {
     them('mua', y.chang, { id: y.id, ten: `${y.ten} · ${Number(y.so_luong)}${y.don_vi ? ` ${y.don_vi}` : ''}`, xong: y.trang_thai === 'da_ve', vat_tu: y.trang_thai, the: y.the,   // the: 619

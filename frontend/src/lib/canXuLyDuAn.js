@@ -2,7 +2,7 @@
 //   d = chi_tiet_du_an (285) · truc = luoi_truc_du_an (621, null khi chưa tải / lỗi) · dieuKien = dieu_kien_chang (620, null khi lỗi) ·
 //   tien = tien_du_an (286, null khi không xem được tiền). Hàm thuần → [{ loai, muc: 'do' | 'vang', ... }], đỏ trước.
 import { quaHanViec } from './dieuKhienDuAn.js';
-import { chang7ChiTiet } from './duAnChiTiet.js';
+import { changLuoi } from './duAnChiTiet.js';
 import { dotQuaHan } from './dotCoc.js';
 import { changHienTai, vatTuTre } from './trucChinh.js';
 
@@ -21,7 +21,7 @@ export function canXuLy(d, { truc, dieuKien, tien, hom }) {
     if (tre) ds.push({ loai: 'vat_tu', muc: 'do', vat_tu: y, tre });
   }
   if (truc && dieuKien) {   // còn thiếu để qua chặng đang làm (620 — chỉ nhắc)
-    for (const x of dieuKien[changHienTai(chang7ChiTiet(d), truc.chang_deal)] || []) {
+    for (const x of dieuKien[changHienTai(changLuoi(d), truc.chang_deal)] || []) {
       if (!x.dat) ds.push({ loai: 'thieu', muc: x.muc === 'chan' ? 'do' : 'vang', dk: x });
     }
   }

@@ -47,3 +47,12 @@ test('xếp việc và vật tư vào ô; việc không suy được chặng và
   assert.equal(o['mua:san_xuat'][0].the, 'sx1', 'vật tư mang thẻ chứa nó (607) để mở thẻ');
   assert.deepEqual(dem, { hua: [1, 2], lam: [0, 1], tien: [0, 1], mua: [1, 1] });
 });
+
+test('649: việc mẫu chờ chặng vào đúng ô, có cờ cho, không tính vào xong / tổng', () => {
+  const d = { viec: [{ id: 'm1', tieu_de: 'Thu đợt cuối', xong: false }, { id: 'm2', tieu_de: 'Gửi hợp đồng', xong: false }] };
+  const truc = { chang_deal: 'hop_dong', viec: { m1: { chang: 'cho_thu_tien', luong: 'tien', cho: true }, m2: { chang: 'hop_dong', luong: 'hua', cho: false } } };
+  const { o, dem } = xepLuoi(d, truc, 'cho_ban_giao', '2026-12-19');
+  assert.equal(o['tien:cho_thu_tien'][0].cho, true);
+  assert.equal(o['hua:hop_dong'][0].cho, false);
+  assert.deepEqual([dem.tien, dem.hua], [[0, 0], [0, 1]], 'việc chờ không vào số đếm');
+});

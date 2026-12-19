@@ -41,6 +41,9 @@ export function chang7ChiTiet(d) {
   if (d.deal.don_cho) return 'cho_xuong_nhan';   // 648: đơn đang chờ ở CRM công ty sản xuất, chưa có lệnh
   return !d.deal.ket_thuc_luc || d.deal.buoc_loai === 'thang' ? 'cho_ban_giao' : 'xong';
 }
+/** Chặng cho lưới trục chính, Gantt và điều kiện qua chặng: đơn đang chờ ở CRM xưởng thì lưới vẫn đứng ở cột của deal
+ *  (pkmax-bit 19/12) — chỉ nhãn và ô "Đang ở đâu" ghi "Chờ xưởng nhận". */
+export const changLuoi = (d) => (d.deal.don_cho ? 'cho_ban_giao' : chang7ChiTiet(d));
 
 // ── Tab Tiền (286, docs/22a): chỉ đặt chữ cho số tien_du_an trả về. Không có số thì nói thẳng, KHÔNG hiện 0 (TT5 luật 4). ──
 export const TEN_NGUON = { dat_xuong: 'Đặt xưởng', mua_hang: 'Mua hàng', phi_vc_ld: 'Phí vận chuyển – lắp đặt', phat_sinh: 'Phát sinh có phí', hoa_don: 'Hoá đơn' };
