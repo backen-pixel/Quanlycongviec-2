@@ -76,6 +76,21 @@ Chưa bấm bước lưu nào. Dưới đây gom theo NGUYÊN NHÂN: sửa một
   - 375px: đáy Bộ lọc 740 / 740px; tấm thông báo trên nút chat; thanh đáy Kế toán "Trang chủ · Thêm · Kế toán".
   - Lưu ý khi đo: khung xem trước để hoạt hình `vao-trang` của `main` đứng ở 0, mà `transform` làm hộp thoại bị giam dưới chat. Phải cho hoạt hình chạy xong (`finish()`) mới đo đúng; trình duyệt thật chỉ mất 0,22 giây.
 
+- **A11–A14 (19/12, phiên điều phối)**, 33 file:
+  - A11 thẻ chi tiết: trên điện thoại cụm nút lên hàng đầu, tiêu đề xuống hàng dưới rộng đủ (đo 335px, 1 dòng). Tab xuống dòng ở mọi khổ. Quạt "Thao tác" bắt Esc ở pha capture, nên Esc chỉ đóng menu.
+  - A12: hai lớp mới trong `index.css`, `bang-dinh` (cột đầu dính trái) và `bang-dinh-2` (2 cột khi cột 1 là ô chọn). Gắn cho Danh sách CRM, Kế toán Phải thu / Lãi gộp, Lịch sử gia hạn, Mua hàng (3 bảng), Kho (3 bảng), Nhật ký, Thuế (2 bảng).
+  - A13: `cham-rong` cho nút đứng riêng, `pointer-coarse:p-3` cho nút biểu tượng đứng sát nhau, `max-sm:!h-10` hoặc `max-md:py-2.5` cho nút chữ / tab. Gồm: trạng thái và Dời hạn / Nhắc ở Phát sinh, kiểu xem, Pipeline, Sửa giá trị (hiện trên cảm ứng), chuông (Đồng ý / Từ chối / Đánh dấu đã đọc), Trợ giúp, X bảng Thêm, phân trang, Xoá bộ lọc, Sửa tiêu đề, Thêm hạn chốt, Lịch nghỉ, chọn khoảng ngày, chức danh, Báo cáo ngày, người phụ thuộc, bỏ quản trị, hộp Đơn mua, Xin dời / Đề nghị hạn, hộp thư, Hướng dẫn, chat.
+  - A14: thanh tab xuống dòng trên điện thoại (Cài đặt CRM, Mua hàng, Kho, Kế toán, Mạng xã hội, Hạn, Việc theo vai, kiểu xem Phát sinh); Kế toán, Mua hàng, Kho thêm `overflow-y-hidden` để bỏ thanh cuộn dọc.
+- **Đã đo lại A11–A14:**
+  - 375px: tiêu đề thẻ 335px; Phải thu cuộn 400px thì ô đầu và tiêu đề vẫn ở mép trái; tab Kế toán không còn thanh cuộn; nút chuông có vùng chạm 40px.
+  - 1280px: Danh sách CRM cuộn 500px thì ô chọn và Tên thẻ vẫn dính; 10 tab thẻ không tab nào khuất; Esc trên quạt đóng menu, thẻ vẫn mở.
+- **Chưa sửa ở nhóm A:**
+  - Kế hoạch tuần (cần dính 2 cột, cột STT không cố định rộng).
+  - Thùng rác (nên đổi sang dạng thẻ).
+  - Gantt (lưới, không phải bảng).
+  - Nút trong thẻ Sản xuất (`KhoiSanXuat`, `HangMucSx`, `DoiXuongSx`), vì phiên khác đang sửa phần Sản xuất.
+  - Liên kết đăng nhập / đăng ký, `QuanLyKhoi`, tab Hướng dẫn, nút chọn công ty của bảng Thêm.
+
 ## Đề xuất thứ tự sửa
 
 1. **Nhóm A1–A4** (11 trong 13 lỗi Nặng; 2 lỗi còn lại là B1–B2. Chỉ sửa lớp CSS / vị trí, rủi ro thấp).

@@ -61,7 +61,7 @@ export default function HanChotKhach({ deal, duocSua }) {
               {dang && <Loader2 className="size-3.5 animate-spin" aria-hidden />}Thêm</button>
           </div>
         </div>)
-        : <button type="button" onClick={() => setMoi({ noi_dung: '', han: '' })} data-huong-dan="them-han-chot-khach" className="mt-2 flex items-center gap-1 text-xs font-semibold text-accent-700 hover:underline">
+        : <button type="button" onClick={() => setMoi({ noi_dung: '', han: '' })} data-huong-dan="them-han-chot-khach" className="cham-rong relative mt-2 flex items-center gap-1 text-xs font-semibold text-accent-700 hover:underline">
             <Plus className="size-3.5" aria-hidden />Thêm hạn chốt</button>)}
       <BaoLoi>{loi}</BaoLoi>
     </div>

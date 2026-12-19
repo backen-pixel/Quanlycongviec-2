@@ -29,7 +29,7 @@ function DanhSach({ moHoiThoai, moTaoMoi, moTroLy }) {
         <button onClick={() => setMo(false)} className="rounded-full p-2 text-slate-500 hover:bg-slate-100 md:hidden" aria-label="Đóng tin nhắn"><X className="size-5" /></button>
         <h2 className="flex-1 text-[16px] font-bold">Tin nhắn</h2>
         {quyenTb === 'default' && <button onClick={() => Notification.requestPermission().then(setQuyenTb)} className="flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1.5 text-[11.5px] font-semibold text-amber-700 hover:bg-amber-100" title="Báo tin mới khi bạn ở tab khác"><Bell className="size-3.5" aria-hidden />Bật thông báo</button>}
-        <button onClick={moTaoMoi} className="rounded-full p-2 text-accent-700 hover:bg-accent-50" aria-label="Tin nhắn mới"><PenSquare className="size-5" /></button>
+        <button onClick={moTaoMoi} className="cham-rong relative rounded-full p-2 text-accent-700 hover:bg-accent-50" aria-label="Tin nhắn mới"><PenSquare className="size-5" /></button>
       </div>
       <label className="relative mx-4 my-2 block">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />

@@ -77,7 +77,7 @@ export default function HuongDanTrang({ dong, soTay = false }) {
               {che === 'trang' && d?.man?.mo_ta && <p className="mt-1 line-clamp-4 text-[13px] leading-5 text-slate-600" title={d.man.mo_ta}>{d.man.mo_ta}</p>}
               {che === 'so_tay' && <p className="mt-1 text-[13px] leading-5 text-slate-600">Mọi trang bạn mở được. Bấm một trang để đọc cách dùng.</p>}
             </div>
-            <button type="button" onClick={dong} aria-label="Đóng hướng dẫn" className="rounded p-1.5 text-slate-500 hover:bg-slate-100"><X className="size-5" /></button>
+            <button type="button" onClick={dong} aria-label="Đóng hướng dẫn" className="cham-rong relative rounded p-1.5 text-slate-500 hover:bg-slate-100"><X className="size-5" /></button>
           </div>
           <div className="mt-3 flex rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Hướng dẫn">{tab('trang', 'Trang này')}{tab('so_tay', 'Sổ tay')}</div>
         </div>

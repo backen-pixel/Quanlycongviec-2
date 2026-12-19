@@ -64,7 +64,7 @@ export default function TabPhaiThu({ phaiThu }) {
       </div>
     </div>
     <div className="the min-w-0 overflow-x-auto">
-      <table className="w-full min-w-[1100px] text-[13px]">
+      <table className="bang-dinh w-full min-w-[1100px] text-[13px]">
         <thead className="bg-slate-50"><tr><th className={`${TH} !text-left`}>{che === 'deal' ? 'Deal' : 'Khách'}</th>
           <th className={`${TH} !text-left`}>{che === 'deal' ? 'Khách' : 'Deal'}</th>
           {COT.map(([k, t]) => <th key={k} className={clsx(TH, k === 'tren_90' && '!text-rose-600')}>{t}</th>)}</tr></thead>

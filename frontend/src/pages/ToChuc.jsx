@@ -129,7 +129,7 @@ function QuanLyHst({ hst, ds, ungVien, taiLai }) {
         <span className="flex items-center gap-1.5 font-semibold text-amber-900"><Crown className="size-4" aria-hidden />Quản lý hệ sinh thái</span>
         {ds.map((d) => (
           <span key={d.nhan_vien_id} className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1 font-medium ring-1 ring-amber-200">{d.ho_ten}
-            {ds.length > 1 && <button onClick={() => bo(d)} className="rounded-full p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Bỏ ${d.ho_ten}`}><X className="size-3.5" /></button>}
+            {ds.length > 1 && <button onClick={() => bo(d)} className="cham-rong relative rounded-full p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Bỏ ${d.ho_ten}`}><X className="size-3.5" /></button>}
           </span>
         ))}
         <span className="ml-auto flex items-center gap-2">

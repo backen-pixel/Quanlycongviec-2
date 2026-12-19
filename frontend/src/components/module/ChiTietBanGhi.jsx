@@ -153,8 +153,10 @@ function MenuTron({ nut: nutGoc, tat }) {
   useEffect(() => {
     if (!mo) return undefined;
     const f = (e) => { if (!goc.current?.contains(e.target) && !tam.current?.contains(e.target)) setMo(false); };
-    document.addEventListener('mousedown', f);
-    return () => document.removeEventListener('mousedown', f);
+    // Esc khi tiêu điểm không ở trong menu (Safari / iPad không đặt tiêu điểm vào nút khi bấm): chỉ đóng menu, chặn Esc của ngăn thẻ
+    const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); setMo(false); } };
+    document.addEventListener('mousedown', f); window.addEventListener('keydown', esc, true);
+    return () => { document.removeEventListener('mousedown', f); window.removeEventListener('keydown', esc, true); };
   }, [mo]);
   useLayoutEffect(() => {
     const do_ = () => {
@@ -178,7 +180,7 @@ function MenuTron({ nut: nutGoc, tat }) {
   const bam = (x) => { setMo(false); x.bam(); };
   const mauCua = (x) => MAU_QUAT[MAU_THEO_NUT[x.k] || (x.kieu === 'do' ? 'hong' : 'xanh')];
   return (
-    <div ref={goc} className="relative z-30 shrink-0"
+    <div ref={goc} className="relative z-30 shrink-0 max-sm:ml-auto"
       onKeyDown={(e) => { if (e.key === 'Escape' && mo) { e.stopPropagation(); setMo(false); } }}>
       <button type="button" onClick={() => setMo(!mo)} aria-expanded={mo} aria-haspopup="menu" disabled={tat}
         className={clsx('relative z-20 flex h-10 items-center gap-2 rounded-full pl-2.5 pr-4 text-[13px] font-semibold shadow-sm transition',
@@ -475,8 +477,9 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
       <div className="truot-phai relative flex h-full w-full max-w-6xl flex-col min-[1600px]:max-w-[1500px] bg-slate-50 shadow-2xl">
         {/* đầu ngăn (bản vẽ 02): đường dẫn · tiêu đề · chip trạng thái; nút chuyển pipeline + đóng bên phải */}
         <span className="h-1 shrink-0 bg-gradient-to-r from-accent-600 via-cham-500 to-dao-500" aria-hidden />
-        <header className="flex items-start gap-3 border-b border-slate-200 bg-white px-5 py-4 sm:px-6">
-          <div className="min-w-0 flex-1">
+        {/* điện thoại: cụm nút (Thao tác, ghim, X) lên hàng đầu, tiêu đề xuống hàng dưới đủ rộng — trước bị ép còn ~100px */}
+        <header className="flex items-start gap-3 border-b border-slate-200 bg-white px-5 py-4 max-sm:flex-wrap sm:px-6">
+          <div className="min-w-0 flex-1 max-sm:order-last max-sm:basis-full">
             <nav aria-label="Vị trí" className="flex flex-wrap items-center gap-1.5 text-[12.5px] text-slate-500">
               <span>{module.ten}</span>
               {ht?.nhom && <><span aria-hidden>›</span><span>{TEN_PIPELINE[ht.nhom]}</span></>}
@@ -489,7 +492,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                 <button className="nut nut-chinh !h-9">Lưu</button><button type="button" onClick={() => setSuaTen(false)} className="nut nut-phu !h-9">Huỷ</button></form>
             ) : (
               <h2 className="mt-1 flex items-start gap-2 text-xl font-bold leading-7 tracking-[-0.02em] sm:text-2xl sm:leading-8">{d.tieu_de}
-                {q.sua && <button onClick={() => setSuaTen(true)} className="mt-0.5 shrink-0 rounded p-1 text-slate-400 hover:bg-slate-100" aria-label="Sửa tiêu đề"><Pencil className="size-4" /></button>}</h2>
+                {q.sua && <button onClick={() => setSuaTen(true)} className="cham-rong relative mt-0.5 shrink-0 rounded p-1 text-slate-400 hover:bg-slate-100" aria-label="Sửa tiêu đề"><Pencil className="size-4" /></button>}</h2>
             )}
             {d && (
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -707,7 +710,7 @@ export default function ChiTietBanGhi({ id, module, nguoiDs, khuVucDs = [], ghim
                     className="hidden size-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 lg:flex">
                     <PanelLeftClose className="size-5" aria-hidden /></button>}
                   {/* điện thoại: xuống dòng thay cuộn ngang — 10 tab mà chỉ thấy 3 thì người dùng không biết còn tab */}
-                  <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1 max-md:flex-wrap" role="tablist" aria-label="Phần của thẻ">
+                  <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1 flex-wrap" role="tablist" aria-label="Phần của thẻ">
                     {dsTab.map(([k, t, Icon, lop]) => (
                       <button key={k} role="tab" aria-selected={tabHien === k} onClick={() => setTab(k)}
                         className={clsx('flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-semibold transition', lop, tabHien === k ? 'bg-navy-900 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900')}>

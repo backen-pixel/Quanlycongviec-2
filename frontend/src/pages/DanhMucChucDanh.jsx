@@ -105,10 +105,10 @@ export default function DanhMucChucDanh() {
                     <td className="px-4">
                       {sua && (
                         <div className="flex items-center gap-1">
-                          <button onClick={() => chonSua(c)} className="rounded p-1.5 hover:bg-slate-100" aria-label={`Sửa ${c.ten}`}><Pencil className="size-4" /></button>
+                          <button onClick={() => chonSua(c)} className="rounded p-1.5 pointer-coarse:p-3 hover:bg-slate-100" aria-label={`Sửa ${c.ten}`}><Pencil className="size-4" /></button>
                           {c.dang_hoat_dong
-                            ? <button onClick={() => doiTrangThai(c)} disabled={so(c.id) > 0} title={so(c.id) ? `Còn ${so(c.id)} người đang giữ` : 'Ngừng dùng'} className="rounded p-1.5 hover:bg-slate-100 disabled:opacity-30" aria-label={`Ngừng ${c.ten}`}><Pause className="size-4" /></button>
-                            : <button onClick={() => doiTrangThai(c)} className="rounded p-1.5 hover:bg-slate-100" aria-label={`Dùng lại ${c.ten}`}><Play className="size-4" /></button>}
+                            ? <button onClick={() => doiTrangThai(c)} disabled={so(c.id) > 0} title={so(c.id) ? `Còn ${so(c.id)} người đang giữ` : 'Ngừng dùng'} className="rounded p-1.5 pointer-coarse:p-3 hover:bg-slate-100 disabled:opacity-30" aria-label={`Ngừng ${c.ten}`}><Pause className="size-4" /></button>
+                            : <button onClick={() => doiTrangThai(c)} className="rounded p-1.5 pointer-coarse:p-3 hover:bg-slate-100" aria-label={`Dùng lại ${c.ten}`}><Play className="size-4" /></button>}
                           {c.dang_hoat_dong && so(c.id) > 0 && <span className="text-[11px] text-slate-400">còn {so(c.id)} người giữ</span>}
                         </div>
                       )}

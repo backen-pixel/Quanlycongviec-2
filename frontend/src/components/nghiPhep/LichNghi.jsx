@@ -48,10 +48,10 @@ export default function LichNghi({ congTyId, ds, toiId, le, congNgay, napNam, on
   return (
     <section className="the min-w-0 overflow-hidden">
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
-        <button onClick={() => doi(-1)} className="rounded border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50" aria-label="Tháng trước"><ChevronLeft className="size-4" /></button>
+        <button onClick={() => doi(-1)} className="rounded border border-slate-200 p-1.5 pointer-coarse:p-3 text-slate-500 hover:bg-slate-50" aria-label="Tháng trước"><ChevronLeft className="size-4" /></button>
         <h2 className="so min-w-[130px] text-center font-semibold">Tháng {thang.thang}, {thang.nam}</h2>
-        <button onClick={() => doi(1)} className="rounded border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50" aria-label="Tháng sau"><ChevronRight className="size-4" /></button>
-        <button onClick={veHomNay} className="nut nut-phu !h-8 !px-3"><CalendarDays className="size-4" aria-hidden />Hôm nay</button>
+        <button onClick={() => doi(1)} className="rounded border border-slate-200 p-1.5 pointer-coarse:p-3 text-slate-500 hover:bg-slate-50" aria-label="Tháng sau"><ChevronRight className="size-4" /></button>
+        <button onClick={veHomNay} className="nut nut-phu !h-8 !px-3 max-sm:!h-10"><CalendarDays className="size-4" aria-hidden />Hôm nay</button>
         <div className="ml-auto hidden flex-wrap items-center gap-3 text-[11.5px] text-slate-600 lg:flex">
           {['phep_nam', 'viec_rieng', 'khong_luong', 'om_dau'].map((k) => <span key={k} className="flex items-center gap-1"><span className={clsx('size-2.5 rounded-sm', MAU[k].split(' ')[0])} />{k === 'om_dau' ? 'Ốm đau / thai sản' : LOAI_NGHI[k].ten}</span>)}
           <span className="flex items-center gap-1"><span className="size-2.5 rounded-sm border border-dashed border-slate-500" />Chờ duyệt</span>

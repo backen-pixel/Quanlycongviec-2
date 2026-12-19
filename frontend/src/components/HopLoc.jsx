@@ -80,7 +80,7 @@ export default function HopLoc({ khoa, tieuDe = 'Bộ lọc', chip = [], onXoa, 
           </div>
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">{children}</div>
           <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-3 py-2">
-            {onXoa ? <button type="button" onClick={onXoa} disabled={!chip.length} className="flex items-center gap-1 text-[12.5px] font-semibold text-accent-600 hover:underline disabled:text-slate-300 disabled:no-underline"><RotateCcw className="size-3.5" aria-hidden />Xoá bộ lọc</button> : <span />}
+            {onXoa ? <button type="button" onClick={onXoa} disabled={!chip.length} className="cham-rong relative flex items-center gap-1 text-[12.5px] font-semibold text-accent-600 hover:underline disabled:text-slate-300 disabled:no-underline"><RotateCcw className="size-3.5" aria-hidden />Xoá bộ lọc</button> : <span />}
             <button type="button" onClick={() => setMo(false)} className="nut nut-chinh !h-8 !px-4 max-md:!h-10">Xong</button>
           </div>
         </div>

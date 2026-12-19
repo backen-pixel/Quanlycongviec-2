@@ -38,7 +38,7 @@ export default function NhatKy() {
       <BaoLoi thuLai={() => setLan((x) => x + 1)}>{loi}</BaoLoi>
       <div className="the overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-[13px]">
+          <table className="bang-dinh w-full text-left text-[13px]">
             <thead className="border-b border-slate-200 bg-slate-50/80"><tr>{['Thời điểm', 'Hành động', 'Người thực hiện', 'Đối tượng', 'Lý do / chi tiết'].map((c) => <th key={c} className="nhan-nho px-4 py-3">{c}</th>)}</tr></thead>
             <tbody className="divide-y divide-slate-200">
               {!kq && !loi && <tr><td colSpan={5} className="p-4"><div className="h-40 animate-pulse rounded bg-slate-100" /></td></tr>}

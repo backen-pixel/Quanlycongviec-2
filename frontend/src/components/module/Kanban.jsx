@@ -127,7 +127,7 @@ export function TheBanGhi({ b, onMo, keo, kv, buoc, onChuyen, onLam, coSua, onGh
               ? <span className="so text-[17px] font-bold text-slate-900">{Number(b.gia_tri).toLocaleString('vi-VN')} đ</span>
               : <span className="text-[13px] italic text-slate-400">Chưa định giá</span>}
             {thaoTac && coSua && <button type="button" onClick={() => { setNhap(b.gia_tri != null ? String(b.gia_tri) : ''); setMoRa('gia'); }}
-              className="relative z-10 ml-1 flex size-7 items-center justify-center rounded-md text-slate-400 opacity-0 transition hover:bg-slate-100 hover:text-accent-700 focus-visible:opacity-100 group-hover:opacity-100"
+              className="relative z-10 ml-1 flex size-7 items-center justify-center rounded-md text-slate-400 opacity-0 transition hover:bg-slate-100 hover:text-accent-700 focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
               aria-label="Sửa giá trị" title="Sửa giá trị"><Pencil className="size-3.5" aria-hidden /></button>}
           </div>)}
       <div className="mt-3 flex items-center gap-2.5 border-t border-slate-100 pt-3 text-[12px] text-slate-500 max-md:mt-2 max-md:pt-2">

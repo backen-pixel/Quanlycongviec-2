@@ -103,14 +103,14 @@ export default function HopDonMua({ id, yeuCau = [], dong, xong }) {
             {sua ? <ONgay value={d.ngay_hen_giao || ''} onChange={(e) => setD({ ...d, ngay_hen_giao: e.target.value || null })} className="o-nhap" aria-label="Ngày hẹn giao" />
               : <p className="so pt-2 text-[14px]">{d.ngay_hen_giao ? ngayVN(d.ngay_hen_giao) : '—'}
                 {['da_gui', 'ncc_xac_nhan', 've_mot_phan'].includes(d.trang_thai) && coQuyen('thu_mua.tao') && hen === null &&
-                  <button type="button" onClick={() => setHen({ ngay: d.ngay_hen_giao || '', ly: '' })} data-huong-dan="doi-ngay-hen-giao" className="ml-2 text-[12px] font-semibold text-accent-700 hover:underline">Đổi</button>}</p>}</label>
+                  <button type="button" onClick={() => setHen({ ngay: d.ngay_hen_giao || '', ly: '' })} data-huong-dan="doi-ngay-hen-giao" className="cham-rong relative ml-2 text-[12px] font-semibold text-accent-700 hover:underline">Đổi</button>}</p>}</label>
         </div>
         {hen && <div className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 p-2">
           <ONgay value={hen.ngay} onChange={(e) => setHen({ ...hen, ngay: e.target.value || '' })} className="o-nhap !h-9 !w-auto" aria-label="Ngày hẹn giao mới" />
           <input value={hen.ly} onChange={(e) => setHen({ ...hen, ly: e.target.value })} maxLength={500} placeholder="Lý do (NCC hẹn lại, đổi hàng…)" className="o-nhap !h-9 min-w-0 flex-1 text-[13px]" aria-label="Lý do đổi ngày hẹn giao" />
           <button disabled={!hen.ngay || hen.ly.trim().length < 3 || dang} onClick={async () => { if (await lam(() => api.put(`/thu-mua/don/${id}/ngay-hen`, { ngay_hen_giao: hen.ngay, ly_do: hen.ly.trim() }), false)) {
             setD({ ...d, ngay_hen_giao: hen.ngay }); setHen(null); } }} className="nut nut-chinh !h-9 text-[13px]">Lưu ngày hẹn</button>
-          <button onClick={() => setHen(null)} className="rounded p-2 text-slate-500 hover:bg-white" aria-label="Thôi"><X className="size-4" /></button>
+          <button onClick={() => setHen(null)} className="cham-rong relative rounded p-2 text-slate-500 hover:bg-white" aria-label="Thôi"><X className="size-4" /></button>
           <span className="w-full text-[11.5px] text-slate-500">Xưởng (phụ trách thẻ) và người yêu cầu vật tư được báo.</span></div>}
         {nhan && (
           <div className="grid gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-4">
@@ -151,7 +151,7 @@ export default function HopDonMua({ id, yeuCau = [], dong, xong }) {
                     onChange={(e) => setNhan({ ...nhan, sl: { ...nhan.sl, [l.id]: e.target.value } })} className="o-nhap so !h-8 !w-24 text-right text-[13px]" aria-label={`Số đạt dòng ${i + 1}`} /></td>}
                   {nhan && <td className="px-3 py-2 text-right"><input type="number" min="0" step="any" value={nhan.loi[l.id] ?? 0}
                     onChange={(e) => setNhan({ ...nhan, loi: { ...nhan.loi, [l.id]: e.target.value } })} className="o-nhap so !h-8 !w-20 text-right text-[13px]" aria-label={`Số lỗi dòng ${i + 1}`} /></td>}
-                  {sua && <td className="px-2"><button type="button" onClick={() => setD({ ...d, dong: d.dong.filter((_, j) => j !== i) })} className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label="Bỏ dòng"><Trash2 className="size-4" /></button></td>}
+                  {sua && <td className="px-2"><button type="button" onClick={() => setD({ ...d, dong: d.dong.filter((_, j) => j !== i) })} className="rounded p-1.5 pointer-coarse:p-3 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label="Bỏ dòng"><Trash2 className="size-4" /></button></td>}
                 </tr>))}
             </tbody>
           </table>
@@ -174,18 +174,18 @@ export default function HopDonMua({ id, yeuCau = [], dong, xong }) {
                 <span className="block text-slate-600">{(p.dong || []).map((x) => `${x.ten}: đạt ${so(x.so_luong)}${Number(x.so_loi) ? `, lỗi ${so(x.so_loi)}` : ''}`).join(' · ')}</span>
                 {p.ghi_chu && <span className="block text-[12px] text-slate-500">{p.ghi_chu}</span>}</li>))}</ol></section>)}
         {d.trang_thai === 've_mot_phan' && coQuyen('thu_mua.duyet') && !nhan && (dongLy === null
-          ? <button type="button" onClick={() => setDongLy('')} data-huong-dan="dong-don-mua" className="mr-4 text-[13px] font-semibold text-slate-700 hover:underline">Đóng đơn còn thiếu…</button>
+          ? <button type="button" onClick={() => setDongLy('')} data-huong-dan="dong-don-mua" className="cham-rong relative mr-4 text-[13px] font-semibold text-slate-700 hover:underline">Đóng đơn còn thiếu…</button>
           : <div className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 p-2">
               <input autoFocus value={dongLy} onChange={(e) => setDongLy(e.target.value)} maxLength={500} placeholder="Lý do (NCC hết hàng, giao thiếu…)" className="o-nhap !h-9 min-w-0 flex-1 text-[13px]" aria-label="Lý do đóng đơn" />
               <button onClick={() => lam(() => api.post(`/thu-mua/don/${id}/dong`, { ly_do: dongLy.trim() }))} disabled={dongLy.trim().length < 3 || dang} className="nut nut-chinh !h-9 text-[13px]">Đóng đơn</button>
-              <button onClick={() => setDongLy(null)} className="rounded p-2 text-slate-500 hover:bg-white" aria-label="Thôi"><X className="size-4" /></button>
+              <button onClick={() => setDongLy(null)} className="cham-rong relative rounded p-2 text-slate-500 hover:bg-white" aria-label="Thôi"><X className="size-4" /></button>
               <span className="w-full text-[11.5px] text-slate-500">Phần chưa về của từng vật tư trở lại Chờ mua; xưởng và người yêu cầu được báo.</span></div>)}
         {!d.moi && ['nhap', 'da_gui', 'ncc_xac_nhan'].includes(d.trang_thai) && coQuyen('thu_mua.duyet') && (huy === null
-          ? <button type="button" onClick={() => setHuy('')} className="text-[13px] font-semibold text-rose-600 hover:underline">Huỷ đơn mua…</button>
+          ? <button type="button" onClick={() => setHuy('')} className="cham-rong relative text-[13px] font-semibold text-rose-600 hover:underline">Huỷ đơn mua…</button>
           : <div className="flex flex-wrap items-center gap-2 rounded-lg bg-rose-50 p-2">
               <input autoFocus value={huy} onChange={(e) => setHuy(e.target.value)} maxLength={500} placeholder="Lý do huỷ" className="o-nhap !h-9 min-w-0 flex-1 text-[13px]" aria-label="Lý do huỷ đơn" />
               <button onClick={() => doiTt('huy', huy.trim())} disabled={huy.trim().length < 3 || dang} className="nut nut-huy !h-9 text-[13px]">Huỷ đơn</button>
-              <button onClick={() => setHuy(null)} className="rounded p-2 text-slate-500 hover:bg-white" aria-label="Thôi"><X className="size-4" /></button></div>)}
+              <button onClick={() => setHuy(null)} className="cham-rong relative rounded p-2 text-slate-500 hover:bg-white" aria-label="Thôi"><X className="size-4" /></button></div>)}
         <div ref={refLoi}><BaoLoi>{loi}</BaoLoi></div>
       </div>
     </HopThoai>

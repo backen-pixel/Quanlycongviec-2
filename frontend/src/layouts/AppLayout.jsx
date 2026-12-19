@@ -79,7 +79,7 @@ function TroGiup() {
   const ref = useDong(mo, setMo);
   return (
     <div ref={ref} className="relative">
-      <button onClick={() => setMo(!mo)} aria-label="Trợ giúp" aria-expanded={mo} className="rounded p-2 text-slate-600 hover:bg-slate-100"><CircleHelp className="size-5" /></button>
+      <button onClick={() => setMo(!mo)} aria-label="Trợ giúp" aria-expanded={mo} className="cham-rong relative rounded p-2 text-slate-600 hover:bg-slate-100"><CircleHelp className="size-5" /></button>
       {huongDan && <HuongDanTrang soTay={huongDan === 'so_tay'} dong={() => setHuongDan(false)} />}
       {moThe && !huongDan && createPortal(
         <button type="button" onClick={() => setHuongDan('trang')} aria-label="Hướng dẫn trang này" title="Hướng dẫn trang này"
@@ -391,7 +391,7 @@ function BangThem({ dong }) {
           <div className="flex items-center gap-3">
             {hienTai && <IconPhanHe ph={hienTai} />}
             <h2 className="flex-1 text-[17px] font-bold">{hienTai ? hienTai.ten : 'Tất cả phân hệ'}</h2>
-            <button onClick={dongMuot} className="rounded-full bg-slate-100 p-1.5 text-slate-600" aria-label="Đóng"><X className="size-4" /></button>
+            <button onClick={dongMuot} className="cham-rong relative rounded-full bg-slate-100 p-1.5 text-slate-600" aria-label="Đóng"><X className="size-4" /></button>
           </div>
           <label className="relative mt-3 block">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />

@@ -33,7 +33,7 @@ export function NutXepLenh({ id, ten, nho }) {
   };
   return <>
     <button type="button" onClick={() => setMo(true)} title={`Đề nghị xưởng xếp lại ngày xong của ${ten} — xưởng duyệt thì ngày đổi`}
-      className={nho ? 'flex items-center gap-1 text-xs font-semibold text-accent-700 hover:underline' : 'nut nut-phu !h-9 shrink-0 text-[13px]'}>
+      className={nho ? 'cham-rong relative flex items-center gap-1 text-xs font-semibold text-accent-700 hover:underline' : 'nut nut-phu !h-9 shrink-0 text-[13px]'}>
       <Factory className="size-3.5" aria-hidden />{xong ? 'Đã gửi đề nghị xếp lệnh' : 'Đề nghị xếp lại lệnh'}</button>
     {mo && (
       <HopThoai tieuDe="Đề nghị xếp lại lệnh xưởng" moTa={ten} dong={() => setMo(false)}
@@ -74,7 +74,7 @@ export function NutDeNghiHan({ id, ten, cu, ngayLap, nho }) {
   const [xong, setXong] = useState(false);
   return <>
     <button type="button" onClick={() => setMo(true)} title={ngayLap ? `Xin Sale dời ngày lắp của deal (${ten})` : `Đề nghị phụ trách ${ten} đổi hạn — họ duyệt thì hạn đổi`}
-      className={nho ? 'flex items-center gap-1 text-xs font-semibold text-accent-700 hover:underline' : 'nut nut-phu !h-9 shrink-0 text-[13px]'}>
+      className={nho ? 'cham-rong relative flex items-center gap-1 text-xs font-semibold text-accent-700 hover:underline' : 'nut nut-phu !h-9 shrink-0 text-[13px]'}>
       <CalendarClock className="size-3.5" aria-hidden />{xong ? 'Đã gửi đề nghị' : ngayLap ? 'Xin dời ngày lắp' : 'Đề nghị đổi hạn'}</button>
     {mo && <HopDeNghiHan id={id} ten={ten} cu={cu} ngayLap={ngayLap} dong={() => setMo(false)} xong={() => { setXong(true); setMo(false); }} />}
   </>;

@@ -11,13 +11,13 @@ function cacTrang(hien, tong) {
 
 export default function PhanTrang({ trang, tong, soDong, doiTrang, doiSoDong, nhan = 'bản ghi' }) {
   const soTrang = Math.max(1, Math.ceil(tong / soDong));
-  const nut = 'flex size-9 items-center justify-center rounded text-[13px] font-semibold disabled:opacity-30';
+  const nut = 'flex size-9 max-md:size-10 items-center justify-center rounded text-[13px] font-semibold disabled:opacity-30';
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-[13px]">
       <div className="flex flex-wrap items-center gap-3 text-slate-500">
         {doiSoDong && (
           <label className="flex items-center gap-2">Hiển thị
-            <select value={soDong} onChange={(e) => doiSoDong(Number(e.target.value))} className="o-nhap !h-8 !w-20">
+            <select value={soDong} onChange={(e) => doiSoDong(Number(e.target.value))} className="o-nhap !h-8 !w-20 max-md:!h-10">
               {[10, 20, 50, 100].map((n) => <option key={n} value={n}>{n}</option>)}
             </select>hàng mỗi trang</label>
         )}

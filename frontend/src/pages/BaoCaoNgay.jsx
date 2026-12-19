@@ -90,7 +90,7 @@ function Phieu({ p, sua, luu, dang }) {
                         <td key={k} className="px-3 py-2.5">{sua
                           ? <textarea rows={1} value={gt(d, k)} onChange={(e) => dat(d, k, e.target.value)} maxLength={1000} className="o-nhap !h-auto min-h-9 py-1.5 text-[13px]" aria-label={`${k === 'ke_hoach_ghi_chu' ? 'Dự định' : 'Ghi chú'} ${d.nhan}`} />
                           : <span className="whitespace-pre-wrap text-slate-700">{d[k] || <span className="text-slate-300">—</span>}</span>}</td>))}
-                      {sua && <td className="py-2.5 pr-2">{d.rieng && <button onClick={() => setXoa((x) => [...x, d.id])} className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Xoá ${d.nhan}`}><Trash2 className="size-4" /></button>}</td>}
+                      {sua && <td className="py-2.5 pr-2">{d.rieng && <button onClick={() => setXoa((x) => [...x, d.id])} className="rounded p-1.5 pointer-coarse:p-3 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={`Xoá ${d.nhan}`}><Trash2 className="size-4" /></button>}</td>}
                     </tr>))}
                   {dsMoi.map((m) => {
                     const dm = (k, v) => setMoi((x) => x.map((y) => (y.khoa === m.khoa ? { ...y, [k]: v } : y)));
@@ -100,7 +100,7 @@ function Phieu({ p, sua, luu, dang }) {
                         {phan === 'cong_viec' && ['ke_hoach', 'ket_qua'].map((k) => <td key={k} className="px-3 py-2.5"><input type="number" min="0" value={m[k]} onChange={(e) => dm(k, e.target.value)} className={clsx(oNhap, 'so')} aria-label={k} /></td>)}
                         {(phan === 'mai_dao' ? ['ke_hoach_ghi_chu', 'ket_qua_ghi_chu'] : ['ket_qua_ghi_chu']).map((k) => (
                           <td key={k} className="px-3 py-2.5"><textarea rows={1} value={m[k]} onChange={(e) => dm(k, e.target.value)} maxLength={1000} className="o-nhap !h-auto min-h-9 py-1.5 text-[13px]" aria-label={k} /></td>))}
-                        <td className="py-2.5 pr-2"><button onClick={() => setMoi((x) => x.filter((y) => y.khoa !== m.khoa))} className="rounded p-1.5 text-slate-400 hover:bg-slate-100" aria-label="Bỏ dòng mới"><X className="size-4" /></button></td>
+                        <td className="py-2.5 pr-2"><button onClick={() => setMoi((x) => x.filter((y) => y.khoa !== m.khoa))} className="rounded p-1.5 pointer-coarse:p-3 text-slate-400 hover:bg-slate-100" aria-label="Bỏ dòng mới"><X className="size-4" /></button></td>
                       </tr>);
                   })}
                   {!ds.length && !dsMoi.length && <tr><td colSpan={5} className="px-4 py-3 text-[12.5px] text-slate-400">Chưa có hạng mục.</td></tr>}
@@ -288,7 +288,7 @@ function SuaMau({ mau, congTyId, modules, dong, xong }) {
         {PHAN.map(([phan, ten]) => (
           <div key={phan} className="rounded-xl border border-slate-200">
             <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2"><b className="text-[13px]">{ten}</b>
-              <button type="button" onClick={() => themMuc(phan)} className="flex items-center gap-1 text-[12.5px] font-semibold text-accent-700 hover:underline"><Plus className="size-3.5" aria-hidden />Thêm mục</button></div>
+              <button type="button" onClick={() => themMuc(phan)} className="cham-rong relative flex items-center gap-1 text-[12.5px] font-semibold text-accent-700 hover:underline"><Plus className="size-3.5" aria-hidden />Thêm mục</button></div>
             <ul className="divide-y divide-slate-100">
               {f.muc.map((m, i) => m.phan !== phan ? null : (
                 <li key={m.id || `m${i}`} className="grid gap-2 p-2.5 sm:grid-cols-[1.3fr_1fr_1fr_1.2fr_auto]">
@@ -301,7 +301,7 @@ function SuaMau({ mau, congTyId, modules, dong, xong }) {
                     <select value={m.kieu_ket_qua || ''} disabled={!m.module_id} onChange={(e) => doiMuc(i, { kieu_ket_qua: e.target.value || null })} className="o-nhap !h-9 text-[13px]" aria-label="Cách tính kết quả">
                       {KIEU_KQ.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
                   </> : <span className="text-[12px] text-slate-400 sm:col-span-3 sm:self-center">Người làm báo cáo tự điền chữ</span>}
-                  <button type="button" onClick={() => setF((x) => ({ ...x, muc: x.muc.filter((_, j) => j !== i) }))} className="justify-self-end rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label="Xoá mục"><Trash2 className="size-4" /></button>
+                  <button type="button" onClick={() => setF((x) => ({ ...x, muc: x.muc.filter((_, j) => j !== i) }))} className="justify-self-end rounded p-1.5 pointer-coarse:p-3 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label="Xoá mục"><Trash2 className="size-4" /></button>
                 </li>))}
             </ul>
           </div>))}

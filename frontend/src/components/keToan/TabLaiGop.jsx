@@ -55,7 +55,7 @@ export default function TabLaiGop({ congTyId }) {
     </div>
     {dl.cat && <p className="mb-3 text-[12px] text-amber-700">Chỉ hiện 300 / {dl.tong} dự án có hoá đơn mới nhất.</p>}
     <div className="the min-w-0 overflow-x-auto">
-      <table className="w-full min-w-[1100px] text-[13px]">
+      <table className="bang-dinh w-full min-w-[1100px] text-[13px]">
         <thead className="bg-slate-50"><tr><th className={`${TH} !text-left`}>Dự án</th><th className={`${TH} !text-left`}>Sale</th>
           <th className={TH}>Doanh thu trước thuế</th>{NGUON.map((n) => <th key={n} className={TH}>{TEN_NGUON[n]}</th>)}
           <th className={TH}>Lãi gộp</th><th className={TH}>Tỷ lệ</th><th className={`${TH} !text-left`}>Trạng thái</th></tr></thead>

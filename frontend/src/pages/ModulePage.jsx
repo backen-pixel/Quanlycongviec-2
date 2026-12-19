@@ -402,7 +402,7 @@ export default function ModulePage() {
         <div className="inline-flex rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Kiểu xem">
           {KIEU.filter(([k]) => k !== 'lich' || module.chuc_nang?.lich).map(([k, t, Icon]) => (
             <button key={k} role="tab" aria-selected={che === k} aria-label={t} onClick={() => doiChe(k)}
-              className={clsx('flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[13.5px] font-semibold transition', che === k ? 'bg-accent-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900')}>
+              className={clsx('flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[13.5px] font-semibold transition max-md:py-2.5', che === k ? 'bg-accent-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900')}>
               <Icon className="size-4 sm:hidden" aria-hidden /><span className="hidden sm:inline">{t}</span></button>))}
         </div>
         {/* ml-auto + shrink-0 (không flex-1 min-w-0): khối hẹp hơn nút thì nút tràn trái, đè "Hoạt động" — giờ không đủ chỗ thì cả khối xuống dòng */}
@@ -425,7 +425,7 @@ export default function ModulePage() {
           <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1 max-md:flex-wrap" role="tablist" aria-label="Pipeline">
             {PIPELINE.map(([k, t]) => (
               <button key={k} role="tab" aria-selected={pl === k} onClick={() => doiPl(k)}
-                className={clsx('flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-1.5 text-[13.5px] font-semibold', pl === k ? 'bg-navy-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
+                className={clsx('flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-1.5 text-[13.5px] font-semibold max-md:py-2.5', pl === k ? 'bg-navy-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
                 {t}<span className={clsx('so rounded-full px-1.5 text-[11.5px]', pl === k ? 'bg-white/20' : 'bg-white text-slate-500')}>{trongPl(k).length}</span></button>))}
           </div>)}
         {che === 'kanban' && (plKv || pl) && <span className="hidden h-6 w-px bg-slate-200 sm:block" aria-hidden />}
@@ -578,7 +578,7 @@ export default function ModulePage() {
             </ul>
             <div className="the hidden overflow-x-auto md:block">
               {/* bản vẽ 03: cột Tên thẻ rộng nhất (#số · SĐT dòng dưới), các cột khác một dòng */}
-              <table className="w-full min-w-[1040px] text-[13px]">
+              <table className="bang-dinh-2 w-full min-w-[1040px] text-[13px]">
                 <thead className="text-left">
                   <tr><th className={clsx(TH, 'w-10 pl-4')}><input type="checkbox" aria-label="Chọn tất cả" className="size-4 accent-accent-600"
                     checked={loc_.length > 0 && chon.length === loc_.length} onChange={(e) => setChon(e.target.checked ? loc_.map((b) => b.id) : [])} /></th>

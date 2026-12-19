@@ -223,7 +223,7 @@ function Trang({ ma, module, dsModule, congTy, cf }) {
               onChange={(e) => datLoc({ xong: e.target.checked })} />Hiện cả việc đã xong ở kiểu Hạn</label>
           </div>
         </HopLoc>
-        <div className="ml-auto inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Kiểu xem">
+        <div className="ml-auto inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1 max-md:flex-wrap" role="tablist" aria-label="Kiểu xem">
           {XEM.map(([k, t, Icon]) => (
             <button key={k} role="tab" aria-selected={xem === k} onClick={() => datXem(k)}
               className={clsx('flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold transition', xem === k ? 'bg-white text-accent-700 shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
@@ -277,7 +277,7 @@ function NutTrang({ v, ht }) {
   const k = trangThai(v);
   const [ten, mau, Icon] = TRANG[k];
   return (
-    <button type="button" onClick={() => ht.doiTrang(v)} disabled={!v.duoc_doi || !!ht.dang} className="shrink-0 rounded-lg enabled:hover:opacity-80 disabled:cursor-default"
+    <button type="button" onClick={() => ht.doiTrang(v)} disabled={!v.duoc_doi || !!ht.dang} className="cham-rong relative shrink-0 rounded-lg enabled:hover:opacity-80 disabled:cursor-default"
       title={v.duoc_doi ? `Bấm để chuyển sang "${TRANG[KE[k]][0]}"` : 'Chỉ người nhận việc hoặc người sửa được thẻ đổi trạng thái'}
       aria-label={`Trạng thái ${ten}${v.duoc_doi ? `, bấm để chuyển sang ${TRANG[KE[k]][0]}` : ''}: ${v.tieu_de}`}>
       <Nhan mau={mau}>{ht.dang === v.id ? <Loader2 className="size-3 animate-spin" aria-hidden /> : <Icon className="size-3" aria-hidden />}{ten}</Nhan>
@@ -288,7 +288,7 @@ function NutTrang({ v, ht }) {
 /** Một việc phát sinh: vạch màu theo hạn, trạng thái, tên, thẻ, loại / phí / khối / nguồn, hạn, người nhận, người tạo, nút dời hạn + nhắc. */
 function TheViec({ v, ht, keo }) {
   const nguoi = [v.nguoi_lam, ...v.nguoi_cung.map((n) => n.ho_ten)].filter(Boolean);
-  const nut = 'rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-40';
+  const nut = 'rounded-lg p-1.5 pointer-coarse:p-3 text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-40';
   const di = useNavigate();
   const duongThe = `/modules/${v.module_ma || ht.ma}?record=${v.ban_ghi_id}&card_tab=${v.ps_nguon ? 'phat_sinh' : ht.tab}`;
   return (

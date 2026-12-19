@@ -47,7 +47,7 @@ export default function ModuleCaiDat() {
       <DauTrang duong={[module.ten, 'Cài đặt']} tieuDe={`Cài đặt ${module.ten}`}
         phu={<Nhan mau={sua ? 'lam' : 'xam'}>{sua ? 'Toàn hệ sinh thái' : 'Chỉ xem'}</Nhan>} />
       {/* bản vẽ 06: tab gạch chân, không nền */}
-      <div className="an-thanh-cuon mb-6 flex max-w-full gap-1 overflow-x-auto border-b border-slate-200" role="tablist" aria-label="Mục cài đặt">
+      <div className="an-thanh-cuon mb-6 flex max-w-full gap-1 overflow-x-auto border-b border-slate-200 max-md:flex-wrap" role="tablist" aria-label="Mục cài đặt">
         {dsTab.map(([k, t, Icon]) => (
           <button key={k} role="tab" aria-selected={tab[0] === k} onClick={() => setTham({ tab: k })}
             className={clsx('-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-3 text-sm font-semibold transition',

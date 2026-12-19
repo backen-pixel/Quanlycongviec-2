@@ -43,7 +43,7 @@ export default function ViecTheoVai() {
       <DauTrang duong={['Dự án', 'Việc', tenVai]} tieuDe="Việc theo vai" phu={<Nhan mau="lam">{congTy.ten}</Nhan>}>
         <button onClick={() => setLan((x) => x + 1)} className="nut nut-phu" aria-label="Làm mới"><RefreshCw className="size-4" aria-hidden /><span className="max-sm:sr-only">Làm mới</span></button>
       </DauTrang>
-      <div className="mb-4 inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Vai">
+      <div className="mb-4 inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1 max-md:flex-wrap" role="tablist" aria-label="Vai">
         {VAI.map(([k, t, Icon]) => (
           <button key={k} role="tab" aria-selected={vai === k} onClick={() => setTham(k === 'cua_toi' ? {} : { role: k }, { replace: true })}
             className={clsx('flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-[13px] font-semibold transition',

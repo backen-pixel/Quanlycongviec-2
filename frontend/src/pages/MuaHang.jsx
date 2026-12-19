@@ -71,7 +71,7 @@ export default function MuaHang() {
         {tab === 'don' && coQuyen('thu_mua.tao') && <button onClick={() => setHop({ yeuCau: [] })} className="nut nut-chinh"><Plus className="size-4" aria-hidden />Đơn mua mới</button>}
         {tab === 'ncc' && coQuyen('thu_mua.tao') && <button onClick={() => setHop({ ncc: null })} className="nut nut-chinh"><Plus className="size-4" aria-hidden />Thêm nhà cung cấp</button>}
       </DauTrang>
-      <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200" role="tablist" aria-label="Mục mua hàng">
+      <div className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 max-md:flex-wrap" role="tablist" aria-label="Mục mua hàng">
         {TAB.map(([k, t, Icon]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTham({ tab: k })}
             className={clsx('-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-3 text-sm font-semibold', tab === k ? 'border-accent-600 text-accent-600' : 'border-transparent text-slate-500 hover:text-navy-900')}>
@@ -85,7 +85,7 @@ export default function MuaHang() {
               <span className="text-slate-500">Chọn yêu cầu (cùng nhà cung cấp) rồi lập đơn mua.</span>
               <button onClick={() => setHop({ yeuCau: chonDs })} disabled={!chonDs.length} data-huong-dan="lap-don-mua" className="nut nut-chinh !h-9 text-[13px]">
                 <FileText className="size-4" aria-hidden />Lập đơn mua{chonDs.length ? ` (${chonDs.length})` : ''}</button></div>}
-            <table className="w-full min-w-[720px] text-[13px]">
+            <table className="bang-dinh-2 w-full min-w-[720px] text-[13px]">
               <thead className="bg-slate-50"><tr><th className="w-10 px-3" /><th className={TH}>Vật tư</th><th className={clsx(TH, 'text-right')}>SL</th><th className={TH}>Cần ngày</th><th className={TH}>Cho thẻ</th><th className={TH}>Người yêu cầu</th></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {ds.map((y) => (
@@ -104,7 +104,7 @@ export default function MuaHang() {
               </tbody>
             </table></>)}
           {tab === 'don' && (
-            <table className="w-full min-w-[720px] text-[13px]">
+            <table className="bang-dinh w-full min-w-[720px] text-[13px]">
               <thead className="bg-slate-50"><tr><th className={TH}>Số</th><th className={TH}>Nhà cung cấp</th><th className={TH}>Trạng thái</th><th className={TH}>Ngày</th><th className={TH}>Hẹn giao</th><th className={clsx(TH, 'text-right')}>Tổng</th></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {ds.map((d) => (
@@ -118,7 +118,7 @@ export default function MuaHang() {
               </tbody>
             </table>)}
           {tab === 'ncc' && (
-            <table className="w-full min-w-[640px] text-[13px]">
+            <table className="bang-dinh w-full min-w-[640px] text-[13px]">
               <thead className="bg-slate-50"><tr><th className={TH}>Tên</th><th className={TH}>SĐT</th><th className={TH}>MST</th><th className={TH}>Địa chỉ</th><th className={TH} /></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {ds.map((n) => (
