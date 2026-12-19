@@ -91,6 +91,40 @@ Chưa bấm bước lưu nào. Dưới đây gom theo NGUYÊN NHÂN: sửa một
   - Nút trong thẻ Sản xuất (`KhoiSanXuat`, `HangMucSx`, `DoiXuongSx`), vì phiên khác đang sửa phần Sản xuất.
   - Liên kết đăng nhập / đăng ký, `QuanLyKhoi`, tab Hướng dẫn, nút chọn công ty của bảng Thêm.
 
+- **Nhóm C (19/12, phiên điều phối)**, 16 file + `components/OGio24.jsx` mới:
+  - Nhân sự:
+    - "Huỷ bỏ" ở Thêm nhân viên chỉ rời trang, không xoá bản nháp.
+    - Nút lương ghi "Tính lương tháng mm/yyyy".
+    - Danh sách nhân viên dạng thẻ tới `lg`, ẩn nút "Thao tác hàng loạt" khi không có ô chọn.
+    - Giờ chốt ở Báo cáo ngày dùng `OGio24`.
+  - CRM:
+    - Sự kiện: nhóm lọc và kiểu xem xuống dòng, bỏ hết emoji.
+    - Báo cáo: khung nút của `DauTrang` có `min-w-0 max-w-full`, thanh kỳ cuộn trong khung.
+  - Dự án:
+    - Cột Kanban / Hạn cuộn dọc riêng trên điện thoại (`max-h-[60vh]`).
+    - Lịch tổng cuộn ngang trên điện thoại (ô ≥ 30rem / 7), "Dồn việc" hiện bằng chữ.
+    - "Cần xử lý": nút xuống dòng dưới tên.
+  - Xưởng:
+    - Kế hoạch SX bỏ `max-h-[70vh]` dưới `lg`.
+    - Ô thêm hàng của hộp Đơn mua `max-w-full`.
+    - Giờ lấy hàng / giờ lắp ở Điều phối dùng `OGio24` (24h, cho xoá trống).
+  - Hệ thống:
+    - Kiến thức cuộn tới video khi chọn bài (< 1024px).
+    - Thiết kế quy trình trừ thanh đáy, ẩn bản đồ nhỏ trên điện thoại.
+    - Thanh "chưa lưu" của Phân quyền nằm trên thanh đáy.
+  - `OGio24` tách từ `LichLamViec.jsx` ra `components/` để dùng chung.
+- **Đã đo lại nhóm C:**
+  - 375px: Sự kiện và Báo cáo không phần tử tràn; nút lương "Tính lương tháng 12/2026"; Tổng quan dự án không tràn.
+  - 768px: Danh sách nhân viên dạng thẻ, bảng và nút hàng loạt ẩn; hộp Đổi lịch có 2 ô giờ HH:MM, không còn ô `type=time`.
+  - Kiến thức: khung xem trước không chạy hiệu ứng cuộn mượt; gọi cuộn thẳng thì video vào giữa màn (319–493 / 812px). Cần xem lại trên máy thật.
+- **Nhóm C chưa sửa:**
+  - Danh sách dự án 49 dòng không chia trang.
+  - Hộp Đơn mua: bảng dòng hàng 640px nên đổi sang thẻ.
+  - Điều phối trên điện thoại chưa đánh dấu trùng lịch.
+  - Hàng `tr onClick` ở Mua hàng / Kho chưa dùng được bằng bàn phím.
+  - "Xong tháng này" ra 17 và 15 ở hai chỗ: cần chốt cách đếm.
+  - Các mục Nhẹ khác ở 5 file nhóm.
+
 ## Đề xuất thứ tự sửa
 
 1. **Nhóm A1–A4** (11 trong 13 lỗi Nặng; 2 lỗi còn lại là B1–B2. Chỉ sửa lớp CSS / vị trí, rủi ro thấp).

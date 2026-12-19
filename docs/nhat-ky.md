@@ -110,9 +110,14 @@ Mẫu một mục:
   - Thanh tab xuống dòng.
   - Đo lại đạt, giao diện `node --test` 176/176, build đạt, trên `0758453` + phần chưa commit.
 - Biết thêm: `cham-rong` chỉ hợp với nút đứng riêng. Nút biểu tượng đứng sát nhau (Sửa + Xoá, tháng trước / sau) dùng `pointer-coarse:p-3` để nút to thật lên trên cảm ứng, tránh vùng nới chồng nhau.
+- Đã sửa nhóm C ngày 19/12 [pkmax-bit "Commit, làm tiếp"], 16 file và `components/OGio24.jsx` (tách từ Lịch làm việc, dùng thêm ở Điều phối lắp và Báo cáo ngày, thay ô `type=time` hiện SA/CH). Chi tiết ở mục "Đã sửa" của bản gộp. Đo lại đạt, giao diện `node --test` 177/177, build đạt, trên `a888b89` + phần chưa commit.
+- 19/12, soát UX theo hành trình Sale, xưởng, kế toán: 17 điểm ở `docs/soat/ux-than-thien.md`, chưa sửa.
+- 19/12, Tổng quan dự án trên điện thoại [pkmax-bit "với giao diện mobile vậy thì không thấy được tên dự án nào cả"]:
+  - Trước: danh sách dự án nằm sau khoảng 1.800px số liệu.
+  - Sửa: dưới `md`, trang thành `flex-col` + `order`. Thanh tìm và danh sách lên ngay sau "Cần xử lý"; 4 ô số và dải chặng xuống dưới danh sách (vẫn lọc được trong Bộ lọc). "Cần xử lý" chỉ hiện 3 dòng, có nút "Xem cả N việc". Máy tính giữ nguyên.
+  - Đo lại ở 375px: danh sách từ 859px (trước 1.791px); màn đầu thấy 3 tên dự án và ô tìm. Ở 1280px thứ tự không đổi. Test 178/178, build đạt.
 - Còn dở / tiếp theo:
-  - Phần A chưa sửa: ghi ở cuối mục "Đã sửa" của bản gộp.
-  - Nhóm C.
+  - Phần A và nhóm C chưa sửa: ghi ở cuối mục "Đã sửa" của bản gộp.
   - B1, B2: chờ quyết áp Móng 579–597 lên dev.
   - Thử trên máy cảm ứng thật. B1, B2 (500 ở khối Khách hàng và hồ sơ nhân viên) nhiều khả năng do CSDL dev chưa áp Móng 579–597; áp lên dev phải hỏi trước. Chưa thử trên máy cảm ứng thật.
 

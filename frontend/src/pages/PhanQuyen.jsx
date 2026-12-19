@@ -294,7 +294,7 @@ export default function PhanQuyen() {
       </div>
 
       {sua && soDoi > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-4px_6px_-1px_rgba(15,23,42,.06)] lg:left-[260px]">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white px-4 py-3 max-md:bottom-16 max-md:pr-16 shadow-[0_-4px_6px_-1px_rgba(15,23,42,.06)] lg:left-[260px]">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
             <span className="flex items-center gap-2 text-[13px]"><span className="size-2 rounded-full bg-accent-600" />Đã phát hiện <b>{soDoi} thay đổi chưa lưu</b> đối với nhóm "{vt.ten}".</span>
             <span className="flex gap-2"><button onClick={() => { setNhap({ ...goc }); setGop(null); }} className="nut nut-phu">Huỷ thay đổi</button><button onClick={luu} disabled={d.version == null} className="nut nut-nhan"><Pencil className="size-4" aria-hidden />Lưu thiết lập quyền hạn</button></span>

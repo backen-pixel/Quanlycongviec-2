@@ -159,7 +159,7 @@ export default function HopDonMua({ id, yeuCau = [], dong, xong }) {
         {sua && (
           <div className="flex flex-wrap items-center gap-2">
             <select value="" onChange={(e) => { const h = hang.find((x) => x.id === e.target.value); if (h) setD({ ...d, dong: [...d.dong, { hang_hoa_id: h.id, ten: h.ten, don_vi: h.don_vi, so_luong: 1, don_gia: Number(h.gia_von || 0) }] }); }}
-              className="o-nhap !h-9 !w-auto text-[13px]" aria-label="Thêm hàng từ danh mục">
+              className="o-nhap !h-9 !w-auto max-w-full text-[13px]" aria-label="Thêm hàng từ danh mục">
               <option value="">+ Thêm hàng từ danh mục…</option>{hang.map((h) => <option key={h.id} value={h.id}>{h.ma ? `${h.ma} · ` : ''}{h.ten}</option>)}</select>
             <button type="button" onClick={() => setD({ ...d, dong: [...d.dong, { ten: '', so_luong: 1, don_gia: 0 }] })} className="nut nut-phu !h-9 text-[13px]"><Plus className="size-4" aria-hidden />Dòng ngoài danh mục</button>
           </div>)}

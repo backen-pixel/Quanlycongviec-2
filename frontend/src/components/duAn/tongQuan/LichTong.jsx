@@ -33,7 +33,7 @@ export default function LichTong({ congTyId, onChonNgay, nguongDon = 5 }) {
                 <button key={ten} type="button" aria-pressed={thang === v} onClick={() => setThang(v)}
                   className={clsx('rounded px-2.5 py-1 text-xs font-semibold', thang === v ? 'bg-navy-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200')}>{ten}</button>))}
             </div>
-            <div className="grid grid-cols-7 gap-1">
+            <div className="max-md:-mx-1 max-md:overflow-x-auto max-md:px-1"><div className="grid grid-cols-7 gap-1 max-md:min-w-[30rem]">
               {thang && THU.map((t) => <div key={t} className="nhan-nho text-center">{t}</div>)}
               {thang && Array.from({ length: thuCua(ds[0].ngay) }, (_, i) => <div key={`trong-${i}`} aria-hidden />)}
               {ngay.map((n, i) => {
@@ -45,7 +45,7 @@ export default function LichTong({ congTyId, onChonNgay, nguongDon = 5 }) {
                     <span className={clsx('block text-[11px] font-semibold', i === 0 ? 'text-accent-700' : 'text-slate-500')}>{i === 0 ? 'Hôm nay' : nhan}</span>
                     {MUC.map(([k, ten, mau]) => n[k] > 0 && (
                       <span key={k} className={clsx('block text-[11px] font-semibold leading-4', mau)}>{ten} <span className="so">{n[k]}</span></span>))}
-                    {don && <span className="sr-only">Dồn việc</span>}
+                    {don && <span className="block text-[11px] font-bold text-amber-800">Dồn việc</span>}
                   </>);
                 const khung = clsx('min-h-14 rounded-lg px-1.5 py-1 text-left', don ? 'bg-amber-100' : 'bg-slate-50', chon === n.ngay && 'ring-2 ring-accent-500');
                 return tong > 0
@@ -54,7 +54,7 @@ export default function LichTong({ congTyId, onChonNgay, nguongDon = 5 }) {
                       onClick={() => { const bo = chon === n.ngay; setChon(bo ? '' : n.ngay); onChonNgay?.(bo ? null : n.ngay, bo ? [] : n.du_an); }}>{trong}</button>
                   : <div key={n.ngay} className={khung}>{trong}</div>;
               })}
-            </div>
+            </div></div>
           </>);
       }}
     </KhungKhoi>

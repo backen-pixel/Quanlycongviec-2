@@ -19,7 +19,7 @@ export function KanbanChang({ ds }) {
       {gomNhom(ds, CHANG7, chang7Cua).map(([ma, ten, cac]) => (
         <li key={ma} className="w-60 shrink-0 rounded-xl bg-slate-50 p-2 2xl:w-auto 2xl:flex-1 2xl:shrink" aria-label={`${ten}: ${cac.length} dự án`}>
           <div className={DAU}>{ten}<span className="so rounded-full bg-white px-1.5 text-slate-600">{cac.length}</span></div>
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 max-md:max-h-[60vh] max-md:overflow-y-auto">
             {cac.map((p) => <TheDuAn key={p.id} p={p} />)}
             {!cac.length && <p className="px-1 py-2 text-[13px] text-slate-500">Không có dự án</p>}
           </div>
@@ -52,7 +52,7 @@ export function XemHan({ ds, onDoi }) {
             onDrop: (e) => { e.preventDefault(); setToi(null); const p = chay.find((x) => x.id === e.dataTransfer.getData('text/plain')); if (p && nhomHan(p.han_dang_chay, nay) !== ma) setDoi({ p, moi }); },
           })}>
           <div className={clsx(DAU, ma === 'qua' && '!text-rose-700', ma === 'hom_nay' && '!text-orange-700')}>{ten}<span className="so rounded-full bg-white px-1.5 text-slate-600">{cac.length}</span></div>
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 max-md:max-h-[60vh] max-md:overflow-y-auto">
             {cac.map((p) => (keoDuoc(p)
               ? <div key={p.id} draggable onDragStart={(e) => { e.dataTransfer.setData('text/plain', p.id); e.dataTransfer.effectAllowed = 'move'; }}
                 onDragEnd={() => setToi(null)} title="Kéo sang cột khác để đổi hạn" className="cursor-grab active:cursor-grabbing"><TheDuAn p={p} />

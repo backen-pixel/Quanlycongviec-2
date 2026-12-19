@@ -111,7 +111,7 @@ export default function BangLuong() {
             {ky && <span className="text-[13px] text-slate-500">Công chuẩn <b className="so">{Number(ky.cong_chuan)}</b></span>}
             <div className="ml-auto flex flex-wrap gap-2">
               {!khoa && <button data-huong-dan="tinh-luong" disabled={dang} onClick={tinh} className="nut nut-chinh">
-                {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Calculator className="size-4" aria-hidden />}{ky ? 'Tính lại' : 'Tính lương tháng này'}</button>}
+                {dang ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Calculator className="size-4" aria-hidden />}{ky ? 'Tính lại' : `Tính lương tháng ${thangVN(thang)}`}</button>}
               {ky && <a href={`/api/bang-luong/xuat?cong_ty_id=${congTy.id}&thang=${thang}`} onClick={async (e) => {
                 e.preventDefault();
                 try { const r = await api.get('/bang-luong/xuat', { params: { cong_ty_id: congTy.id, thang }, responseType: 'blob' });

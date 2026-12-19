@@ -7,14 +7,7 @@ import { ngayVN } from '../lib/dinhDang';
 import { THU } from '../lib/thue';
 import { BaoLoi, DauTrang } from '../components/HuyHieu';
 import ONgay from '../components/ONgay';
-
-// Giờ 24h gõ HH:MM (ô <input type="time"> của trình duyệt hiện AM/PM theo máy); chỉ báo ra khi đủ giờ hợp lệ
-function OGio24({ value, onChange, ...rest }) {
-  const [chu, setChu] = useState((value || '').slice(0, 5));
-  useEffect(() => { setChu((value || '').slice(0, 5)); }, [value]);
-  return <input {...rest} type="text" inputMode="numeric" maxLength={5} placeholder="HH:MM" value={chu} pattern="([01]\d|2[0-3]):[0-5]\d" title="Giờ dạng 24h, ví dụ 17:00"
-    onChange={(e) => { const so = e.target.value.replace(/\D/g, '').slice(0, 4); const c = so.length > 2 ? `${so.slice(0, 2)}:${so.slice(2)}` : so; setChu(c); if (/^([01]\d|2[0-3]):[0-5]\d$/.test(c)) onChange(c); }} />;
-}
+import OGio24 from '../components/OGio24';
 
 const gioCua = (l) => { const [a, b] = [l.gio_vao, l.gio_ra].map((t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; }); return Math.max(0, (b - a - l.nghi_trua_phut) / 60); };
 

@@ -118,7 +118,7 @@ export default function KeHoachXuong() {
             className={clsx('the shrink-0 p-3 lg:sticky lg:top-4 lg:w-72', toi === 'chua' && 'ring-2 ring-accent-600/50')}>
             <h3 className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-slate-900"><Inbox className="size-4 text-slate-400" aria-hidden />Chưa xếp lịch
               <span className="so ml-auto rounded-full bg-slate-100 px-2 text-[11px] text-slate-600">{l.chuaXep.length}</span></h3>
-            <div className="max-h-[70vh] space-y-1.5 overflow-y-auto">
+            <div className="space-y-1.5 lg:max-h-[70vh] lg:overflow-y-auto">
               {l.chuaXep.map((b) => <TheDon key={b.id} b={b} keo={setKeo} mo={setChon} />)}
               {!l.chuaXep.length && <p className="py-4 text-center text-[12px] text-slate-400">Đơn nào cũng đã có ngày xong.</p>}
             </div>

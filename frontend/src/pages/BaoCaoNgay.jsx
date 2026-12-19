@@ -270,8 +270,8 @@ function SuaMau({ mau, congTyId, modules, dong, xong }) {
         <BaoLoi>{loi}</BaoLoi>
         <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto]">
           <label><span className="nhan-truong">Tên mẫu</span><input value={f.ten} onChange={(e) => setF({ ...f, ten: e.target.value })} maxLength={120} className="o-nhap" placeholder="Ví dụ: Kinh doanh" /></label>
-          <label><span className="nhan-truong">Chốt kế hoạch</span><input type="time" value={f.gio_ke_hoach} onChange={(e) => setF({ ...f, gio_ke_hoach: e.target.value })} className="o-nhap so" /></label>
-          <label><span className="nhan-truong">Chốt kết quả</span><input type="time" value={f.gio_ket_qua} onChange={(e) => setF({ ...f, gio_ket_qua: e.target.value })} className="o-nhap so" /></label>
+          <label><span className="nhan-truong">Chốt kế hoạch</span><OGio24 value={f.gio_ke_hoach} onChange={(v) => setF({ ...f, gio_ke_hoach: v })} className="o-nhap so" /></label>
+          <label><span className="nhan-truong">Chốt kết quả</span><OGio24 value={f.gio_ket_qua} onChange={(v) => setF({ ...f, gio_ket_qua: v })} className="o-nhap so" /></label>
         </div>
         <div><span className="nhan-truong">Áp cho vai trò</span>
           <div className="flex flex-wrap gap-1.5">{dsVaiTro.map((v) => {

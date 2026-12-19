@@ -162,7 +162,7 @@ function BanVe() {
   const moiNhat = luong.phien_ban[0];
 
   return (
-    <div className="flex h-[calc(100dvh-4rem-41px)] min-h-[480px] flex-col">{/* trừ header 4rem + chân trang 41px của AppLayout */}
+    <div className="flex h-[calc(100dvh-4rem-41px)] min-h-[480px] flex-col max-md:h-[calc(100dvh-8rem-41px)]">{/* trừ header 4rem + chân trang 41px của AppLayout */}
       <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-4 py-2.5">
         <Link to="/workflows" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Về danh sách quy trình"><ArrowLeft className="size-4" /></Link>
         <div className="min-w-0">
@@ -196,7 +196,7 @@ function BanVe() {
             minZoom={0.2} maxZoom={1.6} proOptions={{ hideAttribution: true }}>
             <Background variant={BackgroundVariant.Dots} gap={18} size={1.4} color="#cbd5e1" />
             <Controls position="bottom-left" className="md:!left-64" showInteractive={false} fitViewOptions={vuaKhung(chiDoc)} />
-            <MiniMap position="bottom-right" pannable zoomable className={clsx('!rounded-xl !border !border-slate-200', muc && '!hidden')}
+            <MiniMap position="bottom-right" pannable zoomable className={clsx('!rounded-xl !border !border-slate-200 max-md:!hidden', muc && '!hidden')}
               nodeColor={(n) => (n.type === 'module' ? (MAU[modules[n.data.module_id]?.mau] || MAU.xam).hex : n.type === 'ghi_chu' ? '#fde047' : '#94a3b8')} />
           </ReactFlow>
         </LuongCtx.Provider>

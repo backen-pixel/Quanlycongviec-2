@@ -29,9 +29,9 @@ function TrinhPhat({ bai }) {
     return () => { con = false; if (pd) URL.revokeObjectURL(pd); };
   }, [bai.video, bai.phu_de]);
   if (s.loi) return <BaoLoi>{s.loi}</BaoLoi>;
-  if (!s.video) return <div className="grid aspect-video place-items-center rounded-xl bg-slate-100 text-[13px] text-slate-500" role="status"><span className="flex items-center gap-2"><Loader2 className="size-4 animate-spin" aria-hidden />Đang mở video…</span></div>;
+  if (!s.video) return <div id="xem-bai" className="grid aspect-video place-items-center rounded-xl bg-slate-100 text-[13px] text-slate-500" role="status"><span className="flex items-center gap-2"><Loader2 className="size-4 animate-spin" aria-hidden />Đang mở video…</span></div>;
   return (
-    <video key={s.video} controls autoPlay className="aspect-video w-full rounded-xl bg-black" aria-label={bai.ten}>
+    <video id="xem-bai" key={s.video} controls autoPlay className="aspect-video w-full rounded-xl bg-black" aria-label={bai.ten}>
       <source src={s.video} type="video/mp4" />
       {s.phuDe && <track kind="subtitles" srcLang="vi" label="Tiếng Việt" src={s.phuDe} default />}
     </video>
@@ -65,7 +65,7 @@ export default function KienThuc() {
                 <ul>
                   {loc.filter((b) => b.phan === p).map((b) => (
                     <li key={b.ma}>
-                      <button type="button" onClick={() => setTham({ bai: b.ma })} aria-current={bai?.ma === b.ma ? 'true' : undefined}
+                      <button type="button" onClick={() => { setTham({ bai: b.ma }); if (window.innerWidth < 1024) requestAnimationFrame(() => document.getElementById('xem-bai')?.scrollIntoView({ behavior: 'smooth', block: 'center' })); }} aria-current={bai?.ma === b.ma ? 'true' : undefined}
                         className={clsx('flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left text-[13px] transition', bai?.ma === b.ma ? 'bg-navy-900 text-white' : 'text-slate-700 hover:bg-slate-100')}>
                         <PlayCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
                         <span className="min-w-0 flex-1"><span className="block font-semibold leading-snug">{b.ten}</span>

@@ -21,6 +21,7 @@ import { canLyDoGiao, daDoiGiao, thanLichGiao } from '../lib/lapDat';
 import { bangDieuPhoi, CHUA_GIAO, idDoi, keoTha } from '../lib/dieuPhoiLap';
 import { BaoLoi, DauTrang, HopThoai, Nhan } from '../components/HuyHieu';
 import ONgay from '../components/ONgay';
+import OGio24 from '../components/OGio24';
 import { HopDeNghiHan } from '../components/module/DeNghiHan';
 import { NhanCanhBao } from '../components/module/NhanCanhBao';
 import MuiTenCuon from '../components/MuiTenCuon';
@@ -165,7 +166,7 @@ function HopDoi({ b, sua, nguoiDs, dong, luu, dang }) {
       chan={<><button onClick={dong} className="nut nut-phu">Huỷ</button><button onClick={gui} disabled={dang || (canLy && ly.trim().length < 3)} className="nut nut-chinh">Lưu</button></>}>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-[13px] font-medium">Ngày lấy hàng<ONgay value={f.ngay} onChange={doi('ngay')} className="o-nhap mt-1" /></label>
-        <label className="text-[13px] font-medium">Giờ lấy hàng<input type="time" value={f.gio} onChange={doi('gio')} className="o-nhap mt-1" /></label>
+        <label className="text-[13px] font-medium">Giờ lấy hàng<OGio24 choRong value={f.gio} onChange={(v) => setF({ ...f, gio: v })} className="o-nhap mt-1" /></label>
         <label className="text-[13px] font-medium sm:col-span-2">Đội (phụ trách)
           <select value={f.doi} onChange={doi('doi')} className="o-nhap mt-1">
             <option value="">Chưa giao đội</option>
@@ -173,7 +174,7 @@ function HopDoi({ b, sua, nguoiDs, dong, luu, dang }) {
             {nguoiDs.map((n) => <option key={n.id} value={n.id}>{n.ho_ten}</option>)}</select>
           {f.doi !== dau.doi && dau.doi && <span className="mt-1 block text-xs font-normal text-slate-500">Đổi đội: người tham gia của đội cũ được gỡ khỏi thẻ, đội cũ và đội mới đều được báo.</span>}</label>
         {!b.ket_thuc && b.ngay_lap && <label className="text-[13px] font-medium" data-huong-dan="gio-lap-doi">Giờ lắp (chia sáng / chiều)
-          <input type="time" value={f.gioLap} onChange={doi('gioLap')} className="o-nhap mt-1" /></label>}
+          <OGio24 choRong value={f.gioLap} onChange={(v) => setF({ ...f, gioLap: v })} className="o-nhap mt-1" /></label>}
       </div>
       {canLy && <label className="mt-3 block text-[13px] font-medium">Lý do đổi lịch đã hẹn *
         <input value={ly} onChange={(e) => setLy(e.target.value)} maxLength={500} className="o-nhap mt-1" placeholder="Xe bận, xưởng xong trễ…" /></label>}

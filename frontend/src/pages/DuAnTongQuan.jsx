@@ -137,7 +137,9 @@ function Trang({ congTy, coToi }) {
         <option value="">Tất cả</option>{opts.map((v) => (Array.isArray(v) ? <option key={v[0]} value={v[0]}>{v[1]}</option> : <option key={v} value={v}>{v}</option>))}</select></label>);
 
   return (
-    <div className="p-4 md:p-8">
+    // điện thoại (flex-col + order): danh sách dự án lên ngay sau "Cần xử lý"; 4 ô số và dải chặng (cũng lọc được trong Bộ lọc) xuống dưới danh sách.
+    // Trước đó danh sách nằm sau ~1.800px số liệu, mở trang không thấy tên dự án nào (pkmax-bit 19/12).
+    <div className="flex flex-col p-4 md:block md:p-8">
       <DauTrang duong={['Dự án', cuaToi ? 'Của tôi' : 'Tổng quan']} tieuDe={cuaToi ? 'Dự án của tôi' : 'Tổng quan dự án'} phu={<Nhan mau="lam">{congTy.ten}</Nhan>}>
         <MenuThaoTac onLamMoi={() => { tai(); lamMoiTongQuanErp(); setLan((x) => x + 1); }} />
         {/* góc phải: chừa cho nút chuông thông báo theo dự án (phiên 440–444 chèn ngay dưới dòng này) */}
@@ -147,7 +149,7 @@ function Trang({ congTy, coToi }) {
       {/* lọc theo danh sách dự án: chưa có danh sách thì chờ (không ghi "Không có việc"); danh sách lỗi thì ẩn khối, dải lỗi bên dưới đã báo */}
       {!(ds === null && loi) && <CanXuLy ds={ds && can && can.filter((r) => idNen.has(r.deal_id))} loi={loiCan} />}
 
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 max-md:order-1 max-md:mt-4 lg:grid-cols-4">
         {THE_SO.map(([ma, nhan, k, Icon, tong]) => (
           <button key={k} type="button" aria-pressed={loc.du_bao === ma} onClick={() => datLoc({ du_bao: loc.du_bao === ma ? '' : ma })} title={ma ? `Chỉ xem dự án ${nhan.toLowerCase()}` : 'Xem mọi dự án đang chạy'}
             className={clsx('block w-full rounded-2xl text-left', loc.du_bao === ma && ma && 'ring-2 ring-accent-600')}>
@@ -155,7 +157,7 @@ function Trang({ congTy, coToi }) {
             <TheSo nhan={nhan} so={ds ? dem[k] : '—'} icon={Icon} tong={tong} phu={!ma && dem.chua_han > 0 ? `${dem.chua_han} chưa có hạn` : undefined} phuMau="text-slate-500" /></button>))}
       </div>
 
-      {ds && <DaiHanhTrinh dem={demChang(nen, nay)} truoc={truoc} chon={loc.chang} onChon={(ma) => datLoc({ chang: ma })} />}
+      {ds && <div className="max-md:order-1"><DaiHanhTrinh dem={demChang(nen, nay)} truoc={truoc} chon={loc.chang} onChon={(ma) => datLoc({ chang: ma })} /></div>}
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <label className="relative min-w-[220px] flex-1 sm:max-w-sm">
@@ -209,7 +211,7 @@ function Trang({ congTy, coToi }) {
               : <div className="space-y-2"><DauBangDuAn />{hien.map((p) => <DongDuAn key={p.id} p={p} tiep={viecTiepTheo(p, canDau.get(p.id))} />)}</div>}
 
       {/* docs/23 nhóm B, thu gọn ở docs/30: chỉ tải khi mở; khối nào người xem không có quyền thì tự ẩn. Bộ lọc nền: `loc`, danh sách đã lọc: `nen`. */}
-      <section className="mt-6" aria-label="Số liệu các phần">
+      <section className="mt-6 max-md:order-2" aria-label="Số liệu các phần">
         <button type="button" onClick={() => { if (erp) setNgayLich(null); setErp(!erp); }} aria-expanded={erp}
           className="the flex min-h-12 w-full flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-3 text-left text-[15px] font-semibold hover:bg-slate-50">
           <LayoutGrid className="size-4 text-slate-500" aria-hidden />Số liệu các phần

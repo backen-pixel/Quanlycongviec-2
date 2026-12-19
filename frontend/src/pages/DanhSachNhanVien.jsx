@@ -40,7 +40,7 @@ function MenuHangLoat({ chon, ds, congTy, xong }) {
     setDangLam(''); setMo(false); xong();
   }
   return (
-    <div className="relative">
+    <div className="relative max-lg:hidden">{/* dạng thẻ (< lg) không có ô chọn: ẩn để khỏi hiện nút luôn mờ */}
       <button onClick={() => setMo(!mo)} disabled={!chon.size} aria-expanded={mo} className="nut nut-phu !bg-accent-50 !text-navy-800 !border-blue-100">
         <ListChecks className="size-4" aria-hidden /> Thao tác hàng loạt{chon.size ? ` (${chon.size})` : ''} <ChevronDown className="size-4" aria-hidden />
       </button>
@@ -167,7 +167,7 @@ export default function DanhSachNhanVien() {
       {!loi && (
         <div className="grid gap-4 2xl:grid-cols-[1fr_380px]">
           <div className="the min-w-0 overflow-hidden">
-            <div className="hidden overflow-x-auto md:block">
+            <div className="hidden overflow-x-auto lg:block">
               <table className="w-full text-left">
                 <thead className="border-b border-slate-200 bg-slate-50/80">
                   <tr>
@@ -209,7 +209,7 @@ export default function DanhSachNhanVien() {
                 </tbody>
               </table>
             </div>
-            <ul className="divide-y divide-slate-200 md:hidden">
+            <ul className="divide-y divide-slate-200 lg:hidden">
               {!kq && <li className="p-4"><div className="h-10 animate-pulse rounded bg-slate-100" /></li>}
               {ds.map((n) => (
                 <li key={n.id}>

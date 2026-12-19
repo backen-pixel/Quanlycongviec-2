@@ -66,7 +66,7 @@ export function DauTrang({ duong = [], tieuDe, phu, children }) {
         {tieuDe && <h1 className="flex flex-wrap items-center gap-3 text-[30px] leading-9 font-bold tracking-[-0.02em]">{tieuDe}{phu}</h1>}
         {tieuDe && <span className="mt-2 block h-1 w-14 rounded-full bg-gradient-to-r from-accent-600 to-cham-500" aria-hidden />}
       </div>
-      {children && <div className="flex flex-wrap gap-2">{children}</div>}
+      {children && <div className="flex min-w-0 max-w-full flex-wrap gap-2">{children}</div>}
     </div>
   );
 }
