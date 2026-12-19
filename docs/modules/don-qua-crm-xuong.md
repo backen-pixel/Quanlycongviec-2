@@ -1,8 +1,8 @@
 # Đơn của công ty khác vào CRM của xưởng trước: đặc tả
 
-Lập 18/12/2026, nhánh `viec/pkmax-bit` trên commit `65385f7`. **Phiên bản: v0.5.**
+Lập 18/12/2026, nhánh `viec/pkmax-bit` trên commit `65385f7`. **Phiên bản: v0.6.**
 **Trạng thái: [pkmax-bit 18/12] chọn "Sửa mã luôn", nêu nút "Lệnh sản xuất", rồi "Bỏ công tắc" (DX1, DX4, DX7); chi tiết do phiên chọn, [đề xuất]. Anh Hùng chưa duyệt.**
-Mã viết cùng đặc tả (migration 645; DX8 ở 646; DX9 ở 647). Cả hai đã ở CSDL dev 18/12; chưa áp CSDL thật. Viết theo đoạn nguyên tắc pkmax-bit dán ngày 18/12 ("CRM hứa, ERP thực hiện").
+Mã viết cùng đặc tả (migration 645; DX8 ở 646; DX9 ở 647; DX11, DX12 ở 648 — 648 chưa áp dev vì dev chưa có 604). Cả hai đã ở CSDL dev 18/12; chưa áp CSDL thật. Viết theo đoạn nguyên tắc pkmax-bit dán ngày 18/12 ("CRM hứa, ERP thực hiện").
 
 **Phạm vi:** deal của công ty bán bàn giao Sản xuất sang xưởng là **công ty khác** thì đơn vào CRM của xưởng trước; người CRM của xưởng bấm nút **"Lệnh sản xuất"** mới sinh thẻ Sản xuất.
 **Không làm:** giá sỉ tự động, ngày giao xưởng hứa (cột riêng), cảnh báo trễ, bản vẽ sang thẻ đơn, đổi cách thẻ Sản xuất chép mô tả deal (mục 10).
@@ -43,6 +43,8 @@ Bên đặt không nhập hai lần: một lần bấm "Bàn giao Sản xuất" 
 | DX8 | Sale **kéo deal vào một cột** rồi gửi đơn (hộp bàn giao mở từ thao tác kéo) | Các kiểm chuyển cột (quyền chuyển / chốt, việc chặn chưa xong, trả về, bắt đặt hạn) chạy **trước** khi đơn sang xưởng; không qua thì báo lỗi, không có đơn. Qua thì đơn đi, deal vẫn ở cột cũ chờ lệnh | Lệ (giữ đúng cổng đã có trước 645) | [pkmax-bit 18/12] "Sửa lỗ này" |
 | DX9 | Thẻ đơn đã ở cột huỷ (xưởng từ chối) hoặc đã xoá | Không hiện nút "Lệnh sản xuất"; khung ghi "Đơn đã huỷ" (migration 647) | Lý | [pkmax-bit 19/12] "Sửa hai lỗi" |
 | DX10 | Sale mở hộp "Kế hoạch SX & VC/LĐ" của deal chưa có thẻ Sản xuất | Hộp hiện câu trạng thái đơn: đang chờ công ty nào tạo lệnh, hoặc công ty nào đã từ chối kèm lý do (cùng câu của hộp "Bàn giao Sản xuất") | Tình (Sale biết đơn đang ở đâu) | [pkmax-bit 19/12] "Sửa hai lỗi" |
+| DX11 | Deal của bên đặt có đơn đang chờ ở CRM công ty sản xuất (chưa có lệnh) | Trang Dự án ghi chặng "Chờ xưởng nhận" (không ghi "Chốt bản vẽ"), tính chờ từ lúc gửi đơn, cột Xưởng ghi công ty nhận đơn, việc tiếp theo "Chờ xưởng tạo lệnh sản xuất"; trang chi tiết ghi "Đơn ở CRM …, chờ tạo lệnh". Không nhắc "chốt chưa bàn giao" (migration 648) | Tình (không nhắc Sale bàn giao lần nữa) | [pkmax-bit 19/12] "Sửa chỗ này" |
+| DX12 | Thẻ đơn ở CRM công ty sản xuất, kể cả khi bị kéo sang cột chốt | Không thành dự án ở trang Dự án của công ty sản xuất (chuỗi thẻ nối từ deal bên đặt) (648) | Lý | [đề xuất] |
 
 ## 3. Số hoá
 
@@ -89,12 +91,13 @@ Không có công tắc. Muốn về cách cũ cho mọi công ty thì lui mã: `
 | DX-X9 | Nút chỉ hiện với người bàn giao được thẻ đơn; bấm khi thẻ còn ở cột Deal đầu vẫn sinh lệnh; có lệnh rồi thì nút ẩn | Test SQL | `database/tests/645_don_qua_crm_xuong.test.sql` mục 1, 2, 4 |
 | DX-X10 | (646) Kéo vào cột không hợp lệ: báo lỗi chuyển cột, không có đơn. Kéo vào cột có cờ: có đơn, deal vẫn ở cột cũ | Test SQL | `database/tests/645_don_qua_crm_xuong.test.sql` mục 7 |
 | DX-X11 | (647) Thẻ đơn đã huỷ: `da_huy` = true, nút ẩn; thẻ đơn mới: `da_huy` = false | Test SQL; bấm thử trên web | `database/tests/645_don_qua_crm_xuong.test.sql` mục 6 |
+| DX-X12 | (648) Đơn đang chờ: dự án bên đặt chặng `cho_xuong_nhan`, `don_cho`, cột Xưởng = công ty nhận đơn, không có dòng "chốt chưa bàn giao"; thẻ đơn ở cột chốt không có trong dự án của xưởng; có lệnh thì `don_cho` = false | Test SQL; test giao diện | `database/tests/645_don_qua_crm_xuong.test.sql` mục 3b, 4 |
 
 ## 8. Chia đợt
 
 | Đợt | Gồm | Cần chốt trước | Hợp đồng đổi | Migration | Trạng thái |
 |---|---|---|---|---|---|
-| 1 | DX1–DX7 | — | `POST /hanh-trinh/:id/san-xuat` trả thêm `don` khi `id` null; `GET /hanh-trinh/:id/coc` trả thêm `don`; `GET /hanh-trinh/:id/don` (mới, cho nút "Lệnh sản xuất") | 645, 646 (DX8), 647 (DX9) | Mã xong, chờ soát; đã áp dev 18/12 |
+| 1 | DX1–DX7 | — | `POST /hanh-trinh/:id/san-xuat` trả thêm `don` khi `id` null; `GET /hanh-trinh/:id/coc` trả thêm `don`; `GET /hanh-trinh/:id/don` (mới, cho nút "Lệnh sản xuất") | 645, 646 (DX8), 647 (DX9), 648 (DX11, DX12) | Mã xong, chờ soát; 648 chưa áp dev; đã áp dev 18/12 |
 | 2 | Mục 10 | Câu 1–3 mục 9 | Chưa định | — | Chưa làm |
 
 ## 9. Cần chốt
@@ -107,6 +110,8 @@ Không có công tắc. Muốn về cách cũ cho mọi công ty thì lui mã: `
 
 ## 10. Giới hạn
 
+- Đơn đang chờ lâu ở CRM công ty sản xuất: chưa có dòng nhắc ở "Cần xử lý" (dòng "xưởng chưa nhận" cần thẻ Sản xuất). Chưa có luật mấy ngày thì nhắc ai.
+- Mở trang chi tiết dự án của chính thẻ đơn (ở công ty sản xuất) vẫn thấy chuỗi trống và chặng "Chốt bản vẽ": 648 chỉ bỏ thẻ đơn khỏi danh sách.
 - **Trên dev (18/12) chỉ Nhôm Kính Phúc Đạt có cả CRM và Sản xuất; Hucabi và Metalla có Sản xuất nhưng không có mục CRM.** Bàn giao sang hai công ty này vẫn sinh thẻ Sản xuất ngay (DX7) cho tới khi quản trị bật mục CRM cho chúng. Cùng ngày pkmax-bit cho bật ("Bật CRM hai xưởng": thêm vào Khối Kinh doanh trên dev); hai công ty đang có 0 người nên chưa ai nhận đơn, chưa ai bấm được "Lệnh sản xuất". **Công ty sản xuất không có người giữ CRM thì đơn nằm chờ, máy chưa báo ai** (chưa có luật). Câu "công ty nào cũng có CRM" đúng với công ty mới tạo (020), chưa đúng với công ty đã bị cài theo khối.
 - **65 test SQL cũ** dựng thẻ Sản xuất bằng bàn giao thẳng sang xưởng công ty khác. Mỗi test thêm một câu cho công ty xưởng của test bỏ mục CRM (đi đường DX7), nên các test đó **không kiểm đường qua thẻ đơn**; đường mới chỉ có test 645. Test 604 tạm bỏ rồi trả mục CRM của một công ty quanh đúng một lần bàn giao.
 - **Thẻ Sản xuất vẫn mang tiêu đề deal, "Khách: tên — địa chỉ lắp" và mô tả deal** (cách cũ của 477 / 490). Nên "nhà máy chỉ thấy mã công trình" mới đúng ở thẻ đơn, chưa đúng ở thẻ Sản xuất (câu 2).
@@ -129,3 +134,4 @@ Không có công tắc. Muốn về cách cũ cho mọi công ty thì lui mã: `
 | v0.3 | 18/12/2026 | Bỏ công tắc theo công ty (cột `cong_ty.don_qua_crm`, thẻ ở Cấu hình công ty, hai route): xưởng công ty khác luôn nhận đơn qua CRM. Sửa 65 test cũ | pkmax-bit: "Bỏ công tắc" |
 | v0.4 | 18/12/2026 | DX8: kéo deal vào cột rồi gửi đơn phải qua các kiểm chuyển cột trước (lỗ thấy khi thử trên web). Nằm ở migration 646, vì 645 đã chạy trên dev | pkmax-bit: "Sửa lỗ này", "ok sửa" |
 | v0.5 | 19/12/2026 | DX9 (647): ẩn nút trên thẻ đơn đã huỷ; DX10: hộp Kế hoạch SX hiện trạng thái đơn. Hai lỗi thấy khi thử vai trên Chrome 19/12 | pkmax-bit: "Sửa hai lỗi" |
+| v0.6 | 19/12/2026 | DX11, DX12 (648): trang Dự án nhận ra đơn đang chờ ở CRM công ty sản xuất | pkmax-bit: "Sửa chỗ này" |

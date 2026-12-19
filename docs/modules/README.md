@@ -51,7 +51,7 @@ Cột "Mã đã có" chép theo lời đầu file, **chưa đối chiếu lại 
 | `goc-du-an.md` ¹ | Gốc dự án (TT3) | 17/12 | [đề xuất] | Chỗ cắm 593 | — | — |
 | `ai-de-xuat.md` ¹ | Hàng đợi đề xuất của AI (TT7) | 17/12 | [đề xuất] | Chưa | — | — |
 | `ai-phan-hoi.md` | Phản hồi về trợ lý AI (khen / chê, không thấy nút) | 18/12 | [pkmax-bit 18/12] phạm vi; chi tiết chưa duyệt riêng, v0.1 | 644 chờ soát; đã áp dev 18/12 | mục 8 | mục 9 |
-| `don-qua-crm-xuong.md` | Đơn của công ty khác vào CRM của xưởng trước rồi mới sinh thẻ Sản xuất | 18/12 | [pkmax-bit 18/12] phạm vi ("Sửa mã luôn", nút "Lệnh sản xuất", "Bỏ công tắc", "Sửa lỗ này", "Sửa hai lỗi"); chi tiết [đề xuất], v0.5 | 645–647 chờ soát; đã áp dev 18/12 | mục 8 | mục 9 |
+| `don-qua-crm-xuong.md` | Đơn của công ty khác vào CRM của xưởng trước rồi mới sinh thẻ Sản xuất | 18/12 | [pkmax-bit 18/12] phạm vi ("Sửa mã luôn", nút "Lệnh sản xuất", "Bỏ công tắc", "Sửa lỗ này", "Sửa hai lỗi", "Sửa chỗ này"); chi tiết [đề xuất], v0.6 | 645–648 chờ soát; 648 chưa áp dev; đã áp dev 18/12 | mục 8 | mục 9 |
 | `dieu-chinh-ky-luong.md` ¹ | Sửa kỳ lương đã chốt (NG-03) | 17/12 | Hai phương án trình anh; chưa phải đặc tả 6 mục | 595 (cách cũ) | — | — |
 
 ¹ Ở nhánh máy `claude/lo4-dac-ta-49b7fe` (`627ae5e`), chưa về nhánh này; cột "Chia đợt", "Cần chốt" chưa đọc.

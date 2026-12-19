@@ -38,6 +38,7 @@ export function chang7ChiTiet(d) {
   if (ldMo.length) return ldMo.some((x) => x.tiep_nhan_luc && x.ngay_giao) ? 'giao_lap' : 'cho_giao';
   if (ld.length) return d.deal.con_phai_thu ? 'cho_thu_tien' : 'xong';
   if (sx.length) return 'cho_giao';
+  if (d.deal.don_cho) return 'cho_xuong_nhan';   // 648: đơn đang chờ ở CRM công ty sản xuất, chưa có lệnh
   return !d.deal.ket_thuc_luc || d.deal.buoc_loai === 'thang' ? 'cho_ban_giao' : 'xong';
 }
 

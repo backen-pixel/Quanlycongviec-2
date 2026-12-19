@@ -136,6 +136,26 @@ do $$ begin
   assert (select count(*) from public.ban_ghi_dong where ban_ghi_id = pg_temp.v('don_a')) = 1, 'gửi lại không chép lại hạng mục';
 end $$;
 
+-- ══ 3b. [DX-X12] (648) Trang Dự án khi đơn đang chờ: bên đặt thấy "chờ xưởng nhận", xưởng không có dự án "thẻ đơn" ══
+update public.ban_ghi set buoc_id = pg_temp.v('d_thang') where id = pg_temp.v('don_a');   -- xưởng kéo thẻ đơn sang cột chốt
+select pg_temp.la('00000000-0000-0000-0000-000000645002');
+do $$ declare p jsonb := (select x from jsonb_array_elements(public.ds_du_an(pg_temp.v('ban'))) x where (x ->> 'id')::uuid = pg_temp.v('a'));
+               c jsonb := public.chi_tiet_du_an(pg_temp.v('a')) -> 'deal'; begin
+  assert p ->> 'chang7' = 'cho_xuong_nhan' and (p ->> 'don_cho')::boolean and p ->> 'xuong' = 'Xưởng 645',
+    'dự án bên đặt: chờ xưởng nhận, cột Xưởng = công ty nhận đơn: ' || coalesce(p::text, 'không có dòng');
+  assert p ->> 'cho_tu_luc' is not null, 'chờ tính từ lúc gửi đơn';
+  assert c -> 'don_cho' ->> 'cong_ty' = 'Xưởng 645', 'chi tiết dự án: deal có don_cho';
+  assert not exists (select 1 from jsonb_array_elements(public.du_an_can_xu_ly(pg_temp.v('ban'))) r
+                     where (r ->> 'deal_id')::uuid = pg_temp.v('a') and r ->> 'loai' = 'chot_chua_ban_giao'), 'không nhắc "chốt chưa bàn giao"';
+end $$;
+select pg_temp.la('00000000-0000-0000-0000-000000645003');
+do $$ begin
+  assert not exists (select 1 from jsonb_array_elements(public.ds_du_an(pg_temp.v('xuong'))) x where (x ->> 'id')::uuid = pg_temp.v('don_a')),
+    'thẻ đơn đã ở cột chốt vẫn không thành dự án của công ty sản xuất';
+end $$;
+reset role;
+update public.ban_ghi set buoc_id = pg_temp.v('d_dau') where id = pg_temp.v('don_a');
+
 -- ══ 4. Xưởng sửa hạng mục, bấm "Lệnh sản xuất" (thẻ đơn vẫn ở cột Deal đầu) → sinh lệnh, nối từ deal gốc của bên đặt ══
 update public.ban_ghi_dong set ten = 'Tủ bếp nhôm (xưởng nhận)', don_gia = 35000000 where ban_ghi_id = pg_temp.v('don_a');
 select pg_temp.la('00000000-0000-0000-0000-000000645003');
@@ -166,6 +186,9 @@ end $$;
 select pg_temp.la('00000000-0000-0000-0000-000000645002');
 do $$ begin
   assert public.don_cho_xuong(pg_temp.v('a')) is null, 'đã có lệnh: hết trạng thái chờ';
+  -- 648: có lệnh rồi thì dự án đi theo thẻ Sản xuất như trước (don_cho = false)
+  assert (select x ->> 'chang7' = 'cho_xuong_nhan' and not (x ->> 'don_cho')::boolean and x ->> 'xuong' = 'Xưởng 645'
+          from jsonb_array_elements(public.ds_du_an(pg_temp.v('ban'))) x where (x ->> 'id')::uuid = pg_temp.v('a')), 'dự án sau khi có lệnh: theo thẻ Sản xuất';
   assert pg_temp.loi('select pg_temp.giao(''a'', ''xuong'')') = 'Deal này đã có thẻ Sản xuất', 'bên đặt không bàn giao lần hai';
 end $$;
 

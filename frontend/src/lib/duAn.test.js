@@ -126,6 +126,7 @@ test('việc tiếp theo của Sale: tên việc theo chặng, dòng cần xử 
   assert.deepEqual(viecTiepTheo({ chang7: 'san_xuat' }, { loai: 'phat_sinh_qua_han', so_ngay: 2, viec: 'Thay kính vỡ' }), { chu: 'Thay kính vỡ', mau: 'do' });
   assert.deepEqual(viecTiepTheo({ chang7: 'giao_lap' }), { chu: 'Nghiệm thu lắp đặt', mau: 'xam' });
   assert.deepEqual(viecTiepTheo({ chang7: 'cho_ban_giao' }), { chu: 'Bàn giao xưởng', mau: 'vang' });
+  assert.deepEqual(viecTiepTheo({ chang7: 'cho_xuong_nhan', don_cho: true }), { chu: 'Chờ xưởng tạo lệnh sản xuất', mau: 'xam' }, '648');
   assert.deepEqual(viecTiepTheo({ chang7: 'cho_giao' }), { chu: 'Chọn đơn vị lắp', mau: 'vang' });
   assert.deepEqual(viecTiepTheo({ chang7: 'cho_giao', doi_lap: 'Đội 1' }), { chu: 'Xác nhận ngày lắp với khách', mau: 'xam' });
   assert.deepEqual(viecTiepTheo({ chang7: 'san_xuat', doi_lap: 'Đội 1' }), { chu: 'Theo dõi xưởng làm xong', mau: 'xam' });

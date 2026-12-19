@@ -151,7 +151,7 @@ export function viecTiepTheo(p, r) {
 function viecTheoChang(p) {
   switch (chang7Cua(p)) {
     case 'cho_ban_giao': return ['Bàn giao xưởng', 'vang'];
-    case 'cho_xuong_nhan': return ['Nhắc xưởng tiếp nhận', 'xam'];
+    case 'cho_xuong_nhan': return p.don_cho ? ['Chờ xưởng tạo lệnh sản xuất', 'xam'] : ['Nhắc xưởng tiếp nhận', 'xam'];   // 648: đơn đang chờ ở CRM xưởng
     case 'san_xuat': return p.doi_lap ? ['Theo dõi xưởng làm xong', 'xam'] : ['Lập kế hoạch giao, lắp', 'xam'];
     case 'cho_giao': return p.doi_lap ? ['Xác nhận ngày lắp với khách', 'xam'] : ['Chọn đơn vị lắp', 'vang'];
     case 'giao_lap': return ['Nghiệm thu lắp đặt', 'xam'];

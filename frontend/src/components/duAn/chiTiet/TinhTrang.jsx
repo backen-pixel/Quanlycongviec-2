@@ -32,7 +32,8 @@ export default function TinhTrang({ d }) {
     <section aria-label="Tình trạng dự án" className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <O nhan="Đang ở đâu" chinh={CHANG7.find(([m]) => m === c7)[1]}
         them={<span className="so text-xs font-normal text-slate-500">{phanTramHoanThanh(c7)}%</span>} thanh={phanTramHoanThanh(c7)}
-        phu={giu ? [giu.cong_ty, giu.buoc && `cột ${giu.buoc}`].filter(Boolean).join(' · ') : null} />
+        phu={d.deal.don_cho && c7 === 'cho_xuong_nhan' ? `Đơn ở CRM ${d.deal.don_cho.cong_ty}, chờ tạo lệnh`   // 648
+          : giu ? [giu.cong_ty, giu.buoc && `cột ${giu.buoc}`].filter(Boolean).join(' · ') : null} />
       <O nhan="Việc tiếp theo"
         chinh={viec ? viec.tieu_de : giu && !giu.mo_duoc ? 'Chưa xem được' : 'Không còn việc mở'}
         them={viec?.dang_chan ? <Nhan mau="do">Đang chặn</Nhan> : viec && quaHanViec(viec, hom) ? <Nhan mau="vang">Quá hạn</Nhan> : null}

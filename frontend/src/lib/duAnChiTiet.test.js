@@ -61,6 +61,7 @@ test('tiền: nguồn chưa có số / bị ẩn không hiện 0; lãi gộp t�
 
 test('5.6 chặng của trang chi tiết: cùng luật 7 chặng với danh sách', () => {
   assert.equal(chang7ChiTiet(da([])), 'cho_ban_giao');
+  assert.equal(chang7ChiTiet(da([], { don_cho: { cong_ty: 'Xưởng B', luc: '2026-12-19T09:00:00' } })), 'cho_xuong_nhan', '648: đơn đang chờ ở CRM xưởng');
   assert.equal(chang7ChiTiet(da([], { ket_thuc_luc: '2026-11-01', buoc_loai: 'thang' })), 'cho_ban_giao', 'deal thắng chưa bàn giao');
   assert.equal(chang7ChiTiet(da([], { ket_thuc_luc: '2026-11-01', buoc_loai: 'thuong' })), 'xong');
   assert.equal(chang7ChiTiet(da([the('san_xuat')])), 'cho_xuong_nhan');
